@@ -37,13 +37,6 @@ other property and an event an earlier hook dropped.
 - **THEN** none of them leaves, and every other property is kept
 - **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "drops every ad click id and every other utm key, under each prefix"
 
-#### Scenario: the hook order
-
-- **GIVEN** the options the client is initialised with
-- **WHEN** they are read
-- **THEN** `before_send` runs the URL scrub and then the campaign scrub
-- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "runs the URL scrub and then the campaign scrub before an event is sent"
-
 #### Scenario: a dropped event
 
 - **GIVEN** an event an earlier hook dropped
@@ -74,6 +67,43 @@ whatever key it reads, so a local end-to-end run reaches no PostHog project. The
 - **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "a build with a key and no e2e marker holds a PostHog client"
 
 ## MODIFIED Requirements
+
+### Requirement: WEB-51 — The PostHog client starts with privacy defaults
+
+The web app SHALL initialise PostHog, under every consent mode, with session recording off, DOM
+autocapture off (form inputs included), console errors off, unhandled errors and rejections
+captured, and as its `before_send` the URL scrub and then the campaign scrub.
+
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:49-72`, `apps/web/src/lib/posthog/posthogClient.constant.ts:15-19`, `apps/web/src/lib/posthog/posthogClient.constant.ts:40-47`
+
+#### Scenario: recording and autocapture
+
+- **GIVEN** a key
+- **WHEN** the client is initialised
+- **THEN** session recording is disabled and autocapture is off
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "turns session recording and autocapture off"
+
+#### Scenario: automatic exception capture
+
+- **GIVEN** a key
+- **WHEN** the client is initialised
+- **THEN** unhandled errors and rejections are captured and console errors are not
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "captures unhandled errors but not console errors"
+
+#### Scenario: every event is scrubbed
+
+- **GIVEN** a key
+- **WHEN** the client is initialised
+- **THEN** its `before_send` runs the URL scrub and then the campaign scrub
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "runs the URL scrub and then the campaign scrub before every event"
+
+#### Scenario: every consent mode
+
+- **GIVEN** a key and each consent mode
+- **WHEN** the client is initialised
+- **THEN** recording, autocapture, dead clicks and console errors are off, unhandled errors and
+  rejections are captured, and the URL scrub and then the campaign scrub are its `before_send`
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "keeps the privacy defaults under every consent mode"
 
 ### Requirement: WEB-52 — Every URL leaves without its query, its fragment and a secret path segment
 

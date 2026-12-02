@@ -46,4 +46,4 @@ The owner's words, verbatim:
 
 ## Affected specs
 
-- `openspec/specs/apps/web/spec.md`: modifies WEB-52; adds WEB-87, WEB-88.
+- `openspec/specs/apps/web/spec.md`: modifies WEB-51, WEB-52; adds WEB-87, WEB-88.

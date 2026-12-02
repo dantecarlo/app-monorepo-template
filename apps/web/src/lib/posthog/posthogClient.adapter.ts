@@ -13,6 +13,7 @@ import {
 } from '@/lib/posthog/posthogClient.constant'
 import type { IPostHogClient } from '@/lib/posthog/posthogClient.type'
 import { resolveConsentMode } from '@/lib/posthog/resolveConsentMode.helper'
+import { scrubCampaignParams } from '@/lib/posthog/scrubCampaignParams.helper'
 import { scrubCaptureUrls } from '@/lib/posthog/scrubCaptureUrls.helper'
 import { removeSdkStorage } from '@/lib/posthog/sdkStorage.adapter'
 
@@ -60,7 +61,9 @@ const loadPostHog = async ({
       // DOM autocapture is off, form inputs included, and so are dead clicks,
       // which describe the clicked element the same way.
       autocapture: false,
-      before_send: scrubCaptureUrls,
+      // Run in order on every event: no URL leaves with its query, its fragment
+      // or a secret segment, and no campaign key but a label-shaped utm label.
+      before_send: [scrubCaptureUrls, scrubCampaignParams],
       capture_dead_clicks: false,
       capture_exceptions: POSTHOG_EXCEPTION_AUTOCAPTURE,
       disable_session_recording: true,

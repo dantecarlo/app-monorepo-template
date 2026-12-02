@@ -65,24 +65,29 @@ const startClient = async (params: Parameters<typeof loadClient>[0]) => {
 
 const initOptions = () => init.mock.calls[0]?.[1]
 
-// The options the client had before the consent mode existed, with the copy
-// of the scrub the freshly loaded client imported.
-const grantedOptions = async () => {
+// The hooks run before every event, in order: the copies of the scrubs the
+// freshly loaded client imported.
+const beforeSend = async () => {
   const { scrubCaptureUrls } =
     await import('@/lib/posthog/scrubCaptureUrls.helper')
-  return {
-    api_host: 'https://us.i.posthog.com',
-    autocapture: false,
-    before_send: scrubCaptureUrls,
-    capture_dead_clicks: false,
-    capture_exceptions: {
-      capture_console_errors: false,
-      capture_unhandled_errors: true,
-      capture_unhandled_rejections: true
-    },
-    disable_session_recording: true
-  }
+  const { scrubCampaignParams } =
+    await import('@/lib/posthog/scrubCampaignParams.helper')
+  return [scrubCaptureUrls, scrubCampaignParams]
 }
+
+// The options the client had before the consent mode existed.
+const grantedOptions = async () => ({
+  api_host: 'https://us.i.posthog.com',
+  autocapture: false,
+  before_send: await beforeSend(),
+  capture_dead_clicks: false,
+  capture_exceptions: {
+    capture_console_errors: false,
+    capture_unhandled_errors: true,
+    capture_unhandled_rejections: true
+  },
+  disable_session_recording: true
+})
 
 const CONSENT_MODES = ['granted', 'opt-in', 'memory']
 
@@ -219,13 +224,10 @@ test('captures unhandled errors but not console errors', async () => {
   })
 })
 
-test('runs the URL scrub before every event', async () => {
+test('runs the URL scrub and then the campaign scrub before every event', async () => {
   await startClient({ key: KEY })
-  // The copy of the scrub the freshly loaded client imported.
-  const { scrubCaptureUrls } =
-    await import('@/lib/posthog/scrubCaptureUrls.helper')
 
-  expect(initOptions().before_send).toBe(scrubCaptureUrls)
+  expect(initOptions().before_send).toEqual(await beforeSend())
 })
 
 test('keeps the granted options when no consent mode is set', async () => {
