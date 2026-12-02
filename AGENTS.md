@@ -50,6 +50,8 @@ See `docs/memory.md` for the LOAD and CONTRIBUTE flow.
 | `docs/maps/global-map.md`              | Navigable index of every shared and global artifact                     |
 | `docs/memory.md`                       | Shared Engram memory — load at session start, contribute decisions back |
 | `docs/manifest.md`                     | Template manifest — file ownership and propagation                      |
+| `docs/model-selection.md`              | Model, effort and lifetime per role; session, subagent or neither       |
+| `docs/code-quality-loop.md`            | Weekly blind score of merged changes; each repeat becomes a proposal    |
 | `docs/mcp.md`                          | MCP servers — what each is for, pinned; refresh with `pnpm mcp:docs`    |
 | `.agents/agents/validator.agent.md`    | Adversarial standards validator subagent (neutral source)               |
 | `.agents/agents/sdd-steward.agent.md`  | SDD steward subagent: one whole SDD change, or one sync (neutral source) |
@@ -485,6 +487,12 @@ Every role loads `ticket-flow` first; with no `docs/process/ticket-flow.md`, run
 
 ## Conventions
 
+- **Concise and not proactive** (the owner, 2026-12-02, translated from Spanish: "switch every
+  agent to concise, and make them not proactive, to save more tokens"). Every agent and session,
+  in every runtime, does what its request or ticket asks and stops: no unrequested work,
+  suggestions, option menus or follow-up offers; a memory save only for a durable decision, once
+  per finished request; a subagent's report is the answer in the shape its brief asked, without
+  narration. Model, effort and lifetime per role: `docs/model-selection.md`.
 - Conventional commits only. No AI attribution or Co-Authored-By in commits.
 - Domain and application layers must not import framework or vendor SDKs.
 - A package is imported only inside its seam, per `.agents/contracts/dependencies.json` (code-standards §23).

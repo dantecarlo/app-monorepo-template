@@ -332,7 +332,7 @@ runtime reads, and `scripts/agent-harness/` holds the projector:
 | `.codex/agents/<name>.toml`, `.codex/config.toml` | Codex; the config also holds the `AGENTS.md` budget |
 | `.opencode/agents/<name>.md`, `opencode.json` | OpenCode |
 | `.github/agents/<name>.agent.md`    | Copilot     |
-| `.claude/settings.json`             | Claude Code: the hooks of `.agents/hooks.json` (3f, 3g) |
+| `.claude/settings.json`             | Claude Code: the hooks of `.agents/hooks.json` (3f, 3g), and the `Concise` output style ([model-selection.md](model-selection.md)) |
 | `.agents/projection-manifest.json`  | none: the sha256 of every output |
 
 To change an agent, edit its source, run `pnpm agent-harness:generate` (or

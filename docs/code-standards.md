@@ -116,7 +116,19 @@ next-cursor.
 
 ### 1.2 Comments Say What the Code Does
 
-A comment states **what the code does**, plus only the mechanical fact a reader
+**The default is no comment** (the owner, 2026-12-02, translated from Spanish: "from now on try
+not to leave comments, or clean them up. And also tell me, and adjust or delete a comment when it
+does not do the same as the code, so do not read the comments but also always the code"). Names
+and types carry the meaning; a comment is written only for what the code cannot say.
+
+- **Read the code, never only the comment.** A comment is a claim about the code, checked
+  against the lines it describes before anyone relies on it.
+- **A comment that disagrees with its code is fixed or deleted** in the same change, and the
+  change's report names each one (file:line, what it said, what the code does).
+- **A change cleans what it touches**: in the code it edits, a comment that only restates the
+  code is deleted.
+
+When one is needed, a comment states **what the code does**, plus only the mechanical fact a reader
 needs in order not to break it. It is not a defense of the choice, and never a
 log of how the change was made.
 
@@ -772,6 +784,7 @@ This table exists so that difference is visible.
 | §1 Arrow only               | lint          | `func-style` + `no-restricted-syntax`                               |
 | §1.1 ES6+ over ES5          | **none yet**  | needs `no-var`, `prefer-const`, ES5-shape selectors                 |
 | §1.2 Comment discipline     | lint          | `local/no-justifying-comment` — narrow set; broad tell stays review |
+| §1.2 No comment by default; one that disagrees with its code is fixed or deleted | review | no check compares what a comment claims with what its code does; the [code quality loop](code-quality-loop.md) scores it as Q8 and turns a repeat into a proposed check |
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
 | §3 File suffixes            | lint          | `check-file/filename-naming-convention`                             |
 | §3.1 Type placement         | lint          | `local/suffix-contract` on views and hooks                          |
