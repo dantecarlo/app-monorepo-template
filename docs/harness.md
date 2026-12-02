@@ -150,6 +150,69 @@ pnpm validate
 **Nothing is done until this exits 0.** Check the exit code, not the tail of a
 pipe: `pnpm validate | tail` reports the exit status of `tail`, which is always 0. Use `pnpm validate > log 2>&1; echo $?`.
 
+### What `pnpm validate` runs
+
+`pnpm validate` starts with `pnpm agent-harness:projection-check`,
+`pnpm agent-harness:test`, `pnpm write-guard:test` and
+`pnpm verify:agent-context`, runs
+`turbo run lint typecheck test build format:check`, then
+`pnpm verify:tests`, the spec gates (`verify:specs`, and `report:spec-drift`, which
+fails on a spec behind its code), `pnpm verify:english`, `pnpm verify:instruction-entry`,
+`pnpm verify:unicode-safety`, `pnpm verify:workflow-pins`,
+`pnpm verify:skill-frontmatter`, `pnpm verify:skill-neutrality`,
+`pnpm verify:router-coverage`, `pnpm codex-budget:test` and `pnpm verify:maps`.
+All must pass.
+It runs the steps of the gate registry `.agents/contracts/gates.json` in order
+(`pnpm validate --list` prints them): a gate joins `validate` as a registry
+step, never as a command chain, and a capability's prune removes the steps it
+owns.
+
+The projection check and the manifest gates run first (they are instant, so
+structural drift fails before anything expensive). An agent is written once, in
+`.agents/agents/<name>.agent.md`; `pnpm agent-harness:generate` writes what each
+runtime reads (`.claude/agents/`, `.codex/`, `.opencode/agents/`, `opencode.json`,
+`.github/agents/`, and `.claude/settings.json` from the hook source
+`.agents/hooks.json`), and `pnpm agent-harness:projection-check` fails when one of
+those files is missing, extra, edited by hand or not committed. Never edit them:
+edit the source and regenerate. Every agent names the skill that grades it, as
+`gradedBy` in `.agents/agent-context.json`, and what it may write, as `writes`,
+and `pnpm verify:agent-context` fails an agent that names none, or names a skill
+`.claude/skills/` does not hold.
+`pnpm verify:tests` checks that every unit has a
+test, in the `__tests__/` of its own folder and named after it, and
+`pnpm verify:maps` checks architecture-map integrity and the magic-literal
+audit. `pnpm verify:instruction-entry` checks that `AGENTS.md` and `README.md`
+exist and that no path git lists, tracked or not yet added, is a `CLAUDE.md` or
+`CLAUDE.local.md`. `pnpm verify:router-coverage` checks that every Router row
+of AGENTS.md names a skill that ships, that every skill has a row, and that every
+script a "Validated by" cell cites is defined.
+`pnpm codex-budget:test` fails when `AGENTS.md`, counted with
+CRLF endings, outgrows the `project_doc_max_bytes` that `.codex/config.toml`
+sets: Codex loads only that many bytes of it and drops the rest. Every failure
+is a blocker.
+
+| Manifest gate                   | What it proves                                            |
+| ------------------------------- | --------------------------------------------------------- |
+| `pnpm verify:manifest`          | `template.manifest.json` is well formed                   |
+| `pnpm verify:manifest:coverage` | Every tracked file has exactly one owner, no stale claims |
+| `pnpm verify:manifest:test`     | The pure engine behind both still behaves                 |
+
+A new file with no owner fails the gate — that is deliberate. See
+`docs/manifest.md`.
+
+Two additional runtime smokes also run outside `pnpm validate` (CI-only jobs,
+never in the offline gate):
+
+```bash
+pnpm smoke:mobile   # expo export + Hermes bundle assertion (iOS + Android)
+pnpm smoke:web      # next build + next start probe (HTTP 200 + marker check)
+```
+
+See `docs/e2e.md` and `docs/responsive.md` for details.
+
+E2E tests (`pnpm test:e2e`) are a separate stage — they require a running
+server and run after `pnpm validate` in CI, not inside it.
+
 ### The gate registry
 
 `pnpm validate` runs `scripts/validate.mjs`, which runs the steps of the gate

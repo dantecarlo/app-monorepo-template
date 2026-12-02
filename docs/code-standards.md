@@ -837,6 +837,34 @@ when the mechanism lands **and passes clean with no exemption file**; the
 `verify:english`, styling and dependency-seam allowlists are the three
 exceptions, and §20 says how they stay honest.
 
+### What backs each LAW of `AGENTS.md`
+
+Moved from `AGENTS.md`, word for word; each LAW there keeps one line that points here.
+
+**Styling lives in the components.** Backed by five ESLint rules at `error`,
+`local/style-positions-only`, `local/style-token-values`, `local/ui-kit-boundary`,
+`local/dependency-seam`, which keeps each kit package, its types included, inside its registered
+seam, and `local/wrapped-import`, which keeps a `react-native` primitive inside the `ui/` block
+named after it; by `verify:dependency-seams`, which fails a dependency the registry does not
+list; and by `verify:allowlist-freshness`, which keeps `eslint-style-positioning-allowlist.json`
+shrinking: it ships empty, an entry names its file, its rule and why the value cannot move, and
+the gate fails an entry whose file no longer breaks its rule. §22 says what they do not see.
+
+**A rule is not edited to fit the work.** Enforced by the write guard (`docs/harness.md` §3f,
+`pnpm write-guard:test`): in Claude Code, an Edit, Write, NotebookEdit, Bash or PowerShell write
+of a rule file asks the human first, the main session included, and a read-only agent is
+refused. It does not read a script's inside, nor run in Codex, OpenCode or Copilot. Beyond that,
+review: no gate can tell why a rule changed.
+
+**A check is never forced or skipped.** Enforced by the no-force hook (`docs/harness.md` §3j,
+`pnpm no-force:test`): in Claude Code, a Bash or PowerShell command that forces or skips is
+refused, with a reason that names this LAW, and so is one it cannot read: the hook fails closed.
+It reads through `eval`, `sh -c`, `pwsh -Command`, `find -exec`, `xargs`, `trap` and a here-doc
+fed to a shell, and refuses `|| true`, `|| exit 0` and a moved `core.hooksPath`. It does not read
+code or config, a script a shell runs from a file, a short `-f` outside git, `rm` and taskkill,
+`cmd /c`, an alias or a variable's value, nor run in Codex, OpenCode or Copilot. Beyond that,
+review.
+
 ---
 
 ## 22. Styling Lives in the Components
