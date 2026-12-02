@@ -1,7 +1,7 @@
 # Tasks: product-analytics
 
 - [x] T1 — the analytics port in `packages/core`: closed event union, property shapes, `TrackParamsType`, `pickTrackedProperties`, `createNoopAnalytics`, exported from the barrel; `@app/tooling/type-errors` for its type tests · Requirements: CORE-29, CORE-30, TOOLING-01, TOOLING-22 · Commit: b8b211fb
-- [ ] T2 — the web seam and PostHog adapter · Requirements: WEB-89 · Commit: —
+- [x] T2 — the web seam and PostHog adapter · Requirements: WEB-89 · Commit: 821e241f
 - [ ] T3 — the mobile seam and PostHog adapter · Requirements: MOBILE-84 · Commit: —
 - [ ] T4 — `docs/analytics.md` and its test over the closed list · Requirements: ANLY-01 · Commit: —
 - [ ] T5 — the lint rules `no-analytics-pii-property` and `analytics-property-shape`, wired at `error` · Requirements: ANLY-03, ANLY-04 · Commit: —

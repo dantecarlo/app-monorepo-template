@@ -42,6 +42,7 @@
         "src/app/**/*.tsx",
         "src/lib/i18n/i18n.config.ts",
         "src/lib/theme/theme.config.ts",
+        "src/lib/analytics/index.ts",
         "src/lib/observability/index.ts",
         "src/test/mocks/*.ts",
         "src/components/**/{index,index}.ts",
