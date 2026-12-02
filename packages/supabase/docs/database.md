@@ -30,6 +30,29 @@ writes these tables over the client is a `src/*.adapter.ts` of this package.
 
 ---
 
+### Working against the cloud project
+
+This template targets Supabase Cloud for development. There is no local Docker
+stack. The standing directives are in `AGENTS.md` § Supabase workflow.
+
+`packages/supabase/.env` (gitignored):
+
+```dotenv
+SUPABASE_ACCESS_TOKEN=sbp_...
+SUPABASE_DB_PASSWORD=...
+SUPABASE_PROJECT_REF=...
+```
+
+Apply migrations:
+
+```bash
+cd packages/supabase
+set -a; source .env; set +a
+supabase link --project-ref "$SUPABASE_PROJECT_REF"
+supabase db push
+pnpm --filter @app/supabase gen:types
+```
+
 ## 2. Migration conventions
 
 ### Numbering
