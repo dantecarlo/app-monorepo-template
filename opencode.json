@@ -1,7 +1,16 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "agent": {
+    "codegraph-explorer": {
+      "mode": "subagent"
+    },
+    "e2e-author": {
+      "mode": "subagent"
+    },
     "sdd-steward": {
+      "mode": "subagent"
+    },
+    "skill-author": {
       "mode": "subagent"
     },
     "validator": {

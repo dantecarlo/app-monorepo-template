@@ -53,6 +53,9 @@
 | CI/CD | <session name> | every deploy target |
 | Independent area | <session name, such as Marketing> | <its own tickets> |
 
+**Model, effort and lifetime per role:** <the defaults of `docs/model-selection.md` § Sessions, or
+the project's own, one line per role that differs>
+
 ## Approvals
 
 - **Specs:** <such as: SDD proposals, approved by the owner in the architect's session>

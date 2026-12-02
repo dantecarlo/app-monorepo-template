@@ -122,6 +122,12 @@ test('the committed hook source renders the reaper at session start, with no mat
   ])
 })
 
+test('the settings set the Concise output style, before the hooks, so every Claude Code session of a checkout answers concisely', () => {
+  const text = renderClaudeSettings({ hooks: [HOOK] })
+  assert.equal(JSON.parse(text).outputStyle, 'Concise')
+  assert.ok(text.indexOf('"outputStyle"') < text.indexOf('"hooks"'), text)
+})
+
 test('a SessionStart hook may carry a matcher, which renders as given', () => {
   const settings = JSON.parse(
     renderClaudeSettings({ hooks: [{ ...REAPER, matcher: 'startup' }] })
