@@ -8,6 +8,7 @@
   "scripts": {
     "agent-harness:generate": "node scripts/agent-harness/generate.mjs",
     "agent-harness:projection-check": "node scripts/agent-harness/check.mjs",
+    "analytics-standard:test": "node --test scripts/analytics-standard.test.mjs",
     "archify-vendor:test": "node --test scripts/archify-vendor.test.mjs",
     "agent-harness:sync": "node scripts/agent-harness/sync.mjs",
     "agent-harness:test": "node --test scripts/agent-harness/*.test.mjs",

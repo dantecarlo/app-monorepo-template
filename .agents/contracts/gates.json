@@ -354,6 +354,13 @@
       "cost": "seconds"
     },
     {
+      "id": "analytics-standard:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "verify:maps",
       "capability": "core",
       "stage": "repository",
