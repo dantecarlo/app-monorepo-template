@@ -3,6 +3,7 @@ import {
   DIGIT_PATTERN,
   EMAIL_SEGMENT_PATTERN,
   HEATMAP_DATA_PROPERTY,
+  LIST_ITEM_KEY,
   PATH_SEGMENT_SEPARATOR,
   REDACTED_SEGMENT,
   SECRET_SEGMENT_MIN_LENGTH,
@@ -100,8 +101,15 @@ const scrubHeatmapData = ({
     {}
   )
 
-const scrubProperty = ({ key, value }: IScrubPropertyParams): unknown => {
-  if (key === HEATMAP_DATA_PROPERTY && isRecord(value)) {
+// A URL-keyed string is scrubbed; an object or a list is walked, at any depth,
+// each of its entries read by its own key (a list item has none). Heatmap
+// data is keyed by URLs only at the top of the event.
+const scrubProperty = ({
+  key,
+  nested,
+  value
+}: IScrubPropertyParams): unknown => {
+  if (!nested && key === HEATMAP_DATA_PROPERTY && isRecord(value)) {
     return scrubHeatmapData({ data: value })
   }
   if (
@@ -109,6 +117,19 @@ const scrubProperty = ({ key, value }: IScrubPropertyParams): unknown => {
     typeof value === 'string'
   ) {
     return scrubUrl({ value })
+  }
+  if (Array.isArray(value)) {
+    return value.map((item: unknown) =>
+      scrubProperty({ key: LIST_ITEM_KEY, nested: true, value: item })
+    )
+  }
+  if (isRecord(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([innerKey, inner]) => [
+        innerKey,
+        scrubProperty({ key: innerKey, nested: true, value: inner })
+      ])
+    )
   }
   return value
 }
@@ -119,7 +140,7 @@ const scrubProperties = ({
   Object.fromEntries(
     Object.entries(properties).map(([key, value]) => [
       key,
-      scrubProperty({ key, value })
+      scrubProperty({ key, nested: false, value })
     ])
   )
 

@@ -150,6 +150,36 @@ test('scrubs every URL property of an event and of its person', () => {
   })
 })
 
+test('scrubs a URL key at any depth and whatever its case and prefix', () => {
+  const scrubbed = scrubCaptureUrls(
+    event({
+      properties: {
+        $web_vitals_LCP_event: {
+          attribution: { url: 'https://app.example.com/a?token=abc' },
+          navigationURL: 'https://app.example.com/a?email=x@y.z#top',
+          value: 1200
+        },
+        redirects: [
+          { redirect_url: '/reset?token=abc', status: 302 },
+          'https://kept.example.com/?q=list-item'
+        ]
+      }
+    })
+  )
+
+  expect(scrubbed?.properties).toEqual({
+    $web_vitals_LCP_event: {
+      attribution: { url: 'https://app.example.com/a' },
+      navigationURL: 'https://app.example.com/a',
+      value: 1200
+    },
+    redirects: [
+      { redirect_url: '/reset', status: 302 },
+      'https://kept.example.com/?q=list-item'
+    ]
+  })
+})
+
 test('keys heatmap points by the scrubbed URL', () => {
   const scrubbed = scrubCaptureUrls(
     event({
@@ -177,7 +207,7 @@ test('leaves every other property untouched', () => {
     $heatmap_data: null,
     $referrer: null,
     $referring_domain: 'search.example.com',
-    share_url: 'https://app.example.com/?kept=yes'
+    share_link: 'https://app.example.com/?kept=yes'
   }
 
   expect(scrubCaptureUrls(event({ properties }))?.properties).toEqual(
