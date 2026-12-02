@@ -71,6 +71,24 @@ The deliberate middle ground: a **shared base** + **everything UI-specific separ
   path ([code-standards.md §2](../code-standards.md#2-imports--alias-only-never-relative)).
 - **Validation gate** — nothing is done until `pnpm validate` + the grouped validators are green.
 
+### Ports and adapter seam
+
+The adapter seam is the single most important architectural constraint:
+
+- `packages/core/src` — domain and application layers; zero framework imports.
+- `*.adapter.ts` files in `apps/` and `packages/supabase/` — the only place
+  framework or vendor SDKs may appear.
+- `*.service.ts` — defines the port interface; always paired with an adapter.
+
+Verify the seam is intact:
+
+```bash
+rg "from 'react'|from 'next'|from '@supabase" packages/core/src \
+  --type-add 'ts:*.ts' --type-add 'tsx:*.tsx' -l
+```
+
+Zero matches = seam intact.
+
 ### Host APIs in `packages/core`
 
 `packages/core` compiles under `lib: ["ES2022"]` with **no DOM lib and no

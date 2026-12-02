@@ -821,8 +821,8 @@ This table exists so that difference is visible.
 | Every skill findable        | script        | `verify:skill-frontmatter` — frontmatter parses, `name` is the folder, description within 1,024 characters with `USE WHEN:` and `DO NOT USE:` (vendored skills: parse, name and length only); not whether the triggers are the right ones |
 | No skill names a downstream project | script | `verify:skill-neutrality` — no file under `.claude/skills/` names a name `.agents/contracts/downstream-projects.json` declares, as a whole word in any case; not a name spelled another way, a project's domain vocabulary, or a project described without its name, which review reads |
 | `AGENTS.md` fits Codex      | test          | `codex-budget:test` — CRLF bytes within `project_doc_max_bytes`     |
-| Merged worktrees removed    | hook + test   | `.husky/post-merge` runs `worktrees:prune`, held by `worktrees:prune:test`: a merged worktree goes only when nothing in it would be lost, hidden edits and a moved branch included, and the main checkout fast-forwards only when it holds no tracked local change and git allows it; not a pull request merged on the forge with no local merge or pull after it, a merge run with `HUSKY=0`, which skips every hook, or what the pruner's `NOT_COVERED` names |
-| Orphan processes ended      | agent hook + test | the process reaper (`reap:test`, `docs/harness.md` §3g): at every Claude Code `SessionStart`, one reaper at a time, an orphan whose executable and script match a one-shot family of `.agents/contracts/process-reaper.json` is ended with its whole tree, its pid read again right before, never its own ancestry, a spared process (the MCP proxy, Git for Windows, tmux), persistent or watch work, a process younger than the grace or anything outside the families; not a runaway that still has its parent, an orphan outside the families, an orphan whose parent pid a process that does not read as newer reused, or Codex, OpenCode and Copilot, which run no adapter |
+| Merged worktrees removed    | hook + test   | `.husky/post-merge` runs `worktrees:prune`, held by `worktrees:prune:test`: a merged worktree goes only when nothing in it would be lost, hidden edits and a moved branch included, and the main checkout fast-forwards only when it holds no tracked local change and git allows it; each removal is announced first, a worktree git unregistered while its removal failed counts as removed and its folder is tried four times, one real prune runs at a time, and a folder a removal left under `<repo>-worktrees` goes only in a run given `--finish-orphans`, then in every run once its marker exists; not a pull request merged on the forge with no local merge or pull after it, a merge run with `HUSKY=0`, which skips every hook, or what the pruner's `NOT_COVERED` names |
+| Orphan processes ended      | agent hook + test | the process reaper (`reap:test`, `docs/harness.md` §3g): at every Claude Code `SessionStart`, one reaper at a time (a lock is taken over only once its holder has ended, or after an hour), an orphan whose executable and script match a one-shot family of `.agents/contracts/process-reaper.json` is ended with its whole tree, its pid read again right before, never its own ancestry, a spared process (the MCP proxy, Git for Windows, tmux), persistent or watch work, a process younger than the grace or anything outside the families; not a runaway that still has its parent, an orphan outside the families, an orphan whose parent pid a process that does not read as newer reused, or Codex, OpenCode and Copilot, which run no adapter |
 | MCP servers by area         | script + test | `verify:mcp-docs` (and `:test`): every catalog server has the area `web` or `mobile` and runs `node scripts/mcp/launch.mjs <its name>`, and every `.mcp.json` catalog server and launcher entry runs it with one catalog name; `mcp:launch:test`: the launcher starts a server only when `ATL_MCP_AREA` is unset, empty or names its area, importing the pinned entry in its own process; not whether a session was opened from its area's Desktop environment, a server whose entry starts only as the main module, nor Codex and OpenCode, which have no area yet |
 | Updaters declared in full  | script + test | `verify:updaters` (and `:test`): every entry of `.agents/contracts/updaters.json` holds exactly its eight keys, a unique kebab-case id, `pnpm <script>` commands of root scripts and a `runsIn` of `ci` and `local`; not whether an updater writes only what it declares |
 | An updater proposes a rule change | script + test | `verify:updaters` refuses a `writes` path the write guard's `ruleFor` calls a rule file, or a wildcard, unless `proposal` is true; `updaters:run:test`: a diff that touches a rule path opens a draft labelled `rule-proposal` quoting the LAW, and no run merges, approves, enables auto-merge or pushes the default branch (`docs/harness.md` §3i) |
@@ -852,6 +852,34 @@ harvest work in
 when the mechanism lands **and passes clean with no exemption file**; the
 `verify:english`, styling and dependency-seam allowlists are the three
 exceptions, and §20 says how they stay honest.
+
+### What backs each LAW of `AGENTS.md`
+
+Moved from `AGENTS.md`, word for word; each LAW there keeps one line that points here.
+
+**Styling lives in the components.** Backed by five ESLint rules at `error`,
+`local/style-positions-only`, `local/style-token-values`, `local/ui-kit-boundary`,
+`local/dependency-seam`, which keeps each kit package, its types included, inside its registered
+seam, and `local/wrapped-import`, which keeps a `react-native` primitive inside the `ui/` block
+named after it; by `verify:dependency-seams`, which fails a dependency the registry does not
+list; and by `verify:allowlist-freshness`, which keeps `eslint-style-positioning-allowlist.json`
+shrinking: it ships empty, an entry names its file, its rule and why the value cannot move, and
+the gate fails an entry whose file no longer breaks its rule. §22 says what they do not see.
+
+**A rule is not edited to fit the work.** Enforced by the write guard (`docs/harness.md` §3f,
+`pnpm write-guard:test`): in Claude Code, an Edit, Write, NotebookEdit, Bash or PowerShell write
+of a rule file asks the human first, the main session included, and a read-only agent is
+refused. It does not read a script's inside, nor run in Codex, OpenCode or Copilot. Beyond that,
+review: no gate can tell why a rule changed.
+
+**A check is never forced or skipped.** Enforced by the no-force hook (`docs/harness.md` §3j,
+`pnpm no-force:test`): in Claude Code, a Bash or PowerShell command that forces or skips is
+refused, with a reason that names this LAW, and so is one it cannot read: the hook fails closed.
+It reads through `eval`, `sh -c`, `pwsh -Command`, `find -exec`, `xargs`, `trap` and a here-doc
+fed to a shell, and refuses `|| true`, `|| exit 0` and a moved `core.hooksPath`. It does not read
+code or config, a script a shell runs from a file, a short `-f` outside git, `rm` and taskkill,
+`cmd /c`, an alias or a variable's value, nor run in Codex, OpenCode or Copilot. Beyond that,
+review.
 
 ---
 

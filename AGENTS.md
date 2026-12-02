@@ -70,66 +70,11 @@ Nothing is "done" until the validation gate is green:
 pnpm validate
 ```
 
-`pnpm validate` starts with `pnpm agent-harness:projection-check`,
-`pnpm agent-harness:test`, `pnpm write-guard:test` and
-`pnpm verify:agent-context`, runs
-`turbo run lint typecheck test build format:check`, then
-`pnpm verify:tests`, the spec gates (`verify:specs`, and `report:spec-drift`, which
-fails on a spec behind its code), `pnpm verify:english`, `pnpm verify:instruction-entry`,
-`pnpm verify:unicode-safety`, `pnpm verify:workflow-pins`,
-`pnpm verify:skill-frontmatter`, `pnpm verify:skill-neutrality`,
-`pnpm verify:router-coverage`, `pnpm codex-budget:test` and `pnpm verify:maps`.
-All must pass.
-It runs the steps of the gate registry `.agents/contracts/gates.json` in order
-(`pnpm validate --list` prints them): a gate joins `validate` as a registry
-step, never as a command chain, and a capability's prune removes the steps it
-owns.
+The gate runs the steps of `.agents/contracts/gates.json` in order (`pnpm validate --list` prints
+them). Every failure is a blocker, and a new file with no owner fails it on purpose
+(`docs/manifest.md`). What each step proves, the manifest gates, the CI-only runtime smokes and
+the e2e stage are in `docs/harness.md` § Layer 3.
 
-The projection check and the manifest gates run first (they are instant, so
-structural drift fails before anything expensive). An agent is written once, in
-`.agents/agents/<name>.agent.md`; `pnpm agent-harness:generate` writes what each
-runtime reads (`.claude/agents/`, `.codex/`, `.opencode/agents/`, `opencode.json`,
-`.github/agents/`, and `.claude/settings.json` from the hook source
-`.agents/hooks.json`), and `pnpm agent-harness:projection-check` fails when one of
-those files is missing, extra, edited by hand or not committed. Never edit them:
-edit the source and regenerate. Every agent names the skill that grades it, as
-`gradedBy` in `.agents/agent-context.json`, and what it may write, as `writes`,
-and `pnpm verify:agent-context` fails an agent that names none, or names a skill
-`.claude/skills/` does not hold.
-`pnpm verify:tests` checks that every unit has a
-test, in the `__tests__/` of its own folder and named after it, and
-`pnpm verify:maps` checks architecture-map integrity and the magic-literal
-audit. `pnpm verify:instruction-entry` checks that `AGENTS.md` and `README.md`
-exist and that no path git lists, tracked or not yet added, is a `CLAUDE.md` or
-`CLAUDE.local.md`. `pnpm verify:router-coverage` checks that every Router row
-below names a skill that ships, that every skill has a row, and that every
-script a "Validated by" cell cites is defined.
-`pnpm codex-budget:test` fails when this file, counted with
-CRLF endings, outgrows the `project_doc_max_bytes` that `.codex/config.toml`
-sets: Codex loads only that many bytes of it and drops the rest. Every failure
-is a blocker.
-
-| Manifest gate                   | What it proves                                            |
-| ------------------------------- | --------------------------------------------------------- |
-| `pnpm verify:manifest`          | `template.manifest.json` is well formed                   |
-| `pnpm verify:manifest:coverage` | Every tracked file has exactly one owner, no stale claims |
-| `pnpm verify:manifest:test`     | The pure engine behind both still behaves                 |
-
-A new file with no owner fails the gate — that is deliberate. See
-`docs/manifest.md`.
-
-Two additional runtime smokes also run outside `pnpm validate` (CI-only jobs,
-never in the offline gate):
-
-```bash
-pnpm smoke:mobile   # expo export + Hermes bundle assertion (iOS + Android)
-pnpm smoke:web      # next build + next start probe (HTTP 200 + marker check)
-```
-
-See `docs/e2e.md` and `docs/responsive.md` for details.
-
-E2E tests (`pnpm test:e2e`) are a separate stage — they require a running
-server and run after `pnpm validate` in CI, not inside it.
 
 ## Spec-driven changes
 
@@ -219,16 +164,8 @@ route's style; a hex or an arbitrary value in any style file; restyling a
 `ui/` block from outside through `className` or `style`; importing a kit
 primitive outside `ui/`.
 
-**Backed by** five ESLint rules at `error`, `local/style-positions-only`,
-`local/style-token-values`, `local/ui-kit-boundary`, `local/dependency-seam`,
-which keeps each kit package, its types included, inside its registered seam,
-and `local/wrapped-import`, which keeps a `react-native` primitive inside the
-`ui/` block named after it; by `verify:dependency-seams`, which fails a
-dependency the registry does not list; and by
-`verify:allowlist-freshness`, which keeps `eslint-style-positioning-allowlist.json`
-shrinking: it ships empty, an entry names its file, its rule and why the value
-cannot move, and the gate fails an entry whose file no longer breaks its rule.
-`docs/code-standards.md` §22 says what they do not see.
+**Backed by** five ESLint rules at `error` and two gates; what each one holds and what it does
+not see: `docs/code-standards.md` §21 § What backs each LAW.
 
 ### A rule is not edited to fit the work — LAW
 
@@ -262,11 +199,9 @@ A false positive is no reason for an inline disable or a new allowlist entry,
 which the LAW "A check is never forced or skipped" forbids: it is a reason to
 tune the rule, which is a rule change and so the owner's to ask for.
 
-**Enforced by** the write guard (`docs/harness.md` §3f, `pnpm write-guard:test`):
-in Claude Code, an Edit, Write, NotebookEdit, Bash or PowerShell write of a rule
-file asks the human first, the main session included, and a read-only agent is
-refused. It does not read a script's inside, nor run in Codex, OpenCode or
-Copilot. Beyond that, review: no gate can tell why a rule changed.
+**Enforced by** the write guard in Claude Code, which asks the human before a rule file is
+written, and by review beyond it; what it reads and what it does not:
+`docs/code-standards.md` §21 § What backs each LAW.
 
 ### Every change is architectural — LAW
 
@@ -351,16 +286,8 @@ the owner registered it that day (translated from Spanish): "go ahead with
 the Expo bump as an exception".
 Only the owner registers another, here.
 
-**Enforced by** the no-force hook (`docs/harness.md` §3j,
-`pnpm no-force:test`): in Claude Code, a Bash or PowerShell command that
-forces or skips is refused, with a reason that names this LAW, and so is
-one it cannot read: the hook fails closed. It reads through `eval`,
-`sh -c`, `pwsh -Command`, `find -exec`, `xargs`, `trap` and a here-doc fed
-to a shell, and refuses `|| true`, `|| exit 0` and a moved
-`core.hooksPath`. It does not read
-code or config, a script a shell runs from a file, a short `-f` outside
-git, `rm` and taskkill, `cmd /c`, an alias or a variable's value, nor run
-in Codex, OpenCode or Copilot. Beyond that, review.
+**Enforced by** the no-force hook in Claude Code, which fails closed, and by review beyond it;
+what it reads and what it does not: `docs/code-standards.md` §21 § What backs each LAW.
 
 ### Reply shape — LAW
 
@@ -573,54 +500,20 @@ stack.
   EXECUTE). Grant EXECUTE to the roles that call it in the same migration, or the
   call fails at run time. See `packages/supabase/docs/database.md`.
 
-### `packages/supabase/.env` (gitignored)
+- Never put secrets in `NEXT_PUBLIC_` or `EXPO_PUBLIC_` namespaces. A root `.env` is read by
+  neither framework.
 
-```dotenv
-SUPABASE_ACCESS_TOKEN=sbp_...
-SUPABASE_DB_PASSWORD=...
-SUPABASE_PROJECT_REF=...
-```
-
-### Apply migrations
-
-```bash
-cd packages/supabase
-set -a; source .env; set +a
-supabase link --project-ref "$SUPABASE_PROJECT_REF"
-supabase db push
-pnpm --filter @app/supabase gen:types
-```
-
-### Env layout
-
-| File                     | Read by                | Holds                                                                                                                                                                          |
-| ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `packages/supabase/.env` | Supabase CLI (sourced) | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`                                                                                                        |
-| `apps/web/.env.local`    | Next.js                | `NEXT_PUBLIC_SUPABASE_URL`, `_ANON_KEY`, `CF_ORIGIN_SECRET`, `TURNSTILE_SECRET_KEY`, `R2_*`, `NEXT_PUBLIC_POSTHOG_KEY`, `_HOST`, `_CONSENT`, an optional capability's keys |
-| `apps/mobile/.env`       | Expo                   | `EXPO_PUBLIC_SUPABASE_URL`, `_ANON_KEY`, `EXPO_PUBLIC_POSTHOG_KEY`, `_HOST`, `_CONSENT`, an optional capability's keys                                                     |
-
-A root `.env` is not read by either framework. Never put secrets in
-`NEXT_PUBLIC_` or `EXPO_PUBLIC_` namespaces.
+The `.env` of `packages/supabase` and how to apply migrations: `packages/supabase/docs/database.md`
+§ Working against the cloud project. Which env file each app reads, and what it holds:
+`docs/infrastructure.md` § Env layout.
 
 ---
 
 ## Ports and adapter seam
 
-The adapter seam is the single most important architectural constraint:
-
-- `packages/core/src` — domain and application layers; zero framework imports.
-- `*.adapter.ts` files in `apps/` and `packages/supabase/` — the only place
-  framework or vendor SDKs may appear.
-- `*.service.ts` — defines the port interface; always paired with an adapter.
-
-Verify the seam is intact:
-
-```bash
-rg "from 'react'|from 'next'|from '@supabase" packages/core/src \
-  --type-add 'ts:*.ts' --type-add 'tsx:*.tsx' -l
-```
-
-Zero matches = seam intact.
+Only `*.adapter.ts` files may import a framework or vendor SDK; `packages/core/src` imports none,
+and every `*.service.ts` is paired with an adapter. The layers and the command that checks the
+seam: `docs/architecture/shared.md` § Ports and adapter seam.
 
 ---
 

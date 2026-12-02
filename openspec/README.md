@@ -58,6 +58,7 @@ requirements in several specs, each linking to its neighbour by ID.
 | [harness/ticket-flow](specs/harness/ticket-flow/spec.md) | `TICKET` |
 | [harness/process-reaper](specs/harness/process-reaper/spec.md) | `REAP` |
 | [harness/updaters](specs/harness/updaters/spec.md) | `UPDATERS` |
+| [harness/worktree-pruner](specs/harness/worktree-pruner/spec.md) | `PRUNE` |
 | [harness/analytics](specs/harness/analytics/spec.md) | `ANLY` |
 
 Each spec's header is the one place that states what it governs, in its `Governs` lines (§ 2.2);
@@ -73,8 +74,10 @@ each. The MCP catalog, its updater and its gate (harness/mcp) are the first harn
 spec, the ticket flow's skills and checks (harness/ticket-flow) the second, the dependency
 registry with its rule and gate (harness/dependency-seams) the third, the process reaper with
 its contract, its command and its session hook (harness/process-reaper) the fourth, the
-updater registry with its gate and its runner (harness/updaters) the fifth, and the analytics
-standard with its skill and its lint rules (harness/analytics) the sixth.
+updater registry with its gate and its runner (harness/updaters) the fifth, the worktree
+pruner with its removals, its orphan folders, its lock and its hook (harness/worktree-pruner)
+the sixth, and the analytics standard with its skill and its lint rules (harness/analytics) the
+seventh.
 
 ### 2.2 What a spec holds
 
