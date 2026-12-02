@@ -26,6 +26,8 @@ export const CLAUDE_SETTINGS = '.claude/settings.json'
 const SETTINGS_SCHEMA =
   'https://json.schemastore.org/claude-code-settings.json'
 const JSON_INDENT = 2
+// docs/model-selection.md; a project overrides it in .claude/settings.local.json.
+const OUTPUT_STYLE = 'Concise'
 
 // The schema is CLOSED, as the agent sources' is: exactly these keys, each
 // required, but the events of MATCHER_OPTIONAL may leave the matcher out.
@@ -115,7 +117,7 @@ export const renderClaudeSettings = ({ hooks }) => {
     byEvent[event].push(matcher === undefined ? { hooks } : { matcher, hooks })
   })
   return `${JSON.stringify(
-    { $schema: SETTINGS_SCHEMA, hooks: byEvent },
+    { $schema: SETTINGS_SCHEMA, outputStyle: OUTPUT_STYLE, hooks: byEvent },
     null,
     JSON_INDENT
   )}\n`

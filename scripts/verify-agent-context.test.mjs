@@ -42,14 +42,18 @@ const DECLARED = {
   [SCRIBE]: { gradedBy: [WRITING], writes: true }
 }
 
+const MODELS = { [SCOUT]: 'haiku', [SCRIBE]: 'sonnet' }
+
 const context =
   ({
     agents = [SCOUT, SCRIBE],
     declared = DECLARED,
+    models = MODELS,
     problems = [],
-    skills = [SCOUTING, WRITING]
+    skills = [SCOUTING, WRITING],
+    tiers = MODELS
   } = {}) =>
-  () => ({ agents, declared, problems, skills })
+  () => ({ agents, declared, models, problems, skills, tiers })
 
 const withScout = ({ entry }) => ({ ...DECLARED, [SCOUT]: entry })
 const withScribe = ({ entry }) => ({ ...DECLARED, [SCRIBE]: entry })
@@ -68,6 +72,16 @@ export const CASES = [
     context: context({ declared: { [SCRIBE]: DECLARED[SCRIBE] } }),
     expected: 1,
     name: 'an agent with no entry in the agent context fires'
+  },
+  {
+    context: context({ tiers: { [SCRIBE]: MODELS[SCRIBE] } }),
+    expected: 1,
+    name: 'an agent the model selection table does not name fires'
+  },
+  {
+    context: context({ tiers: { ...MODELS, [SCOUT]: 'opus' } }),
+    expected: 1,
+    name: 'an agent whose model differs from its model selection tier fires'
   },
   {
     context: context({
@@ -227,6 +241,14 @@ const skillSource = ({ name }) =>
 const tree = ({ declared }) => ({
   [`.agents/agents/${SCOUT}.agent.md`]: agentSource({ name: SCOUT }),
   [`.claude/skills/${SCOUTING}/SKILL.md`]: skillSource({ name: SCOUTING }),
+  'docs/model-selection.md': [
+    '## Agents',
+    '',
+    '| Task family | Agent | Model tier | Why |',
+    '| --- | --- | --- | --- |',
+    `| Scouting | \`${SCOUT}\` | **sonnet** | a scratch row |`,
+    ''
+  ].join('\n'),
   ...(declared === undefined
     ? {}
     : { [CONTEXT_FILE]: JSON.stringify({ agents: declared }) })

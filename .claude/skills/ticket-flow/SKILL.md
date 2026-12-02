@@ -191,7 +191,8 @@ goes back into the ticket. A message reaches a session through whatever the runt
 ## Roles
 
 A project declares in its layer which roles exist and which session fills each. More than one
-session may fill a dev role; exactly one QA session fills each dev area's QA role.
+session may fill a dev role; exactly one QA session fills each dev area's QA role. The model,
+effort and lifetime of each role start from `docs/model-selection.md` § Sessions.
 
 | Role | Responsibility | Skill |
 | --- | --- | --- |
@@ -247,6 +248,11 @@ session may fill a dev role; exactly one QA session fills each dev area's QA rol
    production step still gets its own yes. A relay from any other session does not count.
 7. **Credentials stay out of tickets.** A deploy secret, token or password never goes into a
    ticket, a comment or a message: it lives in the host or CI secret store a deploy target names.
+8. **Every message costs a full re-read.** A message to an idle session sends its whole context
+   again. A session sends only the lines of § Messages, once per state change: no
+   acknowledgement, thanks, "going idle" or "are you done?" message. A dev, QA or CI/CD session
+   works one ticket or release and is archived when it closes; the next one starts fresh from the
+   ticket. The project layer names the model and effort of each role.
 
 ---
 

@@ -1,0 +1,105 @@
+# Model selection — which model, effort and lifetime each piece of work gets
+
+Most of an agent's cost is reading, not writing. In the first derived project, the week of
+2026-11-25 reached 99% of the weekly plan: 61% of the cost was re-reading long contexts (480k
+tokens per call on average), 58% of the turns were woken by another session's message, and
+writing (output plus thinking) was under 10%. The owner adopted these rules there on
+2026-12-01, and asked on 2026-12-02 for the template to carry them (translated from Spanish: "I
+want you to implement Certifipago's token optimization first, before anything else").
+
+## Agents — the tier each task family takes
+
+| Task family | Agent | Model tier | Why |
+| --- | --- | --- | --- |
+| Read-only exploration, mapping, evidence gathering | `Explore`, general-purpose | **haiku**; **sonnet** when the read must judge | a structural read, no architectural judgment |
+| The reuse-or-create sweep before a new block (`docs/code-standards.md` §0) | `codegraph-explorer` | **haiku** | a structural read; measured below |
+| Mechanical text work: mirrors, registry, copy and close | any | **haiku** | copy and transform, no judgment |
+| A whole SDD change, or one sync | `sdd-steward` | **sonnet** | rules to follow, not a design to invent |
+| One end-to-end spec, written or repaired | `e2e-author` | **sonnet** | a spec shaped by `docs/e2e.md` |
+| One skill, created or improved | `skill-author` | **sonnet** | follows `new-skill` or `improve-skill` |
+| Adversarial validation and audits, one group per run | `validator` | **fable** | adversarial judgment across the binding docs; measured below |
+| Architecture, proposals, design decisions | the session | the session's model | judgment-heavy, a one-shot cost |
+
+`pnpm verify:agent-context` fails an agent of `.agents/agents/` that this table does not name,
+or whose definition declares another model than its row's first bold tier.
+
+Every delegation names its model; a general-purpose agent never inherits the session's model
+silently. Measured in the derived project on 2026-12-02, one blind run per model on questions
+with a known answer: the `validator` found 4 of 4 known defects on fable, 3 on sonnet and 2 on
+opus, so it stays on fable; `codegraph-explorer` answered 5 of 5 on haiku, the same as on
+sonnet, so it runs on haiku. A tier changes only on a measurement like those.
+
+1. **Default down, escalate on evidence.** Start at the table's tier, and go up one tier only
+   when the agent fails with correct inputs. Record that failure as a gap in the skill it ran.
+2. **The model must not change the output.** A skill that a cheaper model runs wrongly is
+   missing a step; fix the skill, then keep the cheaper model.
+
+## Sessions — model, effort and lifetime per role
+
+The roles are those of the ticket flow (`.claude/skills/ticket-flow/SKILL.md` § Roles).
+
+| Role | Model | Effort | Lifetime |
+| --- | --- | --- | --- |
+| Architect | Opus | high | one long-lived session |
+| PO | Opus | medium | a new session when the next ticket needs one |
+| Dev | **Sonnet** | medium; high for a bug fix | one new session per ticket, archived when the ticket closes |
+| QA | **Sonnet** | high | one new session per ticket or release, archived when it closes |
+| CI/CD | **Sonnet** | medium | one new session per release |
+
+1. **A session never changes model.** Work that needs another model goes to a new session or a
+   subagent on that model: a model switch throws away the session's prompt cache.
+2. **Step up on a checkable signal**, never on feel: the change touches security, auth or
+   row-level security, money or persisted data, or a migration; the cause is still unclear after
+   one failed attempt; the same gate fails twice. Stepping up is a new session or subagent on
+   Opus at high effort (Fable for a security review), never a model switch inside the session.
+3. **Brief by reference.** A new session receives the ticket id, its role's skill and the branch,
+   never a copy of another conversation: the ticket holds the requirement.
+4. **Every message costs a full re-read.** A message to an idle session sends its whole context
+   again, so sessions exchange only the one-line state changes of `ticket-flow` § Messages:
+   no acknowledgement, thanks or "going idle" message, and no "are you done?": the completion
+   note says it (`ticket-flow` rule 8).
+5. **Measure the change.** Weekly: the plan's usage, the usage per closed ticket, and the QA
+   rounds per ticket. When rework rises on a Sonnet role, that role steps back to Opus. QA steps
+   up on the same signals as dev, and also when a ticket comes back from QA once with its cause
+   still unclear. The code itself is measured by the [code quality loop](code-quality-loop.md).
+
+A project records its own model per role in its process layer (`docs/process/ticket-flow.md`
+§ Roles); this table is the default `process-intake` starts from.
+
+## Session, subagent or neither
+
+A subagent starts by loading 50k to 100k tokens of instructions, keeps its prompt cache 5
+minutes and returns its whole report to the caller. A linked session keeps its cache an hour,
+the owner can watch and steer it, and its note to the caller carries 400 characters.
+
+| The work | Where it runs |
+| --- | --- |
+| A whole ticket or release | a new session (§ Sessions) |
+| A bounded piece that would read more than about 30k to 50k tokens (logs, test output, many files) and comes back as a short answer | a subagent on the cheapest tier of § Agents |
+| Anything smaller | the session itself |
+
+A subagent's brief names the question, the shape of the answer (paths and lines, findings, a
+verdict) and what it must not read; its answer is a summary, never the files it read.
+
+## Subagents per role
+
+Each role delegates only these, each on the tier of its agent definition; anything else it does
+in its own session.
+
+| Role | Subagent | When |
+| --- | --- | --- |
+| Architect | `sdd-steward` (sonnet) | a ticket that changes a living spec: `propose`, then `apply` or `sync` |
+| Architect, Dev | `codegraph-explorer` (haiku) | before creating any service, adapter, hook, component, store or screen (`docs/code-standards.md` §0) |
+| Architect, Dev | `Explore` (haiku) | any other read above the § Session, subagent or neither bound |
+| Dev | `validator` (fable) | the change's Risk line names a high-risk item, once, after its own checks |
+| QA | `e2e-author` (sonnet) | a ticket that adds or changes a screen no spec covers, or a spec to repair |
+| Architect | `skill-author` (sonnet) | a ticket that creates or improves a skill |
+| Any | `validator` (fable) | the weekly score of the [code quality loop](code-quality-loop.md) |
+
+## Not covered
+
+- Codex and OpenCode run every agent on the model of the session that starts it until
+  `MODEL_MAP` in `scripts/agent-harness/adapters.mjs` maps the tiers ([harness.md](harness.md)
+  § 3e).
+- The measurements are the derived project's, not the template's: the template runs no ticket
+  flow of its own to measure.

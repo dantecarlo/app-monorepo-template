@@ -1253,6 +1253,30 @@ export const CASES = [
   {
     context: skills({
       edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: 'Every message costs a full re-read.',
+          to: 'Messages are free.'
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose rules drop the message-cost rule is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: 'docs/model-selection.md',
+          to: 'the project layer'
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose roles name no model selection is refused'
+  },
+  {
+    context: skills({
+      edits: {
         [SKILL({ folder: 'qa-ticket' })]: append({
           lines: ['moves:', `  - ${BACK_FROM_READY}`]
         })
