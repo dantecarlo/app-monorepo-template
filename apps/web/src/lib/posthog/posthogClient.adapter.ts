@@ -2,6 +2,7 @@ import { createDeferredClient } from '@/lib/posthog/deferredClient.helper'
 import type { IDeferredClient } from '@/lib/posthog/deferredClient.type'
 import { hasGrantRecord } from '@/lib/posthog/grantRecord.adapter'
 import {
+  IS_E2E_BUILD,
   POSTHOG_CONSENT,
   POSTHOG_CONSENT_OPTIONS_BY_MODE,
   POSTHOG_EXCEPTION_AUTOCAPTURE,
@@ -30,8 +31,12 @@ export const posthogConsentMode: PostHogConsentModeType = POSTHOG_KEY
   ? resolveConsentMode({ value: POSTHOG_CONSENT })
   : PostHogConsentModeEnum.GRANTED
 
-/** Whether this run may load PostHog: a key is set, in the browser. */
-export const isPostHogAvailable = Boolean(POSTHOG_KEY) && IS_BROWSER
+/**
+ * Whether this run may load PostHog: a key is set, in the browser, in a build
+ * that is not an end-to-end build.
+ */
+export const isPostHogAvailable =
+  Boolean(POSTHOG_KEY) && IS_BROWSER && !IS_E2E_BUILD
 
 /**
  * The ONE PostHog client of this app. It holds no client until the SDK has
@@ -83,7 +88,8 @@ const loadPostHog = async ({
 export const startPostHogClient = (): Promise<
   IPostHogClient | undefined
 > => {
-  if (!POSTHOG_KEY || !IS_BROWSER) return Promise.resolve(undefined)
+  if (!isPostHogAvailable || !POSTHOG_KEY)
+    return Promise.resolve(undefined)
   const key = POSTHOG_KEY
   return posthogClient.start({
     load: () => loadPostHog({ consentMode: posthogConsentMode, key })

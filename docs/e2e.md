@@ -21,8 +21,9 @@ monorepo's unit-test and validation gates.
 ## Running e2e tests
 
 ```bash
-# Build web first (webServer boots `next start`, not the dev server)
-pnpm --filter @app/web build
+# Build web first (webServer boots `next start`, not the dev server). The e2e
+# build holds no PostHog client, so a run never reaches a PostHog project.
+pnpm build:e2e
 
 # Run all e2e tests (Playwright downloads browsers on first run)
 pnpm test:e2e
@@ -117,7 +118,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm --filter @app/web build
+      - run: pnpm build:e2e
       - run: pnpm exec playwright test
         env:
           E2E_BASE_URL: ${{ vars.E2E_BASE_URL }}

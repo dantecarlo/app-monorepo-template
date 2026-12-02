@@ -3,6 +3,14 @@
 // and sends nothing.
 export const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY
 
+// The marker of a build made for the end-to-end tests (`pnpm build:e2e`). Such
+// a build holds no client whatever key it reads, so a local e2e run against a
+// developer's .env.local reaches no PostHog project.
+export const E2E_BUILD_MARKER = '1'
+
+export const IS_E2E_BUILD =
+  process.env.NEXT_PUBLIC_E2E_BUILD === E2E_BUILD_MARKER
+
 // The ingestion host. us.posthog.com is the PostHog app and accepts no
 // events; a project in the EU region sets https://eu.i.posthog.com.
 export const POSTHOG_INGESTION_HOST_FALLBACK = 'https://us.i.posthog.com'

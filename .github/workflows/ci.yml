@@ -189,7 +189,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Build web app
-        run: pnpm --filter @app/web build
+        run: pnpm build:e2e
 
       - name: Run e2e tests
         run: pnpm exec playwright test
@@ -223,7 +223,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Build web app
-        run: pnpm --filter @app/web build
+        run: pnpm build:e2e
 
       - name: Run responsive layout checks
         run: pnpm exec playwright test --project=mobile-390 --project=tablet-768 --project=desktop-1280 --project=desktop-1920
@@ -265,7 +265,7 @@ jobs:
       # playwright.config.ts always boots `next start` on :3000 next to the
       # :3001 static server, so this run needs a built web app as well.
       - name: Build web app
-        run: pnpm --filter @app/web build
+        run: pnpm build:e2e
 
       - name: Run mobile-web smoke
         run: pnpm exec playwright test --project=mobile-web-390 --project=mobile-web-768 --project=mobile-web-1280 --project=mobile-web-1920
