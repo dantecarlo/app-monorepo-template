@@ -238,6 +238,10 @@ const HOTFIX_HEADING = '## Hotfix'
 // records a ticket only once it is closed. The contract and the template of
 // the project layer say so where they name the board.
 const BOARD_SOURCE = 'source of every open ticket'
+
+// Rule 8 and the roles' pointer at their model, effort and lifetime (TICKET-37).
+const MESSAGE_COST = 'Every message costs a full re-read.'
+const MODEL_SELECTION = 'docs/model-selection.md'
 const BOARD_OPERATIONS_HEADING = '## Board operations'
 const BOARD_ADAPTER_HEADING = '## Board adapter'
 
@@ -403,6 +407,8 @@ export const SKILL_CONTRACTS = [
       { heading: '## Pre-flight', text: 'process-intake' },
       { heading: BOARD_OPERATIONS_HEADING, text: BOARD_SOURCE },
       { heading: DROPPED_HEADING, text: SUPERSEDED_BY },
+      { heading: '## Roles', text: MODEL_SELECTION },
+      { heading: RULES_HEADING, text: MESSAGE_COST },
       hotfixMention({ heading: MESSAGES_HEADING }),
       droppedMention({ heading: MESSAGES_HEADING }),
       ...policyMentions({ heading: RULES_HEADING }),
