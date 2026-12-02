@@ -442,6 +442,7 @@ master after these merges.
 | pgTAP counts scoped to the test's own rows, so foreign rows on a shared database do not break them | #875 | already holds: every count in `packages/supabase/supabase/tests/rls_profile.test.sql` filters by the test's own ids | — | closed |
 | Web e2e runs isolated per run, so parallel runs no longer delete each other's seed | #880 | none: the template's e2e suite seeds no data | not applicable | closed |
 | Query keys carry every dynamic value in one trailing params object, which `sanitizeQueryKey` always redacts, with a test that enumerates every factory; the scaffold registry and the service, screen and arch skills teach the shape (CORE-17, MSVC-79) | #887 (`8859d7f84`) | already holds since F.5 (F23): both apps' `queryKeys.constant.ts`, `sanitizeQueryKey` keeping only the registered segments, the test that walks every factory, and the `service`, `screen`, `arch` and `feature` skills | — | closed |
+| Web capture privacy: a URL key scrubbed at any depth and whatever its case and prefix, a utm label sent only as a label and no ad click id, no PostHog client in an e2e build; also the UUID segment as `:id`, a server `before_send` and the web feature flags locked off | #975 (`62a436969`) | `2026-12-02-web-capture-privacy`: the nested URL scrub, the campaign rule and the e2e build (`pnpm build:e2e`); a UUID segment already reads `:redacted`; the template has no server client; turning flags off is left to the owner, as the consent API pauses and resumes them (WEB-57) | this change | open |
 
 **Template → Certifipago**
 
