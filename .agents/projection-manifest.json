@@ -1,16 +1,28 @@
 {
   "generatedBy": "scripts/agent-harness/generate.mjs",
   "outputs": {
+    ".claude/agents/codegraph-explorer.md": "25d1bbac2724c89cd5eb71cf34a6c786f75ce73487704944acb1cbc881cd7b91",
+    ".claude/agents/e2e-author.md": "9f0155422a0361f99cc8e6b5504039dd63b9f236efab24d9128a0b62cf483beb",
     ".claude/agents/sdd-steward.md": "829a9c4c52d9358411292c05071e824962e6879d90fb9df771a26d9130485178",
+    ".claude/agents/skill-author.md": "ba1194bb9edd04d69674d93a0c557039899637ccfe7a7044850c989a3fdf3e41",
     ".claude/agents/validator.md": "2d2d3a4279843076362bb5fe434ca4f0d563359ebc9ab21d593b8fdc0d9dfcc0",
     ".claude/settings.json": "1b9e05d0aeb127e62704e0053bd56aff14826914b4f70f44e6193e77b0978923",
+    ".codex/agents/codegraph-explorer.toml": "65e4e562161414effe6cffbd9847295bb3221982722d3c44719f4005f8ebf879",
+    ".codex/agents/e2e-author.toml": "bde2e86490353e0b9e1765f85ce2afff5d1863fa50f258fec477011d46ba15bc",
     ".codex/agents/sdd-steward.toml": "c938d654b911822a9b539762167a941ef3c93842cc1e7b272459675e4c9f0b48",
+    ".codex/agents/skill-author.toml": "27a809e924b5dcd245bf002df6e37cc0d95b72fab52f37a53ac711f30b1e2e39",
     ".codex/agents/validator.toml": "5ed96d6a3fb499d172520131437d27dea8494e0ddf042132da52c5a8164a74e4",
-    ".codex/config.toml": "885e007db4166803f1b0935529a24ae51bf2bb6378252363978482483557b5d3",
+    ".codex/config.toml": "6fa93c8e1e4b14873456c41c64c746632a13ffef1560c9e265628a1a4593dbc7",
+    ".github/agents/codegraph-explorer.agent.md": "afefe9069b9170991c2f22f1c5d8831c9ca856583eac66ffdfae33d23918c374",
+    ".github/agents/e2e-author.agent.md": "a571bf8f1c411256b30a044ded0e9ec82614dd52d2f406d2dcf22b1079584066",
     ".github/agents/sdd-steward.agent.md": "5dfa1438634878dfc17061d5f1c2b7a28e2ab347d5119cdd4aea9efe98b2ce92",
+    ".github/agents/skill-author.agent.md": "8d1bedb835fccae2347079daaec7417a57a946a7853552ed360f251226fa579e",
     ".github/agents/validator.agent.md": "30cae45b4bc1210f4d5a9fb60525850c87ac1e8e358d87126f77f5ba0e9f2ce6",
+    ".opencode/agents/codegraph-explorer.md": "ce09e7bf378d312d0a2e92060882e805f3f6215a3180ced19da796e94728a463",
+    ".opencode/agents/e2e-author.md": "5715ff7ccb382ebd577eee2c253c9959be8f53d5ae4292f916b64293acbc36e7",
     ".opencode/agents/sdd-steward.md": "8bbf9a32ea16329e1c5d407fc1916845d704b52f6aedbde1d47a1a391eb63b48",
+    ".opencode/agents/skill-author.md": "c3c1ada3f8db60ae05b3e171b6a90ce01f4d2a0a57c22f5f1a11fff7763a3b49",
     ".opencode/agents/validator.md": "c0f6870335d633cd711932c89b6aa220343ca14e22071e6aa4ae7e69eb3defa7",
-    "opencode.json": "640c549ef761e429287c490a89e53f366c4e019b6b383765e5c2a12191e195c4"
+    "opencode.json": "6fbe158f5bae9acccd36ad8d3a347bffb86fceeaff92ce3b75e38d6c65d8962c"
   }
 }

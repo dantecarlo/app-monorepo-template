@@ -55,6 +55,9 @@ See `docs/memory.md` for the LOAD and CONTRIBUTE flow.
 | `docs/mcp.md`                          | MCP servers — what each is for, pinned; refresh with `pnpm mcp:docs`    |
 | `.agents/agents/validator.agent.md`    | Adversarial standards validator subagent (neutral source)               |
 | `.agents/agents/sdd-steward.agent.md`  | SDD steward subagent: one whole SDD change, or one sync (neutral source) |
+| `.agents/agents/codegraph-explorer.agent.md` | Reuse-or-create scout before a new block, on haiku (neutral source) |
+| `.agents/agents/e2e-author.agent.md`   | Writes or repairs one Playwright spec (neutral source)                   |
+| `.agents/agents/skill-author.agent.md` | Creates or improves one skill through its owning skill (neutral source)  |
 | `.claude/skills/validate-all/SKILL.md` | Full validation harness                                                 |
 
 ---

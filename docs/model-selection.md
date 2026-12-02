@@ -12,16 +12,22 @@ want you to implement Certifipago's token optimization first, before anything el
 | Task family | Agent | Model tier | Why |
 | --- | --- | --- | --- |
 | Read-only exploration, mapping, evidence gathering | `Explore`, general-purpose | **haiku**; **sonnet** when the read must judge | a structural read, no architectural judgment |
+| The reuse-or-create sweep before a new block (`docs/code-standards.md` §0) | `codegraph-explorer` | **haiku** | a structural read; measured below |
 | Mechanical text work: mirrors, registry, copy and close | any | **haiku** | copy and transform, no judgment |
 | A whole SDD change, or one sync | `sdd-steward` | **sonnet** | rules to follow, not a design to invent |
+| One end-to-end spec, written or repaired | `e2e-author` | **sonnet** | a spec shaped by `docs/e2e.md` |
+| One skill, created or improved | `skill-author` | **sonnet** | follows `new-skill` or `improve-skill` |
 | Adversarial validation and audits, one group per run | `validator` | **fable** | adversarial judgment across the binding docs; measured below |
 | Architecture, proposals, design decisions | the session | the session's model | judgment-heavy, a one-shot cost |
 
+`pnpm verify:agent-context` fails an agent of `.agents/agents/` that this table does not name,
+or whose definition declares another model than its row's first bold tier.
+
 Every delegation names its model; a general-purpose agent never inherits the session's model
-silently. The `validator` stays on **fable**: measured in the derived project on 2026-12-02, on
-four past diffs whose real defect a reviewer had confirmed, one blind run per model, fable found
-4 of 4, sonnet 3 and opus 2. A tier changes only on a measurement like that one: blind, on
-questions with a known answer.
+silently. Measured in the derived project on 2026-12-02, one blind run per model on questions
+with a known answer: the `validator` found 4 of 4 known defects on fable, 3 on sonnet and 2 on
+opus, so it stays on fable; `codegraph-explorer` answered 5 of 5 on haiku, the same as on
+sonnet, so it runs on haiku. A tier changes only on a measurement like those.
 
 1. **Default down, escalate on evidence.** Start at the table's tier, and go up one tier only
    when the agent fails with correct inputs. Record that failure as a gap in the skill it ran.
@@ -83,8 +89,11 @@ in its own session.
 | Role | Subagent | When |
 | --- | --- | --- |
 | Architect | `sdd-steward` (sonnet) | a ticket that changes a living spec: `propose`, then `apply` or `sync` |
-| Architect, Dev | `Explore` (haiku) | a read above the § Session, subagent or neither bound, such as a CodeGraph sweep before creating a block (`docs/code-standards.md` §0) |
+| Architect, Dev | `codegraph-explorer` (haiku) | before creating any service, adapter, hook, component, store or screen (`docs/code-standards.md` §0) |
+| Architect, Dev | `Explore` (haiku) | any other read above the § Session, subagent or neither bound |
 | Dev | `validator` (fable) | the change's Risk line names a high-risk item, once, after its own checks |
+| QA | `e2e-author` (sonnet) | a ticket that adds or changes a screen no spec covers, or a spec to repair |
+| Architect | `skill-author` (sonnet) | a ticket that creates or improves a skill |
 | Any | `validator` (fable) | the weekly score of the [code quality loop](code-quality-loop.md) |
 
 ## Not covered
