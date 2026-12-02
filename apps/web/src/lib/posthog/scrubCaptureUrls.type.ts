@@ -27,10 +27,6 @@ export interface IScrubPropertyParams {
   value: unknown
 }
 
-export interface IScrubNestedParams {
-  value: unknown
-}
-
 export interface IScrubHeatmapDataParams {
   data: Record<string, unknown>
 }
