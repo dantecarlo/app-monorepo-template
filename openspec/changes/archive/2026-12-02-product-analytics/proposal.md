@@ -1,6 +1,6 @@
 # Proposal: a product analytics port with a closed vocabulary, and the standard that governs it
 
-> **Status:** open
+> **Status:** archived — 2026-12-02
 
 ## Why
 

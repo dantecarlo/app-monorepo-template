@@ -580,6 +580,7 @@
         ".claude/skills/sdd/**",
         "openspec/README.md",
         "openspec/config.yaml",
+        "openspec/specs/harness/analytics/spec.md",
         "openspec/specs/harness/dependency-seams/spec.md",
         "openspec/specs/harness/mcp/spec.md",
         "openspec/specs/harness/process-reaper/spec.md",
