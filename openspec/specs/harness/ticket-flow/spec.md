@@ -3,7 +3,7 @@
 > **Governs:** `.claude/skills/ticket-flow`, `.claude/skills/po-ticket`, `.claude/skills/refine-ticket`, `.claude/skills/dev-ticket`, `.claude/skills/qa-ticket`, `.claude/skills/release-ticket`, `.claude/skills/process-intake`, `.claude/skills/general-plan`, `scripts/verify-skills.mjs`, `scripts/verify-ticket-branch.mjs`, `.agents/contracts/harness-config.schema.json`
 > **ID prefix:** `TICKET`
 > **Derived from:** `openspec/changes/archive/2026-11-16-ticket-flow/source-spec.md`, `docs/harness.md`
-> **Verified against the code:** 2026-11-25 at `12d6b224`
+> **Verified against the code:** 2026-12-02 at `a05314a7`
 
 ## Purpose
 
@@ -2521,3 +2521,23 @@ For a `gh` adapter, after the team confirms it, `process-intake` SHALL make each
 - **WHEN** `process-intake` makes the labels current
 - **THEN** it edits that label, creates only the missing ones and passes `--force` to none
 - **Test:** Not covered — the rule is a procedure an intake session follows; no runner drives a session, and the structural check does not read this step
+
+### Requirement: TICKET-37 — A session messages only on a state change, and a dev, QA or CI/CD session lives one ticket or release
+
+`ticket-flow` SHALL hold, as rule 8 of § Rules every role follows, that every message costs a full re-read: a session sends only the lines of § Messages, once per state change, and no acknowledgement, thanks, "going idle" or "are you done?" message; a dev, QA or CI/CD session works one ticket or release and is archived when it closes; and the project layer names each role's model and effort. § Roles SHALL point at `docs/model-selection.md` for the model, effort and lifetime of each role, and `process-intake` SHALL ask them and record them in the process layer.
+
+**Evidence:** `.claude/skills/ticket-flow/SKILL.md:195`, `.claude/skills/ticket-flow/SKILL.md:248`, `.claude/skills/process-intake/SKILL.md:65`, `.claude/skills/process-intake/ticket-flow.template.md:56`, `scripts/verify-skills.mjs:243`
+
+#### Scenario: a ticket-flow with no message-cost rule
+
+- **GIVEN** a `ticket-flow` skill whose § Rules every role follows lacks the message-cost rule
+- **WHEN** `pnpm verify:skills` runs
+- **THEN** it reports one finding
+- **Test:** `scripts/verify-skills.test.mjs` › "a ticket-flow whose rules drop the message-cost rule is refused"
+
+#### Scenario: a ticket-flow whose roles name no model selection
+
+- **GIVEN** a `ticket-flow` skill whose § Roles does not name `docs/model-selection.md`
+- **WHEN** `pnpm verify:skills` runs
+- **THEN** it reports one finding
+- **Test:** `scripts/verify-skills.test.mjs` › "a ticket-flow whose roles name no model selection is refused"
