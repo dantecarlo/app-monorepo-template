@@ -35,6 +35,7 @@
     ".claude/skills/po-ticket/**",
     ".claude/skills/pre-commit/**",
     ".claude/skills/process-intake/**",
+    ".claude/skills/product-analytics/**",
     ".claude/skills/product-discovery/**",
     ".claude/skills/propagate-from-template/**",
     ".claude/skills/qa-ticket/**",
