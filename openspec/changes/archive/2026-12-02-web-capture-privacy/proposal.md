@@ -1,6 +1,6 @@
 # Proposal: no ad click id, no URL in a nested property, and no e2e run reaches PostHog
 
-> **Status:** open
+> **Status:** archived — 2026-12-02
 
 ## Why
 
