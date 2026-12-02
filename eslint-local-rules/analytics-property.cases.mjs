@@ -157,7 +157,7 @@ export const registerAnalyticsPropertyCases = () => {
     assert.deepEqual(piiKeys, ['iban', 'payer_name'])
     assert.equal(isPiiPropertyKey({ key: 'IBAN', piiKeys }), true)
 
-    // A list it cannot read whole fails the load instead of passing keys.
+    // A PII list it cannot read whole throws at load.
     for (const source of [
       'export const PII_KEYS = new Set([])\n',
       'export {}\n',

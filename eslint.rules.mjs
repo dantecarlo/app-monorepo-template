@@ -692,8 +692,7 @@ export const DEPENDENCY_SEAM_OVERRIDE = {
 // The product analytics properties over the source of every app: the literal
 // keys of a track call's properties carry no personal data or raw amount, are
 // snake_case and never an origin key (docs/analytics.md § Enforcement). Tests
-// are left out: a test plants a refused key on purpose, to prove it never
-// leaves.
+// are left out: they send refused keys to prove the adapter drops them.
 // ---------------------------------------------------------------------------
 export const ANALYTICS_PROPERTY_OVERRIDE = {
   files: ['apps/*/src/**/*.{ts,tsx}'],
