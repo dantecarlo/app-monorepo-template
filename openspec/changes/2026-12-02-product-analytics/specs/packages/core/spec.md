@@ -35,6 +35,13 @@ nothing. With no control id list, `TControlId` is `never` and `control_pressed` 
 - **THEN** it returns nothing and calls nothing
 - **Test:** `packages/core/src/ports/analytics/__tests__/createNoopAnalytics.helper.test.ts` › "the noop port accepts an event of the closed list and sends nothing"
 
+#### Scenario: a control id outside the port's list
+
+- **GIVEN** a port given a closed list of control ids, and a port given none
+- **WHEN** each tracks `control_pressed` with an id the list does not hold
+- **THEN** both calls are type errors
+- **Test:** `packages/core/src/ports/analytics/__tests__/analyticsProperties.type.test.ts` › "control_pressed takes only a control id of the list the port was given"
+
 ### Requirement: CORE-30 — Every event has one closed property shape, and a key outside it never leaves
 
 `ANALYTICS_EVENT_PROPERTIES` SHALL be the one statement of the properties each event carries and
@@ -74,3 +81,10 @@ a value of another type, so a pre-built object or a cast cannot carry one past t
 - **WHEN** `pickTrackedProperties` reads it
 - **THEN** the property is dropped
 - **Test:** `packages/core/src/ports/analytics/__tests__/pickTrackedProperties.helper.test.ts` › "a value of another type is dropped"
+
+#### Scenario: a list of objects
+
+- **GIVEN** a shape whose property is a list of objects with their own shape
+- **WHEN** a list entry holds a key outside that shape, a closed value outside its set, or is not an object
+- **THEN** the key and the value are dropped, and an entry that is not an object becomes an empty one
+- **Test:** `packages/core/src/ports/analytics/__tests__/pickPropertiesByShape.helper.test.ts` › "filters each entry of a list to its item shape"

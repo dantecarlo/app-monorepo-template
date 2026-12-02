@@ -31,6 +31,10 @@ The owner's words, verbatim:
   PostHog adapter on the client the observability adapter already uses. The adapter keeps only
   what the event's shape allows, then runs `scrubPII`, then sends; with no PostHog client it sends
   nothing.
+- `packages/tooling` gains `@app/tooling/type-errors`: `typeErrorsOf` compiles snippets as files of a
+  package and returns the compiler's messages, so a type test proves a call does not compile
+  without a suppression comment, which the LAW "A check is never forced or skipped" forbids.
+  Added at apply time, when the core type tests needed it.
 - `docs/analytics.md`, the standard: the two tiers, naming, the origin super properties, the
   enforcement ladder, privacy, volume, adding an event and querying, adapted from Certifipago's
   portable contract. It names no product and no product event beyond the two above.
@@ -66,6 +70,7 @@ Each one is its own change; the owner placed each as a step of its own (2026-12-
 ## Affected specs
 
 - `openspec/specs/packages/core/spec.md`: adds CORE-29, CORE-30.
+- `openspec/specs/packages/tooling/spec.md`: modifies TOOLING-01, adds TOOLING-22.
 - `openspec/specs/apps/web/spec.md`: adds WEB-89.
 - `openspec/specs/apps/mobile/spec.md`: adds MOBILE-84.
 - `openspec/specs/harness/analytics/spec.md` (new, prefix `ANLY`): adds ANLY-01 to ANLY-04.
