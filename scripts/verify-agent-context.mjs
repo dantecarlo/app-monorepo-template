@@ -45,9 +45,16 @@ const CONTEXT_FILE = '.agents/agent-context.json'
 const SKILLS_ROOT = '.claude/skills'
 const SKILL_FILE = 'SKILL.md'
 
+const SELECTION_FILE = 'docs/model-selection.md'
+const SELECTION_HEADING = '## Agents'
+const BACKTICKED = /`([^`]+)`/gu
+const FIRST_BOLD = /\*\*([a-z]+)\*\*/u
+
 export const FINDING_KIND = Object.freeze({
   shape: 'shape',
   stale: 'stale',
+  tierMismatch: 'tier-mismatch',
+  untiered: 'untiered',
   undeclared: 'undeclared',
   undeclaredWrites: 'undeclared-writes',
   ungraded: 'ungraded',
@@ -208,7 +215,30 @@ const judgeEntry = ({ entry, name, skills }) => {
 
 // What could not be read is reported alone: with no agent context, or no
 // agent sources, every agent would also read as undeclared.
-const judge = ({ agents, declared, problems, skills }) => {
+const judgeTier = ({ models, name, tiers }) => {
+  if (!Object.hasOwn(tiers, name)) {
+    return [
+      finding({
+        detail: `is not named in the ${SELECTION_HEADING} table of ${SELECTION_FILE}`,
+        kind: FINDING_KIND.untiered,
+        name
+      })
+    ]
+  }
+  return tiers[name] === models[name]
+    ? []
+    : [
+        finding({
+          detail:
+            `runs on ${models[name]}, but ${SELECTION_FILE} gives it ` +
+            `${tiers[name]}`,
+          kind: FINDING_KIND.tierMismatch,
+          name
+        })
+      ]
+}
+
+const judge = ({ agents, declared, models, problems, skills, tiers }) => {
   if (problems.length > 0) {
     return problems.map(({ path, reason }) =>
       finding({
@@ -241,7 +271,8 @@ const judge = ({ agents, declared, problems, skills }) => {
   const graded = agents
     .filter((name) => Object.hasOwn(declared, name))
     .flatMap((name) => judgeEntry({ entry: declared[name], name, skills }))
-  return [...undeclared, ...stale, ...graded]
+  const tiered = agents.flatMap((name) => judgeTier({ models, name, tiers }))
+  return [...undeclared, ...stale, ...graded, ...tiered]
 }
 
 export const gate = defineGate({
@@ -251,7 +282,9 @@ export const gate = defineGate({
     `${SKILLS_ROOT}/ holding a ${SKILL_FILE}, whose writes is true or ` +
     'false, whose surface, when present, is a non-empty list of ' +
     'repository-relative folders beside writes: true, and which holds no ' +
-    'other key; and every entry names an agent that exists.',
+    'other key; every entry names an agent that exists; and every agent is ' +
+    `named in the ${SELECTION_HEADING} table of ${SELECTION_FILE} with the ` +
+    'model its definition declares.',
   id: 'verify-agent-context',
   notCovered:
     'whether the skill an entry names is the RIGHT grader for the agent, ' +
@@ -266,19 +299,61 @@ export const gate = defineGate({
 
 const readAgents = ({ root }) => {
   const directory = join(root, AGENTS_DIRECTORY)
-  if (!existsSync(directory)) return { agents: [], problems: [] }
+  if (!existsSync(directory)) return { agents: [], models: {}, problems: [] }
   try {
+    const sources = readNeutralAgents({ directory })
     return {
-      agents: readNeutralAgents({ directory }).map(({ name }) => name),
+      agents: sources.map(({ name }) => name),
+      models: Object.fromEntries(
+        sources.map(({ fields, name }) => [name, fields.model])
+      ),
       problems: []
     }
   } catch (error) {
     if (!(error instanceof AssertionError)) throw error
     return {
       agents: [],
+      models: {},
       problems: [{ path: AGENTS_DIRECTORY, reason: error.message }]
     }
   }
+}
+
+// Each backticked name of a row of the § Agents table, mapped to the first
+// bold tier of that row.
+const readTiers = ({ root }) => {
+  const absolute = join(root, SELECTION_FILE)
+  if (!existsSync(absolute)) {
+    return {
+      problems: [{ path: SELECTION_FILE, reason: 'is missing' }],
+      tiers: {}
+    }
+  }
+  const lines = readFileSync(absolute, 'utf8').split(/\r?\n/u)
+  const start = lines.findIndex((line) => line.startsWith(SELECTION_HEADING))
+  const end = lines.findIndex(
+    (line, index) => index > start && line.startsWith('## ')
+  )
+  const rows = lines
+    .slice(start, end === NOT_FOUND ? lines.length : end)
+    .filter((line) => line.startsWith('|'))
+  const tiers = {}
+  rows.forEach((row) => {
+    const cells = row.split('|')
+    const tier = FIRST_BOLD.exec(cells.slice(3).join('|'))?.[1]
+    if (tier === undefined) return
+    ;[...cells[2].matchAll(BACKTICKED)].forEach(([, name]) => {
+      tiers[name] = tier
+    })
+  })
+  return start === NOT_FOUND
+    ? {
+        problems: [
+          { path: SELECTION_FILE, reason: `has no ${SELECTION_HEADING} section` }
+        ],
+        tiers
+      }
+    : { problems: [], tiers }
 }
 
 const readDeclared = ({ root }) => {
@@ -323,11 +398,14 @@ const readDeclared = ({ root }) => {
 export const collectContext = ({ root }) => {
   const sources = readAgents({ root })
   const file = readDeclared({ root })
+  const selection = readTiers({ root })
   return {
     agents: sources.agents,
     declared: file.declared,
-    problems: [...sources.problems, ...file.problems],
-    skills: collectSkills({ root }).skills.map(({ folder }) => folder)
+    models: sources.models,
+    problems: [...sources.problems, ...file.problems, ...selection.problems],
+    skills: collectSkills({ root }).skills.map(({ folder }) => folder),
+    tiers: selection.tiers
   }
 }
 
