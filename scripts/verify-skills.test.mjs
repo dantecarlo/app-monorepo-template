@@ -63,6 +63,8 @@ const NAMES_NOTHING = 'It names nothing.'
 const DETACH = '--detach'
 const DETACH_NAMED = `It names ${DETACH}.`
 const PUSH_NAMED = 'It names git push origin HEAD:<branch>.'
+const COMMENT_RULE = '§1.2'
+const COMMENT_RULE_NAMED = `It names ${COMMENT_RULE}.`
 const HOTFIX_NAMED = 'It names `<id> ready to merge, hotfix`.'
 const READY_TO_MERGE_NAMED = 'It names ready to merge, PR #.'
 const DONE_MOVE = 'Ready to merge → Done'
@@ -913,6 +915,18 @@ export const CASES = [
     }),
     expected: 1,
     name: 'a qa-ticket whose decide step does not push HEAD to the ticket branch is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'qa-ticket' })]: replace({
+          from: COMMENT_RULE_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a qa-ticket whose checks step does not read the comments against their code is refused'
   },
   {
     context: skills({

@@ -51,6 +51,11 @@ Run the end-to-end flows the test plan names with the project's own harness: `do
 (`pnpm test:e2e`) for the flows, `runtime-verify` for the running app. A backend area runs its
 queries and its tests.
 
+On every pull request, whatever its area, read each comment the diff adds or keeps in a hunk it
+touches against the lines it describes (`docs/code-standards.md` §1.2). A comment that disagrees
+with its code, or only restates it, fails the check: name its file and line, what it said and
+what the code does, and send the ticket to Changes requested.
+
 ---
 
 ## Step 4 — Post the evidence
