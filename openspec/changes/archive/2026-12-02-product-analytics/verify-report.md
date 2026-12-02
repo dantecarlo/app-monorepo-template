@@ -40,7 +40,7 @@
 
 ## Gate
 
-- `ATL_TEMPLATE_SELF=1 pnpm validate`: exit GATE_EXIT, 2026-12-02, GATE_STEPS steps, on `658c25e5`.
+- `ATL_TEMPLATE_SELF=1 pnpm validate`: exit 0, 2026-12-02, 72 steps, on `be3f2fd7` (the archive). A first run on `7465f5a1`, before the archive, failed at `report:spec-drift`, the specs being behind their code.
 
 ## Not verified
 
