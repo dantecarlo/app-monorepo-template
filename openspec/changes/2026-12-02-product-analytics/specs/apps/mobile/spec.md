@@ -21,11 +21,11 @@ With no PostHog client (no key, or consent not given), the event SHALL be droppe
 - **THEN** PostHog captures `screen_viewed` with `screen` only
 - **Test:** `apps/mobile/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "an event leaves with only the properties its shape allows"
 
-#### Scenario: a property value that is personal data
+#### Scenario: the scrub runs over what the shape kept
 
-- **GIVEN** a tracked event whose declared string property holds an email address
+- **GIVEN** a tracked event whose properties carry a declared key and an undeclared one
 - **WHEN** the adapter sends it
-- **THEN** the value reaches PostHog as `scrubPII` leaves it
+- **THEN** `scrubPII` reads the declared key only, and PostHog captures what `scrubPII` returns
 - **Test:** `apps/mobile/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "the properties that survive the shape pass through scrubPII"
 
 #### Scenario: no PostHog client

@@ -22,6 +22,7 @@
         "src/app/**/layout.tsx",
         "src/app/**/route.ts",
         "src/components/**/{index,index}.ts",
+        "src/lib/analytics/index.ts",
         "src/lib/bot-protection/index.ts",
         "src/lib/image-delivery/imageCacheHeaders.helper.ts",
         "src/lib/image-delivery/imageDelivery.adapter.ts",
