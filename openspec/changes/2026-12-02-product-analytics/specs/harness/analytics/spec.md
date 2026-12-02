@@ -62,21 +62,21 @@ cannot read SHALL fail the rule's load rather than pass every key.
 - **GIVEN** `analytics.track({ event, properties: { email: value } })`
 - **WHEN** ESLint runs
 - **THEN** `local/no-analytics-pii-property` reports `email`
-- **Test:** `eslint-local-rules/index.test.mjs` › "no-analytics-pii-property refuses a key of the PII list"
+- **Test:** `eslint-local-rules/analytics-property.cases.mjs` › "no-analytics-pii-property refuses a key of the PII list"
 
 #### Scenario: a raw amount
 
 - **GIVEN** a `track` call whose properties hold `total_amount`
 - **WHEN** ESLint runs
 - **THEN** the rule reports it
-- **Test:** `eslint-local-rules/index.test.mjs` › "no-analytics-pii-property refuses a raw amount"
+- **Test:** `eslint-local-rules/analytics-property.cases.mjs` › "no-analytics-pii-property refuses a raw amount"
 
 #### Scenario: the list changes
 
 - **GIVEN** a key added to `PII_KEYS`
 - **WHEN** the rule loads
 - **THEN** it refuses that key with no edit of its own
-- **Test:** `eslint-local-rules/index.test.mjs` › "no-analytics-pii-property reads the keys from the PII list source"
+- **Test:** `eslint-local-rules/analytics-property.cases.mjs` › "no-analytics-pii-property reads the keys from the PII list source"
 
 ### Requirement: ANLY-04 — A property key is snake_case and never an origin key
 
@@ -92,11 +92,11 @@ passed as a value are not read; the core shapes and `pickTrackedProperties` hold
 - **GIVEN** a `track` call whose properties hold `screenName`
 - **WHEN** ESLint runs
 - **THEN** `local/analytics-property-shape` reports it
-- **Test:** `eslint-local-rules/index.test.mjs` › "analytics-property-shape refuses a key that is not snake_case"
+- **Test:** `eslint-local-rules/analytics-property.cases.mjs` › "analytics-property-shape refuses a key that is not snake_case"
 
 #### Scenario: a call that sets an origin key
 
 - **GIVEN** a `track` call whose properties hold `environment`
 - **WHEN** ESLint runs
 - **THEN** the rule reports it
-- **Test:** `eslint-local-rules/index.test.mjs` › "analytics-property-shape refuses an origin key"
+- **Test:** `eslint-local-rules/analytics-property.cases.mjs` › "analytics-property-shape refuses an origin key"

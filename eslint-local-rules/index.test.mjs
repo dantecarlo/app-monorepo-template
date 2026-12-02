@@ -25,6 +25,7 @@ import checkFile from 'eslint-plugin-check-file'
 import tseslint from 'typescript-eslint'
 
 import { FILENAME_RULES } from '../eslint.rules.mjs'
+import { registerAnalyticsPropertyCases } from './analytics-property.cases.mjs'
 import { registerDependencySeamCases } from './dependency-seam.cases.mjs'
 import { registerEslintConfigCases } from './eslint-config.cases.mjs'
 import localRules from './index.mjs'
@@ -1006,3 +1007,7 @@ registerWrappedImportCases()
 // The ESLint config: which frameworks each app declares, and the fixture
 // apps that prove a new app inherits every rule.
 registerEslintConfigCases()
+
+// The product analytics properties (docs/analytics.md § Enforcement): no
+// personal data or raw amount, snake_case, and no origin key.
+registerAnalyticsPropertyCases()

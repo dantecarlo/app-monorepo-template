@@ -20,6 +20,12 @@
 // cleanly excluded by a static selector, and the project contract forbids ever
 // leaving the validation gate red. #19 is `warn` by design (medium confidence).
 
+import {
+  isOriginKey,
+  isPiiPropertyKey,
+  isSnakeCaseKey,
+  trackPropertyKeys
+} from './analytics-property.detect.mjs'
 import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
 import { SRC_ALIAS, toSrcAlias } from './package-src-alias.detect.mjs'
 import { collectTopLevelViolations } from './suffix-contract.detect.mjs'
@@ -1042,13 +1048,98 @@ const wrappedImport = {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Rule: no-analytics-pii-property
+// A product event never carries personal data or a raw amount as a property
+// (docs/analytics.md § Privacy). The keys come from PII_KEYS of scrubPII,
+// read at load by analytics-property.detect.mjs; a key that ends in `amount`
+// once normalised is refused beside them.
+// ---------------------------------------------------------------------------
+
+const noAnalyticsPiiProperty = {
+  create(context) {
+    return {
+      CallExpression(node) {
+        for (const { key, node: keyNode } of trackPropertyKeys({ node })) {
+          if (!isPiiPropertyKey({ key })) continue
+          context.report({
+            data: { key },
+            messageId: 'piiKey',
+            node: keyNode
+          })
+        }
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'Disallow a property key of a track call that is personal data (PII_KEYS of scrubPII) or a raw amount.'
+    },
+    messages: {
+      piiKey:
+        'Property "{{key}}" of a product event is personal data or a raw amount, and it would leave the device. Drop it, or send a bucket such as amount_range (docs/analytics.md § Privacy).'
+    },
+    schema: [],
+    type: 'problem'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rule: analytics-property-shape
+// A property key of a product event is snake_case, and never one of the four
+// origin keys each client registers once as a super property
+// (docs/analytics.md § Naming and § Origin). A spread, a computed key and a
+// properties object passed as a value are not read.
+// ---------------------------------------------------------------------------
+
+const analyticsPropertyShape = {
+  create(context) {
+    return {
+      CallExpression(node) {
+        for (const { key, node: keyNode } of trackPropertyKeys({ node })) {
+          if (isOriginKey({ key })) {
+            context.report({
+              data: { key },
+              messageId: 'originKey',
+              node: keyNode
+            })
+          } else if (!isSnakeCaseKey({ key })) {
+            context.report({
+              data: { key },
+              messageId: 'notSnakeCase',
+              node: keyNode
+            })
+          }
+        }
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'Require snake_case property keys in a track call, and disallow setting an origin super property there.'
+    },
+    messages: {
+      notSnakeCase:
+        'Property "{{key}}" of a product event is not snake_case. Name it snake_case, a boolean with is_ or has_ (docs/analytics.md § Naming).',
+      originKey:
+        'Property "{{key}}" is an origin super property, which each client registers once at start; a call never sets it (docs/analytics.md § Origin).'
+    },
+    schema: [],
+    type: 'problem'
+  }
+}
+
 const plugin = {
   meta: { name: 'local', version: '1.0.0' },
   rules: {
+    'analytics-property-shape': analyticsPropertyShape,
     'core-import-boundary': coreImportBoundary,
     'dependency-seam': dependencySeam,
     'pure-domain-adapter': pureDomainAdapter,
     'logic-in-view': logicInView,
+    'no-analytics-pii-property': noAnalyticsPiiProperty,
     'no-inline-tailwind-classname': noInlineTailwindClassname,
     'no-justifying-comment': noJustifyingComment,
     'no-non-ascii-identifier': noNonAsciiIdentifier,
