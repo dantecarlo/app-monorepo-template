@@ -442,6 +442,7 @@ master after these merges.
 | pgTAP counts scoped to the test's own rows, so foreign rows on a shared database do not break them | #875 | already holds: every count in `packages/supabase/supabase/tests/rls_profile.test.sql` filters by the test's own ids | — | closed |
 | Web e2e runs isolated per run, so parallel runs no longer delete each other's seed | #880 | none: the template's e2e suite seeds no data | not applicable | closed |
 | Query keys carry every dynamic value in one trailing params object, which `sanitizeQueryKey` always redacts, with a test that enumerates every factory; the scaffold registry and the service, screen and arch skills teach the shape (CORE-17, MSVC-79) | #887 (`8859d7f84`) | already holds since F.5 (F23): both apps' `queryKeys.constant.ts`, `sanitizeQueryKey` keeping only the registered segments, the test that walks every factory, and the `service`, `screen`, `arch` and `feature` skills | — | closed |
+| Typed product analytics and its standard: one closed property shape per event (#967); `docs/analytics.md`, the PII and shape lint rules and the `product-analytics` skill (#969) | #967, #969 | adapted, without Certifipago's events: the analytics port in `packages/core`, a PostHog adapter per app, `docs/analytics.md` with `analytics-standard:test`, the two lint rules reading `PII_KEYS` from its source, the skill, and `@app/tooling/type-errors` in place of suppression comments (ADR 0003) | `2026-12-02-product-analytics` | closed by this change |
 
 **Template → Certifipago**
 
