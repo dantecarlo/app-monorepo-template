@@ -1,6 +1,6 @@
 # Proposal: sessions message only on a state change and live one ticket each
 
-> **Status:** open
+> **Status:** archived — 2026-12-02
 
 ## Why
 
