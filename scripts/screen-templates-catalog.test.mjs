@@ -92,4 +92,18 @@ describe('screen-templates catalog', () => {
       ['web/InfoTemplate: props +footnote']
     )
   })
+
+  test('a row of an app the project does not have is not judged', () => {
+    const templates = new Map([
+      [
+        'mobile/InfoTemplate',
+        describeTemplate({ index: INFO_INDEX, types: INFO_TYPES })
+      ]
+    ])
+    const catalog = parseCatalog({
+      markdown: `${INFO_CATALOG}\n| \`InfoTemplate\` | mobile | \`InfoTemplate\` | \`backLabel\`, \`title\` |`
+    })
+
+    assert.deepEqual(checkCatalog({ catalog, templates }), [])
+  })
 })

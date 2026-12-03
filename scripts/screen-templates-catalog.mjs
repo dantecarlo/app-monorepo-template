@@ -114,8 +114,13 @@ export const checkCatalog = ({ catalog, templates }) => {
         findings.push(`${key}: ${field} ${diff.join(' ')}`)
     }
   }
+  // A row of an app the project does not have, or no longer has, is not
+  // judged: a project /init made without that app keeps the core rows.
+  const apps = new Set(
+    [...templates.keys()].map((key) => key.split('/')[0])
+  )
   for (const key of catalog.keys()) {
-    if (!templates.has(key))
+    if (apps.has(key.split('/')[0]) && !templates.has(key))
       findings.push(`${key}: a row with no template`)
   }
   return findings

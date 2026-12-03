@@ -189,6 +189,25 @@ prunes Sentry unless the project picks it (`docs/observability.md`).
   an app's prune removes its whole spec, so a project that keeps Sentry and
   drops an app loses that app's part and no claim is left behind.
 
+### The optional screen-templates capability
+
+The `screen-templates` capability (group `ui`) owns the preset templates,
+`InfoTemplate` and `StatusTemplate`, and every preset selects it: `/init` asks
+whether the project wants them, and prunes them on no
+(`docs/architecture/screen-templates.md`). The base `ScreenTemplate` and
+`AuthTemplate` stay in the core, since every screen renders one.
+
+- It **claims** only the suite that checks its prune,
+  `scripts/prune-boundary.screen-templates.test.mjs`.
+- It **removes** what sits inside the apps' `src/`, which `web-next` and
+  `mobile-expo` own: both presets, the About and update-wall demo screens, and
+  their routes.
+- It **drops** the `about` and `update` copy of both i18n catalogs with
+  `patch-json`.
+- It **owns regions** of files other owners keep: the preset rows of the
+  catalog, the demo screens' rows of `docs/maps/global-map.md`, and the preset
+  requirements of each app spec and of the screen-templates spec.
+
 `findPruneLeaks` of `packages/tooling/src/prune-boundary.mjs` judges what a
 prune leaves, and `packages/tooling/src/__tests__/prune-boundary.test.mjs`
 holds it on synthetic trees. With the capability's regions dropped, it lists a
