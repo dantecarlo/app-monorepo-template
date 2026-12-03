@@ -35,8 +35,9 @@ checked that a screen reused the layout another screen had already solved. The L
    every project. **The presets are the capability `screen-templates`**: `InfoTemplate` and
    `StatusTemplate` with their demo screens, which `/init` asks for and prunes on no.
 4. **One catalog**, `docs/architecture/screen-templates.md`, lists every template with its parts
-   and props and the decision tree a new screen walks; `pnpm verify:screen-templates:test` holds
-   each row to the template's `index.ts` and `*.type.ts`.
+   and props and the decision tree a new screen walks; its tables are generated from
+   `@app/ui-contracts` and the template type files by `pnpm docs:generate`, and
+   `pnpm docs:generate:check` fails a stale one.
 5. **A template is added, never improvised.** The `screen` skill names the template before it
    writes a file; a screen no template fits sends the `component` skill to add one, with its
    catalog row, in the same change. A one-off layout uses `ScreenTemplate`, and becomes a

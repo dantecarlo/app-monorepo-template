@@ -77,10 +77,11 @@ on `ScreenTemplate`.
   tokens and types; nothing else (`local/template-imports-ui`).
 - It renders only its props: no query, store, translator or router. Its copy arrives as props.
 - It has no look of its own: a look it needs becomes a `ui/` block or a variant first (Step 0b).
-- In the same change, add its row to the catalog (`| \`{Name}Template\` | web | parts | props |`,
-  one per app) and its line under the table; `pnpm verify:screen-templates:test` fails a
-  template with no row or a row whose parts or props drifted from its `index.ts` and
-  `{Name}Template.type.ts`.
+- In the same change, add its contract to `@app/ui-contracts`, which its `{Name}Template.type.ts`
+  aliases or extends, and its section to the catalog: a heading, its prose and the
+  `<!-- generated:screen-templates/{Name}Template -->` markers, filled by `pnpm docs:generate`.
+  `pnpm docs:generate:check` fails a template with no markers, a stale table, or a part whose
+  props take nothing from its contract.
 
 ### 0c. Composition sketch
 

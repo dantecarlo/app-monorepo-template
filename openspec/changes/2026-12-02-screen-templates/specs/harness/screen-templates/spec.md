@@ -13,9 +13,10 @@ capability.
 ### Requirement: TMPL-01 — The catalog's tables are generated from the contracts
 
 The tables of `docs/architecture/screen-templates.md` SHALL be generated from `@app/ui-contracts`
-and the apps' template type files, one row per template with each part, each prop and the props
-only one platform has, and SHALL hold the decision tree a screen walks by hand, so a stale table
-or a template that does not take its contract fails `pnpm docs:generate --check`.
+and the apps' template type files by the TypeScript compiler, one table per template with a row
+per part holding the props its contract declares and, per app, the props only that app adds; the
+page SHALL hold the decision tree a screen walks by hand, so a stale table or a template that does
+not take its contract fails `pnpm docs:generate --check`.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -205,8 +206,10 @@ that prop to no element, neither `AsyncBoundary` nor the block that renders it t
 
 `pnpm docs:generate` SHALL run every generator registered in `scripts/docs-generators/` and
 write its output between its `generated` markers in the document it names, leaving the text
-around them as it is and skipping a table whose markers a pruned capability removed, and
-`pnpm docs:generate --check` SHALL fail, as a step of the gate, naming every stale table.
+around them as it is; a table whose source and markers a pruned capability removed is not
+reported. Both modes SHALL fail on a generator's finding, a block with no markers and markers no
+block fills, and `pnpm docs:generate --check` SHALL also fail, as a step of the gate, naming every
+stale table.
 
 **Evidence:** written at apply time, when the code exists.
 

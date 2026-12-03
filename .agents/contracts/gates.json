@@ -403,7 +403,14 @@
       "cost": "instant"
     },
     {
-      "id": "verify:screen-templates:test",
+      "id": "docs:generate:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "docs:generate:check",
       "capability": "core",
       "stage": "repository",
       "profile": "standard",
