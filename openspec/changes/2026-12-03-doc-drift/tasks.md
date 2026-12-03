@@ -1,0 +1,19 @@
+# Tasks: doc-drift
+
+Each task is built test first. Until T8, the new scripts are run directly (`node --test <file>`);
+T8 gives them their `package.json` scripts and gate steps, after the docs are in step, so no
+commit leaves the gate red for a reason this change introduced.
+
+- [ ] T1 — the anchor reader and the git measurement shared out of `scripts/report-spec-drift.mjs` (its tests stay green), `scripts/doc-drift.detect.mjs` and `scripts/report-doc-drift.mjs` with `--touched-by`, and their cases · Requirements: DOCDRIFT-01, DOCDRIFT-02, DOCDRIFT-03, DOCDRIFT-04 · Commit: —
+- [ ] T2 — `scripts/doc-paths.detect.mjs` and `scripts/verify-doc-paths.mjs`: backticked paths and `path:line` ranges of the docs, `AGENTS.md`, `README.md` and the skills, and their cases · Requirements: DOCDRIFT-07 · Commit: —
+- [ ] T3 — the registry: a generator names its `documents`, a document absent from the tree is skipped, the screen-templates generator moves onto it; the `table`, `tree` and `frontmatter` renderers · Requirements: DOCDRIFT-05, TMPL-07 · Commit: —
+- [ ] T4 — the skills, agents and gate steps generators, and the markers where those lists are held by hand today (`docs/maps/global-map.md`, `docs/harness.md`) · Requirements: DOCDRIFT-06 · Commit: —
+- [ ] T5 — the ticket flow: `dev-ticket` § Step 7, `qa-ticket` § Step 5, `ticket-flow` § Ready to merge (four conditions), and the structural check with its cases in `scripts/verify-skills.mjs` · Requirements: TICKET-39, TICKET-11 · Commit: —
+- [ ] T6 — sync of every doc in scope, part one: its `Governs` and `Verified against the code` lines, each at the narrowest paths, and its prose re-read against those paths · Requirements: none · Commit: —
+- [ ] T7 — sync, part two: every cited path and line corrected until `node scripts/verify-doc-paths.mjs` exits 0, a citation of a downstream-only path written as a placeholder, and each hand-kept listing a source can generate replaced by a block; a listing with no source is named in the verify report · Requirements: none · Commit: —
+- [ ] T8 — the four gate steps and their `package.json` scripts, the manifest claims of the new files, the global map rows, `docs/harness.md` and the § 21 rows of `docs/code-standards.md`, `openspec/README.md` (the `DOCDRIFT` row of § 2.1 and the rows of § 4 and § 5), and the parity row for the downstream copy · Requirements: DOCDRIFT-08 · Commit: —
+
+<!--
+A task names every requirement it satisfies. When it is done, tick it and write the short sha of
+the commit that holds it.
+-->
