@@ -228,7 +228,7 @@ export const generateScreenTemplates = ({ root }) => {
 }
 
 export const screenTemplatesGenerator = Object.freeze({
-  document: SCREEN_TEMPLATES_DOCUMENT,
+  documents: [SCREEN_TEMPLATES_DOCUMENT],
   generate: generateScreenTemplates,
   id: SCREEN_TEMPLATES_ID
 })

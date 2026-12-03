@@ -20,6 +20,8 @@ import { dirname, join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import { applyBlocks, blocksOf, runGenerators } from './docs-generate.mjs'
+import { renderTable, renderTree } from './docs-generators/render.mjs'
+import { withScratchTree } from './gate/scratch.mjs'
 import {
   generateScreenTemplates,
   SCREEN_TEMPLATES_DOCUMENT,
@@ -215,4 +217,140 @@ test('a stale generated table is named', () => {
       `${SCREEN_TEMPLATES_DOCUMENT}: the block screen-templates/CardTemplate is stale: run \`pnpm docs:generate\` and commit the result`
     )
   )
+})
+
+// ---------------------------------------------------------------------------
+// The registry: a generator names every document it writes into (DOCDRIFT-05)
+// ---------------------------------------------------------------------------
+
+const marked = ({ ids }) =>
+  ids
+    .map(
+      (id) => `<!-- generated:${id} -->\nold\n<!-- /generated:${id} -->\n`
+    )
+    .join('\n')
+
+const demoGenerator = ({ documents, ids }) => ({
+  documents,
+  generate: () => ({
+    blocks: new Map(ids.map((id) => [id, `text of ${id}`])),
+    findings: []
+  }),
+  id: 'demo'
+})
+
+test('one generator writes blocks into each of its documents', () => {
+  withScratchTree({
+    files: {
+      'docs/a.md': `# a\n\nhand text a\n\n${marked({ ids: ['demo/A'] })}`,
+      'docs/b.md': `# b\n\n${marked({ ids: ['demo/B'] })}\nhand text b\n`
+    },
+    prefix: 'docs-generate-registry-',
+    use: ({ root }) => {
+      const generators = [
+        demoGenerator({
+          documents: ['docs/a.md', 'docs/b.md'],
+          ids: ['demo/A', 'demo/B']
+        })
+      ]
+      assert.deepEqual(
+        runGenerators({ check: false, generators, root }),
+        []
+      )
+      const a = readFileSync(join(root, 'docs/a.md'), 'utf8')
+      const b = readFileSync(join(root, 'docs/b.md'), 'utf8')
+      assert.match(a, /hand text a/u)
+      assert.match(a, /text of demo\/A/u)
+      assert.doesNotMatch(a, /text of demo\/B/u)
+      assert.match(b, /text of demo\/B/u)
+      assert.match(b, /hand text b/u)
+      assert.deepEqual(
+        runGenerators({ check: true, generators, root }),
+        []
+      )
+    }
+  })
+})
+
+test("a block that none of the generator's documents marks is named", () => {
+  withScratchTree({
+    files: {
+      'docs/a.md': marked({ ids: ['demo/A'] }),
+      'docs/b.md': '# b\n'
+    },
+    prefix: 'docs-generate-registry-',
+    use: ({ root }) => {
+      const problems = runGenerators({
+        check: false,
+        generators: [
+          demoGenerator({
+            documents: ['docs/a.md', 'docs/b.md'],
+            ids: ['demo/A', 'demo/Lost']
+          })
+        ],
+        root
+      })
+      assert.deepEqual(problems, [
+        'docs/a.md, docs/b.md: no <!-- generated:demo/Lost --> markers for the block demo/Lost'
+      ])
+    }
+  })
+})
+
+test("a generator's document that is not in the tree is skipped", () => {
+  withScratchTree({
+    files: { 'docs/a.md': marked({ ids: ['demo/A'] }) },
+    prefix: 'docs-generate-registry-',
+    use: ({ root }) => {
+      const generators = [
+        demoGenerator({
+          documents: ['docs/a.md', 'docs/pruned.md'],
+          ids: ['demo/A', 'demo/Pruned']
+        }),
+        demoGenerator({ documents: ['docs/none.md'], ids: ['demo/X'] })
+      ]
+      runGenerators({ check: false, generators, root })
+      assert.deepEqual(
+        runGenerators({ check: true, generators, root }),
+        []
+      )
+    }
+  })
+})
+
+test('the tree and table renderers are deterministic', () => {
+  const entries = [
+    { path: 'src/b.ts' },
+    { note: 'the app', path: 'src/' },
+    { path: 'src/a/' },
+    { path: 'src/a/x.ts' }
+  ]
+  const tree = renderTree({ entries })
+  assert.equal(
+    tree,
+    [
+      '└── src/  # the app',
+      '    ├── a/',
+      '    │   └── x.ts',
+      '    └── b.ts'
+    ].join('\n')
+  )
+  assert.equal(renderTree({ entries: [...entries].reverse() }), tree)
+  const table = renderTable({
+    header: ['a', 'b'],
+    rows: [
+      ['x | y', 'one\n two'],
+      ['z', '']
+    ]
+  })
+  assert.equal(
+    table,
+    [
+      '| a | b |',
+      '| --- | --- |',
+      `| x ${String.fromCharCode(92, 124)} y | one two |`,
+      '| z |  |'
+    ].join('\n')
+  )
+  assert.doesNotMatch(`${tree}\n${table}`, / \n|\r/u)
 })
