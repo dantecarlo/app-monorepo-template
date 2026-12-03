@@ -33,6 +33,7 @@ view → hook → useAppQuery / useAppMutation (lib/query) → service → runQu
 | Query client type | `QueryClient` | opaque `AppQueryClientType`, unwrapped only by `lib/query/appQueryClient.adapter.ts` | `local/seam-type-vendor-free` starts at `error` here (the Arquitecto, 2026-12-03: "A fresh template can start it at error") |
 | Wrapper options | `{ key, query, adapter }` | the same, plus the template's `keepPreviousData`, `networkMode`, `retry`, `staleTime` | WEB-63 and MOBILE-61 already state them as the app's own types; `enabled` goes, replaced by `query: undefined` |
 | Mutation callbacks | `onError({ error, params })`, `onSuccess({ params, result })` | the same names, plus the template's `onMutate({ params })` and `onSettled({ error, params, result })`, `gcTime`, `reset` and the per-call `onSettled` | the web sign-in drops its password from the cache through them (WEB-13) |
+| Mutation adapter | none: a hook adapts the service's result by hand | `useAppMutation({ adapter })`, called as `adapter({ dto })` | `local/adapter-only-in-wrapper` then holds for mutations too: the sign-in drops the access token through `adaptSignedInUser` without calling it by hand |
 | Server reads | none cached | `getItemsSummary` (`'use cache'`) adapts by hand | no query wrapper runs on the server; `local/adapter-only-in-wrapper` reads hooks and views only, and says so |
 
 ## Options considered

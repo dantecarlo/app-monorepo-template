@@ -9,8 +9,7 @@ import { createTranslator } from 'next-intl'
 import { type ReactElement, Suspense } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { AppQueryProvider } from '@/lib/query/AppQueryProvider.component'
-import { createTestQueryClient } from '@/test/query.helper'
+import { createQueryWrapper } from '@/test/query.helper'
 
 // The visible text of a sample of screens and blocks, in both languages,
 // against the record taken at 571d25b, before the i18n seam moved every
@@ -131,11 +130,10 @@ const SAMPLE_SUMMARY = {
   totalCount: 6
 }
 
-const withQueryClient = (ui: ReactElement) => (
-  <AppQueryProvider client={createTestQueryClient()}>
-    {ui}
-  </AppQueryProvider>
-)
+const withQueryClient = (ui: ReactElement) => {
+  const QueryWrapper = createQueryWrapper()
+  return <QueryWrapper>{ui}</QueryWrapper>
+}
 
 const SAMPLES: ISample[] = [
   {

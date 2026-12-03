@@ -26,5 +26,5 @@ export const getItemsSummary =
     applyCachePolicy({ life: CACHE_LIFE_PROFILE, tags: [CACHE_TAG] })
 
     const dtos = await getItems({})
-    return adaptItemsSummary(dtos)
+    return adaptItemsSummary({ dto: dtos })
   }

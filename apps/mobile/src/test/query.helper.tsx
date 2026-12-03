@@ -1,14 +1,15 @@
 import { QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
-import type { AppQueryClientType } from '@/lib/query/appQueryClient.type'
+import { toAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import { AppQueryProvider } from '@/lib/query/AppQueryProvider.component'
 
 /**
  * A query client for one test: no query or mutation retries, so a failure
- * settles at once instead of after the app client's retry delay.
+ * settles at once instead of after the app client's retry delay. A test
+ * reads its caches; the tree receives it through createQueryWrapper.
  */
-export const createTestQueryClient = (): AppQueryClientType =>
+export const createTestQueryClient = (): QueryClient =>
   new QueryClient({
     defaultOptions: {
       mutations: { retry: false },
@@ -22,7 +23,7 @@ interface IQueryWrapperProps {
 
 export interface ICreateQueryWrapperParams {
   /** The client the tree reads: a fresh test client by default. */
-  client?: AppQueryClientType
+  client?: QueryClient
 }
 
 /**
@@ -33,8 +34,9 @@ export interface ICreateQueryWrapperParams {
 export const createQueryWrapper = ({
   client = createTestQueryClient()
 }: ICreateQueryWrapperParams = {}) => {
+  const appClient = toAppQueryClient({ client })
   const QueryWrapper = ({ children }: IQueryWrapperProps) => (
-    <AppQueryProvider client={client}>{children}</AppQueryProvider>
+    <AppQueryProvider client={appClient}>{children}</AppQueryProvider>
   )
   return QueryWrapper
 }

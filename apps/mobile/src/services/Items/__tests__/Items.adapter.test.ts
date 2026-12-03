@@ -40,36 +40,41 @@ describe('adaptItem', () => {
   })
 
   test('maps title and description straight through', () => {
-    const vm = adaptItem(makeDto())
+    const vm = adaptItem({ dto: makeDto() })
     expect(vm.title).toBe('Improve onboarding flow')
     expect(vm.description).toBe('A sample description.')
   })
 
   test('builds initials from a two-word author name', () => {
     expect(
-      adaptItem(makeDto({ author_name: 'Alice Brown' })).authorInitials
+      adaptItem({ dto: makeDto({ author_name: 'Alice Brown' }) })
+        .authorInitials
     ).toBe('AB')
   })
 
   test('falls back to "?" initials when author_name is null (null-guard)', () => {
-    const vm = adaptItem(makeDto({ author_id: null, author_name: null }))
+    const vm = adaptItem({
+      dto: makeDto({ author_id: null, author_name: null })
+    })
     expect(vm.authorInitials).toBe('?')
     expect(vm.authorLabel).toBe('')
   })
 
   test('preserves the status', () => {
-    expect(adaptItem(makeDto({ status: 'draft' })).status).toBe('draft')
+    expect(adaptItem({ dto: makeDto({ status: 'draft' }) }).status).toBe(
+      'draft'
+    )
   })
 
   test('describes the age as a unit and a count', () => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
     const ageOf = (msAgo: number) =>
-      adaptItem(
-        makeDto({
+      adaptItem({
+        dto: makeDto({
           created_at: new Date(NOW.getTime() - msAgo).toISOString()
         })
-      ).age
+      }).age
 
     expect(ageOf(AGE.SECONDS_MS)).toEqual({
       count: 0,
@@ -96,14 +101,13 @@ describe('adaptItem', () => {
 
 describe('adaptItems', () => {
   test('returns an empty array for empty input', () => {
-    expect(adaptItems([])).toEqual([])
+    expect(adaptItems({ dto: [] })).toEqual([])
   })
 
   test('maps all DTOs preserving order', () => {
-    const vms = adaptItems([
-      makeDto({ id: 'item_001' }),
-      makeDto({ id: 'item_002' })
-    ])
+    const vms = adaptItems({
+      dto: [makeDto({ id: 'item_001' }), makeDto({ id: 'item_002' })]
+    })
     expect(vms.map((v) => v.id)).toEqual(['item_001', 'item_002'])
   })
 })

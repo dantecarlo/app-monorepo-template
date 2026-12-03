@@ -256,7 +256,8 @@ view reads, and the optional `staleTime`, `retry`, `networkMode` (`online`, `alw
 `offlineFirst`) and `keepPreviousData`, each forwarded to the query, and returns
 `IAppQueryResult`, only `data`, `error`, `isError`, `isFetching` (a fetch in flight: the first
 load, or a reload over the data shown), `isLoading`, `isSuccess` and `refetch`; `useAppMutation`
-takes `IAppMutationParams`, a `key`, a `mutation` and the optional `invalidates` (WEB-96), `gcTime`
+takes `IAppMutationParams`, a `key`, a `mutation` and the optional `invalidates` (WEB-96), `gcTime`,
+an `adapter` called as `adapter({ dto })` whose result the cache keeps and the callbacks receive,
 and `onMutate`, `onSuccess`, `onError` and `onSettled` callbacks, each called with one object
 holding the `params` and the `result` or the `error`, and returns `IAppMutationResult`, only
 `data`, `error`, `isError`, `isPending`, `isSuccess`, `mutate` and `reset`. The generics SHALL be
@@ -338,6 +339,14 @@ Query is part of either, nor of any public type of `apps/web/src/lib/query/` (SE
   object with the error and the params
 - **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "hands the caller's callbacks one object with the outcome and the params"
 
+#### Scenario: a mutation's adapter
+
+- **GIVEN** a mutation whose service resolves to a DTO with a secret, and an adapter that keeps
+  only the user id
+- **WHEN** it succeeds
+- **THEN** the result and the `onSuccess` callback hold only what the adapter made
+- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "hands the caller what its adapter makes of the result"
+
 #### Scenario: the library's argument lists
 
 - **GIVEN** the callbacks `toMutationCallbacks` builds from callbacks that each take one object
@@ -413,7 +422,7 @@ SHALL refresh data after a write only through the `invalidates` of its mutation 
 
 #### Scenario: a running keyed mutation
 
-- **GIVEN** a mutation under the key `['items', 'save']` whose mutation has not resolved
+- **GIVEN** a mutation under the key `['items', 'detail']` whose mutation has not resolved
 - **WHEN** `useIsAppMutating` reads that key and its prefix `['items']`, and then the mutation
   resolves
 - **THEN** it is true for the exact key and false for the prefix while it runs, and false for

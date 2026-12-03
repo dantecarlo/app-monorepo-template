@@ -40,60 +40,68 @@ describe('adaptItem', () => {
   })
 
   test('maps the title and description straight through', () => {
-    const vm = adaptItem(makeDto())
+    const vm = adaptItem({ dto: makeDto() })
     expect(vm.title).toBe('Improve onboarding flow')
     expect(vm.description).toBe('A sample description.')
   })
 
   test('parses created_at into a Date', () => {
-    const vm = adaptItem(
-      makeDto({ created_at: '2026-06-22T10:00:00.000Z' })
-    )
+    const vm = adaptItem({
+      dto: makeDto({ created_at: '2026-06-22T10:00:00.000Z' })
+    })
     expect(vm.createdAt).toBeInstanceOf(Date)
     expect(vm.createdAt.getUTCFullYear()).toBe(2026)
   })
 
   test('builds initials from a two-word author name', () => {
-    const vm = adaptItem(makeDto({ author_name: 'Alice Brown' }))
+    const vm = adaptItem({ dto: makeDto({ author_name: 'Alice Brown' }) })
     expect(vm.authorInitials).toBe('AB')
   })
 
   test('builds initials from a single-word author name (null-guard)', () => {
-    const vm = adaptItem(makeDto({ author_name: 'Mononymous' }))
+    const vm = adaptItem({ dto: makeDto({ author_name: 'Mononymous' }) })
     expect(vm.authorInitials).toBe('M')
   })
 
   test('collapses extra whitespace when building initials (null-guard)', () => {
-    const vm = adaptItem(makeDto({ author_name: '  Mary  Ann  Smith ' }))
+    const vm = adaptItem({
+      dto: makeDto({ author_name: '  Mary  Ann  Smith ' })
+    })
     expect(vm.authorInitials).toBe('MA')
   })
 
   test('falls back to "?" initials when author_name is null', () => {
-    const vm = adaptItem(makeDto({ author_id: null, author_name: null }))
+    const vm = adaptItem({
+      dto: makeDto({ author_id: null, author_name: null })
+    })
     expect(vm.authorInitials).toBe('?')
   })
 
   test('returns empty authorLabel when author_name is null (null-guard)', () => {
-    const vm = adaptItem(makeDto({ author_id: null, author_name: null }))
+    const vm = adaptItem({
+      dto: makeDto({ author_id: null, author_name: null })
+    })
     expect(vm.authorLabel).toBe('')
   })
 
   test('preserves the status', () => {
-    expect(adaptItem(makeDto({ status: 'draft' })).status).toBe('draft')
-    expect(adaptItem(makeDto({ status: 'archived' })).status).toBe(
-      'archived'
+    expect(adaptItem({ dto: makeDto({ status: 'draft' }) }).status).toBe(
+      'draft'
     )
+    expect(
+      adaptItem({ dto: makeDto({ status: 'archived' }) }).status
+    ).toBe('archived')
   })
 
   test('describes the age as a unit and a count', () => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
     const ageOf = (msAgo: number) =>
-      adaptItem(
-        makeDto({
+      adaptItem({
+        dto: makeDto({
           created_at: new Date(NOW.getTime() - msAgo).toISOString()
         })
-      ).age
+      }).age
 
     expect(ageOf(AGE.SECONDS_MS)).toEqual({
       count: 0,
@@ -120,12 +128,12 @@ describe('adaptItem', () => {
 
 describe('adaptItems', () => {
   test('returns an empty array for empty input', () => {
-    expect(adaptItems([])).toEqual([])
+    expect(adaptItems({ dto: [] })).toEqual([])
   })
 
   test('maps all DTOs preserving order', () => {
     const dtos = [makeDto({ id: 'item_001' }), makeDto({ id: 'item_002' })]
-    const vms = adaptItems(dtos)
+    const vms = adaptItems({ dto: dtos })
     expect(vms).toHaveLength(2)
     expect(vms[0]?.id).toBe('item_001')
     expect(vms[1]?.id).toBe('item_002')

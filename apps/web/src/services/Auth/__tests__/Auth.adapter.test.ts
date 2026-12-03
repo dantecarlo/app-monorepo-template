@@ -11,6 +11,8 @@ describe('adaptSignedInUser', () => {
       userId: 'usr_1'
     }
 
-    expect(adaptSignedInUser(session)).toEqual({ userId: 'usr_1' })
+    expect(adaptSignedInUser({ dto: session })).toEqual({
+      userId: 'usr_1'
+    })
   })
 })

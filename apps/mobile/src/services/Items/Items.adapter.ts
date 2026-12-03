@@ -1,3 +1,4 @@
+import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
 import type {
   IItemAge,
   IItemDto,
@@ -48,7 +49,9 @@ const toItemAge = (isoString: string): IItemAge => {
 // Adapter — maps IItemDto → IItemViewModel
 // ---------------------------------------------------------------------------
 
-export const adaptItem = (dto: IItemDto): IItemViewModel => ({
+export const adaptItem = ({
+  dto
+}: IAppQueryAdapterParams<IItemDto>): IItemViewModel => ({
   age: toItemAge(dto.created_at),
   authorInitials: dto.author_name ? toInitials(dto.author_name) : '?',
   authorLabel: dto.author_name ?? '',
@@ -60,5 +63,8 @@ export const adaptItem = (dto: IItemDto): IItemViewModel => ({
   title: dto.title
 })
 
-export const adaptItems = (dtos: IItemDto[]): IItemViewModel[] =>
-  dtos.map(adaptItem)
+/** Adapts the list a query returns: the adapter useItems hands useAppQuery. */
+export const adaptItems = ({
+  dto
+}: IAppQueryAdapterParams<IItemDto[]>): IItemViewModel[] =>
+  dto.map((item) => adaptItem({ dto: item }))

@@ -2,15 +2,15 @@ import type { IDataStateError } from '@app/ui-contracts'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { QueryKeys } from '@/lib/query/queryKeys.constant'
 import type { IItemDto } from '@/screens/ItemsDashboard/models/Item.type'
+import { ITEMS_QUERY_KEYS } from '@/services/Items/items.constant'
 import {
   createQueryWrapper,
   createTestQueryClient
 } from '@/test/query.helper'
 import { act, renderHook, waitFor } from '@/test/test.helper'
 
-// The hook's queryFn calls the in-memory getItems directly, so that function
+// The hook's query calls the in-memory getItems directly, so that function
 // is mocked; adaptItems stays real.
 const { mockGetItems } = vi.hoisted(() => ({ mockGetItems: vi.fn() }))
 
@@ -46,6 +46,26 @@ describe('useItems', () => {
     vi.resetAllMocks()
   })
 
+  test('forwards search and limit to the service when search changes', async () => {
+    mockGetItems.mockResolvedValue([ITEM_DTO])
+
+    const { result } = renderHook(() => useItems({ limit: 10 }), {
+      wrapper: createQueryWrapper()
+    })
+
+    await waitFor(() =>
+      expect(result.current.itemsState.status).toBe(DataStatusEnum.READY)
+    )
+
+    act(() => result.current.onSearchChange('onboarding'))
+
+    await waitFor(() =>
+      expect(mockGetItems).toHaveBeenCalledWith(
+        expect.objectContaining({ limit: 10, search: 'onboarding' })
+      )
+    )
+  })
+
   test('keeps one cache entry per limit, each with its own items', async () => {
     const dtos = [ITEM_DTO, { ...ITEM_DTO, id: 'item_002' }]
     mockGetItems.mockImplementation(async ({ limit }: { limit: number }) =>
@@ -74,13 +94,13 @@ describe('useItems', () => {
     expect(mockGetItems).toHaveBeenCalledWith({ limit: 2, search: '' })
     const keys = queryClient
       .getQueryCache()
-      .findAll({ queryKey: QueryKeys.items.all })
+      .findAll({ queryKey: ITEMS_QUERY_KEYS.all })
       .map(({ queryKey }) => queryKey)
     expect(keys).toHaveLength(2)
     expect(keys).toEqual(
       expect.arrayContaining([
-        QueryKeys.items.list({ limit: 1, search: '' }),
-        QueryKeys.items.list({ limit: 2, search: '' })
+        ITEMS_QUERY_KEYS.list({ limit: 1, search: '' }),
+        ITEMS_QUERY_KEYS.list({ limit: 2, search: '' })
       ])
     )
   })

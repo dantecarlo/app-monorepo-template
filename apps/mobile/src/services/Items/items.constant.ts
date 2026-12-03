@@ -1,3 +1,6 @@
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+
 // ---------------------------------------------------------------------------
 // Time units — used by the relative-time adapter.
 // ---------------------------------------------------------------------------
@@ -37,3 +40,32 @@ export const MOCK_HOURS_AGO = {
   TWO: 2,
   TWO_DAYS: 48
 } as const
+
+// ---------------------------------------------------------------------------
+// Query keys — the items domain owns them, built from the registered
+// segments of lib/query, each dynamic value in one trailing params object.
+// ---------------------------------------------------------------------------
+
+export interface IItemsListKeyParams {
+  limit: number
+  search?: string
+}
+
+export interface IItemsDetailKeyParams {
+  id: string
+}
+
+export const ITEMS_QUERY_KEYS = {
+  all: toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] }),
+  detail: ({ id }: IItemsDetailKeyParams) =>
+    toQueryKey({
+      params: { id },
+      segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.DETAIL]
+    }),
+  // An absent search is the empty one: the items service reads both alike.
+  list: ({ limit, search = '' }: IItemsListKeyParams) =>
+    toQueryKey({
+      params: { limit, search },
+      segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.LIST]
+    })
+}
