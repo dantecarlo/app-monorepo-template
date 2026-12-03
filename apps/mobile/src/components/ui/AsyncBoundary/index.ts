@@ -1,5 +1,5 @@
-export { AsyncBoundary } from './AsyncBoundary.component'
+export { AsyncBoundary } from '@/components/ui/AsyncBoundary/AsyncBoundary.component'
 export type {
-  IAsyncBoundaryFallbackProps,
+  IAsyncBoundaryFallbacks,
   IAsyncBoundaryProps
 } from '@/components/ui/AsyncBoundary/AsyncBoundary.type'

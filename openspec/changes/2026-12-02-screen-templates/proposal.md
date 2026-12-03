@@ -126,6 +126,7 @@ wins, and the tasks from T11 on build the difference.
   It renders the project's own blocks by default: `LoadingSkeleton`, `EmptyState` and
   `ErrorState`. A block passes its own through `fallbacks`, per state. Its default error renders
   `ErrorState` instead of the raw error message.
+
 - **The state goes on the block that draws the data, not on a page section.** A card keeps its
   frame and title, and the state replaces only its content. `ScreenTemplate.Section` is removed.
 - **`local/data-state-contract` holds it, at `error`:**
@@ -169,6 +170,7 @@ It is never pruned.
   - `floating` lays a nav over the content, and `Content` leaves room for it by itself.
 
   This replaces the first draft's `dockClearance` prop.
+
 - **`Header`** elevates once the content scrolls.
 
 ### The presets, an optional capability
@@ -183,6 +185,7 @@ The capability is `screen-templates`. It is on by default, and `/init` prunes it
 
   An optional footer carries a meta line and a primary action. An About screen is props only,
   with no screen-made block.
+
 - **`templates/StatusTemplate`** takes a `tone` of `success`, `info` or `wall`. Its actions sit
   in a docked `Footer`.
 - **Demo screens.** Each preset ships with a demo screen and route that use it, an About screen
@@ -195,6 +198,7 @@ The capability is `screen-templates`. It is on by default, and `/init` prunes it
   - the test of the prune boundary.
 
   That suite proves no kept file imports a preset.
+
 - **A project that says no** keeps the base, `AuthTemplate` and the rules.
 
 ### What a screen is
@@ -288,7 +292,11 @@ Both rules judge an app only when it has a `src/components/templates/` folder.
 ## Affected specs
 
 - `openspec/specs/apps/web/spec.md`: adds WEB-90 to WEB-94; modifies WEB-01 and WEB-02 (the summary
-  becomes a part of the dashboard screen) and WEB-59 (its evidence loses the summary).
-- `openspec/specs/apps/mobile/spec.md`: adds MOBILE-85 to MOBILE-89.
+  becomes a part of the dashboard screen), WEB-12 (the sign-in template submits its form in
+  place, so the form hook takes no event) and WEB-59 (its evidence loses the summary); removes
+  WEB-27 and WEB-71, the async boundary's own fallbacks, which WEB-94 replaces.
+- `openspec/specs/apps/mobile/spec.md`: adds MOBILE-85 to MOBILE-89; modifies MOBILE-46 (the busy
+  labels, the async boundary's own fallbacks gone), MOBILE-77 (the auth card in place of the auth
+  shell) and MOBILE-78 (the boundary's retry); removes MOBILE-70, which MOBILE-89 replaces.
 - `openspec/specs/harness/screen-templates/spec.md` (new, prefix `TMPL`): adds TMPL-01 to TMPL-07.
 - `openspec/specs/packages/ui-contracts/spec.md` (new, prefix `UIC`): adds UIC-01 and UIC-02.

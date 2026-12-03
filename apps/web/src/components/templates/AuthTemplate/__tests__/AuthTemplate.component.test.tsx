@@ -19,14 +19,15 @@ vi.mock('@/components/ui/Image/Image.component', () => ({
   )
 }))
 
+import { AuthFieldKindEnum } from '@app/ui-contracts'
+
 import { AuthTemplate } from '@/components/templates/AuthTemplate'
 import { renderWithIntl } from '@/test/intl.helper'
 import { fireEvent, screen } from '@/test/test.helper'
 
 const renderSignIn = ({ withSocial }: { withSocial: boolean }) => {
-  const onSubmit = vi.fn((event: { preventDefault: () => void }) =>
-    event.preventDefault()
-  )
+  const onSubmit = vi.fn()
+  const onEmailChange = vi.fn()
   const view = renderWithIntl({
     ui: (
       <AuthTemplate
@@ -34,16 +35,16 @@ const renderSignIn = ({ withSocial }: { withSocial: boolean }) => {
         fields={[
           {
             id: 'email',
+            kind: AuthFieldKindEnum.EMAIL,
             label: 'Email',
-            onChange: vi.fn(),
-            type: 'email',
+            onChangeValue: onEmailChange,
             value: ''
           },
           {
             id: 'password',
-            isPassword: true,
+            kind: AuthFieldKindEnum.PASSWORD,
             label: 'Password',
-            onChange: vi.fn(),
+            onChangeValue: vi.fn(),
             value: ''
           }
         ]}
@@ -64,7 +65,7 @@ const renderSignIn = ({ withSocial }: { withSocial: boolean }) => {
       />
     )
   })
-  return { onSubmit, view }
+  return { onEmailChange, onSubmit, view }
 }
 
 describe('AuthTemplate', () => {
@@ -83,6 +84,18 @@ describe('AuthTemplate', () => {
   test('has no accessibility violations', async () => {
     const { view } = renderSignIn({ withSocial: true })
     expect(await axe(view.container)).toHaveNoViolations()
+  })
+
+  test('maps each field kind to its input and hands on the typed value', () => {
+    const { onEmailChange } = renderSignIn({ withSocial: false })
+
+    const email = screen.getByLabelText('Email')
+    expect(email.getAttribute('type')).toBe('email')
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe(
+      'password'
+    )
+    fireEvent.change(email, { target: { value: 'user@example.com' } })
+    expect(onEmailChange).toHaveBeenCalledWith('user@example.com')
   })
 
   test('offers the other provider under a divider when asked', () => {

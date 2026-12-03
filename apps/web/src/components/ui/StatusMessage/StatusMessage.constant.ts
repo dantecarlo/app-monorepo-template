@@ -3,6 +3,7 @@
 export const STATUS_MESSAGE_TONE_VARIANTS = [
   'empty',
   'error',
+  'info',
   'success',
   'wall'
 ] as const

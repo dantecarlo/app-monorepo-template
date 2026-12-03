@@ -13,6 +13,7 @@ interface IHostProps {
   onScroll?: (event: {
     nativeEvent: { contentOffset: { y: number } }
   }) => void
+  refreshControl?: ReactNode
   style?: unknown
 }
 
@@ -42,6 +43,7 @@ const host =
     contentContainerStyle,
     onPress,
     onScroll,
+    refreshControl,
     style
   }: IHostProps) =>
     createElement(
@@ -62,6 +64,7 @@ const host =
           }),
         role: accessibilityRole
       },
+      refreshControl,
       children
     )
 
@@ -79,12 +82,16 @@ export const KeyboardAvoidingView = host('div')
 // Opening a URL resolves at once; a test spies on it to read the URL.
 export const Linking = { openURL: async () => true }
 export const Pressable = host('button')
+
+export { RefreshControl } from '@/test/mocks/react-native-refresh-control'
 export const SafeAreaView = host('div')
 export const ScrollView = host('div')
 export const StyleSheet = { create: (s: unknown) => s, hairlineWidth: 1 }
 export const Text = host('span')
 export const TextInput = passThrough
 export const View = host('div')
+
+export { FlatList } from '@/test/mocks/react-native-flat-list'
 
 const animatedValue = (initial: number) => ({
   _value: initial,

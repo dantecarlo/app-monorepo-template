@@ -247,11 +247,10 @@
       "category": "ui",
       "owner": "mobile-expo",
       "seam": [
-        "apps/mobile/src/components/ui/AuthShell/AuthShell.component.tsx",
         "apps/mobile/src/components/ui/Screen/Screen.component.tsx",
         "apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.component.tsx"
       ],
-      "note": "The root's provider is AppSafeAreaProvider of lib/bootstrap, and the AuthShell and Screen blocks read its insets."
+      "note": "The root's provider is AppSafeAreaProvider of lib/bootstrap, and ui/Screen is the one block that reads its insets: a full-screen layout is a template on Screen, never a ui block of its own (decision 0004)."
     },
     {
       "name": "react-native-svg",

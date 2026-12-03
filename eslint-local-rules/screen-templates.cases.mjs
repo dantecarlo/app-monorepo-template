@@ -152,6 +152,11 @@ const TEMPLATE_CASES = {
       path: TEMPLATE
     }),
     at({
+      code: "import { AuthFieldKindEnum } from '@app/ui-contracts'",
+      name: 'a template that reads its contract from the contracts package passes',
+      path: TEMPLATE
+    }),
+    at({
       code: "import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'",
       name: 'a template test is not judged',
       path: `${MOBILE}/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx`

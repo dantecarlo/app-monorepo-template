@@ -42,6 +42,22 @@ describe('AuthField', () => {
     ).toBeTruthy()
   })
 
+  test('keeps a password masked whatever type it is handed', () => {
+    render(
+      <AuthField
+        hidePasswordLabel="Hide password"
+        id="password"
+        isPassword
+        label="Password"
+        showPasswordLabel="Show password"
+        type={undefined}
+      />
+    )
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe(
+      'password'
+    )
+  })
+
   test('toggles reveal button label on click', () => {
     render(
       <AuthField

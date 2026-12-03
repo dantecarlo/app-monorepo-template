@@ -1,3 +1,4 @@
+import { AuthFieldKindEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
 import { AuthTemplate } from '@/components/templates/AuthTemplate'
@@ -6,6 +7,7 @@ import { fireEvent, screen } from '@/test/test.helper'
 
 const renderSignIn = ({ withSocial }: { withSocial: boolean }) => {
   const onSubmit = vi.fn()
+  const onEmailChange = vi.fn()
   renderWithI18n({
     ui: (
       <AuthTemplate
@@ -13,16 +15,16 @@ const renderSignIn = ({ withSocial }: { withSocial: boolean }) => {
         fields={[
           {
             id: 'email',
-            keyboardType: 'email-address',
+            kind: AuthFieldKindEnum.EMAIL,
             label: 'Email',
-            onChangeText: vi.fn(),
+            onChangeValue: onEmailChange,
             value: ''
           },
           {
             id: 'password',
-            isPassword: true,
+            kind: AuthFieldKindEnum.PASSWORD,
             label: 'Password',
-            onChangeText: vi.fn(),
+            onChangeValue: vi.fn(),
             value: ''
           }
         ]}
@@ -31,7 +33,11 @@ const renderSignIn = ({ withSocial }: { withSocial: boolean }) => {
         showPasswordLabel="Show password"
         social={
           withSocial
-            ? { dividerLabel: 'or', label: 'Continue with Google' }
+            ? {
+                dividerLabel: 'or',
+                label: 'Continue with Google',
+                loadingLabel: 'Connecting'
+              }
             : undefined
         }
         submitLabel="Sign in"
@@ -39,7 +45,7 @@ const renderSignIn = ({ withSocial }: { withSocial: boolean }) => {
       />
     )
   })
-  return { onSubmit }
+  return { onEmailChange, onSubmit }
 }
 
 describe('AuthTemplate (mobile)', () => {

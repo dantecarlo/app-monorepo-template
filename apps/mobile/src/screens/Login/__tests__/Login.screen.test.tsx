@@ -10,8 +10,8 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   })
 }))
 
-vi.mock('@/components/ui/AuthShell/AuthShell.component', () => ({
-  AuthShell: ({ children }: { children?: unknown }) => children
+vi.mock('@/components/ui/AuthCard/AuthCard.component', () => ({
+  AuthCard: ({ children }: { children?: unknown }) => children
 }))
 
 vi.mock('@/components/ui/AuthField/AuthField.component', () => ({

@@ -14,6 +14,7 @@ export const statusMessageVariants = tv({
     tone: {
       empty: { illustration: 'bg-neutral-tint text-text-secondary' },
       error: { illustration: 'bg-danger-tint text-danger-text' },
+      info: { illustration: 'bg-accent-tint text-accent-text' },
       success: { illustration: 'bg-success-tint text-success-text' },
       wall: { illustration: 'bg-warning-tint text-warning-text' }
     }

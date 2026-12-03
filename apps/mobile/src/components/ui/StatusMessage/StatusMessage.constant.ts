@@ -2,6 +2,7 @@
 export const STATUS_MESSAGE_TONE_VARIANTS = [
   'empty',
   'error',
+  'info',
   'success',
   'wall'
 ] as const
@@ -11,6 +12,7 @@ export type StatusMessageToneType =
 export const STATUS_MESSAGE_ILLUSTRATION_BY_TONE = {
   empty: 'illustrationEmpty',
   error: 'illustrationError',
+  info: 'illustrationInfo',
   success: 'illustrationSuccess',
   wall: 'illustrationWall'
 } as const satisfies Record<StatusMessageToneType, string>

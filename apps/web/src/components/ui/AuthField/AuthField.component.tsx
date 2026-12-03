@@ -13,7 +13,11 @@ import type { IAuthFieldProps } from '@/components/ui/AuthField/AuthField.type'
 import { useAuthField } from '@/components/ui/AuthField/useAuthField.hook'
 import { Icon } from '@/components/ui/Icon/Icon.component'
 
-/** Glass labeled text field. Password reveal toggle is i18n-decoupled via props. */
+/**
+ * Glass labeled text field. Password reveal toggle is i18n-decoupled via props.
+ * The input type is always the one the hook resolves, so a password stays
+ * masked whatever type a caller hands it.
+ */
 export const AuthField = ({
   helperText,
   hidePasswordLabel,
@@ -22,10 +26,11 @@ export const AuthField = ({
   isPassword = false,
   label,
   showPasswordLabel,
+  type,
   ...inputProps
 }: IAuthFieldProps): JSX.Element => {
   const { inputType, onTogglePassword, showPassword, wrapperClass } =
-    useAuthField({ isError, isPassword, type: inputProps.type })
+    useAuthField({ isError, isPassword, type })
 
   return (
     <div className={AUTH_FIELD_ROOT_CLASS}>
@@ -38,8 +43,8 @@ export const AuthField = ({
         <input
           className={AUTH_FIELD_INPUT_CLASS}
           id={id}
-          type={inputType}
           {...inputProps}
+          type={inputType}
         />
         {isPassword === true && (
           <button

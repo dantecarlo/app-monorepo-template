@@ -1,5 +1,6 @@
 'use client'
 
+import { AuthFieldKindEnum } from '@app/ui-contracts'
 import type { JSX } from 'react'
 
 import { AuthTemplate } from '@/components/templates/AuthTemplate'
@@ -23,26 +24,24 @@ export const LoginScreen = (): JSX.Element => {
       brandLabel={t('app.name')}
       fields={[
         {
-          autoComplete: 'email',
           helperText:
             errors.email === undefined ? undefined : t(errors.email),
           id: LOGIN_FIELD_ID.EMAIL,
           isError: errors.email !== undefined,
+          kind: AuthFieldKindEnum.EMAIL,
           label: t('auth.login.emailLabel'),
-          onChange: onEmailChange,
+          onChangeValue: onEmailChange,
           placeholder: t('auth.login.emailPlaceholder'),
-          type: 'email',
           value: values.email
         },
         {
-          autoComplete: 'current-password',
           helperText:
             errors.password === undefined ? undefined : t(errors.password),
           id: LOGIN_FIELD_ID.PASSWORD,
           isError: errors.password !== undefined,
-          isPassword: true,
+          kind: AuthFieldKindEnum.PASSWORD,
           label: t('auth.login.passwordLabel'),
-          onChange: onPasswordChange,
+          onChangeValue: onPasswordChange,
           placeholder: t('auth.login.passwordPlaceholder'),
           value: values.password
         }

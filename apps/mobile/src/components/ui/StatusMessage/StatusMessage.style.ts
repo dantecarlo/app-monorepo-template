@@ -32,6 +32,10 @@ export const STATUS_MESSAGE_STYLES = createThemedStyles({
       ...illustration,
       backgroundColor: palette.dangerTint
     },
+    illustrationInfo: {
+      ...illustration,
+      backgroundColor: palette.accentTint
+    },
     illustrationSuccess: {
       ...illustration,
       backgroundColor: palette.successTint

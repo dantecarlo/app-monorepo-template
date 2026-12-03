@@ -110,7 +110,7 @@ first caller: the app calls none yet. The root
 splash screen with `holdSplashScreen` as it loads, renders nothing until `useAppBootstrap` has
 loaded the faces `APP_FONTS` names (or one failed to load) and hidden the splash, and wraps its tree
 in `AppSafeAreaProvider`. Only those files import `expo-splash-screen`, the font packages and, with
-`ui/AuthShell`, `react-native-safe-area-context`, so the route's test mocks `@/lib/bootstrap/*`,
+`ui/Screen`, `react-native-safe-area-context`, so the route's test mocks `@/lib/bootstrap/*`,
 never a vendor. The auth provider receives `authGateway` of `src/lib/auth/authGateway.adapter.ts`:
 the gateway of the backend capability the project keeps, which that capability lists there in its
 region, or a no-op gateway with no session; the route's test mocks that module.

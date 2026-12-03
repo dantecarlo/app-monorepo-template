@@ -133,9 +133,13 @@ its JSX made only of template elements, its own `components/`, `Suspense` and fr
 `ui/AsyncBoundary` SHALL render a `DataStateType` of `@app/ui-contracts`: its children when the
 data is `ready` or `refreshing`, and otherwise the project's `LoadingSkeleton`, `EmptyState`
 (with its call to action) or `ErrorState` (with its code, title, message and retry), or the
-block's own fallback for that state when the block passes one; without a `state` it SHALL be a
-Suspense and error boundary whose error renders `ErrorState`. Every block of the app that draws
-data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
+block's own fallback for that state when the block passes one. Without a `state` it SHALL be a
+Suspense and error boundary: the project's `LoadingSkeleton`, or the block's own loading
+fallback, while its children suspend, and the project's `ErrorState`, or the block's own error
+fallback, when they throw, the retry of `ErrorState` resetting the boundary so its children
+render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx` SHALL import
+`react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
+the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -152,6 +156,13 @@ data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 - **WHEN** it renders
 - **THEN** the own fallback is shown instead of the project's empty message
 - **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders a block's own fallback in place of the project's"
+
+#### Scenario: a child throws and is retried
+
+- **GIVEN** an `AsyncBoundary` with no `state`, around a child that throws once
+- **WHEN** it renders and the retry of the error is clicked
+- **THEN** the project's error state is shown, and after the retry the child renders
+- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders the project's error state when a child throws, and its children again after a retry"
 
 #### Scenario: refreshing data stays shown
 
@@ -229,6 +240,37 @@ translation keys.
 - **THEN** the card shows each of the four counts
 - **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/__tests__/ItemsSummary.component.test.tsx` › "renders each count of the summary it streams in"
 
+### Requirement: WEB-12 — The login form validates its fields before submitting
+
+The web app SHALL reject a login submit whose email does not match the email pattern or whose
+password is shorter than 8 characters, and show the `auth.login.errors.email` or
+`auth.login.errors.password` message on the offending field. The sign-in template SHALL submit its
+form in place, the browser never reloading the page, and hand the screen's hook a submit that
+carries no DOM event.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: empty fields are submitted
+
+- **GIVEN** the login screen with empty fields
+- **WHEN** the submit button is pressed
+- **THEN** both field error messages are shown
+- **Test:** `apps/web/src/screens/Login/__tests__/Login.screen.test.tsx` › "surfaces validation errors when submitting empty fields"
+
+#### Scenario: the form hook rejects an invalid submit
+
+- **GIVEN** the form hook with empty values
+- **WHEN** the form is submitted
+- **THEN** both error keys are set and the form is not submitting
+- **Test:** `apps/web/src/screens/Login/hooks/__tests__/useLoginForm.hook.test.ts` › "reports field error keys for an invalid submit"
+
+#### Scenario: the sign-in form submits in place
+
+- **GIVEN** the sign-in template's form hook
+- **WHEN** the form is submitted
+- **THEN** the default submit is prevented and the template's submit is called once
+- **Test:** `apps/web/src/components/templates/AuthTemplate/__tests__/useAuthTemplate.hook.test.ts` › "prevents the page reload and calls the submit"
+
 ### Requirement: WEB-59 — A server component translates through the same shape
 
 The web app SHALL give every server component `getAppTranslator()` of
@@ -260,3 +302,17 @@ resolves (WEB-14).
 - **WHEN** `getAppMessages()` resolves
 - **THEN** it is that catalog
 - **Test:** `apps/web/src/lib/i18n/__tests__/appTranslator.adapter.test.ts` › "hands the request's catalog over"
+
+## REMOVED Requirements
+
+### Requirement: WEB-27 — The async boundary shows a loading status and a retryable error
+
+**Reason:** the async boundary renders the project's `LoadingSkeleton` and `ErrorState` in place
+of loading and error fallbacks of its own, which are deleted; WEB-94 states what it renders, and
+WEB-28 the error state's translated copy.
+
+### Requirement: WEB-71 — The async boundary takes a fallback typed by its own props
+
+**Reason:** a block's own fallbacks are now nodes, one per data state, so no fallback component and
+no fallback props type remain; WEB-94 keeps `react-error-boundary` inside
+`AsyncBoundary.component.tsx` and its types out of the block's public type.

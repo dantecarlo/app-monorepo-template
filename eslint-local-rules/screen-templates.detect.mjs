@@ -14,9 +14,10 @@
 //     (or `null`).
 //   - A template file, under `src/components/templates/<Name>/`, imports
 //     only: `@/components/ui/*`; its own template's files; another template
-//     through its barrel, as a preset builds on the base; `react`; the
-//     layout primitives of react-native no ui block wraps; the layout
-//     constants of `@/helpers/layout.style`; the tokens; and any type.
+//     through its barrel, as a preset builds on the base; `react`; its
+//     contract, from `@app/ui-contracts`; the layout primitives of
+//     react-native no ui block wraps; the layout constants of
+//     `@/helpers/layout.style`; the tokens; and any type.
 //
 // A test (`__tests__/`) is judged by neither rule: it renders what it needs.
 // ---------------------------------------------------------------------------
@@ -46,6 +47,7 @@ const TEMPLATE_BARREL_RE = /^@\/components\/templates\/[^/]+$/u
 const TEMPLATE_SOURCES = new Set([
   '@/helpers/layout.style',
   '@app/tokens',
+  '@app/ui-contracts',
   'react'
 ])
 const LAYOUT_PACKAGE = 'react-native'

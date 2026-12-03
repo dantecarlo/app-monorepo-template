@@ -1,4 +1,4 @@
-import { spacing } from '@app/tokens'
+import { layoutWidth, REM_IN_PX, spacing } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 import { SCREEN_TEMPLATE_DOCK_CLEARANCE } from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
@@ -6,8 +6,9 @@ import { SCREEN_TEMPLATE_DOCK_CLEARANCE } from '@/components/templates/ScreenTem
 export const SCREEN_TEMPLATE_STYLES = StyleSheet.create({
   content: {
     alignSelf: 'center',
+    flexGrow: 1,
     gap: spacing.lg,
-    maxWidth: 428,
+    maxWidth: layoutWidth.content * REM_IN_PX,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
     width: '100%'

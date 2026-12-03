@@ -1,3 +1,5 @@
+import { AuthFieldKindEnum } from '@app/ui-contracts'
+
 import { AuthTemplate } from '@/components/templates/AuthTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useLoginForm } from '@/screens/Login/hooks/useLoginForm.hook'
@@ -18,27 +20,24 @@ export const LoginScreen = () => {
       brandLabel={t('app.name')}
       fields={[
         {
-          autoCapitalize: 'none',
-          autoComplete: 'email',
           helperText:
             errors.email === undefined ? undefined : t(errors.email),
           id: 'email',
           isError: errors.email !== undefined,
-          keyboardType: 'email-address',
+          kind: AuthFieldKindEnum.EMAIL,
           label: t('auth.login.emailLabel'),
-          onChangeText: onEmailChange,
+          onChangeValue: onEmailChange,
           placeholder: t('auth.login.emailPlaceholder'),
           value: values.email
         },
         {
-          autoComplete: 'password',
           helperText:
             errors.password === undefined ? undefined : t(errors.password),
           id: 'password',
           isError: errors.password !== undefined,
-          isPassword: true,
+          kind: AuthFieldKindEnum.PASSWORD,
           label: t('auth.login.passwordLabel'),
-          onChangeText: onPasswordChange,
+          onChangeValue: onPasswordChange,
           placeholder: t('auth.login.passwordPlaceholder'),
           value: values.password
         }
