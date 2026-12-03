@@ -416,6 +416,20 @@ fetching, layout, and local members. Their internals are mapped per screen by
 
 <!-- endregion mobile-expo -->
 
+<!-- region screen-templates -->
+
+The demo screens of the preset templates
+([screen-templates.md](../architecture/screen-templates.md)):
+
+| App    | Screens root              | Example screen                       |
+| ------ | ------------------------- | ------------------------------------ |
+| Web    | `apps/web/src/screens`    | `apps/web/src/screens/About`         |
+| Web    | `apps/web/src/screens`    | `apps/web/src/screens/UpdateWall`    |
+| Mobile | `apps/mobile/src/screens` | `apps/mobile/src/screens/About`      |
+| Mobile | `apps/mobile/src/screens` | `apps/mobile/src/screens/UpdateWall` |
+
+<!-- endregion screen-templates -->
+
 Data flow inside every screen: **screen → hook → service → adapter**. A screen
 never calls `fetch` directly and never holds business logic in the view.
 

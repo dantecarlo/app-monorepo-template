@@ -403,6 +403,13 @@
       "cost": "instant"
     },
     {
+      "id": "verify:screen-templates:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "verify:security",
       "capability": "core",
       "stage": "repository",
