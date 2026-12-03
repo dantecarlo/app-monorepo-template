@@ -1031,9 +1031,7 @@ branch, and hands git, gh and every updater the environment it was given. It run
 4. **The dependencies and advisories** (slice 4). The owner prefers updating the dependencies
    over locking them, and the post-merge install is a plain `pnpm install`. pnpm's
    `minimumReleaseAge` is honoured everywhere: never `minimumReleaseAgeExclude`, never
-   `pnpm audit --fix`. The one exception is the owner's, registered in the no-force LAW of
-   `AGENTS.md`: the 20 versions of the Expo SDK 58 release of 2026-12-02, removed once they
-   are a day old.
+   `pnpm audit --fix`.
 5. **The skills, part a** (slice 5): `skills-drift` brought over from Certifipago, and the
    adaptations of a vendored `SKILL.md` recorded as a patch.
 6. **The skills, part b** (slice 6): the re-vendor engine. archify moves to 3.2.0, which is MIT,
