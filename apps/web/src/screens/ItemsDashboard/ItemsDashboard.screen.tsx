@@ -20,13 +20,12 @@ export const ItemsDashboardScreen = ({
   const {
     activeCount,
     activeNav,
-    isError,
-    isLoading,
     items,
+    itemsState,
     onNavChange,
-    onRetry,
     onSearchChange,
     search,
+    statsState,
     totalCount
   } = useItems()
 
@@ -37,17 +36,14 @@ export const ItemsDashboardScreen = ({
         <DashboardHeader />
         <StatsCard
           activeCount={activeCount}
-          isError={isError}
-          isLoading={isLoading}
+          state={statsState}
           totalCount={totalCount}
         />
         <ItemsListCard
-          isError={isError}
-          isLoading={isLoading}
           items={items}
-          onRetry={onRetry}
           onSearchChange={onSearchChange}
           search={search}
+          state={itemsState}
         />
         <ViewAllButton label={t('items.dashboard.viewAll')} />
       </ScreenTemplate.Content>

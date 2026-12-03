@@ -1,5 +1,8 @@
+import type { DataStateType } from '@app/ui-contracts'
+import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
+import type { IItemViewModel } from '@/screens/ItemsDashboard/models/Item.type'
 import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
 import { fireEvent, render, screen, within } from '@/test/test.helper'
 
@@ -18,80 +21,96 @@ vi.mock('@/components/ui/GlassCard', () => ({
   GlassCard: ({ children }: { children?: unknown }) => children
 }))
 
+// The test renderer draws no text input: the search box stands as its label.
 vi.mock('@/components/ui/SearchBar', () => ({
-  SearchBar: () => null
-}))
-
-vi.mock('@/components/ui/EmptyState', () => ({
-  EmptyState: () => 'empty-state'
+  SearchBar: ({ accessibilityLabel }: { accessibilityLabel: string }) =>
+    accessibilityLabel
 }))
 
 vi.mock('@/screens/ItemsDashboard/components/ItemCard', () => ({
-  ItemCard: () => null
+  ItemCard: ({ item }: { item: IItemViewModel }) => item.title
 }))
 
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component'
 
+// The mobile tests run without the DOM lib: this is the part of a rendered
+// host element they read.
+interface IHostText {
+  textContent: string | null
+}
+
+const ITEM = {
+  age: { count: 1, unit: ItemAgeUnitEnum.HOURS },
+  authorInitials: 'AB',
+  authorLabel: 'Author A',
+  category: 'cat',
+  createdAt: new Date('2024-01-01'),
+  description: 'desc',
+  status: 'active' as const
+}
+
+const ITEMS: IItemViewModel[] = [
+  { ...ITEM, id: '1', title: 'Item 1' },
+  { ...ITEM, id: '2', title: 'Item 2' }
+]
+
+const renderCard = ({
+  items = [],
+  state
+}: {
+  items?: IItemViewModel[]
+  state: DataStateType
+}) =>
+  render(
+    <ItemsListCard
+      items={items}
+      onSearchChange={() => undefined}
+      search=""
+      state={state}
+    />
+  )
+
 describe('ItemsListCard (mobile)', () => {
-  test('renders without returning null when loading', () => {
-    const result = ItemsListCard({
-      isLoading: true,
-      items: [],
-      onSearchChange: () => undefined,
-      search: ''
-    })
-    expect(result).not.toBeNull()
+  test('shows the activity indicator and an ellipsis while loading', () => {
+    renderCard({ state: { status: DataStatusEnum.LOADING } })
+
+    expect(screen.getByLabelText('common.loading')).toBeTruthy()
+    expect(screen.getByText('…')).toBeTruthy()
   })
 
-  test('renders without returning null when empty', () => {
-    const result = ItemsListCard({
-      isLoading: false,
-      items: [],
-      onSearchChange: () => undefined,
-      search: ''
-    })
-    expect(result).not.toBeNull()
+  test("shows the project's empty state when no item matches", () => {
+    renderCard({ state: { status: DataStatusEnum.EMPTY } })
+
+    expect(screen.getByText('components.emptyState.title')).toBeTruthy()
+    expect(screen.getByText('components.emptyState.message')).toBeTruthy()
   })
 
-  test('renders without returning null with items', () => {
-    const items = [
-      {
-        age: { count: 1, unit: ItemAgeUnitEnum.HOURS },
-        authorInitials: 'AB',
-        authorLabel: 'Author A',
-        category: 'cat',
-        createdAt: new Date('2024-01-01'),
-        description: 'desc',
-        id: '1',
-        status: 'active' as const,
-        title: 'Item 1'
-      }
-    ]
-    const result = ItemsListCard({
-      isLoading: false,
-      items,
-      onSearchChange: () => undefined,
-      search: ''
+  test('renders one item card per item, in order, under the count caption', () => {
+    const { container } = renderCard({
+      items: ITEMS,
+      state: { status: DataStatusEnum.READY }
     })
-    expect(result).not.toBeNull()
+    const text = (container as unknown as IHostText).textContent ?? ''
+
+    expect(text.indexOf('2 items.dashboard.listResults')).toBeLessThan(
+      text.indexOf('Item 1')
+    )
+    expect(text.indexOf('Item 1')).toBeLessThan(text.indexOf('Item 2'))
+  })
+
+  test('shows the result count once', () => {
+    renderCard({ items: ITEMS, state: { status: DataStatusEnum.READY } })
+
+    expect(screen.getByText('2 items.dashboard.listResults')).toBeTruthy()
   })
 
   test('shows the error state with a retry when the items failed to load', () => {
     const onRetry = vi.fn()
-    render(
-      <ItemsListCard
-        isError
-        isLoading={false}
-        items={[]}
-        onRetry={onRetry}
-        onSearchChange={() => undefined}
-        search=""
-      />
-    )
+    renderCard({ state: { onRetry, status: DataStatusEnum.ERROR } })
 
     const alert = within(screen.getByRole('alert'))
     expect(alert.getByText('components.errorState.title')).toBeTruthy()
-    expect(screen.queryByText('empty-state')).toBeNull()
+    expect(screen.queryByText('components.emptyState.title')).toBeNull()
 
     fireEvent.click(
       screen.getByRole('button', { name: 'components.errorState.retry' })
@@ -101,45 +120,19 @@ describe('ItemsListCard (mobile)', () => {
   })
 
   test('shows the error state and no result count when the items failed to load', () => {
-    render(
-      <ItemsListCard
-        isError
-        isLoading={false}
-        items={[]}
-        onSearchChange={() => undefined}
-        search=""
-      />
-    )
+    renderCard({ state: { status: DataStatusEnum.ERROR } })
 
     const alert = within(screen.getByRole('alert'))
     expect(alert.getByText('components.errorState.title')).toBeTruthy()
     expect(screen.getByText('items.dashboard.listTitle')).toBeTruthy()
-    expect(screen.queryByText('0 items.dashboard.listResults')).toBeNull()
     expect(screen.queryByText(/listResults/)).toBeNull()
   })
 
-  test('shows the result count once', () => {
-    const item = {
-      age: { count: 1, unit: ItemAgeUnitEnum.HOURS },
-      authorInitials: 'AB',
-      authorLabel: 'Author A',
-      category: 'cat',
-      createdAt: new Date('2024-01-01'),
-      description: 'desc',
-      status: 'active' as const
-    }
-    render(
-      <ItemsListCard
-        isLoading={false}
-        items={[
-          { ...item, id: '1', title: 'Item 1' },
-          { ...item, id: '2', title: 'Item 2' }
-        ]}
-        onSearchChange={() => undefined}
-        search=""
-      />
-    )
+  test('keeps its title and search while its data state is an error', () => {
+    renderCard({ state: { status: DataStatusEnum.ERROR } })
 
-    expect(screen.getByText('2 items.dashboard.listResults')).toBeTruthy()
+    expect(screen.getByText('items.dashboard.listTitle')).toBeTruthy()
+    expect(screen.getByText('items.dashboard.searchLabel')).toBeTruthy()
+    expect(screen.getByRole('alert')).toBeTruthy()
   })
 })

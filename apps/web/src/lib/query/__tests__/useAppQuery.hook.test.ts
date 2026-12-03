@@ -130,6 +130,7 @@ describe('useAppQuery', () => {
       'data',
       'error',
       'isError',
+      'isFetching',
       'isLoading',
       'isSuccess',
       'refetch'
@@ -138,6 +139,7 @@ describe('useAppQuery', () => {
       data: 42,
       error: null,
       isError: false,
+      isFetching: false,
       isLoading: false,
       isSuccess: true,
       refetch: expect.any(Function)

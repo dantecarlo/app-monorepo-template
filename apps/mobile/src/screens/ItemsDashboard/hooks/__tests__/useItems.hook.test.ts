@@ -1,3 +1,5 @@
+import type { IDataStateError } from '@app/ui-contracts'
+import { DataStatusEnum } from '@app/ui-contracts'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { QueryKeys } from '@/lib/query/queryKeys.constant'
@@ -57,8 +59,12 @@ describe('useItems', () => {
     )
 
     await waitFor(() => {
-      expect(result.current.one.isLoading).toBe(false)
-      expect(result.current.two.isLoading).toBe(false)
+      expect(result.current.one.itemsState.status).toBe(
+        DataStatusEnum.READY
+      )
+      expect(result.current.two.itemsState.status).toBe(
+        DataStatusEnum.READY
+      )
     })
 
     expect(result.current.one.items).toHaveLength(1)
@@ -87,13 +93,18 @@ describe('useItems', () => {
       wrapper: createQueryWrapper()
     })
 
-    await waitFor(() => expect(result.current.isError).toBe(true))
+    await waitFor(() =>
+      expect(result.current.itemsState.status).toBe(DataStatusEnum.ERROR)
+    )
+    expect(result.current.statsState.status).toBe(DataStatusEnum.ERROR)
     expect(result.current.items).toEqual([])
     expect(mockGetItems).toHaveBeenCalledOnce()
 
-    act(() => result.current.onRetry())
+    act(() => (result.current.itemsState as IDataStateError).onRetry?.())
 
-    await waitFor(() => expect(result.current.isError).toBe(false))
+    await waitFor(() =>
+      expect(result.current.itemsState.status).toBe(DataStatusEnum.READY)
+    )
     expect(mockGetItems).toHaveBeenCalledTimes(2)
     expect(result.current.items).toHaveLength(1)
   })

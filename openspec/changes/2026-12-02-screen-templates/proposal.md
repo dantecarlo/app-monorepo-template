@@ -293,10 +293,15 @@ Both rules judge an app only when it has a `src/components/templates/` folder.
 
 - `openspec/specs/apps/web/spec.md`: adds WEB-90 to WEB-94; modifies WEB-01 and WEB-02 (the summary
   becomes a part of the dashboard screen), WEB-12 (the sign-in template submits its form in
-  place, so the form hook takes no event) and WEB-59 (its evidence loses the summary); removes
+  place, so the form hook takes no event), WEB-59 (its evidence loses the summary), WEB-04 and
+  WEB-07 (the dashboard cards draw one data state each, with their own fallbacks or the
+  project's) and WEB-63 (the query result adds `isFetching`, which a refreshing state reads); removes
   WEB-27 and WEB-71, the async boundary's own fallbacks, which WEB-94 replaces.
 - `openspec/specs/apps/mobile/spec.md`: adds MOBILE-85 to MOBILE-89; modifies MOBILE-46 (the busy
   labels, the async boundary's own fallbacks gone), MOBILE-77 (the auth card in place of the auth
-  shell) and MOBILE-78 (the boundary's retry); removes MOBILE-70, which MOBILE-89 replaces.
+  shell), MOBILE-78 (the boundary's retry), MOBILE-15 to MOBILE-18 and MOBILE-20 (the dashboard
+  cards draw one data state each, which now gives the list's loading, empty and results
+  scenarios a test) and MOBILE-61 (the query result adds `isFetching`); removes MOBILE-70, which
+  MOBILE-89 replaces.
 - `openspec/specs/harness/screen-templates/spec.md` (new, prefix `TMPL`): adds TMPL-01 to TMPL-07.
 - `openspec/specs/packages/ui-contracts/spec.md` (new, prefix `UIC`): adds UIC-01 and UIC-02.

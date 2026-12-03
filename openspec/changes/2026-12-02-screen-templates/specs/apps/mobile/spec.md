@@ -195,6 +195,133 @@ the app that draws data SHALL take one `state` and render it through `AsyncBound
 
 ## MODIFIED Requirements
 
+### Requirement: MOBILE-15 — Dashboard totals
+
+The mobile app SHALL show on the stats card the number of loaded items and the number of them
+whose status is active, and the project's skeleton in place of them while loading, through
+`AsyncBoundary` (MOBILE-89).
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: the sample list has loaded
+
+- **GIVEN** the stats card in the `ready` state with ten items, three of them active
+- **WHEN** it renders
+- **THEN** it shows 10 above the total items label and 3 in the active count
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/components/StatsCard/__tests__/StatsCard.component.test.tsx` › "shows the total and the active count once the items have loaded"
+
+#### Scenario: the items are loading
+
+- **GIVEN** the stats card in the `loading` state
+- **WHEN** it renders
+- **THEN** it shows its overview label and the project's skeleton, and no count
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/components/StatsCard/__tests__/StatsCard.component.test.tsx` › "shows the project's skeleton in place of its counts while loading"
+
+### Requirement: MOBILE-16 — Loading state of the list
+
+The mobile app SHALL show the list card's own activity indicator, labelled by the common.loading
+message, in the items list, and an ellipsis in place of the result count, while the items query is
+loading.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: the first load
+
+- **GIVEN** the list card in the `loading` state
+- **WHEN** it renders
+- **THEN** the list shows the activity indicator and the caption shows an ellipsis
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "shows the activity indicator and an ellipsis while loading"
+
+### Requirement: MOBILE-17 — Empty state of the list
+
+The mobile app SHALL show the project's empty state, with the components.emptyState title and
+message from the catalogs, when the items query resolves no items.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: no item matches
+
+- **GIVEN** the list card in the `empty` state
+- **WHEN** it renders
+- **THEN** the list shows the empty state title and message
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "shows the project's empty state when no item matches"
+
+### Requirement: MOBILE-18 — Results list and count
+
+The mobile app SHALL render one item card per loaded item, in order, each with the author
+initials, title, description, category, author label, age and status label (MOBILE-14), under a
+caption holding the items.dashboard.listResults message for the item count, which states the count
+once.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: items have loaded
+
+- **GIVEN** the list card in the `ready` state with two items
+- **WHEN** it renders
+- **THEN** the two item cards show in order, under the count caption
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "renders one item card per item, in order, under the count caption"
+
+#### Scenario: the count caption
+
+- **GIVEN** two loaded items
+- **WHEN** the list card renders
+- **THEN** the caption is the listResults message for two, with the count written once
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "shows the result count once"
+
+### Requirement: MOBILE-20 — A failed query shows the error state and raises no toast
+
+The mobile app SHALL add no toast when a query made through useAppQuery fails, however many
+components observe it; the dashboard SHALL show the project's error state with its generic copy in
+the items list, in place of the items and the empty state, with a retry control that runs the items
+query again, no result count in the list caption, and on the stats card its own
+items.dashboard.statsUnavailable line in place of its counts (no total, no active count, neither of
+their labels, and no second error state).
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a failing query
+
+- **GIVEN** two components observing one query whose function throws
+- **WHEN** the query settles in error
+- **THEN** no toast is added
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "adds no toast when the query fails, however many components observe it"
+
+#### Scenario: the dashboard fails to load
+
+- **GIVEN** the items service rejects
+- **WHEN** the dashboard hook settles
+- **THEN** its list and counts states are `error` with an empty item list, and the list state's retry calls the items service again
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/hooks/__tests__/useItems.hook.test.ts` › "reports the failure and runs the query again on retry"
+
+#### Scenario: the list shows the failure
+
+- **GIVEN** the list card in the `error` state with a retry
+- **WHEN** it renders and its retry control is pressed
+- **THEN** it shows the error state alert, no empty state, and the retry handler runs once
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "shows the error state with a retry when the items failed to load"
+
+#### Scenario: the caption shows no count
+
+- **GIVEN** the list card in the `error` state
+- **WHEN** it renders
+- **THEN** it shows the error state alert with its generic title, and no result count
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "shows the error state and no result count when the items failed to load"
+
+#### Scenario: the dashboard's stats card shows no total
+
+- **GIVEN** the dashboard hook reports that the items failed to load
+- **WHEN** the dashboard renders
+- **THEN** the stats card shows its overview label, and no total, no total items label and no active count
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/__tests__/ItemsDashboard.screen.test.tsx` › "shows no total on the stats card when the items failed to load"
+
+#### Scenario: the stats card shows its own line
+
+- **GIVEN** the stats card in the `error` state
+- **WHEN** it renders
+- **THEN** it shows its overview label, its live pill and its unavailable line, and no total, no total items label, no active count, no updated label and no alert
+- **Test:** `apps/mobile/src/screens/ItemsDashboard/components/StatsCard/__tests__/StatsCard.component.test.tsx` › "shows no total and no active count when the items failed to load"
+
 ### Requirement: MOBILE-46 — The busy labels come from the catalogs
 
 The mobile app SHALL label the busy indicator of `Button`, and the `LoadingSkeleton` the async
@@ -216,6 +343,136 @@ language.
 - **WHEN** it renders
 - **THEN** it is named with the Spanish loading message
 - **Test:** `apps/mobile/src/components/ui/LoadingSkeleton/__tests__/LoadingSkeleton.component.test.tsx` › "labels the skeleton in the active language"
+
+### Requirement: MOBILE-61 — The query hooks take and return the app's own types
+
+The mobile app SHALL give every query and mutation one API of its own in
+`apps/mobile/src/lib/query/`, the same as the web app's (apps/web WEB-63): `useAppQuery` takes
+`IAppQueryOptions`, a `queryKey`, a `queryFn`, an optional `adapter` and the optional `enabled`,
+`staleTime`, `retry`, `networkMode` (`online`, `always` or `offlineFirst`) and `keepPreviousData`,
+each forwarded to the query, and returns `IAppQueryResult`, only `data`, `error`, `isError`,
+`isFetching` (a fetch in flight: the first load, or a reload over the data shown),
+`isLoading`, `isSuccess` and `refetch`; `useAppMutation` takes `IAppMutationOptions`, a `mutationFn`
+and the optional `mutationKey`, `gcTime` and `onMutate`, `onSuccess`, `onError` and `onSettled`
+callbacks, each called with one object holding the variables and the data or the error, and returns
+`IAppMutationResult`, only `data`, `error`, `isError`, `isPending`, `isSuccess`, `mutate` and
+`reset`. An option left out SHALL keep the query client's default, each hook SHALL return the same
+result object while none of its fields changed, and no type of TanStack Query is part of either.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a query's result
+
+- **GIVEN** a query that resolves
+- **WHEN** `useAppQuery` settles
+- **THEN** its result holds exactly the fields of `IAppQueryResult`, the data among them
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "returns only the fields of the app's own query result"
+
+#### Scenario: a held query
+
+- **GIVEN** a query with `enabled: false`
+- **WHEN** it mounts and every pending timer runs
+- **THEN** its `queryFn` never runs, and it holds no data and is not loading
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "never runs the queryFn while enabled is false"
+
+#### Scenario: a retried query
+
+- **GIVEN** a query with `retry: 1`, on a client that retries none, whose `queryFn` fails once
+- **WHEN** it settles
+- **THEN** it ran twice and holds the second run's data
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "retries a failed queryFn as many times as retry says"
+
+#### Scenario: the previous data while a new key loads
+
+- **GIVEN** a query with `keepPreviousData` that loaded one key
+- **WHEN** it moves to a key whose `queryFn` has not resolved
+- **THEN** it still holds the first key's data and is not loading
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "keeps the previous key's data while the next key loads, with keepPreviousData"
+
+#### Scenario: the freshness and the network mode
+
+- **GIVEN** a query with a `staleTime` of a minute and `networkMode: 'always'`
+- **WHEN** it settles
+- **THEN** the cached query holds both options and is still fresh
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "hands staleTime and networkMode to the query"
+
+#### Scenario: an option left out
+
+- **GIVEN** a query that passes none of the optional options, on the app's query client
+- **WHEN** it settles
+- **THEN** the cached query holds every default of that client
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "keeps the client's defaults for every option it leaves out"
+
+#### Scenario: a stable query result
+
+- **GIVEN** a settled query
+- **WHEN** its component renders again with nothing changed
+- **THEN** it reads the same result object
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "keeps the same result object across a rerender while its fields are unchanged"
+
+#### Scenario: a mutation's result
+
+- **GIVEN** a mutation that resolves
+- **WHEN** `useAppMutation` settles
+- **THEN** its result holds exactly the fields of `IAppMutationResult`, the data among them
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "returns only the fields of the app's own mutation result"
+
+#### Scenario: the caller's callbacks
+
+- **GIVEN** a mutation with an `onSuccess` and an `onError` callback, run once to success and
+  once to failure
+- **WHEN** each run settles
+- **THEN** `onSuccess` receives one object with the data and the variables, and `onError` one
+  object with the error and the variables
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "hands the caller's callbacks one object with the outcome and the variables"
+
+#### Scenario: the library's argument lists
+
+- **GIVEN** the callbacks `toMutationCallbacks` builds from callbacks that each take one object
+- **WHEN** TanStack Query calls them with its own argument lists, and an `onMutate` was left out
+- **THEN** each callback receives one object holding the error, the data and the variables it was handed, and the built callbacks hold no `onMutate`
+- **Test:** `apps/mobile/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onError the error and the variables TanStack Query passes as arguments"
+- **Test:** `apps/mobile/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onMutate the variables TanStack Query passes as an argument"
+- **Test:** `apps/mobile/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "leaves onMutate out when none is given, so the client default stays"
+- **Test:** `apps/mobile/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onSettled the data, the error and the variables TanStack Query passes as arguments"
+- **Test:** `apps/mobile/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onSuccess the data and the variables TanStack Query passes as arguments"
+
+#### Scenario: before the mutation and once it settles
+
+- **GIVEN** a mutation with an `onMutate` and an `onSettled` callback, run once to success and
+  once to failure
+- **WHEN** each run settles
+- **THEN** `onMutate` received the variables before `mutationFn` ran, and `onSettled` the data,
+  the error and the variables of each run
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "runs the caller's onMutate with the variables first, and onSettled with the outcome"
+
+#### Scenario: the mutation key
+
+- **GIVEN** a mutation with a `mutationKey`
+- **WHEN** it runs
+- **THEN** the mutation cache holds it under that key
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "caches the mutation under its mutationKey"
+
+#### Scenario: the callbacks of one call
+
+- **GIVEN** a mutation run with an `onSettled` for that call
+- **WHEN** the call settles
+- **THEN** that `onSettled` runs once
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "runs the onSettled of one mutate call once that call settles"
+
+#### Scenario: a reset
+
+- **GIVEN** a mutation that succeeded
+- **WHEN** `reset` is called
+- **THEN** it holds no data and is neither a success nor an error
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "reset clears the outcome of the last run"
+
+#### Scenario: a stable mutation result
+
+- **GIVEN** a mutation
+- **WHEN** its component renders again with nothing changed
+- **THEN** it reads the same result object
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "keeps the same result object across a rerender while its fields are unchanged"
 
 ### Requirement: MOBILE-77 — The Text block takes the classes and the role a block sets
 
