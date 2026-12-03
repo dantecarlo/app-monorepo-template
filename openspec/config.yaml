@@ -14,6 +14,7 @@ context: |
   packages/i18n: shared ICU catalogs.
   packages/supabase: migrations, RLS, typed clients (Supabase Cloud for development, no local Docker stack).
   packages/tokens: shared design tokens.
+  packages/ui-contracts: the props contract of every screen template and the data state, shared by both apps.
   packages/cloudflare: edge adapters (origin guard, Turnstile bot protection, image delivery).
   TypeScript 6 on Node 24. Hosting: Vercel (Next.js). Edge and security: Cloudflare.
   Architecture: Clean + Fractal. *.adapter.ts files are the only place framework or vendor SDKs appear.
@@ -33,6 +34,7 @@ testing:
       - packages/supabase — vitest run (node)
       - packages/tokens — vitest run
       - packages/cloudflare — vitest run (node)
+      - packages/ui-contracts — vitest run (node)
   integration:
     available: true
     framework: '@testing-library/react (v16)'

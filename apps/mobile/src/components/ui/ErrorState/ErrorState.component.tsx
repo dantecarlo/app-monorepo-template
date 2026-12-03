@@ -1,10 +1,9 @@
-import { Pressable, View } from 'react-native'
-
-import { ERROR_STATE_STYLES } from '@/components/ui/ErrorState/ErrorState.style'
+import { Button } from '@/components/ui/Button/Button.component'
+import { ERROR_STATE_GLYPH } from '@/components/ui/ErrorState/ErrorState.constant'
 import type { IErrorStateProps } from '@/components/ui/ErrorState/ErrorState.type'
+import { StatusMessage } from '@/components/ui/StatusMessage/StatusMessage.component'
 import { Text } from '@/components/ui/Text/Text.component'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
-import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 
 export const ErrorState = ({
   code,
@@ -13,8 +12,6 @@ export const ErrorState = ({
   resetErrorBoundary,
   title
 }: IErrorStateProps) => {
-  const styles = useThemedStyles({ styles: ERROR_STATE_STYLES })
-
   const { t } = useAppTranslator()
 
   const resolvedTitle =
@@ -22,7 +19,6 @@ export const ErrorState = ({
     (code !== undefined
       ? t(`components.errorState.byCode.${code}.title`)
       : t('components.errorState.title'))
-
   const resolvedMessage =
     message ??
     (code !== undefined
@@ -32,23 +28,18 @@ export const ErrorState = ({
   const handleRetry = onRetry ?? resetErrorBoundary
 
   return (
-    <View accessibilityRole="alert" style={styles.container}>
-      <View style={styles.iconContainer}>
-        <Text style={styles.iconGlyph}>⚠</Text>
-      </View>
-      <Text style={styles.title}>{resolvedTitle}</Text>
-      <Text style={styles.message}>{resolvedMessage}</Text>
-      {handleRetry !== undefined && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleRetry}
-          style={styles.retryButton}
-        >
-          <Text style={styles.retryLabel}>
+    <StatusMessage
+      illustration={<Text>{ERROR_STATE_GLYPH}</Text>}
+      message={resolvedMessage}
+      primaryAction={
+        handleRetry !== undefined ? (
+          <Button onPress={handleRetry} size="sm" variant="secondary">
             {t('components.errorState.retry')}
-          </Text>
-        </Pressable>
-      )}
-    </View>
+          </Button>
+        ) : undefined
+      }
+      title={resolvedTitle}
+      tone="error"
+    />
   )
 }

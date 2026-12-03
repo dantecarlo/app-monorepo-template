@@ -1,12 +1,13 @@
 import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
-import { describe, expect, test } from 'vitest'
+import { DataStatusEnum } from '@app/ui-contracts'
+import { describe, expect, test, vi } from 'vitest'
 
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component'
 import type { IItemViewModel } from '@/screens/ItemsDashboard/models/Item.type'
 import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
 import { withCopy } from '@/test/intl.helper'
-import { render, screen } from '@/test/test.helper'
+import { fireEvent, render, screen } from '@/test/test.helper'
 
 const messages = {
   components: {
@@ -48,10 +49,10 @@ describe('ItemsListCard', () => {
     render(
       <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
         <ItemsListCard
-          isLoading={false}
           items={items}
           onSearchChange={() => {}}
           search=""
+          state={{ status: DataStatusEnum.READY }}
         />
       </AppI18nProvider>
     )
@@ -63,10 +64,10 @@ describe('ItemsListCard', () => {
     render(
       <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
         <ItemsListCard
-          isLoading={false}
           items={[]}
           onSearchChange={() => {}}
           search=""
+          state={{ status: DataStatusEnum.EMPTY }}
         />
       </AppI18nProvider>
     )
@@ -77,11 +78,10 @@ describe('ItemsListCard', () => {
     render(
       <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
         <ItemsListCard
-          isError
-          isLoading={false}
           items={[]}
           onSearchChange={() => {}}
           search=""
+          state={{ status: DataStatusEnum.ERROR }}
         />
       </AppI18nProvider>
     )
@@ -97,10 +97,10 @@ describe('ItemsListCard', () => {
     render(
       <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
         <ItemsListCard
-          isLoading
           items={[]}
           onSearchChange={() => {}}
           search=""
+          state={{ status: DataStatusEnum.LOADING }}
         />
       </AppI18nProvider>
     )
@@ -111,15 +111,41 @@ describe('ItemsListCard', () => {
     render(
       <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
         <ItemsListCard
-          isLoading={false}
           items={[]}
           onSearchChange={() => {}}
           search=""
+          state={{ status: DataStatusEnum.READY }}
         />
       </AppI18nProvider>
     )
     expect(
       screen.getByRole('searchbox', { name: 'Search items' })
     ).toBeInTheDocument()
+  })
+
+  test('keeps its title and search while its data state is an error', () => {
+    const onRetry = vi.fn()
+    render(
+      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+        <ItemsListCard
+          items={[]}
+          onSearchChange={() => {}}
+          search=""
+          state={{ onRetry, status: DataStatusEnum.ERROR }}
+        />
+      </AppI18nProvider>
+    )
+
+    expect(screen.getByText('Items')).toBeInTheDocument()
+    expect(
+      screen.getByRole('searchbox', { name: 'Search items' })
+    ).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: messages.components.errorState.retry
+      })
+    )
+    expect(onRetry).toHaveBeenCalledOnce()
   })
 })

@@ -1,6 +1,5 @@
 import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
 
-import { NAV_BAR_BOTTOM_OFFSET } from '@/components/ui/NavBar/NavBar.constant'
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 export const NAV_BAR_STYLES = createThemedStyles({
@@ -42,11 +41,6 @@ export const NAV_BAR_STYLES = createThemedStyles({
       overflow: 'hidden',
       paddingHorizontal: spacing.sm,
       paddingVertical: spacing.xs
-    },
-    root: {
-      alignSelf: 'center',
-      bottom: NAV_BAR_BOTTOM_OFFSET,
-      position: 'absolute'
     }
   })
 })

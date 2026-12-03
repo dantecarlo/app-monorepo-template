@@ -72,4 +72,14 @@ describe('ErrorState', () => {
     renderErrorState()
     expect(screen.getByRole('alert')).toBeTruthy()
   })
+
+  test('renders through the status message and calls its retry', () => {
+    const onRetry = vi.fn()
+    renderErrorState({ onRetry, title: 'Load failed' })
+    expect(
+      screen.getByRole('heading', { name: 'Load failed' })
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalledOnce()
+  })
 })

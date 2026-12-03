@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "paths": {
+      "@app/*": ["../*/src"]
+    },
+    "rootDir": "."
+  },
+  "include": ["src"]
+}

@@ -6,15 +6,11 @@ import type { IScreenHeaderProps } from '@/components/ui/ScreenHeader/ScreenHead
 import { Text } from '@/components/ui/Text/Text.component'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 
-/**
- * Fixed header with symmetric slots: back button (left) + title (center) +
- * optional trailing action (right). The equal-width slots keep the title
- * centred regardless of which side has a control.
- */
 export const ScreenHeader = ({
   actionLabel,
   actionName,
   backLabel,
+  elevated,
   onAction,
   onBack,
   title
@@ -27,7 +23,7 @@ export const ScreenHeader = ({
     onAction !== undefined
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, elevated === true && styles.elevated]}>
       <View style={styles.slot}>
         {onBack !== undefined && (
           <IconButton

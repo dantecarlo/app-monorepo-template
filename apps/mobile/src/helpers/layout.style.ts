@@ -2,7 +2,7 @@
 // these; the look of what it places lives in a component (AGENTS.md § Styling
 // lives in the components).
 
-import { spacing } from '@app/tokens'
+import { layoutWidth, REM_IN_PX, spacing } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 export const LAYOUT = StyleSheet.create({
@@ -11,7 +11,7 @@ export const LAYOUT = StyleSheet.create({
   },
   maxWidth: {
     alignSelf: 'center' as const,
-    maxWidth: 428,
+    maxWidth: layoutWidth.content * REM_IN_PX,
     width: '100%'
   },
   screenPadding: {

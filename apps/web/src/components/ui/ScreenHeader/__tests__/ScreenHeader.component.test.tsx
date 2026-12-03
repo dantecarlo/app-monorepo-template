@@ -41,4 +41,9 @@ describe('ScreenHeader', () => {
   test('is exported as a function', () => {
     expect(typeof ScreenHeader).toBe('function')
   })
+
+  test('applies the elevated variant', () => {
+    render(<ScreenHeader backLabel="Go back" elevated title="Settings" />)
+    expect(screen.getByRole('banner').className).toContain('shadow-card')
+  })
 })

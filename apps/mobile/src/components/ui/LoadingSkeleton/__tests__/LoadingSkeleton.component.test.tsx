@@ -14,6 +14,7 @@ vi.mock('@/components/ui/LoadingSkeleton/useShimmer.hook', () => ({
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.component'
 import {
   ROUNDED_BY_VARIANT,
+  SKELETON_SECTION_HEIGHT,
   SKELETON_SHIMMER_END,
   SKELETON_SHIMMER_MID,
   SKELETON_SHIMMER_START
@@ -68,5 +69,22 @@ describe('LoadingSkeleton', () => {
       SKELETON_SHIMMER_MID[ThemeEnum.DARK],
       SKELETON_SHIMMER_END
     ])
+  })
+
+  test('renders the section shape the width of its section', () => {
+    renderWithI18n({
+      language: LanguageEnum.EN,
+      ui: <LoadingSkeleton shape="section" />
+    })
+    const el = screen.getByLabelText(
+      resources[LanguageEnum.EN].translation.common.loading
+    ) as unknown as IHostNode
+
+    expect(JSON.parse(el.getAttribute('data-style') ?? '{}')).toEqual(
+      expect.objectContaining({
+        height: SKELETON_SECTION_HEIGHT,
+        width: '100%'
+      })
+    )
   })
 })

@@ -40,4 +40,11 @@ describe('LoadingSkeleton', () => {
       })
     ).toBeInTheDocument()
   })
+
+  test('renders the section shape as one placeholder the width of its section', () => {
+    renderWithIntl({ ui: <LoadingSkeleton shape="section" /> })
+    const el = screen.getByRole('status')
+    expect(el.className).toContain('w-full')
+    expect(el.className).toContain('h-40')
+  })
 })

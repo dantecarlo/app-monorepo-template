@@ -4,6 +4,8 @@ export interface IScreenHeaderProps {
   actionLabel?: string
   actionName?: IconNameType
   backLabel: string
+  /** The shadow a header takes once the content scrolls under it. */
+  elevated?: boolean
   onAction?: () => void
   onBack?: () => void
   title: string

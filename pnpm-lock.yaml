@@ -125,6 +125,9 @@ importers:
       '@app/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
+      '@app/ui-contracts':
+        specifier: workspace:*
+        version: link:../../packages/ui-contracts
       '@expo-google-fonts/inter':
         specifier: ^0.2.3
         version: 0.2.3
@@ -285,6 +288,9 @@ importers:
       '@app/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
+      '@app/ui-contracts':
+        specifier: workspace:*
+        version: link:../../packages/ui-contracts
       '@sentry/nextjs':
         specifier: ^10.61.0
         version: 10.61.0(@opentelemetry/core@2.8.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.8.0(@opentelemetry/api@1.9.1))(next@16.2.9(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(webpack@5.108.0(postcss@8.5.15))
@@ -456,6 +462,21 @@ importers:
         version: 4.1.9(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(happy-dom@20.10.6)(msw@2.14.6(@types/node@24.13.2)(typescript@5.9.3))(vite@8.1.0(@types/node@24.13.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.0))
 
   packages/tooling: {}
+
+  packages/ui-contracts:
+    devDependencies:
+      '@app/tooling':
+        specifier: workspace:*
+        version: link:../tooling
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      typescript:
+        specifier: '*'
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.9
+        version: 4.1.9(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(happy-dom@20.10.6)(msw@2.14.6(@types/node@24.13.2)(typescript@6.0.3))(vite@8.1.0(@types/node@24.13.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.0))
 
 packages:
 

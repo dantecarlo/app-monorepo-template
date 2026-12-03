@@ -3,7 +3,7 @@
 > **Governs:** `.agents/contracts/dependencies.json`, `eslint-dependency-seam-allowlist.json`, `eslint-local-rules/dependency-seam.detect.mjs`, `eslint-local-rules/wrapped-import.detect.mjs`, `scripts/dependency-seams.detect.mjs`, `scripts/eslint-config.detect.mjs`, `scripts/verify-dependency-seams.mjs`, `eslint.config.mjs`, `eslint.rules.mjs`
 > **ID prefix:** `SEAM`
 > **Derived from:** `docs/code-standards.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-11-26 at `35cf057d`
+> **Verified against the code:** 2026-12-03 at `239ab700`
 
 ## Purpose
 
@@ -81,7 +81,7 @@ builtin resolves to the registry's `node:*` entry.
 **Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:67`,
 `eslint-local-rules/dependency-seam.detect.mjs:141-148`,
 `eslint-local-rules/dependency-seam.detect.mjs:190-193`,
-`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:924-953`
+`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:937-966`
 
 #### Scenario: a package nobody registered
 
@@ -103,7 +103,7 @@ builtin resolves to the registry's `node:*` entry.
 any other registered package only in a file one of its seam globs matches; a type-only import is
 judged the same way unless the entry sets `types` to `anywhere`.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:213-223`, `.agents/contracts/dependencies.json:133-136`
+**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:213-223`, `.agents/contracts/dependencies.json:145-148`
 
 #### Scenario: outside the seam
 
@@ -231,8 +231,8 @@ and the module argument of `vi.mock`, `vi.doMock`, `vi.unmock`, `vi.doUnmock`,
 is the specifier itself or one of its parent paths down to its package, so a subpath entry
 narrows its package and a subpath without an entry of its own takes its package's.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:190-201`, `.agents/contracts/dependencies.json:32-35`,
-`.agents/contracts/dependencies.json:66-69`
+**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:190-201`, `.agents/contracts/dependencies.json:44-47`,
+`.agents/contracts/dependencies.json:78-81`
 
 #### Scenario: a narrowed subpath of a core package
 
@@ -468,14 +468,14 @@ pair.
 
 The ESLint config SHALL apply every rule set more than one workspace shares by pattern, never by
 naming a workspace: the base rules and the filename suffix rules to every TypeScript file of
-`apps/*/**` and `packages/*/**`; the casing of `src/components/ui/` folders and the styling pillar
-to every app; the fractal, logic-in-hook, suffix-contract and test overrides to every file of their
+`apps/*/**` and `packages/*/**`; the casing of `src/components/ui/` and `src/components/templates/` folders, the styling
+pillar and the screen-template rules to every app; the fractal, logic-in-hook, suffix-contract and test overrides to every file of their
 suffix; and `local/dependency-seam` at `error` to every JavaScript and TypeScript file of
 `apps/*/**` and `packages/*/**`; each block registering the plugins it needs, so an app added under
 `apps/` is judged by every shared rule with no config change.
 
-**Evidence:** `eslint.config.mjs:258-267`, `eslint.config.mjs:310-313`, `eslint.config.mjs:352-372`,
-`eslint.rules.mjs:335-340`, `eslint.rules.mjs:673-680`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
+**Evidence:** `eslint.config.mjs:259-268`, `eslint.config.mjs:311-314`, `eslint.config.mjs:353-373`,
+`eslint.config.mjs:377`, `eslint.rules.mjs:336-344`, `eslint.rules.mjs:713-721`, `eslint.rules.mjs:677-684`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
 `eslint-local-rules/ui-kit.detect.mjs:63-66`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
 
 #### Scenario: the base rules
@@ -559,9 +559,9 @@ the file.
 
 **Evidence:** `scripts/eslint-config.detect.mjs:51-60`, `scripts/eslint-config.detect.mjs:68-92`,
 `scripts/eslint-config.detect.mjs:96-106`, `scripts/eslint-config.detect.mjs:116-143`,
-`eslint.config.mjs:142-153`, `eslint.config.mjs:159-176`, `eslint.config.mjs:181-207`,
-`eslint.config.mjs:218-233`, `eslint.config.mjs:240`, `eslint.config.mjs:272-275`,
-`eslint.config.mjs:320-322`, `eslint.config.mjs:359`
+`eslint.config.mjs:143-154`, `eslint.config.mjs:160-177`, `eslint.config.mjs:182-208`,
+`eslint.config.mjs:219-234`, `eslint.config.mjs:241`, `eslint.config.mjs:273-276`,
+`eslint.config.mjs:321-323`, `eslint.config.mjs:360`
 
 #### Scenario: an app that declares next
 
@@ -653,7 +653,7 @@ in a file under that folder of the same app; a name no block of the file's app i
 (`View`, `ScrollView`, `Pressable`) SHALL pass anywhere. A type-only import SHALL be judged the
 same way, and the name judged SHALL be the one `react-native` exports, not the local alias.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:227`, `eslint-local-rules/wrapped-import.detect.mjs:334-346`, `.agents/contracts/dependencies.json:48-51`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:227`, `eslint-local-rules/wrapped-import.detect.mjs:334-346`, `.agents/contracts/dependencies.json:60-63`
 
 #### Scenario: outside its block
 
@@ -708,7 +708,7 @@ same way, and the name judged SHALL be the one `react-native` exports, not the l
 followed by a capital) or its `router` object only in a file under the `src/lib/routing/` of the
 file's app; its layout components and its types SHALL pass anywhere.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:48-49`, `eslint-local-rules/wrapped-import.detect.mjs:348-358`, `.agents/contracts/dependencies.json:26-29`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:48-49`, `eslint-local-rules/wrapped-import.detect.mjs:348-358`, `.agents/contracts/dependencies.json:38-41`
 
 #### Scenario: a hook outside lib/routing
 
@@ -829,7 +829,7 @@ and `packages/*` by pattern, with the workspace root the config is built for, so
 under `apps/` is judged by its own `src/components/ui/` folders and its own `src/lib/routing/`
 with no change to the config; a file outside `apps/*` and `packages/*` SHALL NOT be judged.
 
-**Evidence:** `eslint.rules.mjs:691-698`, `eslint.config.mjs:375`, `eslint-local-rules/index.mjs:990-998`, `eslint-local-rules/index.mjs:1006-1010`
+**Evidence:** `eslint.rules.mjs:695-702`, `eslint.config.mjs:376`, `eslint-local-rules/index.mjs:1003-1011`, `eslint-local-rules/index.mjs:1019-1023`
 
 #### Scenario: a new app
 
@@ -858,7 +858,7 @@ this shape as a malformed registry, judging nothing else against it, and SHALL f
 migration that no entry of `eslint-dependency-seam-allowlist.json` names, as stale, to be closed by
 removing it; while the allowlist cannot be read, it SHALL call no migration stale.
 
-**Evidence:** `.agents/contracts/dependencies.json:685`,
+**Evidence:** `.agents/contracts/dependencies.json:697`,
 `eslint-local-rules/dependency-seam.detect.mjs:155-166`,
 `eslint-local-rules/dependency-seam.detect.mjs:183`, `scripts/dependency-seams.detect.mjs:49-55`,
 `scripts/dependency-seams.detect.mjs:146-181`, `scripts/dependency-seams.detect.mjs:195`,

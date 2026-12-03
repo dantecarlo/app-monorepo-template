@@ -1,4 +1,19 @@
 {
+  "about": {
+    "appSection": "App",
+    "back": "Volver",
+    "footerMeta": "Hecho con la plantilla app monorepo",
+    "heroDescription": "Un punto de partida para apps web y móviles que comparten un solo contrato.",
+    "homeLink": "Inicio",
+    "insideContract": "Un solo contrato de pantallas para ambas",
+    "insideMobile": "Una app móvil con Expo",
+    "insideSection": "Qué incluye",
+    "insideWeb": "Una app web con Next.js",
+    "languageLabel": "Idioma",
+    "linksSection": "Más",
+    "nameLabel": "Nombre",
+    "title": "Acerca de"
+  },
   "app": {
     "name": "App"
   },
@@ -116,6 +131,7 @@
       "statsLive": "En vivo",
       "statsOverview": "Resumen",
       "statsTotalItems": "elementos totales",
+      "statsUnavailable": "Conteos no disponibles",
       "statsUpdated": "actualizado ahora mismo",
       "title": "Panel",
       "viewAll": "Ver todos los elementos",
@@ -136,5 +152,10 @@
       "total": "total"
     },
     "title": "Elementos"
+  },
+  "update": {
+    "cta": "Actualizar",
+    "message": "Esta versión ya no es compatible. Actualiza la app para seguir usándola.",
+    "title": "Actualización requerida"
   }
 }

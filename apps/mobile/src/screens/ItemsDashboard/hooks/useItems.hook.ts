@@ -1,3 +1,4 @@
+import { toDataState } from '@app/ui-contracts'
 import { useMemo, useState } from 'react'
 
 import { QueryKeys } from '@/lib/query/queryKeys.constant'
@@ -15,26 +16,16 @@ import type {
 } from '@/screens/ItemsDashboard/models/Item.type'
 import { adaptItems, getItems } from '@/services/Items'
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Hook
-// ---------------------------------------------------------------------------
-
 /**
  * Owns all item-list data + derivation for the dashboard screen.
  *
  * Data-call chain:
  *   useItems → useAppQuery → items.service → Items.adapter → IItemViewModel[]
  *
- * A failed load is exposed as `isError` with an `onRetry` that runs the query
- * again; the list shows it in its ErrorState, and no toast is added.
+ * The query settles into two data states (decision 0004): the list's, which
+ * is empty when no item matches and, on a failure, an error whose retry runs
+ * the query again; and the counts', which are never empty. Each card renders
+ * its own through AsyncBoundary, and a failure raises no toast.
  *
  * The screen consumes this result directly and stays render-only.
  */
@@ -47,6 +38,7 @@ export const useItems = ({
   const {
     data: items = EMPTY_ITEMS,
     isError,
+    isFetching,
     isLoading,
     refetch
   } = useAppQuery<IItemViewModel[]>({
@@ -67,18 +59,24 @@ export const useItems = ({
     [items]
   )
 
+  const query = { isError, isFetching, isLoading }
+  const onRetry = () => {
+    void refetch()
+  }
+
   return {
     activeCount,
     activeNav,
-    isError,
-    isLoading,
     items,
+    itemsState: toDataState({
+      error: { onRetry },
+      isEmpty: items.length === 0,
+      query
+    }),
     onNavChange: setActiveNav,
-    onRetry: () => {
-      void refetch()
-    },
     onSearchChange: setSearch,
     search,
+    statsState: toDataState({ isEmpty: false, query }),
     totalCount
   }
 }

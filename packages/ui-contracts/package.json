@@ -1,0 +1,26 @@
+{
+  "name": "@app/ui-contracts",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "imports": {
+    "#src/*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@app/tooling": "workspace:*",
+    "@types/react": "^19.3.0",
+    "typescript": "*",
+    "vitest": "^4.1.9"
+  }
+}

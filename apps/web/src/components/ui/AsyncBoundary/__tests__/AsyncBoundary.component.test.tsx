@@ -1,39 +1,135 @@
 import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
-import type { ComponentType } from 'react'
-import { describe, expect, expectTypeOf, test, vi } from 'vitest'
+import { DataStatusEnum } from '@app/ui-contracts'
+import { describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary/AsyncBoundary.component'
-import type {
-  IAsyncBoundaryFallbackProps,
-  IAsyncBoundaryProps
-} from '@/components/ui/AsyncBoundary/AsyncBoundary.type'
-import { AsyncBoundaryDefaultError } from '@/components/ui/AsyncBoundary/AsyncBoundaryDefaultError.component'
 import { renderWithIntl } from '@/test/intl.helper'
-import { fireEvent, render, screen } from '@/test/test.helper'
+import { fireEvent, screen } from '@/test/test.helper'
 
 const english = resources[DEFAULT_LANGUAGE].translation
+const CONTENT = 'Loaded content'
+const OWN_EMPTY = 'Nothing saved yet'
 
 describe('AsyncBoundary', () => {
   test('renders its children when nothing suspends or throws', () => {
-    render(
-      <AsyncBoundary>
-        <p>Loaded content</p>
-      </AsyncBoundary>
-    )
-    expect(screen.getByText('Loaded content')).toBeInTheDocument()
+    renderWithIntl({
+      ui: (
+        <AsyncBoundary>
+          <p>{CONTENT}</p>
+        </AsyncBoundary>
+      )
+    })
+
+    expect(screen.getByText(CONTENT)).toBeInTheDocument()
   })
 
   test('has no accessibility violations', async () => {
-    const { container } = render(
-      <AsyncBoundary>
-        <p>Loaded content</p>
-      </AsyncBoundary>
-    )
+    const { container } = renderWithIntl({
+      ui: (
+        <AsyncBoundary state={{ status: DataStatusEnum.EMPTY }}>
+          <p>{CONTENT}</p>
+        </AsyncBoundary>
+      )
+    })
+
     expect(await axe(container)).toHaveNoViolations()
   })
 
-  test('renders its error fallback with the thrown error, and its children again after a reset', () => {
+  test("renders the project's fallback for each data state", () => {
+    const onRetry = vi.fn()
+    const loading = renderWithIntl({
+      ui: (
+        <AsyncBoundary state={{ status: DataStatusEnum.LOADING }}>
+          <p>{CONTENT}</p>
+        </AsyncBoundary>
+      )
+    })
+    expect(
+      screen.getByRole('status', { name: english.common.loading })
+    ).toBeInTheDocument()
+    loading.unmount()
+
+    const empty = renderWithIntl({
+      ui: (
+        <AsyncBoundary state={{ status: DataStatusEnum.EMPTY }}>
+          <p>{CONTENT}</p>
+        </AsyncBoundary>
+      )
+    })
+    expect(
+      screen.getByText(english.components.emptyState.title)
+    ).toBeInTheDocument()
+    empty.unmount()
+
+    renderWithIntl({
+      ui: (
+        <AsyncBoundary state={{ onRetry, status: DataStatusEnum.ERROR }}>
+          <p>{CONTENT}</p>
+        </AsyncBoundary>
+      )
+    })
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: english.components.errorState.retry
+      })
+    )
+
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(CONTENT)).toBeNull()
+  })
+
+  test("renders a block's own fallback in place of the project's", () => {
+    renderWithIntl({
+      ui: (
+        <AsyncBoundary
+          fallbacks={{ empty: <p>{OWN_EMPTY}</p> }}
+          state={{ status: DataStatusEnum.EMPTY }}
+        >
+          <p>{CONTENT}</p>
+        </AsyncBoundary>
+      )
+    })
+
+    expect(screen.getByText(OWN_EMPTY)).toBeInTheDocument()
+    expect(
+      screen.queryByText(english.components.emptyState.title)
+    ).toBeNull()
+  })
+
+  test('renders its children while the data refreshes', () => {
+    renderWithIntl({
+      ui: (
+        <AsyncBoundary state={{ status: DataStatusEnum.REFRESHING }}>
+          <p>{CONTENT}</p>
+        </AsyncBoundary>
+      )
+    })
+
+    expect(screen.getByText(CONTENT)).toBeInTheDocument()
+  })
+
+  test("renders the empty state's call to action", () => {
+    const onPress = vi.fn()
+    renderWithIntl({
+      ui: (
+        <AsyncBoundary
+          state={{
+            cta: { label: 'Add item', onPress },
+            status: DataStatusEnum.EMPTY
+          }}
+        >
+          <p>{CONTENT}</p>
+        </AsyncBoundary>
+      )
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }))
+
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  test("renders the project's error state when a child throws, and its children again after a retry", () => {
     // React reports the error the boundary catches; the test reads the fallback instead.
     const consoleError = vi
       .spyOn(console, 'error')
@@ -41,34 +137,28 @@ describe('AsyncBoundary', () => {
     const child = { throws: true }
     const Child = () => {
       if (child.throws) throw new Error('Load failed')
-      return <p>Loaded content</p>
+      return <p>{CONTENT}</p>
     }
 
     renderWithIntl({
       ui: (
-        <AsyncBoundary ErrorFallback={AsyncBoundaryDefaultError}>
+        <AsyncBoundary>
           <Child />
         </AsyncBoundary>
       )
     })
-    expect(screen.getByRole('alert')).toHaveTextContent('Load failed')
+    expect(
+      screen.getByText(english.components.errorState.title)
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Load failed')).toBeNull()
     child.throws = false
     fireEvent.click(
-      screen.getByRole('button', { name: english.common.retry })
+      screen.getByRole('button', {
+        name: english.components.errorState.retry
+      })
     )
 
-    expect(screen.getByText('Loaded content')).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByText(CONTENT)).toBeInTheDocument()
     consoleError.mockRestore()
-  })
-
-  test('types its error fallback with its own props', () => {
-    expectTypeOf<IAsyncBoundaryProps['ErrorFallback']>().toEqualTypeOf<
-      ComponentType<IAsyncBoundaryFallbackProps> | undefined
-    >()
-    expectTypeOf<IAsyncBoundaryFallbackProps>().toEqualTypeOf<{
-      error: unknown
-      resetErrorBoundary: () => void
-    }>()
   })
 })

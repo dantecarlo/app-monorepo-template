@@ -5,6 +5,7 @@ import { Gradient } from '@/components/ui/Gradient/Gradient.component'
 import {
   LOADING_SKELETON_STYLES,
   ROUNDED_BY_VARIANT,
+  SKELETON_SECTION_HEIGHT,
   SKELETON_SHIMMER_END,
   SKELETON_SHIMMER_MID,
   SKELETON_SHIMMER_START,
@@ -18,6 +19,7 @@ import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 export const LoadingSkeleton = ({
   height,
   rounded = 'md',
+  shape = 'bar',
   width = '100%'
 }: ILoadingSkeletonProps) => {
   const { t } = useAppTranslator()
@@ -31,7 +33,11 @@ export const LoadingSkeleton = ({
       accessible
       style={[
         styles.root,
-        { borderRadius: ROUNDED_BY_VARIANT[rounded], height, width }
+        {
+          borderRadius: ROUNDED_BY_VARIANT[rounded],
+          height: shape === 'section' ? SKELETON_SECTION_HEIGHT : height,
+          width
+        }
       ]}
     >
       <Animated.View

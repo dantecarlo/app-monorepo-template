@@ -1,3 +1,5 @@
+import type { DataStateType } from '@app/ui-contracts'
+
 import type { ItemAgeUnitEnum } from '@/services/Items/items.constant'
 
 // ---------------------------------------------------------------------------
@@ -64,12 +66,13 @@ export interface IUseItemsParams {
 export interface IUseItemsResult {
   activeCount: number
   activeNav: string
-  isError: boolean
-  isLoading: boolean
   items: IItemViewModel[]
+  /** The state of the list: empty when no item matches, its error with a retry. */
+  itemsState: DataStateType
   onNavChange: (id: string) => void
-  onRetry: () => void
   onSearchChange: (value: string) => void
   search: string
+  /** The state of the counts: never empty, since no item is a count of 0. */
+  statsState: DataStateType
   totalCount: number
 }
