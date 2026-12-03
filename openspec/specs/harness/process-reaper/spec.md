@@ -358,7 +358,7 @@ forced or skipped" registers `taskkill /T /F` and `taskkill /F /PID …` in
 `scripts/agent-harness/reaper/**` as its one exception, since on Windows a taskkill without `/F`
 only asks a console process to close, and the reaper ends only trees it has verified.
 
-**Evidence:** `AGENTS.md:318-352`, `scripts/agent-harness/reaper/platform.mjs:34-91`,
+**Evidence:** `AGENTS.md:287-297`, `scripts/agent-harness/reaper/platform.mjs:34-91`,
 `scripts/agent-harness/reaper/platform.mjs:95-123`,
 `scripts/agent-harness/reaper/platform.mjs:133-187`,
 `scripts/agent-harness/reaper/platform.mjs:201-274`

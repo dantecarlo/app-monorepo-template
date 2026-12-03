@@ -294,11 +294,6 @@ archify's `preview.stop({ force: true })` in
 `.claude/skills/archify/bin/preview.mjs`, on a second Ctrl+C after the
 first asked the preview to stop; the owner registered it on 2026-11-26
 (translated from Spanish): "that archify thing goes into the exceptions".
-And `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` for the 20 versions
-of the Expo SDK 58 release of 2026-12-02, its transform runtime
-`noxcturnal` included, removed once they are a day old;
-the owner registered it that day (translated from Spanish): "go ahead with
-the Expo bump as an exception".
 Only the owner registers another, here.
 
 **Enforced by** the no-force hook in Claude Code, which fails closed, and by review beyond it;
