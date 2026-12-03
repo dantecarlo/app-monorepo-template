@@ -9,7 +9,7 @@
 <!-- endregion supabase -->
 > **ID prefix:** `WEB`
 > **Derived from:** `docs/architecture/web.md`, `docs/architecture/shared.md`, `docs/infrastructure.md`, `docs/e2e.md`, `docs/code-standards.md`, `AGENTS.md`, `docs/observability.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
-> **Verified against the code:** 2026-12-03 at `239ab700`
+> **Verified against the code:** 2026-12-03 at `87b25882`
 
 ## Purpose
 
@@ -1574,9 +1574,9 @@ observability call is a no-op and no request leaves the app; and a build without
 
 The web app SHALL initialise PostHog, under every consent mode, with session recording off, DOM
 autocapture off (form inputs included), console errors off, unhandled errors and rejections
-captured, and the URL scrub as its `before_send`.
+captured, and as its `before_send` the URL scrub and then the campaign scrub.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:49-72`, `apps/web/src/lib/posthog/posthogClient.constant.ts:15-19`, `apps/web/src/lib/posthog/posthogClient.constant.ts:40-47`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:55-80`, `apps/web/src/lib/posthog/posthogClient.constant.ts:23-27`, `apps/web/src/lib/posthog/posthogClient.constant.ts:48-55`
 
 #### Scenario: recording and autocapture
 
@@ -1596,22 +1596,24 @@ captured, and the URL scrub as its `before_send`.
 
 - **GIVEN** a key
 - **WHEN** the client is initialised
-- **THEN** its `before_send` is the URL scrub
-- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "runs the URL scrub before every event"
+- **THEN** its `before_send` runs the URL scrub and then the campaign scrub
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "runs the URL scrub and then the campaign scrub before every event"
 
 #### Scenario: every consent mode
 
 - **GIVEN** a key and each consent mode
 - **WHEN** the client is initialised
 - **THEN** recording, autocapture, dead clicks and console errors are off, unhandled errors and
-  rejections are captured, and the URL scrub is its `before_send`
+  rejections are captured, and the URL scrub and then the campaign scrub are its `before_send`
 - **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "keeps the privacy defaults under every consent mode"
 
 ### Requirement: WEB-52 — Every URL leaves without its query, its fragment and a secret path segment
 
 The web app SHALL drop, before PostHog sends an event, the query string and the fragment of every
-URL, path and referrer property of the event and of the person, and of every page URL that keys
-heatmap data, merging the points of two URLs that scrub to the same key. It SHALL also replace with
+URL, path and referrer property of the event and of the person, at any depth of their objects and
+lists, and of every page URL that keys heatmap data, merging the points of two URLs that scrub to
+the same key. A URL, path or referrer property SHALL be a key that ends in `url`, `referrer` or
+`pathname`, whatever its case and prefix. It SHALL also replace with
 `:redacted` every segment of the path that reads as a secret: one that holds an `@` or `%40`, or
 one whose percent-decoded text has 16 or more characters, holds a digit and is not a slug, either
 a word slug, lowercase words and numbers of at most four digits joined by hyphens, or a slug of
@@ -1621,7 +1623,7 @@ part at least a word of three or more letters; a part with an uppercase letter, 
 digits interleaved, refuses that slug. It SHALL keep the scheme and the host of a URL, and every
 other segment in its encoded form, so a route keeps its shape.
 
-**Evidence:** `apps/web/src/lib/posthog/scrubCaptureUrls.helper.ts:27-147`, `apps/web/src/lib/posthog/scrubCaptureUrls.constant.ts:4-51`
+**Evidence:** `apps/web/src/lib/posthog/scrubCaptureUrls.helper.ts:27-168`, `apps/web/src/lib/posthog/scrubCaptureUrls.constant.ts:1-57`
 
 #### Scenario: a page URL with a token
 
@@ -1675,6 +1677,14 @@ other segment in its encoded form, so a route keeps its shape.
 - **THEN** each of them leaves without its query and its fragment
 - **Test:** `apps/web/src/lib/posthog/__tests__/scrubCaptureUrls.helper.test.ts` › "scrubs every URL property of an event and of its person"
 
+#### Scenario: a URL inside an object or a list
+
+- **GIVEN** an event whose web vitals entry holds a `navigationURL` with a query, and whose list of
+  objects holds a `redirect_url` with a token
+- **WHEN** the event is scrubbed
+- **THEN** both leave without their query, and the other values of those objects are kept
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCaptureUrls.helper.test.ts` › "scrubs a URL key at any depth and whatever its case and prefix"
+
 #### Scenario: heatmap data
 
 - **GIVEN** heatmap points keyed by two URLs that differ only in their query
@@ -1695,7 +1705,6 @@ other segment in its encoded form, so a route keeps its shape.
 - **WHEN** it is scrubbed
 - **THEN** it stays dropped
 - **Test:** `apps/web/src/lib/posthog/__tests__/scrubCaptureUrls.helper.test.ts` › "passes a dropped event through as dropped"
-
 ### Requirement: WEB-53 — The Next config applies every optional capability's file
 
 The web app SHALL build its Next.js config and then apply, in name order, the default export of
@@ -2733,6 +2742,67 @@ message key in every catalog.
 - **THEN** each catalog holds a value for every key
 - **Test:** `apps/web/src/lib/auth/__tests__/authGateway.constant.test.ts` › "names a message every catalog holds for each sign-in failure"
 
+### Requirement: WEB-87 — A campaign label leaves only as a label, and an ad click id never leaves
+
+The web app SHALL run, before PostHog sends an event and after the URL scrub, a hook that keeps a
+`utm_source`, `utm_medium`, `utm_campaign`, `utm_content` or `utm_term` property only while its
+value is a string of lowercase letters, digits, `_` and `-` of at most 64 characters, and drops
+every other `utm_` key and every ad click id posthog-js saves from the landing URL. The rule SHALL
+apply to a key under its own name and under the `$initial_` and `$session_entry_` copies
+posthog-js writes, on the event's properties, `$set` and `$set_once`, and it SHALL keep every
+other property and an event an earlier hook dropped.
+
+**Evidence:** `apps/web/src/lib/posthog/scrubCampaignParams.helper.ts:18-73`, `apps/web/src/lib/posthog/scrubCampaignParams.constant.ts:1-50`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:71`
+
+#### Scenario: a label-shaped campaign
+
+- **GIVEN** an event whose `utm_source` is `newsletter` and whose `$initial_utm_campaign` is `black_friday-2026`
+- **WHEN** the event is scrubbed
+- **THEN** both leave as they are
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "keeps a utm label whose value is a campaign label"
+
+#### Scenario: a label that carries something else
+
+- **GIVEN** a `utm_term` that holds an email, a `utm_content` with an uppercase letter and a `utm_campaign` of 65 characters
+- **WHEN** the event is scrubbed
+- **THEN** each of them is dropped
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "drops a utm label whose value is not a campaign label"
+
+#### Scenario: an ad click id and another utm key
+
+- **GIVEN** an event and its person holding `gclid`, `$session_entry_fbclid`, `$initial_msclkid` and `utm_id`
+- **WHEN** the event is scrubbed
+- **THEN** none of them leaves, and every other property is kept
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "drops every ad click id and every other utm key, under each prefix"
+
+#### Scenario: a dropped event
+
+- **GIVEN** an event an earlier hook dropped
+- **WHEN** it is scrubbed
+- **THEN** it stays dropped
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "passes a dropped event through as dropped"
+
+### Requirement: WEB-88 — An e2e build sends nothing to PostHog
+
+The web app SHALL hold no PostHog client in a build made with `NEXT_PUBLIC_E2E_BUILD` set to `1`,
+whatever key it reads, so a local end-to-end run reaches no PostHog project. The root script
+`build:e2e` SHALL make that build, and the end-to-end guide SHALL build with it.
+
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:38-39`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:88-97`, `package.json:20`, `docs/e2e.md:26`
+
+#### Scenario: an e2e build with a key
+
+- **GIVEN** a build with a PostHog key and `NEXT_PUBLIC_E2E_BUILD=1`
+- **WHEN** the client module loads in the browser
+- **THEN** PostHog is not available and the client never loads the SDK
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "an e2e build holds no PostHog client, whatever key it reads"
+
+#### Scenario: any other build
+
+- **GIVEN** a build with a PostHog key and no e2e marker
+- **WHEN** the client module loads in the browser
+- **THEN** PostHog is available
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "a build with a key and no e2e marker holds a PostHog client"
 ### Requirement: WEB-90 — The look and the hosts a template composes live in ui blocks
 
 The app's `ui/` SHALL hold every look and every host primitive a template composes:

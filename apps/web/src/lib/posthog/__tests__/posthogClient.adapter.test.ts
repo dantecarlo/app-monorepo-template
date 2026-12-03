@@ -9,6 +9,7 @@ const { init, loadSdk } = vi.hoisted(() => ({
 
 const KEY = 'phc_contract_key'
 const HOST = 'https://eu.i.posthog.com'
+const E2E_BUILD = '1'
 const GRANT_RECORD_KEY = 'posthog-consent:granted'
 
 // What posthog-js keeps for the key under `granted`: its persistence in a
@@ -36,13 +37,16 @@ const hasCookie = ({ name }: { name: string }) =>
 // loads a fresh copy under its own environment.
 const loadClient = async ({
   consent,
+  e2e,
   host,
   key
 }: {
   consent?: string
+  e2e?: string
   host?: string
   key?: string
 }) => {
+  vi.stubEnv('NEXT_PUBLIC_E2E_BUILD', e2e)
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', key)
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_HOST', host)
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_CONSENT', consent)
@@ -65,24 +69,29 @@ const startClient = async (params: Parameters<typeof loadClient>[0]) => {
 
 const initOptions = () => init.mock.calls[0]?.[1]
 
-// The options the client had before the consent mode existed, with the copy
-// of the scrub the freshly loaded client imported.
-const grantedOptions = async () => {
+// The hooks run before every event, in order: the copies of the scrubs the
+// freshly loaded client imported.
+const beforeSend = async () => {
   const { scrubCaptureUrls } =
     await import('@/lib/posthog/scrubCaptureUrls.helper')
-  return {
-    api_host: 'https://us.i.posthog.com',
-    autocapture: false,
-    before_send: scrubCaptureUrls,
-    capture_dead_clicks: false,
-    capture_exceptions: {
-      capture_console_errors: false,
-      capture_unhandled_errors: true,
-      capture_unhandled_rejections: true
-    },
-    disable_session_recording: true
-  }
+  const { scrubCampaignParams } =
+    await import('@/lib/posthog/scrubCampaignParams.helper')
+  return [scrubCaptureUrls, scrubCampaignParams]
 }
+
+// The options the client had before the consent mode existed.
+const grantedOptions = async () => ({
+  api_host: 'https://us.i.posthog.com',
+  autocapture: false,
+  before_send: await beforeSend(),
+  capture_dead_clicks: false,
+  capture_exceptions: {
+    capture_console_errors: false,
+    capture_unhandled_errors: true,
+    capture_unhandled_rejections: true
+  },
+  disable_session_recording: true
+})
 
 const CONSENT_MODES = ['granted', 'opt-in', 'memory']
 
@@ -123,6 +132,24 @@ test('loads and initialises PostHog once with the key and the host from the envi
   expect(init.mock.calls[0]?.[0]).toBe(KEY)
   expect(initOptions().api_host).toBe(HOST)
   expect(await posthogClient.settled()).toBeDefined()
+})
+
+test('an e2e build holds no PostHog client, whatever key it reads', async () => {
+  const { isPostHogAvailable, startPostHogClient } = await loadClient({
+    e2e: E2E_BUILD,
+    key: KEY
+  })
+
+  expect(isPostHogAvailable).toBe(false)
+  expect(await startPostHogClient()).toBeUndefined()
+  expect(loadSdk).not.toHaveBeenCalled()
+  expect(init).not.toHaveBeenCalled()
+})
+
+test('a build with a key and no e2e marker holds a PostHog client', async () => {
+  const { isPostHogAvailable } = await loadClient({ key: KEY })
+
+  expect(isPostHogAvailable).toBe(true)
 })
 
 test('falls back to the US ingestion host', async () => {
@@ -219,13 +246,10 @@ test('captures unhandled errors but not console errors', async () => {
   })
 })
 
-test('runs the URL scrub before every event', async () => {
+test('runs the URL scrub and then the campaign scrub before every event', async () => {
   await startClient({ key: KEY })
-  // The copy of the scrub the freshly loaded client imported.
-  const { scrubCaptureUrls } =
-    await import('@/lib/posthog/scrubCaptureUrls.helper')
 
-  expect(initOptions().before_send).toBe(scrubCaptureUrls)
+  expect(initOptions().before_send).toEqual(await beforeSend())
 })
 
 test('keeps the granted options when no consent mode is set', async () => {

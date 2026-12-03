@@ -1,8 +1,14 @@
-// The properties posthog-js fills with a page URL, path or referrer:
-// `$current_url`, `$pathname`, `$referrer`, `$session_entry_url`,
-// `$initial_referrer` and every other `$…url`, `$…referrer` or `$…pathname`.
-export const CAPTURE_URL_PROPERTY_PATTERN =
-  /^\$.*(?:url|referrer|pathname)$/u
+// A key that carries a page URL, path or referrer, on the event and inside any
+// object of it, at any depth: one that ends in url, referrer or pathname,
+// whatever its case and prefix. It holds the SDK's `$current_url`,
+// `$pathname`, `$referrer`, `$session_entry_url` and `$initial_referrer`, the
+// `navigationURL` and `attribution.url` posthog-js writes into a web vitals
+// event, and a key of the app's own, such as a `redirect_url`.
+export const CAPTURE_URL_PROPERTY_PATTERN = /(?:url|referrer|pathname)$/iu
+
+// The key a list item is read by: none, so a bare string in a list is kept and
+// an object in it is walked.
+export const LIST_ITEM_KEY = ''
 
 // The heatmap property, whose keys are page URLs.
 export const HEATMAP_DATA_PROPERTY = '$heatmap_data'
