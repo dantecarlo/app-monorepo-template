@@ -41,9 +41,15 @@ ItemCard parts:
 - Meta line (secondary text, timestamp, status)
 - Action button (icon-only or labeled CTA)
 - Status badge
-- Loading state variant
-- Empty / error state variant
+- Its data state, when it draws data (loading, empty, error)
 ```
+
+A part that draws data takes one `state: DataStateType` of `@app/ui-contracts` and renders it
+with `ui/AsyncBoundary`: the block keeps its frame and title, and the state replaces only its
+content, through the project's `LoadingSkeleton`, `EmptyState` and `ErrorState` or the block's
+own fallback per state (`fallbacks`). Never declare `isLoading`, `isError` and `isEmpty` side
+by side; a lone `isLoading` is an action's busy state, not a data state
+(`local/data-state-contract`).
 
 ### 0b. Wrapper extraction decision tree
 
@@ -69,12 +75,15 @@ OR recurring (appears 2+ times here or will appear elsewhere)?
 
 A layout a screen renders at its root (decision 0004) is a template:
 `apps/*/src/components/templates/<Name>Template/`. The `screen` skill sends it here when no row
-of `docs/architecture/screen-templates.md` fits, or when a second screen repeats a layout built
+of the decision tree of `docs/architecture/screen-templates.md` fits, or when a second screen repeats a layout built
 on `ScreenTemplate`.
 
-- It composes `ui/` blocks only: it imports `@/components/ui/*`, its own files, another
-  template by its barrel (`@/components/templates/ScreenTemplate`), the layout primitives, the
-  tokens and types; nothing else (`local/template-imports-ui`).
+- It composes `ui/` blocks only: every file of it, its `hooks/` and `models/` included, imports
+  `@/components/ui/*`, its own files, another template by its barrel
+  (`@/components/templates/ScreenTemplate`), `react`, its contract from `@app/ui-contracts`,
+  `View`, `StyleSheet` and `Platform`, the layout constants, the tokens and types; nothing else
+  (`local/template-imports-ui`). A host primitive it needs (a scroll, a list, the keyboard) is a
+  `ui/` block first.
 - It renders only its props: no query, store, translator or router. Its copy arrives as props.
 - It has no look of its own: a look it needs becomes a `ui/` block or a variant first (Step 0b).
 - In the same change, add its contract to `@app/ui-contracts`, which its `{Name}Template.type.ts`
