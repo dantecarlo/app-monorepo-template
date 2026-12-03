@@ -20,7 +20,17 @@ import { dirname, join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import { applyBlocks, blocksOf, runGenerators } from './docs-generate.mjs'
-import { renderTable, renderTree } from './docs-generators/render.mjs'
+import {
+  agentsGenerator,
+  gateStepsGenerator,
+  skillsGenerator
+} from './docs-generators/inventories.mjs'
+import {
+  firstSentence,
+  readFrontmatter,
+  renderTable,
+  renderTree
+} from './docs-generators/render.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
 import {
   generateScreenTemplates,
@@ -353,4 +363,69 @@ test('the tree and table renderers are deterministic', () => {
     ].join('\n')
   )
   assert.doesNotMatch(`${tree}\n${table}`, / \n|\r/u)
+})
+
+// ---------------------------------------------------------------------------
+// The inventories: the skills, the agents and the gate steps (DOCDRIFT-06)
+// ---------------------------------------------------------------------------
+
+const INVENTORIES = [skillsGenerator, agentsGenerator, gateStepsGenerator]
+
+test('the skill, agent and gate step lists match their sources', () => {
+  assert.deepEqual(
+    runGenerators({
+      check: true,
+      generators: INVENTORIES,
+      root: REPO_ROOT
+    }),
+    []
+  )
+})
+
+test('a skill missing from the generated skills list is named stale', () => {
+  const skill = (name) =>
+    `---\nname: ${name}\ndescription: Does ${name}. USE WHEN: x. DO NOT USE: y.\n---\n`
+  withScratchTree({
+    files: {
+      '.claude/skills/one/SKILL.md': skill('one'),
+      'docs/maps/global-map.md':
+        '<!-- generated:skills/list -->\nold\n<!-- /generated:skills/list -->\n'
+    },
+    prefix: 'docs-generate-skills-',
+    use: ({ root }) => {
+      const generators = [skillsGenerator]
+      runGenerators({ check: false, generators, root })
+      assert.ok(
+        readFileSync(
+          join(root, 'docs/maps/global-map.md'),
+          'utf8'
+        ).includes('| `one` | `.claude/skills/one/SKILL.md` | Does one. |')
+      )
+      mkdirSync(join(root, '.claude/skills/three'), { recursive: true })
+      writeFileSync(
+        join(root, '.claude/skills/three/SKILL.md'),
+        skill('three')
+      )
+      assert.deepEqual(runGenerators({ check: true, generators, root }), [
+        'docs/maps/global-map.md: the block skills/list is stale: run `pnpm docs:generate` and commit the result'
+      ])
+    }
+  })
+})
+
+test('the frontmatter reader and the summary rule', () => {
+  const text =
+    '---\nname: sdd\ndescription: >-\n  USE WHEN: "a", "b". Sizes a request. Then more.\n  DO NOT USE: c.\nmodel: "fast"\n---\nbody\n'
+  assert.deepEqual(readFrontmatter({ text }), {
+    description:
+      'USE WHEN: "a", "b". Sizes a request. Then more. DO NOT USE: c.',
+    model: 'fast',
+    name: 'sdd'
+  })
+  assert.deepEqual(readFrontmatter({ text: '# no frontmatter' }), {})
+  assert.equal(
+    firstSentence({ text: 'One thing. Another.' }),
+    'One thing.'
+  )
+  assert.equal(firstSentence({ text: 'No stop' }), 'No stop')
 })

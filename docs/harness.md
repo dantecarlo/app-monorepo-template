@@ -305,6 +305,90 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 > two branches meet; until it does, the runner refuses the merged tree, naming
 > the script.
 
+**Every step, in the order it runs.** Generated from `.agents/contracts/gates.json` by
+`pnpm docs:generate`; after a capability's prune, run it again, as `docs/manifest.md` says.
+
+<!-- generated:gates/steps -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `agent-harness:projection-check` | preflight | standard | instant |
+| `agent-harness:test` | preflight | standard | seconds |
+| `write-guard:test` | preflight | standard | seconds |
+| `no-force:test` | preflight | standard | seconds |
+| `reap:test` | preflight | standard | seconds |
+| `verify:agent-context:test` | preflight | standard | seconds |
+| `verify:agent-context` | preflight | standard | instant |
+| `verify:harness-config:test` | preflight | standard | seconds |
+| `verify:harness-config` | preflight | standard | instant |
+| `verify:manifest` | preflight | standard | instant |
+| `verify:manifest:coverage` | preflight | standard | instant |
+| `verify:manifest:test` | preflight | standard | seconds |
+| `validate:test` | preflight | standard | seconds |
+| `verify:lint-rules:test` | preflight | standard | seconds |
+| `verify:allowlist-freshness:test` | preflight | standard | seconds |
+| `verify:allowlist-freshness` | preflight | standard | seconds |
+| `verify:dependency-seams:test` | preflight | standard | seconds |
+| `verify:dependency-seams` | preflight | standard | seconds |
+| `turbo` | workspace | standard | minutes |
+| `verify:tests:test` | repository | standard | seconds |
+| `verify:tests` | repository | standard | instant |
+| `tests:into-blocks:test` | repository | standard | seconds |
+| `verify:specs:test` | repository | standard | seconds |
+| `verify:specs` | repository | standard | instant |
+| `git-free-env:test` | repository | standard | seconds |
+| `hook-git-dir:test` | repository | standard | seconds |
+| `gate:test` | repository | standard | seconds |
+| `worktrees:prune:test` | repository | standard | seconds |
+| `ci-windows:test` | repository | standard | seconds |
+| `report:spec-drift:test` | repository | standard | seconds |
+| `report:spec-drift` | repository | standard | seconds |
+| `verify:english:test` | repository | standard | seconds |
+| `verify:english` | repository | standard | seconds |
+| `verify:instruction-entry:test` | repository | standard | seconds |
+| `verify:instruction-entry` | repository | standard | instant |
+| `verify:unicode-safety:test` | repository | standard | seconds |
+| `verify:unicode-safety` | repository | standard | seconds |
+| `verify:ci-blocking:test` | repository | standard | seconds |
+| `verify:ci-blocking` | repository | standard | instant |
+| `verify:workflow-pins:test` | repository | standard | seconds |
+| `verify:workflow-pins` | repository | standard | instant |
+| `verify:skill-frontmatter:test` | repository | standard | seconds |
+| `verify:skill-frontmatter` | repository | standard | instant |
+| `verify:skill-neutrality:test` | repository | standard | seconds |
+| `verify:skill-neutrality` | repository | standard | instant |
+| `verify:router-coverage:test` | repository | standard | seconds |
+| `verify:router-coverage` | repository | standard | instant |
+| `codex-budget:test` | repository | standard | seconds |
+| `analytics-standard:test` | repository | standard | seconds |
+| `verify:maps` | repository | standard | seconds |
+| `check:identity:test` | repository | standard | seconds |
+| `check:identity` | repository | standard | instant |
+| `init-project:test` | repository | standard | seconds |
+| `prune-boundary:test` | repository | standard | seconds |
+| `verify:pairing` | repository | standard | instant |
+| `verify:structure` | repository | standard | instant |
+| `docs:generate:test` | repository | standard | seconds |
+| `docs:generate:check` | repository | standard | seconds |
+| `verify:security` | repository | standard | instant |
+| `verify:theme-sync:test` | repository | standard | seconds |
+| `verify:theme-sync` | repository | standard | instant |
+| `mcp:docs:test` | repository | standard | seconds |
+| `mcp:launch:test` | repository | standard | seconds |
+| `verify:mcp-docs:test` | repository | standard | seconds |
+| `verify:mcp-docs` | repository | standard | instant |
+| `verify:updaters:test` | repository | standard | seconds |
+| `verify:updaters` | repository | standard | instant |
+| `updaters:run:test` | repository | standard | seconds |
+| `verify:ticket-branch:test` | repository | standard | seconds |
+| `verify:skills:test` | repository | standard | seconds |
+| `archify-vendor:test` | repository | standard | seconds |
+| `docs:diagrams:check` | repository | standard | seconds |
+| `i18n:test` | repository | standard | seconds |
+| `knip` | repository | standard | seconds |
+
+<!-- /generated:gates/steps -->
+
 ### 3a. Preflight — the instant gates run first
 
 | Gate                            | Proves                                                    |

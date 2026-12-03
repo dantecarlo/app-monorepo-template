@@ -9,6 +9,16 @@
 // is one entry here.
 // ---------------------------------------------------------------------------
 
+import {
+  agentsGenerator,
+  gateStepsGenerator,
+  skillsGenerator
+} from './inventories.mjs'
 import { screenTemplatesGenerator } from './screen-templates.mjs'
 
-export const GENERATORS = Object.freeze([screenTemplatesGenerator])
+export const GENERATORS = Object.freeze([
+  screenTemplatesGenerator,
+  skillsGenerator,
+  agentsGenerator,
+  gateStepsGenerator
+])
