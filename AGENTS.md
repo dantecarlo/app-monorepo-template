@@ -379,6 +379,7 @@ lives at `.claude/skills/<name>/SKILL.md`.
 | If the task means…                                                                                         | Load skill | Validated by |
 | ---------------------------------------------------------------------------------------------------------- | ---------- | ------------ |
 | **modify** an existing component or screen: add a prop, move logic into its hook, add a variant, refactor | `modify`   | `validate`   |
+| add or review a **product analytics event** under `docs/analytics.md`: "track this", "add an analytics event" | `product-analytics` | `lint` |
 
 ### test
 

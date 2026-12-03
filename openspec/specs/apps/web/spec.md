@@ -9,7 +9,7 @@
 <!-- endregion supabase -->
 > **ID prefix:** `WEB`
 > **Derived from:** `docs/architecture/web.md`, `docs/architecture/shared.md`, `docs/infrastructure.md`, `docs/e2e.md`, `docs/code-standards.md`, `AGENTS.md`, `docs/observability.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
-> **Verified against the code:** 2026-12-03 at `87b25882`
+> **Verified against the code:** 2026-12-03 at `cb2cba91`
 
 ## Purpose
 
@@ -1238,7 +1238,7 @@ The web app SHALL import a UI kit, its headless primitives or its class helpers 
 `class-variance-authority`, Radix, `tailwind-variants`, a future `@mui/*`) only from a block under
 `src/components/ui/`, so a kit is swapped by rewriting that folder alone.
 
-**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:866`
+**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:872`
 
 #### Scenario: a screen imports a kit primitive
 
@@ -1532,7 +1532,7 @@ US ingestion host. Without a key, and on the server, it SHALL never load the SDK
 observability call is a no-op and no request leaves the app; and a build without a key, or in
 `opt-in` mode, SHALL ship no `posthog-js` in the client chunks a page loads at start.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:4-11`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:21`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:33`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:49-72`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:80-102`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:4-19`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:23`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:38-39`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:55-80`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:88-111`
 
 #### Scenario: no key
 
@@ -1705,6 +1705,7 @@ other segment in its encoded form, so a route keeps its shape.
 - **WHEN** it is scrubbed
 - **THEN** it stays dropped
 - **Test:** `apps/web/src/lib/posthog/__tests__/scrubCaptureUrls.helper.test.ts` › "passes a dropped event through as dropped"
+
 ### Requirement: WEB-53 — The Next config applies every optional capability's file
 
 The web app SHALL build its Next.js config and then apply, in name order, the default export of
@@ -1748,7 +1749,7 @@ when it names one, initialising PostHog in `granted` mode with the options it ha
 setting existed. It SHALL throw a configuration error that names the variable and the accepted
 values when, with a key set, the value names anything else, on the server too.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:24-35`, `apps/web/src/lib/posthog/resolveConsentMode.helper.ts:15-26`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:28-30`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:32-43`, `apps/web/src/lib/posthog/resolveConsentMode.helper.ts:15-26`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:30-32`
 
 #### Scenario: no setting
 
@@ -1791,7 +1792,7 @@ so it captures and stores nothing until it is opted in. In `memory` mode it SHAL
 PostHog with `persistence: 'memory'`, so it captures but keeps no cookie, local storage or session
 storage. Each mode adds nothing else to the `granted` options.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:40-47`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:58-68`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:93-102`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:48-55`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:64-76`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:102-111`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
 
 #### Scenario: `opt-in` before a grant
 
@@ -2064,7 +2065,7 @@ own, so a held call that throws drops only itself and the start still resolves t
 drop them all if it fails to load; and drop it while no load has started: without a key, on the
 server, in `opt-in` mode before a grant and after a revoke.
 
-**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:29-73`, `apps/web/src/lib/posthog/deferredClient.helper.ts:18-96`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:40-41`, `apps/web/src/lib/posthog/posthogClient.constant.ts:51`
+**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:29-73`, `apps/web/src/lib/posthog/deferredClient.helper.ts:18-96`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:46-47`, `apps/web/src/lib/posthog/posthogClient.constant.ts:59`
 
 #### Scenario: the SDK loading
 
@@ -2662,7 +2663,7 @@ under `granted` before it switched to `opt-in` does not outlive the switch. It S
 a grant is recorded, keep every value of another key or of the app, keep them in every other mode,
 and throw nothing when the browser blocks site data.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:90-102`, `apps/web/src/lib/posthog/sdkStorage.adapter.ts:12-107`, `apps/web/src/lib/posthog/sdkStorage.constant.ts:1-31`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:99-111`, `apps/web/src/lib/posthog/sdkStorage.adapter.ts:12-107`, `apps/web/src/lib/posthog/sdkStorage.constant.ts:1-31`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
 
 #### Scenario: a switch from `granted`
 
@@ -2803,6 +2804,38 @@ whatever key it reads, so a local end-to-end run reaches no PostHog project. The
 - **WHEN** the client module loads in the browser
 - **THEN** PostHog is available
 - **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "a build with a key and no e2e marker holds a PostHog client"
+
+### Requirement: WEB-89 — Product events leave through one analytics seam, allowlisted and scrubbed
+
+The web app SHALL send every product event through one seam, `analytics` in
+`src/lib/analytics/analytics.adapter.ts`, bound to a PostHog adapter that captures on the client
+the observability adapter uses. Before an event leaves, the adapter SHALL keep only the
+properties its event's shape allows (`pickTrackedProperties`) and then run `scrubPII` over them.
+Where PostHog is unavailable (no key, or the server), the event SHALL be dropped.
+
+**Evidence:** `apps/web/src/lib/analytics/createPostHogAnalytics.adapter.ts:24`, `apps/web/src/lib/analytics/analytics.adapter.ts:7`
+
+#### Scenario: an event with a key outside its shape
+
+- **GIVEN** a tracked `screen_viewed` whose properties carry `screen` and an undeclared key
+- **WHEN** the adapter sends it
+- **THEN** PostHog captures `screen_viewed` with `screen` only
+- **Test:** `apps/web/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "an event leaves with only the properties its shape allows"
+
+#### Scenario: the scrub runs over what the shape kept
+
+- **GIVEN** a tracked event whose properties carry a declared key and an undeclared one
+- **WHEN** the adapter sends it
+- **THEN** `scrubPII` reads the declared key only, and PostHog captures what `scrubPII` returns
+- **Test:** `apps/web/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "the properties that survive the shape pass through scrubPII"
+
+#### Scenario: PostHog unavailable
+
+- **GIVEN** a run where PostHog is unavailable
+- **WHEN** an event is tracked
+- **THEN** nothing is captured and nothing throws
+- **Test:** `apps/web/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "with PostHog unavailable the event is dropped"
+
 ### Requirement: WEB-90 — The look and the hosts a template composes live in ui blocks
 
 The app's `ui/` SHALL hold every look and every host primitive a template composes:

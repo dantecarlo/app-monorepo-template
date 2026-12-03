@@ -3,7 +3,7 @@
 > **Governs:** `.agents/contracts/dependencies.json`, `eslint-dependency-seam-allowlist.json`, `eslint-local-rules/dependency-seam.detect.mjs`, `eslint-local-rules/wrapped-import.detect.mjs`, `scripts/dependency-seams.detect.mjs`, `scripts/eslint-config.detect.mjs`, `scripts/verify-dependency-seams.mjs`, `eslint.config.mjs`, `eslint.rules.mjs`
 > **ID prefix:** `SEAM`
 > **Derived from:** `docs/code-standards.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-03 at `239ab700`
+> **Verified against the code:** 2026-12-03 at `cb2cba91`
 
 ## Purpose
 
@@ -81,7 +81,7 @@ builtin resolves to the registry's `node:*` entry.
 **Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:67`,
 `eslint-local-rules/dependency-seam.detect.mjs:141-148`,
 `eslint-local-rules/dependency-seam.detect.mjs:190-193`,
-`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:937-966`
+`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:943-972`
 
 #### Scenario: a package nobody registered
 
@@ -474,8 +474,8 @@ suffix; and `local/dependency-seam` at `error` to every JavaScript and TypeScrip
 `apps/*/**` and `packages/*/**`; each block registering the plugins it needs, so an app added under
 `apps/` is judged by every shared rule with no config change.
 
-**Evidence:** `eslint.config.mjs:259-268`, `eslint.config.mjs:311-314`, `eslint.config.mjs:353-373`,
-`eslint.config.mjs:377`, `eslint.rules.mjs:336-344`, `eslint.rules.mjs:713-721`, `eslint.rules.mjs:677-684`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
+**Evidence:** `eslint.config.mjs:260-269`, `eslint.config.mjs:312-315`, `eslint.config.mjs:354-374`,
+`eslint.config.mjs:380`, `eslint.rules.mjs:336-344`, `eslint.rules.mjs:729-737`, `eslint.rules.mjs:677-684`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
 `eslint-local-rules/ui-kit.detect.mjs:63-66`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
 
 #### Scenario: the base rules
@@ -559,9 +559,9 @@ the file.
 
 **Evidence:** `scripts/eslint-config.detect.mjs:51-60`, `scripts/eslint-config.detect.mjs:68-92`,
 `scripts/eslint-config.detect.mjs:96-106`, `scripts/eslint-config.detect.mjs:116-143`,
-`eslint.config.mjs:143-154`, `eslint.config.mjs:160-177`, `eslint.config.mjs:182-208`,
-`eslint.config.mjs:219-234`, `eslint.config.mjs:241`, `eslint.config.mjs:273-276`,
-`eslint.config.mjs:321-323`, `eslint.config.mjs:360`
+`eslint.config.mjs:144-155`, `eslint.config.mjs:161-178`, `eslint.config.mjs:183-209`,
+`eslint.config.mjs:220-235`, `eslint.config.mjs:242`, `eslint.config.mjs:274-277`,
+`eslint.config.mjs:322-324`, `eslint.config.mjs:361`
 
 #### Scenario: an app that declares next
 
@@ -829,7 +829,7 @@ and `packages/*` by pattern, with the workspace root the config is built for, so
 under `apps/` is judged by its own `src/components/ui/` folders and its own `src/lib/routing/`
 with no change to the config; a file outside `apps/*` and `packages/*` SHALL NOT be judged.
 
-**Evidence:** `eslint.rules.mjs:695-702`, `eslint.config.mjs:376`, `eslint-local-rules/index.mjs:1003-1011`, `eslint-local-rules/index.mjs:1019-1023`
+**Evidence:** `eslint.rules.mjs:711-718`, `eslint.config.mjs:377`, `eslint-local-rules/index.mjs:1009-1017`, `eslint-local-rules/index.mjs:1025-1029`
 
 #### Scenario: a new app
 

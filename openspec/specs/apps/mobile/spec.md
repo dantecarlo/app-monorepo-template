@@ -9,7 +9,7 @@
 <!-- endregion supabase -->
 > **ID prefix:** `MOBILE`
 > **Derived from:** `docs/architecture/mobile.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `docs/observability.md`, `docs/e2e.md`, `docs/responsive.md`, `AGENTS.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
-> **Verified against the code:** 2026-12-03 at `239ab700`
+> **Verified against the code:** 2026-12-03 at `cb2cba91`
 
 ## Purpose
 
@@ -2313,7 +2313,7 @@ import `Text` from `react-native`. The same SHALL hold for every `react-native` 
 of `src/components/ui/` is named after: `Modal` is imported only under `src/components/ui/Modal/`,
 and `Button` and `StatusBar` of `react-native` by no file.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1003-1056`, `eslint.rules.mjs:695-702`, `.agents/contracts/dependencies.json:3`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1009-1062`, `eslint.rules.mjs:711-718`, `.agents/contracts/dependencies.json:3`
 
 #### Scenario: the blocks keep the text they show
 
@@ -2498,6 +2498,37 @@ gateway whose session is none and whose sign-in rejects.
 - **WHEN** the root layout renders
 - **THEN** the auth provider bootstraps the session from that gateway
 - **Test:** `apps/mobile/src/app/__tests__/layout.route.test.tsx` › "hands the auth provider the gateway lib/auth serves"
+
+### Requirement: MOBILE-84 — Product events leave through one analytics seam, allowlisted and scrubbed
+
+The mobile app SHALL send every product event through one seam, `analytics` in
+`src/lib/analytics/analytics.adapter.ts`, bound to a PostHog adapter that captures on the client
+the observability adapter uses. Before an event leaves, the adapter SHALL keep only the
+properties its event's shape allows (`pickTrackedProperties`) and then run `scrubPII` over them.
+With no PostHog client (no key, or consent not given), the event SHALL be dropped.
+
+**Evidence:** `apps/mobile/src/lib/analytics/createPostHogAnalytics.adapter.ts:23`, `apps/mobile/src/lib/analytics/analytics.adapter.ts:7`
+
+#### Scenario: an event with a key outside its shape
+
+- **GIVEN** a tracked `screen_viewed` whose properties carry `screen` and an undeclared key
+- **WHEN** the adapter sends it
+- **THEN** PostHog captures `screen_viewed` with `screen` only
+- **Test:** `apps/mobile/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "an event leaves with only the properties its shape allows"
+
+#### Scenario: the scrub runs over what the shape kept
+
+- **GIVEN** a tracked event whose properties carry a declared key and an undeclared one
+- **WHEN** the adapter sends it
+- **THEN** `scrubPII` reads the declared key only, and PostHog captures what `scrubPII` returns
+- **Test:** `apps/mobile/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "the properties that survive the shape pass through scrubPII"
+
+#### Scenario: no PostHog client
+
+- **GIVEN** a run with no PostHog client
+- **WHEN** an event is tracked
+- **THEN** nothing is captured and nothing throws
+- **Test:** `apps/mobile/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "with no PostHog client the event is dropped"
 
 ### Requirement: MOBILE-85 — The look and the hosts a template composes live in ui blocks
 

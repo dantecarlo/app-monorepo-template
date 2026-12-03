@@ -53,7 +53,7 @@ component it can find (a function, `memo` or `forwardRef` of one, `export { X }`
 template element or `null`; or renders an element that is not a template's, its own
 `components/`, `Suspense` or a fragment.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:248-257`, `eslint-local-rules/screen-templates.detect.mjs:374-435`, `eslint-local-rules/index.mjs:1096-1129`, `eslint.rules.mjs:713-721`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:248-257`, `eslint-local-rules/screen-templates.detect.mjs:374-435`, `eslint-local-rules/index.mjs:1185-1218`, `eslint.rules.mjs:729-737`
 
 #### Scenario: a screen that reaches ui directly
 
@@ -105,7 +105,7 @@ but `@/components/ui/*`, its own template's files, another template through its 
 `@app/ui-contracts`, the tokens, the layout constants, `View`, `StyleSheet` or `Platform` of
 `react-native`, or a type.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:45-61`, `eslint-local-rules/screen-templates.detect.mjs:142-163`, `eslint-local-rules/index.mjs:1131-1159`, `eslint.rules.mjs:713-721`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:45-61`, `eslint-local-rules/screen-templates.detect.mjs:142-163`, `eslint-local-rules/index.mjs:1220-1248`, `eslint.rules.mjs:729-737`
 
 #### Scenario: a template that reads data
 
@@ -159,7 +159,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:489-539`, `template.manifest.json:734-781`, `docs/architecture/screen-templates.md:85-120`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:492-542`, `template.manifest.json:738-785`, `docs/architecture/screen-templates.md:85-120`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
@@ -177,7 +177,7 @@ capability is pruned no kept file imports a preset.
 that prop to no element, neither `AsyncBoundary` nor the block that renders it there.
 `ui/AsyncBoundary` is the renderer, so it draws the state instead of handing it on.
 
-**Evidence:** `eslint-local-rules/data-state.detect.mjs:318-336`, `eslint-local-rules/data-state.detect.mjs:427-462`, `eslint-local-rules/index.mjs:1179-1215`, `eslint.rules.mjs:713-721`
+**Evidence:** `eslint-local-rules/data-state.detect.mjs:318-336`, `eslint-local-rules/data-state.detect.mjs:427-462`, `eslint-local-rules/index.mjs:1268-1304`, `eslint.rules.mjs:729-737`
 
 #### Scenario: loading and error flags
 
@@ -223,7 +223,7 @@ reported. Both modes SHALL fail on a generator's finding, a block with no marker
 block fills, and `pnpm docs:generate --check` SHALL also fail, as a step of the gate, naming every
 stale table.
 
-**Evidence:** `scripts/docs-generate.mjs:45-109`, `scripts/docs-generate.mjs:111-125`, `scripts/docs-generators/index.mjs:10-12`, `.agents/contracts/gates.json:413-418`
+**Evidence:** `scripts/docs-generate.mjs:45-109`, `scripts/docs-generate.mjs:111-125`, `scripts/docs-generators/index.mjs:10-12`, `.agents/contracts/gates.json:420-425`
 
 #### Scenario: hand text around a table
 
