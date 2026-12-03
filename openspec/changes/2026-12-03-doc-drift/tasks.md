@@ -4,7 +4,7 @@ Each task is built test first. Until T8, the new scripts are run directly (`node
 T8 gives them their `package.json` scripts and gate steps, after the docs are in step, so no
 commit leaves the gate red for a reason this change introduced.
 
-- [ ] T1 — the anchor reader and the git measurement shared out of `scripts/report-spec-drift.mjs` (its tests stay green), `scripts/doc-drift.detect.mjs` and `scripts/report-doc-drift.mjs` with `--touched-by`, and their cases · Requirements: DOCDRIFT-01, DOCDRIFT-02, DOCDRIFT-03, DOCDRIFT-04 · Commit: —
+- [x] T1 — the anchor reader and the git measurement shared out of `scripts/report-spec-drift.mjs` (its tests stay green), `scripts/doc-drift.detect.mjs` and `scripts/report-doc-drift.mjs` with `--touched-by`, and their cases · Requirements: DOCDRIFT-01, DOCDRIFT-02, DOCDRIFT-03, DOCDRIFT-04 · Commit: f701b98
 - [ ] T2 — `scripts/doc-paths.detect.mjs` and `scripts/verify-doc-paths.mjs`: backticked paths and `path:line` ranges of the docs, `AGENTS.md`, `README.md`, the skills and the living specs, and their cases · Requirements: DOCDRIFT-07 · Commit: —
 - [ ] T3 — the registry: a generator names its `documents`, a document absent from the tree is skipped, the screen-templates generator moves onto it; the `table`, `tree` and `frontmatter` renderers · Requirements: DOCDRIFT-05, TMPL-07 · Commit: —
 - [ ] T4 — the skills, agents and gate steps generators, and the markers where those lists are held by hand today (`docs/maps/global-map.md`, `docs/harness.md`) · Requirements: DOCDRIFT-06 · Commit: —
