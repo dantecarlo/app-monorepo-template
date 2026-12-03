@@ -1,3 +1,4 @@
+import { StatusTemplateToneEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
@@ -14,7 +15,7 @@ describe('StatusTemplate', () => {
           message="This version is no longer supported."
           primaryAction={{ label: 'Update', onPress: onUpdate }}
           title="Update required"
-          tone="wall"
+          tone={StatusTemplateToneEnum.WALL}
         />
       )
     })
@@ -35,7 +36,7 @@ describe('StatusTemplate', () => {
           primaryAction={{ label: 'Done', onPress: vi.fn() }}
           secondaryAction={{ label: 'Undo', onPress: vi.fn() }}
           title="Saved"
-          tone="success"
+          tone={StatusTemplateToneEnum.SUCCESS}
         />
       )
     })
@@ -51,7 +52,7 @@ describe('StatusTemplate', () => {
           primaryAction={{ label: 'Done', onPress: vi.fn() }}
           secondaryAction={{ label: 'Undo', onPress: onUndo }}
           title="Saved"
-          tone="success"
+          tone={StatusTemplateToneEnum.SUCCESS}
         />
       )
     })

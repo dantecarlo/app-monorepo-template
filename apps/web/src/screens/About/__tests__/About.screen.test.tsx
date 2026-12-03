@@ -13,13 +13,20 @@ import { renderWithIntl } from '@/test/intl.helper'
 import { fireEvent, screen } from '@/test/test.helper'
 
 describe('AboutScreen', () => {
-  test('renders the app section on the info template', () => {
+  test('renders its hero, its sections and its footer on the info template', () => {
     renderWithIntl({ ui: <AboutScreen /> })
 
     expect(screen.getByRole('heading', { name: 'About' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'App' })).toBeTruthy()
     expect(screen.getByText('Name')).toBeTruthy()
     expect(screen.getByText('Language')).toBeTruthy()
+    expect(
+      screen.getByRole('region', { name: "What's inside" })
+    ).toBeTruthy()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(
+      screen.getByText('Built on the app monorepo template')
+    ).toBeTruthy()
   })
 
   test('leads home from its link', () => {

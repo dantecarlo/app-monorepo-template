@@ -2,7 +2,13 @@
   "about": {
     "appSection": "App",
     "back": "Back",
+    "footerMeta": "Built on the app monorepo template",
+    "heroDescription": "A starting point for web and mobile apps that share one contract.",
     "homeLink": "Home",
+    "insideContract": "One screen contract for both",
+    "insideMobile": "An Expo mobile app",
+    "insideSection": "What's inside",
+    "insideWeb": "A Next.js web app",
     "languageLabel": "Language",
     "linksSection": "More",
     "nameLabel": "Name",

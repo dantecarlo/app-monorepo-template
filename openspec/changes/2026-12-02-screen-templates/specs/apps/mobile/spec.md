@@ -9,7 +9,8 @@
 The app's `ui/` SHALL hold every look and every host primitive a template composes:
 `Screen` with `safeArea` and `avoidKeyboard`, the only block of `src/components` that reads the safe area; `ScreenScroll`, the scroll with its position and an optional pull-to-refresh, and `ScreenList`, a list with a header slot, pull-to-refresh and a data state rendered under the header; `ScreenHeader` with an `elevated` variant;
 `ScreenFooter`; a section shape of `LoadingSkeleton`; `AuthCard`, the brand, title and form card
-of the sign-in screen; and `StatusMessage` with a `tone` of `success`, `info`, `wall`, `empty`
+of the sign-in screen; `BulletList`, short statements in one list, which an info section of
+bullets renders; and `StatusMessage` with a `tone` of `success`, `info`, `wall`, `empty`
 or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
 **Evidence:** written at apply time, when the code exists.
@@ -27,6 +28,13 @@ or `error`, which `EmptyState` and `ErrorState` render under their own props.
 - **WHEN** they render and the retry is pressed
 - **THEN** both show their content through `StatusMessage`, and `onRetry` is called once
 - **Test:** `apps/mobile/src/components/ui/ErrorState/__tests__/ErrorState.component.test.tsx` › "renders through the status message and calls its retry"
+
+#### Scenario: a bullet list
+
+- **GIVEN** a `BulletList` with three items
+- **WHEN** it renders
+- **THEN** each item is shown, in order, behind an accent dot
+- **Test:** `apps/mobile/src/components/ui/BulletList/__tests__/BulletList.component.test.tsx` › "renders each item, in order, behind an accent dot"
 
 #### Scenario: an elevated header
 

@@ -9,7 +9,8 @@
 The app's `ui/` SHALL hold every look and every host primitive a template composes:
 `Screen` with a `safeArea` prop; `ScreenList`, a list with a header slot whose data state renders under the header; `ScreenHeader` with an `elevated` variant;
 `ScreenFooter`; a section shape of `LoadingSkeleton`; `AuthCard`, the brand, title and form card
-of the sign-in screen; and `StatusMessage` with a `tone` of `success`, `info`, `wall`, `empty`
+of the sign-in screen; `BulletList`, short statements in one list, which an info section of
+bullets renders; and `StatusMessage` with a `tone` of `success`, `info`, `wall`, `empty`
 or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
 **Evidence:** written at apply time, when the code exists.
@@ -27,6 +28,13 @@ or `error`, which `EmptyState` and `ErrorState` render under their own props.
 - **WHEN** they render and the retry is clicked
 - **THEN** both show their content through `StatusMessage`, and `onRetry` is called once
 - **Test:** `apps/web/src/components/ui/ErrorState/__tests__/ErrorState.component.test.tsx` › "renders through the status message and calls its retry"
+
+#### Scenario: a bullet list
+
+- **GIVEN** a `BulletList` with three items
+- **WHEN** it renders
+- **THEN** each item is shown, in order, as an entry of one list
+- **Test:** `apps/web/src/components/ui/BulletList/__tests__/BulletList.component.test.tsx` › "renders each item, in order, as an entry of one list"
 
 #### Scenario: an elevated header
 

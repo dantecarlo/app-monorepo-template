@@ -1,19 +1,20 @@
 import type { JSX } from 'react'
 
-import { INFO_TEMPLATE } from '@/components/templates/InfoTemplate/InfoTemplate.style'
-import type { IInfoTemplateProps } from '@/components/templates/InfoTemplate/InfoTemplate.type'
+import { INFO_TEMPLATE_HERO_TONE } from '@/components/templates/InfoTemplate/InfoTemplate.constant'
+import type { InfoTemplatePropsType } from '@/components/templates/InfoTemplate/InfoTemplate.type'
+import { InfoTemplateFooter } from '@/components/templates/InfoTemplate/InfoTemplateFooter.component'
+import { InfoTemplateSection } from '@/components/templates/InfoTemplate/InfoTemplateSection.component'
 import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
-import { GlassCard } from '@/components/ui/GlassCard'
-import { ListRow } from '@/components/ui/ListRow'
-import { Text } from '@/components/ui/Text'
+import { StatusMessage } from '@/components/ui/StatusMessage'
 
 export const InfoTemplate = ({
   backLabel,
-  links,
+  footer,
+  hero,
   onBack,
   sections,
   title
-}: IInfoTemplateProps): JSX.Element => (
+}: InfoTemplatePropsType): JSX.Element => (
   <ScreenTemplate.Root>
     <ScreenTemplate.Header
       backLabel={backLabel}
@@ -21,27 +22,23 @@ export const InfoTemplate = ({
       title={title}
     />
     <ScreenTemplate.Content>
+      {hero === undefined ? null : (
+        <StatusMessage
+          illustration={hero.illustration}
+          message={hero.description}
+          title={hero.title}
+          tone={INFO_TEMPLATE_HERO_TONE}
+        />
+      )}
       {sections.map((section) => (
-        <section
-          aria-labelledby={section.id}
-          className={INFO_TEMPLATE.SECTION}
-          key={section.id}
-        >
-          <Text as="h2" tone="secondary" variant="label">
-            <span id={section.id}>{section.title}</span>
-          </Text>
-          <GlassCard padding="none">
-            {section.rows.map((row) => (
-              <ListRow
-                key={row.label}
-                title={row.label}
-                trailing={<Text tone="secondary">{row.value}</Text>}
-              />
-            ))}
-          </GlassCard>
-        </section>
+        <InfoTemplateSection key={section.id} section={section} />
       ))}
-      {links}
     </ScreenTemplate.Content>
+    {footer === undefined ? null : (
+      <InfoTemplateFooter
+        meta={footer.meta}
+        primaryAction={footer.primaryAction}
+      />
+    )}
   </ScreenTemplate.Root>
 )

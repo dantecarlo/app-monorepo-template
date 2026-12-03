@@ -1,23 +1,4 @@
-import type { ReactNode } from 'react'
+import type { IStatusTemplateContract } from '@app/ui-contracts'
 
-import type { StatusMessageToneType } from '@/components/ui/StatusMessage/StatusMessage.constant'
-
-export type StatusTemplateToneType = Extract<
-  StatusMessageToneType,
-  'success' | 'wall'
->
-
-export interface IStatusTemplateAction {
-  label: string
-  onPress: () => void
-}
-
-export interface IStatusTemplateProps {
-  illustration?: ReactNode
-  message: string
-  primaryAction: IStatusTemplateAction
-  secondaryAction?: IStatusTemplateAction
-  title: string
-  /** A success closes a flow; a wall blocks the app, with no way back. */
-  tone: StatusTemplateToneType
-}
+// The status preset takes its props from @app/ui-contracts; a phone adds none.
+export type StatusTemplatePropsType = IStatusTemplateContract

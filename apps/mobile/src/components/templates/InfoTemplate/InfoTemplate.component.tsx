@@ -1,19 +1,18 @@
-import { View } from 'react-native'
-
-import { INFO_TEMPLATE_STYLES as styles } from '@/components/templates/InfoTemplate/InfoTemplate.style'
-import type { IInfoTemplateProps } from '@/components/templates/InfoTemplate/InfoTemplate.type'
+import { INFO_TEMPLATE_HERO_TONE } from '@/components/templates/InfoTemplate/InfoTemplate.constant'
+import type { InfoTemplatePropsType } from '@/components/templates/InfoTemplate/InfoTemplate.type'
+import { InfoTemplateFooter } from '@/components/templates/InfoTemplate/InfoTemplateFooter.component'
+import { InfoTemplateSection } from '@/components/templates/InfoTemplate/InfoTemplateSection.component'
 import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
-import { GlassCard } from '@/components/ui/GlassCard'
-import { ListRow } from '@/components/ui/ListRow'
-import { Text } from '@/components/ui/Text'
+import { StatusMessage } from '@/components/ui/StatusMessage'
 
 export const InfoTemplate = ({
   backLabel,
-  links,
+  footer,
+  hero,
   onBack,
   sections,
   title
-}: IInfoTemplateProps) => (
+}: InfoTemplatePropsType) => (
   <ScreenTemplate.Root safeArea>
     <ScreenTemplate.Header
       backLabel={backLabel}
@@ -21,23 +20,23 @@ export const InfoTemplate = ({
       title={title}
     />
     <ScreenTemplate.Content>
+      {hero === undefined ? null : (
+        <StatusMessage
+          illustration={hero.illustration}
+          message={hero.description}
+          title={hero.title}
+          tone={INFO_TEMPLATE_HERO_TONE}
+        />
+      )}
       {sections.map((section) => (
-        <View key={section.id} style={styles.section}>
-          <Text accessibilityRole="header" variant="label">
-            {section.title}
-          </Text>
-          <GlassCard padding="none">
-            {section.rows.map((row) => (
-              <ListRow
-                key={row.label}
-                title={row.label}
-                trailing={<Text variant="body">{row.value}</Text>}
-              />
-            ))}
-          </GlassCard>
-        </View>
+        <InfoTemplateSection key={section.id} section={section} />
       ))}
-      {links}
     </ScreenTemplate.Content>
+    {footer === undefined ? null : (
+      <InfoTemplateFooter
+        meta={footer.meta}
+        primaryAction={footer.primaryAction}
+      />
+    )}
   </ScreenTemplate.Root>
 )

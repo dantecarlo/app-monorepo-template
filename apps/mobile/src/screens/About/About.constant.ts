@@ -1,2 +1,5 @@
-/** The id of the app section in the list. */
-export const ABOUT_APP_SECTION_ID = 'about-app'
+/** The id of each section in the list. */
+export const ABOUT_SECTION_ID = {
+  APP: 'about-app',
+  INSIDE: 'about-inside'
+} as const
