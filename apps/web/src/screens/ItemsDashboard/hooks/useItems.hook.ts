@@ -14,8 +14,11 @@ import type {
   IUseItemsParams,
   IUseItemsResult
 } from '@/screens/ItemsDashboard/models/Item.type'
-import { adaptItems, getItems } from '@/services/Items'
-import { ITEMS_QUERY_KEYS } from '@/services/Items/items.constant'
+import {
+  adaptItems,
+  getItems
+} from '@/screens/ItemsDashboard/services/Items'
+import { ITEMS_QUERY_KEYS } from '@/screens/ItemsDashboard/services/Items/items.constant'
 
 /**
  * Owns all item-list data + derivation for the dashboard screen.

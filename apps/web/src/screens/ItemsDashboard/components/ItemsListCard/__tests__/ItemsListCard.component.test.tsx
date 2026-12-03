@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component'
 import type { IItemViewModel } from '@/screens/ItemsDashboard/models/Item.type'
-import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
+import { ItemAgeUnitEnum } from '@/screens/ItemsDashboard/services/Items/items.constant'
 import { withCopy } from '@/test/intl.helper'
 import { fireEvent, render, screen } from '@/test/test.helper'
 

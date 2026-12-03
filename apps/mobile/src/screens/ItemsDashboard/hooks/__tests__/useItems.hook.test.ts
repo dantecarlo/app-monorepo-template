@@ -3,7 +3,7 @@ import { DataStatusEnum } from '@app/ui-contracts'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { IItemDto } from '@/screens/ItemsDashboard/models/Item.type'
-import { ITEMS_QUERY_KEYS } from '@/services/Items/items.constant'
+import { ITEMS_QUERY_KEYS } from '@/screens/ItemsDashboard/services/Items/items.constant'
 import {
   createQueryWrapper,
   createTestQueryClient
@@ -14,10 +14,16 @@ import { act, renderHook, waitFor } from '@/test/test.helper'
 // is mocked; adaptItems stays real.
 const { mockGetItems } = vi.hoisted(() => ({ mockGetItems: vi.fn() }))
 
-vi.mock('@/services/Items', async (importActual) => {
-  const actual = await importActual<typeof import('@/services/Items')>()
-  return { ...actual, getItems: mockGetItems }
-})
+vi.mock(
+  '@/screens/ItemsDashboard/services/Items',
+  async (importActual) => {
+    const actual =
+      await importActual<
+        typeof import('@/screens/ItemsDashboard/services/Items')
+      >()
+    return { ...actual, getItems: mockGetItems }
+  }
+)
 
 vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   useAppTranslator: () => ({

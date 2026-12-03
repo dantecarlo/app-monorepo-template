@@ -3,7 +3,7 @@ import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
 import type { IItemViewModel } from '@/screens/ItemsDashboard/models/Item.type'
-import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
+import { ItemAgeUnitEnum } from '@/screens/ItemsDashboard/services/Items/items.constant'
 import { fireEvent, render, screen, within } from '@/test/test.helper'
 
 // Writes the count a message receives before its key, as the catalogs'

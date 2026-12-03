@@ -1,6 +1,6 @@
 import type { DataStateType } from '@app/ui-contracts'
 
-import type { ItemAgeUnitEnum } from '@/services/Items/items.constant'
+import type { ItemAgeUnitEnum } from '@/screens/ItemsDashboard/services/Items/items.constant'
 
 // ---------------------------------------------------------------------------
 // Raw DTO — shape as returned from the API / Supabase

@@ -138,6 +138,9 @@
       "welcomeBack": "Welcome back"
     },
     "emptyState": "No items found",
+    "error": {
+      "fetch": "The items could not be loaded. Please try again."
+    },
     "errorState": "Failed to load items",
     "status": {
       "active": "active",

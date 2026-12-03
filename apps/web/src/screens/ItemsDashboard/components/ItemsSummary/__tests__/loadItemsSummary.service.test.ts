@@ -16,7 +16,7 @@ const { mockSummary } = vi.hoisted(() => ({
   }
 }))
 
-vi.mock('@/services/ItemsSummary', () => ({
+vi.mock('@/screens/ItemsDashboard/services/ItemsSummary', () => ({
   getItemsSummary: vi.fn().mockResolvedValue(mockSummary)
 }))
 
