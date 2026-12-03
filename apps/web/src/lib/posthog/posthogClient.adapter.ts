@@ -2,6 +2,7 @@ import { createDeferredClient } from '@/lib/posthog/deferredClient.helper'
 import type { IDeferredClient } from '@/lib/posthog/deferredClient.type'
 import { hasGrantRecord } from '@/lib/posthog/grantRecord.adapter'
 import {
+  IS_E2E_BUILD,
   POSTHOG_CONSENT,
   POSTHOG_CONSENT_OPTIONS_BY_MODE,
   POSTHOG_EXCEPTION_AUTOCAPTURE,
@@ -13,6 +14,7 @@ import {
 } from '@/lib/posthog/posthogClient.constant'
 import type { IPostHogClient } from '@/lib/posthog/posthogClient.type'
 import { resolveConsentMode } from '@/lib/posthog/resolveConsentMode.helper'
+import { scrubCampaignParams } from '@/lib/posthog/scrubCampaignParams.helper'
 import { scrubCaptureUrls } from '@/lib/posthog/scrubCaptureUrls.helper'
 import { removeSdkStorage } from '@/lib/posthog/sdkStorage.adapter'
 
@@ -29,8 +31,12 @@ export const posthogConsentMode: PostHogConsentModeType = POSTHOG_KEY
   ? resolveConsentMode({ value: POSTHOG_CONSENT })
   : PostHogConsentModeEnum.GRANTED
 
-/** Whether this run may load PostHog: a key is set, in the browser. */
-export const isPostHogAvailable = Boolean(POSTHOG_KEY) && IS_BROWSER
+/**
+ * Whether this run may load PostHog: a key is set, in the browser, in a build
+ * that is not an end-to-end build.
+ */
+export const isPostHogAvailable =
+  Boolean(POSTHOG_KEY) && IS_BROWSER && !IS_E2E_BUILD
 
 /**
  * The ONE PostHog client of this app. It holds no client until the SDK has
@@ -60,7 +66,9 @@ const loadPostHog = async ({
       // DOM autocapture is off, form inputs included, and so are dead clicks,
       // which describe the clicked element the same way.
       autocapture: false,
-      before_send: scrubCaptureUrls,
+      // Run in order on every event: no URL leaves with its query, its fragment
+      // or a secret segment, and no campaign key but a label-shaped utm label.
+      before_send: [scrubCaptureUrls, scrubCampaignParams],
       capture_dead_clicks: false,
       capture_exceptions: POSTHOG_EXCEPTION_AUTOCAPTURE,
       disable_session_recording: true,
@@ -80,7 +88,8 @@ const loadPostHog = async ({
 export const startPostHogClient = (): Promise<
   IPostHogClient | undefined
 > => {
-  if (!POSTHOG_KEY || !IS_BROWSER) return Promise.resolve(undefined)
+  if (!isPostHogAvailable || !POSTHOG_KEY)
+    return Promise.resolve(undefined)
   const key = POSTHOG_KEY
   return posthogClient.start({
     load: () => loadPostHog({ consentMode: posthogConsentMode, key })

@@ -1,4 +1,19 @@
 {
+  "about": {
+    "appSection": "App",
+    "back": "Back",
+    "footerMeta": "Built on the app monorepo template",
+    "heroDescription": "A starting point for web and mobile apps that share one contract.",
+    "homeLink": "Home",
+    "insideContract": "One screen contract for both",
+    "insideMobile": "An Expo mobile app",
+    "insideSection": "What's inside",
+    "insideWeb": "A Next.js web app",
+    "languageLabel": "Language",
+    "linksSection": "More",
+    "nameLabel": "Name",
+    "title": "About"
+  },
   "app": {
     "name": "App"
   },
@@ -116,6 +131,7 @@
       "statsLive": "Live",
       "statsOverview": "Overview",
       "statsTotalItems": "total items",
+      "statsUnavailable": "Counts unavailable",
       "statsUpdated": "updated just now",
       "title": "Dashboard",
       "viewAll": "View all items",
@@ -136,5 +152,10 @@
       "total": "total"
     },
     "title": "Items"
+  },
+  "update": {
+    "cta": "Update",
+    "message": "This version is no longer supported. Update the app to keep using it.",
+    "title": "Update required"
   }
 }

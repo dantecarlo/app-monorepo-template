@@ -1,4 +1,3 @@
-import type { ChangeEvent, FormEvent } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const { mockSignIn } = vi.hoisted(() => ({ mockSignIn: vi.fn() }))
@@ -33,20 +32,14 @@ const VALID_PASSWORD = 'a'.repeat(LOGIN_MIN_PASSWORD_LENGTH)
 const renderForm = () =>
   renderHook(() => useLoginForm(), { wrapper: createQueryWrapper() })
 
-const changeEvent = (value: string) =>
-  ({ target: { value } }) as ChangeEvent<HTMLInputElement>
-
-const submitEvent = () =>
-  ({ preventDefault: vi.fn() }) as unknown as FormEvent<HTMLFormElement>
-
 const fillValid = (result: {
   current: ReturnType<typeof useLoginForm>
 }) => {
   act(() => {
-    result.current.onEmailChange(changeEvent(VALID_EMAIL))
+    result.current.onEmailChange(VALID_EMAIL)
   })
   act(() => {
-    result.current.onPasswordChange(changeEvent(VALID_PASSWORD))
+    result.current.onPasswordChange(VALID_PASSWORD)
   })
 }
 
@@ -68,10 +61,10 @@ describe('useLoginForm', () => {
     const { result } = renderForm()
 
     act(() => {
-      result.current.onEmailChange(changeEvent('user@example.com'))
+      result.current.onEmailChange('user@example.com')
     })
     act(() => {
-      result.current.onPasswordChange(changeEvent('secret-pass'))
+      result.current.onPasswordChange('secret-pass')
     })
 
     expect(result.current.values.email).toBe('user@example.com')
@@ -80,13 +73,11 @@ describe('useLoginForm', () => {
 
   test('reports field error keys for an invalid submit', () => {
     const { result } = renderForm()
-    const event = submitEvent()
 
     act(() => {
-      result.current.onSubmit(event)
+      result.current.onSubmit()
     })
 
-    expect(event.preventDefault).toHaveBeenCalledOnce()
     expect(result.current.errors.email).toBe(LOGIN_ERROR_KEY.EMAIL)
     expect(result.current.errors.password).toBe(LOGIN_ERROR_KEY.PASSWORD)
     expect(result.current.isSubmitting).toBe(false)
@@ -97,7 +88,7 @@ describe('useLoginForm', () => {
     fillValid(result)
 
     act(() => {
-      result.current.onSubmit(submitEvent())
+      result.current.onSubmit()
     })
 
     expect(result.current.errors).toEqual({})
@@ -113,7 +104,7 @@ describe('useLoginForm', () => {
     const { result } = renderForm()
 
     act(() => {
-      result.current.onSubmit(submitEvent())
+      result.current.onSubmit()
     })
 
     expect(mockSignIn).not.toHaveBeenCalled()

@@ -26,4 +26,22 @@ describe('Screen', () => {
     )
     expect(await axe(container)).toHaveNoViolations()
   })
+
+  test('pads the safe area only when asked', () => {
+    render(
+      <>
+        <Screen safeArea>
+          <p>Inset</p>
+        </Screen>
+        <Screen>
+          <p>Flush</p>
+        </Screen>
+      </>
+    )
+    const surfaceOf = (text: string) =>
+      screen.getByText(text).parentElement as HTMLElement
+
+    expect(surfaceOf('Inset').className).toContain('safe-area')
+    expect(surfaceOf('Flush').className).not.toContain('safe-area')
+  })
 })

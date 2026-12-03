@@ -1,3 +1,4 @@
+import { DataStatusEnum } from '@app/ui-contracts'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { render, screen } from '@/test/test.helper'
@@ -6,11 +7,11 @@ const { mockUseItems } = vi.hoisted(() => ({ mockUseItems: vi.fn() }))
 
 const LOADED_ITEMS = {
   activeCount: 2,
-  isError: false,
-  isLoading: false,
   items: [],
+  itemsState: { status: DataStatusEnum.READY },
   onSearchChange: () => undefined,
   search: '',
+  statsState: { status: DataStatusEnum.READY },
   totalCount: 2
 }
 
@@ -66,7 +67,8 @@ describe('ItemsDashboardScreen (mobile)', () => {
     mockUseItems.mockReturnValue({
       ...LOADED_ITEMS,
       activeCount: 0,
-      isError: true,
+      itemsState: { status: DataStatusEnum.ERROR },
+      statsState: { status: DataStatusEnum.ERROR },
       totalCount: 0
     })
     render(<ItemsDashboardScreen />)

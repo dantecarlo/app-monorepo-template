@@ -22,6 +22,8 @@ export interface IScrubPropertiesParams {
 
 export interface IScrubPropertyParams {
   key: string
+  // Whether the property sits inside an object or a list of the event.
+  nested: boolean
   value: unknown
 }
 

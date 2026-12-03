@@ -9,7 +9,11 @@ import { Text } from '@/components/ui/Text/Text.component'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
 
-/** Glass labeled TextInput. Password reveal toggle is i18n-decoupled via props. */
+/**
+ * Glass labeled TextInput. Password reveal toggle is i18n-decoupled via props.
+ * The masking and the focus handlers are always the ones the hook resolves, so
+ * a password stays masked whatever props a caller hands it.
+ */
 export const AuthField = ({
   helperText,
   hidePasswordLabel,
@@ -36,12 +40,12 @@ export const AuthField = ({
       {label !== undefined && <Text style={styles.label}>{label}</Text>}
       <View style={wrapperStyle}>
         <TextInput
+          placeholderTextColor={palette.text.disabled}
+          {...textInputProps}
           onBlur={onBlur}
           onFocus={onFocus}
-          placeholderTextColor={palette.text.disabled}
           secureTextEntry={secureEntry}
           style={styles.input}
-          {...textInputProps}
         />
         {isPassword === true && (
           <Pressable

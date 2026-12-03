@@ -203,12 +203,14 @@ They hold under every consent mode (below).
 | Unhandled errors and rejections          | captured                                            | rejections captured; uncaught exceptions on native only |
 | URLs                                     | `before_send` drops the query and the fragment, and redacts a secret path segment | the SDK attaches screen names, not URLs |
 
-The web `before_send` is `scrubCaptureUrls`
-(`apps/web/src/lib/posthog/scrubCaptureUrls.helper.ts`): every `$…url`,
-`$…referrer` and `$…pathname` property of an event, of its person (`$set`,
-`$set_once`) and every page URL that keys heatmap data leaves without its query
+The web `before_send` runs two hooks in order. The first is `scrubCaptureUrls`
+(`apps/web/src/lib/posthog/scrubCaptureUrls.helper.ts`): every property whose
+key ends in `url`, `referrer` or `pathname`, whatever its case and prefix, on an
+event, on its person (`$set`, `$set_once`) and inside any object or list of
+them, and every page URL that keys heatmap data, leaves without its query
 string and its fragment, which can carry an invite token, a reset token or an
-email. A secret can sit in the path too (`/reset/<token>`), so the scrub also
+email. That reaches the `navigationURL` posthog-js writes into a web vitals
+event and an app key such as `redirect_url`. A secret can sit in the path too (`/reset/<token>`), so the scrub also
 replaces with `:redacted` every path segment that reads as one, and keeps the
 scheme, the host and every other segment, so a route keeps its shape:
 
@@ -226,6 +228,21 @@ not valid percent-encoding reads as it is. A UUID stays redacted: its last
 part has 12 characters. Random secrets share a slug's separators, a base64url
 or nanoid token and a key grouped with hyphens, so an uppercase letter, or a
 part with letters and digits interleaved, refuses the slug.
+
+The second hook is `scrubCampaignParams`
+(`apps/web/src/lib/posthog/scrubCampaignParams.helper.ts`). posthog-js saves the
+campaign parameters of the landing URL as properties of their own
+(`save_campaign_params`, on by default), so dropping the query does not reach
+them:
+
+| Campaign key, under its own name, `$initial_` or `$session_entry_`               | Leaves                                                                          |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`             | only while its value is lowercase letters, digits, `_` and `-`, at most 64 long |
+| every other `utm_` key                                                            | never                                                                           |
+| an ad click id or recipient id: `gclid`, `fbclid`, `msclkid`, `ttclid`, `mc_cid`… | never: it names one click or one person                                         |
+
+A build made with `pnpm build:e2e` (`NEXT_PUBLIC_E2E_BUILD=1`) holds no client
+at all, so an end-to-end run sends nothing whatever key `.env.local` sets.
 
 On mobile, PostHog's uncaught-exception handler defers the rethrow an
 Expo web bundle's chunk loader needs, so a web bundle leaves uncaught errors to

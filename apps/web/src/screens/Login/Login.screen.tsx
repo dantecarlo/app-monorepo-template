@@ -1,16 +1,12 @@
 'use client'
 
+import { AuthFieldKindEnum } from '@app/ui-contracts'
 import type { JSX } from 'react'
 
-import { AuthField } from '@/components/ui/AuthField/AuthField.component'
-import { AuthShell } from '@/components/ui/AuthShell/AuthShell.component'
-import { Button } from '@/components/ui/Button'
-import { Divider } from '@/components/ui/Divider'
-import { SocialAuthButton } from '@/components/ui/SocialAuthButton/SocialAuthButton.component'
+import { AuthTemplate } from '@/components/templates/AuthTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useLoginForm } from '@/screens/Login/hooks/useLoginForm.hook'
 import { LOGIN_FIELD_ID } from '@/screens/Login/Login.constant'
-import { LOGIN } from '@/screens/Login/Login.style'
 
 export const LoginScreen = (): JSX.Element => {
   const { t } = useAppTranslator()
@@ -24,58 +20,46 @@ export const LoginScreen = (): JSX.Element => {
   } = useLoginForm()
 
   return (
-    <AuthShell
+    <AuthTemplate
       brandLabel={t('app.name')}
+      fields={[
+        {
+          helperText:
+            errors.email === undefined ? undefined : t(errors.email),
+          id: LOGIN_FIELD_ID.EMAIL,
+          isError: errors.email !== undefined,
+          kind: AuthFieldKindEnum.EMAIL,
+          label: t('auth.login.emailLabel'),
+          onChangeValue: onEmailChange,
+          placeholder: t('auth.login.emailPlaceholder'),
+          value: values.email
+        },
+        {
+          helperText:
+            errors.password === undefined ? undefined : t(errors.password),
+          id: LOGIN_FIELD_ID.PASSWORD,
+          isError: errors.password !== undefined,
+          kind: AuthFieldKindEnum.PASSWORD,
+          label: t('auth.login.passwordLabel'),
+          onChangeValue: onPasswordChange,
+          placeholder: t('auth.login.passwordPlaceholder'),
+          value: values.password
+        }
+      ]}
+      hidePasswordLabel={t('auth.login.hidePassword')}
+      onSubmit={onSubmit}
+      showPasswordLabel={t('auth.login.showPassword')}
+      social={{
+        dividerLabel: t('auth.login.dividerOr'),
+        label: t('auth.login.googleCta'),
+        loadingLabel: t('auth.login.googleLoading')
+      }}
+      submitDisabled={isSubmitting}
+      submitLabel={
+        isSubmitting ? t('auth.login.submitting') : t('auth.login.cta')
+      }
       subtitle={t('auth.login.subtitle')}
       title={t('auth.login.title')}
-    >
-      <form className={LOGIN.FORM} onSubmit={onSubmit}>
-        <AuthField
-          autoComplete="email"
-          helperText={
-            errors.email === undefined ? undefined : t(errors.email)
-          }
-          hidePasswordLabel={t('auth.login.hidePassword')}
-          id={LOGIN_FIELD_ID.EMAIL}
-          isError={errors.email !== undefined}
-          label={t('auth.login.emailLabel')}
-          onChange={onEmailChange}
-          placeholder={t('auth.login.emailPlaceholder')}
-          showPasswordLabel={t('auth.login.showPassword')}
-          type="email"
-          value={values.email}
-        />
-
-        <AuthField
-          autoComplete="current-password"
-          helperText={
-            errors.password === undefined ? undefined : t(errors.password)
-          }
-          hidePasswordLabel={t('auth.login.hidePassword')}
-          id={LOGIN_FIELD_ID.PASSWORD}
-          isError={errors.password !== undefined}
-          isPassword
-          label={t('auth.login.passwordLabel')}
-          onChange={onPasswordChange}
-          placeholder={t('auth.login.passwordPlaceholder')}
-          showPasswordLabel={t('auth.login.showPassword')}
-          value={values.password}
-        />
-
-        <Button disabled={isSubmitting} fullWidth type="submit">
-          {isSubmitting ? t('auth.login.submitting') : t('auth.login.cta')}
-        </Button>
-      </form>
-
-      <Divider
-        className={LOGIN.DIVIDER}
-        label={t('auth.login.dividerOr')}
-      />
-
-      <SocialAuthButton
-        label={t('auth.login.googleCta')}
-        loadingLabel={t('auth.login.googleLoading')}
-      />
-    </AuthShell>
+    />
   )
 }

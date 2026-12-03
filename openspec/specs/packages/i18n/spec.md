@@ -3,7 +3,7 @@
 > **Governs:** `packages/i18n/src`
 > **ID prefix:** `I18N`
 > **Derived from:** `docs/code-standards.md`, `docs/architecture/shared.md`
-> **Verified against the code:** 2026-11-25 at `12d6b224`
+> **Verified against the code:** 2026-12-03 at `239ab700`
 
 ## Purpose
 
@@ -93,7 +93,7 @@ The i18n package SHALL expose a resources map whose en and es entries each hold 
 
 The i18n package SHALL expose APP_NAME as the value of app.name in the English catalog.
 
-**Evidence:** `packages/i18n/src/locales/resources.constant.ts:23`, `packages/i18n/src/locales/en.json:3`
+**Evidence:** `packages/i18n/src/locales/resources.constant.ts:23`, `packages/i18n/src/locales/en.json:18`
 
 #### Scenario: a non-reactive context needs the display name
 
@@ -106,20 +106,20 @@ The i18n package SHALL expose APP_NAME as the value of app.name in the English c
 
 The i18n package SHALL define, in every catalog, the five keys the service-error map of packages/core names: helper.error.forbidden, helper.error.generic, helper.error.network, helper.error.notFound and helper.error.server.
 
-**Evidence:** `packages/i18n/src/locales/en.json:83`, `packages/i18n/src/locales/es.json:83`
+**Evidence:** `packages/i18n/src/locales/en.json:98`, `packages/i18n/src/locales/es.json:98`
 
 #### Scenario: a service error reaches the user
 
 - **GIVEN** an AppError whose message key comes from the packages/core service-error map
 - **WHEN** an app translates that key
 - **THEN** both catalogs hold a value for it
-- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:686` records that check as not built
+- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:690` records that check as not built
 
 ### Requirement: I18N-08 — Interpolations are single-brace ICU arguments
 
 The i18n package SHALL write every interpolated value as a single-brace ICU argument, such as name in auth.logo.label and count in items.dashboard.listResults, with the same argument in both catalogs.
 
-**Evidence:** `packages/i18n/src/locales/en.json:35`, `packages/i18n/src/locales/en.json:103`, `packages/i18n/src/locales/es.json:35`, `packages/i18n/src/locales/es.json:103`
+**Evidence:** `packages/i18n/src/locales/en.json:50`, `packages/i18n/src/locales/en.json:118`, `packages/i18n/src/locales/es.json:50`, `packages/i18n/src/locales/es.json:118`
 
 #### Scenario: a translated message takes a value
 
@@ -173,7 +173,7 @@ The i18n package SHALL define, in every catalog, one message for each sign-in fa
 app names: auth.error.emailNotConfirmed, auth.error.invalidCredentials,
 auth.error.notConfigured and auth.error.rateLimited.
 
-**Evidence:** `packages/i18n/src/locales/en.json:6-11`, `packages/i18n/src/locales/es.json:6-11`, `apps/web/src/lib/auth/authGateway.constant.ts:14-22`
+**Evidence:** `packages/i18n/src/locales/en.json:21-26`, `packages/i18n/src/locales/es.json:21-26`, `apps/web/src/lib/auth/authGateway.constant.ts:14-22`
 
 #### Scenario: a rejected sign-in reaches the user
 
@@ -219,7 +219,7 @@ TranslationValuesType, the arguments by name, each a string or a number.
 ## Open questions
 
 - **Q1** — `docs/code-standards.md:575` requires PascalCase namespace segments in catalog keys,
-  but the catalogs use camelCase ones (`packages/i18n/src/locales/en.json:2`).
+  but the catalogs use camelCase ones (`packages/i18n/src/locales/en.json:17`).
 - **Q2** — Closed on 2026-11-16 by `openspec/changes/archive/2026-11-15-i18n/`: the key type
   comes from the English catalog, the catalog of the default language, and types every entry of
   resources (I18N-09).

@@ -39,6 +39,8 @@ export interface IAppQueryResult<TData, TError = Error> {
   data: TData | undefined
   error: TError | null
   isError: boolean
+  /** A fetch is in flight: the first load, or a reload over the data shown. */
+  isFetching: boolean
   /** The first load is in flight: there is no data yet. */
   isLoading: boolean
   isSuccess: boolean

@@ -33,10 +33,15 @@ export const useAppQuery = <TData, TError extends Error = Error>({
     staleTime
   } = queryOptions
 
-  const { data, error, isError, isLoading, isSuccess, refetch } = useQuery<
-    TData,
-    TError
-  >({
+  const {
+    data,
+    error,
+    isError,
+    isFetching,
+    isLoading,
+    isSuccess,
+    refetch
+  } = useQuery<TData, TError>({
     ...omitUndefined({ enabled, networkMode, retry, staleTime }),
     ...(keepPreviousData
       ? { placeholderData: keepPreviousDataPlaceholder }
@@ -51,7 +56,15 @@ export const useAppQuery = <TData, TError extends Error = Error>({
   })
 
   return useMemo(
-    () => ({ data, error, isError, isLoading, isSuccess, refetch }),
-    [data, error, isError, isLoading, isSuccess, refetch]
+    () => ({
+      data,
+      error,
+      isError,
+      isFetching,
+      isLoading,
+      isSuccess,
+      refetch
+    }),
+    [data, error, isError, isFetching, isLoading, isSuccess, refetch]
   )
 }

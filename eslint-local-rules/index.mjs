@@ -49,6 +49,19 @@ import {
   toRepoPath
 } from './dependency-seam.detect.mjs'
 import {
+  collectDataStateViolations,
+  createDeclarationReader,
+  dataStateAppOf
+} from './data-state.detect.mjs'
+import {
+  appOf,
+  collectScreenViolations,
+  collectTemplateViolations,
+  createTemplatesReader,
+  isScreenFile,
+  templateOf
+} from './screen-templates.detect.mjs'
+import {
   collectWrappedViolations,
   createUiBlockReader
 } from './wrapped-import.detect.mjs'
@@ -1131,13 +1144,174 @@ const analyticsPropertyShape = {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Rules: screen-imports-templates and template-imports-ui (decision 0004)
+// A screen renders a template and reaches no ui block; a template reaches
+// nothing but ui blocks, its own files and the layout it positions with
+// (./screen-templates.detect.mjs). Each judges an app only once it has a
+// src/components/templates/ folder, read from the workspace root the config
+// passes (the repository by default), once per app per lint run.
+// ---------------------------------------------------------------------------
+
+const TEMPLATES_READERS = new Map()
+
+const templatesUnder = ({ root }) => {
+  if (!TEMPLATES_READERS.has(root)) {
+    TEMPLATES_READERS.set(root, createTemplatesReader({ root }))
+  }
+  return TEMPLATES_READERS.get(root)
+}
+
+const WORKSPACE_ROOT_SCHEMA = [
+  {
+    additionalProperties: false,
+    properties: { workspaceRoot: { type: 'string' } },
+    type: 'object'
+  }
+]
+
+// The repository path of the linted file, once its app has templates.
+const templatedPathOf = (context) => {
+  const path = toRepoPath({
+    filename: context.filename ?? context.getFilename(),
+    root: SEAM_ROOT
+  })
+  const app = path ? appOf({ path }) : null
+  if (!app) return null
+  const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
+  return templatesUnder({ root: workspaceRoot })(app) ? path : null
+}
+
+const screenImportsTemplates = {
+  create(context) {
+    const path = templatedPathOf(context)
+    if (!path || !isScreenFile({ path })) return {}
+    return {
+      Program(program) {
+        for (const { kind, node, source } of collectScreenViolations({
+          path,
+          program
+        })) {
+          context.report({ data: { source }, messageId: kind, node })
+        }
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'A screen exports a component that renders a template of components/templates, its own components, Suspense and fragments, and imports no other block of components/.'
+    },
+    messages: {
+      screenElement:
+        "A screen renders only a template's elements, its own components/, Suspense and fragments, never '{{source}}': move it into a component of the screen, or into the template (docs/architecture/screen-templates.md).",
+      screenImportsComponent:
+        "A screen imports from @/components only templates, never '{{source}}': render the template that composes it, or add the block to a template (docs/architecture/screen-templates.md).",
+      screenWithoutComponent:
+        'A screen file exports its component: a function, memo or forwardRef of one, through its declaration, export { X } or export default X.',
+      screenWithoutTemplate:
+        'A screen renders a template of @/components/templates at its root: walk the decision tree of docs/architecture/screen-templates.md to pick one.'
+    },
+    schema: WORKSPACE_ROOT_SCHEMA,
+    type: 'problem'
+  }
+}
+
+const templateImportsUi = {
+  create(context) {
+    const path = templatedPathOf(context)
+    const template = path ? templateOf({ path }) : null
+    if (!template) return {}
+    return {
+      Program(program) {
+        for (const { kind, node, source } of collectTemplateViolations({
+          program,
+          template
+        })) {
+          context.report({ data: { source }, messageId: kind, node })
+        }
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'Every file of a template, its hooks and models included, imports only ui blocks, its own files, react, its contract, View, StyleSheet and Platform, the layout constants, the tokens and types.'
+    },
+    messages: {
+      templateImport:
+        "A template reads nothing but its props: '{{source}}' is not a ui block, its own file, its contract or View, StyleSheet or Platform. Pass what it needs as a prop from the screen, or wrap the host primitive in a ui block (docs/architecture/screen-templates.md)."
+    },
+    schema: WORKSPACE_ROOT_SCHEMA,
+    type: 'problem'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rule: data-state-contract (decision 0004, code-standards §17)
+// Loading, empty and error travel as one DataStateType, and a component that
+// takes one hands it to AsyncBoundary or to the block that renders it there
+// (./data-state.detect.mjs). The declarations a props type resolves to are
+// read from the workspace root the config passes (the repository by
+// default), once per app per lint run.
+// ---------------------------------------------------------------------------
+
+const DECLARATION_READERS = new Map()
+
+const declarationsUnder = ({ root }) => {
+  if (!DECLARATION_READERS.has(root)) {
+    DECLARATION_READERS.set(root, createDeclarationReader({ root }))
+  }
+  return DECLARATION_READERS.get(root)
+}
+
+const dataStateContract = {
+  create(context) {
+    const path = toRepoPath({
+      filename: context.filename ?? context.getFilename(),
+      root: SEAM_ROOT
+    })
+    const app = path ? dataStateAppOf({ path }) : null
+    if (!app) return {}
+    const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
+    return {
+      Program(program) {
+        const index = declarationsUnder({ root: workspaceRoot })(app)
+        for (const { kind, name, node } of collectDataStateViolations({
+          index,
+          path,
+          program
+        })) {
+          context.report({ data: { name }, messageId: kind, node })
+        }
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'Loading, empty and error travel as one DataStateType, and a component hands the state it takes to AsyncBoundary or to the block that renders it there.'
+    },
+    messages: {
+      dataStateDropped:
+        "The data state '{{name}}' is never drawn: render it with AsyncBoundary, or hand it to the block that does (code-standards §17).",
+      dataStateFlags:
+        "'{{name}}' travel as one data state: declare a DataStateType of @app/ui-contracts, built by toDataState, and render it with AsyncBoundary (code-standards §17)."
+    },
+    schema: WORKSPACE_ROOT_SCHEMA,
+    type: 'problem'
+  }
+}
+
 const plugin = {
   meta: { name: 'local', version: '1.0.0' },
   rules: {
     'analytics-property-shape': analyticsPropertyShape,
     'core-import-boundary': coreImportBoundary,
+    'data-state-contract': dataStateContract,
     'dependency-seam': dependencySeam,
     'pure-domain-adapter': pureDomainAdapter,
+    'screen-imports-templates': screenImportsTemplates,
     'logic-in-view': logicInView,
     'no-analytics-pii-property': noAnalyticsPiiProperty,
     'no-inline-tailwind-classname': noInlineTailwindClassname,
@@ -1149,6 +1323,7 @@ const plugin = {
     'style-positions-only': stylePositionsOnly,
     'style-token-values': styleTokenValues,
     'suffix-contract': suffixContract,
+    'template-imports-ui': templateImportsUi,
     'ui-kit-boundary': uiKitBoundary,
     'wrapped-import': wrappedImport
   }

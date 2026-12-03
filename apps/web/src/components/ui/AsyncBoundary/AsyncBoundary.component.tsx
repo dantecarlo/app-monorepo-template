@@ -1,19 +1,83 @@
 'use client'
 
-import type { JSX } from 'react'
+import { DataStatusEnum } from '@app/ui-contracts'
+import type { JSX, ReactNode } from 'react'
 import { Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
 import type { IAsyncBoundaryProps } from '@/components/ui/AsyncBoundary/AsyncBoundary.type'
-import { AsyncBoundaryDefaultError } from '@/components/ui/AsyncBoundary/AsyncBoundaryDefaultError.component'
-import { AsyncBoundaryDefaultLoading } from '@/components/ui/AsyncBoundary/AsyncBoundaryDefaultLoading.component'
+import { Button } from '@/components/ui/Button/Button.component'
+import { EmptyState } from '@/components/ui/EmptyState/EmptyState.component'
+import { ErrorState } from '@/components/ui/ErrorState/ErrorState.component'
+import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.component'
 
-export const AsyncBoundary = ({
-  ErrorFallback = AsyncBoundaryDefaultError,
+const projectLoading = (): JSX.Element => (
+  <LoadingSkeleton rounded="lg" shape="section" />
+)
+
+// The children while the data is ready or refreshing; otherwise the block's
+// own fallback for the state, or the project's.
+const renderState = ({
   children,
-  loadingFallback = <AsyncBoundaryDefaultLoading />
+  fallbacks,
+  state
+}: IAsyncBoundaryProps &
+  Required<Pick<IAsyncBoundaryProps, 'state'>>): ReactNode => {
+  switch (state.status) {
+    case DataStatusEnum.LOADING:
+      return fallbacks?.loading ?? projectLoading()
+    case DataStatusEnum.EMPTY:
+      return (
+        fallbacks?.empty ?? (
+          <EmptyState
+            cta={
+              state.cta === undefined ? undefined : (
+                <Button onClick={state.cta.onPress} variant="primary">
+                  {state.cta.label}
+                </Button>
+              )
+            }
+            message={state.message}
+            title={state.title}
+          />
+        )
+      )
+    case DataStatusEnum.ERROR:
+      return (
+        fallbacks?.error ?? (
+          <ErrorState
+            code={state.code}
+            message={state.message}
+            onRetry={state.onRetry}
+            title={state.title}
+          />
+        )
+      )
+    case DataStatusEnum.READY:
+    case DataStatusEnum.REFRESHING:
+      return children
+  }
+}
+
+// The one renderer of a data state (decision 0004). With a `state`, it draws
+// that state; without one, it is a Suspense and error boundary for data that
+// streams in. Either way an error thrown while rendering shows ErrorState.
+export const AsyncBoundary = ({
+  children,
+  fallbacks,
+  state
 }: IAsyncBoundaryProps): JSX.Element => (
-  <ErrorBoundary FallbackComponent={ErrorFallback}>
-    <Suspense fallback={loadingFallback}>{children}</Suspense>
+  <ErrorBoundary
+    fallbackRender={({ resetErrorBoundary }) =>
+      fallbacks?.error ?? (
+        <ErrorState resetErrorBoundary={resetErrorBoundary} />
+      )
+    }
+  >
+    <Suspense fallback={fallbacks?.loading ?? projectLoading()}>
+      {state === undefined
+        ? children
+        : renderState({ children, fallbacks, state })}
+    </Suspense>
   </ErrorBoundary>
 )

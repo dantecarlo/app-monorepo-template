@@ -26,6 +26,7 @@ import tseslint from 'typescript-eslint'
 
 import { FILENAME_RULES } from '../eslint.rules.mjs'
 import { registerAnalyticsPropertyCases } from './analytics-property.cases.mjs'
+import { registerDataStateCases } from './data-state.cases.mjs'
 import { registerDependencySeamCases } from './dependency-seam.cases.mjs'
 import { registerEslintConfigCases } from './eslint-config.cases.mjs'
 import localRules from './index.mjs'
@@ -37,6 +38,7 @@ import {
   tokenValuesScope
 } from './style-positioning.detect.mjs'
 import { isOutsideUiKit } from './ui-kit.detect.mjs'
+import { registerScreenTemplatesCases } from './screen-templates.cases.mjs'
 import { registerWrappedImportCases } from './wrapped-import.cases.mjs'
 
 RuleTester.describe = describe
@@ -1003,6 +1005,10 @@ registerDependencySeamCases()
 // The names a wrapper owns (code-standards §22 and §23): the react-native
 // primitives a ui block is named after, and the expo-router hooks.
 registerWrappedImportCases()
+registerScreenTemplatesCases()
+
+// A data state travels as one state and is always drawn (code-standards §17).
+registerDataStateCases()
 
 // The ESLint config: which frameworks each app declares, and the fixture
 // apps that prove a new app inherits every rule.

@@ -252,7 +252,7 @@ Last updated: 2026-12-02
 
 ### screen
 
-- **Description**: Generate a screen (container) block that owns data fetching, loading/error/empty states, and layout composition.
+- **Description**: Generate a screen (container) block that owns data fetching and loading/error/empty states, and renders a screen template it picks from the catalog first.
 - **Triggers**: "create screen", "new screen [name]", "build the [name] page/screen", "scaffold the [name] route", "generate container for [name]"
 - **DO NOT USE**: presentational components (use `component`), or changing a screen that already exists (use `modify`)
 - **Path**: `.claude/skills/screen/SKILL.md`

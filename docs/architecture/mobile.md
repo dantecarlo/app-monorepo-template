@@ -40,7 +40,9 @@ apps/mobile/
     ├── components/               # SHARED UI (used across ≥2 screens)
     │   ├── AuthProvider/         # session bootstrap from the @app/core auth gateway
     │   ├── RootErrorBoundary/    # render-crash fallback: ErrorState + retry on the theme background
-    │   └── ui/                   # Button, Chip, GlassCard, ErrorState, EmptyState, …
+    │   ├── templates/            # ScreenTemplate, AuthTemplate, …: what a screen renders at its root,
+    │   │                         # each on its contract of @app/ui-contracts (screen-templates.md)
+    │   └── ui/                   # Button, Chip, GlassCard, AsyncBoundary, ErrorState, EmptyState, …
     ├── services/                 # SHARED, transversal services — one folder per domain
     │   └── <Domain>/             # e.g. Items/
     │       ├── <domain>.service.ts · <Domain>.adapter.ts
@@ -110,7 +112,7 @@ first caller: the app calls none yet. The root
 splash screen with `holdSplashScreen` as it loads, renders nothing until `useAppBootstrap` has
 loaded the faces `APP_FONTS` names (or one failed to load) and hidden the splash, and wraps its tree
 in `AppSafeAreaProvider`. Only those files import `expo-splash-screen`, the font packages and, with
-`ui/AuthShell`, `react-native-safe-area-context`, so the route's test mocks `@/lib/bootstrap/*`,
+`ui/Screen`, `react-native-safe-area-context`, so the route's test mocks `@/lib/bootstrap/*`,
 never a vendor. The auth provider receives `authGateway` of `src/lib/auth/authGateway.adapter.ts`:
 the gateway of the backend capability the project keeps, which that capability lists there in its
 region, or a no-op gateway with no session; the route's test mocks that module.
@@ -126,8 +128,10 @@ Router convention), so a
 render crash in any route shows the `ErrorState` with a retry and is reported to observability
 once, through `useReportBoundaryError` and `reportBoundaryError` in `src/lib/observability/`; a
 route can export its own `ErrorBoundary`, re-exported from its screen barrel, to catch its crashes
-closer. A failed query adds no toast: the screen shows its `ErrorState`, as the dashboard's items
-list does with a retry that refetches; a failed mutation is the toast
+closer. A failed query adds no toast: the block that draws the data takes one `state`, built by
+`toDataState` in the screen's hook, and renders it with `ui/AsyncBoundary`, the project's
+`LoadingSkeleton`, `EmptyState` or `ErrorState` or its own fallback per state
+(`local/data-state-contract`), as the dashboard's items list does with a retry that refetches; a failed mutation is the toast
 ([code-standards § 19](../code-standards.md)). A query key holds its dynamic values in one trailing
 params object (`['items', 'list', { limit, search }]`), which the error report always redacts. A
 key holds every value its query reads, so two items lists of different limits never share a cache
@@ -179,7 +183,7 @@ and `TextInput` stay direct; the navigator's themed background and the status ba
 (`expo-linear-gradient`, `react-native-svg`), and a primitive with a wrapper only through it:
 `ui/Gradient` alone imports `expo-linear-gradient`, `ui/StatusBar` alone `expo-status-bar`, whose
 style type, `StatusBarStyleType`, is the block's own, and the async boundary alone
-`react-error-boundary`, whose fallback takes `IAsyncBoundaryFallbackProps`. `local/style-positions-only`,
+`react-error-boundary`, whose error renders `ErrorState`. `local/style-positions-only`,
 `local/style-token-values` and `local/ui-kit-boundary` hold it; a number in a StyleSheet is not
 read.
 

@@ -68,6 +68,9 @@
     "packages/tokens": {
       "project": ["src/**/*.ts"]
     },
+    "packages/ui-contracts": {
+      "project": ["src/**/*.ts"]
+    },
     "packages/cloudflare": {
       "project": ["src/**/*.ts"]
     },

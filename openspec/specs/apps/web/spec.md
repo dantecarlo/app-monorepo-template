@@ -9,7 +9,7 @@
 <!-- endregion supabase -->
 > **ID prefix:** `WEB`
 > **Derived from:** `docs/architecture/web.md`, `docs/architecture/shared.md`, `docs/infrastructure.md`, `docs/e2e.md`, `docs/code-standards.md`, `AGENTS.md`, `docs/observability.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
-> **Verified against the code:** 2026-12-02 at `658c25e5`
+> **Verified against the code:** 2026-12-03 at `87b25882`
 
 ## Purpose
 
@@ -39,10 +39,11 @@ files the part governs, and the `web-next` prune removes the whole spec.
 
 ### Requirement: WEB-01 — The home route composes the summary and the dashboard
 
-The web app SHALL render, at the root route, the items summary server screen inside a Suspense
-boundary followed by the client items dashboard screen, inside the page's `main` element.
+The web app SHALL render, at the root route, the client items dashboard screen alone, handing it
+the items summary inside a Suspense boundary as its `summary` part; the route starts the summary's
+load on the server and the part reads that promise with `use()` (WEB-93).
 
-**Evidence:** `apps/web/src/app/page.tsx:7-14`
+**Evidence:** `apps/web/src/app/page.tsx:7-15`, `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:35`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-13`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/loadItemsSummary.service.ts:12-13`
 
 #### Scenario: the dashboard parts render
 
@@ -64,15 +65,16 @@ boundary followed by the client items dashboard screen, inside the page's `main`
 
 - **GIVEN** the summary data is not cached yet
 - **WHEN** the root route renders
-- **THEN** the dashboard renders while the summary card waits inside its Suspense boundary
-- **Test:** Not covered — no test renders `apps/web/src/app/page.tsx` or the async summary screen.
+- **THEN** the dashboard renders while the summary part waits inside its Suspense boundary
+- **Test:** Not covered — no test holds the summary's promise pending while the route renders.
 
 ### Requirement: WEB-02 — The items summary shows four counts
 
-The web app SHALL render, on the server, a summary card with the total, active, draft and archived
-item counts computed from the items service, labelled with the `items.summary` translation keys.
+The web app SHALL load, on the server, the total, active, draft and archived item counts computed
+from the items service, and SHALL render them in a summary card labelled with the `items.summary`
+translation keys.
 
-**Evidence:** `apps/web/src/screens/ItemsSummary/ItemsSummary.screen.tsx:6-40`, `apps/web/src/services/ItemsSummary/itemsSummary.service.ts:24-30`, `apps/web/src/services/ItemsSummary/ItemsSummary.adapter.ts:8-15`
+**Evidence:** `apps/web/src/services/ItemsSummary/itemsSummary.service.ts:24-30`, `apps/web/src/services/ItemsSummary/ItemsSummary.adapter.ts:8-15`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-48`
 
 #### Scenario: the counts follow the item statuses
 
@@ -81,19 +83,19 @@ item counts computed from the items service, labelled with the `items.summary` t
 - **THEN** it returns a total of 3 and a count of 1 for each status
 - **Test:** `apps/web/src/services/ItemsSummary/__tests__/itemsSummary.service.test.ts` › "returns summary counts that reflect the mocked item list"
 
-#### Scenario: the screen loader forwards the summary
+#### Scenario: the loader forwards the summary
 
 - **GIVEN** the summary service resolves a view model
-- **WHEN** the summary screen's loader runs
+- **WHEN** the summary's loader runs
 - **THEN** it returns that view model unchanged
-- **Test:** `apps/web/src/screens/ItemsSummary/__tests__/loadItemsSummary.service.test.ts` › "returns the summary view model from the domain service"
+- **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/__tests__/loadItemsSummary.service.test.ts` › "returns the summary view model from the domain service"
 
 #### Scenario: the card renders the counts
 
-- **GIVEN** a summary view model
-- **WHEN** the summary server screen renders
-- **THEN** the card shows each count beside its translated label
-- **Test:** Not covered — no test renders the async server component `apps/web/src/screens/ItemsSummary/ItemsSummary.screen.tsx`.
+- **GIVEN** a promise of a summary view model
+- **WHEN** the summary part renders under Suspense and the promise resolves
+- **THEN** the card shows each of the four counts
+- **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/__tests__/ItemsSummary.component.test.tsx` › "renders each count of the summary it streams in"
 
 ### Requirement: WEB-03 — The items summary is cached across requests
 
@@ -121,32 +123,33 @@ profile under the `items-summary` cache tag, which `getItemsSummary` sets once p
 
 ### Requirement: WEB-04 — The dashboard shows placeholders while items load
 
-The web app SHALL, while the items query is loading, render skeleton rows with the status role in
-the items list and a dash in place of each count on the stats card.
+The web app SHALL, while the items query is loading, render the items list card's own skeleton
+rows, with the status role, in place of its list, and the project's skeleton, with the status role,
+in place of the stats card's counts, each through `AsyncBoundary` (WEB-94).
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:51-61`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:30-40`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:54-81`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:31-55`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-16`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:17-26`
 
 #### Scenario: the list shows skeletons
 
 - **GIVEN** the items service has not resolved
 - **WHEN** the dashboard renders
-- **THEN** at least one element with the status role is shown
+- **THEN** at least one element with the status role is shown, and the hook's list and counts states are `loading`
 - **Test:** `apps/web/src/screens/ItemsDashboard/__tests__/ItemsDashboard.screen.test.tsx` › "shows loading skeletons while fetching"
 - **Test:** `apps/web/src/screens/ItemsDashboard/hooks/__tests__/useItems.hook.test.ts` › "is in loading state initially"
 
-#### Scenario: the stats card shows dashes
+#### Scenario: the stats card shows the project's skeleton
 
-- **GIVEN** the stats card is told the items are loading
+- **GIVEN** the stats card in the `loading` state
 - **WHEN** it renders
-- **THEN** it shows a dash in place of the counts
-- **Test:** `apps/web/src/screens/ItemsDashboard/components/StatsCard/__tests__/StatsCard.component.test.tsx` › "shows dash placeholder when loading"
+- **THEN** it shows its overview label and the project's skeleton, and no count
+- **Test:** `apps/web/src/screens/ItemsDashboard/components/StatsCard/__tests__/StatsCard.component.test.tsx` › "shows the project's skeleton in place of its counts while loading"
 
 ### Requirement: WEB-05 — The dashboard lists the loaded items with their counts
 
 The web app SHALL, once the items load, render one item card per item, the result count in the
 list header, the total item count and the count of items whose status is active.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:64-70`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:32-40`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:66-67`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:56-62`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:35-43`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:78-80`
 
 #### Scenario: the item cards appear
 
@@ -175,7 +178,7 @@ list header, the total item count and the count of items whose status is active.
 The web app SHALL render the empty state with the `items.dashboard.listEmpty` message when the
 loaded item list is empty.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:64-65`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:54-56`
 
 #### Scenario: the service returns no items
 
@@ -187,12 +190,13 @@ loaded item list is empty.
 
 ### Requirement: WEB-07 — A failed items load shows the error state
 
-The web app SHALL, when the items query fails, render the error state with its generic copy in
-the items list, in place of the items and the empty state, with a Try again button that runs the
-items query again, show no result count in the list header and no count on the stats card (no
-total, no active count, and neither of their labels), and queue no toast.
+The web app SHALL, when the items query fails, render the project's error state with its generic
+copy in the items list, in place of the items and the empty state, with a Try again button that
+runs the items query again, show no result count in the list header, show on the stats card its
+own `items.dashboard.statsUnavailable` line in place of its counts (no total, no active count,
+neither of their labels, and no second error state), and queue no toast.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:51`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:79-81`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:32-40`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:62-63`, `apps/web/src/lib/query/useAppQuery.hook.ts:36`, `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:35-40`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:28-46`
+**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:45-55`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:35-43`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:31-39`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:64-77`, `apps/web/src/lib/query/useAppQuery.hook.ts:22-56`
 
 #### Scenario: the items service rejects
 
@@ -203,7 +207,7 @@ total, no active count, and neither of their labels), and queue no toast.
 
 #### Scenario: the list header shows no count
 
-- **GIVEN** the items list card told the items failed to load
+- **GIVEN** the items list card in the `error` state
 - **WHEN** it renders
 - **THEN** it shows the error state alert with its generic title, and no result count
 - **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "shows the error state and no result count when the items failed to load"
@@ -215,11 +219,11 @@ total, no active count, and neither of their labels), and queue no toast.
 - **THEN** the stats card shows its overview label, and no total, no "total items" label and no active count
 - **Test:** `apps/web/src/screens/ItemsDashboard/__tests__/ItemsDashboard.screen.test.tsx` › "shows no total on the stats card when the items query fails"
 
-#### Scenario: the stats card shows no count
+#### Scenario: the stats card shows its own line
 
-- **GIVEN** the stats card told the items failed to load
+- **GIVEN** the stats card in the `error` state
 - **WHEN** it renders
-- **THEN** it shows its overview label and live chip, and no total, no dash, no "total items" label, no active count and no "updated" label
+- **THEN** it shows its overview label, its live chip and its unavailable line, and no total, no "total items" label, no active count, no "updated" label and no alert
 - **Test:** `apps/web/src/screens/ItemsDashboard/components/StatsCard/__tests__/StatsCard.component.test.tsx` › "shows no total and no active count when the items failed to load"
 
 #### Scenario: Try again after a failure
@@ -233,7 +237,7 @@ total, no active count, and neither of their labels), and queue no toast.
 
 - **GIVEN** the items service rejects
 - **WHEN** the dashboard hook settles
-- **THEN** it reports the failure and an empty item list, and its retry calls the items service again
+- **THEN** its list and counts states are `error` with an empty item list, and the list state's retry calls the items service again
 - **Test:** `apps/web/src/screens/ItemsDashboard/hooks/__tests__/useItems.hook.test.ts` › "reports the failure and runs the query again on retry"
 
 ### Requirement: WEB-08 — The dashboard search re-queries the items
@@ -242,7 +246,7 @@ The web app SHALL re-run the items query with the typed search text and the item
 default, under the query key `QueryKeys.items.list({ search, limit })`, which holds both, so two
 limits never share a cache entry.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:43-62`, `apps/web/src/lib/query/queryKeys.constant.ts:44-49`, `apps/web/src/lib/query/queryKeys.type.ts:9-12`, `apps/web/src/services/Items/items.service.ts:96-116`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:34-54`, `apps/web/src/lib/query/queryKeys.constant.ts:44-49`, `apps/web/src/lib/query/queryKeys.type.ts:9-12`, `apps/web/src/services/Items/items.service.ts:96-116`
 
 #### Scenario: a search term is typed
 
@@ -325,7 +329,7 @@ The web app SHALL render the dashboard's bottom navigation as a landmark labelle
 `items.dashboard.nav.ariaLabel` message, with home, items, search and settings tabs, marking the
 active tab as selected, home by default.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/components/DashboardNav/DashboardNav.component.tsx:17-46`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.constant.ts:9`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:47`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/components/DashboardNav/DashboardNav.component.tsx:17-46`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.constant.ts:9`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:38`
 
 #### Scenario: the navigation renders its tabs
 
@@ -343,13 +347,13 @@ active tab as selected, home by default.
 - **THEN** that tab becomes the selected one and the route does not change
 - **Test:** Not covered — no test presses a tab on the dashboard screen.
 
-### Requirement: WEB-11 — The login route renders the auth shell
+### Requirement: WEB-11 — The login route renders the auth template
 
-The web app SHALL render, at the login route, the login screen inside the auth shell: the theme
+The web app SHALL render, at the login route, the login screen on the auth template: the theme
 and language controls, the logo and app name, the `auth.login` title and subtitle, labelled email
 and password fields, a submit button and a Google sign-in button.
 
-**Evidence:** `apps/web/src/app/login/page.tsx:3`, `apps/web/src/components/ui/AuthShell/AuthShell.component.tsx:30-47`, `apps/web/src/screens/Login/Login.screen.tsx:26-80`
+**Evidence:** `apps/web/src/app/login/page.tsx:3`, `apps/web/src/components/templates/AuthTemplate/AuthTemplate.component.tsx:40-106`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:28-38`, `apps/web/src/screens/Login/Login.screen.tsx:22-63`
 
 #### Scenario: the login screen renders
 
@@ -369,9 +373,11 @@ and password fields, a submit button and a Google sign-in button.
 
 The web app SHALL reject a login submit whose email does not match the email pattern or whose
 password is shorter than 8 characters, and show the `auth.login.errors.email` or
-`auth.login.errors.password` message on the offending field.
+`auth.login.errors.password` message on the offending field. The sign-in template SHALL submit its
+form in place, the browser never reloading the page, and hand the screen's hook a submit that
+carries no DOM event.
 
-**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:19-33`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:63-68`, `apps/web/src/screens/Login/Login.constant.ts:6-9`, `apps/web/src/screens/Login/Login.screen.tsx:33-38`
+**Evidence:** `apps/web/src/screens/Login/Login.constant.ts:6-21`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:18-32`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:54-59`, `apps/web/src/components/templates/AuthTemplate/useAuthTemplate.hook.ts:13-23`
 
 #### Scenario: empty fields are submitted
 
@@ -384,8 +390,15 @@ password is shorter than 8 characters, and show the `auth.login.errors.email` or
 
 - **GIVEN** the form hook with empty values
 - **WHEN** the form is submitted
-- **THEN** the default submit is prevented, both error keys are set and the form is not submitting
+- **THEN** both error keys are set and the form is not submitting
 - **Test:** `apps/web/src/screens/Login/hooks/__tests__/useLoginForm.hook.test.ts` › "reports field error keys for an invalid submit"
+
+#### Scenario: the sign-in form submits in place
+
+- **GIVEN** the sign-in template's form hook
+- **WHEN** the form is submitted
+- **THEN** the default submit is prevented and the template's submit is called once
+- **Test:** `apps/web/src/components/templates/AuthTemplate/__tests__/useAuthTemplate.hook.test.ts` › "prevents the page reload and calls the submit"
 
 ### Requirement: WEB-13 — A valid login submit signs in through the auth gateway
 
@@ -397,7 +410,7 @@ and when it rejects it SHALL queue an error toast with the message resolved from
 no field error and leave the route unchanged. The sign-in result the screen keeps holds the user
 id and not the access token.
 
-**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:45`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:69`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:33-45`, `apps/web/src/services/Auth/auth.service.ts:19-21`, `apps/web/src/services/Auth/Auth.adapter.ts:10`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:60`, `apps/web/src/lib/auth/authGateway.adapter.ts:22-23`
+**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:44`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:58`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:33-45`, `apps/web/src/services/Auth/auth.service.ts:19-21`, `apps/web/src/services/Auth/Auth.adapter.ts:10`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:60`, `apps/web/src/lib/auth/authGateway.adapter.ts:22-23`
 
 #### Scenario: the gateway accepts the credentials
 
@@ -850,7 +863,7 @@ The web app SHALL queue each failed mutation as an error toast with the resolved
 mutation's success message as a success toast, in the toast store, which drops each toast after 4
 seconds; a failed query SHALL queue no toast, however many components observe it.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:36`, `apps/web/src/lib/query/useAppMutation.hook.ts:61`, `apps/web/src/lib/query/useAppMutation.hook.ts:68`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:18-30`, `apps/web/src/stores/toast.store.ts:36-49`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:36-56`, `apps/web/src/lib/query/useAppMutation.hook.ts:61`, `apps/web/src/lib/query/useAppMutation.hook.ts:68`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:18-30`, `apps/web/src/stores/toast.store.ts:36-49`
 
 #### Scenario: a query fails
 
@@ -874,54 +887,13 @@ seconds; a failed query SHALL queue no toast, however many components observe it
 - **THEN** the toast store no longer holds it
 - **Test:** `apps/web/src/stores/__tests__/toast.store.test.ts` › "toast auto-dismisses after 4 seconds"
 
-### Requirement: WEB-27 — The async boundary shows a loading status and a retryable error
-
-The web app SHALL, inside an async boundary, render a status region holding the `common.loading`
-message while the children suspend, and, when they throw, an alert with the error's message, or
-the `helper.error.generic` message for a non-error value, and a button labelled with the
-`common.retry` message that resets the boundary, every message in the active language.
-
-**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:11-19`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundaryDefaultLoading.component.tsx:8-17`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundaryDefaultError.component.tsx:8-26`
-
-#### Scenario: the children render
-
-- **GIVEN** children that neither suspend nor throw
-- **WHEN** the boundary renders
-- **THEN** the children are shown
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders its children when nothing suspends or throws"
-
-#### Scenario: the loading fallback
-
-- **GIVEN** the default loading fallback, under the English or the Spanish locale
-- **WHEN** it renders
-- **THEN** a status region holding that language's loading message is shown
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundaryDefaultLoading.component.test.tsx` › "renders a status region with a loading label"
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundaryDefaultLoading.component.test.tsx` › "renders the loading label of the active language"
-
-#### Scenario: the error fallback
-
-- **GIVEN** the default error fallback for a thrown error, or for a thrown value that is not an error
-- **WHEN** it renders and Retry is pressed
-- **THEN** the error message, or the generic message, was shown in an alert and the boundary is reset once
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundaryDefaultError.component.test.tsx` › "renders the error message when error is an Error instance"
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundaryDefaultError.component.test.tsx` › "renders fallback text when error is not an Error instance"
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundaryDefaultError.component.test.tsx` › "calls resetErrorBoundary when Retry is clicked"
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundaryDefaultError.component.test.tsx` › "has role=alert"
-
-#### Scenario: the error fallback in another language
-
-- **GIVEN** the default error fallback for a thrown value that is not an error, under the Spanish locale
-- **WHEN** it renders
-- **THEN** the generic message and the retry button read the Spanish messages
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundaryDefaultError.component.test.tsx` › "renders the generic message and Retry in the active language"
-
 ### Requirement: WEB-28 — The error state shows translated copy by error code
 
 The web app SHALL render the error state as an alert whose title and message come from the
 `components.errorState` catalog entry of the given error code, or its generic entry when no code is
 given, with a retry button only when a retry or reset handler is given.
 
-**Evidence:** `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:11-56`, `apps/web/src/components/ui/ErrorState/ErrorState.constant.ts:3-8`
+**Evidence:** `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:11-48`, `apps/web/src/components/ui/ErrorState/ErrorState.constant.ts:1-5`
 
 #### Scenario: no code is given
 
@@ -1127,7 +1099,7 @@ again button that retries the segment, and report the error it caught to the obs
 once, through `reportBoundaryError` under `src/lib/observability/`, however often the boundary
 renders.
 
-**Evidence:** `apps/web/src/app/error.tsx:19`, `apps/web/src/app/global-error.tsx:23`, `apps/web/src/app/global-error.tsx:26`, `apps/web/src/app/global-error.tsx:32`, `apps/web/src/i18n/useCookieLanguage.hook.ts:22-27`, `apps/web/src/lib/observability/useReportBoundaryError.hook.ts:13`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:27-54`
+**Evidence:** `apps/web/src/app/error.tsx:19`, `apps/web/src/app/global-error.tsx:23`, `apps/web/src/app/global-error.tsx:26`, `apps/web/src/app/global-error.tsx:32`, `apps/web/src/i18n/useCookieLanguage.hook.ts:22-27`, `apps/web/src/lib/observability/useReportBoundaryError.hook.ts:13`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:20-47`
 
 #### Scenario: a route crashes while rendering
 
@@ -1180,7 +1152,7 @@ The web app SHALL keep the look of a screen, a route entry and a container outsi
 blocks in a component block (`src/components/ui/`, or a screen's own `components/`): their class
 strings and style props carry only layout, spacing, size, position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:685`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/screens/Login/Login.style.ts:1`, `eslint-style-positioning-allowlist.json:1`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:689`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
 
 #### Scenario: a screen style carries a colour
 
@@ -1230,7 +1202,7 @@ The web app SHALL render text in a screen through the `Text` block, whose varian
 set its typography and colour, a labelled rule through the `Divider` block, and a screen's
 surface through the `Screen` block, which fills the viewport and paints the base background.
 
-**Evidence:** `apps/web/src/components/ui/Text/Text.style.ts:10`, `apps/web/src/components/ui/Text/Text.component.tsx:4`, `apps/web/src/components/ui/Divider/Divider.component.tsx:4`, `apps/web/src/components/ui/Screen/Screen.component.tsx:4`, `apps/web/src/screens/Login/Login.screen.tsx:65`
+**Evidence:** `apps/web/src/components/ui/Text/Text.style.ts:10`, `apps/web/src/components/ui/Text/Text.component.tsx:4`, `apps/web/src/components/ui/Divider/Divider.component.tsx:4`, `apps/web/src/components/ui/Screen/Screen.component.tsx:4-12`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplate.component.tsx:11-13`
 
 #### Scenario: a text variant renders
 
@@ -1266,7 +1238,7 @@ The web app SHALL import a UI kit, its headless primitives or its class helpers 
 `class-variance-authority`, Radix, `tailwind-variants`, a future `@mui/*`) only from a block under
 `src/components/ui/`, so a kit is swapped by rewriting that folder alone.
 
-**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:853`
+**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:866`
 
 #### Scenario: a screen imports a kit primitive
 
@@ -1291,7 +1263,7 @@ shimmer) SHALL read every colour, shadow, font and motion value through a variab
 theme declares, and spell no colour; and the root layout SHALL load each font family under the CSS
 variable the tokens name for it.
 
-**Evidence:** `apps/web/src/app/globals.css:3`, `apps/web/src/app/globals.css:45`, `apps/web/src/app/globals.css:57`, `apps/web/src/app/globals.css:100`, `apps/web/src/app/globals.css:109`, `apps/web/src/app/layout.tsx:20`, `apps/web/src/app/layout.tsx:27`
+**Evidence:** `apps/web/src/app/globals.css:3`, `apps/web/src/app/globals.css:47`, `apps/web/src/app/globals.css:59`, `apps/web/src/app/globals.css:102`, `apps/web/src/app/globals.css:116`, `apps/web/src/app/layout.tsx:20`, `apps/web/src/app/layout.tsx:27`
 
 #### Scenario: the CSS entry is read
 
@@ -1471,7 +1443,7 @@ generic error (WEB-13).
 The web app SHALL label the busy indicator of `Button` and the `LoadingSkeleton` with the
 `common.loading` message of the active language.
 
-**Evidence:** `apps/web/src/components/ui/Button/Button.component.tsx:23`, `apps/web/src/components/ui/Button/Button.component.tsx:43`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:13`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:19`
+**Evidence:** `apps/web/src/components/ui/Button/Button.component.tsx:23`, `apps/web/src/components/ui/Button/Button.component.tsx:43`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:14`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:20`
 
 #### Scenario: a busy button
 
@@ -1602,9 +1574,9 @@ observability call is a no-op and no request leaves the app; and a build without
 
 The web app SHALL initialise PostHog, under every consent mode, with session recording off, DOM
 autocapture off (form inputs included), console errors off, unhandled errors and rejections
-captured, and the URL scrub as its `before_send`.
+captured, and as its `before_send` the URL scrub and then the campaign scrub.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:49-72`, `apps/web/src/lib/posthog/posthogClient.constant.ts:15-19`, `apps/web/src/lib/posthog/posthogClient.constant.ts:40-47`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:55-80`, `apps/web/src/lib/posthog/posthogClient.constant.ts:23-27`, `apps/web/src/lib/posthog/posthogClient.constant.ts:48-55`
 
 #### Scenario: recording and autocapture
 
@@ -1624,22 +1596,24 @@ captured, and the URL scrub as its `before_send`.
 
 - **GIVEN** a key
 - **WHEN** the client is initialised
-- **THEN** its `before_send` is the URL scrub
-- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "runs the URL scrub before every event"
+- **THEN** its `before_send` runs the URL scrub and then the campaign scrub
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "runs the URL scrub and then the campaign scrub before every event"
 
 #### Scenario: every consent mode
 
 - **GIVEN** a key and each consent mode
 - **WHEN** the client is initialised
 - **THEN** recording, autocapture, dead clicks and console errors are off, unhandled errors and
-  rejections are captured, and the URL scrub is its `before_send`
+  rejections are captured, and the URL scrub and then the campaign scrub are its `before_send`
 - **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "keeps the privacy defaults under every consent mode"
 
 ### Requirement: WEB-52 — Every URL leaves without its query, its fragment and a secret path segment
 
 The web app SHALL drop, before PostHog sends an event, the query string and the fragment of every
-URL, path and referrer property of the event and of the person, and of every page URL that keys
-heatmap data, merging the points of two URLs that scrub to the same key. It SHALL also replace with
+URL, path and referrer property of the event and of the person, at any depth of their objects and
+lists, and of every page URL that keys heatmap data, merging the points of two URLs that scrub to
+the same key. A URL, path or referrer property SHALL be a key that ends in `url`, `referrer` or
+`pathname`, whatever its case and prefix. It SHALL also replace with
 `:redacted` every segment of the path that reads as a secret: one that holds an `@` or `%40`, or
 one whose percent-decoded text has 16 or more characters, holds a digit and is not a slug, either
 a word slug, lowercase words and numbers of at most four digits joined by hyphens, or a slug of
@@ -1649,7 +1623,7 @@ part at least a word of three or more letters; a part with an uppercase letter, 
 digits interleaved, refuses that slug. It SHALL keep the scheme and the host of a URL, and every
 other segment in its encoded form, so a route keeps its shape.
 
-**Evidence:** `apps/web/src/lib/posthog/scrubCaptureUrls.helper.ts:27-147`, `apps/web/src/lib/posthog/scrubCaptureUrls.constant.ts:4-51`
+**Evidence:** `apps/web/src/lib/posthog/scrubCaptureUrls.helper.ts:27-168`, `apps/web/src/lib/posthog/scrubCaptureUrls.constant.ts:1-57`
 
 #### Scenario: a page URL with a token
 
@@ -1702,6 +1676,14 @@ other segment in its encoded form, so a route keeps its shape.
 - **WHEN** the event is scrubbed
 - **THEN** each of them leaves without its query and its fragment
 - **Test:** `apps/web/src/lib/posthog/__tests__/scrubCaptureUrls.helper.test.ts` › "scrubs every URL property of an event and of its person"
+
+#### Scenario: a URL inside an object or a list
+
+- **GIVEN** an event whose web vitals entry holds a `navigationURL` with a query, and whose list of
+  objects holds a `redirect_url` with a token
+- **WHEN** the event is scrubbed
+- **THEN** both leave without their query, and the other values of those objects are kept
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCaptureUrls.helper.test.ts` › "scrubs a URL key at any depth and whatever its case and prefix"
 
 #### Scenario: heatmap data
 
@@ -2005,7 +1987,7 @@ catalog, and SHALL read the request's locale, reduced to a supported language, t
 `getAppLocale()` and its catalog through `getAppMessages()`, the values the request config
 resolves (WEB-14).
 
-**Evidence:** `apps/web/src/lib/i18n/appTranslator.adapter.ts:16-21`, `apps/web/src/lib/i18n/appTranslator.adapter.ts:24-36`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/screens/ItemsSummary/ItemsSummary.screen.tsx:7-8`
+**Evidence:** `apps/web/src/lib/i18n/appTranslator.adapter.ts:15-36`, `apps/web/src/app/LocaleProviders.tsx:17-29`, `.agents/contracts/dependencies.json:85-94`
 
 #### Scenario: a server component translates
 
@@ -2037,7 +2019,7 @@ The web app SHALL import next-intl only in `apps/web/src/lib/i18n/**`, in the re
 translation through `@/lib/i18n/…`, and a test of any other unit mocks that module or renders
 through `renderWithIntl`, never next-intl.
 
-**Evidence:** `.agents/contracts/dependencies.json:60-69`, `apps/web/src/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:12`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `.agents/contracts/dependencies.json:72-81`, `apps/web/src/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:12`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: a block outside the seam imports next-intl
 
@@ -2056,7 +2038,7 @@ and with the values, that the record in `apps/web/src/test/__tests__/intl.helper
 for each language, taken at `571d25b`, and each of those messages SHALL show the copy its
 language's catalog holds.
 
-**Evidence:** `apps/web/src/test/__tests__/intl.helper.test.tsx:136-174`, `apps/web/src/test/__tests__/intl.helper.test.tsx:176-272`, `apps/web/src/test/intl.helper.tsx:77-86`
+**Evidence:** `apps/web/src/test/__tests__/intl.helper.test.tsx:138-183`, `apps/web/src/test/__tests__/intl.helper.test.tsx:185-281`, `apps/web/src/test/intl.helper.tsx:77-86`
 
 #### Scenario: the messages behind the text
 
@@ -2128,7 +2110,8 @@ The web app SHALL give every query and mutation one API of its own in `apps/web/
 `useAppQuery` takes `IAppQueryOptions`, a `queryKey`, a `queryFn`, an optional `adapter` and the
 optional `enabled`, `staleTime`, `retry`, `networkMode` (`online`, `always` or `offlineFirst`) and
 `keepPreviousData`, each forwarded to the query, and returns `IAppQueryResult`, only `data`,
-`error`, `isError`, `isLoading`, `isSuccess` and `refetch`; `useAppMutation` takes
+`error`, `isError`, `isFetching` (a fetch in flight: the first load, or a reload over the data shown),
+`isLoading`, `isSuccess` and `refetch`; `useAppMutation` takes
 `IAppMutationOptions`, a `mutationFn` and the optional `mutationKey`, `gcTime` and `onMutate`,
 `onSuccess`, `onError` and `onSettled` callbacks, each called with one object holding the variables
 and the data or the error, and returns `IAppMutationResult`, only `data`, `error`, `isError`,
@@ -2136,7 +2119,7 @@ and the data or the error, and returns `IAppMutationResult`, only `data`, `error
 default, each hook SHALL return the same result object while none of its fields changed, and no type
 of TanStack Query is part of either.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:8-26`, `apps/web/src/lib/query/useAppQuery.type.ts:38-47`, `apps/web/src/lib/query/useAppQuery.hook.ts:26-56`, `apps/web/src/lib/query/omitUndefined.helper.ts:6-11`, `apps/web/src/lib/query/useAppMutation.type.ts:32-48`, `apps/web/src/lib/query/useAppMutation.type.ts:67-77`, `apps/web/src/lib/query/useAppMutation.hook.ts:36-79`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:18-30`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:22-70`, `apps/web/src/lib/query/useAppMutation.hook.ts:93-149`, `apps/web/src/lib/query/useAppQuery.type.ts:14-49`, `apps/web/src/lib/query/useAppMutation.type.ts:32-77`
 
 #### Scenario: a query's result
 
@@ -2341,7 +2324,7 @@ hooks, the stores and their tests included, reaches them through `@/lib/query/�
 `createAppStore`, and a test of any other unit renders through `createQueryWrapper` of
 `apps/web/src/test/query.helper.tsx` or mocks the project module.
 
-**Evidence:** `.agents/contracts/dependencies.json:101-105`, `.agents/contracts/dependencies.json:107-110`
+**Evidence:** `.agents/contracts/dependencies.json:113-117`, `.agents/contracts/dependencies.json:119-122`
 
 #### Scenario: a file outside the seams imports either library
 
@@ -2363,7 +2346,7 @@ option names of one variant of its `tv` config, so the block's public type names
 `VariantUnionsType` of `src/components/ui/variants.helper.ts`, the one file that imports
 `tailwind-variants`, type-only imports included.
 
-**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.helper.ts:34`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:11`, `apps/web/src/components/ui/Text/Text.type.ts:17`, `.agents/contracts/dependencies.json:157-160`
+**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.helper.ts:34`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:11`, `apps/web/src/components/ui/Text/Text.type.ts:17`, `.agents/contracts/dependencies.json:169-172`
 
 #### Scenario: a block's unions match its config
 
@@ -2407,33 +2390,6 @@ option names of one variant of its `tv` config, so the block's public type names
 - **Test:** Not covered — no committed test records every block's strings; the verify report
   records a one-off comparison before and after the change
 
-### Requirement: WEB-71 — The async boundary takes a fallback typed by its own props
-
-The web app SHALL type the error fallback an async boundary takes, and its default error
-fallback, with the block's own `IAsyncBoundaryFallbackProps`, the thrown value and a function
-that resets the boundary, so the block's public type names no type of `react-error-boundary`,
-which only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx` imports; when a child
-throws, the boundary SHALL render that fallback with the thrown value, and its children again
-once the fallback resets it.
-
-**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:4`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:12`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:5`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:16`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundaryDefaultError.component.tsx:11`, `.agents/contracts/dependencies.json:169-174`
-
-#### Scenario: a child throws and the fallback resets
-
-- **GIVEN** an async boundary with an error fallback written against its own props, around a child
-  that throws once
-- **WHEN** it renders and the fallback resets it
-- **THEN** the fallback shows the thrown error's message, and after the reset the child renders
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders its error fallback with the thrown error, and its children again after a reset"
-
-#### Scenario: the fallback's type
-
-- **GIVEN** the props of the async boundary
-- **WHEN** the type of its error fallback is read
-- **THEN** it is a component of `IAsyncBoundaryFallbackProps`, an unknown error and a reset that
-  takes nothing
-- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "types its error fallback with its own props"
-
 ### Requirement: WEB-72 — An image renders through the ui Image block
 
 The web app SHALL render an image through the `Image` block of `src/components/ui/Image/`, which
@@ -2442,7 +2398,7 @@ handler and priority, and renders them through `next/image`, a priority image lo
 any other lazily; the logo SHALL render its asset through it, and only
 `src/components/ui/Image/Image.component.tsx` SHALL import `next/image`, tests included.
 
-**Evidence:** `apps/web/src/components/ui/Image/Image.component.tsx:1`, `apps/web/src/components/ui/Image/Image.component.tsx:17`, `apps/web/src/components/ui/Logo/Logo.component.tsx:5`, `apps/web/src/components/ui/Logo/Logo.component.tsx:29`, `.agents/contracts/dependencies.json:151-154`
+**Evidence:** `apps/web/src/components/ui/Image/Image.component.tsx:1`, `apps/web/src/components/ui/Image/Image.component.tsx:17`, `apps/web/src/components/ui/Logo/Logo.component.tsx:5`, `apps/web/src/components/ui/Logo/Logo.component.tsx:29`, `.agents/contracts/dependencies.json:163-166`
 
 #### Scenario: an image renders
 
@@ -2566,7 +2522,7 @@ included; every other file, tests included, reaches them through `@/lib/routing`
 `@/lib/cache`, and a test of any other unit mocks that module, the router through
 `createRoutingDouble` of `apps/web/src/test/routing.helper.ts`, never the framework's.
 
-**Evidence:** `.agents/contracts/dependencies.json:49-52`, `.agents/contracts/dependencies.json:55-58`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `.agents/contracts/dependencies.json:61-64`, `.agents/contracts/dependencies.json:67-70`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: a file outside the seams imports either subpath
 
@@ -2787,6 +2743,68 @@ message key in every catalog.
 - **THEN** each catalog holds a value for every key
 - **Test:** `apps/web/src/lib/auth/__tests__/authGateway.constant.test.ts` › "names a message every catalog holds for each sign-in failure"
 
+### Requirement: WEB-87 — A campaign label leaves only as a label, and an ad click id never leaves
+
+The web app SHALL run, before PostHog sends an event and after the URL scrub, a hook that keeps a
+`utm_source`, `utm_medium`, `utm_campaign`, `utm_content` or `utm_term` property only while its
+value is a string of lowercase letters, digits, `_` and `-` of at most 64 characters, and drops
+every other `utm_` key and every ad click id posthog-js saves from the landing URL. The rule SHALL
+apply to a key under its own name and under the `$initial_` and `$session_entry_` copies
+posthog-js writes, on the event's properties, `$set` and `$set_once`, and it SHALL keep every
+other property and an event an earlier hook dropped.
+
+**Evidence:** `apps/web/src/lib/posthog/scrubCampaignParams.helper.ts:18-73`, `apps/web/src/lib/posthog/scrubCampaignParams.constant.ts:1-50`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:71`
+
+#### Scenario: a label-shaped campaign
+
+- **GIVEN** an event whose `utm_source` is `newsletter` and whose `$initial_utm_campaign` is `black_friday-2026`
+- **WHEN** the event is scrubbed
+- **THEN** both leave as they are
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "keeps a utm label whose value is a campaign label"
+
+#### Scenario: a label that carries something else
+
+- **GIVEN** a `utm_term` that holds an email, a `utm_content` with an uppercase letter and a `utm_campaign` of 65 characters
+- **WHEN** the event is scrubbed
+- **THEN** each of them is dropped
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "drops a utm label whose value is not a campaign label"
+
+#### Scenario: an ad click id and another utm key
+
+- **GIVEN** an event and its person holding `gclid`, `$session_entry_fbclid`, `$initial_msclkid` and `utm_id`
+- **WHEN** the event is scrubbed
+- **THEN** none of them leaves, and every other property is kept
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "drops every ad click id and every other utm key, under each prefix"
+
+#### Scenario: a dropped event
+
+- **GIVEN** an event an earlier hook dropped
+- **WHEN** it is scrubbed
+- **THEN** it stays dropped
+- **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "passes a dropped event through as dropped"
+
+### Requirement: WEB-88 — An e2e build sends nothing to PostHog
+
+The web app SHALL hold no PostHog client in a build made with `NEXT_PUBLIC_E2E_BUILD` set to `1`,
+whatever key it reads, so a local end-to-end run reaches no PostHog project. The root script
+`build:e2e` SHALL make that build, and the end-to-end guide SHALL build with it.
+
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:38-39`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:88-97`, `package.json:20`, `docs/e2e.md:26`
+
+#### Scenario: an e2e build with a key
+
+- **GIVEN** a build with a PostHog key and `NEXT_PUBLIC_E2E_BUILD=1`
+- **WHEN** the client module loads in the browser
+- **THEN** PostHog is not available and the client never loads the SDK
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "an e2e build holds no PostHog client, whatever key it reads"
+
+#### Scenario: any other build
+
+- **GIVEN** a build with a PostHog key and no e2e marker
+- **WHEN** the client module loads in the browser
+- **THEN** PostHog is available
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "a build with a key and no e2e marker holds a PostHog client"
+
 ### Requirement: WEB-89 — Product events leave through one analytics seam, allowlisted and scrubbed
 
 The web app SHALL send every product event through one seam, `analytics` in
@@ -2817,6 +2835,191 @@ Where PostHog is unavailable (no key, or the server), the event SHALL be dropped
 - **WHEN** an event is tracked
 - **THEN** nothing is captured and nothing throws
 - **Test:** `apps/web/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "with PostHog unavailable the event is dropped"
+
+### Requirement: WEB-90 — The look and the hosts a template composes live in ui blocks
+
+The app's `ui/` SHALL hold every look and every host primitive a template composes:
+`Screen` with a `safeArea` prop; `ScreenList`, a list with a header slot whose data state renders under the header; `ScreenHeader` with an `elevated` variant;
+`ScreenFooter`; a section shape of `LoadingSkeleton`; `AuthCard`, the brand, title and form card
+of the sign-in screen; `BulletList`, short statements in one list, which an info section of
+bullets renders; and `StatusMessage` with a `tone` of `success`, `info`, `wall`, `empty`
+or `error`, which `EmptyState` and `ErrorState` render under their own props.
+
+**Evidence:** `apps/web/src/components/ui/Screen/Screen.type.ts:3-8`, `apps/web/src/components/ui/ScreenList/ScreenList.component.tsx:12-33`, `apps/web/src/components/ui/ScreenHeader/ScreenHeader.style.ts:4-16`, `apps/web/src/components/ui/ScreenFooter/ScreenFooter.component.tsx:6-10`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.constant.ts:12-15`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:21-40`, `apps/web/src/components/ui/BulletList/BulletList.component.tsx:6-18`, `apps/web/src/components/ui/StatusMessage/StatusMessage.constant.ts:3-11`
+
+#### Scenario: a status message per tone
+
+- **GIVEN** a `StatusMessage` with each tone, a heading, a message and a primary action
+- **WHEN** it renders
+- **THEN** the heading, the message and the action are shown, styled by the tone
+- **Test:** `apps/web/src/components/ui/StatusMessage/__tests__/StatusMessage.component.test.tsx` › "renders the heading, the message and the action for each tone"
+
+#### Scenario: the empty and error states keep their props
+
+- **GIVEN** an `EmptyState` with a title and an `ErrorState` with an `onRetry`
+- **WHEN** they render and the retry is clicked
+- **THEN** both show their content through `StatusMessage`, and `onRetry` is called once
+- **Test:** `apps/web/src/components/ui/ErrorState/__tests__/ErrorState.component.test.tsx` › "renders through the status message and calls its retry"
+
+#### Scenario: a bullet list
+
+- **GIVEN** a `BulletList` with three items
+- **WHEN** it renders
+- **THEN** each item is shown, in order, as an entry of one list
+- **Test:** `apps/web/src/components/ui/BulletList/__tests__/BulletList.component.test.tsx` › "renders each item, in order, as an entry of one list"
+
+#### Scenario: an elevated header
+
+- **GIVEN** a `ScreenHeader` with `elevated`
+- **WHEN** it renders
+- **THEN** its elevated variant is applied
+- **Test:** `apps/web/src/components/ui/ScreenHeader/__tests__/ScreenHeader.component.test.tsx` › "applies the elevated variant"
+
+#### Scenario: a list keeps its header while its data is empty
+
+- **GIVEN** a `ScreenList` with a search box as its header and an `empty` data state
+- **WHEN** it renders
+- **THEN** the search box and the empty message are shown, and no item is
+- **Test:** `apps/web/src/components/ui/ScreenList/__tests__/ScreenList.component.test.tsx` › "keeps its header while its data state renders in place of the items"
+
+### Requirement: WEB-91 — One base template positions a screen
+
+`src/components/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
+`Content`, `List` and `Footer`, each positioning the `ui/` blocks of WEB-90 with no look of its
+own: `Header` elevates once the window scrolls, `Content` takes the `scroll` or `static` variant
+of its contract and renders one `main` for both, the window being the web's one scroll host,
+`List` renders `ScreenList` with its data state, and `Footer` is `docked` or `floating`, a
+floating footer leaving room under the content with no prop on `Content`.
+
+**Evidence:** `apps/web/src/components/templates/ScreenTemplate/index.ts:1-12`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:10-33`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:6-10`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:8-22`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-24`
+
+#### Scenario: a screen with a header and content
+
+- **GIVEN** a `Root` with a `Header` titled "Items" and a `Content` holding a paragraph
+- **WHEN** it renders
+- **THEN** the heading "Items" and the paragraph are shown
+- **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
+
+#### Scenario: a floating footer clears the content
+
+- **GIVEN** a `Root` with a `Content` and a `Footer` whose `variant` is `floating`
+- **WHEN** it renders
+- **THEN** the content leaves room at its bottom for the footer
+- **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
+
+#### Scenario: a list part in error
+
+- **GIVEN** a `List` with a header and an `error` data state with an `onRetry`
+- **WHEN** it renders and the retry is clicked
+- **THEN** the header and the error are shown, and `onRetry` is called once
+- **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
+
+<!-- region screen-templates -->
+### Requirement: WEB-92 — The info and status presets are filled only by props
+
+`src/components/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
+footer with a meta line and a primary action) and `src/components/templates/StatusTemplate` (a
+`tone` of `success`, `info` or `wall`, a heading, a message, an illustration slot, a primary
+and an optional secondary action in a docked footer) SHALL be built on `ScreenTemplate`, take
+their props from `@app/ui-contracts`, render only what their props carry, and each be rendered
+by a demo screen of the app.
+
+**Evidence:** `apps/web/src/components/templates/InfoTemplate/InfoTemplate.component.tsx:10-44`, `apps/web/src/components/templates/StatusTemplate/StatusTemplate.component.tsx:12-48`, `apps/web/src/screens/About/About.screen.tsx:6-19`, `apps/web/src/screens/UpdateWall/UpdateWall.screen.tsx:9-21`
+
+#### Scenario: an info screen from props
+
+- **GIVEN** an `InfoTemplate` with a hero titled "App", a rows section "Version" holding "Build"
+  and "1.2.3", and a bullets section
+- **WHEN** it renders
+- **THEN** the hero, the section heading, the label, the value and each bullet are shown
+- **Test:** `apps/web/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
+
+#### Scenario: an info link
+
+- **GIVEN** an `InfoTemplate` with a links section holding "Privacy"
+- **WHEN** the link is clicked
+- **THEN** its handler is called once
+- **Test:** `apps/web/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
+
+#### Scenario: a wall with its action
+
+- **GIVEN** a `StatusTemplate` with `tone` `wall`, a heading, a message and a primary action
+- **WHEN** the primary action is clicked
+- **THEN** its handler is called once, and no back or close control is rendered
+- **Test:** `apps/web/src/components/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
+<!-- endregion screen-templates -->
+
+### Requirement: WEB-93 — A route renders one screen, and every screen renders a template
+
+Every route entry under `src/app/` SHALL render exactly one screen, and every
+`src/screens/**/*.screen.tsx` SHALL render a template of `src/components/templates/` at its root,
+its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
+
+**Evidence:** `apps/web/src/app/page.tsx:7-15`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:374-435`
+
+#### Scenario: the home route
+
+- **GIVEN** the home route
+- **WHEN** it renders
+- **THEN** it renders `ItemsDashboardScreen` alone, with the items summary handed to it as a prop
+- **Test:** `apps/web/src/app/__tests__/page.test.tsx` › "the home route renders one screen with the summary as its part"
+
+#### Scenario: the app's screens
+
+- **GIVEN** the screens of the app
+- **WHEN** `pnpm lint` runs
+- **THEN** `local/screen-imports-templates` reports nothing
+- **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "the screens of the repository import only templates"
+
+### Requirement: WEB-94 — One block renders every data state, the project's or the block's own
+
+`ui/AsyncBoundary` SHALL render a `DataStateType` of `@app/ui-contracts`: its children when the
+data is `ready` or `refreshing`, and otherwise the project's `LoadingSkeleton`, `EmptyState`
+(with its call to action) or `ErrorState` (with its code, title, message and retry), or the
+block's own fallback for that state when the block passes one. Without a `state` it SHALL be a
+Suspense and error boundary: the project's `LoadingSkeleton`, or the block's own loading
+fallback, while its children suspend, and the project's `ErrorState`, or the block's own error
+fallback, when they throw, the retry of `ErrorState` resetting the boundary so its children
+render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx` SHALL import
+`react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
+the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
+
+**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-83`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:216-223`, `eslint-local-rules/data-state.detect.mjs:427-462`
+
+#### Scenario: the project's fallback for each state
+
+- **GIVEN** an `AsyncBoundary` with children, once per state `loading`, `empty` and `error`
+- **WHEN** it renders
+- **THEN** the skeleton, the empty message and the error are shown in turn, and the children never are
+- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders the project's fallback for each data state"
+
+#### Scenario: a block's own fallback
+
+- **GIVEN** an `AsyncBoundary` in the `empty` state with an own empty fallback
+- **WHEN** it renders
+- **THEN** the own fallback is shown instead of the project's empty message
+- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders a block's own fallback in place of the project's"
+
+#### Scenario: a child throws and is retried
+
+- **GIVEN** an `AsyncBoundary` with no `state`, around a child that throws once
+- **WHEN** it renders and the retry of the error is clicked
+- **THEN** the project's error state is shown, and after the retry the child renders
+- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders the project's error state when a child throws, and its children again after a retry"
+
+#### Scenario: refreshing data stays shown
+
+- **GIVEN** an `AsyncBoundary` with children in the `refreshing` state
+- **WHEN** it renders
+- **THEN** the children are shown
+- **Test:** `apps/web/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders its children while the data refreshes"
+
+#### Scenario: a card in error keeps its frame
+
+- **GIVEN** the dashboard's items list card in the `error` state
+- **WHEN** it renders
+- **THEN** its title and search box are shown with the error under them
+- **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "keeps its title and search while its data state is an error"
 
 ## Open questions
 

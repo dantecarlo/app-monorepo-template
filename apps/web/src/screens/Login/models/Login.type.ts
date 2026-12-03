@@ -1,5 +1,4 @@
 import type { TranslationKeyType } from '@app/i18n'
-import type { ChangeEvent, FormEvent } from 'react'
 
 /** Login form field values. */
 export interface ILoginFormValues {
@@ -17,8 +16,8 @@ export interface ILoginFormErrors {
 export interface IUseLoginFormResult {
   errors: ILoginFormErrors
   isSubmitting: boolean
-  onEmailChange: (event: ChangeEvent<HTMLInputElement>) => void
-  onPasswordChange: (event: ChangeEvent<HTMLInputElement>) => void
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onEmailChange: (email: string) => void
+  onPasswordChange: (password: string) => void
+  onSubmit: () => void
   values: ILoginFormValues
 }

@@ -43,6 +43,7 @@ import {
   TOKENS_SOURCE_OVERRIDE,
   TW4_NAMED_WIDTH_OVERRIDE,
   UI_COMPONENT_OVERRIDE,
+  screenTemplatesOverride,
   UI_FOLDER_CASING_RULES,
   wrappedImportOverride
 } from './eslint.rules.mjs'
@@ -306,7 +307,7 @@ export const createConfig = ({
     },
 
     // -----------------------------------------------------------------------
-    // Every app: the casing of its components/ui blocks.
+    // Every app: the casing of its components/ui and components/templates blocks.
     // -----------------------------------------------------------------------
     {
       files: [APP_SOURCES],
@@ -376,6 +377,7 @@ export const createConfig = ({
     wrappedImportOverride({ workspaceRoot }),
     // Every track call's literal property keys, over the apps' source.
     ANALYTICS_PROPERTY_OVERRIDE,
+    screenTemplatesOverride({ workspaceRoot }),
     DTS_FILE_OVERRIDE,
 
     // Prettier must be last to disable conflicting rules.
