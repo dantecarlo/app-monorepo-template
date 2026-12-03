@@ -51,6 +51,7 @@ requirements in several specs, each linking to its neighbour by ID.
 | [packages/supabase](specs/packages/supabase/spec.md) | `SUPABASE` |
 | [packages/tokens](specs/packages/tokens/spec.md) | `TOKENS` |
 | [packages/tooling](specs/packages/tooling/spec.md) | `TOOLING` |
+| [packages/ui-contracts](specs/packages/ui-contracts/spec.md) | `UIC` |
 | [apps/web](specs/apps/web/spec.md) | `WEB` |
 | [apps/mobile](specs/apps/mobile/spec.md) | `MOBILE` |
 | [harness/mcp](specs/harness/mcp/spec.md) | `MCP` |
@@ -59,6 +60,7 @@ requirements in several specs, each linking to its neighbour by ID.
 | [harness/process-reaper](specs/harness/process-reaper/spec.md) | `REAP` |
 | [harness/updaters](specs/harness/updaters/spec.md) | `UPDATERS` |
 | [harness/worktree-pruner](specs/harness/worktree-pruner/spec.md) | `PRUNE` |
+| [harness/screen-templates](specs/harness/screen-templates/spec.md) | `TMPL` |
 
 Each spec's header is the one place that states what it governs, in its `Governs` lines (§ 2.2);
 this table names the spec and its prefix only, so the two cannot drift apart.

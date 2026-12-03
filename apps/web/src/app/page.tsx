@@ -1,16 +1,17 @@
 import { Suspense } from 'react'
 
-import { LAYOUT } from '@/helpers/layout.style'
 import { ItemsDashboardScreen } from '@/screens/ItemsDashboard'
-import { ItemsSummaryScreen } from '@/screens/ItemsSummary'
+import { ItemsSummary } from '@/screens/ItemsDashboard/components/ItemsSummary'
+import { loadItemsSummary } from '@/screens/ItemsDashboard/components/ItemsSummary/loadItemsSummary.service'
 
 const HomePage = () => (
-  <main className={`${LAYOUT.MAX_WIDTH} ${LAYOUT.SCREEN_PADDING}`}>
-    <Suspense>
-      <ItemsSummaryScreen />
-    </Suspense>
-    <ItemsDashboardScreen />
-  </main>
+  <ItemsDashboardScreen
+    summary={
+      <Suspense>
+        <ItemsSummary summary={loadItemsSummary()} />
+      </Suspense>
+    }
+  />
 )
 
 export default HomePage

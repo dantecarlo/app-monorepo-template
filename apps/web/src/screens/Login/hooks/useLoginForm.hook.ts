@@ -1,6 +1,5 @@
 'use client'
 
-import type { ChangeEvent, FormEvent } from 'react'
 import { useCallback, useState } from 'react'
 
 import { useSignIn } from '@/screens/Login/hooks/useSignIn.hook'
@@ -44,32 +43,20 @@ export const useLoginForm = (): IUseLoginFormResult => {
   const [errors, setErrors] = useState<ILoginFormErrors>({})
   const { isPending: isSubmitting, mutate: signIn } = useSignIn()
 
-  const onEmailChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const email = event.target.value
-      setValues((prev) => ({ ...prev, email }))
-    },
-    []
-  )
+  const onEmailChange = useCallback((email: string) => {
+    setValues((prev) => ({ ...prev, email }))
+  }, [])
 
-  const onPasswordChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const password = event.target.value
-      setValues((prev) => ({ ...prev, password }))
-    },
-    []
-  )
+  const onPasswordChange = useCallback((password: string) => {
+    setValues((prev) => ({ ...prev, password }))
+  }, [])
 
-  const onSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault()
-      const nextErrors = validate(values)
-      setErrors(nextErrors)
-      if (Object.keys(nextErrors).length > 0) return
-      signIn(values)
-    },
-    [signIn, values]
-  )
+  const onSubmit = useCallback(() => {
+    const nextErrors = validate(values)
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
+    signIn(values)
+  }, [signIn, values])
 
   return {
     errors,

@@ -6,6 +6,11 @@ export const SCREEN_HEADER_SLOT_SIZE = 40
 
 export const SCREEN_HEADER_STYLES = createThemedStyles({
   build: (palette) => ({
+    elevated: {
+      backgroundColor: palette.bg.raised,
+      borderBottomColor: palette.divider,
+      borderBottomWidth: 1
+    },
     root: {
       alignItems: 'center',
       flexDirection: 'row',

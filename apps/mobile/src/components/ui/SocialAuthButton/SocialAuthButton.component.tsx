@@ -15,6 +15,7 @@ export const SocialAuthButton = ({
   disabled,
   isLoading = false,
   label,
+  loadingLabel,
   onPress
 }: ISocialAuthButtonProps) => {
   const { colors: palette } = useThemeTokens()
@@ -33,7 +34,7 @@ export const SocialAuthButton = ({
       ) : (
         <GoogleGlyph size={SOCIAL_AUTH_GLYPH_SIZE} />
       )}
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>{isLoading ? loadingLabel : label}</Text>
     </Pressable>
   )
 }

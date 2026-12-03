@@ -12,7 +12,8 @@
 //    - Must contain a barrel index.ts.
 //    - Must contain <Name>.screen.tsx (the screen entry point).
 //
-//  COMPONENT BLOCKS  (src/components/<Name>/  and  src/components/ui/<Name>/)
+//  COMPONENT BLOCKS  (src/components/<Name>/, src/components/ui/<Name>/ and
+//                     src/components/templates/<Name>/)
 //    - Folder name must be PascalCase.
 //    - Must contain a barrel index.ts.
 //    - Must contain <Name>.component.tsx (the component entry point).
@@ -33,6 +34,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 
 const PASCAL_CASE_RE = /^[A-Z][A-Za-z0-9]*$/
+const BLOCK_LAYERS = new Set(['templates', 'ui'])
 
 const IGNORED_DIRS = new Set(['.next', '.turbo', 'node_modules', 'dist', 'coverage', '__mocks__'])
 
@@ -157,7 +159,8 @@ for (const appDir of appDirs) {
 }
 
 // ---------------------------------------------------------------------------
-// Scan component folders — direct children of src/components AND src/components/ui
+// Scan component folders — direct children of src/components, src/components/ui
+// and src/components/templates
 // ---------------------------------------------------------------------------
 
 const scanComponentRoot = (componentsRoot) => {
@@ -168,8 +171,8 @@ const scanComponentRoot = (componentsRoot) => {
     const folderPath = join(componentsRoot, entry)
     if (!isDir(folderPath)) continue
 
-    // If this is the `ui` sub-folder, recurse one level deeper
-    if (entry === 'ui') {
+    // The `ui` and `templates` layers hold blocks one level deeper
+    if (BLOCK_LAYERS.has(entry)) {
       scanComponentRoot(folderPath)
       continue
     }

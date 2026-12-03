@@ -1,34 +1,27 @@
 import type { JSX } from 'react'
 
 import { IconButton } from '@/components/ui/IconButton/IconButton.component'
-import {
-  SCREEN_HEADER_ROOT_CLASS,
-  SCREEN_HEADER_SLOT_CLASS,
-  SCREEN_HEADER_TITLE_CLASS
-} from '@/components/ui/ScreenHeader/ScreenHeader.constant'
+import { screenHeaderVariants } from '@/components/ui/ScreenHeader/ScreenHeader.style'
 import type { IScreenHeaderProps } from '@/components/ui/ScreenHeader/ScreenHeader.type'
 
-/**
- * Fixed header with symmetric slots: back button (left) + title (center) +
- * optional trailing action (right). The equal-width slots keep the title
- * centred regardless of which side has a control.
- */
 export const ScreenHeader = ({
   actionLabel,
   actionName,
   backLabel,
+  elevated,
   onAction,
   onBack,
   title
 }: IScreenHeaderProps): JSX.Element => {
+  const slots = screenHeaderVariants({ elevated })
   const hasAction =
     actionName !== undefined &&
     actionLabel !== undefined &&
     onAction !== undefined
 
   return (
-    <header className={SCREEN_HEADER_ROOT_CLASS}>
-      <div className={SCREEN_HEADER_SLOT_CLASS}>
+    <header className={slots.root()}>
+      <div className={slots.slot()}>
         {onBack !== undefined && (
           <IconButton
             accessibilityLabel={backLabel}
@@ -38,9 +31,9 @@ export const ScreenHeader = ({
         )}
       </div>
 
-      <h1 className={SCREEN_HEADER_TITLE_CLASS}>{title}</h1>
+      <h1 className={slots.title()}>{title}</h1>
 
-      <div className={SCREEN_HEADER_SLOT_CLASS}>
+      <div className={slots.slot()}>
         {hasAction ? (
           <IconButton
             accessibilityLabel={actionLabel}

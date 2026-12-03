@@ -20,7 +20,9 @@
  *     var() cannot produce, so its blur and its 1px hairline stay literal;
  *   - the document body and its aurora, which no component renders;
  *   - .bg-accent-gradient and .animate-shimmer, utilities ui/ blocks compose,
- *     whose angle, stops and background size are not tokens.
+ *     whose angle, stops and background size are not tokens;
+ *   - .safe-area, the device insets ui/Screen pads, which env() reads and no
+ *     token or utility class carries.
  * ------------------------------------------------------------------------- */
 
 @layer base {
@@ -103,6 +105,11 @@
       var(--color-accent-light) 0%,
       var(--color-accent) 100%
     );
+  }
+
+  .safe-area {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
   /* Skeleton shimmer sweep — loading placeholder animation */

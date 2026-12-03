@@ -6,7 +6,7 @@ import {
   type SupportedLanguageType
 } from '@app/i18n'
 import { createTranslator } from 'next-intl'
-import type { ReactElement } from 'react'
+import { type ReactElement, Suspense } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AppQueryProvider } from '@/lib/query/AppQueryProvider.component'
@@ -55,61 +55,56 @@ vi.mock('@/components/ThemeProvider/useTheme.hook', () => ({
   useTheme: () => ({ setTheme: vi.fn(), theme: 'dark' })
 }))
 
-vi.mock('@/screens/ItemsSummary/loadItemsSummary.service', () => ({
-  loadItemsSummary: async () => ({
-    activeCount: 3,
-    archivedCount: 1,
-    draftCount: 2,
-    totalCount: 6
-  })
-}))
-
-vi.mock('@/screens/ItemsDashboard/hooks/useItems.hook', () => ({
-  useItems: () => ({
-    activeCount: 1,
-    activeNav: 'home',
-    isError: false,
-    isLoading: false,
-    items: [
-      {
-        age: { count: 3, unit: 'days' },
-        authorInitials: 'AB',
-        authorLabel: 'Alice B.',
-        category: 'UX',
-        createdAt: new Date('2026-06-22T10:00:00.000Z'),
-        description: 'Streamline the first-run experience.',
-        id: 'item_001',
-        status: 'active',
-        title: 'Improve onboarding flow'
-      },
-      {
-        age: { count: 0, unit: 'justNow' },
-        authorInitials: '',
-        authorLabel: '',
-        category: 'Architecture',
-        createdAt: new Date('2026-06-20T10:00:00.000Z'),
-        description: 'Move to the App Router with RSC.',
-        id: 'item_002',
-        status: 'archived',
-        title: 'Migrate to App Router'
-      }
-    ],
-    onNavChange: vi.fn(),
-    onRetry: vi.fn(),
-    onSearchChange: vi.fn(),
-    search: '',
-    totalCount: 2
-  })
-}))
+vi.mock('@/screens/ItemsDashboard/hooks/useItems.hook', async () => {
+  const { DataStatusEnum } = await import('@app/ui-contracts')
+  return {
+    useItems: () => ({
+      activeCount: 1,
+      activeNav: 'home',
+      items: [
+        {
+          age: { count: 3, unit: 'days' },
+          authorInitials: 'AB',
+          authorLabel: 'Alice B.',
+          category: 'UX',
+          createdAt: new Date('2026-06-22T10:00:00.000Z'),
+          description: 'Streamline the first-run experience.',
+          id: 'item_001',
+          status: 'active',
+          title: 'Improve onboarding flow'
+        },
+        {
+          age: { count: 0, unit: 'justNow' },
+          authorInitials: '',
+          authorLabel: '',
+          category: 'Architecture',
+          createdAt: new Date('2026-06-20T10:00:00.000Z'),
+          description: 'Move to the App Router with RSC.',
+          id: 'item_002',
+          status: 'archived',
+          title: 'Migrate to App Router'
+        }
+      ],
+      itemsState: { status: DataStatusEnum.READY },
+      onNavChange: vi.fn(),
+      onRetry: vi.fn(),
+      onSearchChange: vi.fn(),
+      search: '',
+      statsState: { status: DataStatusEnum.READY },
+      totalCount: 2
+    })
+  }
+})
 
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState, ErrorStateCodeEnum } from '@/components/ui/ErrorState'
 import { OfflineBanner } from '@/components/ui/OfflineBanner'
+import { ItemsSummary } from '@/screens/ItemsDashboard/components/ItemsSummary'
 import { ItemsDashboardScreen } from '@/screens/ItemsDashboard/ItemsDashboard.screen'
-import ItemsSummaryScreen from '@/screens/ItemsSummary/ItemsSummary.screen'
 import { LoginScreen } from '@/screens/Login/Login.screen'
 import { renderWithIntl } from '@/test/intl.helper'
+import { act } from '@/test/test.helper'
 
 type CatalogType = ILocaleResources['translation']
 type RecordType = Record<SupportedLanguageType, Record<string, string[]>>
@@ -129,6 +124,13 @@ interface ISample {
 
 const noop = () => undefined
 
+const SAMPLE_SUMMARY = {
+  activeCount: 3,
+  archivedCount: 1,
+  draftCount: 2,
+  totalCount: 6
+}
+
 const withQueryClient = (ui: ReactElement) => (
   <AppQueryProvider client={createTestQueryClient()}>
     {ui}
@@ -144,7 +146,14 @@ const SAMPLES: ISample[] = [
     name: 'items dashboard',
     render: async () => withQueryClient(<ItemsDashboardScreen />)
   },
-  { name: 'items summary', render: () => ItemsSummaryScreen() },
+  {
+    name: 'items summary',
+    render: async () => (
+      <Suspense>
+        <ItemsSummary summary={Promise.resolve(SAMPLE_SUMMARY)} />
+      </Suspense>
+    )
+  },
   {
     name: 'error state by code',
     render: async () => (
@@ -383,11 +392,10 @@ const renderSample = async ({
 }): Promise<string[]> => {
   intl.locale = locale
   intl.messages = messages as unknown as Record<string, unknown>
-  const view = renderWithIntl({
-    locale,
-    messages,
-    ui: await sample.render()
-  })
+  const ui = await sample.render()
+  const view = await act(async () =>
+    renderWithIntl({ locale, messages, ui })
+  )
   const lines = readVisibleText()
   view.unmount()
   return lines

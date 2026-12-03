@@ -1,9 +1,10 @@
 ---
 name: screen
 description: >
-  Generate a screen (container) block that owns data fetching, loading/error/empty
-  states, and layout composition. Scaffolds {Name}.screen.tsx + {Name}.style.ts +
-  index.ts (mandatory); optional components/, hooks/, models/, services/ subfolders.
+  Generate a screen (container) block that owns data fetching and loading/error/empty
+  states, and renders a screen template it picks from the catalog first. Scaffolds
+  {Name}.screen.tsx + index.ts (mandatory); optional {Name}.style.ts, components/,
+  hooks/, models/, services/ subfolders.
   Uses useAppQuery/useAppMutation from @/lib/query and the QueryKeys constant.
   Arrow-only, alias imports, named export. Handles Next.js app/ and Expo Router
   registration.
@@ -23,6 +24,31 @@ description: >
 
 ---
 
+## Step 0 — Pick the template (before writing any file)
+
+In an app with `src/components/templates/`, a screen renders a template at its root, its JSX
+made only of template elements, its own `components/`, `Suspense` and fragments, and imports
+nothing else from `@/components/` (`local/screen-imports-templates`, decision 0004). Open
+`docs/architecture/screen-templates.md` and walk its decision tree, then **name the template** in
+your reply before you write a file:
+
+```
+A sign-in or sign-up form?                               → AuthTemplate
+A success that closes a flow, a notice, or a wall?       → StatusTemplate (preset)
+Read-only information: a hero, sections, a footer action → InfoTemplate (preset)
+Anything else                                            → ScreenTemplate: Root, Header,
+                                                           Content or List, Footer
+A layout a second screen repeats on ScreenTemplate       → stop: the `component` skill adds it
+                                                           as a template, with its contract in
+                                                           @app/ui-contracts and its table, first
+```
+
+A preset the project pruned (`screen-templates` absent from `template.manifest.json`) is not
+there: build on `ScreenTemplate`. The look a screen needs that no template carries is the
+template's to gain, never the screen's.
+
+---
+
 ## Screen vs Component
 
 | Screen                              | Component                         |
@@ -39,8 +65,8 @@ description: >
 
 ```
 src/screens/{Name}/
-├── {Name}.screen.tsx        # mandatory — container, composes components
-├── {Name}.style.ts          # mandatory — positioning classes only (local/style-positions-only)
+├── {Name}.screen.tsx        # mandatory — renders the template of Step 0 at its root
+├── {Name}.style.ts          # optional — positioning of what sits outside the template only
 ├── index.ts                 # mandatory — barrel
 ├── components/              # optional — private components of this screen
 │   └── {Name}Row/
@@ -116,8 +142,11 @@ them all; `pnpm validate` runs a test that walks every factory of `QueryKeys`.
 ```typescript
 'use client' // web only — remove for mobile
 
+import { toDataState } from '@app/ui-contracts'
+
 import { useAppQuery } from '@/lib/query/useAppQuery.hook'
 import { QueryKeys } from '@/lib/query/queryKeys.constant'
+import { EMPTY_{NAME}_ITEMS } from '@/screens/{Name}/{Name}.constant'
 import { getItems } from '@/services/Items'
 import { adaptItems } from '@/services/Items'
 import type { I{Entity}ViewModel } from '@/services/Items'
@@ -127,7 +156,13 @@ export interface IUse{Name} {
 }
 
 export const use{Name} = ({ contextId }: IUse{Name}) => {
-  return useAppQuery<I{Entity}ViewModel[]>({
+  const {
+    data: items = EMPTY_{NAME}_ITEMS,
+    isError,
+    isFetching,
+    isLoading,
+    refetch
+  } = useAppQuery<I{Entity}ViewModel[]>({
     queryOptions: {
       queryKey: QueryKeys.{feature}.list(contextId),
       queryFn: async () => {
@@ -136,6 +171,20 @@ export const use{Name} = ({ contextId }: IUse{Name}) => {
       }
     }
   })
+  const onRetry = () => {
+    void refetch()
+  }
+
+  return {
+    items,
+    // One data state for the block that draws the items (`toDataState` of
+    // @app/ui-contracts): loading, empty, error with its retry, refreshing or ready.
+    state: toDataState({
+      error: { onRetry },
+      isEmpty: items.length === 0,
+      query: { isError, isFetching, isLoading }
+    })
+  }
 }
 ```
 
@@ -148,13 +197,18 @@ takes `mutationKey`, `gcTime` and the callbacks `onMutate({ variables })`,
 control that waits on a keyed mutation reads `useIsAppMutating({ mutationKey })`. Each hook returns
 the same result object while none of its fields changed.
 
-A failed query queues no toast (`docs/code-standards.md` § 19): the screen reads
-`isError` and renders `ErrorState`, or wraps the block in `AsyncBoundary`, with the
-query's `refetch` as its retry. Only a mutation's failure is a toast.
+A failed query queues no toast (`docs/code-standards.md` § 19): the hook hands the query's
+`refetch` to `toDataState` as the error's retry, and the block that draws the data renders the
+state with `AsyncBoundary`. Only a mutation's failure is a toast. Never return `isLoading`,
+`isError` and `isEmpty` side by side for a view to branch on: the state travels as one
+`DataStateType` (`local/data-state-contract`).
 
 ---
 
-## Step 4 — Styles (`{Name}.style.ts`)
+## Step 4 — Styles (`{Name}.style.ts`) — only if needed
+
+A screen on a template positions nothing the template does not: write this file only for a block
+the screen places outside the template's parts, such as a nav docked over the content.
 
 ```typescript
 export const {NAME}_SCREEN = {
@@ -182,34 +236,56 @@ imports no UI kit (`local/ui-kit-boundary`).
 ```typescript
 'use client' // web only — remove for mobile
 
-import { use{Name} } from './hooks/use{Name}.hook'
-import { {Component} } from './components/{Component}'
-import { {NAME}_SCREEN } from './{Name}.style'
+import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+import { {Component} } from '@/screens/{Name}/components/{Component}'
+import { use{Name} } from '@/screens/{Name}/hooks/use{Name}.hook'
 
 export const {Name}Screen = () => {
-  const { data, isLoading, isError } = use{Name}({
+  const { t } = useAppTranslator()
+  const { items, state } = use{Name}({
     contextId: /* from context, route param, or store */
   })
 
-  if (isLoading) return <LoadingState />
-  if (isError) return <ErrorState message="Could not load data." />
-  if (!data?.length) return <EmptyState />
-
   return (
-    <main className={NAME}_SCREEN.CONTAINER}>
-      <section aria-label="{Name} list" className={{NAME}_SCREEN.LIST}>
-        {data.map((item) => (
-          <{Component} item={item} key={item.id} />
-        ))}
-      </section>
-    </main>
+    <ScreenTemplate.Root>
+      <ScreenTemplate.Header backLabel={t('common.back')} title={t('{name}.title')} />
+      <ScreenTemplate.Content>
+        <{Component} items={items} state={state} />
+      </ScreenTemplate.Content>
+    </ScreenTemplate.Root>
   )
 }
 ```
 
+The block in the screen's own `components/` keeps its frame and hands its `state` to
+`AsyncBoundary`, which renders the project's `LoadingSkeleton`, `EmptyState` or `ErrorState`,
+or the block's own fallback for a state:
+
+```typescript
+export const {Component} = ({ items, state }: I{Component}Props) => (
+  <GlassCard>
+    <Text variant="h2">{/* the block's title, from its props */}</Text>
+    <AsyncBoundary fallbacks={{ empty: /* the block's own, optional */ }} state={state}>
+      {items.map((item) => (
+        <{Component}Row item={item} key={item.id} />
+      ))}
+    </AsyncBoundary>
+  </GlassCard>
+)
+```
+
+A screen that is one list renders `ScreenTemplate.List` instead of `Content`: its `header`
+stays whatever the state, and the state renders under it in place of the items.
+
 Rules:
-- Three guard clauses: loading → error → empty → data
-- `aria-label` on landmark elements (`section`, `nav`, etc.)
+- Every `return` of the screen is the template of Step 0, or `null`, and its JSX holds only
+  template elements, its own `components/`, `Suspense` and fragments
+  (`local/screen-imports-templates`)
+- No import from `@/components/` but templates: the template renders the `ui/` blocks; a
+  screen-local block in `components/` may render them
+- Each block that draws data takes one `state` and renders it with `AsyncBoundary`: a failing
+  block keeps its frame and leaves the others in place (`local/data-state-contract`)
 - No inline data transformation — all in hook/adapter
 - No direct service calls in the screen — only hooks
 - Arrow const named export — no `export default`, no `function` keyword
@@ -262,7 +338,10 @@ keeps a named export.
 - [ ] Run `pnpm lint:fix`
 - [ ] Write tests with the `test` skill: `__tests__/{Name}.screen.test.tsx` in the screen folder,
       and each sub-block's test in its own folder's `__tests__/`
-- [ ] Verify loading, empty, and error states are implemented (Rule 17 DoD)
+- [ ] Verify loading, empty, and error states are implemented (Rule 17 DoD): the hook builds
+      each block's `state` with `toDataState`, and each block renders it with `AsyncBoundary`
+- [ ] The screen renders the template named in Step 0; `pnpm lint` runs
+      `local/screen-imports-templates` on it
 
 ---
 
@@ -272,7 +351,8 @@ keeps a named export.
 | --------------------------------------------------- | ------------------------------------------------ |
 | Data transformation inline in the screen JSX       | Move to adapter + hook                           |
 | Direct `fetch()` or service call in the screen      | Use a hook that wraps `useAppQuery`              |
-| Missing loading / error / empty guard               | Always all three, in that order                  |
+| Missing loading / error / empty guard               | Build the `state` with `toDataState` in the hook and hand it to the block that draws the data, which renders it with `AsyncBoundary` |
+| A screen rendering `ui/` blocks or raw markup at its root | Render the template of Step 0; a missing look is the template's or a `ui/` block's to gain |
 | Inline Tailwind class strings                       | Extract to `{Name}.style.ts`                     |
 | A colour, type or radius class in the screen style  | Render the `ui/` block that owns it (`ui/Text`, `ui/Screen`) |
 | `function {Name}Screen(...)` keyword               | Arrow const: `const {Name}Screen = () => ...`   |

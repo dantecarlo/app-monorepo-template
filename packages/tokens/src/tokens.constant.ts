@@ -181,6 +181,10 @@ export const layoutWidth = {
   wide: 42
 } as const
 
+// The pixels of one rem, the browser default, so a native layout reads the
+// same layout width the web one does.
+export const REM_IN_PX = 16
+
 // ---------------------------------------------------------------------------
 // Border radius
 // ---------------------------------------------------------------------------

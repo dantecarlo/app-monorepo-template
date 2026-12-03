@@ -66,6 +66,7 @@
     "LICENSE",
     "README.md",
     "commitlint.config.js",
+    "docs/architecture/screen-templates.md",
     "docs/architecture/shared.md",
     "docs/code-quality-loop.md",
     "docs/code-standards.md",
@@ -88,6 +89,7 @@
     "package.json",
     "packages/core/**",
     "packages/tooling/**",
+    "packages/ui-contracts/**",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
     "scripts/agent-harness/**",
@@ -96,6 +98,9 @@
     "scripts/ci-windows.test.mjs",
     "scripts/codex-budget.test.mjs",
     "scripts/dependency-seams.detect.mjs",
+    "scripts/docs-generate.mjs",
+    "scripts/docs-generate.test.mjs",
+    "scripts/docs-generators/**",
     "scripts/eslint-config.detect.mjs",
     "scripts/gate/**",
     "scripts/git-free-env.mjs",
@@ -482,6 +487,57 @@
       ]
     },
     {
+      "id": "screen-templates",
+      "title": "Preset screen templates — info and status, with their demo screens",
+      "group": "ui",
+      "claims": ["scripts/prune-boundary.screen-templates.test.mjs"],
+      "onAbsent": [
+        {
+          "verb": "remove",
+          "paths": [
+            "apps/mobile/src/app/about.tsx",
+            "apps/mobile/src/app/update.tsx",
+            "apps/mobile/src/components/templates/InfoTemplate/**",
+            "apps/mobile/src/components/templates/StatusTemplate/**",
+            "apps/mobile/src/screens/About/**",
+            "apps/mobile/src/screens/UpdateWall/**",
+            "apps/web/src/app/about/**",
+            "apps/web/src/app/update/**",
+            "apps/web/src/components/templates/InfoTemplate/**",
+            "apps/web/src/components/templates/StatusTemplate/**",
+            "apps/web/src/screens/About/**",
+            "apps/web/src/screens/UpdateWall/**",
+            "packages/ui-contracts/src/templates/infoTemplate.*",
+            "packages/ui-contracts/src/templates/statusTemplate.*"
+          ]
+        },
+        {
+          "verb": "patch-json",
+          "file": "packages/i18n/src/locales/en.json",
+          "op": "unset",
+          "path": "about"
+        },
+        {
+          "verb": "patch-json",
+          "file": "packages/i18n/src/locales/en.json",
+          "op": "unset",
+          "path": "update"
+        },
+        {
+          "verb": "patch-json",
+          "file": "packages/i18n/src/locales/es.json",
+          "op": "unset",
+          "path": "about"
+        },
+        {
+          "verb": "patch-json",
+          "file": "packages/i18n/src/locales/es.json",
+          "op": "unset",
+          "path": "update"
+        }
+      ]
+    },
+    {
       "id": "e2e-playwright",
       "title": "Playwright end-to-end and visual harness",
       "group": "quality",
@@ -580,11 +636,13 @@
         "openspec/specs/harness/dependency-seams/spec.md",
         "openspec/specs/harness/mcp/spec.md",
         "openspec/specs/harness/process-reaper/spec.md",
+        "openspec/specs/harness/screen-templates/spec.md",
         "openspec/specs/harness/ticket-flow/spec.md",
         "openspec/specs/harness/updaters/spec.md",
         "openspec/specs/harness/worktree-pruner/spec.md",
         "openspec/specs/packages/core/spec.md",
         "openspec/specs/packages/tooling/spec.md",
+        "openspec/specs/packages/ui-contracts/spec.md",
         "openspec/templates/**",
         "scripts/report-spec-drift.mjs",
         "scripts/report-spec-drift.test.mjs",
@@ -687,6 +745,7 @@
         "english-artifacts",
         "i18n",
         "mobile-expo",
+        "screen-templates",
         "sdd",
         "supabase",
         "web-next"
@@ -702,6 +761,7 @@
         "e2e-playwright",
         "english-artifacts",
         "i18n",
+        "screen-templates",
         "sdd",
         "supabase",
         "web-next"
@@ -716,6 +776,7 @@
         "english-artifacts",
         "i18n",
         "mobile-expo",
+        "screen-templates",
         "sdd",
         "supabase"
       ]

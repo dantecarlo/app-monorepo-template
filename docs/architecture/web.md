@@ -26,7 +26,7 @@ apps/web/
     │   ├── error.tsx              # root segment boundary: render crash → ErrorState + retry, reported once
     │   ├── global-error.tsx       # root layout crash: own html/body → ErrorState + retry, reported once
     │   ├── globals.css            # Tailwind CSS 4 entry: imports the generated @app/tokens/theme.css
-    │   ├── page.tsx               # / → ItemsSummaryScreen (RSC, in Suspense) + ItemsDashboardScreen
+    │   ├── page.tsx               # / → ItemsDashboardScreen, its ItemsSummary part in Suspense
     │   ├── login/page.tsx         # /login → LoginScreen
     │   └── api/turnstile/verify/route.ts   # Turnstile token check (botProtection adapter)
     │
@@ -34,6 +34,8 @@ apps/web/
     │   ├── <ScreenName>.screen.tsx · .style.ts · components/ · hooks/ · models/ · index.ts
     │
     ├── components/                # SHARED UI — AuthProvider/, ThemeProvider/, ui/{Button,Text,Divider,Screen,…}
+    │                              # templates/{ScreenTemplate,AuthTemplate,…}: what a screen renders at its root,
+    │                              # each on its contract of @app/ui-contracts (screen-templates.md)
     │                              # ui/variants.helper.ts: the one tv the ui blocks build with
     ├── services/<Domain>/         # SHARED transversal services — service + adapter + barrel
     │                              # (Items, ItemsSummary, Auth: sign-in through IAuthGateway)
@@ -72,19 +74,22 @@ export default LoginPage
 ```
 
 - **RSC-first**: fetch server-side where possible; push interactivity into client
-  islands marked `'use client'`. A screen may be a Server Component (data) composing client
-  sub-components — `ItemsSummaryScreen` is an async Server Component that loads its data through
-  `loadItemsSummary.service.ts` — or a `'use client'` screen for heavy interactivity
-  (`ItemsDashboardScreen`, `LoginScreen`).
-- **Boundaries**: `page.tsx` wraps the async screen in `<Suspense>`; the `AsyncBoundary` client
-  primitive wraps client islands. A render crash below the root layout lands in `app/error.tsx`,
+  islands marked `'use client'`. A screen renders a template at its root; server data reaches a
+  client screen as a prop: `page.tsx` starts `loadItemsSummary()` and hands the promise to the
+  `ItemsSummary` part of `ItemsDashboardScreen`, which reads it with `use()` under `<Suspense>`.
+- **Boundaries**: `page.tsx` wraps the screen's server-fed part in `<Suspense>`. `ui/AsyncBoundary`
+  is the one renderer of a data state: a block that draws data takes one `state`, built by
+  `toDataState` in the screen's hook, and renders it there, through the project's
+  `LoadingSkeleton`, `EmptyState` and `ErrorState` or its own fallback per state
+  (`local/data-state-contract`); without a `state` it wraps a client island as a Suspense and
+  error boundary. A render crash below the root layout lands in `app/error.tsx`,
   and a crash of the root layout in `app/global-error.tsx`, which renders its own document; both
   show the `ErrorState` with a retry, and report the crash to observability once through
   `useReportBoundaryError` and `reportBoundaryError` in `src/lib/observability/`. A segment can add
   its own `error.tsx` or `loading.tsx`; none ships below the root.
 - **Where an error shows** ([code-standards § 19](../code-standards.md)): a failed query queues no
-  toast; the screen shows its `ErrorState`, as the dashboard's items list does with a Try again
-  that refetches. A failed mutation is the toast, from its error's `messageKey`.
+  toast; the block that draws the data renders its `error` state through `AsyncBoundary`, as the
+  dashboard's items list does with a Try again that refetches. A failed mutation is the toast, from its error's `messageKey`.
 - **Sign-in**: a valid login submit runs the `useSignIn` mutation, which calls the auth gateway
   port through `src/services/Auth/` and replaces the route with `/`; a rejection is the mutation
   toast, never a field error. The browser gateway is `src/lib/auth/authGateway.adapter.ts`,
@@ -161,7 +166,7 @@ an unreachable Supabase as the network error.
   type: its variants are unions its `*.constant.ts` declares, held to its `tv` config by
   `__tests__/<Block>.constant.test.ts` through `VariantUnionsType` of the helper, the one file
   that imports `tailwind-variants`. An image is `ui/Image`, the only file that imports
-  `next/image`, and the async boundary's fallback takes its own `IAsyncBoundaryFallbackProps`; a
+  `next/image`, and only the async boundary imports `react-error-boundary`; a
   test mocks those blocks, never the library.
 - **i18n: `next-intl`, behind `src/lib/i18n/`**, reading the shared `@app/i18n` ICU catalogs —
   same keys and the same translator as mobile, a different runtime. A block calls
@@ -216,8 +221,8 @@ There is no `src/features/` folder; the sample code already follows the layout a
 
 | Unit                                                 | Where                                               |
 | ---------------------------------------------------- | --------------------------------------------------- |
-| Items dashboard and its five screen-local components | `screens/ItemsDashboard/`                           |
-| Items summary (async Server Component)               | `screens/ItemsSummary/`                             |
+| Items dashboard and its screen-local components      | `screens/ItemsDashboard/`                           |
+| Items summary (a part of the dashboard, fed by the route) | `screens/ItemsDashboard/components/ItemsSummary/` |
 | Login form                                           | `screens/Login/`                                    |
 | Items and items-summary data access                  | `src/services/Items/`, `src/services/ItemsSummary/` |
 | Sign-in through the auth gateway                     | `src/services/Auth/`, `screens/Login/hooks/`        |

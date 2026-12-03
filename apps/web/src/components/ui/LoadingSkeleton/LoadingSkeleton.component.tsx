@@ -8,10 +8,11 @@ export const LoadingSkeleton = ({
   className,
   height,
   rounded,
+  shape,
   width
 }: ILoadingSkeletonProps): JSX.Element => {
   const { t } = useAppTranslator()
-  const { root, shimmer } = loadingSkeletonVariants({ rounded })
+  const { root, shimmer } = loadingSkeletonVariants({ rounded, shape })
 
   return (
     <div

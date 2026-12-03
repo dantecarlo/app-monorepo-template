@@ -1,5 +1,6 @@
 'use client'
 
+import { AsyncBoundary } from '@/components/ui/AsyncBoundary'
 import { Chip } from '@/components/ui/Chip'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { Text } from '@/components/ui/Text'
@@ -7,10 +8,12 @@ import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { STATS_CARD } from '@/screens/ItemsDashboard/components/StatsCard/StatsCard.style'
 import type { IStatsCardProps } from '@/screens/ItemsDashboard/components/StatsCard/StatsCard.type'
 
+// The card keeps its overview and live chip; its data state replaces only the
+// counts, with the project's skeleton while they load and the card's own
+// line when they failed: the list under it already offers the retry.
 export const StatsCard = ({
   activeCount,
-  isError = false,
-  isLoading,
+  state,
   totalCount
 }: IStatsCardProps) => {
   const { t } = useAppTranslator()
@@ -25,25 +28,31 @@ export const StatsCard = ({
           {t('items.dashboard.statsLive')}
         </Chip>
       </div>
-      {!isError && (
-        <>
-          <Text as="p" variant="amountHero">
-            {isLoading ? '—' : totalCount}
-          </Text>
-          <p className={STATS_CARD.TOTAL_LABEL}>
-            {t('items.dashboard.statsTotalItems')}
-          </p>
-          <div className={STATS_CARD.SUB_ROW}>
-            <Chip variant="accent">
-              {isLoading ? '—' : activeCount}{' '}
-              {t('items.dashboard.statsActive')}
-            </Chip>
-            <span className={STATS_CARD.UPDATED_LABEL}>
-              · {t('items.dashboard.statsUpdated')}
-            </span>
-          </div>
-        </>
-      )}
+      <AsyncBoundary
+        fallbacks={{
+          error: (
+            <Text as="p" tone="tertiary" variant="caption">
+              {t('items.dashboard.statsUnavailable')}
+            </Text>
+          )
+        }}
+        state={state}
+      >
+        <Text as="p" variant="amountHero">
+          {totalCount}
+        </Text>
+        <p className={STATS_CARD.TOTAL_LABEL}>
+          {t('items.dashboard.statsTotalItems')}
+        </p>
+        <div className={STATS_CARD.SUB_ROW}>
+          <Chip variant="accent">
+            {activeCount} {t('items.dashboard.statsActive')}
+          </Chip>
+          <span className={STATS_CARD.UPDATED_LABEL}>
+            · {t('items.dashboard.statsUpdated')}
+          </span>
+        </div>
+      </AsyncBoundary>
     </GlassCard>
   )
 }

@@ -1,7 +1,9 @@
 'use client'
 
+import { DataStatusEnum } from '@app/ui-contracts'
+
+import { AsyncBoundary } from '@/components/ui/AsyncBoundary'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { ErrorState } from '@/components/ui/ErrorState'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
 import { SearchBar } from '@/components/ui/SearchBar'
@@ -14,13 +16,14 @@ import {
 } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.style'
 import type { IItemsListCardProps } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.type'
 
+// The card keeps its title and search box; its data state replaces only the
+// list under them, with the card's own skeleton rows and empty message, and
+// the project's error state.
 export const ItemsListCard = ({
-  isError = false,
-  isLoading,
-  items = [],
-  onRetry,
+  items,
   onSearchChange,
-  search
+  search,
+  state
 }: IItemsListCardProps) => {
   const { t } = useAppTranslator()
 
@@ -29,9 +32,9 @@ export const ItemsListCard = ({
       <div className={ITEMS_LIST_CARD.TOP}>
         <div className={ITEMS_LIST_CARD.HEADER}>
           <Text variant="title">{t('items.dashboard.listTitle')}</Text>
-          {!isError && (
+          {state.status === DataStatusEnum.ERROR ? null : (
             <span className={ITEMS_LIST_CARD.COUNT_LABEL}>
-              {isLoading
+              {state.status === DataStatusEnum.LOADING
                 ? '…'
                 : t('items.dashboard.listResults', {
                     count: items.length
@@ -48,24 +51,34 @@ export const ItemsListCard = ({
       </div>
 
       <div className={ITEMS_LIST_CARD.LIST_BODY}>
-        {isLoading ? (
-          Array.from({ length: SKELETON_ROW_COUNT }).map((_, i) => (
-            <div className={ITEMS_LIST_CARD.SKELETON_ROW} key={i}>
-              <LoadingSkeleton height={36} rounded="full" width={36} />
-              <div className={ITEMS_LIST_CARD.SKELETON_LINES}>
-                <LoadingSkeleton height={14} width={160} />
-                <LoadingSkeleton height={12} width={96} />
-              </div>
-              <LoadingSkeleton height={16} width={48} />
-            </div>
-          ))
-        ) : isError ? (
-          <ErrorState onRetry={onRetry} />
-        ) : items.length === 0 ? (
-          <EmptyState message={t('items.dashboard.listEmpty')} />
-        ) : (
-          items.map((item) => <ItemCard item={item} key={item.id} />)
-        )}
+        <AsyncBoundary
+          fallbacks={{
+            empty: <EmptyState message={t('items.dashboard.listEmpty')} />,
+            loading: (
+              <>
+                {Array.from({ length: SKELETON_ROW_COUNT }).map((_, i) => (
+                  <div className={ITEMS_LIST_CARD.SKELETON_ROW} key={i}>
+                    <LoadingSkeleton
+                      height={36}
+                      rounded="full"
+                      width={36}
+                    />
+                    <div className={ITEMS_LIST_CARD.SKELETON_LINES}>
+                      <LoadingSkeleton height={14} width={160} />
+                      <LoadingSkeleton height={12} width={96} />
+                    </div>
+                    <LoadingSkeleton height={16} width={48} />
+                  </div>
+                ))}
+              </>
+            )
+          }}
+          state={state}
+        >
+          {items.map((item) => (
+            <ItemCard item={item} key={item.id} />
+          ))}
+        </AsyncBoundary>
       </div>
     </GlassCard>
   )

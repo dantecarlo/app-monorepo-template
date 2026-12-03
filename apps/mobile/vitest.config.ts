@@ -67,6 +67,10 @@ export default defineConfig({
         __dirname,
         './src/test/mocks/react-native.ts'
       ),
+      'react-native-reanimated': path.resolve(
+        __dirname,
+        './src/test/mocks/react-native-reanimated.ts'
+      ),
       'react-native-safe-area-context': path.resolve(
         __dirname,
         './src/test/mocks/react-native-safe-area-context.ts'

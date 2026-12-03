@@ -3,7 +3,7 @@
 > **Governs:** `packages/tokens/src`, `packages/tokens/scripts`, `packages/tokens/theme.css`, `packages/tokens/tailwind-preset.cjs`
 > **ID prefix:** `TOKENS`
 > **Derived from:** `docs/architecture/shared.md`
-> **Verified against the code:** 2026-11-25 at `12d6b224`
+> **Verified against the code:** 2026-12-03 at `239ab700`
 
 ## Purpose
 
@@ -109,7 +109,7 @@ The tokens package SHALL define spacing as xs 4, sm 8, md 12, lg 16, xl 20, 2xl 
 
 The tokens package SHALL define border radii as sm 8, md 14, lg 20, xl 26 and full 9999, in pixels.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:188`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:192`
 
 #### Scenario: a radius is read
 
@@ -122,7 +122,7 @@ The tokens package SHALL define border radii as sm 8, md 14, lg 20, xl 26 and fu
 
 The tokens package SHALL define the font families Inter for body and Montserrat for display, and nine font sizes, each a pixel size with its line height: caption, label, body, button, title, heading, amount, display and amountHero.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:200`, `packages/tokens/src/tokens.constant.ts:218`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:204`, `packages/tokens/src/tokens.constant.ts:222`
 
 #### Scenario: a text style is built
 
@@ -135,7 +135,7 @@ The tokens package SHALL define the font families Inter for body and Montserrat 
 
 The tokens package SHALL define the shadows accentGlow, card and markerGlow both as CSS box-shadow strings and as React Native shadow style objects, and rimLight, an inset shadow, as a CSS string only.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:249`, `packages/tokens/src/tokens.constant.ts:260`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:253`, `packages/tokens/src/tokens.constant.ts:264`
 
 #### Scenario: a native consumer reads a shadow
 
@@ -148,7 +148,7 @@ The tokens package SHALL define the shadows accentGlow, card and markerGlow both
 
 The tokens package SHALL define the accent gradient as a vertical CSS linear gradient from #FF8A3D to #FF6A1A.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:298`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:302`
 
 #### Scenario: a button uses the gradient
 
@@ -161,7 +161,7 @@ The tokens package SHALL define the accent gradient as a vertical CSS linear gra
 
 The tokens package SHALL expose every token group as a named export from its entry point, and the tokens aggregate of colors, fontFamily, fontSize, gradients, radius, rnShadows, shadows, spacing and themes as its default export.
 
-**Evidence:** `packages/tokens/src/index.ts:2`, `packages/tokens/src/index.ts:3`, `packages/tokens/src/index.ts:4`, `packages/tokens/src/tokens.constant.ts:307`
+**Evidence:** `packages/tokens/src/index.ts:2`, `packages/tokens/src/index.ts:3`, `packages/tokens/src/index.ts:4`, `packages/tokens/src/tokens.constant.ts:311`
 
 #### Scenario: a consumer imports the default export
 
@@ -243,7 +243,7 @@ rem; the glyph sizes, a font size with no line height, initialsSm 10, initialsMd
 16 and navIcon 22, in pixels; and the insets knobInset 2.5, pillX 11 and pillY 5, in pixels; and
 the generated outputs SHALL carry them as the `max-w-*`, `text-*` and spacing utilities.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:166`, `packages/tokens/src/tokens.constant.ts:177`, `packages/tokens/src/tokens.constant.ts:234`, `packages/tokens/scripts/generate.mjs:226`, `packages/tokens/scripts/generate.mjs:230`, `packages/tokens/scripts/generate.mjs:240`, `packages/tokens/tailwind-preset.cjs:56`, `packages/tokens/tailwind-preset.cjs:68`, `packages/tokens/tailwind-preset.cjs:85`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:166`, `packages/tokens/src/tokens.constant.ts:177`, `packages/tokens/src/tokens.constant.ts:238`, `packages/tokens/scripts/generate.mjs:226`, `packages/tokens/scripts/generate.mjs:230`, `packages/tokens/scripts/generate.mjs:240`, `packages/tokens/tailwind-preset.cjs:56`, `packages/tokens/tailwind-preset.cjs:68`, `packages/tokens/tailwind-preset.cjs:85`
 
 #### Scenario: the preset carries the new scales
 
@@ -383,7 +383,7 @@ and linear; the web theme SHALL write each font family as `var(<loader variable>
 <fallback>` and the motion as `--duration-shimmer` and `--ease-shimmer`, and the preset each font
 family as `[<family>, <fallback>]`.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:206`, `packages/tokens/src/tokens.constant.ts:212`, `packages/tokens/src/tokens.constant.ts:289`, `packages/tokens/scripts/generate.mjs:152`, `packages/tokens/scripts/generate.mjs:202`, `packages/tokens/scripts/generate.mjs:206`, `packages/tokens/scripts/generate.mjs:360`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:210`, `packages/tokens/src/tokens.constant.ts:216`, `packages/tokens/src/tokens.constant.ts:293`, `packages/tokens/scripts/generate.mjs:152`, `packages/tokens/scripts/generate.mjs:202`, `packages/tokens/scripts/generate.mjs:206`, `packages/tokens/scripts/generate.mjs:360`
 
 #### Scenario: the web theme reads the font stacks and the motion
 

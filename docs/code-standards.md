@@ -629,7 +629,11 @@ No `Co-Authored-By` or AI attribution.
 
 Before marking a task complete:
 
-- [ ] Loading, empty, and error states implemented
+- [ ] Loading, empty, and error states implemented: the block that draws the
+      data takes one `state: DataStateType` of `@app/ui-contracts`, built by
+      `toDataState` in the screen's hook, and renders it with `ui/AsyncBoundary`,
+      through the project's `LoadingSkeleton`, `EmptyState` and `ErrorState` or
+      its own fallback per state (`local/data-state-contract`)
 - [ ] Unit tests pass (`pnpm exec turbo run test`)
 - [ ] TypeScript clean (`pnpm typecheck`)
 - [ ] No lint errors (`pnpm lint`)
@@ -781,10 +785,13 @@ This table exists so that difference is visible.
 | Rule                        | Method        | Mechanism                                                           |
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §0 Reuse before scaffolding | review        | backstops: `knip`, `verify:maps`; `local/wrapped-import` refuses a primitive its `ui/` block wraps |
+| §0 A screen renders a template | lint       | `local/screen-imports-templates`, in an app with `src/components/templates/`: a `*.screen.tsx` under `src/screens/` that exports no component it can find (a function, `memo` or `forwardRef` of one, `export { X }`, `export default X`), imports from `@/components/` anything but a template, returns anything but a template element or `null`, or renders an element that is not a template's, its own `components/`, `Suspense` or a fragment; not a screen-local block, a route entry or a test, nor whether the template picked is the right one, which review reads |
+| §0 A template composes `ui/` | lint         | `local/template-imports-ui`: a file anywhere under `src/components/templates/`, its `hooks/` and `models/` included, importing anything but `ui/`, its own files, another template's barrel, `react`, `@app/ui-contracts`, `View`, `StyleSheet` or `Platform` of `react-native`, the layout constants, the tokens or a type; not a test |
+| §0 The template catalog     | script + test | `docs:generate:check`: every template of the apps has its table in `docs/architecture/screen-templates.md`, generated from `@app/ui-contracts` and its type files by the TypeScript compiler, and every part's props take a contract; its cases in `docs:generate:test`; not the prose around the tables |
 | §1 Arrow only               | lint          | `func-style` + `no-restricted-syntax`                               |
 | §1.1 ES6+ over ES5          | **none yet**  | needs `no-var`, `prefer-const`, ES5-shape selectors                 |
 | §1.2 Comment discipline     | lint          | `local/no-justifying-comment` — narrow set; broad tell stays review |
-| §1.2 No comment by default; one that disagrees with its code is fixed or deleted | review | no check compares what a comment claims with what its code does; the [code quality loop](code-quality-loop.md) scores it as Q8 and turns a repeat into a proposed check |
+| §1.2 No comment by default; one that disagrees with its code is fixed or deleted | review | no check compares what a comment claims with what its code does; `qa-ticket` reads each comment of a pull request against its code before the merge; the [code quality loop](code-quality-loop.md) scores it as Q8 and turns a repeat into a proposed check |
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
 | §3 File suffixes            | lint          | `check-file/filename-naming-convention`                             |
 | §3.1 Type placement         | lint          | `local/suffix-contract` on views and hooks                          |
@@ -806,7 +813,8 @@ This table exists so that difference is visible.
 | §15 Copy via the translator | lint + types  | `local/dependency-seam` keeps the runtimes in `src/lib/i18n/`; `TranslationKeyType` refuses a key the catalog lacks |
 | §15.1 i18n catalogs         | test + types  | `resources.constant.test.ts` + typed `resources` — casing not yet   |
 | §16 Conventional commits    | hook + CI     | `commitlint` on `commit-msg`, and the CI job `commitlint` over the commits of a pull request; not a message its default ignores pass (`Merge`, `Revert`, `fixup!` and the like) |
-| §17 Per-feature DoD         | review        | —                                                                   |
+| §17 Loading, empty and error states | lint | `local/data-state-contract`, under `apps/*/src/components/` and `apps/*/src/screens/`: an interface or object type with two or more of `isLoading`, `isError` and `isEmpty`, and a component whose props declare a `DataStateType` it hands to no element; not a props type declared outside the app and `@app/ui-contracts`, nor a state handed to a hook or a call, nor whether the fallback a block passes fits it, which review reads |
+| §17 The rest of the per-feature DoD | review | — |
 | §18 Validation gate         | script        | the gate registry `.agents/contracts/gates.json`, run in order by `pnpm validate` (`scripts/validate.mjs`), and `pnpm validate:test` |
 | §19 Error surfacing         | **none yet**  | needs an `error-contract` verify script                             |
 | §20 Severity ratchet        | **none yet**  | needs `--max-warnings 0` + `reportUnusedDisableDirectives`          |
