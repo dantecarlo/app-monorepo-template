@@ -1,4 +1,13 @@
 {
+  "about": {
+    "appSection": "App",
+    "back": "Back",
+    "homeLink": "Home",
+    "languageLabel": "Language",
+    "linksSection": "More",
+    "nameLabel": "Name",
+    "title": "About"
+  },
   "app": {
     "name": "App"
   },
@@ -136,5 +145,10 @@
       "total": "total"
     },
     "title": "Items"
+  },
+  "update": {
+    "cta": "Update",
+    "message": "This version is no longer supported. Update the app to keep using it.",
+    "title": "Update required"
   }
 }

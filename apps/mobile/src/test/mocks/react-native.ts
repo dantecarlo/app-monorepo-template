@@ -76,6 +76,8 @@ export const Platform = {
   select: (map: Record<string, unknown>) => map['default'] ?? map['web']
 }
 export const KeyboardAvoidingView = host('div')
+// Opening a URL resolves at once; a test spies on it to read the URL.
+export const Linking = { openURL: async () => true }
 export const Pressable = host('button')
 export const SafeAreaView = host('div')
 export const ScrollView = host('div')

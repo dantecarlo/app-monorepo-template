@@ -1,4 +1,13 @@
 {
+  "about": {
+    "appSection": "App",
+    "back": "Volver",
+    "homeLink": "Inicio",
+    "languageLabel": "Idioma",
+    "linksSection": "Más",
+    "nameLabel": "Nombre",
+    "title": "Acerca de"
+  },
   "app": {
     "name": "App"
   },
@@ -136,5 +145,10 @@
       "total": "total"
     },
     "title": "Elementos"
+  },
+  "update": {
+    "cta": "Actualizar",
+    "message": "Esta versión ya no es compatible. Actualiza la app para seguir usándola.",
+    "title": "Actualización requerida"
   }
 }
