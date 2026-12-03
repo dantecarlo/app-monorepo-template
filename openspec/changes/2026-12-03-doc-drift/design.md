@@ -32,7 +32,8 @@ prose where the drift report reads git.
 | -------- | ------------------ | -------- |
 | `docs/**` outside the three below | 22 files, about 1,850 citations in all of `docs/` | Anchor and cited paths |
 | `docs/audits/**` | dated snapshots of 2026-11-04 | Neither: each is true of its date, and its paths have since moved |
-| `docs/decisions/**` | 3 ADRs, 67 citations | Cited paths only: an ADR records a decision at its date, so "verified against the code" would be false the day the code is refactored, while a citation of a file that is gone is a defect (Q1) |
+| `openspec/specs/**` | 16 living specs, which keep their own anchor | Cited paths only (Q2, decided by the owner 2026-12-03): the evidence of a living spec describes the present; two stale citations were found that day (process-reaper cited `AGENTS.md:318-352`, web WEB-50 a moved line). `openspec/changes/archive/**` stays out: it is history |
+| `docs/decisions/**` | 3 ADRs, 67 citations | Neither (Q1, decided by the owner 2026-12-03): an ADR records a decision at its date and is superseded by a new ADR, never edited, so checking its paths would force rewriting it when the code moves; ADR 0004 names `src/components/templates/`, which the next change moves |
 | `docs/maps/screen-map.template.md` | a template a project fills | Neither: its paths are placeholders |
 | `AGENTS.md`, 81 citations; `README.md`, 21 | the router and the front door | Cited paths only: what they describe is the whole repository, so an anchor would list them behind on every change; the write guard and `verify:agent-context` already hold `AGENTS.md` |
 | every `SKILL.md`, 34 skills, 429 citations | procedures, graded by `verify:skills` | Cited paths only: the ticket skills are governed by the ticket-flow spec, and the rest by their own structural checks |
@@ -67,9 +68,8 @@ sign it should be split or left to a generated block. A doc that governs paths o
 capability keeps that `Governs` line in a region of the capability (`docs/manifest.md` § Regions)
 so a prune does not leave a missing path behind.
 
-## For the owner
+## Decided by the owner
 
-- **Q1** — ADRs and audits are outside the anchor, and ADRs inside the cited-path check; your
-  words were "every doc under docs/". Say if ADRs join the anchor.
-- **Q2** — the living specs and archived changes are outside the cited-path check, so
-  `openspec/README.md` § 5 keeps "no gate reads the prose yet" for them. Say if they join.
+- **Q1** — decided: ADRs and audits are outside the anchor and the cited-path check.
+- **Q2** — decided: the living specs join the cited-path check, the archived changes stay out;
+  `openspec/README.md` § 5 changes with it (T8).

@@ -206,11 +206,11 @@ of a later contract reuses.
 ### Requirement: DOCDRIFT-07 — Every repository path a doc cites exists, and every cited line is in range
 
 `pnpm verify:doc-paths` SHALL fail on a backticked repository path in `docs/**`, `AGENTS.md`,
-`README.md` or a `SKILL.md` that does not exist, and on a `path:line` or `path:a-b` whose line
+`README.md`, a `SKILL.md` or a living spec under `openspec/specs/` that does not exist, and on a `path:line` or `path:a-b` whose line
 the file does not have or whose range is reversed, naming the file, the line of the doc and the
 citation. A token is a repository path when its first segment is an entry of the repository root
-and it holds none of `<`, `*`, `{`, `$` or a space; text inside a fenced code block and the
-files of `docs/audits/` are not read.
+and it holds none of `<`, `*`, `{`, `$` or a space; text inside a fenced code block, the
+files of `docs/audits/` and `docs/decisions/` and the archived changes are not read.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -241,6 +241,20 @@ files of `docs/audits/` are not read.
 - **WHEN** the check runs
 - **THEN** it finds nothing
 - **Test:** `scripts/verify-doc-paths.test.mjs` › "placeholders, globs, app-relative paths and fenced examples are not read"
+
+#### Scenario: the files outside the check
+
+- **GIVEN** an audit, an ADR and an archived change that cite a path the tree lacks
+- **WHEN** the check runs
+- **THEN** it finds nothing
+- **Test:** `scripts/verify-doc-paths.test.mjs` › "audits, ADRs and archived changes are not read"
+
+#### Scenario: a living spec's evidence
+
+- **GIVEN** a living spec whose evidence cites a path the tree lacks
+- **WHEN** the check runs
+- **THEN** it names the spec, its line and the path, and exits 1
+- **Test:** `scripts/verify-doc-paths.test.mjs` › "a living spec's evidence is read like a doc"
 
 #### Scenario: the repository's own docs
 

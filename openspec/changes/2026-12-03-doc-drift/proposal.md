@@ -23,7 +23,10 @@ The owner's words, verbatim:
   the rest the Arquitecto has been advancing, so we leave a solid base"
 
 The owner approved this doc-drift plan earlier that day as its own SDD change; the five parts
-below are the ones approved.
+below are the ones approved. On the proposal, the owner then said (2026-12-03, translated from
+Spanish): "yes, I approve it", and decided the two open questions as the session recommended:
+the ADRs and the audits stay out of the anchor and of the cited-path check, and the living specs
+join the cited-path check.
 
 ## What changes
 
@@ -32,9 +35,10 @@ below are the ones approved.
    `> **Verified against the code:** <date> at \`<sha>\``, join the docs under `docs/`, read by
    one anchor reader shared with the specs. The scope is decided with evidence in `design.md`:
    `docs/**` joins, except `docs/audits/**` (dated snapshots that describe the past on purpose),
-   `docs/decisions/**` (an ADR records a decision at its date) and the screen-map template (a
-   file a project fills in); `AGENTS.md`, `README.md` and every `SKILL.md` join the cited-path
-   check (part 4) but not the anchor, because their governed paths would be the whole repository
+   `docs/decisions/**` (an ADR records a decision at its date and is superseded, never edited)
+   and the screen-map template (a file a project fills in); `AGENTS.md`, `README.md`, every
+   `SKILL.md` and the living specs join the cited-path check (part 4) but not the anchor (a spec
+   has its own), because their governed paths would be the whole repository
    and the report would list them behind on every change.
 2. **`pnpm report:doc-drift`**, modelled on `scripts/report-spec-drift.mjs`, lists each doc with a
    file under its governed paths that differs from its verified commit, committed or not, and
@@ -48,8 +52,8 @@ below are the ones approved.
    list and the gate step list, each written between markers in the doc that holds the listing
    today. The next change adds the generator of the `src/` trees from
    `.agents/contracts/layers.json` as one more registry entry, and writes no engine code.
-4. **`pnpm verify:doc-paths`.** Every backticked repository path in `docs/**`, `AGENTS.md`,
-   `README.md` and every `SKILL.md` exists, and every `path:line` or `path:a-b` is inside the file.
+4. **`pnpm verify:doc-paths`.** Every backticked repository path in `docs/**` (audits and ADRs
+   excepted), `AGENTS.md`, `README.md`, every `SKILL.md` and every living spec exists, and every `path:line` or `path:a-b` is inside the file.
    It is a step of the gate.
 5. **The ticket flow enforces it.** `dev-ticket` does not move a ticket to Ready for QA, and
    `qa-ticket` does not move it to Ready to merge, while
@@ -63,9 +67,9 @@ below are the ones approved.
 - Whether a doc says what the code does: no gate reads a sentence, so that stays with an agent
   re-reading the doc, as `sync` does for a spec (`openspec/README.md` § 4.1). The report lists
   what may have drifted, never what is wrong.
-- The living specs and the archived changes as targets of the cited-path check. Their evidence
-  lines are checked at `sync`, and putting every citation of every spec under a new gate is a decision of
-  its own; asked of the owner in `design.md`.
+- The archived changes as a target of the cited-path check: they are history. The ADRs and the
+  audits are out of it too, the owner's decision of 2026-12-03 (`design.md`): an ADR is superseded
+  by a new one, never edited, so checking its paths would force rewriting it when the code moves.
 - Markdown link targets (`[text](path)`): `verify:maps` reads them for the global map only; the
   new check reads backticks.
 - Generating the `src/` trees and `.agents/contracts/layers.json`: the next change.
