@@ -1,5 +1,17 @@
 # Observability
 
+> **Governs:** `pnpm-workspace.yaml`
+<!-- region web-next -->
+> **Governs:** `apps/web/src/lib/observability`
+<!-- endregion web-next -->
+<!-- region mobile-expo -->
+> **Governs:** `apps/mobile/src/lib/observability`
+<!-- endregion mobile-expo -->
+<!-- region sentry -->
+> **Governs:** `apps/web/next-sentry.config.ts`, `apps/web/instrumentation.ts`, `scripts/prune-boundary.sentry.test.mjs`
+<!-- endregion sentry -->
+> **Verified against the code:** 2026-12-03 at `7b83d713`
+
 This document describes the observability seam shipped with this template. The
 default provider is **PostHog**, wired behind a provider-agnostic port in both
 apps. An optional capability can wire another provider beside it, and `/init`

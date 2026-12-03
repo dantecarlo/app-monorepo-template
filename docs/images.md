@@ -1,5 +1,11 @@
 # Image protection — cost, hotlink, and scrape posture
 
+> **Governs:** `packages/cloudflare`
+<!-- region web-next -->
+> **Governs:** `apps/web/src/lib/image-delivery`
+<!-- endregion web-next -->
+> **Verified against the code:** 2026-12-03 at `7b83d713`
+
 A public image like `/img.png` hit 1M times bills the **origin**. Cloudflare
 cache egress is free. The protection is two layers:
 

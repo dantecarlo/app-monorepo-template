@@ -1,5 +1,8 @@
 # Monorepo architecture — shared foundation (general)
 
+> **Governs:** `.agents/contracts/dependencies.json`, `packages/core/src`, `pnpm-workspace.yaml`, `turbo.json`
+> **Verified against the code:** 2026-12-03 at `7b83d713`
+
 > The cross-platform doc. Per-platform detail: [mobile.md](mobile.md) (Expo) and
 > [web.md](web.md) (Next.js). Binding code rules: [../code-standards.md](../code-standards.md).
 

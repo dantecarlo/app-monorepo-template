@@ -1,5 +1,14 @@
 # Global architecture map
 
+> **Governs:** `packages`, `scripts`, `eslint-local-rules`, `.agents/contracts`
+<!-- region web-next -->
+> **Governs:** `apps/web/src/components/ui`, `apps/web/src/lib`, `apps/web/src/helpers`, `apps/web/src/services`, `apps/web/src/stores`
+<!-- endregion web-next -->
+<!-- region mobile-expo -->
+> **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
+<!-- endregion mobile-expo -->
+> **Verified against the code:** 2026-12-03 at `7b83d713`
+
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
 > internals are mapped separately — see

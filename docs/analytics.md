@@ -1,5 +1,14 @@
 # Product analytics
 
+> **Governs:** `packages/core/src/ports/analytics`, `packages/core/src/utils/scrubPII.helper.ts`, `scripts/analytics-standard.test.mjs`
+<!-- region web-next -->
+> **Governs:** `apps/web/src/lib/analytics`
+<!-- endregion web-next -->
+<!-- region mobile-expo -->
+> **Governs:** `apps/mobile/src/lib/analytics`
+<!-- endregion mobile-expo -->
+> **Verified against the code:** 2026-12-03 at `7b83d713`
+
 A product event is a fact that leaves the user's device and stays in a third party's store. This
 document is the standard every product event of a project made from this template follows: what
 an event is, how it is named, which origin it carries, what may never leave, how the rules are

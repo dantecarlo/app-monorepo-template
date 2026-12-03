@@ -1,5 +1,8 @@
 # Capability manifest — the deterministic init contract
 
+> **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/manifest-owners.mjs`, `scripts/init-project.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest-coverage.mjs`
+> **Verified against the code:** 2026-12-03 at `7b83d713`
+
 `template.manifest.json` is the single answer to two questions:
 
 1. **Who owns every file in this repo?**

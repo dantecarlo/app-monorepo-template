@@ -1,5 +1,11 @@
 # Web architecture — Next.js 16 App Router (fractal, screen-centric)
 
+> **Governs:** `apps/web/src/lib`, `apps/web/src/services`, `apps/web/src/stores`, `apps/web/src/components/ui`
+<!-- region design-tokens -->
+> **Governs:** `packages/tokens/src`, `packages/tokens/scripts`
+<!-- endregion design-tokens -->
+> **Verified against the code:** 2026-12-03 at `7b83d713`
+
 > Same **fractal screen-centric** philosophy as [mobile.md](mobile.md); the difference is the
 > **routing layer** (Next App Router + RSC instead of Expo Router) and the **UI stack**
 > (DOM + Tailwind CSS 4 instead of RN/NativeWind). General model: [shared.md](shared.md). Code
