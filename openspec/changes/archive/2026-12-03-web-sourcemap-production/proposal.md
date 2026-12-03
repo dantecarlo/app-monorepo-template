@@ -1,6 +1,6 @@
 # Proposal: source maps upload only from the Vercel production build
 
-> **Status:** open
+> **Status:** archived — 2026-12-03
 
 ## Why
 
