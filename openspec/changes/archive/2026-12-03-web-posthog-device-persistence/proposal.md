@@ -1,6 +1,6 @@
 # Proposal: PostHog on web keeps nothing in a cookie, and masks what it stores
 
-> **Status:** open
+> **Status:** archived — 2026-12-03
 
 ## Why
 

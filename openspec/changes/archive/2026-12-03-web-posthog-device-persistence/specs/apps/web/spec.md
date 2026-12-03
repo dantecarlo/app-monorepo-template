@@ -9,9 +9,10 @@
 The web app SHALL initialise PostHog with `persistence: 'localStorage'`, or `'memory'` when a
 write to local storage throws, since posthog-js otherwise falls back to its cookie store; `memory`
 mode keeps its `'memory'` (WEB-56). At every load of its client module in the browser with a key
-that does not remove the key's values (WEB-85), it SHALL expire every cookie `posthog-js` keeps for
-that key, on the host and on every parent domain of it, which an earlier version left, and keep
-every other cookie and the key's local and session storage.
+that does not remove the key's values (WEB-85), it SHALL expire every `ph_<key>_` cookie an
+earlier version of `posthog-js` persisted to for that key, on the host and on every parent domain
+of it, and keep the SDK's stored consent, every other cookie and the key's local and session
+storage.
 
 **Evidence:** written at apply time, when the code exists.
 
