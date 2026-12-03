@@ -1,8 +1,8 @@
-import { KeyboardAvoidingView } from 'react-native'
-
-import { SCREEN_TEMPLATE_KEYBOARD_BEHAVIOR } from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
-import { SCREEN_TEMPLATE_STYLES as styles } from '@/components/templates/ScreenTemplate/ScreenTemplate.style'
 import type { IScreenTemplateRootProps } from '@/components/templates/ScreenTemplate/ScreenTemplate.type'
+import {
+  ScreenTemplateFooterContext,
+  useScreenTemplateFooterState
+} from '@/components/templates/ScreenTemplate/useScreenTemplateFooter.hook'
 import {
   ScreenTemplateScrollContext,
   useScreenTemplateScrollState
@@ -15,21 +15,15 @@ export const ScreenTemplateRoot = ({
   safeArea
 }: IScreenTemplateRootProps) => {
   const scroll = useScreenTemplateScrollState()
+  const footer = useScreenTemplateFooterState()
 
   return (
     <ScreenTemplateScrollContext.Provider value={scroll}>
-      <Screen safeArea={safeArea}>
-        {avoidKeyboard === true ? (
-          <KeyboardAvoidingView
-            behavior={SCREEN_TEMPLATE_KEYBOARD_BEHAVIOR}
-            style={styles.fill}
-          >
-            {children}
-          </KeyboardAvoidingView>
-        ) : (
-          children
-        )}
-      </Screen>
+      <ScreenTemplateFooterContext.Provider value={footer}>
+        <Screen avoidKeyboard={avoidKeyboard} safeArea={safeArea}>
+          {children}
+        </Screen>
+      </ScreenTemplateFooterContext.Provider>
     </ScreenTemplateScrollContext.Provider>
   )
 }

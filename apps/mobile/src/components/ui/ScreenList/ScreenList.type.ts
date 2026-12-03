@@ -11,6 +11,8 @@ export interface IScreenListProps<TItem> {
   keyOf: (item: TItem) => string
   /** Pull-to-refresh, offered only when it is passed. */
   onRefresh?: () => void
+  /** Whether the list left its top, as it scrolls. */
+  onScrolledChange?: (isScrolled: boolean) => void
   renderItem: (item: TItem) => ReactNode
   state: DataStateType
 }

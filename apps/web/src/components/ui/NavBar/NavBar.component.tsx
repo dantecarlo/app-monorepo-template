@@ -5,19 +5,21 @@ import {
   NAV_BAR_ITEM_BASE_CLASS,
   NAV_BAR_ITEM_INACTIVE_CLASS,
   NAV_BAR_LABEL_CLASS,
-  NAV_BAR_PILL_CLASS,
-  NAV_BAR_ROOT_CLASS
+  NAV_BAR_PILL_CLASS
 } from '@/components/ui/NavBar/NavBar.constant'
 import type { INavBarProps } from '@/components/ui/NavBar/NavBar.type'
 
-/** Floating glass pill navigation bar. Navigation-agnostic: caller owns routing. */
+/**
+ * Glass pill navigation bar: its look only, the template that renders it
+ * positions it. Navigation-agnostic: caller owns routing.
+ */
 export const NavBar = ({
   activeId,
   ariaLabel,
   items,
   onItemPress
 }: INavBarProps): JSX.Element => (
-  <nav aria-label={ariaLabel} className={NAV_BAR_ROOT_CLASS}>
+  <nav aria-label={ariaLabel}>
     <div className={NAV_BAR_PILL_CLASS} role="tablist">
       {items.map(({ icon, id, label }) => {
         const isActive = id === activeId

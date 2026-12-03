@@ -14,7 +14,10 @@ import { Text } from '@/components/ui/Text/Text.component'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
 
-/** Floating glass pill navigation bar backed by expo-blur. Navigation-agnostic: caller owns routing. */
+/**
+ * Glass pill navigation bar backed by expo-blur: its look only, the template
+ * that renders it positions it. Navigation-agnostic: caller owns routing.
+ */
 export const NavBar = ({
   activeId,
   ariaLabel,
@@ -25,11 +28,7 @@ export const NavBar = ({
   const styles = useThemedStyles({ styles: NAV_BAR_STYLES })
 
   return (
-    <View
-      accessibilityLabel={ariaLabel}
-      accessibilityRole="tablist"
-      style={styles.root}
-    >
+    <View accessibilityLabel={ariaLabel} accessibilityRole="tablist">
       <View style={styles.pill}>
         <BlurView
           intensity={NAV_BAR_BLUR_INTENSITY}

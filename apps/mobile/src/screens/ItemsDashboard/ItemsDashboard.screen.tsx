@@ -1,4 +1,4 @@
-import { View } from 'react-native'
+import { ScreenFooterVariantEnum } from '@app/ui-contracts'
 
 import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
 import { DashboardHeader } from '@/screens/ItemsDashboard/components/DashboardHeader'
@@ -6,15 +6,6 @@ import { DashboardNav } from '@/screens/ItemsDashboard/components/DashboardNav'
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard'
 import { StatsCard } from '@/screens/ItemsDashboard/components/StatsCard'
 import { useItems } from '@/screens/ItemsDashboard/hooks/useItems.hook'
-import { NAV_BOTTOM } from '@/screens/ItemsDashboard/ItemsDashboard.constant'
-
-const navContainerStyle = {
-  alignItems: 'center' as const,
-  bottom: NAV_BOTTOM,
-  left: 0,
-  position: 'absolute' as const,
-  right: 0
-}
 
 export const ItemsDashboardScreen = () => {
   const {
@@ -32,7 +23,7 @@ export const ItemsDashboardScreen = () => {
 
   return (
     <ScreenTemplate.Root safeArea>
-      <ScreenTemplate.Content dockClearance>
+      <ScreenTemplate.Content>
         <DashboardHeader />
 
         <StatsCard
@@ -52,9 +43,9 @@ export const ItemsDashboardScreen = () => {
         />
       </ScreenTemplate.Content>
 
-      <View style={navContainerStyle}>
+      <ScreenTemplate.Footer variant={ScreenFooterVariantEnum.FLOATING}>
         <DashboardNav activeId={activeNav} onItemPress={onNavChange} />
-      </View>
+      </ScreenTemplate.Footer>
     </ScreenTemplate.Root>
   )
 }

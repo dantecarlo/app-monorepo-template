@@ -1,30 +1,34 @@
-import { ScrollView } from 'react-native'
+import { ScreenContentVariantEnum } from '@app/ui-contracts'
+import { View } from 'react-native'
 
-import { SCREEN_TEMPLATE_SCROLL_THROTTLE } from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
 import { SCREEN_TEMPLATE_STYLES as styles } from '@/components/templates/ScreenTemplate/ScreenTemplate.style'
 import type { IScreenTemplateContentProps } from '@/components/templates/ScreenTemplate/ScreenTemplate.type'
+import { useScreenTemplateFooter } from '@/components/templates/ScreenTemplate/useScreenTemplateFooter.hook'
 import { useScreenTemplateScroll } from '@/components/templates/ScreenTemplate/useScreenTemplateScroll.hook'
+import { ScreenScroll } from '@/components/ui/ScreenScroll/ScreenScroll.component'
 
 export const ScreenTemplateContent = ({
   children,
-  dockClearance
+  onRefresh,
+  refreshing,
+  variant = ScreenContentVariantEnum.SCROLL
 }: IScreenTemplateContentProps) => {
   const { setIsScrolled } = useScreenTemplateScroll()
+  const { hasFloatingFooter } = useScreenTemplateFooter()
+  const clearance = hasFloatingFooter ? styles.contentClearance : undefined
 
-  return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.content,
-        dockClearance === true ? styles.contentDocked : undefined
-      ]}
-      keyboardShouldPersistTaps="handled"
-      onScroll={(event) =>
-        setIsScrolled(event.nativeEvent.contentOffset.y > 0)
-      }
-      scrollEventThrottle={SCREEN_TEMPLATE_SCROLL_THROTTLE}
-      style={styles.fill}
+  return variant === ScreenContentVariantEnum.STATIC ? (
+    <View style={[styles.fill, styles.content, clearance]}>
+      {children}
+    </View>
+  ) : (
+    <ScreenScroll
+      contentStyle={[styles.content, clearance]}
+      onRefresh={onRefresh}
+      onScrolledChange={setIsScrolled}
+      refreshing={refreshing}
     >
       {children}
-    </ScrollView>
+    </ScreenScroll>
   )
 }

@@ -1,51 +1,52 @@
-import type { ReactNode } from 'react'
+import type {
+  IScreenTemplateContentContract,
+  IScreenTemplateFooterContract,
+  IScreenTemplateHeaderContract,
+  IScreenTemplateListContract,
+  IScreenTemplateRootContract
+} from '@app/ui-contracts'
 
-import type { ScreenSectionStatusEnum } from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
-import type { ErrorStateCodeEnum } from '@/components/ui/ErrorState/ErrorState.constant'
 import type { IScreenHeaderProps } from '@/components/ui/ScreenHeader/ScreenHeader.type'
 
-export interface IScreenTemplateRootProps {
-  /** Keeps the footer above the keyboard while it is open. */
+// The parts of the base template take their contracts from @app/ui-contracts.
+// What a phone adds on top is named here.
+
+export interface IScreenTemplateRootProps extends IScreenTemplateRootContract {
+  /** Keeps the bottom of the screen, a docked footer with it, above the keyboard. */
   avoidKeyboard?: boolean
-  children: ReactNode
-  safeArea?: boolean
 }
 
-export type ScreenTemplateHeaderPropsType = Omit<
-  IScreenHeaderProps,
-  'elevated'
->
+/** A phone adds the icon of the header's action. */
+export type ScreenTemplateHeaderPropsType = IScreenTemplateHeaderContract &
+  Pick<IScreenHeaderProps, 'actionName'>
 
-export interface IScreenTemplateContentProps {
-  children: ReactNode
-  /** Leaves room at the bottom for a nav docked over the content. */
-  dockClearance?: boolean
+export interface IScreenTemplateContentProps extends IScreenTemplateContentContract {
+  /** Pull-to-refresh on a scrolling content, offered only when it is passed. */
+  onRefresh?: () => void
+  refreshing?: boolean
 }
 
-export interface IScreenTemplateFooterProps {
-  children: ReactNode
+export interface IScreenTemplateListProps<
+  TItem
+> extends IScreenTemplateListContract<TItem> {
+  /** Pull-to-refresh, offered only when it is passed. */
+  onRefresh?: () => void
 }
 
-export type ScreenSectionStateType =
-  | {
-      code?: ErrorStateCodeEnum
-      onRetry?: () => void
-      status: ScreenSectionStatusEnum.ERROR
-    }
-  | {
-      message?: string
-      status: ScreenSectionStatusEnum.EMPTY
-      title?: string
-    }
-  | { status: ScreenSectionStatusEnum.LOADING }
-  | { status: ScreenSectionStatusEnum.READY }
+export type ScreenTemplateFooterPropsType = IScreenTemplateFooterContract
 
-export interface IScreenTemplateSectionProps {
-  children: ReactNode
-  state: ScreenSectionStateType
-}
-
+// What Root shares with its parts: whether the content left its top, for the
+// header, and whether a floating footer is shown, for the content's room.
 export interface IScreenTemplateScroll {
   isScrolled: boolean
   setIsScrolled: (isScrolled: boolean) => void
+}
+
+export interface IScreenTemplateFooter {
+  hasFloatingFooter: boolean
+  setHasFloatingFooter: (hasFloatingFooter: boolean) => void
+}
+
+export interface IUseFloatingFooterParams {
+  isFloating: boolean
 }

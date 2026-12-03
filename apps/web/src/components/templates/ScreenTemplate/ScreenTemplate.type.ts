@@ -1,44 +1,29 @@
-import type { ReactNode } from 'react'
+import type {
+  IScreenTemplateContentContract,
+  IScreenTemplateFooterContract,
+  IScreenTemplateHeaderContract,
+  IScreenTemplateListContract,
+  IScreenTemplateRootContract
+} from '@app/ui-contracts'
 
-import type { ScreenSectionStatusEnum } from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
-import type { ErrorStateCodeEnum } from '@/components/ui/ErrorState/ErrorState.constant'
 import type { IScreenHeaderProps } from '@/components/ui/ScreenHeader/ScreenHeader.type'
 
-export interface IScreenTemplateRootProps {
-  children: ReactNode
-  safeArea?: boolean
-}
+// The parts of the base template take their contracts from @app/ui-contracts.
+// What the web adds on top is named here.
 
-export type ScreenTemplateHeaderPropsType = Omit<
-  IScreenHeaderProps,
-  'elevated'
->
+export type ScreenTemplateRootPropsType = IScreenTemplateRootContract
 
-export interface IScreenTemplateContentProps {
-  children: ReactNode
-  /** Leaves room at the bottom for a nav docked over the content. */
-  dockClearance?: boolean
-}
+/** The web adds the icon of the header's action. */
+export type ScreenTemplateHeaderPropsType = IScreenTemplateHeaderContract &
+  Pick<IScreenHeaderProps, 'actionName'>
 
-export interface IScreenTemplateFooterProps {
-  children: ReactNode
-}
+/**
+ * The window is the web's one scroll host, so `scroll` and `static` render
+ * the same main region: a static screen is one whose content fits.
+ */
+export type ScreenTemplateContentPropsType = IScreenTemplateContentContract
 
-export type ScreenSectionStateType =
-  | {
-      code?: ErrorStateCodeEnum
-      onRetry?: () => void
-      status: ScreenSectionStatusEnum.ERROR
-    }
-  | {
-      message?: string
-      status: ScreenSectionStatusEnum.EMPTY
-      title?: string
-    }
-  | { status: ScreenSectionStatusEnum.LOADING }
-  | { status: ScreenSectionStatusEnum.READY }
+export type ScreenTemplateListPropsType<TItem> =
+  IScreenTemplateListContract<TItem>
 
-export interface IScreenTemplateSectionProps {
-  children: ReactNode
-  state: ScreenSectionStateType
-}
+export type ScreenTemplateFooterPropsType = IScreenTemplateFooterContract

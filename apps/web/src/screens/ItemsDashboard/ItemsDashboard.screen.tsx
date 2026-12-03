@@ -1,5 +1,7 @@
 'use client'
 
+import { ScreenFooterVariantEnum } from '@app/ui-contracts'
+
 import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { DashboardHeader } from '@/screens/ItemsDashboard/components/DashboardHeader'
@@ -30,7 +32,7 @@ export const ItemsDashboardScreen = ({
 
   return (
     <ScreenTemplate.Root>
-      <ScreenTemplate.Content dockClearance>
+      <ScreenTemplate.Content>
         {summary}
         <DashboardHeader />
         <StatsCard
@@ -50,7 +52,9 @@ export const ItemsDashboardScreen = ({
         <ViewAllButton label={t('items.dashboard.viewAll')} />
       </ScreenTemplate.Content>
 
-      <DashboardNav activeId={activeNav} onItemPress={onNavChange} />
+      <ScreenTemplate.Footer variant={ScreenFooterVariantEnum.FLOATING}>
+        <DashboardNav activeId={activeNav} onItemPress={onNavChange} />
+      </ScreenTemplate.Footer>
     </ScreenTemplate.Root>
   )
 }

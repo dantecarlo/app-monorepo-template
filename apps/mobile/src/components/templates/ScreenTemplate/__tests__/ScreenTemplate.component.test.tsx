@@ -1,11 +1,9 @@
 import { LanguageEnum, resources } from '@app/i18n'
+import { DataStatusEnum, ScreenFooterVariantEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
 import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
-import {
-  SCREEN_TEMPLATE_DOCK_CLEARANCE,
-  ScreenSectionStatusEnum
-} from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
+import { SCREEN_TEMPLATE_FLOATING_CLEARANCE } from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
 import { Button } from '@/components/ui/Button/Button.component'
 import { Text } from '@/components/ui/Text/Text.component'
 import { renderWithI18n } from '@/test/i18n.helper'
@@ -28,19 +26,23 @@ const headerRootStyle = () =>
     ).parentElement?.getAttribute('data-style') ?? '{}'
   )
 
+// The content style of the scroll view that holds a text.
+const contentStyleOf = (text: string) =>
+  JSON.parse(
+    (
+      screen.getByText(text) as unknown as IHostNode
+    ).parentElement?.getAttribute('data-content-style') ?? '{}'
+  )
+
 describe('ScreenTemplate', () => {
-  test("renders the header and a ready section's children", () => {
+  test('renders the header and the content', () => {
     renderWithI18n({
       language: LanguageEnum.EN,
       ui: (
         <ScreenTemplate.Root>
           <ScreenTemplate.Header backLabel="Back" title="Items" />
           <ScreenTemplate.Content>
-            <ScreenTemplate.Section
-              state={{ status: ScreenSectionStatusEnum.READY }}
-            >
-              <Text>First item</Text>
-            </ScreenTemplate.Section>
+            <Text>First item</Text>
           </ScreenTemplate.Content>
           <ScreenTemplate.Footer>
             <Button>Add item</Button>
@@ -54,65 +56,68 @@ describe('ScreenTemplate', () => {
     expect(screen.getByRole('button', { name: 'Add item' })).toBeTruthy()
   })
 
-  test('each section renders its own data state', () => {
+  test('a floating footer leaves room under the content', () => {
+    renderWithI18n({
+      language: LanguageEnum.EN,
+      ui: (
+        <>
+          <ScreenTemplate.Root>
+            <ScreenTemplate.Content>
+              <Text>Plain</Text>
+            </ScreenTemplate.Content>
+            <ScreenTemplate.Footer>
+              <Button>Save</Button>
+            </ScreenTemplate.Footer>
+          </ScreenTemplate.Root>
+          <ScreenTemplate.Root>
+            <ScreenTemplate.Content>
+              <Text>Under the nav</Text>
+            </ScreenTemplate.Content>
+            <ScreenTemplate.Footer
+              variant={ScreenFooterVariantEnum.FLOATING}
+            >
+              <Button>Home</Button>
+            </ScreenTemplate.Footer>
+          </ScreenTemplate.Root>
+        </>
+      )
+    })
+
+    expect(contentStyleOf('Plain').paddingBottom).not.toBe(
+      SCREEN_TEMPLATE_FLOATING_CLEARANCE
+    )
+    expect(contentStyleOf('Under the nav').paddingBottom).toBe(
+      SCREEN_TEMPLATE_FLOATING_CLEARANCE
+    )
+    expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy()
+  })
+
+  test('a list renders its data state under its header', () => {
     const onRetry = vi.fn()
     renderWithI18n({
       language: LanguageEnum.EN,
       ui: (
-        <ScreenTemplate.Content>
-          <ScreenTemplate.Section
-            state={{ status: ScreenSectionStatusEnum.LOADING }}
-          >
-            <Text>Loaded stats</Text>
-          </ScreenTemplate.Section>
-          <ScreenTemplate.Section
-            state={{ onRetry, status: ScreenSectionStatusEnum.ERROR }}
-          >
-            <Text>Loaded list</Text>
-          </ScreenTemplate.Section>
-        </ScreenTemplate.Content>
+        <ScreenTemplate.Root>
+          <ScreenTemplate.List
+            header={<Text>Search</Text>}
+            items={['First item']}
+            keyOf={(item) => item}
+            renderItem={(item) => <Text>{item}</Text>}
+            state={{ onRetry, status: DataStatusEnum.ERROR }}
+          />
+        </ScreenTemplate.Root>
       )
     })
 
-    expect(screen.getByLabelText(translation.common.loading)).toBeTruthy()
+    expect(screen.getByText('Search')).toBeTruthy()
     expect(screen.getByRole('alert')).toBeTruthy()
+    expect(screen.queryByText('First item')).toBeNull()
     fireEvent.click(
       screen.getByRole('button', {
         name: translation.components.errorState.retry
       })
     )
     expect(onRetry).toHaveBeenCalledOnce()
-    expect(screen.queryByText('Loaded stats')).toBeNull()
-    expect(screen.queryByText('Loaded list')).toBeNull()
-  })
-
-  test('an empty section leaves the other sections in place', () => {
-    renderWithI18n({
-      language: LanguageEnum.EN,
-      ui: (
-        <ScreenTemplate.Content>
-          <ScreenTemplate.Section
-            state={{ status: ScreenSectionStatusEnum.READY }}
-          >
-            <Text>Search</Text>
-          </ScreenTemplate.Section>
-          <ScreenTemplate.Section
-            state={{
-              message: 'Try another word',
-              status: ScreenSectionStatusEnum.EMPTY,
-              title: 'No results'
-            }}
-          >
-            <Text>Results</Text>
-          </ScreenTemplate.Section>
-        </ScreenTemplate.Content>
-      )
-    })
-
-    expect(screen.getByText('Search')).toBeTruthy()
-    expect(screen.getByRole('header')).toBe(screen.getByText('No results'))
-    expect(screen.getByText('Try another word')).toBeTruthy()
-    expect(screen.queryByText('Results')).toBeNull()
   })
 
   test('elevates the header once the content scrolls', () => {
@@ -135,39 +140,6 @@ describe('ScreenTemplate', () => {
 
     expect(headerRootStyle()).toEqual(
       expect.objectContaining({ borderBottomWidth: 1 })
-    )
-  })
-
-  test('leaves room for a docked nav only when asked', () => {
-    const contentStyle = (text: string) =>
-      JSON.parse(
-        (
-          screen.getByText(text) as unknown as IHostNode
-        ).parentElement?.getAttribute('data-content-style') ?? '{}'
-      )
-    renderWithI18n({
-      language: LanguageEnum.EN,
-      ui: (
-        <>
-          <ScreenTemplate.Root>
-            <ScreenTemplate.Content>
-              <Text>Plain</Text>
-            </ScreenTemplate.Content>
-          </ScreenTemplate.Root>
-          <ScreenTemplate.Root>
-            <ScreenTemplate.Content dockClearance>
-              <Text>Docked</Text>
-            </ScreenTemplate.Content>
-          </ScreenTemplate.Root>
-        </>
-      )
-    })
-
-    expect(contentStyle('Plain').paddingBottom).not.toBe(
-      SCREEN_TEMPLATE_DOCK_CLEARANCE
-    )
-    expect(contentStyle('Docked').paddingBottom).toBe(
-      SCREEN_TEMPLATE_DOCK_CLEARANCE
     )
   })
 })

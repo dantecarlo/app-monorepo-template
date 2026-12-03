@@ -1,9 +1,9 @@
 import { LanguageEnum, resources } from '@app/i18n'
+import { DataStatusEnum, ScreenFooterVariantEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
 import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
-import { ScreenSectionStatusEnum } from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
 import { renderWithIntl } from '@/test/intl.helper'
 import { fireEvent, screen } from '@/test/test.helper'
 
@@ -16,11 +16,7 @@ const renderItems = () =>
       <ScreenTemplate.Root>
         <ScreenTemplate.Header backLabel="Back" title="Items" />
         <ScreenTemplate.Content>
-          <ScreenTemplate.Section
-            state={{ status: ScreenSectionStatusEnum.READY }}
-          >
-            <p>First item</p>
-          </ScreenTemplate.Section>
+          <p>First item</p>
         </ScreenTemplate.Content>
         <ScreenTemplate.Footer>
           <button type="button">Add item</button>
@@ -30,11 +26,11 @@ const renderItems = () =>
   })
 
 describe('ScreenTemplate', () => {
-  test("renders the header and a ready section's children", () => {
+  test('renders the header and the content', () => {
     renderItems()
 
     expect(screen.getByRole('heading', { name: 'Items' })).toBeTruthy()
-    expect(screen.getByText('First item')).toBeTruthy()
+    expect(screen.getByRole('main').textContent).toBe('First item')
     expect(screen.getByRole('button', { name: 'Add item' })).toBeTruthy()
   })
 
@@ -43,67 +39,58 @@ describe('ScreenTemplate', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 
-  test('each section renders its own data state', () => {
+  test('a floating footer leaves room under the content', () => {
+    renderWithIntl({
+      ui: (
+        <ScreenTemplate.Root>
+          <ScreenTemplate.Content>
+            <p>Body</p>
+          </ScreenTemplate.Content>
+          <ScreenTemplate.Footer
+            variant={ScreenFooterVariantEnum.FLOATING}
+          >
+            <nav aria-label="Sections" />
+          </ScreenTemplate.Footer>
+        </ScreenTemplate.Root>
+      )
+    })
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    const holder = nav.parentElement?.parentElement
+
+    expect(
+      screen.getByRole('main').compareDocumentPosition(nav) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(holder?.className).toContain('sticky')
+    expect(holder?.className).not.toContain('fixed')
+    expect(screen.queryByRole('contentinfo')).toBeNull()
+  })
+
+  test('a list renders its data state under its header', () => {
     const onRetry = vi.fn()
     renderWithIntl({
       ui: (
-        <ScreenTemplate.Content>
-          <ScreenTemplate.Section
-            state={{ status: ScreenSectionStatusEnum.LOADING }}
-          >
-            <p>Loaded stats</p>
-          </ScreenTemplate.Section>
-          <ScreenTemplate.Section
-            state={{ onRetry, status: ScreenSectionStatusEnum.ERROR }}
-          >
-            <p>Loaded list</p>
-          </ScreenTemplate.Section>
-        </ScreenTemplate.Content>
+        <ScreenTemplate.Root>
+          <ScreenTemplate.List
+            header={<input aria-label="Search" />}
+            items={['First item']}
+            keyOf={(item) => item}
+            renderItem={(item) => <p>{item}</p>}
+            state={{ onRetry, status: DataStatusEnum.ERROR }}
+          />
+        </ScreenTemplate.Root>
       )
     })
 
-    expect(
-      screen.getByRole('status', { name: translation.common.loading })
-    ).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Search' })).toBeTruthy()
     expect(screen.getByRole('alert')).toBeTruthy()
+    expect(screen.queryByText('First item')).toBeNull()
     fireEvent.click(
       screen.getByRole('button', {
         name: translation.components.errorState.retry
       })
     )
     expect(onRetry).toHaveBeenCalledOnce()
-    expect(screen.queryByText('Loaded stats')).toBeNull()
-    expect(screen.queryByText('Loaded list')).toBeNull()
-  })
-
-  test('an empty section leaves the other sections in place', () => {
-    renderWithIntl({
-      ui: (
-        <ScreenTemplate.Content>
-          <ScreenTemplate.Section
-            state={{ status: ScreenSectionStatusEnum.READY }}
-          >
-            <input aria-label="Search" />
-          </ScreenTemplate.Section>
-          <ScreenTemplate.Section
-            state={{
-              message: 'Try another word',
-              status: ScreenSectionStatusEnum.EMPTY,
-              title: 'No results'
-            }}
-          >
-            <p>Results</p>
-          </ScreenTemplate.Section>
-        </ScreenTemplate.Content>
-      )
-    })
-
-    expect(screen.getByRole('textbox', { name: 'Search' })).toBeTruthy()
-    expect(
-      screen.getByRole('heading', { name: 'No results' })
-    ).toBeTruthy()
-    expect(screen.getByText('Try another word')).toBeTruthy()
-    expect(screen.queryByText('Results')).toBeNull()
   })
 
   test('elevates the header once the content scrolls', () => {
