@@ -703,15 +703,18 @@ export const wrappedImportOverride = ({ workspaceRoot }) => ({
 
 // ---------------------------------------------------------------------------
 // The two layers of a screen (decision 0004): a screen renders a template and
-// imports no ui block, a template imports only ui blocks, its own files and
-// the layout. Wired by pattern over every app; the rules read whether an app
-// has src/components/templates/ under `workspaceRoot`, so an app with no
-// templates is not judged.
+// imports no other block, a template imports only ui blocks, its own files
+// and the layout; and a data state travels as one state that is always drawn.
+// Wired by pattern over every app; the template rules read whether an app has
+// src/components/templates/ under `workspaceRoot`, so an app with no
+// templates is not judged, and the data-state rule reads the props types of
+// the app and of @app/ui-contracts there.
 // ---------------------------------------------------------------------------
 export const screenTemplatesOverride = ({ workspaceRoot }) => ({
   files: ['apps/*/src/**/*.{ts,tsx}'],
   plugins: { local: localRules },
   rules: {
+    'local/data-state-contract': ['error', { workspaceRoot }],
     'local/screen-imports-templates': ['error', { workspaceRoot }],
     'local/template-imports-ui': ['error', { workspaceRoot }]
   }

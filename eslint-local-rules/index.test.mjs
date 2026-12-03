@@ -25,6 +25,7 @@ import checkFile from 'eslint-plugin-check-file'
 import tseslint from 'typescript-eslint'
 
 import { FILENAME_RULES } from '../eslint.rules.mjs'
+import { registerDataStateCases } from './data-state.cases.mjs'
 import { registerDependencySeamCases } from './dependency-seam.cases.mjs'
 import { registerEslintConfigCases } from './eslint-config.cases.mjs'
 import localRules from './index.mjs'
@@ -1004,6 +1005,9 @@ registerDependencySeamCases()
 // primitives a ui block is named after, and the expo-router hooks.
 registerWrappedImportCases()
 registerScreenTemplatesCases()
+
+// A data state travels as one state and is always drawn (code-standards §17).
+registerDataStateCases()
 
 // The ESLint config: which frameworks each app declares, and the fixture
 // apps that prove a new app inherits every rule.

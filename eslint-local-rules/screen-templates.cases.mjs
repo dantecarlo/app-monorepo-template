@@ -34,8 +34,13 @@ import {
 } from './screen-templates.detect.mjs'
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
-const { SCREEN_IMPORTS_UI, SCREEN_WITHOUT_TEMPLATE, TEMPLATE_IMPORT } =
-  TEMPLATE_FINDING
+const {
+  SCREEN_ELEMENT,
+  SCREEN_IMPORTS_COMPONENT,
+  SCREEN_WITHOUT_COMPONENT,
+  SCREEN_WITHOUT_TEMPLATE,
+  TEMPLATE_IMPORT
+} = TEMPLATE_FINDING
 
 const MOBILE = 'apps/mobile/src'
 const WEB = 'apps/web/src'
@@ -69,7 +74,7 @@ const SCREEN_CASES = {
         "import * as ScreenTemplate from '@/components/templates/ScreenTemplate'",
         'export const SettingsScreen = () => <ScreenTemplate.Root><Button /></ScreenTemplate.Root>'
       ].join('\n'),
-      kinds: [SCREEN_IMPORTS_UI],
+      kinds: [SCREEN_IMPORTS_COMPONENT, SCREEN_ELEMENT],
       name: 'a screen that imports a ui block is refused',
       path: SCREEN
     }),
@@ -81,16 +86,58 @@ const SCREEN_CASES = {
       kinds: [SCREEN_WITHOUT_TEMPLATE],
       name: 'a screen that renders no template at its root is refused',
       path: SCREEN
+    }),
+    refused({
+      code: [
+        "import { memo } from 'react'",
+        'export const SettingsScreen = memo(() => <div />)',
+        'const ProfileScreen = () => <div />',
+        'export { ProfileScreen }'
+      ].join('\n'),
+      kinds: [SCREEN_WITHOUT_TEMPLATE, SCREEN_WITHOUT_TEMPLATE],
+      name: 'a screen exported through memo or a later export is judged',
+      path: SCREEN
+    }),
+    refused({
+      code: [
+        "import { View } from 'react-native'",
+        "import * as ScreenTemplate from '@/components/templates/ScreenTemplate'",
+        'const SettingsScreen = () => (',
+        '  <ScreenTemplate.Root>',
+        '    <div />',
+        '    <View />',
+        '  </ScreenTemplate.Root>',
+        ')',
+        'export default SettingsScreen'
+      ].join('\n'),
+      kinds: [SCREEN_ELEMENT, SCREEN_ELEMENT],
+      name: 'a screen that renders its own element inside its template is refused',
+      path: SCREEN
+    }),
+    refused({
+      code: "export const SETTINGS_TITLE = 'Settings'",
+      kinds: [SCREEN_WITHOUT_COMPONENT],
+      name: 'a screen file with no component is refused',
+      path: SCREEN
     })
   ],
   valid: [
     at({
       code: [
-        "import { InfoTemplate } from '@/components/templates/InfoTemplate'",
+        "import { Suspense } from 'react'",
+        "import * as ScreenTemplate from '@/components/templates/ScreenTemplate'",
         "import { AboutLinks } from '@/screens/About/components/AboutLinks'",
         'export const AboutScreen = () => {',
         '  if (!ready) return null',
-        '  return <InfoTemplate links={<AboutLinks />} sections={sections} />',
+        '  return (',
+        '    <ScreenTemplate.Root>',
+        '      <Suspense fallback={null}>',
+        '        <>',
+        '          <AboutLinks />',
+        '        </>',
+        '      </Suspense>',
+        '    </ScreenTemplate.Root>',
+        '  )',
         '}'
       ].join('\n'),
       name: 'a screen that renders a template passes',
@@ -132,13 +179,26 @@ const TEMPLATE_CASES = {
       kinds: [TEMPLATE_IMPORT],
       name: "a template that reaches another template's files is refused",
       path: TEMPLATE
+    }),
+    refused({
+      code: "import { useSessionStore } from '@/stores/session.store'",
+      kinds: [TEMPLATE_IMPORT],
+      name: "a template's hooks and a host primitive are judged",
+      path: `${MOBILE}/components/templates/InfoTemplate/hooks/useInfoTemplate.hook.ts`
+    }),
+    refused({
+      code: "import { ScrollView, View } from 'react-native'",
+      kinds: [TEMPLATE_IMPORT],
+      name: "a template's hooks and a host primitive are judged",
+      path: TEMPLATE
     })
   ],
   valid: [
     at({
       code: [
         "import { useState } from 'react'",
-        "import { ScrollView, View } from 'react-native'",
+        "import { View } from 'react-native'",
+        "import type { ScrollView } from 'react-native'",
         "import { ScreenHeader } from '@/components/ui/ScreenHeader'",
         "import { INFO_TEMPLATE } from '@/components/templates/InfoTemplate/InfoTemplate.style'",
         "import type { IItem } from '@app/core'"

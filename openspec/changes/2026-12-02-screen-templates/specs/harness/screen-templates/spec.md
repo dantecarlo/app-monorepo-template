@@ -159,9 +159,10 @@ capability is pruned no kept file imports a preset.
 ### Requirement: TMPL-06 — A data state travels as one state and is always rendered
 
 `local/data-state-contract` SHALL report, at `error`, in `apps/*/src/components/` and
-`apps/*/src/screens/`: a props interface or type that declares two or more of `isLoading`,
-`isError` and `isEmpty`; and a component whose props declare a `DataStateType` but that neither
-renders that prop through `AsyncBoundary` nor hands it to another element.
+`apps/*/src/screens/`: an interface or object type that declares two or more of `isLoading`,
+`isError` and `isEmpty`; and a component whose props declare a `DataStateType` but that hands
+that prop to no element, neither `AsyncBoundary` nor the block that renders it there.
+`ui/AsyncBoundary` is the renderer, so it draws the state instead of handing it on.
 
 **Evidence:** written at apply time, when the code exists.
 
