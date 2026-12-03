@@ -279,7 +279,7 @@ Next.js config and runtime configs at the app root (`docs/observability.md`):
 | Thing                | Path                                                                  | Suffix        | What it holds                                                                                                  |
 | -------------------- | --------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
 | Sentry adapter (web) | `apps/web/src/lib/observability/createSentryObservability.adapter.ts` | `.adapter.ts` | `IObservabilityPort` over `@sentry/nextjs`; scrubPII on every payload; no-ops without NEXT_PUBLIC_SENTRY_DSN |
-| Sentry Next config   | `apps/web/next-sentry.config.ts`                                      | `.config.ts`  | `withSentryConfig`, silent; source maps upload only with SENTRY_AUTH_TOKEN                                     |
+| Sentry Next config   | `apps/web/next-sentry.config.ts`                                      | `.config.ts`  | `withSentryConfig`, silent; source maps upload only from a Vercel production build with SENTRY_AUTH_TOKEN                                     |
 
 <!-- endregion sentry -->
 
