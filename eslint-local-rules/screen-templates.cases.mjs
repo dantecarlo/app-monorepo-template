@@ -147,6 +147,11 @@ const TEMPLATE_CASES = {
       path: TEMPLATE
     }),
     at({
+      code: "import * as ScreenTemplate from '@/components/templates/ScreenTemplate'",
+      name: 'a preset that builds on the base template through its barrel passes',
+      path: TEMPLATE
+    }),
+    at({
       code: "import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'",
       name: 'a template test is not judged',
       path: `${MOBILE}/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx`

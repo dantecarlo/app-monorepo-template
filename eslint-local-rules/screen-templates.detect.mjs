@@ -13,7 +13,8 @@
 //     element of a template it imports from `@/components/templates/`
 //     (or `null`).
 //   - A template file, under `src/components/templates/<Name>/`, imports
-//     only: `@/components/ui/*`; its own template's files; `react`; the
+//     only: `@/components/ui/*`; its own template's files; another template
+//     through its barrel, as a preset builds on the base; `react`; the
 //     layout primitives of react-native no ui block wraps; the layout
 //     constants of `@/helpers/layout.style`; the tokens; and any type.
 //
@@ -38,6 +39,8 @@ const TEMPLATE_FILE_RE =
   /^apps\/[^/]+\/src\/components\/templates\/(?<template>[^/]+)\/(?!__tests__\/)[^/]+\.tsx?$/u
 const UI_SOURCE_RE = /^@\/components\/ui(?:\/|$)/u
 const TEMPLATES_PREFIX = '@/components/templates/'
+// Another template, by its barrel only: never one of its files.
+const TEMPLATE_BARREL_RE = /^@\/components\/templates\/[^/]+$/u
 
 // What a template may import besides ui blocks and its own files.
 const TEMPLATE_SOURCES = new Set([
@@ -124,6 +127,7 @@ const isAllowedTemplateImport = ({ statement, template }) => {
   if (isTypeOnly(statement)) return true
   if (UI_SOURCE_RE.test(source)) return true
   if (source.startsWith(`${TEMPLATES_PREFIX}${template}/`)) return true
+  if (TEMPLATE_BARREL_RE.test(source)) return true
   if (TEMPLATE_SOURCES.has(source)) return true
   if (source === LAYOUT_PACKAGE) return isAllowedLayoutImport(statement)
   return false

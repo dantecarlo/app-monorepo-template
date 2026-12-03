@@ -71,8 +71,9 @@ or props differ from the template's `*.type.ts`, fails a test.
 ### Requirement: TMPL-03 — A template imports only ui
 
 `local/template-imports-ui` SHALL report, at `error`, a file under `src/components/templates/`
-that imports anything but `@/components/ui/*`, its own template's parts, a layout primitive no
-`ui/` block is named after, the layout constants or a type.
+that imports anything but `@/components/ui/*`, its own template's parts, another template through
+its barrel (a preset builds on the base `ScreenTemplate`; never another template's files), a
+layout primitive no `ui/` block is named after, the layout constants or a type.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -89,6 +90,13 @@ that imports anything but `@/components/ui/*`, its own template's parts, a layou
 - **WHEN** the rule runs
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a template that composes ui blocks passes"
+
+#### Scenario: a preset on the base template
+
+- **GIVEN** an `InfoTemplate` that imports `@/components/templates/ScreenTemplate`
+- **WHEN** the rule runs
+- **THEN** it reports nothing, while an import of `ScreenTemplate/ScreenTemplate.style` is still reported
+- **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a preset that builds on the base template through its barrel passes"
 
 ### Requirement: TMPL-04 — The screen skill picks a template before it writes, and only the component skill adds one
 
