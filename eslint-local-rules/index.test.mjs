@@ -36,6 +36,7 @@ import {
   tokenValuesScope
 } from './style-positioning.detect.mjs'
 import { isOutsideUiKit } from './ui-kit.detect.mjs'
+import { registerScreenTemplatesCases } from './screen-templates.cases.mjs'
 import { registerWrappedImportCases } from './wrapped-import.cases.mjs'
 
 RuleTester.describe = describe
@@ -1002,6 +1003,7 @@ registerDependencySeamCases()
 // The names a wrapper owns (code-standards §22 and §23): the react-native
 // primitives a ui block is named after, and the expo-router hooks.
 registerWrappedImportCases()
+registerScreenTemplatesCases()
 
 // The ESLint config: which frameworks each app declares, and the fixture
 // apps that prove a new app inherits every rule.

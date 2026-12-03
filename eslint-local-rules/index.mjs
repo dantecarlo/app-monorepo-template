@@ -43,6 +43,14 @@ import {
   toRepoPath
 } from './dependency-seam.detect.mjs'
 import {
+  appOf,
+  collectScreenViolations,
+  collectTemplateViolations,
+  createTemplatesReader,
+  isScreenFile,
+  templateOf
+} from './screen-templates.detect.mjs'
+import {
   collectWrappedViolations,
   createUiBlockReader
 } from './wrapped-import.detect.mjs'
@@ -1042,12 +1050,111 @@ const wrappedImport = {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Rules: screen-imports-templates and template-imports-ui (decision 0004)
+// A screen renders a template and reaches no ui block; a template reaches
+// nothing but ui blocks, its own files and the layout it positions with
+// (./screen-templates.detect.mjs). Each judges an app only once it has a
+// src/components/templates/ folder, read from the workspace root the config
+// passes (the repository by default), once per app per lint run.
+// ---------------------------------------------------------------------------
+
+const TEMPLATES_READERS = new Map()
+
+const templatesUnder = ({ root }) => {
+  if (!TEMPLATES_READERS.has(root)) {
+    TEMPLATES_READERS.set(root, createTemplatesReader({ root }))
+  }
+  return TEMPLATES_READERS.get(root)
+}
+
+const WORKSPACE_ROOT_SCHEMA = [
+  {
+    additionalProperties: false,
+    properties: { workspaceRoot: { type: 'string' } },
+    type: 'object'
+  }
+]
+
+// The repository path of the linted file, once its app has templates.
+const templatedPathOf = (context) => {
+  const path = toRepoPath({
+    filename: context.filename ?? context.getFilename(),
+    root: SEAM_ROOT
+  })
+  const app = path ? appOf({ path }) : null
+  if (!app) return null
+  const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
+  return templatesUnder({ root: workspaceRoot })(app) ? path : null
+}
+
+const screenImportsTemplates = {
+  create(context) {
+    const path = templatedPathOf(context)
+    if (!path || !isScreenFile({ path })) return {}
+    return {
+      Program(program) {
+        for (const { kind, node, source } of collectScreenViolations({
+          program
+        })) {
+          context.report({ data: { source }, messageId: kind, node })
+        }
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'A screen renders a template of components/templates and imports no components/ui block.'
+    },
+    messages: {
+      screenImportsUi:
+        "A screen imports templates, never a ui block ('{{source}}'): render the template that composes it, or add the block to a template (docs/architecture/screen-templates.md).",
+      screenWithoutTemplate:
+        'A screen renders a template of @/components/templates at its root: walk the decision tree of docs/architecture/screen-templates.md to pick one.'
+    },
+    schema: WORKSPACE_ROOT_SCHEMA,
+    type: 'problem'
+  }
+}
+
+const templateImportsUi = {
+  create(context) {
+    const path = templatedPathOf(context)
+    const template = path ? templateOf({ path }) : null
+    if (!template) return {}
+    return {
+      Program(program) {
+        for (const { kind, node, source } of collectTemplateViolations({
+          program,
+          template
+        })) {
+          context.report({ data: { source }, messageId: kind, node })
+        }
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'A template imports only ui blocks, its own files, react, the layout primitives and constants, the tokens and types.'
+    },
+    messages: {
+      templateImport:
+        "A template reads nothing but its props: '{{source}}' is not a ui block, its own file or a layout primitive. Pass what it needs as a prop from the screen (docs/architecture/screen-templates.md)."
+    },
+    schema: WORKSPACE_ROOT_SCHEMA,
+    type: 'problem'
+  }
+}
+
 const plugin = {
   meta: { name: 'local', version: '1.0.0' },
   rules: {
     'core-import-boundary': coreImportBoundary,
     'dependency-seam': dependencySeam,
     'pure-domain-adapter': pureDomainAdapter,
+    'screen-imports-templates': screenImportsTemplates,
     'logic-in-view': logicInView,
     'no-inline-tailwind-classname': noInlineTailwindClassname,
     'no-justifying-comment': noJustifyingComment,
@@ -1058,6 +1165,7 @@ const plugin = {
     'style-positions-only': stylePositionsOnly,
     'style-token-values': styleTokenValues,
     'suffix-contract': suffixContract,
+    'template-imports-ui': templateImportsUi,
     'ui-kit-boundary': uiKitBoundary,
     'wrapped-import': wrappedImport
   }

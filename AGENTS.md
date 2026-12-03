@@ -105,6 +105,13 @@ already exist as `Chip`. Query CodeGraph when the repository is indexed, and
 sweep by suffix when it is not (`docs/code-standards.md` §0). If the primitive
 is there, render it.
 
+**Once an app has `src/components/templates/`, the look-up has two levels**
+(decision 0004, the owner's approval of 2026-12-03): a screen looks in
+`templates/` and renders a template at its root, importing nothing from `ui/`;
+a template looks in `ui/` and composes its blocks, importing nothing but `ui/`,
+its own files and the layout primitives. A screen no template fits gets its
+template first, with its row in `docs/architecture/screen-templates.md`.
+
 **A same-named component outside `ui/` is legitimate in exactly one shape**: a
 container that renders the primitive and adds what the primitive must not know,
 such as the domain, the router or the data.
@@ -114,9 +121,11 @@ copying a primitive into a screen to tweak it; rendering, in a view, a raw
 element or primitive that a `ui/` block already wraps; and creating in one app
 what the other already solved, without at least reading how.
 
-**Enforced by review**, except the one part `local/wrapped-import` checks: it
-refuses a `react-native` primitive imported outside the folder of the `ui/`
-block that has the primitive's name. `knip` and
+**Enforced by review**, except the parts three ESLint rules check:
+`local/wrapped-import` refuses a `react-native` primitive imported outside the
+folder of the `ui/` block that has the primitive's name;
+`local/screen-imports-templates` and `local/template-imports-ui` hold the two
+levels above. `knip` and
 `verify:maps` catch only the leftovers once a duplicate exists, and a duplicate
 under a different name has no import to detect.
 
