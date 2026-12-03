@@ -4,46 +4,43 @@
 
 A new living spec. At archive it is written from `openspec/templates/spec.md` with the ID prefix
 `TMPL`, governing `docs/architecture/screen-templates.md`,
-`eslint-local-rules/screen-templates.detect.mjs`, the catalog's test and the prune-boundary test
-of the capability.
+`eslint-local-rules/screen-templates.detect.mjs`, `eslint-local-rules/data-state.detect.mjs`,
+`scripts/docs-generate.mjs`, `scripts/docs-generators/` and the prune-boundary test of the
+capability.
 
 ## ADDED Requirements
 
-### Requirement: TMPL-01 — One catalog lists every template, and it matches the type files
+### Requirement: TMPL-01 — The catalog's tables are generated from the contracts
 
-`docs/architecture/screen-templates.md` SHALL list every template under
-`src/components/templates/` of both apps with its parts and props and hold the decision tree a
-screen walks before a new template is created, so a template with no row, or a row whose parts
-or props differ from the template's `*.type.ts`, fails a test.
+The tables of `docs/architecture/screen-templates.md` SHALL be generated from `@app/ui-contracts`
+and the apps' template type files, one row per template with each part, each prop and the props
+only one platform has, and SHALL hold the decision tree a screen walks by hand, so a stale table
+or a template that does not take its contract fails `pnpm docs:generate --check`.
 
 **Evidence:** written at apply time, when the code exists.
 
 #### Scenario: the templates of both apps
 
-- **GIVEN** the templates of both apps
-- **WHEN** the catalog's test runs
-- **THEN** every template has its row, its parts and props match, and the test passes
-- **Test:** `scripts/screen-templates-catalog.test.mjs` › "every template of both apps has a row that matches its type file"
+- **GIVEN** the repository
+- **WHEN** the screen-templates generator runs in check mode
+- **THEN** every table matches the contracts and nothing is reported
+- **Test:** `scripts/docs-generate.test.mjs` › "the screen-templates tables match the contracts"
 
-#### Scenario: a template added without its row
+#### Scenario: a prop the table does not know
 
-- **GIVEN** a `templates/ListTemplate` the catalog does not list
-- **WHEN** the catalog's test runs
-- **THEN** it names `ListTemplate` and fails
-- **Test:** `scripts/screen-templates-catalog.test.mjs` › "a template missing from the catalog is named"
+- **GIVEN** a contract that gains a prop its table does not list
+- **WHEN** the generator runs in check mode
+- **THEN** it names the stale table and fails
+- **Test:** `scripts/docs-generate.test.mjs` › "a stale generated table is named"
 
-#### Scenario: a prop the catalog does not know
-
-- **GIVEN** an `InfoTemplate` whose type file gains a prop its row does not list
-- **WHEN** the catalog's test runs
-- **THEN** it names the template and the prop, and fails
-- **Test:** `scripts/screen-templates-catalog.test.mjs` › "a prop that differs from the catalog row is named"
-
-### Requirement: TMPL-02 — A screen imports only templates
+### Requirement: TMPL-02 — A screen renders only templates
 
 `local/screen-imports-templates` SHALL report, at `error`, in an app that has a
-`src/components/templates/` folder, a `*.screen.tsx` under `src/screens/` that imports from
-`@/components/ui/`, or that renders no template of `src/components/templates/` at its root.
+`src/components/templates/` folder, a `*.screen.tsx` under `src/screens/` that: exports no
+component it can find (a function, `memo` or `forwardRef` of one, `export { X }` or
+`export default X`); imports from `@/components/` anything but a template; returns anything but a
+template element or `null`; or renders an element that is not a template's, its own
+`components/`, `Suspense` or a fragment.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -61,6 +58,27 @@ or props differ from the template's `*.type.ts`, fails a test.
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a screen that renders a template passes"
 
+#### Scenario: a screen exported through memo
+
+- **GIVEN** a screen exported as `memo` of a component that returns a `div`, and another exported through `export { X }`
+- **WHEN** the rule runs
+- **THEN** it reports both returns
+- **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a screen exported through memo or a later export is judged"
+
+#### Scenario: hand layout inside a template
+
+- **GIVEN** a screen whose template root holds a `div`, or on mobile a `View` of `react-native`
+- **WHEN** the rule runs
+- **THEN** it reports the element
+- **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a screen that renders its own element inside its template is refused"
+
+#### Scenario: a screen file with no component
+
+- **GIVEN** a `*.screen.tsx` whose only export is a constant
+- **WHEN** the rule runs
+- **THEN** it reports the file
+- **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a screen file with no component is refused"
+
 #### Scenario: an app with no templates folder
 
 - **GIVEN** an app with no `src/components/templates/` folder and a screen that imports `ui/`
@@ -70,10 +88,11 @@ or props differ from the template's `*.type.ts`, fails a test.
 
 ### Requirement: TMPL-03 — A template imports only ui
 
-`local/template-imports-ui` SHALL report, at `error`, a file under `src/components/templates/`
-that imports anything but `@/components/ui/*`, its own template's parts, another template through
-its barrel (a preset builds on the base `ScreenTemplate`; never another template's files), a
-layout primitive no `ui/` block is named after, the layout constants or a type.
+`local/template-imports-ui` SHALL report, at `error`, a file anywhere under
+`src/components/templates/`, a template's `hooks/` and `models/` included, that imports anything
+but `@/components/ui/*`, its own template's files, another template through its barrel, `react`,
+`@app/ui-contracts`, the tokens, the layout constants, `View`, `StyleSheet` or `Platform` of
+`react-native`, or a type.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -86,7 +105,7 @@ layout primitive no `ui/` block is named after, the layout constants or a type.
 
 #### Scenario: a template on ui blocks
 
-- **GIVEN** a template that imports `@/components/ui/ScreenHeader`, `ScrollView` and its own parts
+- **GIVEN** a template that imports `@/components/ui/ScreenHeader`, `View` and its own parts
 - **WHEN** the rule runs
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a template that composes ui blocks passes"
@@ -98,11 +117,18 @@ layout primitive no `ui/` block is named after, the layout constants or a type.
 - **THEN** it reports nothing, while an import of `ScreenTemplate/ScreenTemplate.style` is still reported
 - **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a preset that builds on the base template through its barrel passes"
 
+#### Scenario: a template's hook and a host primitive
+
+- **GIVEN** a file in a template's `hooks/` that imports a store, and a template that imports `ScrollView`
+- **WHEN** the rule runs
+- **THEN** it reports both
+- **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a template's hooks and a host primitive are judged"
+
 ### Requirement: TMPL-04 — The screen skill picks a template before it writes, and only the component skill adds one
 
 The `screen` skill SHALL walk the catalog's decision tree and name the template a new screen
 renders before it writes a file, and send a screen no template fits to the `component` skill,
-which adds the template with its catalog row in the same change.
+which adds the template with its contract in the same change.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -117,9 +143,9 @@ which adds the template with its catalog row in the same change.
 ### Requirement: TMPL-05 — The preset templates are a capability, pruned without leaving an import behind
 
 The manifest SHALL declare the capability `screen-templates`, on by default, owning the preset
-templates, their demo screens and routes, their catalog rows and their spec regions, and keep the
-base `ScreenTemplate` and `AuthTemplate` in the core, so that once the capability is pruned no
-kept file imports a preset.
+templates, their contracts, their demo screens and routes, their catalog rows and their spec
+regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
+capability is pruned no kept file imports a preset.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -129,3 +155,70 @@ kept file imports a preset.
 - **WHEN** the prune-boundary test runs
 - **THEN** no kept file imports `InfoTemplate` or `StatusTemplate`
 - **Test:** `scripts/prune-boundary.screen-templates.test.mjs` › "no kept file imports a preset template once the capability is pruned"
+
+### Requirement: TMPL-06 — A data state travels as one state and is always rendered
+
+`local/data-state-contract` SHALL report, at `error`, in `apps/*/src/components/` and
+`apps/*/src/screens/`: a props interface or type that declares two or more of `isLoading`,
+`isError` and `isEmpty`; and a component whose props declare a `DataStateType` but that neither
+renders that prop through `AsyncBoundary` nor hands it to another element.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: loading and error flags
+
+- **GIVEN** a card's props interface with `isLoading` and `isError`
+- **WHEN** the rule runs
+- **THEN** it reports the interface
+- **Test:** `eslint-local-rules/data-state.cases.mjs` › "a props interface with loading and error flags is refused"
+
+#### Scenario: a button's own loading
+
+- **GIVEN** a button's props interface with a lone `isLoading`
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/data-state.cases.mjs` › "a lone loading flag passes"
+
+#### Scenario: a dropped state
+
+- **GIVEN** a component whose props declare `state: DataStateType` and that renders only its items
+- **WHEN** the rule runs
+- **THEN** it reports the component
+- **Test:** `eslint-local-rules/data-state.cases.mjs` › "a component that drops its data state is refused"
+
+#### Scenario: a rendered or handed state
+
+- **GIVEN** a component that renders its `state` through `AsyncBoundary`, and another that hands it to a child
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/data-state.cases.mjs` › "a component that renders or hands on its data state passes"
+
+#### Scenario: the apps' own code
+
+- **GIVEN** the components and screens of both apps
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/data-state.cases.mjs` › "the apps hold every data state in one state"
+
+### Requirement: TMPL-07 — Generated documentation is written between markers and checked
+
+`pnpm docs:generate` SHALL run every generator registered in `scripts/docs-generators/` and
+write its output between its `generated` markers in the document it names, leaving the text
+around them as it is and skipping a table whose markers a pruned capability removed, and
+`pnpm docs:generate --check` SHALL fail, as a step of the gate, naming every stale table.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: hand text around a table
+
+- **GIVEN** a document with prose around a generated table
+- **WHEN** the generator writes the table
+- **THEN** the prose is unchanged
+- **Test:** `scripts/docs-generate.test.mjs` › "writes only between the markers"
+
+#### Scenario: a pruned table
+
+- **GIVEN** a document whose preset table and its markers were pruned
+- **WHEN** the generator runs in check mode
+- **THEN** nothing is reported for the missing table
+- **Test:** `scripts/docs-generate.test.mjs` › "a table whose markers are gone is skipped"

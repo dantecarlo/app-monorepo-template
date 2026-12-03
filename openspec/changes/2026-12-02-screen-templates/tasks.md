@@ -5,8 +5,20 @@
 - [x] T3 — `templates/ScreenTemplate` on mobile, with the keyboard-sticky footer · Requirements: MOBILE-86 · Commit: 2126b4a
 - [x] T4 — `verify:structure`, the folder-casing rule and the `ui/` LAW learn `templates/`; the two import rules, wired at `error` · Requirements: TMPL-02, TMPL-03 · Commit: 1748e55
 - [x] T5 — the existing screens on the base: `ItemsDashboard` (and the web route's one screen, `ItemsSummary` as its part), `Login` on `templates/AuthTemplate` · Requirements: WEB-93, MOBILE-88 · Commit: 25d04cc
-- [ ] T6 — the presets `InfoTemplate` and `StatusTemplate` with their demo screens, both apps · Requirements: WEB-92, MOBILE-87 · Commit: —
-- [ ] T7 — the catalog `docs/architecture/screen-templates.md` and its test against the type files · Requirements: TMPL-01 · Commit: —
-- [ ] T8 — the capability `screen-templates` in the manifest, its regions, its `/init` question and its prune-boundary test · Requirements: TMPL-05 · Commit: —
-- [ ] T9 — the `screen` and `component` skills read the catalog first; the §21 rows · Requirements: TMPL-04 · Commit: —
-- [ ] T10 — ADR 0004 and the parity row (template → Certifipago) · Requirements: none · Commit: —
+- [x] T6 — the presets `InfoTemplate` and `StatusTemplate` with their demo screens, both apps · Requirements: WEB-92, MOBILE-87 · Commit: e296a69
+- [x] T7 — the catalog `docs/architecture/screen-templates.md` and its test against the type files · Requirements: TMPL-01 · Commit: 71909ec
+- [x] T8 — the capability `screen-templates` in the manifest, its regions, its `/init` question and its prune-boundary test · Requirements: TMPL-05 · Commit: 6c581ad
+- [x] T9 — the `screen` and `component` skills read the catalog first; the §21 rows · Requirements: TMPL-04 · Commit: b3ebe0b
+- [x] T10 — ADR 0004 and the parity row (template → Certifipago) · Requirements: none · Commit: 4e11146
+
+The revision of 2026-12-03 (proposal § The revision of 2026-12-03) supersedes the `Section` of T2
+and T3 and the hand-kept catalog of T7; the tasks below build it, test first.
+
+- [ ] T11 — `packages/ui-contracts`: `DataStateType` and `toDataState`, the contracts of every template and of each `ScreenTemplate` part, its seam and its manifest claim · Requirements: UIC-01, UIC-02 · Commit: —
+- [ ] T12 — `ui/` on both apps: `AsyncBoundary` renders a `DataStateType` with the project's or a block's own fallbacks; `StatusMessage` `info`; `ScreenList`, and on mobile `ScreenScroll` and `Screen` `avoidKeyboard`; `AuthCard` in place of `AuthShell`; the content width token · Requirements: WEB-90, WEB-94, MOBILE-85, MOBILE-89 · Commit: —
+- [ ] T13 — `ScreenTemplate` on both apps without `Section`: `Content` variants, the `List` part, the `docked` and `floating` `Footer`, its types from the contract · Requirements: WEB-91, MOBILE-86 · Commit: —
+- [ ] T14 — `AuthTemplate` on `ScreenTemplate` and `AuthCard`, `InfoTemplate` with its hero and typed sections, `StatusTemplate` with `info` and a docked footer, all on their contracts; `Login`, `About` and `UpdateWall` on them · Requirements: WEB-92, WEB-93, MOBILE-87, MOBILE-88 · Commit: —
+- [ ] T15 — `ItemsDashboard` on both apps: its hook returns data states through `toDataState`, its cards render one `state` through `AsyncBoundary`, its nav is a floating `Footer` · Requirements: WEB-94, MOBILE-89 · Commit: —
+- [ ] T16 — the rules: `local/screen-imports-templates` finds every export and judges the whole tree, `local/template-imports-ui` judges all of `templates/`, the new `local/data-state-contract`; their cases · Requirements: TMPL-02, TMPL-03, TMPL-06 · Commit: —
+- [ ] T17 — `pnpm docs:generate` and its check step, the screen-templates generator over the contracts, the conformance check; the catalog's hand test retired · Requirements: TMPL-01, TMPL-07, UIC-02 · Commit: —
+- [ ] T18 — the docs, skills, LAW, §21 rows, ADR 0004, the manifest and the parity row follow the revision · Requirements: TMPL-04, TMPL-05 · Commit: —
