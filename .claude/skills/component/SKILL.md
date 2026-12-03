@@ -65,6 +65,23 @@ OR recurring (appears 2+ times here or will appear elsewhere)?
 └── NO  → Keep it local to this component's file/styles.
 ```
 
+### 0b'. A template is a component too
+
+A layout a screen renders at its root (decision 0004) is a template:
+`apps/*/src/components/templates/<Name>Template/`. The `screen` skill sends it here when no row
+of `docs/architecture/screen-templates.md` fits, or when a second screen repeats a layout built
+on `ScreenTemplate`.
+
+- It composes `ui/` blocks only: it imports `@/components/ui/*`, its own files, another
+  template by its barrel (`@/components/templates/ScreenTemplate`), the layout primitives, the
+  tokens and types; nothing else (`local/template-imports-ui`).
+- It renders only its props: no query, store, translator or router. Its copy arrives as props.
+- It has no look of its own: a look it needs becomes a `ui/` block or a variant first (Step 0b).
+- In the same change, add its row to the catalog (`| \`{Name}Template\` | web | parts | props |`,
+  one per app) and its line under the table; `pnpm verify:screen-templates:test` fails a
+  template with no row or a row whose parts or props drifted from its `index.ts` and
+  `{Name}Template.type.ts`.
+
 ### 0c. Composition sketch
 
 Before writing real code, write a comment sketch of the target component

@@ -781,6 +781,9 @@ This table exists so that difference is visible.
 | Rule                        | Method        | Mechanism                                                           |
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §0 Reuse before scaffolding | review        | backstops: `knip`, `verify:maps`; `local/wrapped-import` refuses a primitive its `ui/` block wraps |
+| §0 A screen renders a template | lint       | `local/screen-imports-templates`, in an app with `src/components/templates/`: a `*.screen.tsx` under `src/screens/` that imports `@/components/ui/`, or whose exported component returns anything but a template element or `null`; not a screen-local block, a route entry or a test, nor whether the template picked is the right one, which review reads |
+| §0 A template composes `ui/` | lint         | `local/template-imports-ui`: a file under `src/components/templates/` importing anything but `ui/`, its own files, another template's barrel, the layout primitives, the layout constants, the tokens or a type; not a test |
+| §0 The template catalog     | test          | `verify:screen-templates:test`: every template of both apps has its row in `docs/architecture/screen-templates.md`, with the parts its `index.ts` exports and the props its `*.type.ts` declares; not the prose under the table |
 | §1 Arrow only               | lint          | `func-style` + `no-restricted-syntax`                               |
 | §1.1 ES6+ over ES5          | **none yet**  | needs `no-var`, `prefer-const`, ES5-shape selectors                 |
 | §1.2 Comment discipline     | lint          | `local/no-justifying-comment` — narrow set; broad tell stays review |

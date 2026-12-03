@@ -1,9 +1,10 @@
 ---
 name: screen
 description: >
-  Generate a screen (container) block that owns data fetching, loading/error/empty
-  states, and layout composition. Scaffolds {Name}.screen.tsx + {Name}.style.ts +
-  index.ts (mandatory); optional components/, hooks/, models/, services/ subfolders.
+  Generate a screen (container) block that owns data fetching and loading/error/empty
+  states, and renders a screen template it picks from the catalog first. Scaffolds
+  {Name}.screen.tsx + index.ts (mandatory); optional {Name}.style.ts, components/,
+  hooks/, models/, services/ subfolders.
   Uses useAppQuery/useAppMutation from @/lib/query and the QueryKeys constant.
   Arrow-only, alias imports, named export. Handles Next.js app/ and Expo Router
   registration.
@@ -23,6 +24,28 @@ description: >
 
 ---
 
+## Step 0 — Pick the template (before writing any file)
+
+In an app with `src/components/templates/`, a screen renders a template at its root and imports
+nothing from `@/components/ui/` (`local/screen-imports-templates`, decision 0004). Open
+`docs/architecture/screen-templates.md` and walk its decision tree, then **name the template** in
+your reply before you write a file:
+
+```
+A sign-in or sign-up form?                         → AuthTemplate
+A success that closes a flow, or a wall?           → StatusTemplate (preset)
+Read-only label and value rows in sections?        → InfoTemplate (preset)
+Anything else                                      → ScreenTemplate, one Section per data block
+A layout a second screen repeats on ScreenTemplate → stop: the `component` skill adds it as a
+                                                     template, with its catalog row, first
+```
+
+A preset the project pruned (`screen-templates` absent from `template.manifest.json`) is not
+there: build on `ScreenTemplate`. The look a screen needs that no template carries is the
+template's to gain, never the screen's.
+
+---
+
 ## Screen vs Component
 
 | Screen                              | Component                         |
@@ -39,8 +62,8 @@ description: >
 
 ```
 src/screens/{Name}/
-├── {Name}.screen.tsx        # mandatory — container, composes components
-├── {Name}.style.ts          # mandatory — positioning classes only (local/style-positions-only)
+├── {Name}.screen.tsx        # mandatory — renders the template of Step 0 at its root
+├── {Name}.style.ts          # optional — positioning of what sits outside the template only
 ├── index.ts                 # mandatory — barrel
 ├── components/              # optional — private components of this screen
 │   └── {Name}Row/
@@ -154,7 +177,10 @@ query's `refetch` as its retry. Only a mutation's failure is a toast.
 
 ---
 
-## Step 4 — Styles (`{Name}.style.ts`)
+## Step 4 — Styles (`{Name}.style.ts`) — only if needed
+
+A screen on a template positions nothing the template does not: write this file only for a block
+the screen places outside the template's parts, such as a nav docked over the content.
 
 ```typescript
 export const {NAME}_SCREEN = {
@@ -182,34 +208,41 @@ imports no UI kit (`local/ui-kit-boundary`).
 ```typescript
 'use client' // web only — remove for mobile
 
-import { use{Name} } from './hooks/use{Name}.hook'
-import { {Component} } from './components/{Component}'
-import { {NAME}_SCREEN } from './{Name}.style'
+import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+import { {Component} } from '@/screens/{Name}/components/{Component}'
+import { use{Name} } from '@/screens/{Name}/hooks/use{Name}.hook'
 
 export const {Name}Screen = () => {
-  const { data, isLoading, isError } = use{Name}({
+  const { t } = useAppTranslator()
+  // The hook maps the query to the section's state: loading, error (with
+  // the query's refetch as its retry), empty, or ready.
+  const { items, state } = use{Name}({
     contextId: /* from context, route param, or store */
   })
 
-  if (isLoading) return <LoadingState />
-  if (isError) return <ErrorState message="Could not load data." />
-  if (!data?.length) return <EmptyState />
-
   return (
-    <main className={NAME}_SCREEN.CONTAINER}>
-      <section aria-label="{Name} list" className={{NAME}_SCREEN.LIST}>
-        {data.map((item) => (
-          <{Component} item={item} key={item.id} />
-        ))}
-      </section>
-    </main>
+    <ScreenTemplate.Root>
+      <ScreenTemplate.Header backLabel={t('common.back')} title={t('{name}.title')} />
+      <ScreenTemplate.Content>
+        <ScreenTemplate.Section state={state}>
+          {items.map((item) => (
+            <{Component} item={item} key={item.id} />
+          ))}
+        </ScreenTemplate.Section>
+      </ScreenTemplate.Content>
+    </ScreenTemplate.Root>
   )
 }
 ```
 
 Rules:
-- Three guard clauses: loading → error → empty → data
-- `aria-label` on landmark elements (`section`, `nav`, etc.)
+- Every `return` of the screen is the template of Step 0, or `null`
+  (`local/screen-imports-templates`)
+- No import from `@/components/ui/`: the template renders the `ui/` blocks; a screen-local block
+  in `components/` may render them
+- Each data block is a `Section` with its own `state`: one failing block leaves the others in
+  place, and the template renders the skeleton, the empty message and the error with its retry
 - No inline data transformation — all in hook/adapter
 - No direct service calls in the screen — only hooks
 - Arrow const named export — no `export default`, no `function` keyword
@@ -262,7 +295,10 @@ keeps a named export.
 - [ ] Run `pnpm lint:fix`
 - [ ] Write tests with the `test` skill: `__tests__/{Name}.screen.test.tsx` in the screen folder,
       and each sub-block's test in its own folder's `__tests__/`
-- [ ] Verify loading, empty, and error states are implemented (Rule 17 DoD)
+- [ ] Verify loading, empty, and error states are implemented (Rule 17 DoD), through the
+      `Section` states of the template
+- [ ] The screen renders the template named in Step 0; `pnpm lint` runs
+      `local/screen-imports-templates` on it
 
 ---
 
@@ -272,7 +308,8 @@ keeps a named export.
 | --------------------------------------------------- | ------------------------------------------------ |
 | Data transformation inline in the screen JSX       | Move to adapter + hook                           |
 | Direct `fetch()` or service call in the screen      | Use a hook that wraps `useAppQuery`              |
-| Missing loading / error / empty guard               | Always all three, in that order                  |
+| Missing loading / error / empty guard               | Give each `ScreenTemplate.Section` its `state`; the template renders all three |
+| A screen rendering `ui/` blocks or raw markup at its root | Render the template of Step 0; a missing look is the template's or a `ui/` block's to gain |
 | Inline Tailwind class strings                       | Extract to `{Name}.style.ts`                     |
 | A colour, type or radius class in the screen style  | Render the `ui/` block that owns it (`ui/Text`, `ui/Screen`) |
 | `function {Name}Screen(...)` keyword               | Arrow const: `const {Name}Screen = () => ...`   |
