@@ -197,6 +197,7 @@ const SHAPE_HEADINGS = ['## CONTRACT', '## Output']
 
 const RULES_HEADING = '## Rules every role follows'
 const QA_CHECKOUT_STEP = '## Step 2 — Check out the branch'
+const QA_CHECKS_STEP = "## Step 3 — Run the area's checks"
 const QA_DECIDE_STEP = '## Step 5 — Decide'
 const QA_HANDOFF_STEP = '## Step 6 — Hand it to the architect'
 const QA_WRITES_BACK_STEP = '## Step 7 — When the architect writes back'
@@ -217,6 +218,7 @@ const DEFAULT_PRODUCTION_BRANCH = 'production'
 // session's worktree holds the branch and git refuses to check one branch out
 // in two worktrees; it pushes its detached HEAD back to the branch, unforced.
 const DETACHED_CHECKOUT = '--detach'
+const COMMENT_RULE = '§1.2'
 const HEAD_PUSH = 'git push origin HEAD:<branch>'
 
 // The architect keeps the merge queue and merges: QA stops at Ready to merge
@@ -504,6 +506,7 @@ export const SKILL_CONTRACTS = [
     ],
     headings: [
       QA_CHECKOUT_STEP,
+      QA_CHECKS_STEP,
       QA_DECIDE_STEP,
       QA_HANDOFF_STEP,
       QA_WRITES_BACK_STEP,
@@ -511,6 +514,7 @@ export const SKILL_CONTRACTS = [
     ],
     mentions: [
       { heading: QA_CHECKOUT_STEP, text: DETACHED_CHECKOUT },
+      { heading: QA_CHECKS_STEP, text: COMMENT_RULE },
       { heading: QA_DECIDE_STEP, text: HEAD_PUSH },
       { heading: QA_HANDOFF_STEP, text: READY_TO_MERGE_MESSAGE },
       hotfixMention({ heading: QA_HANDOFF_STEP }),
