@@ -1,6 +1,6 @@
 # Proposal: QA reads every comment of a pull request against its code
 
-> **Status:** open
+> **Status:** archived — 2026-12-02
 
 ## Why
 
