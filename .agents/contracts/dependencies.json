@@ -18,6 +18,18 @@
       "owner": "design-tokens"
     },
     {
+      "name": "@app/ui-contracts",
+      "category": "ui",
+      "owner": "core",
+      "seam": [
+        "apps/*/src/components/templates/**",
+        "apps/*/src/components/ui/**",
+        "apps/*/src/lib/query/**",
+        "apps/*/src/screens/**"
+      ],
+      "note": "The props contract of every template and the data state (decision 0004): templates and ui blocks implement them, screen hooks build a state with toDataState, and lib/query hands it the query flags."
+    },
+    {
       "name": "expo",
       "category": "core",
       "owner": "mobile-expo"

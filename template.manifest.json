@@ -89,6 +89,7 @@
     "package.json",
     "packages/core/**",
     "packages/tooling/**",
+    "packages/ui-contracts/**",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
     "scripts/agent-harness/**",
@@ -504,7 +505,9 @@
             "apps/web/src/components/templates/InfoTemplate/**",
             "apps/web/src/components/templates/StatusTemplate/**",
             "apps/web/src/screens/About/**",
-            "apps/web/src/screens/UpdateWall/**"
+            "apps/web/src/screens/UpdateWall/**",
+            "packages/ui-contracts/src/templates/infoTemplate.*",
+            "packages/ui-contracts/src/templates/statusTemplate.*"
           ]
         },
         {
