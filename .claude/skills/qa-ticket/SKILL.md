@@ -84,7 +84,12 @@ Did every check pass?
              then push it to the ticket branch, never forced: git push origin HEAD:<branch>
              (refused because the remote moved → repeat this step from the fetch);
           3. re-run the checks on the current branch, the dev session's new commits included;
-          4. no conflict and every check green → move to Ready to merge, then Step 6.
+          4. run `pnpm report:doc-drift --touched-by origin/<base>` on it: a doc it lists has
+             governed code the diff touches and is behind it → comment the doc and its changed
+             files, move to Changes requested, message the architect
+             `<id> changes requested`. Stop.
+          5. no conflict, every check green and no doc listed → move to Ready to merge, then
+             Step 6.
 ```
 
 `<base>` is the default branch, or the production branch the layer names for a hotfix.

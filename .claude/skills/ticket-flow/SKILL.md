@@ -357,6 +357,10 @@ QA moves a ticket to Ready to merge only when all three hold:
    for its release, with `<id> ready to merge, hotfix`. A pull request that was conflict-free and
    green but behind its base has turned a downstream project's default branch red.
 
+Before it moves the ticket, QA also runs `pnpm report:doc-drift --touched-by origin/<base>` on
+that current branch: a doc it lists, behind code the diff touches, sends the ticket back to
+Changes requested, as `dev-ticket` Step 7 would have held it at In dev.
+
 **Merges are serialized**, one at a time, in the architect's merge queue (`refine-ticket`
 § Merge queue), in the order the architect records on the tickets, under every merge policy. The
 architect asks the owner, or merges under `low-risk`, only for the pull request at the head of

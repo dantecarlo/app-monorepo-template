@@ -83,8 +83,16 @@ the Risk line. `link` it to the ticket.
 
 ## Step 7 — Ready for QA
 
-`move` the ticket to Ready for QA and message the architect `<id> ready for QA, branch <b>`.
-Stop there: the session that built a ticket never moves it further.
+Before the move, run `pnpm report:doc-drift --touched-by origin/<base>`, `<base>` being the
+branch the ticket's branch was cut from. A doc it lists has governed code this ticket's diff
+touches, and the ticket does not move while it is listed: read the code the doc's `Governs`
+line names, correct what disagrees, regenerate any block with `pnpm docs:generate`, move its
+`Verified against the code` line to the current commit, commit, run Step 5 again, push, and run
+the report again until it lists nothing.
+
+Then `move` the ticket to Ready for QA and message the architect
+`<id> ready for QA, branch <b>`. Stop there: the session that built a ticket never moves it
+further.
 
 ---
 
@@ -123,7 +131,7 @@ messages: ['<id> ready for QA, branch <b>', '<id> question']
 emits:
   - the ticket's branch (ticket-flow § Ticket identity) and its pull request
 validated_by: validate · verify:ticket-branch
-done_when: pnpm validate exits 0, the pull request links the ticket, and it is in Ready for QA
+done_when: pnpm validate exits 0, report:doc-drift lists no doc the diff touches, the pull request links the ticket, and it is in Ready for QA
 ```
 
 ---
