@@ -131,7 +131,7 @@ wildcard, which no classifier can read; and it SHALL fail when that policy canno
 
 #### Scenario: the rule files come from the policy
 
-- **GIVEN** one entry writing `docs/rules/policy.md`, judged under a policy that lists
+- **GIVEN** one entry writing docs/rules/policy.md, judged under a policy that lists
   `docs/rules/**` and under one that does not
 - **WHEN** the gate judges it under each
 - **THEN** it fails under the first and passes under the second

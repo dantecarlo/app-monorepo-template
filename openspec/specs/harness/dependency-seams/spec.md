@@ -482,7 +482,7 @@ suffix; and `local/dependency-seam` at `error` to every JavaScript and TypeScrip
 
 - **GIVEN** the fixture app `eslint-local-rules/__fixtures__/apps/fixture/`, whose `package.json`
   declares `react` and neither `next` nor `expo`, linted through the config `eslint.config.mjs`
-  builds for the fixture's folder, as `apps/fixture/`; and a helper of it that declares an
+  builds for the fixture's folder, as apps/fixture/; and a helper of it that declares an
   interface without the `I` prefix
 - **WHEN** ESLint lints the helper
 - **THEN** `@typescript-eslint/naming-convention` reports it at error, and nothing else
@@ -617,32 +617,32 @@ the file.
 
 #### Scenario: a package is listed under react only
 
-- **GIVEN** a tree whose package `packages/ui` declares `react`, `next` and `expo`, and whose
-  package `packages/plain` declares none
+- **GIVEN** a tree whose package packages/ui declares `react`, `next` and `expo`, and whose
+  package packages/plain declares none
 - **WHEN** the detection reads the tree
-- **THEN** `packages/ui` is listed under `react` and under neither `next` nor `expo`, and
-  `packages/plain` under none
+- **THEN** packages/ui is listed under `react` and under neither `next` nor `expo`, and
+  packages/plain under none
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a package that declares react is listed under react, and never under next or expo"
 
 #### Scenario: a package.json that cannot be parsed
 
-- **GIVEN** a tree with `apps/broken/package.json` holding `{`
+- **GIVEN** a tree with apps/broken/package.json holding `{`
 - **WHEN** the ESLint config is built for that tree
-- **THEN** it throws, naming `apps/broken/package.json`
+- **THEN** it throws, naming apps/broken/package.json
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "an app package.json that cannot be parsed fails the config load, naming it"
 
 #### Scenario: a package's package.json that cannot be parsed
 
-- **GIVEN** a tree with `packages/broken/package.json` holding `{`
+- **GIVEN** a tree with packages/broken/package.json holding `{`
 - **WHEN** the ESLint config is built for that tree
-- **THEN** it throws, naming `packages/broken/package.json`
+- **THEN** it throws, naming packages/broken/package.json
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a package package.json that cannot be parsed fails the config load, naming it"
 
 #### Scenario: a package.json that is not an object
 
-- **GIVEN** a tree with `apps/list/package.json` holding `[]`
+- **GIVEN** a tree with apps/list/package.json holding `[]`
 - **WHEN** the ESLint config is built for that tree
-- **THEN** it throws, naming `apps/list/package.json`
+- **THEN** it throws, naming apps/list/package.json
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "an app package.json that is not a JSON object fails the config load, naming it"
 
 ### Requirement: SEAM-11 — A react-native primitive a ui block is named after passes only inside that block
@@ -719,7 +719,7 @@ file's app; its layout components and its types SHALL pass anywhere.
 
 #### Scenario: a hook inside lib/routing
 
-- **GIVEN** a file under `apps/mobile/src/lib/routing/` that imports `useLocalSearchParams` and
+- **GIVEN** a file under apps/mobile/src/lib/routing/ that imports `useLocalSearchParams` and
   `useRouter` from `expo-router`
 - **WHEN** ESLint lints it
 - **THEN** nothing is reported

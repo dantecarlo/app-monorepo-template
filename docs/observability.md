@@ -95,7 +95,7 @@ Mobile is the same single line in
 `apps/mobile/src/lib/observability/observability.adapter.ts`.
 
 To adopt another vendor (Datadog, …): add
-`apps/web/src/lib/observability/createDatadogObservability.adapter.ts`
+apps/web/src/lib/observability/createDatadogObservability.adapter.ts
 implementing `IObservabilityPort`, run the port contract against it (below),
 then swap the one const. Core never learns the vendor name.
 

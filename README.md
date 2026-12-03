@@ -96,7 +96,7 @@ The **single source of truth** for visual design.
 - `src/tokens.constant.ts` — plain TypeScript: colors per theme, spacing, radius, typography,
   shadows, gradients and motion. No framework dependencies. It is the one source of every token
   value, and both apps import it directly.
-- `scripts/generate.mjs` (`pnpm --filter @app/tokens generate`) writes every other token file,
+- `packages/tokens/scripts/generate.mjs` (`pnpm --filter @app/tokens generate`) writes every other token file,
   each with one writer and a do-not-edit header:
   - `theme.css`, the web theme that `apps/web/src/app/globals.css` imports;
   - `tailwind-preset.cjs`, the NativeWind preset the mobile app loads;

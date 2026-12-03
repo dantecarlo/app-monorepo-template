@@ -297,7 +297,7 @@ line and the command that regenerates it.
 ### Requirement: TOKENS-16 — One generator writes every token output from the source
 
 The tokens package SHALL write every token-derived output with one generator,
-`scripts/generate.mjs`, from `src/tokens.constant.ts` alone: the web theme `theme.css`, the
+`packages/tokens/scripts/generate.mjs`, from `src/tokens.constant.ts` alone: the web theme `theme.css`, the
 NativeWind preset `tailwind-preset.cjs`, the mobile theme variables `src/themeVars.constant.ts`
 and the theme names `src/themeNames.constant.ts`. Each file SHALL start with a header that names
 the generator and says not to edit it.

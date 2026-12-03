@@ -62,7 +62,7 @@ its branch's upstream is gone, its HEAD is in the default branch (the one
 `origin/HEAD` names),
 `git status` shows nothing modified or untracked and no ignored file outside
 what an install, a build or the next session writes again (`node_modules/`,
-the build outputs at a root, `.husky/_/`, and an `.atl/` that holds only
+the build outputs at a root, .husky/_/, and an `.atl/` that holds only
 the two files the skill-registry skill writes again, `skill-registry.md`
 and `.skill-registry.cache.json`), and `git ls-files -v` marks no file
 skip-worktree or assume-unchanged, edits `git status` cannot see; an env
@@ -71,7 +71,7 @@ reads run again just before each removal, so a change made while it
 removes the others, an ignored file nothing rebuilds included, keeps that
 worktree. It never removes the main checkout, the worktree it runs in, a
 locked worktree, one under
-`.claude/worktrees/` or one holding another worktree, and it deletes the
+.claude/worktrees/ or one holding another worktree, and it deletes the
 branch only while its tip is the commit it judged. A `git worktree remove` that
 fails after git deleted the worktree's `.git` file and its registration, as at a
 file another process holds on Windows, counts as removed once git no longer
@@ -172,7 +172,7 @@ stopped install leaves `node_modules` as pnpm left it. A fast-forward that
 leaves the lockfile as it was installs nothing and prints what it printed
 before.
 
-`core.hooksPath` stays the relative `.husky/_` husky writes at repository
+`core.hooksPath` stays the relative .husky/_ husky writes at repository
 level, so each worktree runs the hooks of its own checkout. Never set it per
 worktree or as an absolute path: git 2.55 copied an absolute per-worktree
 value into every new worktree, which then ran another checkout's hooks.
@@ -478,14 +478,14 @@ not in `pnpm validate` either; its suite is (3i).
 `pnpm verify:ticket-branch` is not in `pnpm validate` either, and nothing in the
 template runs it: the template's own branches carry no ticket id. It is the pure
 check a project that adopts the ticket flow (`.claude/skills/ticket-flow/SKILL.md`)
-may add to its CI, a decision its `docs/process/ticket-flow.md` records:
+may add to its CI, a decision its docs/process/ticket-flow.md records:
 
 ```bash
 pnpm verify:ticket-branch --branch "$HEAD_REF" --body "$PR_BODY"
 ```
 
 It judges under the project's ticket identity: the one fenced block with the
-info string `json ticket-identity` in `docs/process/ticket-flow.md` under its
+info string `json ticket-identity` in docs/process/ticket-flow.md under its
 working directory, or in the file `--layer <path>` names. The block holds
 `idPattern` (a regular-expression source for one id, matched whole),
 `branchTypes` (the prefixes a branch may start with) and `slug` (`required` or
@@ -762,7 +762,7 @@ tell a read-only agent from the main session. A hook that crashes, or whose
 engine fails to load, still refuses a subagent and asks the main session.
 
 No variable switches it off. The one recovery is Claude Code's own: put
-`"disableAllHooks": true` in `.claude/settings.local.json`. That file is
+`"disableAllHooks": true` in .claude/settings.local.json. That file is
 git-ignored, and it is where a project's own permissions go: `.claude/settings.json`
 is generated.
 
@@ -775,7 +775,7 @@ is generated.
   folder from `mktemp -d`.
 - **Live check** (decision 34), 2026-11-20, in a clone under the temp dir with the
   generated settings: `claude -p` asked to Write `AGENTS.md` was refused with the
-  guard's reason, and asked to Write `docs/write-guard-probe.md` it succeeded.
+  guard's reason, and asked to Write docs/write-guard-probe.md it succeeded.
   Again for Bash, the same day, with `--allowedTools Bash`: `echo x > AGENTS.md`
   was refused with the guard's reason and left `AGENTS.md` as it was, and
   `echo x > docs/write-guard-probe.md` wrote the file.
@@ -931,7 +931,7 @@ session: the check and the reaper are each imported inside a `try`, and
 whatever goes wrong, a check that throws or hangs or a reaper that hangs
 included, prints one line to stderr and exits 0. Like the write guard it runs
 from the main checkout (`${CLAUDE_PROJECT_DIR}`). To switch it off, put
-`"disableAllHooks": true` in `.claude/settings.local.json`.
+`"disableAllHooks": true` in .claude/settings.local.json.
 
 **Not covered:** an orphan whose parent pid was reused by a process that does
 not read as newer than it, such as one whose start time the listing cannot
@@ -1105,7 +1105,7 @@ branch, and hands git, gh and every updater the environment it was given. It run
 
 **What the later slices add.** This is slice 1 of nine (F73). Decided by the owner:
 
-1. **The schedule** (slice 2, which closes F33): `.github/workflows/updaters.yml`, on
+1. **The schedule** (slice 2, which closes F33): .github/workflows/updaters.yml, on
    `schedule` and `workflow_dispatch`, runs every updater weekly, on Monday at 06:00 UTC, plus a
    daily audit for high and critical advisories only. Its pull requests are opened with a
    **GitHub App** installed on the template, the memory mirror and Certifipago: short-lived
@@ -1166,7 +1166,7 @@ or `declare` argument, and in PowerShell `$env:HUSKY = 0`, `${env:HUSKY} = 0`,
 `core.hooksPath` through `git -c` or `--config-env` on any subcommand, and every write form of
 `git config` (a value, `--add`, `--replace-all`, `--unset`, `set`, `unset`, and removing or
 renaming the `core` section); `git config --get core.hooksPath` reads, and passes. husky's own
-`prepare` script, `husky`, which points `core.hooksPath` at `.husky/_`, is no agent command: pnpm
+`prepare` script, `husky`, which points `core.hooksPath` at .husky/_, is no agent command: pnpm
 runs it as a lifecycle script of `pnpm install`, and husky spawns its `git config` itself, which
 no PreToolUse hook sees. git's short options that force or skip, by the letters each subcommand
 gives that meaning, alone or in a cluster (`-xfd`), after git's own options (`-C`, `-c`,
@@ -1220,7 +1220,7 @@ extended glob), a command nested deeper than 16 levels of commands inside comman
 tokenizer's own cap of 32), one whose line prefixes would take more than about a second to try,
 an engine that cannot load and one that throws each get one line that denies,
 naming the problem and the one recovery, `"disableAllHooks": true` in
-`.claude/settings.local.json`. A tool it does not judge gets nothing: the matcher already keeps
+.claude/settings.local.json. A tool it does not judge gets nothing: the matcher already keeps
 the hook to Bash and PowerShell.
 
 **The registered exceptions** are code, never a typed command: `taskkill /T /F` and

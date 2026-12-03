@@ -140,7 +140,7 @@ pnpm exec playwright test \
 ```
 
 `export:web` runs `expo export --platform web --output-dir dist-web`.
-The Playwright mobile-web projects serve `apps/mobile/dist-web` on port 3001
+The Playwright mobile-web projects serve apps/mobile/dist-web on port 3001
 and run `e2e/mobile-web.e2e.ts`.
 
 **Tier 2 PASS**: export exits 0 AND all four mobile-web Playwright projects pass.

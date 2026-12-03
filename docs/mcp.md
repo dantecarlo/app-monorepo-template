@@ -97,7 +97,7 @@ exits 1 and names `pnpm verify:mcp-docs`; an entry that is not installed exits 1
 `pnpm install`.
 
 **One saved Desktop environment per area.** Every role session of a project starts from one main
-checkout, so a per-worktree `.claude/settings.local.json` cannot tell the sessions apart: the area
+checkout, so a per-worktree .claude/settings.local.json cannot tell the sessions apart: the area
 is set per session, through the environment. Claude Desktop passes the `KEY=value` variables of a
 saved local environment to every session started from it
 ([Desktop docs](https://code.claude.com/docs/en/desktop#set-environment-variables-for-local-sessions)).

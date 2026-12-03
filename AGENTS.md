@@ -3,7 +3,7 @@
 Agent instructions for this template, read by every runtime (Claude Code,
 Cursor, Codex, Gemini CLI and others that read `AGENTS.md`). This is the single
 instruction file: there is no `CLAUDE.md`, and a tracked `CLAUDE.md`,
-`.claude/CLAUDE.md` or `CLAUDE.local.md` would stop Claude Code from reading
+.claude/CLAUDE.md or `CLAUDE.local.md` would stop Claude Code from reading
 this one. `pnpm verify:instruction-entry` fails on one in any folder.
 
 ---
@@ -417,7 +417,7 @@ lives at `.claude/skills/<name>/SKILL.md`.
 
 ### process
 
-Every role loads `ticket-flow` first; with no `docs/process/ticket-flow.md`, run `process-intake`.
+Every role loads `ticket-flow` first; with no docs/process/ticket-flow.md, run `process-intake`.
 
 | If the task means…                                                                                                                | Load skill       | Validated by                        |
 | --------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------- |
@@ -500,7 +500,7 @@ stack.
 
 - Do NOT start Docker or the local Supabase stack. Always target the cloud project.
 - Do NOT run `supabase login`. Auth comes from `SUPABASE_ACCESS_TOKEN` in
-  `packages/supabase/.env`.
+  packages/supabase/.env.
 - The Supabase CLI does not auto-read `.env` — always `source` it before any
   `supabase` command.
 - Never print or paste the access token or DB password into chat or commits.

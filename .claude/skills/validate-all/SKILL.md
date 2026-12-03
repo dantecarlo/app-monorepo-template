@@ -168,7 +168,7 @@ subagent:
 1. Its GROUP name (exactly as below)
 2. The SCOPE (list of changed files, absolute paths)
 3. The instruction to read `docs/code-standards.md` and
-   `docs/error-handling.md` (if present) before starting
+   docs/error-handling.md (if present) before starting
 
 ### Groups
 
@@ -180,7 +180,7 @@ subagent:
 
 Each validator subagent must:
 
-1. Read `docs/code-standards.md` + `docs/error-handling.md` first (skip if not present)
+1. Read `docs/code-standards.md` + docs/error-handling.md first (skip if not present)
 2. Read its vendored skill(s) as listed above
 3. Read every file in SCOPE
 4. Return a structured report (see `.claude/agents/validator.md` for the format) with
@@ -269,7 +269,7 @@ Agent(
 ## Key files for context
 
 - `docs/code-standards.md` — all binding rules
-- `docs/error-handling.md` — error/loading/empty DoD + PII scrubbing contract (if present)
+- docs/error-handling.md — error/loading/empty DoD + PII scrubbing contract (if present)
 - `.claude/agents/validator.md` — validator subagent definition
 - `.claude/skills/test/SKILL.md` — test golden rules + type-specific patterns
 - `.claude/skills/security/SKILL.md` — security checks

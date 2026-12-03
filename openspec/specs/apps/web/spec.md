@@ -2119,7 +2119,7 @@ and the data or the error, and returns `IAppMutationResult`, only `data`, `error
 default, each hook SHALL return the same result object while none of its fields changed, and no type
 of TanStack Query is part of either.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:22-70`, `apps/web/src/lib/query/useAppMutation.hook.ts:93-149`, `apps/web/src/lib/query/useAppQuery.type.ts:14-49`, `apps/web/src/lib/query/useAppMutation.type.ts:32-77`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:22-70`, `apps/web/src/lib/query/useAppMutation.hook.ts:23-79`, `apps/web/src/lib/query/useAppQuery.type.ts:14-49`, `apps/web/src/lib/query/useAppMutation.type.ts:32-77`
 
 #### Scenario: a query's result
 

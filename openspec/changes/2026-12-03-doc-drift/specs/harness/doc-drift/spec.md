@@ -210,7 +210,10 @@ of a later contract reuses.
 the file does not have or whose range is reversed, naming the file, the line of the doc and the
 citation. A token is a repository path when its first segment is an entry of the repository root
 and it holds none of `<`, `*`, `{`, `$` or a space; text inside a fenced code block, the
-files of `docs/audits/` and `docs/decisions/` and the archived changes are not read.
+files of `docs/audits/` and `docs/decisions/`, the archived changes and the `SKILL.md` of a
+vendored skill, one `.claude/skills-lock.json` lists, are not read. A path that exists only in a
+checked-out or downstream project, such as a local `.env` file or the project layer of the ticket
+flow, is written without backticks, as a neighbour spec is.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -241,6 +244,13 @@ files of `docs/audits/` and `docs/decisions/` and the archived changes are not r
 - **WHEN** the check runs
 - **THEN** it finds nothing
 - **Test:** `scripts/verify-doc-paths.test.mjs` › "placeholders, globs, app-relative paths and fenced examples are not read"
+
+#### Scenario: a vendored skill
+
+- **GIVEN** a skill the lock lists, whose `SKILL.md` cites a path the tree lacks
+- **WHEN** the check runs
+- **THEN** it finds nothing for that file and still reads the other skills
+- **Test:** `scripts/verify-doc-paths.test.mjs` › "a vendored skill is not read"
 
 #### Scenario: the files outside the check
 

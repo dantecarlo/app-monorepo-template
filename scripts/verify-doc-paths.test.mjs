@@ -144,3 +144,42 @@ test('the check run over a tree that cites a missing path exits 1 and names it',
     }
   })
 })
+
+test('a vendored skill is not read', () => {
+  withScratchTree({
+    files: {
+      '.claude/skills-lock.json': JSON.stringify({
+        skills: { vendor: { source: 'upstream' } }
+      }),
+      '.claude/skills/own/SKILL.md': 'cites `scripts/gone.mjs`\n',
+      '.claude/skills/vendor/SKILL.md':
+        'cites `scripts/gone-upstream.mjs`\n',
+      'scripts/a.mjs': TEN_LINES
+    },
+    origin: 'https://example.invalid/x.git',
+    prefix: 'verify-doc-paths-',
+    use: ({ root }) => {
+      git({ args: ['add', '-A'], root })
+      const result = runCheck({ root })
+      assert.equal(result.status, 1, result.stdout + result.stderr)
+      assert.match(
+        result.stderr,
+        /skills\/own\/SKILL\.md:1.*scripts\/gone\.mjs/u
+      )
+      assert.doesNotMatch(result.stderr, /gone-upstream/u)
+    }
+  })
+})
+
+test('the check exits 0 over the repository and states what it read', () => {
+  const result = spawnSync(process.execPath, [CHECK], {
+    encoding: 'utf8',
+    env: gitFreeEnv()
+  })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(
+    result.stdout,
+    /^verify-doc-paths: PASS — read \d+ doc\(s\)/u
+  )
+  assert.match(result.stdout, /NOT covered/u)
+})

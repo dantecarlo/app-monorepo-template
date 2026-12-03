@@ -114,7 +114,7 @@ error, else its exit code, never `undefined`.
 ### Requirement: PRUNE-03 — A worktree is removed only when its branch merged and its upstream is gone
 
 The pruner SHALL keep, with its reason, a worktree that is the main checkout, the one the command
-runs in, locked (with the lock's reason), under `.claude/worktrees/`, holding another registered
+runs in, locked (with the lock's reason), under .claude/worktrees/, holding another registered
 worktree, on a detached HEAD, on a branch with no upstream, on a branch that tracks the default
 branch (the one `origin/HEAD` names), on a branch whose upstream still exists, or on a branch
 whose tip is not in the default branch; only one whose branch upstream reads `[gone]` and whose
@@ -159,7 +159,7 @@ The pruner SHALL keep a worktree that `git status --porcelain --untracked-files=
 modified or untracked, a line-ending-only difference included and whatever the repository's
 `status.showUntrackedFiles`; that holds a tracked file `git ls-files -v` marks skip-worktree or
 assume-unchanged; or that holds an ignored file outside what an install, a build or the next
-session writes again (`node_modules/`, the build outputs at a root, `.husky/_/` and an `.atl/` that
+session writes again (`node_modules/`, the build outputs at a root, .husky/_/ and an `.atl/` that
 holds only `skill-registry.md` and `.skill-registry.cache.json`), an env file and anything else
 under `.atl/` included. It SHALL read those again just before the removal and keep a worktree that
 gained one in the meantime.

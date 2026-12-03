@@ -66,7 +66,7 @@ The roles are those of the ticket flow (`.claude/skills/ticket-flow/SKILL.md` §
    up on the same signals as dev, and also when a ticket comes back from QA once with its cause
    still unclear. The code itself is measured by the [code quality loop](code-quality-loop.md).
 
-A project records its own model per role in its process layer (`docs/process/ticket-flow.md`
+A project records its own model per role in its process layer (docs/process/ticket-flow.md
 § Roles); this table is the default `process-intake` starts from.
 
 ## Session, subagent or neither

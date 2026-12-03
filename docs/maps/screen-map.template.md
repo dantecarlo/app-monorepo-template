@@ -2,7 +2,7 @@
 
 > Per-screen internal map. **Copy this file** to document one screen's own
 > members. Suggested location: alongside the screen
-> (`src/screens/<ScreenName>/screen-map.md`) or under `docs/maps/screens/`.
+> (`src/screens/<ScreenName>/screen-map.md`) or under docs/maps/screens/.
 >
 > Scope: this maps a SINGLE screen's **local** members only. Anything shared by
 > more than this screen does NOT belong here — it lives in the

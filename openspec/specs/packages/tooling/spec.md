@@ -644,7 +644,7 @@ everything under it, at `path` through `fs.rmSync(path, { recursive: true })` wi
 returns when `rmSync` fails with `ENOENT`, and rethrows every other failure as it was raised,
 including one that carries no code. `fs` defaults to `node:fs` and is injected by tests.
 
-**Evidence:** `packages/tooling/src/remove-path.mjs:20`, `packages/tooling/src/remove-path.mjs:21-27`, `packages/tooling/src/remove-path.d.mts:6-12`, `packages/tooling/package.json:14-17`
+**Evidence:** `packages/tooling/src/remove-path.mjs:20`, `packages/tooling/src/remove-path.mjs:21-27`, `packages/tooling/src/remove-path.d.mts:6-11`, `packages/tooling/package.json:14-17`
 
 #### Scenario: a path that is already gone
 
