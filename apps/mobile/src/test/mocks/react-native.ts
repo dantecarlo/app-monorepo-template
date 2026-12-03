@@ -9,6 +9,9 @@ interface IHostProps {
   accessibilityRole?: string
   children?: ReactNode
   onPress?: () => void
+  onScroll?: (event: {
+    nativeEvent: { contentOffset: { y: number } }
+  }) => void
   style?: unknown
 }
 
@@ -26,7 +29,8 @@ export const flattenStyle = (style: unknown): Record<string, unknown> => {
 
 // Renders a host component as a DOM element that keeps its accessibility role,
 // its label and its press handler, so a test can query it by role and press it,
-// and its flattened style as `data-style` JSON, so a test can read what it paints.
+// its scroll handler, fed a DOM scroll in the shape React Native sends, and its
+// flattened style as `data-style` JSON, so a test can read what it paints.
 const host =
   (tag: string) =>
   ({
@@ -34,6 +38,7 @@ const host =
     accessibilityRole,
     children,
     onPress,
+    onScroll,
     style
   }: IHostProps) =>
     createElement(
@@ -42,6 +47,12 @@ const host =
         'aria-label': accessibilityLabel,
         'data-style': JSON.stringify(flattenStyle(style)),
         onClick: onPress,
+        onScroll: (event: { currentTarget: { scrollTop: number } }) =>
+          onScroll?.({
+            nativeEvent: {
+              contentOffset: { y: event.currentTarget.scrollTop }
+            }
+          }),
         role: accessibilityRole
       },
       children
@@ -57,6 +68,7 @@ export const Platform = {
   OS: 'web',
   select: (map: Record<string, unknown>) => map['default'] ?? map['web']
 }
+export const KeyboardAvoidingView = host('div')
 export const Pressable = host('button')
 export const SafeAreaView = host('div')
 export const ScrollView = host('div')
