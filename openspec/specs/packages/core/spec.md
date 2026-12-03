@@ -733,7 +733,7 @@ The core package SHALL reach the host console only through `hostConsole`, which 
 The core package SHALL import, in its production files, nothing from outside itself: no
 package, no `@/` alias, no `#` key but `#src/`, and no `node:` builtin.
 
-**Evidence:** `eslint-local-rules/index.mjs:517-544`, `eslint.config.mjs:300-302`,
+**Evidence:** `eslint-local-rules/index.mjs:523-550`, `eslint.config.mjs:301-303`,
 `packages/core/package.json:12-14`
 
 #### Scenario: a framework import
@@ -800,7 +800,7 @@ The core package SHALL declare the consent port, `IConsentPort`, whose `grant`, 
 `getStatus` each return a promise, and `ConsentStatusEnum` with the statuses `granted`,
 `denied`, `pending` and `not-required`, both exported from its barrel and free of any vendor.
 
-**Evidence:** `packages/core/src/ports/consent/IConsentPort.type.ts:5-9`, `packages/core/src/ports/consent/consentStatus.type.ts:3-11`, `packages/core/src/index.ts:34-36`
+**Evidence:** `packages/core/src/ports/consent/IConsentPort.type.ts:5-9`, `packages/core/src/ports/consent/consentStatus.type.ts:3-11`, `packages/core/src/index.ts:46-48`
 
 #### Scenario: the statuses
 
@@ -825,7 +825,7 @@ The core package SHALL declare the key-value storage port, `IKeyValueStoragePort
 `createMemoryKeyValueStorage`, a vendor-free implementation that holds its values in memory,
 each storage apart from every other, both exported from its barrel.
 
-**Evidence:** `packages/core/src/ports/storage/IKeyValueStoragePort.type.ts:1-16`, `packages/core/src/ports/storage/createMemoryKeyValueStorage.helper.ts:11-26`, `packages/core/src/index.ts:65-70`
+**Evidence:** `packages/core/src/ports/storage/IKeyValueStoragePort.type.ts:1-16`, `packages/core/src/ports/storage/createMemoryKeyValueStorage.helper.ts:11-26`, `packages/core/src/index.ts:77-82`
 
 #### Scenario: a value and a missing key
 
@@ -935,6 +935,6 @@ a value of another type, so a pre-built object or a cast cannot carry one past t
 
 ## Open questions
 
-- **Q4** — `docs/code-standards.md:644` has services throw an `AppError` with a `messageKey`, a
+- **Q4** — `docs/code-standards.md:648` has services throw an `AppError` with a `messageKey`, a
   `code` and an optional `cause`, but `packages/core/src/errors/AppError.helper.ts:4` makes
   `messageKey` optional too. See CORE-01.
