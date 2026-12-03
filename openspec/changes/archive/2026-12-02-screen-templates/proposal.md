@@ -1,6 +1,6 @@
 # Proposal: screens are templates filled by props
 
-> **Status:** open
+> **Status:** archived — 2026-12-03
 
 ## Why
 

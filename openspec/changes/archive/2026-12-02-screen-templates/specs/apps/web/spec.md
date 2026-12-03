@@ -54,7 +54,8 @@ or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
 `src/components/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
 `Content`, `List` and `Footer`, each positioning the `ui/` blocks of WEB-90 with no look of its
-own: `Header` elevates once the content scrolls, `Content` is a `scroll` or `static` region,
+own: `Header` elevates once the window scrolls, `Content` takes the `scroll` or `static` variant
+of its contract and renders one `main` for both, the window being the web's one scroll host,
 `List` renders `ScreenList` with its data state, and `Footer` is `docked` or `floating`, a
 floating footer leaving room under the content with no prop on `Content`.
 
