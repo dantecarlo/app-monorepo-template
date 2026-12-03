@@ -8,6 +8,7 @@ interface IHostProps {
   accessibilityLabel?: string
   accessibilityRole?: string
   children?: ReactNode
+  contentContainerStyle?: unknown
   onPress?: () => void
   onScroll?: (event: {
     nativeEvent: { contentOffset: { y: number } }
@@ -30,13 +31,15 @@ export const flattenStyle = (style: unknown): Record<string, unknown> => {
 // Renders a host component as a DOM element that keeps its accessibility role,
 // its label and its press handler, so a test can query it by role and press it,
 // its scroll handler, fed a DOM scroll in the shape React Native sends, and its
-// flattened style as `data-style` JSON, so a test can read what it paints.
+// flattened style as `data-style` JSON, so a test can read what it paints,
+// and a scroll view's content style as `data-content-style`.
 const host =
   (tag: string) =>
   ({
     accessibilityLabel,
     accessibilityRole,
     children,
+    contentContainerStyle,
     onPress,
     onScroll,
     style
@@ -45,6 +48,10 @@ const host =
       tag,
       {
         'aria-label': accessibilityLabel,
+        'data-content-style':
+          contentContainerStyle === undefined
+            ? undefined
+            : JSON.stringify(flattenStyle(contentContainerStyle)),
         'data-style': JSON.stringify(flattenStyle(style)),
         onClick: onPress,
         onScroll: (event: { currentTarget: { scrollTop: number } }) =>

@@ -1,7 +1,6 @@
-import { SafeAreaView, ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 
-import { Screen } from '@/components/ui/Screen'
-import { LAYOUT } from '@/helpers/layout.style'
+import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
 import { DashboardHeader } from '@/screens/ItemsDashboard/components/DashboardHeader'
 import { DashboardNav } from '@/screens/ItemsDashboard/components/DashboardNav'
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard'
@@ -32,41 +31,30 @@ export const ItemsDashboardScreen = () => {
   } = useItems()
 
   return (
-    <Screen>
-      <SafeAreaView style={LAYOUT.contentArea}>
-        <ScrollView
-          contentContainerStyle={[
-            LAYOUT.maxWidth,
-            LAYOUT.screenPadding,
-            LAYOUT.sectionGap,
-            { paddingBottom: 120, paddingTop: 48 }
-          ]}
-          showsVerticalScrollIndicator={false}
-          style={LAYOUT.contentArea}
-        >
-          <DashboardHeader />
+    <ScreenTemplate.Root safeArea>
+      <ScreenTemplate.Content dockClearance>
+        <DashboardHeader />
 
-          <StatsCard
-            activeCount={activeCount}
-            isError={isError}
-            isLoading={isLoading}
-            totalCount={totalCount}
-          />
+        <StatsCard
+          activeCount={activeCount}
+          isError={isError}
+          isLoading={isLoading}
+          totalCount={totalCount}
+        />
 
-          <ItemsListCard
-            isError={isError}
-            isLoading={isLoading}
-            items={items}
-            onRetry={onRetry}
-            onSearchChange={onSearchChange}
-            search={search}
-          />
-        </ScrollView>
+        <ItemsListCard
+          isError={isError}
+          isLoading={isLoading}
+          items={items}
+          onRetry={onRetry}
+          onSearchChange={onSearchChange}
+          search={search}
+        />
+      </ScreenTemplate.Content>
 
-        <View style={navContainerStyle}>
-          <DashboardNav activeId={activeNav} onItemPress={onNavChange} />
-        </View>
-      </SafeAreaView>
-    </Screen>
+      <View style={navContainerStyle}>
+        <DashboardNav activeId={activeNav} onItemPress={onNavChange} />
+      </View>
+    </ScreenTemplate.Root>
   )
 }

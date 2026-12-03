@@ -18,6 +18,8 @@ export type ScreenTemplateHeaderPropsType = Omit<
 
 export interface IScreenTemplateContentProps {
   children: ReactNode
+  /** Leaves room at the bottom for a nav docked over the content. */
+  dockClearance?: boolean
 }
 
 export interface IScreenTemplateFooterProps {

@@ -2,7 +2,10 @@ import { LanguageEnum, resources } from '@app/i18n'
 import { describe, expect, test, vi } from 'vitest'
 
 import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
-import { ScreenSectionStatusEnum } from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
+import {
+  SCREEN_TEMPLATE_DOCK_CLEARANCE,
+  ScreenSectionStatusEnum
+} from '@/components/templates/ScreenTemplate/ScreenTemplate.constant'
 import { Button } from '@/components/ui/Button/Button.component'
 import { Text } from '@/components/ui/Text/Text.component'
 import { renderWithI18n } from '@/test/i18n.helper'
@@ -132,6 +135,39 @@ describe('ScreenTemplate', () => {
 
     expect(headerRootStyle()).toEqual(
       expect.objectContaining({ borderBottomWidth: 1 })
+    )
+  })
+
+  test('leaves room for a docked nav only when asked', () => {
+    const contentStyle = (text: string) =>
+      JSON.parse(
+        (
+          screen.getByText(text) as unknown as IHostNode
+        ).parentElement?.getAttribute('data-content-style') ?? '{}'
+      )
+    renderWithI18n({
+      language: LanguageEnum.EN,
+      ui: (
+        <>
+          <ScreenTemplate.Root>
+            <ScreenTemplate.Content>
+              <Text>Plain</Text>
+            </ScreenTemplate.Content>
+          </ScreenTemplate.Root>
+          <ScreenTemplate.Root>
+            <ScreenTemplate.Content dockClearance>
+              <Text>Docked</Text>
+            </ScreenTemplate.Content>
+          </ScreenTemplate.Root>
+        </>
+      )
+    })
+
+    expect(contentStyle('Plain').paddingBottom).not.toBe(
+      SCREEN_TEMPLATE_DOCK_CLEARANCE
+    )
+    expect(contentStyle('Docked').paddingBottom).toBe(
+      SCREEN_TEMPLATE_DOCK_CLEARANCE
     )
   })
 })

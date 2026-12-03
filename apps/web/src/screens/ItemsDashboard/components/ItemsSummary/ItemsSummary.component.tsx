@@ -1,12 +1,16 @@
+'use client'
+
+import { use } from 'react'
+
 import { GlassCard } from '@/components/ui/GlassCard'
 import { Text } from '@/components/ui/Text'
-import { getAppTranslator } from '@/lib/i18n/appTranslator.adapter'
-import { ITEMS_SUMMARY } from '@/screens/ItemsSummary/ItemsSummary.style'
-import { loadItemsSummary } from '@/screens/ItemsSummary/loadItemsSummary.service'
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+import { ITEMS_SUMMARY } from '@/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.style'
+import type { IItemsSummaryProps } from '@/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.type'
 
-const ItemsSummaryScreen = async () => {
-  const { t } = await getAppTranslator()
-  const summary = await loadItemsSummary()
+export const ItemsSummary = ({ summary: pending }: IItemsSummaryProps) => {
+  const { t } = useAppTranslator()
+  const summary = use(pending)
 
   return (
     <GlassCard className={ITEMS_SUMMARY.CARD} padding="md" radius="lg">
@@ -42,5 +46,3 @@ const ItemsSummaryScreen = async () => {
     </GlassCard>
   )
 }
-
-export default ItemsSummaryScreen

@@ -26,7 +26,7 @@ apps/web/
     │   ├── error.tsx              # root segment boundary: render crash → ErrorState + retry, reported once
     │   ├── global-error.tsx       # root layout crash: own html/body → ErrorState + retry, reported once
     │   ├── globals.css            # Tailwind CSS 4 entry: imports the generated @app/tokens/theme.css
-    │   ├── page.tsx               # / → ItemsSummaryScreen (RSC, in Suspense) + ItemsDashboardScreen
+    │   ├── page.tsx               # / → ItemsDashboardScreen, its ItemsSummary part in Suspense
     │   ├── login/page.tsx         # /login → LoginScreen
     │   └── api/turnstile/verify/route.ts   # Turnstile token check (botProtection adapter)
     │
@@ -34,6 +34,7 @@ apps/web/
     │   ├── <ScreenName>.screen.tsx · .style.ts · components/ · hooks/ · models/ · index.ts
     │
     ├── components/                # SHARED UI — AuthProvider/, ThemeProvider/, ui/{Button,Text,Divider,Screen,…}
+    │                              # templates/{ScreenTemplate,AuthTemplate,…}: what a screen renders at its root
     │                              # ui/variants.helper.ts: the one tv the ui blocks build with
     ├── services/<Domain>/         # SHARED transversal services — service + adapter + barrel
     │                              # (Items, ItemsSummary, Auth: sign-in through IAuthGateway)
@@ -72,11 +73,10 @@ export default LoginPage
 ```
 
 - **RSC-first**: fetch server-side where possible; push interactivity into client
-  islands marked `'use client'`. A screen may be a Server Component (data) composing client
-  sub-components — `ItemsSummaryScreen` is an async Server Component that loads its data through
-  `loadItemsSummary.service.ts` — or a `'use client'` screen for heavy interactivity
-  (`ItemsDashboardScreen`, `LoginScreen`).
-- **Boundaries**: `page.tsx` wraps the async screen in `<Suspense>`; the `AsyncBoundary` client
+  islands marked `'use client'`. A screen renders a template at its root; server data reaches a
+  client screen as a prop: `page.tsx` starts `loadItemsSummary()` and hands the promise to the
+  `ItemsSummary` part of `ItemsDashboardScreen`, which reads it with `use()` under `<Suspense>`.
+- **Boundaries**: `page.tsx` wraps the screen's server-fed part in `<Suspense>`; the `AsyncBoundary` client
   primitive wraps client islands. A render crash below the root layout lands in `app/error.tsx`,
   and a crash of the root layout in `app/global-error.tsx`, which renders its own document; both
   show the `ErrorState` with a retry, and report the crash to observability once through
@@ -216,8 +216,8 @@ There is no `src/features/` folder; the sample code already follows the layout a
 
 | Unit                                                 | Where                                               |
 | ---------------------------------------------------- | --------------------------------------------------- |
-| Items dashboard and its five screen-local components | `screens/ItemsDashboard/`                           |
-| Items summary (async Server Component)               | `screens/ItemsSummary/`                             |
+| Items dashboard and its screen-local components      | `screens/ItemsDashboard/`                           |
+| Items summary (a part of the dashboard, fed by the route) | `screens/ItemsDashboard/components/ItemsSummary/` |
 | Login form                                           | `screens/Login/`                                    |
 | Items and items-summary data access                  | `src/services/Items/`, `src/services/ItemsSummary/` |
 | Sign-in through the auth gateway                     | `src/services/Auth/`, `screens/Login/hooks/`        |

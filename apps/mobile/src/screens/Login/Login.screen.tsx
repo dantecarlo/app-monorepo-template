@@ -1,11 +1,6 @@
-import { View } from 'react-native'
-
-import { AuthField } from '@/components/ui/AuthField/AuthField.component'
-import { AuthShell } from '@/components/ui/AuthShell/AuthShell.component'
-import { Button } from '@/components/ui/Button/Button.component'
+import { AuthTemplate } from '@/components/templates/AuthTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useLoginForm } from '@/screens/Login/hooks/useLoginForm.hook'
-import { LOGIN_STYLES as styles } from '@/screens/Login/Login.style'
 
 export const LoginScreen = () => {
   const { t } = useAppTranslator()
@@ -19,54 +14,42 @@ export const LoginScreen = () => {
   } = useLoginForm()
 
   return (
-    <AuthShell
+    <AuthTemplate
       brandLabel={t('app.name')}
+      fields={[
+        {
+          autoCapitalize: 'none',
+          autoComplete: 'email',
+          helperText:
+            errors.email === undefined ? undefined : t(errors.email),
+          id: 'email',
+          isError: errors.email !== undefined,
+          keyboardType: 'email-address',
+          label: t('auth.login.emailLabel'),
+          onChangeText: onEmailChange,
+          placeholder: t('auth.login.emailPlaceholder'),
+          value: values.email
+        },
+        {
+          autoComplete: 'password',
+          helperText:
+            errors.password === undefined ? undefined : t(errors.password),
+          id: 'password',
+          isError: errors.password !== undefined,
+          isPassword: true,
+          label: t('auth.login.passwordLabel'),
+          onChangeText: onPasswordChange,
+          placeholder: t('auth.login.passwordPlaceholder'),
+          value: values.password
+        }
+      ]}
+      hidePasswordLabel={t('auth.login.hidePassword')}
+      isSubmitting={isSubmitting}
+      onSubmit={onSubmit}
+      showPasswordLabel={t('auth.login.showPassword')}
+      submitLabel={t('auth.login.cta')}
       subtitle={t('auth.login.subtitle')}
       title={t('auth.login.title')}
-    >
-      <View style={styles.form}>
-        <AuthField
-          autoCapitalize="none"
-          autoComplete="email"
-          helperText={
-            errors.email === undefined ? undefined : t(errors.email)
-          }
-          hidePasswordLabel={t('auth.login.hidePassword')}
-          isError={errors.email !== undefined}
-          keyboardType="email-address"
-          label={t('auth.login.emailLabel')}
-          onChangeText={onEmailChange}
-          placeholder={t('auth.login.emailPlaceholder')}
-          showPasswordLabel={t('auth.login.showPassword')}
-          value={values.email}
-        />
-
-        <AuthField
-          autoComplete="password"
-          helperText={
-            errors.password === undefined ? undefined : t(errors.password)
-          }
-          hidePasswordLabel={t('auth.login.hidePassword')}
-          isError={errors.password !== undefined}
-          isPassword
-          label={t('auth.login.passwordLabel')}
-          onChangeText={onPasswordChange}
-          placeholder={t('auth.login.passwordPlaceholder')}
-          showPasswordLabel={t('auth.login.showPassword')}
-          value={values.password}
-        />
-
-        <View style={styles.submitSpacing}>
-          <Button
-            fullWidth
-            isLoading={isSubmitting}
-            onPress={onSubmit}
-            variant="primary"
-          >
-            {t('auth.login.cta')}
-          </Button>
-        </View>
-      </View>
-    </AuthShell>
+    />
   )
 }

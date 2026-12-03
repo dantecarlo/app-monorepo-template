@@ -6,13 +6,17 @@ import type { IScreenTemplateContentProps } from '@/components/templates/ScreenT
 import { useScreenTemplateScroll } from '@/components/templates/ScreenTemplate/useScreenTemplateScroll.hook'
 
 export const ScreenTemplateContent = ({
-  children
+  children,
+  dockClearance
 }: IScreenTemplateContentProps) => {
   const { setIsScrolled } = useScreenTemplateScroll()
 
   return (
     <ScrollView
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        dockClearance === true ? styles.contentDocked : undefined
+      ]}
       keyboardShouldPersistTaps="handled"
       onScroll={(event) =>
         setIsScrolled(event.nativeEvent.contentOffset.y > 0)

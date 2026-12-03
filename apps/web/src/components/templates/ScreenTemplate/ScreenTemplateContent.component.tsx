@@ -4,7 +4,16 @@ import { SCREEN_TEMPLATE } from '@/components/templates/ScreenTemplate/ScreenTem
 import type { IScreenTemplateContentProps } from '@/components/templates/ScreenTemplate/ScreenTemplate.type'
 
 export const ScreenTemplateContent = ({
-  children
+  children,
+  dockClearance
 }: IScreenTemplateContentProps): JSX.Element => (
-  <main className={SCREEN_TEMPLATE.CONTENT}>{children}</main>
+  <main
+    className={
+      dockClearance === true
+        ? SCREEN_TEMPLATE.CONTENT_DOCKED
+        : SCREEN_TEMPLATE.CONTENT
+    }
+  >
+    {children}
+  </main>
 )

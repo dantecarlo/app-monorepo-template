@@ -20,7 +20,7 @@ vi.mock('@/services/ItemsSummary', () => ({
   getItemsSummary: vi.fn().mockResolvedValue(mockSummary)
 }))
 
-import { loadItemsSummary } from '@/screens/ItemsSummary/loadItemsSummary.service'
+import { loadItemsSummary } from '@/screens/ItemsDashboard/components/ItemsSummary/loadItemsSummary.service'
 
 describe('loadItemsSummary', () => {
   test('returns the summary view model from the domain service', async () => {

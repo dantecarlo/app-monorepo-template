@@ -103,7 +103,7 @@ a server fragment of a screen living under that screen's `components/` and reach
 - **GIVEN** the home route
 - **WHEN** it renders
 - **THEN** it renders `ItemsDashboardScreen` alone, with the items summary handed to it as a prop
-- **Test:** `apps/web/src/__tests__/home.route.test.tsx` › "the home route renders one screen with the summary as its part"
+- **Test:** `apps/web/src/app/__tests__/page.test.tsx` › "the home route renders one screen with the summary as its part"
 
 #### Scenario: the app's screens
 

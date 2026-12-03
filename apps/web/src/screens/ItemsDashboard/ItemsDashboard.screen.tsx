@@ -1,17 +1,18 @@
 'use client'
 
-import { Button } from '@/components/ui/Button'
-import { Screen } from '@/components/ui/Screen'
-import { LAYOUT } from '@/helpers/layout.style'
+import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { DashboardHeader } from '@/screens/ItemsDashboard/components/DashboardHeader'
 import { DashboardNav } from '@/screens/ItemsDashboard/components/DashboardNav'
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard'
 import { StatsCard } from '@/screens/ItemsDashboard/components/StatsCard'
+import { ViewAllButton } from '@/screens/ItemsDashboard/components/ViewAllButton'
 import { useItems } from '@/screens/ItemsDashboard/hooks/useItems.hook'
-import { ITEMS_DASHBOARD } from '@/screens/ItemsDashboard/ItemsDashboard.style'
+import type { IItemsDashboardScreenProps } from '@/screens/ItemsDashboard/models/ItemsDashboard.type'
 
-export const ItemsDashboardScreen = () => {
+export const ItemsDashboardScreen = ({
+  summary
+}: IItemsDashboardScreenProps) => {
   const { t } = useAppTranslator()
 
   const {
@@ -28,35 +29,28 @@ export const ItemsDashboardScreen = () => {
   } = useItems()
 
   return (
-    <Screen className={LAYOUT.CONTENT_AREA}>
-      <main className={ITEMS_DASHBOARD.MAIN}>
-        <div className={LAYOUT.SECTION_GAP}>
-          <DashboardHeader />
-          <StatsCard
-            activeCount={activeCount}
-            isError={isError}
-            isLoading={isLoading}
-            totalCount={totalCount}
-          />
-          <ItemsListCard
-            isError={isError}
-            isLoading={isLoading}
-            items={items}
-            onRetry={onRetry}
-            onSearchChange={onSearchChange}
-            search={search}
-          />
-          <Button
-            className={ITEMS_DASHBOARD.VIEW_ALL_BUTTON}
-            fullWidth
-            variant="primary"
-          >
-            {t('items.dashboard.viewAll')}
-          </Button>
-        </div>
-      </main>
+    <ScreenTemplate.Root>
+      <ScreenTemplate.Content dockClearance>
+        {summary}
+        <DashboardHeader />
+        <StatsCard
+          activeCount={activeCount}
+          isError={isError}
+          isLoading={isLoading}
+          totalCount={totalCount}
+        />
+        <ItemsListCard
+          isError={isError}
+          isLoading={isLoading}
+          items={items}
+          onRetry={onRetry}
+          onSearchChange={onSearchChange}
+          search={search}
+        />
+        <ViewAllButton label={t('items.dashboard.viewAll')} />
+      </ScreenTemplate.Content>
 
       <DashboardNav activeId={activeNav} onItemPress={onNavChange} />
-    </Screen>
+    </ScreenTemplate.Root>
   )
 }

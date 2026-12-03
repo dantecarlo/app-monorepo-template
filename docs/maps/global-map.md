@@ -405,7 +405,6 @@ fetching, layout, and local members. Their internals are mapped per screen by
 | App    | Screens root              | Example screen                           |
 | ------ | ------------------------- | ---------------------------------------- |
 | Web    | `apps/web/src/screens`    | `apps/web/src/screens/ItemsDashboard`    |
-| Web    | `apps/web/src/screens`    | `apps/web/src/screens/ItemsSummary`      |
 | Web    | `apps/web/src/screens`    | `apps/web/src/screens/Login`             |
 
 <!-- region mobile-expo -->
