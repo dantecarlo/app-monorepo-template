@@ -12,7 +12,7 @@
 
 ## Gate
 
-- `pnpm validate`: exit PENDING, 2026-12-02.
+- `pnpm validate`: exit 0, 2026-12-02, run on the archive commit `4d8e7d08` (71 of 71 steps passed). The first run, before the archive, stopped at `report:spec-drift` (step 31) because the spec was behind its code; the archive cleared it.
 
 ## Not verified
 
