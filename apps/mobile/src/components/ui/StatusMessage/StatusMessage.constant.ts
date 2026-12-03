@@ -1,0 +1,18 @@
+// The tones the block takes, each with the style key of its illustration.
+export const STATUS_MESSAGE_TONE_VARIANTS = [
+  'empty',
+  'error',
+  'success',
+  'wall'
+] as const
+export type StatusMessageToneType =
+  (typeof STATUS_MESSAGE_TONE_VARIANTS)[number]
+
+export const STATUS_MESSAGE_ILLUSTRATION_BY_TONE = {
+  empty: 'illustrationEmpty',
+  error: 'illustrationError',
+  success: 'illustrationSuccess',
+  wall: 'illustrationWall'
+} as const satisfies Record<StatusMessageToneType, string>
+
+export const STATUS_MESSAGE_ALERT_TONE: StatusMessageToneType = 'error'

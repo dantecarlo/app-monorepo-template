@@ -50,4 +50,22 @@ describe('Screen', () => {
       justifyContent: 'center'
     })
   })
+
+  test('pads the safe area only when asked', () => {
+    render(
+      <>
+        <Screen safeArea>
+          <span>inset</span>
+        </Screen>
+        <Screen>
+          <span>flush</span>
+        </Screen>
+      </>
+    )
+
+    expect(styleOf(surfaceOf('inset'))).toEqual(
+      expect.objectContaining({ paddingBottom: 0, paddingTop: 0 })
+    )
+    expect(styleOf(surfaceOf('flush'))).not.toHaveProperty('paddingTop')
+  })
 })

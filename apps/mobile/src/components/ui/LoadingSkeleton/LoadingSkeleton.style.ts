@@ -28,6 +28,10 @@ export const ROUNDED_BY_VARIANT = {
 
 export type SkeletonRoundedType = keyof typeof ROUNDED_BY_VARIANT
 
+// A bar is sized by its props; a section fills its section's width.
+export const SKELETON_SECTION_HEIGHT = 160
+export type SkeletonShapeType = 'bar' | 'section'
+
 export const LOADING_SKELETON_STYLES = createThemedStyles({
   build: (palette) => ({
     root: {

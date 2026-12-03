@@ -6,3 +6,5 @@ export enum ErrorStateCodeEnum {
   OFFLINE = 'offline',
   SERVER_ERROR = '500'
 }
+
+export const ERROR_STATE_GLYPH = '⚠'
