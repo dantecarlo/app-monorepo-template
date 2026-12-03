@@ -2,10 +2,10 @@ import type { IItemsSummaryViewModel } from '@/screens/ItemsDashboard/components
 import { getItemsSummary } from '@/services/ItemsSummary'
 
 // ---------------------------------------------------------------------------
-// The data loader of the ItemsSummary block, a React Server Component that
-// cannot use a client hook. It owns the async call to the cached
-// @/services/ItemsSummary domain service, so the block body stays an
-// await-and-render, never a service call wired straight into JSX
+// The data loader of the ItemsSummary part. The home route calls it on the
+// server and hands its promise to the part, which reads it with use() under
+// Suspense. It owns the call to the cached @/services/ItemsSummary domain
+// service, so the part never wires a service call straight into JSX
 // (code-standards: logic-in-hook / Data Flow).
 // ---------------------------------------------------------------------------
 
