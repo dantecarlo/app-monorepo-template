@@ -1,0 +1,124 @@
+# Proposal: data access in layers — one runner, one-line services, an own query contract
+
+> **Status:** open
+
+## Why
+
+The template's data layer has the layers on paper (source, service, adapter, hook) but each one
+leaks into the next, the same leaks Certifipago measured in its change
+`2026-12-03-data-access-layered-queries` (branch `refactor/TASK-data-access-layered-queries`,
+`57f011fbc`):
+
+- `useAppQuery` takes `queryOptions: { queryKey, queryFn, enabled }` and its `adapter` slot is
+  typed `(raw: TData) => TData`, so it cannot map a DTO to another type and no hook uses it: both
+  `useItems` hooks compose `adaptItems(await getItems(...))` by hand inside `queryFn`;
+- a service builds its own failure: `apps/web/src/services/Items/items.service.ts:151` throws a
+  plain `Error`, which reaches the toast as a raw technical sentence (Certifipago #995), and
+  `apps/web/src/services/Auth/auth.service.ts:18-22` repeats the `try` / `catch` branch;
+- every key lives in one central `QueryKeys` registry in lib/query, not with the domain that owns
+  it, and `useInvalidateAppQuery` makes each hook reach the query client to refresh after a write;
+- `enabled: false` is the only way to hold a query whose input is not known yet, which is how
+  Certifipago ended with 35 sites inventing `tenantId ?? ''` (TASK-query-no-empty-tenant-id);
+- every service domain sits in `src/services/` although each one has a single screen consumer;
+- lib/query's public types `appQueryClient.type.ts` and `mutationCallbacks.type.ts` import
+  TanStack Query in both apps.
+
+The owner's words:
+
+- 2026-12-03 (translated from Spanish), approving this port as one SDD change of the template:
+  "I approve it all, and also start the services work and the rest the Arquitecto has been
+  advancing, so we leave a solid base"
+- 2026-12-03 13:25 (translated from Spanish), the design in Certifipago: "first there is an
+  abstraction layer… from there comes the layer of the query itself, then that query is sent in
+  that get, together with an adapter… what I do not want is to add complexity, because we
+  already defined a structure for that in the project, so I want to see how we can improve it
+  and make it like that, in layers"
+- 2026-12-03 13:36 (translated from Spanish): "it seems to me the service is very complex…
+  shouldn't useAppQuery do all of that?"
+- 2026-12-03 13:38 (translated from Spanish): "what would be best for the app now,
+  architecturally correct, and not forgetting the fractal nature of the repo"
+- 2026-12-03 13:40 (translated from Spanish): "yes, propose it, and approved"
+
+The Certifipago Arquitecto confirmed on 2026-12-03 that the design is the approved one, with its
+questions Q1, Q2, Q4 and Q5 standing as proposed there.
+
+## What changes
+
+The design adds no layer; it repairs the ones the template has. Each knows only the one below it
+([design.md](design.md)).
+
+1. **One runner, `runQuery({ query, error })`**, in `packages/core/src/errors/`: it awaits an
+   answer `{ data, error }` and returns its data, or throws the `AppError` its `error` names, a
+   descriptor `{ code, messageKey }` or a classifier `({ error }) => AppError`, with the source's
+   error as the cause. **`runCall({ call })`** beside it runs a port call that rejects (the auth
+   gateway) and turns its rejection into the `AppError` `buildServiceError` makes of it.
+2. **Service** — one line that names the operation and its error, calling a runner. The Items
+   sample source and its HTTP variant hand the runner an answer; no service throws, catches or
+   builds an error itself.
+3. **Adapter** — `({ dto }) => view`, referenced by a hook or a view only as the `adapter:` value
+   of a lib/query wrapper.
+4. **Query keys** — owned by their domain (`<domain>.constant.ts` beside the service), built with
+   lib/query's `toQueryKey` in today's shape (segments, then one params object), so the error
+   report still redacts every dynamic value. The central `QueryKeys` registry goes;
+   `QueryKeySegmentEnum` stays the registry of structural segments.
+5. **`useAppQuery({ key, query, adapter })`** — an own contract and result, generics inferred;
+   `query: undefined` does not run (TanStack's `skipToken` inside), which replaces `enabled`.
+   The template's optional `keepPreviousData`, `networkMode`, `retry` and `staleTime` stay.
+6. **`useAppMutation({ key, mutation, invalidates })`** — every key in `invalidates` is refreshed
+   once the mutation succeeds, so no hook reaches the query client; `useInvalidateAppQuery` goes.
+   Its callbacks take `{ params, result, error }`.
+7. **No TanStack type in lib/query's public types**: the query client is an opaque
+   `AppQueryClientType` that only lib/query's adapter turns into TanStack's client and back.
+8. **Fractal placement**: a service domain sits in `src/services/<Domain>/` when two or more blocks
+   use it and in `src/screens/<Screen>/services/<Domain>/` when one screen alone does. Today every
+   domain has one screen consumer, so web Items and ItemsSummary move under
+   `screens/ItemsDashboard/services/`, web Auth under `screens/Login/services/`, and mobile Items
+   under `screens/ItemsDashboard/services/`.
+
+**Enforcement**, each rule shown failing on a sample first, at `error`, with no allowlist:
+
+- `local/service-calls-runner`: a `*.service.ts` holds no `throw`, `try`, `new AppError`,
+  `new Error`, `Error()` and no `if (error)` (folds in Certifipago #995);
+- `local/adapter-only-in-wrapper`: in a hook or a view, an `adapt*` name imported from a services
+  module appears only as the value of an `adapter` property;
+- `local/no-empty-id-fallback`: `?? ''` and `|| ''` on an identifier named `*Id`, `*_id` or `id`
+  (from TASK-query-no-empty-tenant-id);
+- `local/seam-type-vendor-free`: a non-test `apps/*/src/lib/**/*.type.ts` imports no package
+  whose registry category is not `core`;
+- `verify:pairing` reads `src/screens/*/services/<Domain>/` with the same contract and fails a
+  domain under `src/services/` that only one screen imports (Certifipago Q6, approved there).
+
+**Documents**: code-standards §3, §6, §14 and §19, a new ADR `docs/decisions/0005-data-access-layering.md`,
+`docs/architecture/shared.md`, `web.md` and `mobile.md`, the `arch`, `service`, `feature` and
+`screen` skills, and the rows of code-standards §21.
+
+## Out of scope
+
+- The error-capture pipeline (`isNetworkFailure`, `stripCause`, the sink taking one object, the
+  mutation key in the capture context, the server capture through `posthog-node`, and resetting
+  the previous user's queries on sign-out): change 2 of the same port, in its own pull request.
+- A Supabase-backed sample domain: the template's schema has no business table, so the Items
+  domain keeps its in-memory sample source and its HTTP variant, now behind the runner.
+- An `AppError` `type` (`expected` / `incident`) as Certifipago has: the template's `AppError` has
+  none, so a descriptor is `{ code, messageKey }`.
+- Certifipago's `useInfiniteAppQuery` and `silent` mutation option: the template has no caller.
+- The `src/` restructure another session runs (templates and root providers): this change keeps
+  every file it does not move for its own reason where it is today.
+
+## Affected specs
+
+- `openspec/specs/packages/core/spec.md`: added CORE-29, CORE-30
+- `openspec/specs/apps/web/spec.md`: modified WEB-08, WEB-24, WEB-45, WEB-63, WEB-64; added
+  WEB-95, WEB-96, WEB-97, WEB-98
+- `openspec/specs/apps/mobile/spec.md`: modified MOBILE-09, MOBILE-25, MOBILE-43, MOBILE-61,
+  MOBILE-62; added MOBILE-90, MOBILE-91, MOBILE-92, MOBILE-93
+- `openspec/specs/harness/dependency-seams/spec.md`: added SEAM-17
+
+Requirements whose behaviour does not change but whose evidence or test moves with a service
+folder (WEB-02, WEB-03, WEB-07, WEB-09, WEB-13, WEB-26, MOBILE-10 to MOBILE-14, MOBILE-20,
+MOBILE-22) keep their text; their evidence and test paths are updated when the change archives.
+
+<!--
+Status is one of: open; archived — <date>; discarded — <date>, <reason>.
+A discarded change moves to openspec/changes/archive/ with no delta merged.
+-->
