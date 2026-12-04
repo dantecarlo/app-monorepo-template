@@ -844,7 +844,7 @@ catalog server already pins; and a `.mcp.json` server named like a shared pin, s
 project-scope entry overrides the user-level one of that name.
 
 **Evidence:** `.agents/contracts/mcp-servers.json:61-74`, `scripts/mcp/shared.mjs:63-71`,
-`scripts/mcp/shared.mjs:80-148`, `scripts/mcp/shared.mjs:165-208`, `scripts/mcp-docs.detect.mjs:64-67`,
+`scripts/mcp/shared.mjs:80-153`, `scripts/mcp/shared.mjs:170-213`, `scripts/mcp-docs.detect.mjs:64-67`,
 `scripts/mcp-docs.detect.mjs:138-156`, `scripts/update-mcp-docs.mjs:119-134`,
 `scripts/verify-mcp-docs.mjs:166-168`
 
@@ -888,7 +888,7 @@ project-scope entry overrides the user-level one of that name.
 #### Scenario: a pin taken twice
 
 - **GIVEN** a shared pin named `expo`, a catalog server's name; one pinning `next-devtools-mcp`, a
-  catalog server's package; and a name listed twice
+  catalog server's package; a name listed twice; and a second name pinning an earlier pin's package
 - **WHEN** `pnpm verify:mcp-docs` runs
 - **THEN** it fails once per entry, naming each
 - **Test:** `scripts/verify-mcp-docs.test.mjs` › "a shared pin named like a catalog server, pinning a catalog server's package or listed twice is refused"
@@ -918,7 +918,7 @@ server's, naming no doc to review. `pnpm verify:mcp-docs` SHALL fail when a shar
 missing from the block, or differs from the catalog in its package, capability, pinned version or
 command.
 
-**Evidence:** `scripts/mcp/shared.mjs:152-161`, `scripts/mcp-docs.detect.mjs:340`,
+**Evidence:** `scripts/mcp/shared.mjs:157-166`, `scripts/mcp-docs.detect.mjs:340`,
 `scripts/mcp-docs.detect.mjs:367`, `scripts/update-mcp-docs.mjs:415-419`,
 `scripts/verify-mcp-docs.mjs:169-178`
 
@@ -961,8 +961,8 @@ catalog with no shared pin SHALL print one line saying so and exit 0; and a vari
 unset, empty or not such an origin SHALL exit 1 with one stderr line naming the variable. In
 every exit 1 it prints no entry.
 
-**Evidence:** `scripts/mcp/shared.mjs:48-62`, `scripts/mcp/shared.mjs:216-241`,
-`scripts/mcp/shared.mjs:243-277`, `scripts/mcp/shared.mjs:279-319`, `scripts/mcp/shared.mjs:329-343`,
+**Evidence:** `scripts/mcp/shared.mjs:48-62`, `scripts/mcp/shared.mjs:221-246`,
+`scripts/mcp/shared.mjs:248-282`, `scripts/mcp/shared.mjs:284-324`, `scripts/mcp/shared.mjs:334-348`,
 `package.json:44`
 
 #### Scenario: the three clients

@@ -131,7 +131,8 @@ const entryProblem = ({ entry, index }) => {
 }
 
 // Why a valid pin clashes with a catalog server or an earlier pin, or null:
-// a name or a package is used once, so no server is pinned twice.
+// a name or a package is used once, so no server is pinned twice. `seen`
+// maps each earlier pin's package to its name.
 const clashProblem = ({ entry, seen, servers }) => {
   const label = `${MCP_CATALOG_PATH}: the shared pin ${entry.name}`
   if (servers.some(({ name }) => name === entry.name))
@@ -144,7 +145,11 @@ const clashProblem = ({ entry, seen, servers }) => {
   )
   if (pinned !== undefined)
     return `${label} pins ${entry.package}, which the catalog server ${pinned.name} already pins`
-  return seen.has(entry.name) ? `${label} is listed more than once` : null
+  if ([...seen.values()].includes(entry.name))
+    return `${label} is listed more than once`
+  return seen.has(entry.package)
+    ? `${label} pins ${entry.package}, which the shared pin ${seen.get(entry.package)} already pins`
+    : null
 }
 
 // A shared pin as a server of the block: the command is the one a proxy
@@ -188,7 +193,7 @@ export const parseSharedPins = ({ config = [], servers = [], text }) => {
       pins: [],
       problems: [`${MCP_CATALOG_PATH}: "shared" is not a list`]
     }
-  const seen = new Set()
+  const seen = new Map()
   const problems = []
   const pins = shared.flatMap((entry, index) => {
     const found =
@@ -198,7 +203,7 @@ export const parseSharedPins = ({ config = [], servers = [], text }) => {
       problems.push(found)
       return []
     }
-    seen.add(entry.name)
+    seen.set(entry.package, entry.name)
     return [serverOf({ entry })]
   })
   return {

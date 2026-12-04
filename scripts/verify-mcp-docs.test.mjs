@@ -772,15 +772,17 @@ export const CASES = [
         { ...CONTEXT7_PIN, name: 'expo' },
         { ...LOTTIE_PIN, package: 'next-devtools-mcp' },
         CONTEXT7_PIN,
-        CONTEXT7_PIN
+        CONTEXT7_PIN,
+        { ...CONTEXT7_PIN, name: 'docs-c' }
       ]
     }),
-    expected: 3,
+    expected: 4,
     name: "a shared pin named like a catalog server, pinning a catalog server's package or listed twice is refused",
     patterns: [
       /the shared pin expo is also a catalog server/u,
       /the shared pin lottiefiles-creator pins next-devtools-mcp, which the catalog server next-devtools already pins/u,
-      /the shared pin context7 is listed more than once$/u
+      /the shared pin context7 is listed more than once$/u,
+      /the shared pin docs-c pins @upstash\/context7-mcp, which the shared pin context7 already pins$/u
     ]
   },
   {
