@@ -6,7 +6,7 @@
 > **Governs:** `packages/tokens/src`, `packages/tokens/scripts`
 
 <!-- endregion design-tokens -->
-> **Verified against the code:** 2026-12-03 at `cbade1c2`
+> **Verified against the code:** 2026-12-04 at `5806dacb`
 
 > Same **fractal screen-centric** philosophy as [mobile.md](mobile.md); the difference is the
 > **routing layer** (Next App Router + RSC instead of Expo Router) and the **UI stack**
@@ -137,9 +137,10 @@ an unreachable Supabase as the network error.
   `src/test/routing.helper.ts`. A function under `'use cache'`, such as `getItemsSummary`, sets
   its life profile (`CacheLifeEnum`) and tags through `applyCachePolicy({ life, tags })` of
   `src/lib/cache/`, the one file that imports `next/cache`; its test mocks `@/lib/cache`.
-- **Query keys**: `src/lib/query/queryKeys.constant.ts` builds every key from
-  `QueryKeySegmentEnum` and puts its dynamic values in one trailing params object
-  (`['items', 'list', { limit, search }]`), which the error report always redacts. A key holds
+- **Query keys**: each domain builds its keys with `toQueryKey` of
+  `src/lib/query/queryKey.helper.ts`, from the `QueryKeySegmentEnum` words of
+  `src/lib/query/queryKeys.constant.ts`, and puts their dynamic values in one trailing params
+  object (`['items', 'list', { limit, search }]`), which the error report always redacts. A key holds
   every value its query reads, so two items lists of different limits never share a cache entry.
 - **Route segments**: organize by logical area (e.g. `/dashboard`, `/profile`, `/settings`) with
   server layouts. `src/middleware.ts` only enforces the origin lock today; it gates no route.

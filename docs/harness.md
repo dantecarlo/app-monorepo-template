@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-03 at `cbade1c2`
+> **Verified against the code:** 2026-12-04 at `5806dacb`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -368,6 +368,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `check:identity` | repository | standard | instant |
 | `init-project:test` | repository | standard | seconds |
 | `prune-boundary:test` | repository | standard | seconds |
+| `verify:pairing:test` | repository | standard | seconds |
 | `verify:pairing` | repository | standard | instant |
 | `verify:structure` | repository | standard | instant |
 | `verify:doc-paths:test` | repository | standard | seconds |
@@ -499,7 +500,7 @@ the pre-commit hook on staged files.
 | --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:tests`        | Every unit has a test, in the `__tests__/` of its own folder and named after it; the components and hooks of an app that declares `expo` are exempt |
 | `verify:maps`         | The global map resolves and covers every domain and screen of every app, and no stray magic literals; `--root <dir>` runs it over another tree |
-| `verify:pairing`      | A service has its adapter and vice versa                                                  |
+| `verify:pairing`      | A service has its adapter and vice versa, in a PascalCase domain of `src/services/` with its barrel; no folder under `src/screens/` is named `services` |
 | `verify:structure`    | Screen and component folders satisfy the block contract                                   |
 
 <!-- endregion sdd -->

@@ -1,7 +1,7 @@
 # Mobile architecture — Expo (fractal, screen-centric)
 
 > **Governs:** `apps/mobile/src/lib`, `apps/mobile/src/services`, `apps/mobile/src/stores`, `apps/mobile/src/components/ui`
-> **Verified against the code:** 2026-12-03 at `2f0141bd`
+> **Verified against the code:** 2026-12-04 at `5806dacb`
 
 > Companion docs: [shared.md](shared.md) (monorepo + what's shared vs per-app) and
 > [web.md](web.md) (Next.js). Binding code rules: [../code-standards.md](../code-standards.md).
