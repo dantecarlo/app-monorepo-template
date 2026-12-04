@@ -1,5 +1,5 @@
 {
-  "$comment": "The MCP servers the template can configure. /init writes .mcp.json from the entries whose capability the project selects, each one as its command and args here, and adds each one's <package>@<version> to the project's root devDependencies as an exact version; pnpm mcp:docs reads this file to refresh the generated block of docs/mcp.md and to report pin bumps, and verify:mcp-docs holds the entries, the block and .mcp.json to it. Each command is pinned and direct (decision 61): node runs scripts/mcp/launch.mjs <name>, which reads this entry and imports node_modules/<package>/<entry> in the same process, with serverArgs, the server's own arguments, after it. That is one process per server instead of four (cmd.exe, conhost, the npx launcher and the server), no network fetch when a client starts it, and every version old enough for pnpm's minimumReleaseAge (1,440 minutes), which an unpinned npx -y bypasses. area is web or mobile and nothing else: the launcher starts a server only when ATL_MCP_AREA, a comma list such as web, mobile, web,mobile or none, names its area, and every server when the variable is unset or empty, so a session opened from a Claude Desktop environment of one area starts only that area's servers. See docs/mcp.md.",
+  "$comment": "The MCP servers the template can configure. /init writes .mcp.json from the entries whose capability the project selects, each one as its command and args here, and adds each one's <package>@<version> to the project's root devDependencies as an exact version; pnpm mcp:docs reads this file to refresh the generated block of docs/mcp.md and to report pin bumps, and verify:mcp-docs holds the entries, the block and .mcp.json to it. Each command is pinned and direct (decision 61): node runs scripts/mcp/launch.mjs <name>, which reads this entry and imports node_modules/<package>/<entry> in the same process, with serverArgs, the server's own arguments, after it. That is one process per server instead of four (cmd.exe, conhost, the npx launcher and the server), no network fetch when a client starts it, and every version old enough for pnpm's minimumReleaseAge (1,440 minutes), which an unpinned npx -y bypasses. area is web or mobile and nothing else: the launcher starts a server only when ATL_MCP_AREA, a comma list such as web, mobile, web,mobile or none, names its area, and every server when the variable is unset or empty, so a session opened from a Claude Desktop environment of one area starts only that area's servers. shared lists the servers a machine's proxy serves once for every session, each an npm pin and nothing else (name, package, version, entry): no URL, host or port is ever committed here, since a client reaches the proxy at the origin the user-level variable ATL_MCP_SHARED_ORIGIN holds, and pnpm mcp:shared prints each client's user-level entries for it; a shared pin takes no server's name or package. See docs/mcp.md.",
   "servers": [
     {
       "name": "next-devtools",
@@ -56,6 +56,20 @@
       "command": "node",
       "args": ["scripts/mcp/launch.mjs", "react-native-docs"],
       "docs": ["docs/mcp.md"]
+    }
+  ],
+  "shared": [
+    {
+      "name": "context7",
+      "package": "@upstash/context7-mcp",
+      "version": "4.7.3",
+      "entry": "dist/index.js"
+    },
+    {
+      "name": "lottiefiles-creator",
+      "package": "@lottiefiles/creator-mcp",
+      "version": "0.2.3",
+      "entry": "dist/index.mjs"
     }
   ]
 }

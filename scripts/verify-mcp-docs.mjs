@@ -11,6 +11,12 @@
 //     of words, a command that is not `node scripts/mcp/launch.mjs <its
 //     name>` (decision 61: never `npx`), a doc that does not exist; or a
 //     .mcp.json that does not parse;
+//   - a malformed shared list (scripts/mcp/shared.mjs): a pin without its
+//     name, package, version and entry, or with any other field, such as a
+//     URL or a port, which lives in the user-level ATL_MCP_SHARED_ORIGIN; a
+//     name, package, version or entry the catalog's rules refuse; a name or
+//     a package a catalog server already has, or a name listed twice; and a
+//     .mcp.json server named like a shared pin;
 //   - a .mcp.json server named like a catalog server that does not run the
 //     launcher with its own name, and one that runs the launcher with no
 //     catalog name or more than that name;
@@ -18,7 +24,8 @@
 //     its end marker carries a digest of its lines, so a value or a line
 //     typed by hand fails; `pnpm mcp:docs` rewrites it;
 //   - a server, a package, a capability, a pinned version or a command that
-//     differs between the block and the catalog plus .mcp.json.
+//     differs between the block and the catalog, its shared pins included,
+//     plus .mcp.json.
 //
 // Latest releases are informational: the gate never judges whether a pin is
 // the latest, and it makes no network request. Only `pnpm mcp:docs` asks the
@@ -125,12 +132,16 @@ export const gate = defineGate({
   claims:
     `the generated block of ${MCP_DOC_PATH} is the one \`pnpm mcp:docs\` ` +
     'wrote, and lists every server, package, capability, pinned version ' +
-    `and command of ${MCP_CATALOG_PATH} plus ${MCP_CONFIG_PATH} and no ` +
-    'other; every catalog entry has the area web or mobile, pins an exact ' +
-    'version, runs `node scripts/mcp/launch.mjs <its name>`, never `npx`, ' +
-    `and names docs that exist; and every ${MCP_CONFIG_PATH} server named ` +
-    'like a catalog server, or that runs the launcher, runs it with one ' +
-    'catalog name.',
+    `and command of ${MCP_CATALOG_PATH}, its shared pins included, plus ` +
+    `${MCP_CONFIG_PATH} and no other; every catalog entry has the area web ` +
+    'or mobile, pins an exact version, runs `node scripts/mcp/launch.mjs ' +
+    '<its name>`, never `npx`, and names docs that exist; every shared pin ' +
+    'holds only its name, package, exact version and entry, no address, ' +
+    "and takes no catalog server's name or package and no other pin's " +
+    'name; and every ' +
+    `${MCP_CONFIG_PATH} server named like a catalog server, or that runs ` +
+    'the launcher, runs it with one catalog name, and none is named like ' +
+    'a shared pin.',
   id: 'verify-mcp-docs',
   notCovered:
     'whether a pin is still the latest release, or old enough for the ' +
@@ -138,8 +149,10 @@ export const gate = defineGate({
     'whether the entry is the bin file the pinned release publishes, or ' +
     'is installed, which the session-start check reads; whether a server ' +
     'starts when the launcher imports its entry; whether the prose of the ' +
-    'doc still describes what a server does after a release; and a digest ' +
-    'recomputed by hand, which review reads in the diff.',
+    'doc still describes what a server does after a release; whether a ' +
+    'machine sets ATL_MCP_SHARED_ORIGIN, or runs a proxy that serves the ' +
+    'shared pins there; and a digest recomputed by hand, which review ' +
+    'reads in the diff.',
   run: ({ catalog, config, doc, docsPresent }) => {
     const sourceProblems = [
       ...catalog.problems,
@@ -158,7 +171,8 @@ export const gate = defineGate({
       ...differences({
         expected: listServers({
           catalog: catalog.servers,
-          config: config.servers
+          config: config.servers,
+          shared: catalog.shared
         }),
         rows: block.rows
       })
@@ -173,7 +187,8 @@ const main = () => {
   const context = collectContext({ root: resolve(values.root) })
   const servers = listServers({
     catalog: context.catalog.servers,
-    config: context.config.servers
+    config: context.config.servers,
+    shared: context.catalog.shared
   }).length
   const block =
     context.doc === null ? { rows: [] } : readBlock({ text: context.doc })

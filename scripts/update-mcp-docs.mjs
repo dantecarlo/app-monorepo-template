@@ -12,7 +12,11 @@
 // devDependency line, the command a client runs and the latest release. A
 // server whose command is neither `npx`, `node node_modules/<package>/…`
 // nor the launcher with a catalog name is listed as "not on npm" and never
-// requested.
+// requested. Each shared pin of the catalog (scripts/mcp/shared.mjs) is a
+// row of the capability `shared`: its dependency line, the command a proxy
+// runs it with (`node node_modules/<package>/<entry>`) and its latest
+// release; it is requested and bumped as a catalog server is, with no doc
+// to review.
 //
 //   - A newer release of a catalog server's pinned major prints as
 //     `bump: … version <from> -> <to>, entry <from> -> <to>`, a planned
@@ -67,6 +71,7 @@ import {
   readBlock,
   replaceBlock
 } from './mcp-docs.detect.mjs'
+import { parseSharedPins } from './mcp/shared.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REGISTRY = 'https://registry.npmjs.org'
@@ -108,17 +113,28 @@ const readText = ({ path, root }) => {
   return existsSync(target) ? readFileSync(target, 'utf8') : null
 }
 
-// What both commands read: the parsed catalog and .mcp.json, the doc's
-// text (null when it is missing) and which catalog docs exist.
+// What both commands read: the parsed catalog, its shared pins as
+// `shared` with their problems among the catalog's, and .mcp.json, the
+// doc's text (null when it is missing) and which catalog docs exist.
 export const readSources = ({ root }) => {
-  const catalog = parseCatalog({
-    text: readText({ path: MCP_CATALOG_PATH, root })
+  const text = readText({ path: MCP_CATALOG_PATH, root })
+  const parsed = parseCatalog({ text })
+  const config = parseMcpConfig({
+    text: readText({ path: MCP_CONFIG_PATH, root })
   })
+  const shared = parseSharedPins({
+    config: config.servers,
+    servers: parsed.servers,
+    text
+  })
+  const catalog = {
+    ...parsed,
+    problems: [...parsed.problems, ...shared.problems],
+    shared: shared.pins
+  }
   return {
     catalog,
-    config: parseMcpConfig({
-      text: readText({ path: MCP_CONFIG_PATH, root })
-    }),
+    config,
     doc: readText({ path: MCP_DOC_PATH, root }),
     docsPresent: new Set(
       catalog.servers
@@ -398,7 +414,8 @@ export const updateMcpDocs = async ({
 
   const servers = listServers({
     catalog: catalog.servers,
-    config: config.servers
+    config: config.servers,
+    shared: catalog.shared
   })
   const { found, problems } = await askRegistry({ fetchPackage, servers })
   const plan = planRows({

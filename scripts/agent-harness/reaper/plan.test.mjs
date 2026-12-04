@@ -490,3 +490,40 @@ test('candidates come largest first, and a pid an older process names as its par
   )
   assert.equal(result.totalMb, 475)
 })
+
+// A server the MCP launcher started: the OS shows the launcher's script,
+// whatever process.argv the launcher sets for the entry it imports. Its
+// parent, pid 7, is gone; the running session is pid 100.
+const LAUNCHED = 'node scripts/mcp/launch.mjs metro'
+const LAUNCHED_PID = 30
+const GONE_PARENT = 7
+const SESSION_PID = 100
+
+const launcherRoots = ({ command, ppid = GONE_PARENT }) =>
+  rootsOf({
+    processes: [...SESSION, proc({ command, pid: LAUNCHED_PID, ppid })]
+  })
+
+test('an orphaned launcher server is an mcp-server orphan', () => {
+  assert.deepEqual(launcherRoots({ command: LAUNCHED }), [
+    { family: 'mcp-server', pid: LAUNCHED_PID }
+  ])
+})
+
+test('a launcher server whose session still runs is left alone', () => {
+  assert.deepEqual(launcherRoots({ command: LAUNCHED, ppid: SESSION_PID }), [])
+})
+
+test('an orphaned node process that runs another script is not a launcher server', () => {
+  assert.deepEqual(
+    launcherRoots({ command: 'node scripts/mcp/other.mjs metro' }),
+    []
+  )
+})
+
+test('an orphaned test run of the launcher is not a launcher server', () => {
+  assert.deepEqual(
+    launcherRoots({ command: 'node --test scripts/mcp/launch.test.mjs' }),
+    []
+  )
+})

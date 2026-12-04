@@ -11,9 +11,10 @@
 ## Purpose
 
 The process-reaper unit of the harness ends the orphaned process trees a dead session leaves
-behind: on Windows a killed parent does not take its children with it, so the MCP servers, npx
-launchers, turbo, vitest workers, esbuild, tsc, jest workers and `git-remote-https` of a crashed
-or restarted session, a stopped background shell or a stopped `pnpm validate` run on (F74). It
+behind: on Windows a killed parent does not take its children with it, so the MCP servers (the
+MCP launcher's among them), npx launchers, turbo, vitest workers, esbuild, tsc, jest workers and
+`git-remote-https` of a crashed or restarted session, a stopped background shell or a stopped
+`pnpm validate` run on (F74). It
 owns the contract of the families it may end and the processes it spares, the pure core that
 decides which trees to end from the process list as data, the platform adapter that lists and
 ends them, `runBounded`, which ends a bounded child with its tree, the lock that keeps one
@@ -35,7 +36,7 @@ each compiling as a case-insensitive regular expression, a wrapper family also `
 and no other key; the reaper refuses a contract that breaks this shape, naming the file and the
 entry.
 
-**Evidence:** `.agents/contracts/process-reaper.json:3-5`, `.agents/contracts/process-reaper.json:143-183`,
+**Evidence:** `.agents/contracts/process-reaper.json:3-5`, `.agents/contracts/process-reaper.json:147-187`,
 `scripts/agent-harness/reaper/contract.mjs:23-30`, `scripts/agent-harness/reaper/contract.mjs:52-104`,
 `scripts/agent-harness/reaper/contract.mjs:107-145`
 
@@ -129,7 +130,7 @@ that only starts like one, `--watch-preserve-output` among them, starts no watch
 skipped like any other flag; a candidate tree that holds a process in watch mode SHALL be kept,
 with its reason.
 
-**Evidence:** `.agents/contracts/process-reaper.json:5-142`, `scripts/agent-harness/reaper/plan.mjs:41-67`, `scripts/agent-harness/reaper/plan.mjs:81-171`, `scripts/agent-harness/reaper/plan.mjs:214-226`, `scripts/agent-harness/reaper/plan.mjs:278`, `scripts/agent-harness/reaper/plan.mjs:294-345`
+**Evidence:** `.agents/contracts/process-reaper.json:5-146`, `scripts/agent-harness/reaper/plan.mjs:41-67`, `scripts/agent-harness/reaper/plan.mjs:81-171`, `scripts/agent-harness/reaper/plan.mjs:214-226`, `scripts/agent-harness/reaper/plan.mjs:278`, `scripts/agent-harness/reaper/plan.mjs:294-345`
 
 #### Scenario: the whole tree goes
 
@@ -220,7 +221,7 @@ and `timeout`) only by what it wraps: an orphaned wrapper is a candidate when, i
 wrappers aside, it has exactly one child and that child matches a family or is such a wrapper
 itself, and nothing in its own command line ever makes it one.
 
-**Evidence:** `.agents/contracts/process-reaper.json:122-141`,
+**Evidence:** `.agents/contracts/process-reaper.json:126-145`,
 `scripts/agent-harness/reaper/plan.mjs:214-219`, `scripts/agent-harness/reaper/plan.mjs:230-246`
 
 #### Scenario: the wrapper of an npx server
@@ -262,7 +263,7 @@ unreadable age. The spare list names the shared MCP proxy however it is launched
 (MSYS) process, whose runtime reports a parent already gone while it works, and tmux and screen;
 no spared process is ever a candidate itself.
 
-**Evidence:** `.agents/contracts/process-reaper.json:143-183`,
+**Evidence:** `.agents/contracts/process-reaper.json:147-187`,
 `scripts/agent-harness/reaper/plan.mjs:68-74`, `scripts/agent-harness/reaper/plan.mjs:166-171`,
 `scripts/agent-harness/reaper/plan.mjs:261-283`
 
@@ -783,3 +784,47 @@ either way.
   returns 0, and the process exits 0, never Node's unsettled-await exit 13
 - **Test:** `scripts/agent-harness/reaper/session-start.test.mjs` › "a hung MCP check ends within the hook's budget, and the hook exits 0"
 - **Test:** `scripts/agent-harness/reaper/session-start.test.mjs` › "a hung MCP check still lets the hook process exit 0 with its one line"
+
+### Requirement: REAP-14 — A launcher server is an MCP server the reaper may end
+
+The `mcp-server` family of `.agents/contracts/process-reaper.json` SHALL also match node running
+the script `scripts/mcp/launch.mjs`, the command line the OS shows for a server the MCP launcher
+started, whatever `process.argv` the launcher then sets, so that the reaper ends an orphaned
+launcher server with its tree under the family's rules; it SHALL match neither a node process that
+runs another script nor a test run of the launcher, and a launcher server whose session still
+runs is no orphan. The entry is a change to a rule file the owner asked for, on 2026-11-26 in
+Certifipago and on 2026-12-03 for the template, quoted in the change that added it
+(openspec/changes/archive/2026-12-03-mcp-sweep-and-measure).
+
+**Evidence:** `.agents/contracts/process-reaper.json:16-46`,
+`.agents/contracts/process-reaper.json:28-31`, `.agents/contracts/process-reaper.json:45`
+
+#### Scenario: an orphaned launcher server
+
+- **GIVEN** a process table with an orphaned `node scripts/mcp/launch.mjs metro` older than the
+  grace period
+- **WHEN** the reaper plans
+- **THEN** it plans that process as a candidate of the `mcp-server` family
+- **Test:** `scripts/agent-harness/reaper/plan.test.mjs` › "an orphaned launcher server is an mcp-server orphan"
+
+#### Scenario: a launcher server with its session
+
+- **GIVEN** the same process whose parent is the running session
+- **WHEN** the reaper plans
+- **THEN** it plans nothing for it
+- **Test:** `scripts/agent-harness/reaper/plan.test.mjs` › "a launcher server whose session still runs is left alone"
+
+#### Scenario: another script, or a test run of the launcher
+
+- **GIVEN** orphaned `node scripts/mcp/other.mjs metro` and `node --test scripts/mcp/launch.test.mjs`
+- **WHEN** the reaper plans
+- **THEN** neither is a candidate
+- **Test:** `scripts/agent-harness/reaper/plan.test.mjs` › "an orphaned node process that runs another script is not a launcher server"
+- **Test:** `scripts/agent-harness/reaper/plan.test.mjs` › "an orphaned test run of the launcher is not a launcher server"
+
+#### Scenario: a real orphaned launcher
+
+- **GIVEN** a launcher server whose session died, on a real machine
+- **WHEN** the reaper runs with `--kill`
+- **THEN** it ends that server's tree, and leaves a launcher whose session runs
+- **Test:** Not covered — this port runs no reaper in kill mode; Certifipago's verify report of its change 2026-11-25-mcp-by-area records that live run on 2026-11-26, and a red run without the entry

@@ -42,6 +42,8 @@
     "mcp:docs": "node scripts/update-mcp-docs.mjs",
     "mcp:docs:test": "node --test scripts/update-mcp-docs.test.mjs",
     "mcp:launch:test": "node --test scripts/mcp/*.test.mjs",
+    "mcp:measure": "node scripts/mcp/measure.mjs",
+    "mcp:shared": "node scripts/mcp/shared.mjs",
     "lint": "turbo run lint",
     "lint:fix": "eslint . --fix",
     "prepare": "husky",
