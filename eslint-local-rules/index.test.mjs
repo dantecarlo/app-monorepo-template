@@ -25,6 +25,7 @@ import checkFile from 'eslint-plugin-check-file'
 import tseslint from 'typescript-eslint'
 
 import { FILENAME_RULES } from '../eslint.rules.mjs'
+import { registerDataAccessCases } from './data-access.cases.mjs'
 import { registerDataStateCases } from './data-state.cases.mjs'
 import { registerDependencySeamCases } from './dependency-seam.cases.mjs'
 import { registerEslintConfigCases } from './eslint-config.cases.mjs'
@@ -1008,6 +1009,8 @@ registerScreenTemplatesCases()
 
 // A data state travels as one state and is always drawn (code-standards §17).
 registerDataStateCases()
+
+registerDataAccessCases()
 
 // The ESLint config: which frameworks each app declares, and the fixture
 // apps that prove a new app inherits every rule.

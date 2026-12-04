@@ -43,6 +43,16 @@ import {
   toRepoPath
 } from './dependency-seam.detect.mjs'
 import {
+  branchesOnError,
+  buildsError,
+  collectSeamTypeVendorImports,
+  DATA_ACCESS_FINDING,
+  isAdapterOption,
+  isEmptyIdFallback,
+  isSeamTypePath,
+  serviceAdapterSpecifiers
+} from './data-access.detect.mjs'
+import {
   collectDataStateViolations,
   createDeclarationReader,
   dataStateAppOf
@@ -1214,16 +1224,195 @@ const dataStateContract = {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Rule: service-calls-runner (code-standards §6)
+// A *.service.ts names its source and its error in one runQuery or runCall
+// call of @app/core (./data-access.detect.mjs): it holds no throw, no try,
+// no error it builds itself and no branch on an answer's error, so every
+// failure reaches the screen as the AppError its domain named. Wired to
+// every *.service.ts of the apps by eslint.rules.mjs.
+// ---------------------------------------------------------------------------
+
+const serviceCallsRunner = {
+  create(context) {
+    const report = (messageId) => (node) =>
+      context.report({ messageId, node })
+    const reportBuiltError = (node) => {
+      if (buildsError({ node }))
+        report(DATA_ACCESS_FINDING.ERROR_IN_SERVICE)(node)
+    }
+    const reportErrorBranch = (node) => {
+      if (branchesOnError({ node })) {
+        report(DATA_ACCESS_FINDING.BRANCH_ON_ERROR)(node)
+      }
+    }
+    return {
+      CallExpression: reportBuiltError,
+      ConditionalExpression: reportErrorBranch,
+      IfStatement: reportErrorBranch,
+      NewExpression: reportBuiltError,
+      ThrowStatement: report(DATA_ACCESS_FINDING.THROW_IN_SERVICE),
+      TryStatement: report(DATA_ACCESS_FINDING.TRY_IN_SERVICE)
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'A service is one runQuery or runCall call that names its error: it throws, catches, builds an error and branches on one nowhere (code-standards §6).'
+    },
+    messages: {
+      branchOnError:
+        "A service does not branch on an answer's error: hand the answer to runQuery with the error descriptor or classifier of its domain, and the runner throws the AppError (code-standards §6).",
+      errorInService:
+        'A service builds no error: name its AppError (a { code, messageKey } descriptor or a classifier) to runQuery, or let runCall make one with buildServiceError (code-standards §6).',
+      throwInService:
+        'A service throws nothing itself: runQuery and runCall throw the AppError its domain names (code-standards §6).',
+      tryInService:
+        'A service catches nothing: runCall turns a rejection into the AppError buildServiceError makes of it (code-standards §6).'
+    },
+    schema: [],
+    type: 'problem'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rule: adapter-only-in-wrapper (code-standards §19)
+// In a hook or a view, an adapter a services module exports is only ever the
+// value of an `adapter` option of a lib/query wrapper
+// (./data-access.detect.mjs): the wrapper calls it as adapter({ dto }), once
+// per result, so no hook adapts by hand. A server read cached outside any
+// wrapper is a service, which this rule does not read.
+// ---------------------------------------------------------------------------
+
+const adapterOnlyInWrapper = {
+  create(context) {
+    const sourceCode = context.sourceCode ?? context.getSourceCode()
+    return {
+      ImportDeclaration(node) {
+        serviceAdapterSpecifiers({ node })
+          .flatMap((specifier) =>
+            sourceCode.getDeclaredVariables(specifier)
+          )
+          .flatMap(({ references }) => references)
+          .filter(({ identifier }) => !isAdapterOption({ identifier }))
+          .forEach(({ identifier }) =>
+            context.report({
+              data: { name: identifier.name },
+              messageId: DATA_ACCESS_FINDING.ADAPTER_BY_HAND,
+              node: identifier
+            })
+          )
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        "In a hook or a view, a service adapter is only the value of a lib/query wrapper's adapter option (code-standards §19)."
+    },
+    messages: {
+      adapterByHand:
+        "'{{name}}' is a service adapter: hand it to useAppQuery or useAppMutation as `adapter: {{name}}`, which call it with { dto }, instead of calling or passing it here (code-standards §19)."
+    },
+    schema: [],
+    type: 'problem'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rule: no-empty-id-fallback (code-standards §19)
+// An id that is not known yet stays undefined, and the query that needs it
+// is passed as `query: undefined`, which never runs: an empty string in its
+// place (`rowId ?? ''`, `row.owner_id || ''`) would run the query against an
+// id no row has (./data-access.detect.mjs).
+// ---------------------------------------------------------------------------
+
+const noEmptyIdFallback = {
+  create(context) {
+    return {
+      LogicalExpression(node) {
+        if (!isEmptyIdFallback({ node })) return
+        context.report({
+          messageId: DATA_ACCESS_FINDING.EMPTY_ID_FALLBACK,
+          node
+        })
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'An id not known yet stays undefined: no empty string stands in for it (code-standards §19).'
+    },
+    messages: {
+      emptyIdFallback:
+        'An empty string stands in for an id here. Keep the id undefined and pass the query that needs it as `query: undefined` until it is known (code-standards §19).'
+    },
+    schema: [],
+    type: 'problem'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rule: seam-type-vendor-free (code-standards §14)
+// A lib seam's public .type.ts, a non-test `apps/*/src/lib/**/*.type.ts`,
+// imports no package outside the `core` category of the dependency registry
+// (./data-access.detect.mjs): the vendor a seam wraps stays behind its hook,
+// helper and adapter files, so a caller never learns the vendor's shapes.
+// The file's path is taken relative to this plugin's repository, as
+// local/dependency-seam takes it. It has no allowlist.
+// ---------------------------------------------------------------------------
+
+const seamTypeVendorFree = {
+  create(context) {
+    const path = toRepoPath({
+      filename: context.filename ?? context.getFilename(),
+      root: SEAM_ROOT
+    })
+    if (!path || !isSeamTypePath({ path })) return {}
+    return {
+      Program(program) {
+        collectSeamTypeVendorImports({
+          index: SEAM_INDEX,
+          program
+        }).forEach(({ category, node, source }) =>
+          context.report({
+            data: { category, source },
+            messageId: DATA_ACCESS_FINDING.VENDOR_IN_SEAM_TYPE,
+            node
+          })
+        )
+      }
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        "A lib seam's public .type.ts imports nothing from outside the core packages: the vendor it wraps stays behind the seam (code-standards §14)."
+    },
+    messages: {
+      vendorInSeamType:
+        "'{{source}}' is {{category}} in .agents/contracts/dependencies.json, and a lib seam's public type names only the seam's own types. Declare the shape the seam hands its callers here and map the vendor's type to it in the seam's hook, helper or adapter (code-standards §14)."
+    },
+    schema: [],
+    type: 'problem'
+  }
+}
+
 const plugin = {
   meta: { name: 'local', version: '1.0.0' },
   rules: {
+    'adapter-only-in-wrapper': adapterOnlyInWrapper,
     'core-import-boundary': coreImportBoundary,
     'data-state-contract': dataStateContract,
     'dependency-seam': dependencySeam,
     'pure-domain-adapter': pureDomainAdapter,
     'screen-imports-templates': screenImportsTemplates,
+    'seam-type-vendor-free': seamTypeVendorFree,
+    'service-calls-runner': serviceCallsRunner,
     'logic-in-view': logicInView,
     'no-inline-tailwind-classname': noInlineTailwindClassname,
+    'no-empty-id-fallback': noEmptyIdFallback,
     'no-justifying-comment': noJustifyingComment,
     'no-non-ascii-identifier': noNonAsciiIdentifier,
     'package-src-alias': packageSrcAlias,

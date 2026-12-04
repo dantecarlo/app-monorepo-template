@@ -2,7 +2,7 @@
 
 - [x] T1 — `runQuery` and `runCall` in packages/core, exported, with their tests · Requirements: CORE-29, CORE-30 · Commit: 53023fe8
 - [x] T2 — lib/query of both apps: `toQueryKey`, the opaque `AppQueryClientType` and its adapter, `useAppQuery({ key, query, adapter })` with `skipToken`, `useAppMutation({ key, mutation, invalidates, adapter })`, `useInvalidateAppQuery` and `QueryKeys` removed; the domain keys, the adapters on `({ dto })` and every hook on the new wrappers · Requirements: WEB-45, WEB-63, WEB-64, WEB-95, WEB-96, MOBILE-43, MOBILE-61, MOBILE-62, MOBILE-90, MOBILE-91 · Commit: 3c988418
-- [ ] T3 — Services one line and placed under their one screen: web Items, ItemsSummary and Auth, mobile Items, their sources, errors and catalog messages · Requirements: WEB-08, WEB-24, WEB-97, WEB-98, MOBILE-09, MOBILE-25, MOBILE-92, MOBILE-93 · Commit: —
+- [x] T3 — Services one line and placed under their one screen: web Items, ItemsSummary and Auth, mobile Items, their sources, errors and catalog messages · Requirements: WEB-08, WEB-24, WEB-97, WEB-98, MOBILE-09, MOBILE-25, MOBILE-92, MOBILE-93 · Commit: 4ee07748
 - [ ] T4 — `local/service-calls-runner`, `local/adapter-only-in-wrapper`, `local/no-empty-id-fallback` and `local/seam-type-vendor-free` at `error`, each with its sample shown failing first · Requirements: WEB-95, WEB-97, WEB-98, MOBILE-90, MOBILE-92, MOBILE-93, SEAM-17 · Commit: —
 - [ ] T5 — `verify:pairing` reads `screens/*/services/<Domain>/` and fails a domain above its only screen, with its tests · Requirements: WEB-98, MOBILE-93 · Commit: —
 - [ ] T6 — code-standards §3, §6, §14, §19 and §21, ADR 0005, docs/architecture, the arch, service, feature and screen skills, the parity ledger · Requirements: none · Commit: —

@@ -40,7 +40,7 @@ app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or 
 - **GIVEN** a source file that writes `tenantId ?? ''`, `item.author_id || ''` or `id ?? ''`
 - **WHEN** ESLint runs
 - **THEN** `local/no-empty-id-fallback` reports each, and `name ?? ''` passes
-- **Test:** `eslint-local-rules/index.test.mjs` › "no-empty-id-fallback refuses an empty string in place of an id"
+- **Test:** `eslint-local-rules/data-access.cases.mjs` › "no-empty-id-fallback refuses an empty string in place of an id"
 
 ### Requirement: MOBILE-91 — A mutation refreshes the keys it names once it succeeds
 
@@ -82,7 +82,7 @@ whose `items.error.fetch` message both catalogs hold.
   `Error`, or branches on `error`
 - **WHEN** ESLint runs
 - **THEN** `local/service-calls-runner` reports each, and a one-line `runQuery` call passes
-- **Test:** `eslint-local-rules/index.test.mjs` › "service-calls-runner refuses an error a service builds itself"
+- **Test:** `eslint-local-rules/data-access.cases.mjs` › "service-calls-runner refuses an error a service builds itself"
 
 ### Requirement: MOBILE-93 — A service domain sits in the lowest block that uses it
 
@@ -120,7 +120,7 @@ as the value of an `adapter` property of a lib/query wrapper.
 - **GIVEN** a hook that calls `adaptItems(dtos)` imported from a services module
 - **WHEN** ESLint runs
 - **THEN** `local/adapter-only-in-wrapper` reports it, and `adapter: adaptItems` passes
-- **Test:** `eslint-local-rules/index.test.mjs` › "adapter-only-in-wrapper refuses an adapter a hook calls by hand"
+- **Test:** `eslint-local-rules/data-access.cases.mjs` › "adapter-only-in-wrapper refuses an adapter a hook calls by hand"
 
 ## MODIFIED Requirements
 

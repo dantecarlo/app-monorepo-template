@@ -642,12 +642,17 @@ export const SUFFIX_CONTRACT_OVERRIDE = {
 
 // ---------------------------------------------------------------------------
 // Pure domain adapter (code-standards Rule 6) — scoped to the domain adapters
-// under src/services. The transport adapters under src/lib (a backend client,
-// an edge adapter) are a different artifact and legitimately async, so they
-// stay out of this glob.
+// of every services folder: src/services, for a domain two blocks use, and
+// a screen's own services, for a domain one screen uses (code-standards §6).
+// The transport adapters under src/lib (a backend client, an edge adapter)
+// are a different artifact and legitimately async, so they stay out of this
+// glob.
 // ---------------------------------------------------------------------------
 export const PURE_DOMAIN_ADAPTER_OVERRIDE = {
-  files: ['**/src/services/**/*.adapter.ts'],
+  files: [
+    '**/src/services/**/*.adapter.ts',
+    '**/src/screens/*/services/**/*.adapter.ts'
+  ],
   rules: { 'local/pure-domain-adapter': 'error' }
 }
 
@@ -682,6 +687,48 @@ export const DEPENDENCY_SEAM_OVERRIDE = {
   plugins: { local: localRules },
   rules: { 'local/dependency-seam': 'error' }
 }
+
+// ---------------------------------------------------------------------------
+// The data access layers (code-standards §6, §14 and §19; change
+// 2026-12-03-data-access-layered-queries), each at error with no allowlist:
+// a service is one runner call that names its error; a hook or a view hands
+// a service adapter only to a lib/query wrapper's adapter option; no empty
+// string stands in for an id not known yet; and a lib seam's public type
+// imports no vendor. The tests of each scope stay out: a test builds the
+// failures and calls the adapters it proves. local/seam-type-vendor-free
+// reads its own scope from the file's path, as local/dependency-seam does.
+// ---------------------------------------------------------------------------
+const APP_TESTS = ['apps/*/src/**/__tests__/**', 'apps/*/src/test/**']
+
+export const DATA_ACCESS_OVERRIDES = [
+  {
+    files: ['apps/*/src/**/*.service.ts'],
+    ignores: APP_TESTS,
+    plugins: { local: localRules },
+    rules: { 'local/service-calls-runner': 'error' }
+  },
+  {
+    files: [
+      'apps/*/src/**/*.hook.ts',
+      'apps/*/src/**/*.component.tsx',
+      'apps/*/src/**/*.screen.tsx'
+    ],
+    ignores: APP_TESTS,
+    plugins: { local: localRules },
+    rules: { 'local/adapter-only-in-wrapper': 'error' }
+  },
+  {
+    files: ['apps/*/src/**/*.{ts,tsx}'],
+    ignores: APP_TESTS,
+    plugins: { local: localRules },
+    rules: { 'local/no-empty-id-fallback': 'error' }
+  },
+  {
+    files: ['apps/*/src/lib/**/*.type.ts'],
+    plugins: { local: localRules },
+    rules: { 'local/seam-type-vendor-free': 'error' }
+  }
+]
 
 // ---------------------------------------------------------------------------
 // The names a wrapper owns (code-standards §22 and §23; decision 58). A

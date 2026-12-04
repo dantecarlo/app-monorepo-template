@@ -21,4 +21,4 @@ SHALL pass.
   `@tanstack/react-query`, and a lib type of the other app importing `posthog-js`
 - **WHEN** ESLint runs
 - **THEN** each is reported, and `react`, the seam's own types, the seam's hook and a test pass
-- **Test:** `eslint-local-rules/index.test.mjs` › "seam-type-vendor-free refuses a vendor import in a seam's public type"
+- **Test:** `eslint-local-rules/data-access.cases.mjs` › "seam-type-vendor-free refuses a vendor import in a seam's public type"
