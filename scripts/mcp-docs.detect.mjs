@@ -61,10 +61,10 @@ const CATALOG_FIELDS = [
 const NPX = /^npx(?:\.cmd|\.exe)?$/iu
 const NODE_COMMAND = /^node(?:\.exe)?$/iu
 const LAUNCHED = /^node_modules\/(?<name>@[^/]+\/[^/]+|[^/]+)\/./u
-const NPM_NAME =
+export const NPM_NAME =
   /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/u
 // One release: never a range, `latest` or another tag.
-const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/iu
+export const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/iu
 const VERSIONED = /^(?<name>@[^/@]+\/[^@]+|[^@]+)@.*$/u
 const DEPENDENCY = /^"[^"]+": "(?<version>[^"]+)"$/u
 const LINE_END = /\r?\n/u
@@ -135,7 +135,7 @@ const commandLineOf = ({ args, command }) =>
 
 // A relative POSIX path that stays inside the package: no leading `/`, no
 // `.` or `..` segment, no empty segment, no backslash.
-const isInsidePackage = (entry) =>
+export const isInsidePackage = (entry) =>
   !entry.includes('\\') &&
   entry
     .split('/')
@@ -153,7 +153,7 @@ const isLaunched = ({ args, name }) =>
 
 // The file the launcher imports: a JavaScript module, never a directory,
 // which `import()` refuses at run time (ERR_UNSUPPORTED_DIR_IMPORT).
-const ENTRY_FILE = /\.(?:c|m)?js$/u
+export const ENTRY_FILE = /\.(?:c|m)?js$/u
 
 const isWordList = (value) =>
   value === undefined ||
@@ -334,8 +334,10 @@ const withLaunchedPackage = ({ byCatalogName, ran }) =>
 // of the two lists it. A catalog server keeps its capability, docs and pin;
 // .mcp.json, which is what the project runs, decides its package and its
 // command, a launcher command running the package of the catalog server it
-// names. A server only in .mcp.json has no docs and no pin.
-export const listServers = ({ catalog, config: runs }) => {
+// names. A server only in .mcp.json has no docs and no pin. `shared` holds
+// the catalog's shared pins, already shaped as servers (scripts/mcp/
+// shared.mjs), listed as they are.
+export const listServers = ({ catalog, config: runs, shared = [] }) => {
   const byCatalogName = new Map(
     catalog.map((server) => [server.name, server])
   )
@@ -362,7 +364,7 @@ export const listServers = ({ catalog, config: runs }) => {
       packageName,
       version: null
     }))
-  return [...listed, ...extra].sort(byName)
+  return [...listed, ...extra, ...shared].sort(byName)
 }
 
 // The arguments a .mcp.json entry gives after the server's name, which
