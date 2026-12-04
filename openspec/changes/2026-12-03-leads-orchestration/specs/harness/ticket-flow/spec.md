@@ -589,18 +589,20 @@ to name `gateBudget`.
 
 ## MODIFIED Requirements
 
-### Requirement: TICKET-11 — Ready to merge means green, conflict-free and current, and QA stops there
+### Requirement: TICKET-11 — Ready to merge means green, conflict-free, current and in step with its docs, and QA stops there
 
 `qa-ticket` SHALL move a ticket to Ready to merge only when its pull request's CI is green, it has
 no conflict with its base branch (the default branch, or the production branch the layer names for
-a hotfix) and its branch contains that base's current tip, brought current and re-checked by QA,
-with its evidence on the pull request. That is QA's one bring-current of the pull request: every
-later one is the ticket's dev session's, when the architect asks for it (TICKET-33). QA SHALL stop
-there: it SHALL neither ask the owner nor merge, SHALL message the architect
-`<id> ready to merge, PR #<n>`, or `<id> ready to merge, hotfix` for a hotfix (TICKET-24), and
-SHALL make no move from Ready to merge. The architect merges it (TICKET-25). The structural check
-SHALL hold `qa-ticket` § Step 6 to name `ready to merge, PR #`, and `qa-ticket` to hold no
-`Ready to merge → Done` and no `Ready to merge → Changes requested`.
+a hotfix), its branch contains that base's current tip, brought current and re-checked by QA, and
+`pnpm report:doc-drift --touched-by origin/<base>` lists no doc on that current branch, with its
+evidence on the pull request; a listed doc sends the ticket to Changes requested, naming the doc
+and the changed files. That is QA's one bring-current of the pull request: every later one is
+the ticket's dev session's, when the architect asks for it (TICKET-33). QA SHALL stop there: it
+SHALL neither ask the owner nor merge, SHALL message the architect `<id> ready to merge, PR #<n>`,
+or `<id> ready to merge, hotfix` for a hotfix (TICKET-24), and SHALL make no move from Ready to
+merge. The architect merges it (TICKET-25). The structural check SHALL hold `qa-ticket` § Step 6
+to name `ready to merge, PR #`, `qa-ticket` § Step 5 to name `report:doc-drift`, and `qa-ticket`
+to hold no `Ready to merge → Done` and no `Ready to merge → Changes requested`.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -640,6 +642,13 @@ SHALL hold `qa-ticket` § Step 6 to name `ready to merge, PR #`, and `qa-ticket`
 - **THEN** it reports one finding
 - **Test:** `scripts/verify-skills.test.mjs` › "a qa-ticket that moves a ticket back from Ready to merge is refused"
 
+#### Scenario: a decide step that never runs the report
+
+- **GIVEN** a `qa-ticket` whose § Step 5 does not name `report:doc-drift`
+- **WHEN** the structural check runs
+- **THEN** it reports one finding, naming the skill and the step
+- **Test:** `scripts/verify-skills.test.mjs` › "a qa-ticket whose decide step does not run report:doc-drift is refused"
+
 #### Scenario: a green branch behind its base
 
 - **GIVEN** a ticket whose checks passed on a branch the default branch has moved past
@@ -648,6 +657,15 @@ SHALL hold `qa-ticket` § Step 6 to name `ready to merge, PR #`, and `qa-ticket`
   `<id> ready to merge, PR #<n>` only once they pass
 - **Test:** Not covered — the rule is a procedure a QA session follows; no runner drives a
   session
+
+#### Scenario: a green branch with a doc behind
+
+- **GIVEN** a ticket whose checks passed and whose diff changes a file a doc governs, the doc
+  not synced
+- **WHEN** QA reaches Step 5
+- **THEN** the ticket moves to Changes requested with the doc and the changed files
+- **Test:** Not covered — the rule is a procedure a QA session follows; no runner drives a
+  session, and the report's own cases are DOCDRIFT-04
 
 ### Requirement: TICKET-16 — Each deploy target runs on the owner's word, relayed by the architect, in order, checked
 
