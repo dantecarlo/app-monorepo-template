@@ -37,6 +37,14 @@
       "cost": "seconds"
     },
     {
+      "id": "gate:budget:test",
+      "capability": "core",
+      "stage": "preflight",
+      "profile": "standard",
+      "cost": "seconds",
+      "blind": "exported-cases"
+    },
+    {
       "id": "verify:agent-context:test",
       "capability": "core",
       "stage": "preflight",

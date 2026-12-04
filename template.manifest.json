@@ -105,6 +105,8 @@
     "scripts/docs-generate.test.mjs",
     "scripts/docs-generators/**",
     "scripts/eslint-config.detect.mjs",
+    "scripts/gate-budget.mjs",
+    "scripts/gate-budget.test.mjs",
     "scripts/gate/**",
     "scripts/git-free-env.mjs",
     "scripts/git-free-env.test.mjs",
