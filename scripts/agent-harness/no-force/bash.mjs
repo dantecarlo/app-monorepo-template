@@ -45,10 +45,11 @@ const parseText = ({ text }) => {
 
 /**
  * The script Bash runs for `command`: { script } for what it runs, or
- * { unreadable } when the tokenizer gives up on its nesting.
+ * { unreadable } when the tokenizer gives up on its nesting. `parse` reads
+ * one text; a test passes its own to count the characters tried.
  */
-export const bashScript = ({ command }) => {
-  const whole = parseText({ text: command })
+export const bashScript = ({ command, parse = parseText }) => {
+  const whole = parse({ text: command })
   if (whole.script !== undefined) return { script: whole.script }
   if (!whole.bashRefuses) return { unreadable: whole.problem }
   const lines = command.split(NEWLINE)
@@ -57,7 +58,7 @@ export const bashScript = ({ command }) => {
     const text = lines.slice(0, end).join(NEWLINE)
     spent += text.length
     if (spent > PARSE_BUDGET) return { unreadable: TOO_LONG }
-    const prefix = parseText({ text })
+    const prefix = parse({ text })
     if (prefix.script !== undefined) return { script: prefix.script }
     if (prefix.deep) return { unreadable: prefix.problem }
   }

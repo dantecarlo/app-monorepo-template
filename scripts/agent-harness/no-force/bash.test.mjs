@@ -246,14 +246,32 @@ test("nesting past the tokenizer's cap is unreadable", () => {
   assert.match(read.unreadable, /nested deeper than/u)
 })
 
-test('a command whose prefixes cost more than the budget to try is unreadable, in well under the timeout', () => {
+test('a command whose prefixes cost more than the budget to try is unreadable', () => {
   const tail = Array.from({ length: 5000 }, (_, at) => `echo line ${at}`)
   const command = ['echo a', 'echo "x', ...tail].join('\n')
   assert.ok(command.length ** 2 / 2 > PARSE_BUDGET)
-  const started = Date.now()
   const read = bashScript({ command })
   assert.match(read.unreadable ?? '', /too long to read/u)
-  assert.ok(Date.now() - started < 3000, `took ${Date.now() - started} ms`)
+})
+
+test('the prefixes tried hold no more characters than the budget', () => {
+  const tail = Array.from({ length: 5000 }, (_, at) => `echo line ${at}`)
+  const command = ['echo a', 'echo "x', ...tail].join('\n')
+  const tried = []
+  const read = bashScript({
+    command,
+    parse: ({ text }) => {
+      tried.push(text.length)
+      return { bashRefuses: true, problem: 'refused' }
+    }
+  })
+  const [whole, ...prefixes] = tried
+  assert.equal(whole, command.length)
+  assert.ok(prefixes.length > 0)
+  assert.ok(
+    prefixes.reduce((sum, length) => sum + length, 0) <= PARSE_BUDGET
+  )
+  assert.match(read.unreadable ?? '', /too long to read/u)
 })
 
 test('a long command cut by its last line is read up to that line', () => {
