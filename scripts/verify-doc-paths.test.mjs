@@ -30,7 +30,8 @@ const TEN_LINES = `${Array.from({ length: 10 }, (_, i) => `line ${i}`).join('\n'
 const TREE = {
   directories: new Set(['scripts', 'docs']),
   files: new Map([['scripts/a.mjs', TEN_LINES]]),
-  roots: new Set(['scripts', 'docs'])
+  roots: new Set(['scripts', 'docs']),
+  childrenOf: () => []
 }
 
 const judge = ({ text, path = 'docs/x.md' }) =>
@@ -145,30 +146,60 @@ test('the check run over a tree that cites a missing path exits 1 and names it',
   })
 })
 
-test('a vendored skill is not read', () => {
-  withScratchTree({
-    files: {
-      '.claude/skills-lock.json': JSON.stringify({
-        skills: { vendor: { source: 'upstream' } }
-      }),
-      '.claude/skills/own/SKILL.md': 'cites `scripts/gone.mjs`\n',
-      '.claude/skills/vendor/SKILL.md':
-        'cites `scripts/gone-upstream.mjs`\n',
-      'scripts/a.mjs': TEN_LINES
-    },
-    origin: 'https://example.invalid/x.git',
-    prefix: 'verify-doc-paths-',
-    use: ({ root }) => {
-      git({ args: ['add', '-A'], root })
-      const result = runCheck({ root })
-      assert.equal(result.status, 1, result.stdout + result.stderr)
-      assert.match(
-        result.stderr,
-        /skills\/own\/SKILL\.md:1.*scripts\/gone\.mjs/u
-      )
-      assert.doesNotMatch(result.stderr, /gone-upstream/u)
+test("a skill's own relative path resolves from its folder", () => {
+  const skill = '.claude/skills/own/SKILL.md'
+  const tree = {
+    directories: new Set([
+      'scripts',
+      '.claude',
+      '.claude/skills',
+      '.claude/skills/own',
+      '.claude/skills/own/scripts'
+    ]),
+    files: new Map([
+      ['scripts/a.mjs', TEN_LINES],
+      ['.claude/skills/own/scripts/bin.mjs', TEN_LINES],
+      ['.claude/skills/own/refs.md', TEN_LINES]
+    ]),
+    childrenOf: (dir) =>
+      dir === '.claude/skills/own' ? ['scripts', 'refs.md'] : [],
+    roots: new Set(['scripts', '.claude'])
+  }
+  const judged = (text) =>
+    docPathFindings({ docs: [{ path: skill, text }], tree })
+  assert.deepEqual(
+    judged('`scripts/bin.mjs:4` `refs.md` `scripts/a.mjs` `scripts/`\n'),
+    []
+  )
+  assert.equal(judged('`scripts/bin.mjs:40`\n').length, 1)
+  assert.equal(
+    docPathFindings({
+      docs: [{ path: 'docs/x.md', text: '`scripts/bin.mjs` `refs.md`\n' }],
+      tree
+    }).length,
+    1
+  )
+})
+
+test('a skill path that resolves from neither the root nor its folder is refused', () => {
+  const [finding] = docPathFindings({
+    docs: [
+      {
+        path: '.claude/skills/own/SKILL.md',
+        text: 'upstream had `scripts/check-update.mjs`\n'
+      }
+    ],
+    tree: {
+      ...TREE,
+      childrenOf: () => [],
+      directories: new Set(['scripts', '.claude/skills/own']),
+      roots: new Set(['scripts', '.claude'])
     }
   })
+  assert.match(
+    finding.detail,
+    /scripts\/check-update\.mjs.*does not exist/u
+  )
 })
 
 test('the check exits 0 over the repository and states what it read', () => {

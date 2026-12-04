@@ -4,7 +4,9 @@
 // tree the caller built, so every branch is drivable from a synthetic one.
 //
 // A token is a repository path when its first segment is an entry of the
-// repository root and it holds none of `<`, `*`, `{`, `$` or a space; a
+// repository root, or, in a SKILL.md, of its own folder, where Claude Code
+// resolves a skill's relative paths from; a citation of a skill resolves
+// against the root first and then against that folder and it holds none of `<`, `*`, `{`, `$` or a space; a
 // placeholder, a glob, an app-relative `src/` path and the prose of a
 // fenced block are not paths. A `path:line` or `path:a-b` also names a line
 // or a range the file must have.
@@ -74,9 +76,21 @@ const countLines = ({ text }) => {
 // `{ directories: Set, files: { has, get }, roots: Set }`, its paths
 // repository-relative with forward slashes and no trailing slash.
 export const docPathFindings = ({ docs, tree }) =>
-  docs.flatMap(({ path, text }) =>
-    readCitations({ roots: tree.roots, text }).flatMap((citation) => {
-      const bare = citation.path.replace(/\/$/u, '')
+  docs.flatMap(({ path, text }) => {
+    const base = SKILL_FILE.test(path)
+      ? path.replace(/\/SKILL\.md$/u, '')
+      : null
+    const roots =
+      base === null
+        ? tree.roots
+        : new Set([...tree.roots, ...tree.childrenOf(base)])
+    return readCitations({ roots, text }).flatMap((citation) => {
+      const cited = citation.path.replace(/\/$/u, '')
+      const bare =
+        [cited, ...(base === null ? [] : [`${base}/${cited}`])].find(
+          (candidate) =>
+            tree.files.has(candidate) || tree.directories.has(candidate)
+        ) ?? cited
       const finding = (detail) => [
         {
           detail: `${path}:${citation.line}: ${detail}`,
@@ -110,4 +124,30 @@ export const docPathFindings = ({ docs, tree }) =>
           )
         : []
     })
-  )
+  })
+
+// The tree `docPathFindings` judges against, built from every repository
+// path and a reader of one file's text: the folders those paths imply, the
+// entries of the root, and the entries each folder holds.
+export const treeOfPaths = ({ paths, read }) => {
+  const files = new Set(paths)
+  const children = new Map()
+  const directories = new Set()
+  for (const path of paths) {
+    const parts = path.split('/')
+    parts.forEach((part, index) => {
+      const parent = parts.slice(0, index).join('/')
+      if (!children.has(parent)) children.set(parent, new Set())
+      children.get(parent).add(part)
+      if (index < parts.length - 1) {
+        directories.add(parts.slice(0, index + 1).join('/'))
+      }
+    })
+  }
+  return {
+    childrenOf: (directory) => [...(children.get(directory) ?? [])],
+    directories,
+    files: { get: read, has: (path) => files.has(path) },
+    roots: new Set(children.get('') ?? [])
+  }
+}
