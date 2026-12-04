@@ -37,13 +37,13 @@ the updater passed the shared pins to `listServers`, and the `shared.test.mjs` s
 
 ## Gate
 
-- `pnpm validate`: not run in this worktree, 2026-12-03. The session that started this change runs
-  the full gate after the Arquitecto's go.
+- `ATL_TEMPLATE_SELF=1 pnpm validate` at `3a87d42f`, 2026-12-04: exit 0, PASS, the 75 steps of
+  `.agents/contracts/gates.json`, profile standard, in 567.7 s.
 
 ## Not verified
 
 - MCP-17, the committed catalog: no suite reads its shared list; `pnpm verify:mcp-docs` passed
-  over it here, and `pnpm validate` runs it.
+  over it, here and in the gate above.
 - MCP-19, a client reaching the proxy: no test starts a proxy or a client. The URL path
   `/servers/<name>/mcp` is the one Certifipago's `9fdf247a1` committed and ran against mcp-proxy;
   the three clients' file formats follow Certifipago's committed `.codex/config.toml` and
