@@ -18,8 +18,7 @@ disabled the upload without a token.
 
 ## Gate
 
-- `pnpm validate`: pending, 2026-12-03 — the machine's heavy-gate slots are taken; it runs when
-  one frees.
+- `ATL_TEMPLATE_SELF=1 pnpm validate`: exit 0, 2026-12-03, at `bd3f60be` — 74 steps in 765 s.
 
 ## Not verified
 
