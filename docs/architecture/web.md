@@ -1,5 +1,13 @@
 # Web architecture — Next.js 16 App Router (fractal, screen-centric)
 
+> **Governs:** `apps/web/src/lib`, `apps/web/src/services`, `apps/web/src/stores`, `apps/web/src/components/ui`
+
+<!-- region design-tokens -->
+> **Governs:** `packages/tokens/src`, `packages/tokens/scripts`
+
+<!-- endregion design-tokens -->
+> **Verified against the code:** 2026-12-03 at `cbade1c2`
+
 > Same **fractal screen-centric** philosophy as [mobile.md](mobile.md); the difference is the
 > **routing layer** (Next App Router + RSC instead of Expo Router) and the **UI stack**
 > (DOM + Tailwind CSS 4 instead of RN/NativeWind). General model: [shared.md](shared.md). Code
@@ -51,8 +59,10 @@ apps/web/
 ```
 
 <!-- region sentry -->
+
 The optional `sentry` capability adds `next-sentry.config.ts`, `instrumentation.ts` and
 `sentry.{client,server,edge}.config.ts` at the app root ([../observability.md](../observability.md)).
+
 <!-- endregion sentry -->
 
 Every folder that holds a unit keeps that unit's test in its own `__tests__/`, named after it:
@@ -101,10 +111,12 @@ export default LoginPage
   rejection stays generic.
 
 <!-- region supabase -->
+
 The `supabase` capability's gateway is `src/lib/supabase/authGateway.adapter.ts`: a no-op during
 server rendering and without the Supabase settings, and otherwise a Supabase gateway that names
 `INVALID_CREDENTIALS`, `EMAIL_NOT_CONFIRMED` and `RATE_LIMITED` from the Supabase Auth code, and
 an unreachable Supabase as the network error.
+
 <!-- endregion supabase -->
 
 - **Queries and stores behind their seams**: a hook queries through
@@ -134,6 +146,8 @@ an unreachable Supabase as the network error.
 
 ## 4. UI & i18n stack
 
+<!-- region design-tokens -->
+
 - **In-repo UI primitives** under `src/components/ui/` (no shadcn) + **Tailwind CSS 4**.
   `src/app/globals.css` imports `@app/tokens/theme.css`, which
   `packages/tokens/scripts/generate.mjs` writes from `packages/tokens/src/tokens.constant.ts`:
@@ -145,6 +159,9 @@ an unreachable Supabase as the network error.
   `ui/` block can own (the `.glass-card` surface, the `<body>` and its aurora, the accent gradient
   and the shimmer), reading every colour, shadow, font and motion value through a generated
   variable.
+
+<!-- endregion design-tokens -->
+
 - **Fonts are self-hosted.** `src/app/layout.tsx` loads Inter (400 to 500) and Montserrat (400
   to 800) with `next/font/local` from `src/app/fonts/`, as `--font-inter` and `--font-montserrat`
   with `display: 'swap'`, so `next build` fetches nothing (`next/font/google` downloaded them at

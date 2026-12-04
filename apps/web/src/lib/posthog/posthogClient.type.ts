@@ -39,6 +39,7 @@ export interface IPostHogClient {
     message: string,
     properties?: PostHogPropertiesType
   ): void
+  capture(event: string, properties?: PostHogPropertiesType): unknown
   captureException(
     error: unknown,
     properties?: PostHogPropertiesType

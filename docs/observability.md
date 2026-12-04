@@ -1,5 +1,28 @@
 # Observability
 
+> **Governs:** `pnpm-workspace.yaml`
+
+<!-- region web-next -->
+> **Governs:** `apps/web/src/lib/observability`
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+> **Governs:** `apps/mobile/src/lib/observability`
+
+<!-- endregion mobile-expo -->
+
+<!-- region sentry -->
+> **Governs:** `scripts/prune-boundary.sentry.test.mjs`
+
+<!-- endregion sentry -->
+
+<!-- region web-next -->
+> **Governs:** `apps/web/src/lib/observability`
+
+<!-- endregion web-next -->
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
+
 This document describes the observability seam shipped with this template. The
 default provider is **PostHog**, wired behind a provider-agnostic port in both
 apps. An optional capability can wire another provider beside it, and `/init`
@@ -58,10 +81,19 @@ The bridge lives in each app at
 `apps/{web,mobile}/src/lib/observability/toCaptureError.helper.ts`.
 The single wiring line is in:
 
+<!-- region web-next -->
+
 - `apps/web/src/app/providers.tsx` — `getQueryClient()` passes
   `toCaptureError({ observability })` as `onCaptureError`.
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
 - `apps/mobile/src/app/_layout.tsx` — module-scope `queryClient` is
   constructed with `onCaptureError: toCaptureError({ observability })`.
+
+<!-- endregion mobile-expo -->
 
 ---
 
@@ -70,7 +102,11 @@ The single wiring line is in:
 Each app binds the port to ONE factory in its composition root. Swapping the
 provider is editing that single line — no consumer changes.
 
+<!-- region web-next -->
+
 `apps/web/src/lib/observability/observability.adapter.ts`:
+
+<!-- endregion web-next -->
 
 ```ts
 export const observability: IObservabilityPort =
@@ -79,11 +115,15 @@ export const observability: IObservabilityPort =
 // createNoopObservability()    — silent, from @app/core
 ```
 
+<!-- region mobile-expo -->
+
 Mobile is the same single line in
 `apps/mobile/src/lib/observability/observability.adapter.ts`.
 
+<!-- endregion mobile-expo -->
+
 To adopt another vendor (Datadog, …): add
-`apps/web/src/lib/observability/createDatadogObservability.adapter.ts`
+apps/web/src/lib/observability/createDatadogObservability.adapter.ts
 implementing `IObservabilityPort`, run the port contract against it (below),
 then swap the one const. Core never learns the vendor name.
 
@@ -203,6 +243,8 @@ They hold under every consent mode (below).
 | Unhandled errors and rejections          | captured                                            | rejections captured; uncaught exceptions on native only |
 | URLs                                     | `before_send` drops the query and the fragment, and redacts a secret path segment | the SDK attaches screen names, not URLs |
 
+<!-- region web-next -->
+
 The web `before_send` runs two hooks in order. The first is `scrubCaptureUrls`
 (`apps/web/src/lib/posthog/scrubCaptureUrls.helper.ts`): every property whose
 key ends in `url`, `referrer` or `pathname`, whatever its case and prefix, on an
@@ -213,6 +255,8 @@ email. That reaches the `navigationURL` posthog-js writes into a web vitals
 event and an app key such as `redirect_url`. A secret can sit in the path too (`/reset/<token>`), so the scrub also
 replaces with `:redacted` every path segment that reads as one, and keeps the
 scheme, the host and every other segment, so a route keeps its shape:
+
+<!-- endregion web-next -->
 
 | A path segment, read decoded                                                                                                   | Example                                                                  | Becomes     |
 | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ----------- |
@@ -229,11 +273,15 @@ part has 12 characters. Random secrets share a slug's separators, a base64url
 or nanoid token and a key grouped with hyphens, so an uppercase letter, or a
 part with letters and digits interleaved, refuses the slug.
 
+<!-- region web-next -->
+
 The second hook is `scrubCampaignParams`
 (`apps/web/src/lib/posthog/scrubCampaignParams.helper.ts`). posthog-js saves the
 campaign parameters of the landing URL as properties of their own
 (`save_campaign_params`, on by default), so dropping the query does not reach
 them:
+
+<!-- endregion web-next -->
 
 | Campaign key, under its own name, `$initial_` or `$session_entry_`               | Leaves                                                                          |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -256,11 +304,33 @@ mobile, read in `apps/{web,mobile}/src/lib/posthog/posthogClient.constant.ts`.
 When a project picks PostHog, `/init` asks for the mode; a project that sets
 none keeps `granted`, the behaviour PostHog had before the setting existed.
 
-| Mode                | Captures              | Keeps on the device                                                                                     |
-| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
-| `granted` (default) | from the start        | the SDK's ids and session: a cookie, local and session storage on web; the SDK's storage file on mobile |
-| `opt-in`            | nothing until a grant | nothing until a grant; after it, what `granted` keeps and the grant record; after a revoke, nothing     |
-| `memory`            | from the start        | nothing: each page load on web, and each launch on mobile, gets a new anonymous id                      |
+| Mode                | Captures              | Keeps on the device                                                                                          |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `granted` (default) | from the start        | the SDK's ids and session: local and session storage on web, no cookie; the SDK's storage file on mobile     |
+| `opt-in`            | nothing until a grant | nothing until a grant; after it, what `granted` keeps and the grant record; after a revoke, nothing          |
+| `memory`            | from the start        | nothing: each page load on web, and each launch on mobile, gets a new anonymous id                           |
+
+<!-- region web-next -->
+
+**What the web SDK stores, in every mode.** `posthog-js` persists to local
+storage (`persistence: 'localStorage'`), never to a cookie: a cookie reaches
+every subdomain of the site, the backend and any proxy among them. When the
+browser blocks local storage the client passes `persistence: 'memory'`
+instead, since `posthog-js` falls back to a cookie when local storage throws,
+whatever `persistence` asks for; the client learns it by writing and removing
+the probe key `ph_storage_probe` before init. What it stores of a URL keeps no
+fragment (`disable_capture_url_hashes`), and with
+`mask_personal_data_properties` the values of the ad click ids (`gclid`,
+`fbclid` and the others `posthog-js` lists) are stored as `<masked>`, with
+those of the query parameters a project names in
+`POSTHOG_PERSONAL_DATA_PARAMS` (`apps/web/src/lib/posthog/posthogClient.constant.ts`).
+The template reads no query parameter, so that list is empty; a project that
+reads a personal value from a URL lists the parameter there. Every load that
+starts the client first expires the `ph_<key>_posthog` cookie an earlier
+version left, on the host and on every parent domain of it; the app's own
+cookies stay.
+
+<!-- endregion web-next -->
 
 Each mode adds only these options to the `granted` ones, named as the installed
 SDK types name them:
@@ -276,6 +346,8 @@ and the three modes, when the client module loads with a key set: on web on
 the server too, so the prerender of `next build` fails before the value ships;
 on mobile when the app starts. Without a key no client is built and the value
 is not read.
+
+<!-- region mobile-expo -->
 
 **The mobile consent storage.** `posthog-react-native` writes its ids to the
 device when it is built, even with `defaultOptIn: false`, and picks its storage
@@ -300,6 +372,8 @@ AsyncStorage behind the `IKeyValueStoragePort` of packages/core, and the only
 file of the app that imports AsyncStorage apart from the theme and language
 configs, which F.8 unit 4 moves onto it.
 
+<!-- endregion mobile-expo -->
+
 **Nothing reaches PostHog before a grant.** In `opt-in` mode the web SDK is not
 loaded and the mobile client is not constructed until consent is granted, so
 neither requests its remote config or its flags, and PostHog never sees the
@@ -315,15 +389,21 @@ next visit reads it, loads the SDK at start and the SDK's stored opt-in resumes
 capture. A revoke removes it. A browser that blocks site data reads as no
 grant.
 
+<!-- region web-next -->
+
 **A switch to `opt-in` on web.** A project that ran under `granted` left the
-SDK's ids in the browser: the `ph_<key>_posthog` cookie and local storage, and
-`ph_<key>_…` session storage. Under `opt-in` no SDK loads before a grant to read
+SDK's ids in the browser: `ph_<key>_posthog` local storage, the cookie an
+earlier version kept, and `ph_<key>_…` session storage. Under `opt-in` no SDK loads before a grant to read
 or clear them, so a start in `opt-in` mode with no recorded grant removes every
 value `posthog-js` keeps for the key
 (`apps/web/src/lib/posthog/sdkStorage.adapter.ts`): those local and session
 storage keys, its stored consent `__ph_opt_in_out_<key>`, and its cookies on
 the host and on every parent domain of it. A start with a recorded grant keeps
 them, and so does every other mode.
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
 
 **A switch to `opt-in` on mobile.** Under `granted` `posthog-react-native`
 persists on its own: on a native platform in the files `.posthog-rn.json` and
@@ -334,6 +414,8 @@ those only ever hold what another mode left: every `opt-in` launch removes them
 (`apps/mobile/src/lib/posthog/sdkStorage.adapter.ts`, the one file that may
 import `expo-file-system`), and a file or key the device refuses to remove
 stays without failing the launch.
+
+<!-- endregion mobile-expo -->
 
 **A refusal is not stored.** Nothing is stored until a grant, so a revoke clears
 the stored choice with the rest: the status reads `denied` for the rest of the
@@ -386,10 +468,14 @@ client and it reads `not-required`.
 
 ### Content-Security-Policy
 
+<!-- region web-next -->
+
 `apps/web/next.config.ts` sends no `Content-Security-Policy` today, so nothing
 blocks the PostHog host. A project that adds one must admit the ingestion host
 in `connect-src`, and the host PostHog loads its remote config and extensions
 from (`https://us-assets.i.posthog.com` for the US cloud) in `script-src`.
+
+<!-- endregion web-next -->
 
 ### Not covered
 
@@ -459,17 +545,26 @@ the PostHog app and accepts no events.
 The `sentry` capability of `template.manifest.json` owns every Sentry file, so
 `/init` prunes it by deleting files and dropping two dependency records:
 
-- **claims** the web root files: `apps/web/instrumentation.ts`,
-  `apps/web/next-sentry.config.ts`, `apps/web/sentry.client.config.ts`,
-  `apps/web/sentry.server.config.ts`, `apps/web/sentry.edge.config.ts` and
-  `apps/web/__tests__/next-sentry.config.test.ts`, and the suite that checks
+- **claims** the web root files: apps/web/instrumentation.ts,
+  apps/web/next-sentry.config.ts, apps/web/sentry.client.config.ts,
+  apps/web/sentry.server.config.ts, apps/web/sentry.edge.config.ts and
+  apps/web/__tests__/next-sentry.config.test.ts, and the suite that checks
   its prune, `scripts/prune-boundary.sentry.test.mjs`;
 - **removes** what sits inside the apps' `src/`, which `web-next` and
   `mobile-expo` own: both `createSentryObservability.adapter.ts` with their
-  tests, and `apps/mobile/src/test/mocks/sentry-react-native.ts`;
+  tests, and apps/mobile/src/test/mocks/sentry-react-native.ts;
+
+<!-- endregion sentry -->
+
+<!-- region mobile-expo -->
+
 - **drops** `@sentry/nextjs` and `@sentry/react-native`, and sets
   `expo.plugins` of `apps/mobile/app.json` to the list without
   `@sentry/react-native/expo`.
+
+<!-- endregion mobile-expo -->
+
+<!-- region sentry -->
 
 `scripts/prune-boundary.sentry.test.mjs` fails when a file the prune keeps
 still imports a file it deletes or a dependency it removes, or when `app.json`
@@ -484,20 +579,34 @@ the capability. That is why
 
 **Web (`@sentry/nextjs`)**
 
-- `apps/web/sentry.client.config.ts`, `sentry.server.config.ts`,
+- apps/web/sentry.client.config.ts, `sentry.server.config.ts`,
   `sentry.edge.config.ts` — `Sentry.init` with `enabled: !!dsn` and
   `beforeSend` / `beforeBreadcrumb` → `scrubPII`.
-- `apps/web/instrumentation.ts` — `register()` imports the server or edge
+- apps/web/instrumentation.ts — `register()` imports the server or edge
   config per `NEXT_RUNTIME`, and re-exports `onRequestError`. It holds only
   Sentry code, so the capability owns it whole; Next.js runs without one.
-- `apps/web/next-sentry.config.ts` — wraps the config in `withSentryConfig`
-  with `silent: true` and `sourcemaps.disable: !process.env.SENTRY_AUTH_TOKEN`.
+- apps/web/next-sentry.config.ts — wraps the config in `withSentryConfig`
+  with `silent: true`, and uploads source maps only from a Vercel production
+  build (`VERCEL_ENV=production`) that has `SENTRY_AUTH_TOKEN`: a local,
+  end-to-end, preview or development build uploads nothing, with or without the
+  token. The root `turbo.json` declares both variables in the `env` of
+  `build`, since turbo's strict environment mode hides every variable a task
+  does not declare.
 
 **Mobile (`@sentry/react-native`)**
+
+<!-- endregion sentry -->
+
+<!-- region mobile-expo -->
 
 - The adapter calls `Sentry.init` at module scope (no `instrumentation.ts` on
   mobile). The Expo config plugin `@sentry/react-native/expo` is registered in
   `apps/mobile/app.json`.
+
+<!-- endregion mobile-expo -->
+
+<!-- region sentry -->
+
 - Real capture requires a native dev build — it will not initialise in Expo
   Go. The no-op-without-DSN pattern keeps `expo export`, the Hermes smoke and
   vitest green without the native module.
@@ -510,7 +619,7 @@ composition roots.
 | Key                      | Public | Purpose                                                          |
 | ------------------------ | ------ | ---------------------------------------------------------------- |
 | `NEXT_PUBLIC_SENTRY_DSN` | yes    | Web DSN. Absent = Sentry disabled (build/validate stay green).   |
-| `SENTRY_AUTH_TOKEN`      | NO     | Deploy-time only. Gates source-map upload. Never `NEXT_PUBLIC_`. |
+| `SENTRY_AUTH_TOKEN`      | NO     | Deploy-time only. Source maps upload only with it, on `VERCEL_ENV=production`. Never `NEXT_PUBLIC_`. |
 | `NEXT_PUBLIC_APP_ENV`    | yes    | Optional Sentry environment tag (defaults to `development`).     |
 | `EXPO_PUBLIC_SENTRY_DSN` | yes    | Mobile DSN. Absent = Sentry disabled.                            |
 | `EXPO_PUBLIC_APP_ENV`    | yes    | Optional mobile environment tag.                                 |
@@ -528,12 +637,21 @@ On the web, `onRequestError` in `instrumentation.ts` captures the server-side er
 For a project whose `/init` dropped the `sentry` capability. The template
 repository keeps every file below; copy them from it rather than retyping.
 
+<!-- region mobile-expo -->
+
 1. **Install the SDKs**: `pnpm --filter @app/web add @sentry/nextjs` and, in
    `apps/mobile`, `npx expo install @sentry/react-native`. Allow the
    `@sentry/cli` build in `pnpm-workspace.yaml` (`allowBuilds`).
+
+<!-- endregion mobile-expo -->
+
+<!-- region web-next -->
+
 2. **Web config files**, at the root of `apps/web`:
    - `sentry.client.config.ts`, `sentry.server.config.ts` and
      `sentry.edge.config.ts`, each:
+
+<!-- endregion web-next -->
 
      ```ts
      import { scrubPII } from '@app/core'
@@ -577,10 +695,16 @@ repository keeps every file below; copy them from it rather than retyping.
      import { withSentryConfig } from '@sentry/nextjs'
      import type { NextConfig } from 'next'
 
+     const VERCEL_PRODUCTION_ENVIRONMENT = 'production'
+
+     const uploadsSourceMaps = (): boolean =>
+       process.env.VERCEL_ENV === VERCEL_PRODUCTION_ENVIRONMENT &&
+       Boolean(process.env.SENTRY_AUTH_TOKEN)
+
      const withSentry = ({ config }: { config: NextConfig }): NextConfig =>
        withSentryConfig(config, {
          silent: true,
-         sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN }
+         sourcemaps: { disable: !uploadsSourceMaps() }
        })
 
      export default withSentry
@@ -592,10 +716,16 @@ repository keeps every file below; copy them from it rather than retyping.
    `setUser` → `setUser`, every payload through `scrubPII`, every method a
    no-op without a DSN. The mobile one calls `Sentry.init` at module scope with
    the same `beforeSend` / `beforeBreadcrumb` scrub.
+
+<!-- region mobile-expo -->
+
 4. **Mobile native wiring**: add `@sentry/react-native/expo` to `expo.plugins`
    in `apps/mobile/app.json`, and alias `@sentry/react-native` to a no-op mock
    in `apps/mobile/vitest.config.ts`, as the template's
    `src/test/mocks/sentry-react-native.ts` does.
+
+<!-- endregion mobile-expo -->
+
 5. **Env keys**: the Sentry table above, in both `.env.example` files.
 6. **Tests**: each adapter's test runs the port contract with its SDK mocked
    at the module boundary (`vi.mock('@sentry/nextjs', …)`).
@@ -612,5 +742,6 @@ With no PostHog key, the web app never loads `posthog-js` and the mobile app
 constructs no client, every port call is a no-op and the consent API reads
 `not-required`. With no Sentry DSN, the Sentry adapters and the `sentry.*.config`
 files no-op (`enabled: !!dsn`) and source-map upload is disabled (no
-`SENTRY_AUTH_TOKEN`). `pnpm validate` and `pnpm build` stay green with no real
+`SENTRY_AUTH_TOKEN`, and no `VERCEL_ENV=production` outside a Vercel production
+build). `pnpm validate` and `pnpm build` stay green with no real
 credentials. This is intentional for local dev and CI.

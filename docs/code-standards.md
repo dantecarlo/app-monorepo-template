@@ -1,5 +1,8 @@
 # Code Standards
 
+> **Governs:** `eslint.rules.mjs`, `eslint.config.mjs`, `eslint-local-rules`, `.agents/contracts`, `scripts/verify-structure.mjs`, `scripts/verify-pairing.mjs`, `scripts/verify-tests.mjs`
+> **Verified against the code:** 2026-12-03 at `cbade1c2`
+
 > **BINDING.** These rules apply to every change across the monorepo and must be
 > forwarded to every subagent prompt. "Preferred" does not exist here — violations
 > fail the pre-commit hook or the CI lint step.
@@ -196,6 +199,8 @@ Available aliases:
 - `@app/*` → workspace packages (`@app/core`, `@app/tokens`, etc.)
 - `#src/*` → `src/*` of the package that holds the file, for its own sources
 
+<!-- region template-maintainer -->
+
 **A package imports its own files through `#src/`.** Each package another
 workspace consumes by source (`core`, `cloudflare`, `i18n`, `supabase`,
 `tokens`) declares `"imports": { "#src/*": "./src/*.ts" }` in its
@@ -213,6 +218,8 @@ package: a file reaches another workspace by its `@app/*` name, never through a
 test pins each package's mapping into its own `src`. A package test reaches the unit it
 tests through `#src/` or `@/`: it runs inside its own package, where both
 resolve.
+
+<!-- endregion template-maintainer -->
 
 **One exception remains: an app barrel.** An `index.ts` under `apps/*/src` may
 re-export its block's files by `./` (`export { X } from './X.component'`). A
@@ -414,6 +421,9 @@ screen.getByRole('heading', { name: /item title/i })
 - Semantic queries only: `getByRole`, `getByText`, `getByLabelText`
 - No `data-testid`, no `container`, no `getByTestId`
 - One test file per component/hook
+
+<!-- region web-next -->
+
 - **A unit's test lives in the `__tests__/` of the unit's own folder and carries the unit's
   stem**: `X/Y.<suffix>.tsx` is tested by `X/__tests__/Y.<suffix>.test.tsx`. That holds in a
   block folder (`components/ui/ErrorState/__tests__/ErrorState.component.test.tsx`), a hook's
@@ -421,6 +431,9 @@ screen.getByRole('heading', { name: /item title/i })
   package's `src/` folders, and for a unit outside `src/`: `apps/web/next.config.ts` is tested by
   `apps/web/__tests__/next.config.test.ts`. An index file is a unit like any other. Owner
   decision 57 (2026-11-15) chose this over a test beside its unit.
+
+<!-- endregion web-next -->
+
 - An Expo Router route test is named after its route file as `<route>.route.test.tsx`, in the
   `__tests__/` of the route's folder: `src/app/_layout.tsx` is tested by
   `src/app/__tests__/layout.route.test.tsx`, `src/app/index.tsx` by
@@ -430,6 +443,9 @@ screen.getByRole('heading', { name: /item title/i })
   `../`; `@app/tooling`, plain `.mjs` with no alias, is the one workspace that uses `../`.
 - `src/test/` (setup, the test helper, MSW handlers and server, module mocks) and `__mocks__/`
   are shared test infrastructure, not unit tests, and no rule judges where they sit.
+
+<!-- region sdd -->
+
 - `pnpm verify:tests` fails a test beside its unit, one in a higher `__tests__/`, one whose stem
   names neither a unit of the folder that holds its `__tests__/` nor that folder (a folder is a
   unit, tested by a test named after it in its own `__tests__/`), and a `__tests__/` inside
@@ -437,6 +453,9 @@ screen.getByRole('heading', { name: /item title/i })
   test's relative imports and every citation of its old path in `openspec/specs/` and `docs/`;
   a project that adopts the rule runs it once. The Vitest configs read `src/**/__tests__/` and
   the workspace's root `__tests__/`.
+
+<!-- endregion sdd -->
+
 - Every Vitest suite runs shuffled. `@app/tooling/vitest-sequence` seeds the order of the tests
   inside each file from the commit, so a test that passes only after another one can fail on the
   next commit. A checkout with no commit fails to load the config unless `VITEST_SEQUENCE_SEED`
@@ -470,9 +489,13 @@ Run `pnpm lint:fix` to auto-correct before committing.
 
 ## 12. Component Folder Casing
 
+<!-- region web-next -->
+
 In `apps/web/src/components/` all subfolder names are **PascalCase**.
 Feature folders at the route level follow lowercase convention (e.g.
 `features/items`, `screens/Home`).
+
+<!-- endregion web-next -->
 
 ---
 
@@ -567,9 +590,13 @@ The deterministic subset is enforced by ESLint and is a **hard gate** (ERROR):
 | Captured `.map` / `.filter` / `.sort` / `.reduce` (not inline in JSX)   | `local/logic-in-view`                           | ERROR |
 | Client `async` view body / `.then` chain                                | `no-restricted-syntax` (NO_ASYNC_VIEW)          | ERROR |
 
+<!-- region web-next -->
+
 `apps/web` RSC async screens are an explicit allowlist
 (`RSC_ASYNC_SCREEN_OVERRIDE`) — they may be `async`, since RSC vs client is not
 distinguishable by file suffix. Every other rule above still applies to them.
+
+<!-- endregion web-next -->
 
 Whether a single `useState` is a trivial toggle, whether a one-statement handler
 hides business meaning, and whether a derivation is "trivial" are **not
@@ -630,10 +657,13 @@ The catalog key type is the shape of the English catalog, the catalog of the
 default and fallback language, and `resources` is typed by it: a catalog that
 lacks a key of the English one fails typecheck.
 
+<!-- region i18n -->
 > Status: **cross-locale key parity is enforced** by
 > `packages/i18n/src/locales/__tests__/resources.constant.test.ts` inside `pnpm validate`:
 > it compares every catalog of `resources` with every other and needs one per supported
 > language. Key **casing** and brace balance are not yet enforced. Tracked in §21.
+
+<!-- endregion i18n -->
 
 ---
 
@@ -697,6 +727,42 @@ See `.claude/skills/validate-all/SKILL.md` for the full harness recipe and
 
 Every subagent that writes code must be told to comply with this document
 (`docs/code-standards.md`) as part of its prompt.
+
+### 18.1 Security invariants (verify:security)
+
+Static, binding, checked on every `pnpm validate` run by
+`scripts/verify-security-static.mjs`:
+
+- **No secret in a public namespace** — no `.env.example` declares a
+  `NEXT_PUBLIC_` or `EXPO_PUBLIC_` key whose name holds `_SECRET`,
+  `SECRET_KEY` or `_PASSWORD` _(#39)_.
+
+<!-- region web-next -->
+
+- **Origin lock** — `apps/web/src/middleware.ts` wires
+  `originGuard.assertTrustedOrigin` and returns 403 on an untrusted request
+  _(#40)_.
+- **Security headers versioned in code** — `apps/web/next.config.ts` names
+  `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and
+  `Permissions-Policy` _(#41)_.
+
+<!-- endregion web-next -->
+
+- **Sentry scrubs PII** — while `@sentry/nextjs` is a web dependency, the
+  client and server Sentry configs call `scrubPII` in `beforeSend` _(#42)_.
+
+<!-- region web-next -->
+
+- **Every route handler declares its cache** — every `route.ts` under
+  `apps/web/src/app` exports `dynamic = 'force-dynamic'`, sets a
+  `Cache-Control: no-store` header, or exports `dynamic = 'force-static'`.
+  `force-static` is only for a handler that reads nothing of the request: no
+  method that takes a parameter, no `next/headers` reached through its
+  imports inside the app. A server route outside `src/app` (a root `app/`, a
+  `pages/api`) fails, and so does an app with no route handler; the gate
+  prints how many server routes it judged of how many it found _(#46)_.
+
+<!-- endregion web-next -->
 
 ---
 
@@ -768,16 +834,26 @@ reject is met in one adapter that hands the code a shape they accept.
 
 > **No allowlist files.** A `*-allowlist.json` freezes a backlog into a file
 > nobody reads and the ratchet stops moving. A rule either passes clean here, or
-> the code is fixed, or the rule does not land. See `docs/GENERALIZATION_PLAN.md`
-> decision 1.
+> the code is fixed, or the rule does not land.
+
+<!-- region template-maintainer -->
+> See `docs/GENERALIZATION_PLAN.md` decision 1.
+
+<!-- endregion template-maintainer -->
 >
-> **Three exceptions.** `scripts/verify-english.allow.json`, the allowlist of
+> **The exceptions.**
+
+<!-- region english-artifacts -->
+> `scripts/verify-english.allow.json`, the allowlist of
 > `verify:english` (§15), cannot hold a backlog: it holds one entry, the vendored
 > archify's `locales/es.json`, which archify reads at run time and which waits on
 > the owner (under the LAW "A check is never forced or skipped"), each entry
 > names its file, its line (the text or a pattern) and the reason the line keeps
 > that text, and the gate fails an entry that excuses no line, so a stale one
-> cannot stay. `eslint-style-positioning-allowlist.json`, read by the styling
+> cannot stay.
+
+<!-- endregion english-artifacts -->
+> `eslint-style-positioning-allowlist.json`, read by the styling
 > rules (§22), is held the same way: it ships empty, an entry names its file,
 > its rule and why the value cannot move, and `verify:allowlist-freshness` fails
 > an entry whose file no longer breaks its rule. The owner asked for it with
@@ -811,12 +887,17 @@ An instruction is not a gate. Two rules written in the same voice, in the same
 file, hold very differently when one is backed by a hook and the other by prose.
 This table exists so that difference is visible.
 
+<!-- region template-maintainer -->
+
 | Rule                        | Method        | Mechanism                                                           |
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §0 Reuse before scaffolding | review        | backstops: `knip`, `verify:maps`; `local/wrapped-import` refuses a primitive its `ui/` block wraps |
 | §0 A screen renders a template | lint       | `local/screen-imports-templates`, in an app with `src/components/templates/`: a `*.screen.tsx` under `src/screens/` that exports no component it can find (a function, `memo` or `forwardRef` of one, `export { X }`, `export default X`), imports from `@/components/` anything but a template, returns anything but a template element or `null`, or renders an element that is not a template's, its own `components/`, `Suspense` or a fragment; not a screen-local block, a route entry or a test, nor whether the template picked is the right one, which review reads |
 | §0 A template composes `ui/` | lint         | `local/template-imports-ui`: a file anywhere under `src/components/templates/`, its `hooks/` and `models/` included, importing anything but `ui/`, its own files, another template's barrel, `react`, `@app/ui-contracts`, `View`, `StyleSheet` or `Platform` of `react-native`, the layout constants, the tokens or a type; not a test |
 | §0 The template catalog     | script + test | `docs:generate:check`: every template of the apps has its table in `docs/architecture/screen-templates.md`, generated from `@app/ui-contracts` and its type files by the TypeScript compiler, and every part's props take a contract; its cases in `docs:generate:test`; not the prose around the tables |
+| §0 Docs name what they govern | script + test | `report:doc-drift`: every doc under `docs/` (audits, ADRs and the screen map template apart) holds `Governs` and `Verified against the code` lines, and fails when a governed file changed after that commit; the ticket flow runs it with `--touched-by` before Ready for QA and Ready to merge; not whether the doc says what the code does |
+| §0 Docs cite real paths     | script + test | `verify:doc-paths`: every backticked repository path of the docs, `AGENTS.md`, `README.md`, the skills and the living specs exists and every cited line is in range; its cases in `verify:doc-paths:test`; not whether the line holds what the sentence says |
+| §0 Listings come from their source | script + test | `docs:generate:check`: the skills, agents and gate steps lists are generated between `generated` markers from their folders and registry; its cases in `docs:generate:test` |
 | §1 Arrow only               | lint          | `func-style` + `no-restricted-syntax`                               |
 | §1.1 ES6+ over ES5          | **none yet**  | needs `no-var`, `prefer-const`, ES5-shape selectors                 |
 | §1.2 Comment discipline     | lint          | `local/no-justifying-comment` — narrow set; broad tell stays review |
@@ -842,6 +923,9 @@ This table exists so that difference is visible.
 | §14 No id faked as empty    | lint          | `local/no-empty-id-fallback` on `apps/*/src/**`: `?? ''`, `\|\| ''` or an empty template after a name ending in `id`, `Id` or `_id`; not an id under another name, or another stand-in such as `'none'` |
 | §14a Logic in hooks         | lint          | `local/logic-in-view` + `local/single-use-state`                    |
 | Core import boundary        | lint          | `local/core-import-boundary` on `packages/core/src/**`              |
+| Product events: a closed vocabulary | types + test | `IAnalyticsPort` takes an event of `AnalyticsEventEnum` with the properties `ANALYTICS_EVENT_PROPERTIES` declares, proven by type tests through `@app/tooling/type-errors`; `pickTrackedProperties` drops the rest at run time; `analytics-standard:test` holds `docs/analytics.md` to the list |
+| Product events: no personal data, snake_case, no origin key | lint | `local/no-analytics-pii-property` (keys read from `PII_KEYS`) + `local/analytics-property-shape` on `apps/*/src`, tests aside; a spread, a computed key or an object passed as a value is not read |
+| Product events: the tier, a boolean or date named for what it holds, a personal value under a neutral key | review | the `product-analytics` skill; no rung reads what an event means or what a value holds at run time |
 | §15 English everywhere      | script        | `verify:english` (allowlist: §20 exception); identifier lint `warn` |
 | §15 Copy via the translator | lint + types  | `local/dependency-seam` keeps the runtimes in `src/lib/i18n/`; `TranslationKeyType` refuses a key the catalog lacks |
 | §15.1 i18n catalogs         | test + types  | `resources.constant.test.ts` + typed `resources` — casing not yet   |
@@ -849,6 +933,21 @@ This table exists so that difference is visible.
 | §17 Loading, empty and error states | lint | `local/data-state-contract`, under `apps/*/src/components/` and `apps/*/src/screens/`: an interface or object type with two or more of `isLoading`, `isError` and `isEmpty`, and a component whose props declare a `DataStateType` it hands to no element; not a props type declared outside the app and `@app/ui-contracts`, nor a state handed to a hook or a call, nor whether the fallback a block passes fits it, which review reads |
 | §17 The rest of the per-feature DoD | review | — |
 | §18 Validation gate         | script        | the gate registry `.agents/contracts/gates.json`, run in order by `pnpm validate` (`scripts/validate.mjs`), and `pnpm validate:test` |
+
+<!-- endregion template-maintainer -->
+
+<!-- region web-next -->
+
+| Rule                        | Method        | Mechanism                                                           |
+| --------------------------- | ------------- | ------------------------------------------------------------------- |
+| §18.1 Every route handler declares its cache | script + test | `verify:security` #46 (`scripts/route-cache.detect.mjs`): every route handler under `apps/web/src/app` declares `dynamic = 'force-dynamic'`, a `Cache-Control` / `no-store` header, or `dynamic = 'force-static'`; `force-static` is refused where a method takes a parameter, is exported in a shape the check cannot read, or `next/headers` is reached through the value imports inside the app; a server route outside `src/app`, and an app with no route handler, fail; its cases in `verify:security:test`; not request state reached through a workspace package, whether every response of a route carries its `no-store`, a response an intermediary caches despite the headers, or a next app other than `apps/web` |
+
+<!-- endregion web-next -->
+
+<!-- region template-maintainer -->
+
+| Rule                        | Method        | Mechanism                                                           |
+| --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §19 Error surfacing         | **none yet**  | needs an `error-contract` verify script                             |
 | §19 A service throws only through a runner | lint | `local/service-calls-runner` (§6 row above)              |
 | §20 Severity ratchet        | **none yet**  | needs `--max-warnings 0` + `reportUnusedDisableDirectives`          |
@@ -893,6 +992,8 @@ when the mechanism lands **and passes clean with no exemption file**; the
 `verify:english`, styling and dependency-seam allowlists are the three
 exceptions, and §20 says how they stay honest.
 
+<!-- endregion template-maintainer -->
+
 ### What backs each LAW of `AGENTS.md`
 
 Moved from `AGENTS.md`, word for word; each LAW there keeps one line that points here.
@@ -929,6 +1030,8 @@ The rule of the LAW of the same name in `AGENTS.md`, which quotes the owner's de
 2026-11-14 and 2026-11-15. Why a kit and each primitive have one wrapper, and what stays
 direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
 
+<!-- region design-tokens -->
+
 | Who                                                                   | Holds                                                                                                            |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | A block under `src/components/ui/`, or a screen's own `components/`  | Its look: colour, background, border, radius, typography, shadow, opacity, states and variants, in `*.style.ts` |
@@ -936,13 +1039,21 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
 | `src/helpers/layout.style.ts`                                         | The positioning classes the screens share                                                                        |
 | `packages/tokens/src/tokens.constant.ts`                              | Every value: colours, scales, widths, glyph sizes, insets, fonts, shadows, motion; the generated outputs follow |
 
+<!-- endregion design-tokens -->
+
 - **A value is a token** (`bg-accent`, `max-w-content`, `px-pill-x`, `colors.accent`) **or a step of
   Tailwind's scale** (`px-2.75`, `duration-120`). Never a raw colour, a palette colour
   (`bg-white/…`) or an arbitrary value (`max-w-[28rem]`).
+
+<!-- region design-tokens -->
+
 - **A new value goes in the token source**, `packages/tokens/src/tokens.constant.ts`; then
   `pnpm --filter @app/tokens generate` writes the web theme, the NativeWind preset, the mobile
   theme variables and the theme names the shared `tv` registers. A generated file is never edited by hand (`verify:theme-sync`), and
-  `apps/web/src/app/globals.css` declares no value of its own.
+  apps/web/src/app/globals.css declares no value of its own.
+
+<!-- endregion design-tokens -->
+
 - **The kit sits behind `ui/`.** A UI kit, its primitives and its class helpers are imported by a
   `ui/` block only, so the look and the kit are one replaceable layer. Each primitive has one
   wrapper, and only its component file imports it (§23): `ui/Image` draws `next/image` on web,
@@ -964,6 +1075,9 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   the variants a `tv` config takes, and each block's `__tests__/<Block>.constant.test.ts` compares
   its unions and tuples with it, so typecheck fails when they disagree.
 - **A different look** is a variant or a prop of a `ui/` block, never a class in the screen.
+
+<!-- region web-next -->
+
 - **A web `ui/` style file builds its variants with the shared `tv`**
   (`apps/web/src/components/ui/variants.helper.ts`), never the kit's own: the helper is the one
   seam of `tailwind-variants` and `tailwind-merge`, so `local/dependency-seam` refuses `tv` in any
@@ -975,6 +1089,8 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   the tailwind-merge theme key of its namespace, so a new token needs no code change. `ui/Text`
   alone keeps `{ twMerge: false }`, so a tone or a weight set beside a variant keeps both
   classes.
+
+<!-- endregion web-next -->
 
 ```ts
 // WRONG — a screen style holds a look
@@ -1002,11 +1118,15 @@ export const LOGIN = { DIVIDER: 'my-6', FORM: 'flex flex-col gap-4' }
 
 ## 23. Every Library Behind Its Seam
 
+<!-- region template-maintainer -->
+
 Decisions 51, 52 and 58 of `docs/INIT_AND_HARNESS_PLAN.md`, recorded with the registry, the two
 rules, the gate and what stays out in `docs/decisions/0002-every-library-behind-an-adapter.md`.
 The owner, 2026-11-15 (translated
 from Spanish): "every package that is not core must be decoupled and have an adapter, in ui as a
 wrapper for example", and "Not only the UI libraries, but all the libraries themselves."
+
+<!-- endregion template-maintainer -->
 
 **Every package is registered** in `.agents/contracts/dependencies.json`, the one answer to "where
 may this be imported": one entry per package, or package subpath, that a `package.json` declares
@@ -1098,12 +1218,16 @@ the root when it may render, and `AppSafeAreaProvider` gives it the safe area. A
 through `applyTheme` of `src/lib/theme/colorScheme.adapter.ts`, by the theme config and by every
 test outside `lib/theme` that switches it.
 
+<!-- region supabase -->
+
 **A vendor client crosses no package boundary.** `@app/supabase` hands out its browser and server
 clients as `BackendClientType`, a branded type that names no Supabase type, and the auth gateway
 takes one; only `packages/supabase/src/backendClient.adapter.ts` turns it back into the SDK
 client, so an adapter that reads data over the client is a `packages/supabase/src/*.adapter.ts`.
 Each app's `src/lib/supabase/*.adapter.ts` is the one importer of `@app/supabase`: the client,
 typed `BackendClientType`, and the auth gateway its auth provider receives.
+
+<!-- endregion supabase -->
 
 **A migration freezes, then shrinks.** An import a migration has yet to move is listed, one entry
 per file and package, in `eslint-dependency-seam-allowlist.json`, as
@@ -1137,10 +1261,14 @@ review refuses a new import listed under a migration still open.
 
 ## 24. One Rule Set for Every App and Package
 
+<!-- region template-maintainer -->
+
 Decision 52 of `docs/INIT_AND_HARNESS_PLAN.md`. The owner, 2026-11-15 (translated from Spanish):
 "web and app have to be standardized, and any other project, that is, they have to always follow
 the same rules and centralize it if possible, because if later plain React is added for example it
 should follow the same rules".
+
+<!-- endregion template-maintainer -->
 
 **The rule sets live in `eslint.rules.mjs`; `eslint.config.mjs` only says where each applies.** A
 rule set more than one workspace shares applies by pattern, never by naming a workspace. What a
@@ -1166,8 +1294,19 @@ the file. The gates that walk the apps (`verify:allowlist-freshness`, `verify:ma
 **What stays scoped to one workspace**, because it is that workspace's own:
 
 - `packages/core/src`: `local/core-import-boundary`, the domain layer importing nothing external.
+
+<!-- region design-tokens -->
+
 - `packages/tokens/src`: literal values are allowed, since the tokens are their source.
+
+<!-- endregion design-tokens -->
+
+<!-- region supabase -->
+
 - `packages/supabase/src/types.ts`: ignored, since its generator owns its key order.
+
+<!-- endregion supabase -->
+
 - `packages/tooling`: the Node globals of its `.mjs` modules, shared with the root scripts.
 
 **A new app inherits every rule with no config change.** Add its folder under `apps/` with a
@@ -1199,12 +1338,16 @@ under `eslint-local-rules/` names an app.
 | `pnpm validate`     | Full gate: lint + typecheck + test + build |
 | `pnpm prepare`      | Initialize Husky hooks                     |
 
+<!-- region template-maintainer -->
+
 **Shared tooling lives in `@app/tooling`** (decision 46 of `docs/INIT_AND_HARNESS_PLAN.md`). A
 script more than one workspace imports, such as the Vitest base and sequence or the process-tree
 kill, is a module of `packages/tooling`, declared as a `workspace:*` devDependency and imported by
 name. A root `scripts/` file is a repository gate, and no workspace imports it. Turborepo hashes
 `@app/tooling` into the tasks of every workspace that declares it, and the root configs the tasks
 read are `globalDependencies` in `turbo.json`, so editing them invalidates the cached results.
+
+<!-- endregion template-maintainer -->
 
 Pre-commit hook runs `lint-staged` (ESLint + Prettier on staged `.ts/.tsx`).
 Commit-msg hook enforces conventional commits via commitlint.

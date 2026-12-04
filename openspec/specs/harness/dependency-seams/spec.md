@@ -1,9 +1,12 @@
 # harness/dependency-seams — living spec
 
+<!-- region template-maintainer -->
 > **Governs:** `.agents/contracts/dependencies.json`, `eslint-dependency-seam-allowlist.json`, `eslint-local-rules/dependency-seam.detect.mjs`, `eslint-local-rules/wrapped-import.detect.mjs`, `scripts/dependency-seams.detect.mjs`, `scripts/eslint-config.detect.mjs`, `scripts/verify-dependency-seams.mjs`, `eslint.config.mjs`, `eslint.rules.mjs`
 > **ID prefix:** `SEAM`
 > **Derived from:** `docs/code-standards.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-03 at `239ab700`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
+
+<!-- endregion template-maintainer -->
 
 ## Purpose
 
@@ -81,7 +84,7 @@ builtin resolves to the registry's `node:*` entry.
 **Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:67`,
 `eslint-local-rules/dependency-seam.detect.mjs:141-148`,
 `eslint-local-rules/dependency-seam.detect.mjs:190-193`,
-`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:937-966`
+`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:943-972`
 
 #### Scenario: a package nobody registered
 
@@ -96,6 +99,8 @@ builtin resolves to the registry's `node:*` entry.
 - **WHEN** ESLint lints it
 - **THEN** it is reported as outside the seam of the `node:*` entry
 - **Test:** `eslint-local-rules/dependency-seam.cases.mjs` › "a Node builtin outside its seam is refused"
+
+<!-- region web-next -->
 
 ### Requirement: SEAM-03 — A registered package passes only inside its seam
 
@@ -148,6 +153,8 @@ judged the same way unless the entry sets `types` to `anywhere`.
 - **THEN** the first is outside its seam while the registry names `@sentry/nextjs`, and
   unregistered once a `sentry` prune has taken its entry; the second is unregistered
 - **Test:** `eslint-local-rules/dependency-seam.cases.mjs` › "a vendor SDK the old import patterns refused is still refused"
+
+<!-- endregion web-next -->
 
 ### Requirement: SEAM-04 — Every way a file reaches a package is read
 
@@ -474,15 +481,15 @@ suffix; and `local/dependency-seam` at `error` to every JavaScript and TypeScrip
 `apps/*/**` and `packages/*/**`; each block registering the plugins it needs, so an app added under
 `apps/` is judged by every shared rule with no config change.
 
-**Evidence:** `eslint.config.mjs:259-268`, `eslint.config.mjs:311-314`, `eslint.config.mjs:353-373`,
-`eslint.config.mjs:377`, `eslint.rules.mjs:336-344`, `eslint.rules.mjs:713-721`, `eslint.rules.mjs:677-684`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
+**Evidence:** `eslint.config.mjs:260-269`, `eslint.config.mjs:312-315`, `eslint.config.mjs:354-374`,
+`eslint.config.mjs:380`, `eslint.rules.mjs:336-344`, `eslint.rules.mjs:729-737`, `eslint.rules.mjs:677-684`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
 `eslint-local-rules/ui-kit.detect.mjs:63-66`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
 
 #### Scenario: the base rules
 
 - **GIVEN** the fixture app `eslint-local-rules/__fixtures__/apps/fixture/`, whose `package.json`
   declares `react` and neither `next` nor `expo`, linted through the config `eslint.config.mjs`
-  builds for the fixture's folder, as `apps/fixture/`; and a helper of it that declares an
+  builds for the fixture's folder, as apps/fixture/; and a helper of it that declares an
   interface without the `I` prefix
 - **WHEN** ESLint lints the helper
 - **THEN** `@typescript-eslint/naming-convention` reports it at error, and nothing else
@@ -543,6 +550,8 @@ suffix; and `local/dependency-seam` at `error` to every JavaScript and TypeScrip
 - **THEN** none names a folder under `apps/`
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "no ESLint config or rule names an app"
 
+<!-- region design-tokens -->
+
 ### Requirement: SEAM-10 — What a workspace's framework forces follows what it declares
 
 The ESLint config SHALL read the `package.json` of every folder under `apps/` and `packages/`
@@ -559,9 +568,9 @@ the file.
 
 **Evidence:** `scripts/eslint-config.detect.mjs:51-60`, `scripts/eslint-config.detect.mjs:68-92`,
 `scripts/eslint-config.detect.mjs:96-106`, `scripts/eslint-config.detect.mjs:116-143`,
-`eslint.config.mjs:143-154`, `eslint.config.mjs:160-177`, `eslint.config.mjs:182-208`,
-`eslint.config.mjs:219-234`, `eslint.config.mjs:241`, `eslint.config.mjs:273-276`,
-`eslint.config.mjs:321-323`, `eslint.config.mjs:360`
+`eslint.config.mjs:144-155`, `eslint.config.mjs:161-178`, `eslint.config.mjs:183-209`,
+`eslint.config.mjs:220-235`, `eslint.config.mjs:242`, `eslint.config.mjs:274-277`,
+`eslint.config.mjs:322-324`, `eslint.config.mjs:361`
 
 #### Scenario: an app that declares next
 
@@ -617,33 +626,35 @@ the file.
 
 #### Scenario: a package is listed under react only
 
-- **GIVEN** a tree whose package `packages/ui` declares `react`, `next` and `expo`, and whose
-  package `packages/plain` declares none
+- **GIVEN** a tree whose package packages/ui declares `react`, `next` and `expo`, and whose
+  package packages/plain declares none
 - **WHEN** the detection reads the tree
-- **THEN** `packages/ui` is listed under `react` and under neither `next` nor `expo`, and
-  `packages/plain` under none
+- **THEN** packages/ui is listed under `react` and under neither `next` nor `expo`, and
+  packages/plain under none
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a package that declares react is listed under react, and never under next or expo"
 
 #### Scenario: a package.json that cannot be parsed
 
-- **GIVEN** a tree with `apps/broken/package.json` holding `{`
+- **GIVEN** a tree with apps/broken/package.json holding `{`
 - **WHEN** the ESLint config is built for that tree
-- **THEN** it throws, naming `apps/broken/package.json`
+- **THEN** it throws, naming apps/broken/package.json
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "an app package.json that cannot be parsed fails the config load, naming it"
 
 #### Scenario: a package's package.json that cannot be parsed
 
-- **GIVEN** a tree with `packages/broken/package.json` holding `{`
+- **GIVEN** a tree with packages/broken/package.json holding `{`
 - **WHEN** the ESLint config is built for that tree
-- **THEN** it throws, naming `packages/broken/package.json`
+- **THEN** it throws, naming packages/broken/package.json
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a package package.json that cannot be parsed fails the config load, naming it"
 
 #### Scenario: a package.json that is not an object
 
-- **GIVEN** a tree with `apps/list/package.json` holding `[]`
+- **GIVEN** a tree with apps/list/package.json holding `[]`
 - **WHEN** the ESLint config is built for that tree
-- **THEN** it throws, naming `apps/list/package.json`
+- **THEN** it throws, naming apps/list/package.json
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "an app package.json that is not a JSON object fails the config load, naming it"
+
+<!-- endregion design-tokens -->
 
 ### Requirement: SEAM-11 — A react-native primitive a ui block is named after passes only inside that block
 
@@ -719,7 +730,7 @@ file's app; its layout components and its types SHALL pass anywhere.
 
 #### Scenario: a hook inside lib/routing
 
-- **GIVEN** a file under `apps/mobile/src/lib/routing/` that imports `useLocalSearchParams` and
+- **GIVEN** a file under apps/mobile/src/lib/routing/ that imports `useLocalSearchParams` and
   `useRouter` from `expo-router`
 - **WHEN** ESLint lints it
 - **THEN** nothing is reported
@@ -796,6 +807,7 @@ read.
 - **THEN** each of the five is reported as a reach of the whole module
 - **Test:** `eslint-local-rules/wrapped-import.cases.mjs` › "a reach of the whole module is refused"
 
+<!-- region mobile-expo -->
 
 ### Requirement: SEAM-14 — src/test is test infrastructure, and a test is judged by its path
 
@@ -821,6 +833,7 @@ by its own path, as the unit beside it is judged: a test under a block's folder 
 - **THEN** the import is reported
 - **Test:** `eslint-local-rules/wrapped-import.cases.mjs` › "a test outside the block is refused like the unit it tests"
 
+<!-- endregion mobile-expo -->
 
 ### Requirement: SEAM-15 — The wrapped-import rule applies to every app and package by pattern
 
@@ -829,7 +842,7 @@ and `packages/*` by pattern, with the workspace root the config is built for, so
 under `apps/` is judged by its own `src/components/ui/` folders and its own `src/lib/routing/`
 with no change to the config; a file outside `apps/*` and `packages/*` SHALL NOT be judged.
 
-**Evidence:** `eslint.rules.mjs:695-702`, `eslint.config.mjs:376`, `eslint-local-rules/index.mjs:1003-1011`, `eslint-local-rules/index.mjs:1019-1023`
+**Evidence:** `eslint.rules.mjs:711-718`, `eslint.config.mjs:377`, `eslint-local-rules/index.mjs:1009-1017`, `eslint-local-rules/index.mjs:1025-1029`
 
 #### Scenario: a new app
 

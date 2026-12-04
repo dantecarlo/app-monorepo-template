@@ -734,6 +734,22 @@ export const DATA_ACCESS_OVERRIDES = [
 // under `workspaceRoot`, the root the config is built for, so an app added
 // under apps/ (or a fixture app) is judged by its own blocks.
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// The product analytics properties over the source of every app: the literal
+// keys of a track call's properties carry no personal data or raw amount, are
+// snake_case and never an origin key (docs/analytics.md § Enforcement). Tests
+// are left out: they send refused keys to prove the adapter drops them.
+// ---------------------------------------------------------------------------
+export const ANALYTICS_PROPERTY_OVERRIDE = {
+  files: ['apps/*/src/**/*.{ts,tsx}'],
+  ignores: ['apps/*/src/**/__tests__/**', 'apps/*/src/**/*.test.{ts,tsx}'],
+  plugins: { local: localRules },
+  rules: {
+    'local/analytics-property-shape': 'error',
+    'local/no-analytics-pii-property': 'error'
+  }
+}
+
 export const wrappedImportOverride = ({ workspaceRoot }) => ({
   files: [
     `apps/*/**/*.${SEAM_EXTENSIONS}`,

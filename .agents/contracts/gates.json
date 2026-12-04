@@ -213,6 +213,20 @@
       "cost": "seconds"
     },
     {
+      "id": "report:doc-drift:test",
+      "capability": "sdd",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "report:doc-drift",
+      "capability": "sdd",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "report:spec-drift:test",
       "capability": "sdd",
       "stage": "repository",
@@ -354,6 +368,13 @@
       "cost": "seconds"
     },
     {
+      "id": "analytics-standard:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "verify:maps",
       "capability": "core",
       "stage": "repository",
@@ -411,6 +432,20 @@
       "cost": "instant"
     },
     {
+      "id": "verify:doc-paths:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "verify:doc-paths",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "docs:generate:test",
       "capability": "core",
       "stage": "repository",
@@ -419,6 +454,13 @@
     },
     {
       "id": "docs:generate:check",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "verify:security:test",
       "capability": "core",
       "stage": "repository",
       "profile": "standard",

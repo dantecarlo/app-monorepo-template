@@ -1,5 +1,8 @@
 # Monorepo architecture — shared foundation (general)
 
+> **Governs:** `.agents/contracts/dependencies.json`, `packages/core/src`, `pnpm-workspace.yaml`, `turbo.json`
+> **Verified against the code:** 2026-12-03 at `cbade1c2`
+
 > The cross-platform doc. Per-platform detail: [mobile.md](mobile.md) (Expo) and
 > [web.md](web.md) (Next.js). Binding code rules: [../code-standards.md](../code-standards.md).
 
@@ -40,15 +43,26 @@ screen**, not by feature: take a view, build its screen, and for each thing it n
 
 The deliberate middle ground: a **shared base** + **everything UI-specific separated per app**.
 
+<!-- region design-tokens -->
+
 | Layer                                     | Where                    | Shared? | Why                                                                                |
 | ----------------------------------------- | ------------------------ | :-----: | ---------------------------------------------------------------------------------- |
 | Design tokens (values)                    | `packages/tokens`        |   ✅    | Platform-agnostic values; consumed by NativeWind (mobile) + Tailwind (web) presets |
 | Domain/app logic, `AppError`, contracts   | `packages/core`          |   ✅    | Pure TS, no framework                                                              |
+
+<!-- endregion design-tokens -->
+
+<!-- region i18n -->
+
+| Layer                                     | Where                    | Shared? | Why                                                                                |
+| ----------------------------------------- | ------------------------ | :-----: | ---------------------------------------------------------------------------------- |
 | i18n catalogs (ICU JSON)                  | `packages/i18n`          |   ✅    | Same keys both apps; adapter differs (react-i18next vs next-intl)                  |
 | Optional backend client + generated types | project-specific package |   ✅    | One backend contract; the client is opaque to the apps (`BackendClientType`)       |
 | Test and process tooling                  | `packages/tooling`       |   ✅    | Plain ESM every workspace imports by name: Vitest base, shuffled order, tree kill  |
 | **UI components, screens, navigation**    | `apps/<app>/src`         |   ❌    | **RN/NativeWind vs DOM/Tailwind — never shared**                                   |
 | Hooks/stores/lib wiring                   | `apps/<app>/src`         |   ❌    | App-specific (Expo Router vs Next App Router)                                      |
+
+<!-- endregion i18n -->
 
 **Rule of thumb:** imports React/RN/DOM or a UI lib → **per-app**. Pure logic / values / contracts
 → **`packages/`**. (We never share React components across the DOM↔RN boundary.)
@@ -79,8 +93,14 @@ The deliberate middle ground: a **shared base** + **everything UI-specific separ
 The adapter seam is the single most important architectural constraint:
 
 - `packages/core/src` — domain and application layers; zero framework imports.
+
+<!-- region supabase -->
+
 - `*.adapter.ts` files in `apps/` and `packages/supabase/` — the only place
   framework or vendor SDKs may appear.
+
+<!-- endregion supabase -->
+
 - `*.service.ts` — defines the port interface; always paired with an adapter.
 
 Verify the seam is intact:

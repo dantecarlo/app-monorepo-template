@@ -1,5 +1,8 @@
 # End-to-end testing
 
+> **Governs:** `e2e`, `playwright.config.ts`, `.github/workflows/ci.yml`, `scripts/verify-tests.mjs`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
+
 This template includes a Playwright harness. `@playwright/test` and
 `@axe-core/playwright` are root `devDependencies`; no app package depends on
 them. Tests live under `e2e/` and are intentionally isolated from the
@@ -41,7 +44,7 @@ for staging or preview environments. An empty value counts as unset: CI passes
 defined, and `e2e/base-url.e2e.ts` fails fast if the resolved `baseURL` is not
 an absolute http(s) URL.
 
-The mobile-web tier (`e2e/mobile-web.e2e.ts`, served from `apps/mobile/dist-web`
+The mobile-web tier (`e2e/mobile-web.e2e.ts`, served from apps/mobile/dist-web
 on `:3001`) is opt-in: its projects exist only with `E2E_MOBILE_WEB=1`, and the
 run still boots `next start` on `:3000`, so it needs both
 `pnpm --filter @app/mobile export:web` and a web build.

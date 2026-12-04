@@ -1,15 +1,24 @@
 # apps/mobile — living spec
 
 > **Governs:** `apps/mobile/src`, `apps/mobile/app.json`
+
 <!-- region sentry -->
 > **Governs:** `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts`
+
 <!-- endregion sentry -->
+
 <!-- region supabase -->
 > **Governs:** `apps/mobile/src/lib/supabase`
+
 <!-- endregion supabase -->
+
+<!-- region e2e-playwright -->
 > **ID prefix:** `MOBILE`
-> **Derived from:** `docs/architecture/mobile.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `docs/observability.md`, `docs/e2e.md`, `docs/responsive.md`, `AGENTS.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
-> **Verified against the code:** 2026-12-03 at `239ab700`
+> **Derived from:** `docs/architecture/mobile.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `docs/observability.md`, `docs/responsive.md`, `AGENTS.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
+> **Derived from:** `docs/e2e.md`
+
+<!-- endregion e2e-playwright -->
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 ## Purpose
 
@@ -30,12 +39,14 @@ Supabase client and auth gateway to packages/supabase, the theme values to packa
 the web counterpart to apps/web.
 
 <!-- region sentry -->
+
 The optional Sentry part of the mobile app, the error-monitoring provider of the `sentry`
 capability beside the PostHog default, sits in this region and in the one that closes the
 requirements: the adapter of the observability port, which starts the Sentry SDK at module
 scope (MOBILE-80 to MOBILE-82). The `sentry` prune drops these regions and the one of the
 header, which names the file the part governs, and the `mobile-expo` prune removes the whole
 spec.
+
 <!-- endregion sentry -->
 
 ## Requirements
@@ -170,6 +181,8 @@ NativeWind's `vars()`.
 - **THEN** the routes sit inside a view whose style holds the light theme's variables
 - **Test:** `apps/mobile/src/app/__tests__/layout.route.test.tsx` › "wraps the routes in the variables of the active theme"
 
+<!-- region i18n -->
+
 ### Requirement: MOBILE-06 — Initial language from storage, then the device
 
 The mobile app SHALL start in the language stored under the app.language key of the device
@@ -235,6 +248,8 @@ before i18next and its ICU plugin initialise.
 - **WHEN** a catalog message with a plural for a count of one renders
 - **THEN** the singular form shows instead of the other form
 - **Test:** Not covered — the polyfill matters only on Hermes, and no test runs on a device or asserts a plural form
+
+<!-- endregion i18n -->
 
 ### Requirement: MOBILE-09 — Dashboard data keyed by the search term and the limit
 
@@ -666,6 +681,7 @@ with the cache it came from.
 - **Test:** `apps/mobile/src/lib/observability/__tests__/toCaptureError.helper.test.ts` › "forwards error and context to captureError"
 
 <!-- region supabase -->
+
 ### Requirement: MOBILE-28 — Supabase client from the environment
 
 The mobile app SHALL build its Supabase client from EXPO_PUBLIC_SUPABASE_URL and
@@ -687,7 +703,6 @@ either is unset.
 - **WHEN** the client module loads
 - **THEN** the client is created with the placeholder URL and key, and one warning is logged
 - **Test:** `apps/mobile/src/lib/supabase/__tests__/client.adapter.test.ts` › "falls back to placeholders and warns when env is absent"
-<!-- endregion supabase -->
 
 ### Requirement: MOBILE-29 — Session bootstrap from the auth gateway
 
@@ -725,6 +740,8 @@ and keep both in step with every later auth state change until unmount.
 - **WHEN** the gateway reports a change with no session
 - **THEN** the store clears the session and the status becomes unauthenticated
 - **Test:** Not covered — the useAuthBootstrap tests replay its steps by hand on the store and never call the hook
+
+<!-- endregion supabase -->
 
 ### Requirement: MOBILE-30 — Login fields validated inline
 
@@ -776,6 +793,8 @@ show-password copy, switching to plain entry and the hide-password label on each
 - **THEN** the entry shows in plain text and the button is labelled with the hide-password copy
 - **Test:** Not covered — the only AuthField test asserts that the export is a function
 
+<!-- region e2e-playwright -->
+
 ### Requirement: MOBILE-33 — Web export fits every viewport
 
 The mobile app's web export SHALL render the root route in a centred column at most 428 px wide,
@@ -797,6 +816,8 @@ viewport, at 390, 768, 1280 and 1920 px wide.
 - **WHEN** the root route loads
 - **THEN** the dashboard column is 428 px wide and centred
 - **Test:** Not covered — the mobile-web e2e measures overflow and control bounds, not the column width
+
+<!-- endregion e2e-playwright -->
 
 ### Requirement: MOBILE-34 — Portrait only
 
@@ -984,6 +1005,8 @@ a block under `src/components/ui/`, so a kit is swapped by rewriting that folder
 - **THEN** it paints the light accent to the accent behind the content
 - **Test:** `apps/mobile/src/components/ui/AccentGradient/__tests__/AccentGradient.component.test.tsx` › "paints the accent gradient behind its children"
 
+<!-- region design-tokens -->
+
 ### Requirement: MOBILE-42 — Every block paints the active theme
 
 The mobile app SHALL paint every themed colour of its blocks, the text, surfaces, borders, icons
@@ -1025,6 +1048,8 @@ share between the themes MAY still be read from the static palette.
 - **WHEN** their reads of the static `colors` palette are listed
 - **THEN** none of them reads a themed colour
 - **Test:** `apps/mobile/src/lib/theme/__tests__/createThemedStyles.helper.test.ts` › "leaves no block reading a themed colour from the static dark palette"
+
+<!-- endregion design-tokens -->
 
 ### Requirement: MOBILE-43 — A query key keeps its dynamic values in a trailing params object
 
@@ -1682,6 +1707,8 @@ call nothing on PostHog.
 - **THEN** the client is shut down and the status reads `denied`
 - **Test:** `apps/mobile/src/lib/observability/__tests__/consent.adapter.test.ts` › "revokes through the barrel and shuts the client down on the shared stand-in"
 
+<!-- region i18n -->
+
 ### Requirement: MOBILE-56 — The device keeps key-value data through one adapter
 
 The mobile app SHALL implement the `IKeyValueStoragePort` of packages/core over AsyncStorage in
@@ -1777,6 +1804,8 @@ renders through `renderWithI18n`, never one of those libraries.
 - **Test:** Not covered — no test of this app reads its imports; `local/dependency-seam` refuses
   such an import (harness/dependency-seams SEAM-03) and `pnpm verify:dependency-seams` fails an
   allowlist entry or a violation for it (SEAM-07), both inside `pnpm validate`
+
+<!-- endregion i18n -->
 
 ### Requirement: MOBILE-59 — The sampled screens keep their messages in both languages
 
@@ -2223,6 +2252,7 @@ root layout imports project modules only and its test mocks project modules, nev
   allowlist entry or a violation for it (SEAM-07), both inside `pnpm validate`
 
 <!-- region supabase -->
+
 ### Requirement: MOBILE-75 — The auth gateway is built in lib/supabase
 
 The mobile app SHALL build the Supabase auth gateway in `src/lib/supabase/authGateway.adapter.ts`,
@@ -2273,6 +2303,7 @@ the Supabase client or a Supabase generic.
 - **WHEN** the type of the client it exports is read
 - **THEN** it is `BackendClientType`
 - **Test:** `apps/mobile/src/lib/supabase/__tests__/client.adapter.test.ts` › "types the client as the opaque backend client"
+
 <!-- endregion supabase -->
 
 ### Requirement: MOBILE-77 — The Text block takes the classes and the role a block sets
@@ -2313,7 +2344,7 @@ import `Text` from `react-native`. The same SHALL hold for every `react-native` 
 of `src/components/ui/` is named after: `Modal` is imported only under `src/components/ui/Modal/`,
 and `Button` and `StatusBar` of `react-native` by no file.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1003-1056`, `eslint.rules.mjs:695-702`, `.agents/contracts/dependencies.json:3`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1009-1062`, `eslint.rules.mjs:711-718`, `.agents/contracts/dependencies.json:3`
 
 #### Scenario: the blocks keep the text they show
 
@@ -2381,6 +2412,7 @@ is typed by `ErrorBoundaryProps`.
   such an import (harness/dependency-seams SEAM-12), inside `pnpm validate`
 
 <!-- region sentry -->
+
 ### Requirement: MOBILE-80 — PII scrubbed before Sentry
 
 The mobile app SHALL pass every error context, message context, breadcrumb, user and
@@ -2458,6 +2490,7 @@ with its SDK replaced at its module.
 - **WHEN** the port contract runs against it
 - **THEN** every case passes
 - **Test:** `apps/mobile/src/lib/observability/__tests__/createSentryObservability.adapter.test.ts` › "the observability port contract"
+
 <!-- endregion sentry -->
 
 ### Requirement: MOBILE-83 — The auth gateway comes from the backend the project keeps
@@ -2467,7 +2500,11 @@ The mobile app SHALL hand the auth provider, from its root layout, the gateway
 lists, each listed inside that capability's region, or, when the project keeps none, a no-op
 gateway whose session is none and whose sign-in rejects.
 
+<!-- region supabase -->
+
 **Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:12-21`, `apps/mobile/src/app/_layout.tsx:11`, `apps/mobile/src/app/_layout.tsx:41`
+
+<!-- endregion supabase -->
 
 #### Scenario: no backend is kept
 
@@ -2484,12 +2521,14 @@ gateway whose session is none and whose sign-in rejects.
 - **Test:** `apps/mobile/src/lib/auth/__tests__/authGateway.adapter.test.ts` › "serves a gateway with every method of the auth gateway port"
 
 <!-- region supabase -->
+
 #### Scenario: the Supabase gateway is listed
 
 - **GIVEN** the `supabase` capability, whose region lists the Supabase part's gateway
 - **WHEN** the adapter loads
 - **THEN** its gateway is the one `src/lib/supabase/authGateway.adapter.ts` builds
 - **Test:** `apps/mobile/src/lib/auth/__tests__/authGateway.adapter.test.ts` › "serves the gateway the supabase capability builds"
+
 <!-- endregion supabase -->
 
 #### Scenario: the root layout renders
@@ -2498,6 +2537,37 @@ gateway whose session is none and whose sign-in rejects.
 - **WHEN** the root layout renders
 - **THEN** the auth provider bootstraps the session from that gateway
 - **Test:** `apps/mobile/src/app/__tests__/layout.route.test.tsx` › "hands the auth provider the gateway lib/auth serves"
+
+### Requirement: MOBILE-84 — Product events leave through one analytics seam, allowlisted and scrubbed
+
+The mobile app SHALL send every product event through one seam, `analytics` in
+`src/lib/analytics/analytics.adapter.ts`, bound to a PostHog adapter that captures on the client
+the observability adapter uses. Before an event leaves, the adapter SHALL keep only the
+properties its event's shape allows (`pickTrackedProperties`) and then run `scrubPII` over them.
+With no PostHog client (no key, or consent not given), the event SHALL be dropped.
+
+**Evidence:** `apps/mobile/src/lib/analytics/createPostHogAnalytics.adapter.ts:23`, `apps/mobile/src/lib/analytics/analytics.adapter.ts:7`
+
+#### Scenario: an event with a key outside its shape
+
+- **GIVEN** a tracked `screen_viewed` whose properties carry `screen` and an undeclared key
+- **WHEN** the adapter sends it
+- **THEN** PostHog captures `screen_viewed` with `screen` only
+- **Test:** `apps/mobile/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "an event leaves with only the properties its shape allows"
+
+#### Scenario: the scrub runs over what the shape kept
+
+- **GIVEN** a tracked event whose properties carry a declared key and an undeclared one
+- **WHEN** the adapter sends it
+- **THEN** `scrubPII` reads the declared key only, and PostHog captures what `scrubPII` returns
+- **Test:** `apps/mobile/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "the properties that survive the shape pass through scrubPII"
+
+#### Scenario: no PostHog client
+
+- **GIVEN** a run with no PostHog client
+- **WHEN** an event is tracked
+- **THEN** nothing is captured and nothing throws
+- **Test:** `apps/mobile/src/lib/analytics/__tests__/createPostHogAnalytics.adapter.test.ts` › "with no PostHog client the event is dropped"
 
 ### Requirement: MOBILE-85 — The look and the hosts a template composes live in ui blocks
 
@@ -2584,6 +2654,7 @@ floating footer leaving room under the content with no prop on `Content`.
 - **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
 
 <!-- region screen-templates -->
+
 ### Requirement: MOBILE-87 — The info and status presets are filled only by props
 
 `src/components/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
@@ -2616,6 +2687,7 @@ by a demo screen of the app.
 - **WHEN** the primary action is pressed
 - **THEN** its handler is called once, and no back or close control is rendered
 - **Test:** `apps/mobile/src/components/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
+
 <!-- endregion screen-templates -->
 
 ### Requirement: MOBILE-88 — A route renders one screen, and every screen renders a template
@@ -2692,6 +2764,8 @@ the app that draws data SHALL take one `state` and render it through `AsyncBound
 
 ## Open questions
 
+<!-- region template-maintainer -->
+
 - **Q1** — Closed on 2026-11-16 by `openspec/changes/archive/2026-11-15-app-behaviour/`: a
   failed query adds no toast and the dashboard shows its error state (MOBILE-20).
 - **Q2** — Closed on 2026-11-14 by `openspec/changes/archive/2026-11-14-error-surfacing/`: the
@@ -2703,3 +2777,5 @@ the app that draws data SHALL take one `state` and render it through `AsyncBound
   the catalogs in the active language (MOBILE-14, MOBILE-36, MOBILE-46).
 - **Q5** — Closed on 2026-11-16 by `openspec/changes/archive/2026-11-15-app-behaviour/`: the
   dashboard hook passes no override message (MOBILE-20).
+
+<!-- endregion template-maintainer -->

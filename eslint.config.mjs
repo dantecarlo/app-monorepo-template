@@ -23,6 +23,7 @@ import localRules from './eslint-local-rules/index.mjs'
 import { readFrameworks } from './scripts/eslint-config.detect.mjs'
 
 import {
+  ANALYTICS_PROPERTY_OVERRIDE,
   BASE_RULES,
   FILENAME_RULES,
   CONSTANT_FILE_OVERRIDE,
@@ -377,6 +378,8 @@ export const createConfig = ({
     // Every name a wrapper owns inside that wrapper, judged by the ui blocks
     // of the workspace this config is built for.
     wrappedImportOverride({ workspaceRoot }),
+    // Every track call's literal property keys, over the apps' source.
+    ANALYTICS_PROPERTY_OVERRIDE,
     screenTemplatesOverride({ workspaceRoot }),
     DTS_FILE_OVERRIDE,
 

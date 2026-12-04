@@ -170,6 +170,9 @@ Rules:
 `docs/code-standards.md` §22): a `ui/` block, or a block in a screen's own `components/`, owns its
 look; a screen, a route entry and a container only position. This block is where its look goes:
   colour, type, border, radius, shadow, opacity, states and variants.
+
+<!-- region design-tokens -->
+
 - Every value is a token (`text-text-primary`, `max-w-content`, `px-pill-x`; `colors.accent` in a
   React Native StyleSheet) or a step of Tailwind's scale (`px-2.75`). No raw colour, no palette
   colour (`bg-white/…`), no arbitrary value (`[…]`): `local/style-token-values` fails them. A value
@@ -177,6 +180,9 @@ look; a screen, a route entry and a container only position. This block is where
   `pnpm --filter @app/tokens generate` writes it into the web theme, the NativeWind preset, the
   mobile theme variables and the theme names; never edit those generated files, nor add a value to
   `globals.css`.
+
+<!-- endregion design-tokens -->
+
 - On web, every `ui/` style file imports `tv` from `@/components/ui/variants.helper`, never from
   `tailwind-variants`: its shared tailwind-merge config registers every token name of `@app/tokens`
   (`themeNames`). Plain tailwind-merge keeps both of two token paddings (`p-sm p-lg`), reads a token

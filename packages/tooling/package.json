@@ -16,6 +16,10 @@
       "types": "./src/remove-path.d.mts",
       "default": "./src/remove-path.mjs"
     },
+    "./type-errors": {
+      "types": "./src/type-errors.d.mts",
+      "default": "./src/type-errors.mjs"
+    },
     "./vitest-package-base": {
       "types": "./src/vitest-package-base.d.mts",
       "default": "./src/vitest-package-base.mjs"
@@ -31,5 +35,8 @@
   "scripts": {
     "lint": "eslint .",
     "test": "node --test"
+  },
+  "devDependencies": {
+    "typescript": "*"
   }
 }

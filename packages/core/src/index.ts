@@ -22,6 +22,18 @@ export {
   REDACTED_SEGMENT,
   sanitizeQueryKey
 } from '#src/observability/sanitizeQueryKey.helper'
+export type { AnalyticsEventType } from '#src/ports/analytics/analyticsEvent.type'
+export { AnalyticsEventEnum } from '#src/ports/analytics/analyticsEvent.type'
+export { ANALYTICS_EVENT_PROPERTIES } from '#src/ports/analytics/analyticsProperties.constant'
+export type {
+  AnalyticsEventWithoutPropertiesType,
+  AnalyticsPropertiesMapType,
+  TrackParamsType
+} from '#src/ports/analytics/analyticsProperties.type'
+export { createNoopAnalytics } from '#src/ports/analytics/createNoopAnalytics.helper'
+export type { IAnalyticsPort } from '#src/ports/analytics/IAnalyticsPort.type'
+export { pickTrackedProperties } from '#src/ports/analytics/pickTrackedProperties.helper'
+export type { IPickTrackedPropertiesParams } from '#src/ports/analytics/pickTrackedProperties.type'
 export type {
   IAuthGateway,
   IAuthSession,
