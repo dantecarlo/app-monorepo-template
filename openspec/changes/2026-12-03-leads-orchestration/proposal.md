@@ -27,6 +27,9 @@ The owner's words, verbatim:
   also their own orchestrators, although the PO sends things to the Arquitecto; we need to see
   what the best way would be"
 - 2026-12-03 (translated from Spanish), on the three-leads model below: "Yes, I approve it"
+- 2026-12-03 (translated from Spanish), approving this proposal, relayed by the coordinating
+  session word for word with the question it answered, "Do you approve the three-leads proposal,
+  with Q1 = the dev session, Q2 = yes and Q3 = yes?": "yes, I approve it"
 
 "The Arquitecto" is the name of Certifipago's architect session. The five points of the port were
 put to the owner with a fit analysis; "only one change" approves points 1 and 5 as proposed, since
@@ -76,29 +79,29 @@ neither drew an objection, and points 2, 3 and 4 were decided as written here.
 
 ## What changes
 
-- **Leads and workers** (TICKET-39, TICKET-37). `ticket-flow` § Roles names the three leads, what
+- **Leads and workers** (TICKET-40, TICKET-37). `ticket-flow` § Roles names the three leads, what
   each starts and archives, and that no lead archives another; the Independent area row becomes
   a Marketing row, optional. Rule 8 says once per state change or turn, and that a worker is
   archived by the lead that started it, never deleted. `scripts/verify-skills.mjs` holds the
   leads and the Marketing row (its `ROLES` list swaps Independent area for Marketing).
   `docs/model-selection.md` § Sessions makes the PO a long-lived lead and adds the Marketing lead
   and each lead's workers.
-- **Product changes through the PO** (TICKET-40). The Marketing lead sends the PO
+- **Product changes through the PO** (TICKET-41). The Marketing lead sends the PO
   `request: <the change>`; the PO writes the ticket and tells the architect and the Marketing lead
   `<id> new`; the architect tells the PO and the Marketing lead `<release-id> released`, or
   `<id> closed` with no deploy target.
-- **Owner contact** (TICKET-41, TICKET-36, TICKET-32, TICKET-16). Rule 10: a worker never asks the
+- **Owner contact** (TICKET-42, TICKET-36, TICKET-32, TICKET-16). Rule 10: a worker never asks the
   owner on its own screen, a permission prompt included; its `<id> question` goes to its lead.
   Rule 6: an approval counts in the lead that asked the owner, and reaches a worker only as that
   lead's relay, word for word. `dev-ticket` sends its questions to the architect, a worker that
   finds a ticket superseded asks its lead, and the CI/CD session no longer asks the owner for a
   release or an irreversible step: it asks the architect with `<release-id> question` and waits
   for the relay (`.claude/skills/release-ticket/SKILL.md:54`, `:71` today).
-- **Turns** (TICKET-42). Rule 9 and five lines of § Messages: `<id> gate turn?`,
+- **Turns** (TICKET-43). Rule 9 and five lines of § Messages: `<id> gate turn?`,
   `<id> <resource> turn?`, `go <n>`, `gate free`, `<resource> free`. `refine-ticket` gains
   § Turns and sessions, which grants one turn at a time after `pnpm gate:budget`, counting the
   turns granted and not started itself.
-- **The gate budget check** (TICKET-43, TICKET-44). scripts/gate-budget.mjs and its tests,
+- **The gate budget check** (TICKET-44, TICKET-45). scripts/gate-budget.mjs and its tests,
   `gate:budget` and `gate:budget:test` in `package.json`, the test a preflight step of
   `.agents/contracts/gates.json` and blinded there; `scripts/agent-harness/reaper/plan.mjs`
   exports `holds` (`:173`) so the check reuses the reaper's parent test. `gateBudget` joins the
@@ -117,24 +120,25 @@ neither drew an objection, and points 2, 3 and 4 were decided as written here.
   `ticket-flow` § Messages, `<id> bring current` in `refine-ticket` § Merge queue, a new
   `dev-ticket` § Bring it current, and still refuses `<id> bring current` in `qa-ticket`. Five
   tests of the old rule are removed and one is inverted (`tasks.md` T8 names them).
-- **QA in parallel** (TICKET-45). Several QA sessions per area, one per ticket, except an area
+- **QA in parallel** (TICKET-46). Several QA sessions per area, one per ticket, except an area
   whose checks hold an exclusive resource, whose QA is one queue. `qa-ticket`'s description
   (`.claude/skills/qa-ticket/SKILL.md:4`), `process-intake` (`.claude/skills/process-intake/SKILL.md:65`)
   and its template (`.claude/skills/process-intake/ticket-flow.template.md:52`) drop "one per
   area".
-- **Merge order of migrations and the peer note** (TICKET-46, TICKET-47). Numbered migrations merge
+- **Merge order of migrations and the peer note** (TICKET-47, TICKET-48). Numbered migrations merge
   in number order, a colliding number back to the dev session; a merged harness or architecture
   change is announced to each peer repository the layer lists.
-- **Pattern findings** (TICKET-48). `refine-ticket` Step 7, as Certifipago worded it (Q2).
-- **The intake** (TICKET-49). `process-intake` asks for the leads, the workers, the gate budget
+- **Pattern findings** (TICKET-49). `refine-ticket` Step 7, as Certifipago worded it (Q2).
+- **The intake** (TICKET-50). `process-intake` asks for the leads, the workers, the gate budget
   (written to `gateBudget`, proved with `pnpm gate:budget`), the exclusive resources, the QA
   lanes, the peer repositories and the restart; its layer template gains § Turns and sessions
   between § Deploy targets and § Branching model, and a Marketing lead row in place of
   Independent area (`.claude/skills/process-intake/ticket-flow.template.md:54`).
 - **Records.** An ADR, docs/decisions/0005-three-lead-sessions.md, since the leads model outlives
-  this change, so no design.md; a `docs/code-standards.md` § 21 row for the budget; the gate
-  rows of `docs/harness.md` (§ 3a, 3c, 3d and 3h, whose type list at `docs/harness.md:908`
-  changes); rows of `docs/maps/global-map.md`; the claims of `template.manifest.json`; the
+  this change, so no design.md; 0005 is the next free number on `main` today, and another change
+  also writes one, so the ADR takes the next free number when this change merges; a
+  `docs/code-standards.md` § 21 row for the budget; the gate rows of `docs/harness.md` (§ 3a, 3c,
+  3d and 3h, whose type list at `docs/harness.md:908` changes); rows of `docs/maps/global-map.md`; the claims of `template.manifest.json`; the
   descriptions of `.claude/skill-registry.md`; and two rows of the parity ledger
   (`docs/INIT_AND_HARNESS_PLAN.md:386`), one each way.
 - **At archive.** The spec's `Governs` line gains scripts/gate-budget.mjs and its Purpose names
@@ -168,14 +172,21 @@ neither drew an objection, and points 2, 3 and 4 were decided as written here.
 
 ## Open questions
 
-Each is answered by the owner's review of this commit.
+Each was answered by the owner's approval of 2026-12-03 quoted under § Why, and is closed:
+
+- **Q1 answered:** the ticket's dev session brings the branch current.
+- **Q2 answered:** yes; TICKET-49 is built as worded.
+- **Q3 answered:** yes; the schema gate learns the `integer` and `number` types, and the test
+  plants `boolean`.
+
+The questions as they were asked:
 
 - **Q1** — "The ticket's worker session" (decision 2) is read as the ticket's **dev session**: its
   worktree holds the branch, so no detached worktree is needed, and a code conflict is already the
   dev's (TICKET-33). The alternative is the QA session, which brings the branch current once
   today but removes its worktree when it hands the ticket over, and which `qa-ticket` forbids to
   move a ticket back from Ready to merge (TICKET-11).
-- **Q2** — TICKET-48, the pattern-finding rule, is a new rule of the owner's to state: ported as
+- **Q2** — TICKET-49, the pattern-finding rule, is a new rule of the owner's to state: ported as
   Certifipago worded it, for the owner's yes.
 - **Q3** — Declaring `gateBudget` in the schema (decision 1) needs the schema gate to read the
   `integer` and `number` types, which it refuses today (`scripts/verify-harness-config.mjs:115`).
@@ -186,10 +197,13 @@ Each is answered by the owner's review of this commit.
 
 ## Affected specs
 
-- `openspec/specs/harness/ticket-flow/spec.md`: adds TICKET-39 to TICKET-49; modifies TICKET-11,
+- `openspec/specs/harness/ticket-flow/spec.md`: adds TICKET-40 to TICKET-50; modifies TICKET-11,
   TICKET-16, TICKET-23, TICKET-25, TICKET-32, TICKET-33, TICKET-36 and TICKET-37; at archive, its
   `Governs` line gains scripts/gate-budget.mjs, its Purpose names the leads, and TICKET-09's
-  evidence is re-mapped without changing what it states.
+  evidence is re-mapped without changing what it states. Another change, doc-drift, not yet on
+  `main`, adds TICKET-39 and modifies TICKET-11, so this change's added IDs start at TICKET-40,
+  and its TICKET-11 is merged only once rewritten on doc-drift's version of it, after that change
+  is on `main`: the archive merges every other delta and leaves that task open.
 - `openspec/specs/harness/process-reaper/spec.md`: no requirement changes; re-verified at archive,
   since `scripts/agent-harness/reaper/plan.mjs` exports `holds`.
 

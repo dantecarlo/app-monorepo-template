@@ -4,7 +4,7 @@
 
 ## ADDED Requirements
 
-### Requirement: TICKET-39 — Three lead sessions, each starting and archiving only its own workers
+### Requirement: TICKET-40 — Three lead sessions, each starting and archiving only its own workers
 
 `ticket-flow` § Roles SHALL name three long-lived lead sessions: the PO, the architect and, in a
 project whose layer names one, the Marketing lead, a role `process-intake` offers and not every
@@ -61,7 +61,7 @@ hold § Roles to name `No lead archives another lead` and the roles table to hav
 - **Test:** Not covered — the rule is a procedure a lead session follows; no runner drives a
   session
 
-### Requirement: TICKET-40 — Every product change enters through the PO, and the architect tells the leads what reached production
+### Requirement: TICKET-41 — Every product change enters through the PO, and the architect tells the leads what reached production
 
 `ticket-flow` SHALL route every change to the product through the PO as a ticket, the Marketing
 lead's requests included: the Marketing lead SHALL send the PO `request: <the change>` and never
@@ -107,7 +107,7 @@ the PO, and the structural check SHALL hold it there.
 - **Test:** Not covered — the rule is a procedure an architect session follows; no runner drives a
   session
 
-### Requirement: TICKET-41 — A worker never asks the owner; its questions go to its lead
+### Requirement: TICKET-42 — A worker never asks the owner; its questions go to its lead
 
 `ticket-flow` SHALL hold, as rule 10 of § Rules every role follows, that a session a lead started
 never asks the owner on its own screen, a tool's permission prompt included: it calls no tool that
@@ -164,7 +164,7 @@ waiting. `dev-ticket` SHALL send its questions to the architect. The structural 
 - **Test:** Not covered — the rule is a procedure a lead session follows; no runner drives a
   session
 
-### Requirement: TICKET-42 — A heavy gate and an exclusive resource are used on the architect's turn
+### Requirement: TICKET-43 — A heavy gate and an exclusive resource are used on the architect's turn
 
 `ticket-flow` SHALL hold, as rule 9 of § Rules every role follows, that a session, a lead or a
 worker of any lead, starts a heavy gate (a command line one of the `gateBudget.commands` patterns
@@ -232,7 +232,7 @@ the five lines, and the structural check SHALL hold them there and `refine-ticke
 - **Test:** Not covered — the rule is a procedure a worker session follows; no runner drives a
   session
 
-### Requirement: TICKET-43 — The gate budget check says whether one more heavy gate may start
+### Requirement: TICKET-44 — The gate budget check says whether one more heavy gate may start
 
 scripts/gate-budget.mjs SHALL read `gateBudget` from `.agents/harness.config.json` under the
 working directory, or under `--root <directory>`, and refuse, naming the setting, a budget that is
@@ -381,7 +381,7 @@ the template's `pnpm validate` SHALL run the tests, never the check, which reads
 - **THEN** they fail
 - **Test:** `scripts/gate-budget.test.mjs` › "the cases fail against a gate that finds nothing"
 
-### Requirement: TICKET-44 — The harness config declares the gate budget, and its gate reads whole numbers and numbers
+### Requirement: TICKET-45 — The harness config declares the gate budget, and its gate reads whole numbers and numbers
 
 `.agents/contracts/harness-config.schema.json` SHALL declare an optional `gateBudget` block whose
 `maxGates` is an `integer`, whose `freeMemoryGB` is a `number` and whose `commands` is a list of
@@ -389,7 +389,7 @@ non-blank text, each required in the block, beside its own `$comment` and no oth
 `pnpm verify:harness-config` SHALL read the `integer` and `number` types beside `array`, `object`
 and `string`, refuse a value of another type, and still refuse every other type in the schema; it
 SHALL read no `minimum`, so the range of each value is the gate budget check's to judge
-(TICKET-43). The template's `.agents/harness.config.json` SHALL record `maxGates` 1,
+(TICKET-44). The template's `.agents/harness.config.json` SHALL record `maxGates` 1,
 `freeMemoryGB` 4, and the patterns of a push, a validation run and an install.
 
 **Evidence:** written at apply time, when the code exists.
@@ -443,7 +443,7 @@ SHALL read no `minimum`, so the range of each value is the gate budget check's t
 - **THEN** it refuses the schema, naming the types it reads
 - **Test:** `scripts/verify-harness-config.test.mjs` › "a schema type the gate does not read is refused"
 
-### Requirement: TICKET-45 — QA runs in parallel, except where its checks hold an exclusive resource
+### Requirement: TICKET-46 — QA runs in parallel, except where its checks hold an exclusive resource
 
 `ticket-flow` § Roles SHALL let several QA sessions check one area's tickets at once, each ticket
 in a QA session of its own, except in an area whose checks hold an exclusive resource the project
@@ -485,7 +485,7 @@ SHALL name no one QA session per area. The structural check SHALL hold § Roles 
 - **Test:** Not covered — the rule is a procedure an architect session follows; no runner drives a
   session
 
-### Requirement: TICKET-46 — Numbered migrations merge in number order, and a colliding number goes back to its dev session
+### Requirement: TICKET-47 — Numbered migrations merge in number order, and a colliding number goes back to its dev session
 
 `refine-ticket` SHALL set the merge order of pull requests that add sequence-numbered migrations by
 those numbers. A pull request whose migration number a pull request ahead of it in the queue holds
@@ -505,7 +505,7 @@ migration itself.
 - **Test:** Not covered — the rule is a procedure an architect session follows; no runner drives a
   session
 
-### Requirement: TICKET-47 — The architect tells each peer repository of a merged harness or architecture change
+### Requirement: TICKET-48 — The architect tells each peer repository of a merged harness or architecture change
 
 `refine-ticket` SHALL, when a merged change touches the harness or the architecture, send each
 peer repository the project layer lists in its § Turns and sessions one message naming the pull
@@ -531,7 +531,7 @@ than a line.
 - **Test:** Not covered — the rule is a procedure an architect session follows; no runner drives a
   session
 
-### Requirement: TICKET-48 — A defect found in two or more places becomes a ticket with a census and a gate
+### Requirement: TICKET-49 — A defect found in two or more places becomes a ticket with a census and a gate
 
 When a defect found while a ticket is in flight shows in two or more places, `refine-ticket` Step 7
 SHALL file a ticket of its own whose Requirement lists every place found and whose acceptance
@@ -549,7 +549,7 @@ patch the places outside its own scope.
 - **Test:** Not covered — the rule is a procedure an architect session follows; no runner drives a
   session
 
-### Requirement: TICKET-49 — The intake asks for the project's leads, turns and sessions
+### Requirement: TICKET-50 — The intake asks for the project's leads, turns and sessions
 
 `process-intake` § Step 3 SHALL ask for the project's leads, whether it has a Marketing lead among
 them, and the workers each lead starts; its heavy gates and their budget, written as `gateBudget`
@@ -656,7 +656,7 @@ declares, only on the owner's word for the release and for each irreversible ste
 architect (TICKET-36) and recorded on the release ticket, check each target, run a failed target's
 declared rollback and stop the release, and read every deploy secret from the store the target
 names, never from a ticket. The CI/CD session SHALL ask the owner nothing on its own screen
-(TICKET-41): its Step 2 SHALL comment the question on the release ticket, message the architect
+(TICKET-42): its Step 2 SHALL comment the question on the release ticket, message the architect
 `<release-id> question` and wait for the architect's relay of the owner's word, which covers that
 one release; the relay covers no irreversible step, each of which Step 3 asks for the same way and
 gets its own relayed yes. The structural check SHALL hold `release-ticket` Step 2 to name
@@ -891,7 +891,7 @@ architect to a ticket's dev session. The structural check SHALL hold `refine-tic
 `ticket-flow` SHALL carry Dropped as a state of its own, apart from Closed, in its states table
 with the GitHub label `ticket:dropped`, and a § Dropped section that says: the PO decides every
 drop, scope being its own, and a lead that finds a ticket superseded proposes the drop on the
-ticket and asks the PO `<id> question`, a worker that finds one asking its lead (TICKET-41); the
+ticket and asks the PO `<id> question`, a worker that finds one asking its lead (TICKET-42); the
 architect moves the ticket to Dropped on the PO's `<id> dropped`; Dropped is entered from any
 state from Backlog to Ready to merge while the ticket's pull request is unmerged, a hotfix only
 before Ready to merge, and never from Done or later nor for a release ticket; the PO first
@@ -1044,7 +1044,7 @@ bring-current SHALL be decided by the architect and done by the ticket's dev ses
 worktree, which holds the ticket's branch. When a ticket's pull request in the merge queue is
 behind its base, after a merge ahead of it or when it reaches the head of the queue, the architect
 SHALL message the ticket's dev session `<id> bring current`, which grants that session the push's
-gate turn (TICKET-42), and SHALL never bring a ticket's branch current itself. The dev session
+gate turn (TICKET-43), and SHALL never bring a ticket's branch current itself. The dev session
 SHALL pull the branch, merge the base into it, never by a rebase, push it unforced, fetching and
 repeating when the push is refused because the remote moved, and message the architect
 `<id> current <sha>` with the head it pushed, which releases the turn; the architect SHALL take
@@ -1173,7 +1173,7 @@ structural check SHALL hold `ticket-flow` § Messages to name `<id> bring curren
 
 `ticket-flow` rule 6 SHALL say that an approval counts in the lead session that asked the owner
 for it, and counts in a worker of that lead when the lead relays it word for word, with its time
-and the question it answered; a worker never asks the owner (TICKET-41). It SHALL say that a relay
+and the question it answered; a worker never asks the owner (TICKET-42). It SHALL say that a relay
 never widens an approval: it covers what that question named and nothing more, and every
 irreversible production step still gets its own yes. It SHALL say that a relay from any other
 session, another lead's included, does not count. The structural check SHALL hold `ticket-flow`
@@ -1226,7 +1226,7 @@ session, another lead's included, does not count. The structural check SHALL hol
 re-read: a session sends only the lines of § Messages, once per state change or turn, and no
 acknowledgement, thanks, "going idle" or "are you done?" message; a worker (a dev, QA or CI/CD
 session, or a worker of the PO or the Marketing lead) works one ticket, release, request or piece
-and is archived by the lead that started it when that work closes (TICKET-39), never deleted, since
+and is archived by the lead that started it when that work closes (TICKET-40), never deleted, since
 deleting one needs the owner's word; and the project layer names each role's model and effort.
 § Roles SHALL point at `docs/model-selection.md` for the model, effort and lifetime of each role,
 and `process-intake` SHALL ask them and record them in the process layer.
