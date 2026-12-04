@@ -2,7 +2,7 @@
 
 Each task is built test first: its scenario's test is written and seen red before the code.
 
-- [ ] T1 — the condition grammar and the selection rule in `scripts/manifest-owners.mjs`: `region a+b`, its findings, the function that reads a text for a selection, `dropRegions` on top of it; `scripts/manifest.test.mjs` cases; MANIFEST-01 written from the code as it stands · Requirements: MANIFEST-01, MANIFEST-02, MANIFEST-03, MANIFEST-04 · Commit: —
+- [x] T1 — the condition grammar and the selection rule in `scripts/manifest-owners.mjs`: `region a+b`, its findings, the function that reads a text for a selection, `dropRegions` on top of it; `scripts/manifest.test.mjs` cases; MANIFEST-01 written from the code as it stands · Requirements: MANIFEST-01, MANIFEST-02, MANIFEST-03, MANIFEST-04 · Commit: 6362bc48
 - [ ] T2 — `packages/tooling/src/prune-boundary.mjs` judges a kept file without every region whose condition names the pruned capability · Requirements: TOOLING-20 · Commit: —
 - [ ] T3 — the screen-templates generator takes the apps it reads, every app present by default · Requirements: TMPL-01 · Commit: —
 - [ ] T4 — `scripts/prune-boundary.docs.test.mjs`: every capability alone and every preset, each with `template-maintainer`; the four documentation checks over what remains; seen red on the six spec headers · Requirements: DOCDRIFT-09 · Commit: —
