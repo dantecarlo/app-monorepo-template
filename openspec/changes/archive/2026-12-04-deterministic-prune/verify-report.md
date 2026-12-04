@@ -44,10 +44,9 @@ one exit 0, none failed or skipped.
 
 ## Gate
 
-- `pnpm validate`: pending, the owner runs it.
+- `ATL_TEMPLATE_SELF=1 pnpm validate`: exit 0 at `7aac4b7c` (main `b4da201f` merged in), 81 of 81 steps, profile standard, 800.6 s.
 
 ## Not verified
 
-- `pnpm validate`: not run by this session, which holds no gate slot; the owner runs it.
 - The `MANIFEST-05` scenario "the plan of a preset" lists the gate steps of the unchosen capabilities of `mobile-only`: none of them owns a gate step, so the test reads the steps of a capability left out of a list of capabilities to keep (`sdd`) instead.
 - The six spec headers were seen red in `scripts/prune-boundary.docs.test.mjs` before T5 (commit `039038cf`, run on its own); the test passes from `51ec847a` on.
