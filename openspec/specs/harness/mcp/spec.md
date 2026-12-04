@@ -3,7 +3,7 @@
 > **Governs:** `.agents/contracts/mcp-servers.json`, `scripts/mcp-docs.detect.mjs`, `scripts/update-mcp-docs.mjs`, `scripts/verify-mcp-docs.mjs`, `scripts/mcp/launch.mjs`, `scripts/mcp/measure.mjs`, `scripts/mcp/shared.mjs`
 > **ID prefix:** `MCP`
 > **Derived from:** `docs/mcp.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-04 at `7b24c62a`
+> **Verified against the code:** 2026-12-04 at `b6e777af`
 
 ## Purpose
 
@@ -840,7 +840,7 @@ a `name`, `package`, `version` or `entry`; an entry with any other field, so no 
 is ever committed; a name that is not lower-case words joined by hyphens, a package that is not
 an npm name, a version that is not exact, and an entry that is not a `.js`, `.mjs` or `.cjs` file
 inside its package; a name listed twice, a name a catalog server already has, and a package a
-catalog server already pins; and a `.mcp.json` server named like a shared pin, since a
+catalog server or an earlier shared pin already pins; and a `.mcp.json` server named like a shared pin, since a
 project-scope entry overrides the user-level one of that name.
 
 **Evidence:** `.agents/contracts/mcp-servers.json:61-74`, `scripts/mcp/shared.mjs:63-71`,
