@@ -74,7 +74,7 @@ whose `items.error.fetch` message both catalogs hold.
 - **GIVEN** the items source answering an error
 - **WHEN** `getItems` runs
 - **THEN** it rejects with an `AppError` of code `ITEMS_FETCH_FAILED` and key `items.error.fetch`
-- **Test:** `apps/mobile/src/screens/ItemsDashboard/services/Items/__tests__/items.service.test.ts` › "rejects with the items fetch AppError when the source answers an error"
+- **Test:** `apps/mobile/src/services/Items/__tests__/items.service.test.ts` › "rejects with the items fetch AppError when the source answers an error"
 
 #### Scenario: an error a service builds itself
 
@@ -84,36 +84,37 @@ whose `items.error.fetch` message both catalogs hold.
 - **THEN** `local/service-calls-runner` reports each, and a one-line `runQuery` call passes
 - **Test:** `eslint-local-rules/data-access.cases.mjs` › "service-calls-runner refuses an error a service builds itself"
 
-### Requirement: MOBILE-93 — A service domain sits in the lowest block that uses it
+### Requirement: MOBILE-93 — Every service domain sits in the one service layer
 
-The mobile app SHALL keep a service domain in `apps/mobile/src/services/<Domain>/` when two or more
-blocks use it and in `apps/mobile/src/screens/<Screen>/services/<Domain>/` when one screen alone
-does, each folder PascalCase, with a barrel `index.ts` and every service paired with its adapter;
-in a hook or a view, an adapter name (`adapt*`) imported from a services module SHALL appear only
-as the value of an `adapter` property of a lib/query wrapper.
+The mobile app SHALL keep every service domain in `apps/mobile/src/services/<Domain>/`, PascalCase,
+with a barrel `index.ts`, every service paired with its adapter, and the DTO and view-model types
+it maps in its own `*.type.ts`, so no service imports a screen; no folder under
+`apps/mobile/src/screens/` SHALL be named `services`. In a hook or a view, an adapter name
+(`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
+property of a lib/query wrapper.
 
 **Evidence:** written at apply time, when the code exists.
 
-#### Scenario: a domain under a screen
+#### Scenario: a services folder under a screen
 
-- **GIVEN** a domain folder under a screen's `services/` with a service and no adapter
+- **GIVEN** a `services/` folder under `src/screens/<Screen>/`
 - **WHEN** `verify:pairing` runs
-- **THEN** it fails, naming the service
-- **Test:** `scripts/verify-pairing.test.mjs` › "checks a domain under a screen's services folder with the same contract"
+- **THEN** it fails, naming the folder
+- **Test:** `scripts/verify-pairing.test.mjs` › "fails a services folder under a screen"
 
-#### Scenario: a domain above its only screen
+#### Scenario: a paired domain
 
-- **GIVEN** a domain under `src/services/` that one screen alone imports
-- **WHEN** `verify:pairing` runs
-- **THEN** it fails, naming the domain and the screen
-- **Test:** `scripts/verify-pairing.test.mjs` › "fails a domain under src/services that only one screen imports"
-
-#### Scenario: a shared domain
-
-- **GIVEN** a domain under `src/services/` that two screens import
+- **GIVEN** a domain under `src/services/` with its barrel, a service and its adapter
 - **WHEN** `verify:pairing` runs
 - **THEN** it passes
-- **Test:** `scripts/verify-pairing.test.mjs` › "passes a domain under src/services that two screens import"
+- **Test:** `scripts/verify-pairing.test.mjs` › "a domain with its barrel, service and adapter passes"
+
+#### Scenario: a service with no adapter
+
+- **GIVEN** a domain under `src/services/` with a service and no adapter
+- **WHEN** `verify:pairing` runs
+- **THEN** it fails, naming the service
+- **Test:** `scripts/verify-pairing.test.mjs` › "a service with no adapter fails"
 
 #### Scenario: an adapter called by hand
 
@@ -217,22 +218,22 @@ each of its keys.
 - **GIVEN** every key of `ITEMS_QUERY_KEYS`
 - **WHEN** their string segments are read
 - **THEN** each is a value of `QueryKeySegmentEnum`
-- **Test:** `apps/mobile/src/screens/ItemsDashboard/services/Items/__tests__/items.constant.test.ts` › "builds every items key from QueryKeySegmentEnum segments"
+- **Test:** `apps/mobile/src/services/Items/__tests__/items.constant.test.ts` › "builds every items key from QueryKeySegmentEnum segments"
 
 #### Scenario: the list search and limit and the detail id
 
 - **GIVEN** a list search, a list limit and an item id
 - **WHEN** the list and detail keys are built
 - **THEN** they are `['items', 'list', { limit, search }]` and `['items', 'detail', { id }]`, and a list key with no search holds the empty search beside its limit
-- **Test:** `apps/mobile/src/screens/ItemsDashboard/services/Items/__tests__/items.constant.test.ts` › "puts the list search and limit and the detail id in a trailing params object"
-- **Test:** `apps/mobile/src/screens/ItemsDashboard/services/Items/__tests__/items.constant.test.ts` › "keeps the limit in the list key when no search is given"
+- **Test:** `apps/mobile/src/services/Items/__tests__/items.constant.test.ts` › "puts the list search and limit and the detail id in a trailing params object"
+- **Test:** `apps/mobile/src/services/Items/__tests__/items.constant.test.ts` › "keeps the limit in the list key when no search is given"
 
 #### Scenario: the items prefix is invalidated
 
 - **GIVEN** a cached list query and a cached detail query of the items
 - **WHEN** the query client invalidates `ITEMS_QUERY_KEYS.all`
 - **THEN** both queries are invalidated
-- **Test:** `apps/mobile/src/screens/ItemsDashboard/services/Items/__tests__/items.constant.test.ts` › "invalidates every items query through the items all key"
+- **Test:** `apps/mobile/src/services/Items/__tests__/items.constant.test.ts` › "invalidates every items query through the items all key"
 
 ### Requirement: MOBILE-61 — The query hooks take and return the app's own types
 

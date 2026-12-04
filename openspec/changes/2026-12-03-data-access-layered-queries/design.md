@@ -15,7 +15,7 @@ view → hook → useAppQuery / useAppMutation (lib/query) → service → runQu
 | --- | --- | --- | --- |
 | Source | a `packages/supabase` adapter, a port, or a domain's `<domain>Source.helper.ts` | its backend | builds one request and answers `{ data, error }`, or rejects (a port) |
 | Runner | `packages/core/src/errors/runQuery.helper.ts`, `runCall.helper.ts` | `AppError`, `buildServiceError` | returns the data, or throws the `AppError` the descriptor or classifier names |
-| Service | `services/<Domain>/` or `screens/<Screen>/services/<Domain>/` | a runner, its source, its error constants | one line naming the operation and its error |
+| Service | `services/<Domain>/`, with the DTO and view-model types it maps | a runner, its source, its error constants | one line naming the operation and its error |
 | Adapter | beside its service | the DTO type | maps one DTO to one view model; pure |
 | Query keys | `<domain>.constant.ts` beside the service | lib/query's `toQueryKey` | segments, then one trailing params object |
 | Wrapper | `lib/query/useAppQuery.hook.ts`, `useAppMutation.hook.ts` | TanStack Query, alone | runs, adapts, skips an undefined query, invalidates on success |
@@ -34,6 +34,7 @@ view → hook → useAppQuery / useAppMutation (lib/query) → service → runQu
 | Wrapper options | `{ key, query, adapter }` | the same, plus the template's `keepPreviousData`, `networkMode`, `retry`, `staleTime` | WEB-63 and MOBILE-61 already state them as the app's own types; `enabled` goes, replaced by `query: undefined` |
 | Mutation callbacks | `onError({ error, params })`, `onSuccess({ params, result })` | the same names, plus the template's `onMutate({ params })` and `onSettled({ error, params, result })`, `gcTime`, `reset` and the per-call `onSettled` | the web sign-in drops its password from the cache through them (WEB-13) |
 | Mutation adapter | none: a hook adapts the service's result by hand | `useAppMutation({ adapter })`, called as `adapter({ dto })` | `local/adapter-only-in-wrapper` then holds for mutations too: the sign-in drops the access token through `adaptSignedInUser` without calling it by hand |
+| Placement | fractal: a domain under its one screen's `services/` (Q6) | `src/services/<Domain>/` only; `verify:pairing` refuses a `services/` folder under `screens/` | the owner's target `src/` structure keeps `services/` the only service layer (2026-12-03, amendment) |
 | Server reads | none cached | `getItemsSummary` (`'use cache'`) adapts by hand | no query wrapper runs on the server; `local/adapter-only-in-wrapper` reads hooks and views only, and says so |
 
 ## Options considered
@@ -46,15 +47,15 @@ view → hook → useAppQuery / useAppMutation (lib/query) → service → runQu
 
 ## Document deltas
 
-- **code-standards §6** — "Service + Adapter — paired, one line, placed by consumers": a service
-  is one runner call; a domain sits in `services/<Domain>/` when two or more blocks use it and in
-  `screens/<Screen>/services/<Domain>/` when one screen does; `verify:pairing` checks both.
+- **code-standards §6** — "Service + Adapter — paired, one line": a service is one runner call;
+  every domain sits in `src/services/<Domain>/` and owns its types; `verify:pairing` refuses a
+  `services/` folder under `screens/`.
 - **code-standards §14** — the chain becomes
   `Component → Hook → useAppQuery → Service → runner → source`, with the adapter passed to
   `useAppQuery`.
 - **code-standards §3** — `.helper.ts` is named in the suffix table (the source helpers).
 - **code-standards §19** — a service throws only through a runner.
 - **code-standards §21** — one row per new rule and the widened `verify:pairing`.
-- **ADR 0005** — the layering, the placement rule and the template's differences above.
-- **docs/architecture/shared.md, web.md, mobile.md** — services are placed by consumers.
+- **ADR 0005** — the layering, the one service layer and the template's differences above.
+- **docs/architecture/shared.md, web.md, mobile.md** — services live only in `src/services/`.
 - **arch, service, feature and screen skills** — the paths and the one-line shape.

@@ -19,7 +19,9 @@ leaks into the next, the same leaks Certifipago measured in its change
   it, and `useInvalidateAppQuery` makes each hook reach the query client to refresh after a write;
 - `enabled: false` is the only way to hold a query whose input is not known yet, which is how
   Certifipago ended with 35 sites inventing `tenantId ?? ''` (TASK-query-no-empty-tenant-id);
-- every service domain sits in `src/services/` although each one has a single screen consumer;
+- a service reaches above its layer: the Items adapter and services import their DTO and view
+  model from `screens/ItemsDashboard/models/`, and the ItemsSummary service imports the Items
+  service;
 - lib/query's public types `appQueryClient.type.ts` and `mutationCallbacks.type.ts` import
   TanStack Query in both apps.
 
@@ -38,6 +40,13 @@ The owner's words:
 - 2026-12-03 13:38 (translated from Spanish): "what would be best for the app now,
   architecturally correct, and not forgetting the fractal nature of the repo"
 - 2026-12-03 13:40 (translated from Spanish): "yes, propose it, and approved"
+- 2026-12-03 (translated from Spanish), after approving the template's target `src/` structure,
+  where `services/<Domain>/` is the only service layer: "let's adapt it if it is correct against
+  the architecture; if not, we have to see how to do it", and, on the placement this change had
+  ported (every domain under its one screen), "I approve it" to the amendment: every domain back
+  in `src/services/<Domain>/`, `verify:pairing` refusing a `services/` folder under `screens/`,
+  the domain owning its DTO and view-model types, and ItemsSummary a second service of the Items
+  domain.
 
 The Certifipago Arquitecto confirmed on 2026-12-03 that the design is the approved one, with its
 questions Q1, Q2, Q4 and Q5 standing as proposed there.
@@ -69,11 +78,11 @@ The design adds no layer; it repairs the ones the template has. Each knows only 
    Its callbacks take `{ params, result, error }`.
 7. **No TanStack type in lib/query's public types**: the query client is an opaque
    `AppQueryClientType` that only lib/query's adapter turns into TanStack's client and back.
-8. **Fractal placement**: a service domain sits in `src/services/<Domain>/` when two or more blocks
-   use it and in `src/screens/<Screen>/services/<Domain>/` when one screen alone does. Today every
-   domain has one screen consumer, so web Items and ItemsSummary move under
-   `screens/ItemsDashboard/services/`, web Auth under `screens/Login/services/`, and mobile Items
-   under `screens/ItemsDashboard/services/`.
+8. **One service layer**: every domain sits in `src/services/<Domain>/` and owns the DTO and
+   view-model types it maps, so no service imports a screen; the web items summary becomes a
+   second service of the Items domain, so no service imports another domain. Certifipago's
+   fractal placement (its Q6) is not ported: the template's target structure keeps `services/`
+   the only service layer (amended by the owner, 2026-12-03).
 
 **Enforcement**, each rule shown failing on a sample first, at `error`, with no allowlist:
 
@@ -85,8 +94,8 @@ The design adds no layer; it repairs the ones the template has. Each knows only 
   (from TASK-query-no-empty-tenant-id);
 - `local/seam-type-vendor-free`: a non-test `apps/*/src/lib/**/*.type.ts` imports no package
   whose registry category is not `core`;
-- `verify:pairing` reads `src/screens/*/services/<Domain>/` with the same contract and fails a
-  domain under `src/services/` that only one screen imports (Certifipago Q6, approved there).
+- `verify:pairing` fails a `services/` folder anywhere under `src/screens/`, with the pairing
+  contract of `src/services/<Domain>/` unchanged.
 
 **Documents**: code-standards §3, §6, §14 and §19, a new ADR `docs/decisions/0005-data-access-layering.md`,
 `docs/architecture/shared.md`, `web.md` and `mobile.md`, the `arch`, `service`, `feature` and
