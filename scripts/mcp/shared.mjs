@@ -10,8 +10,23 @@
 // refused, and the origin a client reaches the proxy at lives in the
 // user-level variable ATL_MCP_SHARED_ORIGIN.
 //
+// Run as `pnpm mcp:shared`, it prints the user-level entries Claude Code,
+// Codex and OpenCode need to reach each pin at
+// `<ATL_MCP_SHARED_ORIGIN>/servers/<name>/mcp`, the path mcp-proxy gives a
+// named server, and writes nothing: the person pastes them. It exits 1, with
+// no entry printed, when the catalog cannot be read, its shared list is
+// refused, or the variable is unset or not an http or https origin.
+//
 // See docs/mcp.md § "Optional: one shared copy of the documentation servers".
+//
+// Usage:
+//   node scripts/mcp/shared.mjs [--root <dir>]
 // ---------------------------------------------------------------------------
+
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
 
 import {
   ENTRY_FILE,
@@ -20,8 +35,27 @@ import {
   isInsidePackage,
   MCP_CATALOG_PATH,
   MCP_CONFIG_PATH,
-  NPM_NAME
+  NPM_NAME,
+  parseCatalog
 } from '../mcp-docs.detect.mjs'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const LABEL = 'mcp-shared'
+const EXIT_PRINTED = 0
+const EXIT_FAILED = 1
+const JSON_INDENT = 2
+const ORIGIN_EXAMPLE = 'http://127.0.0.1:3710'
+const WEB_PROTOCOLS = Object.freeze(['http:', 'https:'])
+const ROOT_PATH = '/'
+// Where each client keeps its user-level MCP servers, and the type of an
+// entry reached over HTTP.
+const CLAUDE_HEADING =
+  'Claude Code: the "mcpServers" object of ~/.claude.json'
+const CLAUDE_TYPE = 'http'
+const CODEX_HEADING = 'Codex: ~/.codex/config.toml'
+const OPENCODE_HEADING =
+  'OpenCode: the "mcp" object of ~/.config/opencode/opencode.json'
+const OPENCODE_TYPE = 'remote'
 
 export const SHARED_CAPABILITY = 'shared'
 export const SHARED_ORIGIN_VARIABLE = 'ATL_MCP_SHARED_ORIGIN'
@@ -170,4 +204,134 @@ export const parseSharedPins = ({ config = [], servers = [], text }) => {
     pins,
     problems: [...problems, ...configProblems({ config, pins })]
   }
+}
+
+/**
+ * The origin ATL_MCP_SHARED_ORIGIN = `value` names, `{ origin }`, or
+ * `{ problem }`: an http or https URL with no path beyond `/`, no query, no
+ * fragment and no credentials. The value itself is never echoed, so a
+ * credential typed into it stays off the screen.
+ */
+export const originOf = ({ value }) => {
+  if (!isText(value))
+    return {
+      problem:
+        `${SHARED_ORIGIN_VARIABLE} is not set; set it at user level to the ` +
+        `origin of the machine's proxy, such as ${ORIGIN_EXAMPLE}`
+    }
+  const refused = {
+    problem:
+      `${SHARED_ORIGIN_VARIABLE} is not an http or https origin (a scheme, ` +
+      `a host and a port, nothing after them), such as ${ORIGIN_EXAMPLE}`
+  }
+  try {
+    const url = new URL(value.trim())
+    const isOrigin =
+      WEB_PROTOCOLS.includes(url.protocol) &&
+      url.pathname === ROOT_PATH &&
+      url.search === '' &&
+      url.hash === '' &&
+      url.username === '' &&
+      url.password === ''
+    return isOrigin ? { origin: url.origin } : refused
+  } catch {
+    return refused
+  }
+}
+
+const urlOf = ({ name, origin }) => `${origin}/servers/${name}/mcp`
+
+const jsonLinesOf = ({ origin, pins, type }) =>
+  JSON.stringify(
+    Object.fromEntries(
+      pins.map(({ name }) => [
+        name,
+        { type, url: urlOf({ name, origin }) }
+      ])
+    ),
+    null,
+    JSON_INDENT
+  ).split('\n')
+
+const tomlLinesOf = ({ origin, pins }) =>
+  pins.flatMap(({ name }, index) => [
+    ...(index === 0 ? [] : ['']),
+    `[mcp_servers.${name}]`,
+    `url = "${urlOf({ name, origin })}"`
+  ])
+
+/** The lines `pnpm mcp:shared` prints for `pins` reached at `origin`. */
+export const userEntriesOf = ({ origin, pins }) => [
+  `${LABEL}: the user-level entries of ${pins.length} shared server(s) at ` +
+    `${origin}, from ${SHARED_ORIGIN_VARIABLE}; this command writes nothing`,
+  '',
+  CLAUDE_HEADING,
+  ...jsonLinesOf({ origin, pins, type: CLAUDE_TYPE }),
+  '',
+  CODEX_HEADING,
+  ...tomlLinesOf({ origin, pins }),
+  '',
+  OPENCODE_HEADING,
+  ...jsonLinesOf({ origin, pins, type: OPENCODE_TYPE })
+]
+
+const refusedWith = ({ problems }) => ({
+  code: EXIT_FAILED,
+  errors: problems.map((problem) => `${LABEL}: ${problem}`),
+  lines: []
+})
+
+/**
+ * The run of `pnpm mcp:shared` over `catalogText` (the catalog's text, or
+ * null) and `env`: `{ code, errors, lines }`, the stdout lines in `lines`
+ * and the stderr lines in `errors`.
+ */
+export const runShared = ({ catalogText, env }) => {
+  const catalog = parseCatalog({ text: catalogText })
+  const shared = parseSharedPins({
+    servers: catalog.servers,
+    text: catalogText
+  })
+  const problems = [...catalog.problems, ...shared.problems]
+  if (problems.length > 0) return refusedWith({ problems })
+  if (shared.pins.length === 0)
+    return {
+      code: EXIT_PRINTED,
+      errors: [],
+      lines: [
+        `${LABEL}: ${MCP_CATALOG_PATH} pins no shared server; there is nothing to print`
+      ]
+    }
+  const { origin, problem } = originOf({
+    value: env[SHARED_ORIGIN_VARIABLE]
+  })
+  if (problem !== undefined) return refusedWith({ problems: [problem] })
+  return {
+    code: EXIT_PRINTED,
+    errors: [],
+    lines: userEntriesOf({ origin, pins: shared.pins })
+  }
+}
+
+const readText = ({ path }) => {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+if (import.meta.main) {
+  const { values } = parseArgs({
+    options: { root: { default: ROOT, type: 'string' } }
+  })
+  const run = runShared({
+    catalogText: readText({
+      path: resolve(values.root, MCP_CATALOG_PATH)
+    }),
+    env: process.env
+  })
+  run.lines.forEach((line) => process.stdout.write(`${line}\n`))
+  run.errors.forEach((line) => process.stderr.write(`${line}\n`))
+  process.exitCode = run.code
 }
