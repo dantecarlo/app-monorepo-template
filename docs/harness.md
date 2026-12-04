@@ -374,6 +374,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `verify:doc-paths` | repository | standard | seconds |
 | `docs:generate:test` | repository | standard | seconds |
 | `docs:generate:check` | repository | standard | seconds |
+| `verify:security:test` | repository | standard | seconds |
 | `verify:security` | repository | standard | instant |
 | `mcp:docs:test` | repository | standard | seconds |
 | `mcp:launch:test` | repository | standard | seconds |
