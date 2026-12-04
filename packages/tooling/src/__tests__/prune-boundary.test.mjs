@@ -465,3 +465,17 @@ test('a leak inside a region of the pruned capability is no leak', () => {
     }
   ])
 })
+
+test('a leak inside a region whose condition names the pruned capability is no leak', () => {
+  const IMPORT_PRUNED = "import plugin from './vendor.config'"
+  const files = {
+    'apps/web/a.config.ts': regionOf({
+      lines: [IMPORT_PRUNED],
+      owner: `other+${CAPABILITY}`
+    }),
+    'apps/web/vendor.config.ts': 'export default 1\n'
+  }
+  const manifest = manifestWith({ claims: ['apps/web/vendor.config.ts'] })
+
+  assert.deepEqual(check({ files, manifest }), [])
+})

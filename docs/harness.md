@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-04 at `36ffa2dc`
+> **Verified against the code:** 2026-12-04 at `b8fad74a`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -369,6 +369,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `check:identity` | repository | standard | instant |
 | `init-project:test` | repository | standard | seconds |
 | `prune-boundary:test` | repository | standard | seconds |
+| `prune:plan:test` | repository | standard | seconds |
 | `verify:pairing` | repository | standard | instant |
 | `verify:structure` | repository | standard | instant |
 | `verify:doc-paths:test` | repository | standard | seconds |

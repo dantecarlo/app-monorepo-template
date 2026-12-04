@@ -1,7 +1,7 @@
 # Capability manifest — the deterministic init contract
 
 > **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/manifest-owners.mjs`, `scripts/init-project.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest-coverage.mjs`
-> **Verified against the code:** 2026-12-04 at `ce821c86`
+> **Verified against the code:** 2026-12-04 at `b8fad74a`
 
 `template.manifest.json` is the single answer to two questions:
 
@@ -102,24 +102,55 @@ by data (`docs/harness.md` § The gate registry).
 A capability often adds a few lines to a file another owner keeps: a key in an
 `.env.example`, an alias in a Vitest config, an entry in
 `pnpm-workspace.yaml`. A **region** claims those lines. It runs from a line
-`# region <capability>` to a line `# endregion <capability>`, each marker alone
+`# region <condition>` to a line `# endregion <condition>`, each marker alone
 on its line and written in the file's own comment syntax: `#` in YAML and
-dotenv, `//` in JavaScript and TypeScript, `<!-- region <capability> -->` in
-Markdown. The prune of that capability drops both markers and every line
-between; the regions of other capabilities stay.
+dotenv, `//` in JavaScript and TypeScript, `<!-- region <condition> -->` in
+Markdown. The **condition** is one capability, or several joined by `+`
+(`region i18n+web-next`), and `endregion` repeats it exactly. A region stays
+only while **every** capability its condition names is chosen: the prune of
+any one of them drops both markers and every line between, and the regions
+whose capabilities all stay are kept.
 
 | Rule              | Meaning                                                                    |
 | ----------------- | -------------------------------------------------------------------------- |
-| One owner         | A region names one declared capability; `core` owns none, it is never pruned |
+| A condition       | One or more declared capabilities joined by `+`, each once and in alphabetical order; `core` owns none, it is never pruned |
 | No nesting        | A region closes before the next one opens                                  |
-| Balanced          | Every region closes, under the name it opened with                         |
+| Balanced          | Every region closes, repeating the condition it opened with                |
 | Outside a table   | A Markdown table row cannot hold a marker: the region wraps a whole table  |
-| Exact spelling    | A comment that reads as a marker but breaks its grammar (a capitalised keyword or owner, a doubled space) is a finding, never text |
+| Exact spelling    | A comment that reads as a marker but breaks its grammar (a capitalised keyword or capability, a doubled space, a trailing `+`) is a finding, never text |
 
 `verify:manifest:coverage` fails a region that breaks a rule, naming the file
 and the line. No verb is added: a region owns lines the way a claim owns a
 file. Documentation quotes a marker inside a sentence, as here, never alone on
 a line, where it would open a region of its own file.
+
+**A path that two prunes remove** sits in a region whose condition names both
+capabilities: an app's file that a capability inside it owns is cited, in
+backticks, in `region cloudflare+web-next`, never written without backticks to
+escape the check.
+
+**The selection decides the text.** `selectText` in
+`scripts/manifest-owners.mjs` is the one rule that reads a text for a set of
+chosen capabilities: the lines outside every region, and the regions whose
+condition the set meets, with no marker of a region it drops. `dropRegions` is
+that rule with every capability but one chosen, and a text whose markers are
+unbalanced throws instead of guessing. The executor of Stage 6.2 of the
+init plan applies this rule; nothing else decides what a file keeps.
+
+**Marking is mandatory.** A new file with no owner fails
+`verify:manifest:coverage`. A line added to a file another owner keeps, that
+names or cites a capability's files, sits in a region whose condition names that
+capability. `scripts/prune-boundary.docs.test.mjs` holds it: for every
+capability pruned alone and every preset's unchosen capabilities, each with
+`template-maintainer`, it fails the citation, the header, the anchor or the
+generated block the prune leaves dangling, so it fails the line that was not
+marked, for the selection that removes it.
+
+**`pnpm prune:plan <preset | capability…>`** prints, read only, what a selection
+removes: every file, every region with its file, lines and condition, every
+registry entry and every gate step. The arguments are a preset id or the
+capabilities to keep; an argument that is neither fails, naming it. It is the
+plan step of the executor and the answer to what a choice takes.
 
 Code holds a region where a capability adds to a list another owner keeps:
 each app's `src/lib/auth/authGateway.adapter.ts` lists the gateway of every
@@ -181,15 +212,21 @@ The `sentry` capability (group `observability`) owns every Sentry file, and no
 preset selects it: PostHog is the default observability provider, so `/init`
 prunes Sentry unless the project picks it (`docs/observability.md`).
 
-<!-- region sentry -->
+<!-- region sentry+web-next -->
 
 - It **claims** the web root files no other claim covers:
-  apps/web/instrumentation.ts, apps/web/next-sentry.config.ts, the three
-  `apps/web/sentry.*.config.ts` and apps/web/__tests__/next-sentry.config.test.ts,
-  and the suite that checks its prune, `scripts/prune-boundary.sentry.test.mjs`.
+  `apps/web/instrumentation.ts`, `apps/web/next-sentry.config.ts`, the three
+  `apps/web/sentry.*.config.ts` and `apps/web/__tests__/next-sentry.config.test.ts`.
   `web-next` therefore claims its own root files by name instead of
   `apps/web/**`, and its `onAbsent` removes `apps/web/**`, which keeps what an
   absent `web-next` deletes.
+
+<!-- endregion sentry+web-next -->
+
+<!-- region sentry -->
+
+- It **claims** the suite that checks its prune,
+  `scripts/prune-boundary.sentry.test.mjs`.
 
 <!-- endregion sentry -->
 
@@ -296,10 +333,13 @@ only inside a region of the suite's capability (§ Regions).
 
 One suite belongs to the core, so no prune deletes it:
 `scripts/prune-boundary.docs.test.mjs` prunes each capability the manifest still
-declares, together with `template-maintainer`, and checks that the docs, skills
-and living specs that remain cite only paths that remain and that every block of
-the skills, agents and gate steps lists equals what its generator writes over
-what remains (DOCDRIFT-09).
+declares, and each preset's unchosen capabilities, every one together with
+`template-maintainer`, and over what remains checks that every cited path
+exists, that every kept living spec has the format `verify:specs` reads with its
+`Governs`, `ID prefix` and `Verified against the code` lines, that every kept doc
+keeps its anchor, and that every generator runs with no finding, so that
+`pnpm docs:generate` there leaves `pnpm docs:generate:check` green
+(DOCDRIFT-09).
 
 | Suite of       | Holds                                                                                        |
 | -------------- | -------------------------------------------------------------------------------------------- |
@@ -357,7 +397,7 @@ Walks every `git ls-files` path and fails on:
 | `conflicts`   | Two owners. Pruning would depend on evaluation order           |
 | `staleClaims` | Drift. The manifest describes a repo that no longer exists     |
 | `unowned`     | A registry entry with no owner, or one the manifest does not declare |
-| `regions`     | A region whose owner is unknown, whose markers do not balance, or a misspelled marker |
+| `regions`     | A region whose condition names an undeclared capability, repeats one or lists them out of order, whose markers do not balance or whose `endregion` differs from its `region`, or a misspelled marker |
 
 Together they close the door in both directions: the manifest cannot omit
 reality, and it cannot invent it.
@@ -379,6 +419,12 @@ fixtures in `scripts/manifest.test.mjs` (`pnpm verify:manifest:test`).
 
 **A new file with no owner fails the gate.** That is deliberate: it forces an
 explicit ownership decision instead of a silent default.
+
+**A line added to a shared file is marked.** A line that names or cites a
+capability's files, in a file another owner keeps, goes in a region whose
+condition names that capability (§ Regions), and in a region naming both when two
+prunes remove what it cites. `pnpm prune-boundary:test`, a step of the gate,
+fails the line left outside, for the selection that removes it.
 
 ---
 

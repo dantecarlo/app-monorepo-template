@@ -1,12 +1,14 @@
 # harness/mcp — living spec
 
-<!-- region template-maintainer -->
 > **Governs:** `.agents/contracts/mcp-servers.json`, `scripts/mcp-docs.detect.mjs`, `scripts/update-mcp-docs.mjs`, `scripts/verify-mcp-docs.mjs`, `scripts/mcp/launch.mjs`, `scripts/mcp/measure.mjs`, `scripts/mcp/shared.mjs`
 > **ID prefix:** `MCP`
-> **Derived from:** `docs/mcp.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-04 at `b6e777af`
+> **Derived from:** `docs/mcp.md`
+
+<!-- region template-maintainer -->
+> **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
+> **Verified against the code:** 2026-12-04 at `b6e777af`
 
 ## Purpose
 
@@ -745,7 +747,7 @@ servers are still counted.
 
 **Evidence:** `scripts/mcp/measure.mjs:42-65`, `scripts/mcp/measure.mjs:74-105`,
 `scripts/mcp/measure.mjs:108-159`, `scripts/mcp/measure.mjs:163-220`, `scripts/mcp/measure.mjs:230-243`,
-`package.json:45`
+`package.json:47`
 
 #### Scenario: a launcher server
 
@@ -966,7 +968,7 @@ every exit 1 it prints no entry.
 
 **Evidence:** `scripts/mcp/shared.mjs:48-62`, `scripts/mcp/shared.mjs:221-246`,
 `scripts/mcp/shared.mjs:248-282`, `scripts/mcp/shared.mjs:284-324`, `scripts/mcp/shared.mjs:334-348`,
-`package.json:46`
+`package.json:48`
 
 #### Scenario: the three clients
 

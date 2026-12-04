@@ -8,7 +8,7 @@
 <!-- endregion screen-templates -->
 > **ID prefix:** `TMPL`
 > **Derived from:** `docs/decisions/0004-screens-are-templates.md`, `docs/architecture/screen-templates.md`, `docs/code-standards.md`, `docs/manifest.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-03 at `fab942d2`
+> **Verified against the code:** 2026-12-04 at `4eb1e537`
 
 ## Purpose
 
@@ -26,11 +26,12 @@ of this spec sits in a region the capability owns.
 
 The tables of `docs/architecture/screen-templates.md` SHALL be generated from `@app/ui-contracts`
 and the apps' template type files by the TypeScript compiler, one table per template with a row
-per part holding the props its contract declares and, per app, the props only that app adds; the
-page SHALL hold the decision tree a screen walks by hand, so a stale table or a template that does
-not take its contract fails `pnpm docs:generate --check`.
+per part holding the props its contract declares and, per app the generator is given (every app
+present under the root when none is given), the props only that app adds; the page SHALL hold the
+decision tree a screen walks by hand, so a stale table or a template that does not take its
+contract fails `pnpm docs:generate --check`.
 
-**Evidence:** `scripts/docs-generators/screen-templates.mjs:86-149`, `scripts/docs-generators/screen-templates.mjs:178-216`, `scripts/docs-generate.mjs:114-119`, `docs/architecture/screen-templates.md:38-51`
+**Evidence:** `scripts/docs-generators/screen-templates.mjs:86-149`, `scripts/docs-generators/screen-templates.mjs:178-204`, `scripts/docs-generators/screen-templates.mjs:206-229`, `scripts/docs-generate.mjs:114-119`, `docs/architecture/screen-templates.md:38-51`
 
 #### Scenario: the templates of both apps
 
@@ -45,6 +46,13 @@ not take its contract fails `pnpm docs:generate --check`.
 - **WHEN** the generator runs in check mode
 - **THEN** it names the stale table and fails
 - **Test:** `scripts/docs-generate.test.mjs` › "a stale generated table is named"
+
+#### Scenario: the apps it is given
+
+- **GIVEN** the repository and the generator given only `web`
+- **WHEN** it runs
+- **THEN** each table holds the contract's column and the web column, and no mobile column
+- **Test:** `scripts/docs-generate.test.mjs` › "the screen-templates generator reads only the apps it is given"
 
 ### Requirement: TMPL-02 — A screen renders only templates
 
@@ -162,7 +170,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:500-550`, `template.manifest.json:762-809`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:502-552`, `template.manifest.json:765-812`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
@@ -229,7 +237,7 @@ fail, as a step of the gate, naming every stale block. How a generator names sev
 and the generators that list the skills, the agents and the gate steps, are DOCDRIFT-05 and
 DOCDRIFT-06 (harness/doc-drift).
 
-**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:456-461`
+**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:463-468`
 
 #### Scenario: hand text around a table
 

@@ -12,10 +12,11 @@
 
 <!-- endregion supabase -->
 
-<!-- region e2e-playwright -->
 > **ID prefix:** `MOBILE`
-> **Derived from:** `docs/architecture/mobile.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `docs/observability.md`, `docs/responsive.md`, `AGENTS.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
-> **Derived from:** `docs/e2e.md`
+> **Derived from:** `docs/architecture/mobile.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `docs/observability.md`, `AGENTS.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
+
+<!-- region e2e-playwright -->
+> **Derived from:** `docs/e2e.md`, `docs/responsive.md`
 
 <!-- endregion e2e-playwright -->
 > **Verified against the code:** 2026-12-03 at `35c5eff9`
