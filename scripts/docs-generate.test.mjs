@@ -69,6 +69,21 @@ test('the screen-templates tables match the contracts', () => {
   )
 })
 
+test('the screen-templates generator reads only the apps it is given', () => {
+  const { blocks, findings } = generateScreenTemplates({
+    apps: ['web'],
+    root: REPO_ROOT
+  })
+  assert.deepEqual(findings, [])
+  assert.deepEqual([...blocks.keys()], [...repository.blocks.keys()])
+  for (const text of blocks.values()) {
+    const [header] = text.split('\n')
+    assert.match(header, /Props \(the contract\)/u)
+    assert.match(header, /Only on web/u)
+    assert.doesNotMatch(header, /mobile/u)
+  }
+})
+
 test('writes only between the markers', () => {
   const markdown = [
     '# Title',
