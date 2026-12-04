@@ -1,7 +1,7 @@
 # MCP servers — what each one is for, and how this doc stays current
 
 > **Governs:** `.agents/contracts/mcp-servers.json`, `.agents/contracts/updaters.json`
-> **Verified against the code:** 2026-12-03 at `2f0141bd`
+> **Verified against the code:** 2026-12-04 at `d0bd991b`
 
 The MCP (Model Context Protocol) servers a project can give its agents are listed in one catalog,
 [`.agents/contracts/mcp-servers.json`](../.agents/contracts/mcp-servers.json). Each entry names
@@ -150,6 +150,26 @@ spares it however it is launched (`docs/harness.md` § 3g).
   documentation server out of the session's area, or set `ATL_MCP_AREA=none`, so it is not
   started twice.
 
+**The shared pins.** The catalog's `shared` list names the servers the proxy serves, each an npm
+pin and nothing else: `name`, `package`, `version` and `entry`. It pins `context7`
+(`@upstash/context7-mcp`) and `lottiefiles-creator` (`@lottiefiles/creator-mcp`); the block below
+lists each one with the capability `shared`, its dependency line and the command the proxy runs it
+with, `node node_modules/<package>/<entry>` from the folder that installs the pins, and
+`pnpm mcp:docs` reports its bumps as it does a catalog server's. `pnpm verify:mcp-docs` refuses a
+shared pin with any other field, so no URL, host or port is ever committed, one that takes a
+catalog server's name or package (`react-native-docs` stays a project server, pinned once), and a
+`.mcp.json` server named like a shared pin. Start each pin in the proxy under its `name`.
+
+**The address, and each client's entries.** Set the user-level variable `ATL_MCP_SHARED_ORIGIN` to
+the proxy's origin, such as `http://127.0.0.1:3710`, outside every repository. `pnpm mcp:shared`
+then prints, for each shared pin at `<origin>/servers/<name>/mcp`, the entries of Claude Code
+(`mcpServers` of `~/.claude.json`, `type: "http"`), Codex (`[mcp_servers.<name>]` of
+`~/.codex/config.toml`) and OpenCode (`mcp` of `~/.config/opencode/opencode.json`,
+`type: "remote"`), and writes nothing: paste them, or run the client's own command. It exits 1,
+with no entry printed, while the variable is unset or not an `http` or `https` origin. The
+template still starts and installs no proxy, and `pnpm mcp:measure` does not count a proxy's
+servers. The SDD change 2026-12-03-mcp-shared-pins records the owner's approval.
+
 ## Installing the pinned entries
 
 The launcher imports a file under `node_modules`, so a server cannot start until the project
@@ -162,6 +182,55 @@ installs its pinned devDependency. Two pieces keep that from going unnoticed:
   launcher, that the session's `ATL_MCP_AREA` starts, and whose entry is not installed, with the
   same command (`docs/harness.md` § 3g). A server its area holds off is left out: the launcher
   would hold it anyway.
+
+## The orphan sweep
+
+The process reaper runs at every Claude Code `SessionStart` (`docs/harness.md` § 3g), but a long
+session never runs it again, and a client that runs no hook never runs it at all. Every client
+starts a catalog server through the launcher, so the launcher sweeps too: once it has found the
+server, its area starts it and its entry is installed, and before it imports that entry, it runs
+the reaper's command, `scripts/agent-harness/reaper/reap.mjs --kill --quiet`, through `runBounded`
+with a 5 s bound, and drops its output:
+
+- at most once every 10 minutes per machine: a stamp file under the OS temp directory, never in
+  the repository, holds the time the last sweep ended, whatever its exit;
+- one at a time: a lock file beside the stamp, taken through the reaper's `takeLock`, lets one
+  launcher sweep, and every other launcher starts its server with no sweep. A lock whose holder's
+  pid has ended, or that was taken more than the bound plus 5 s ago, is taken over;
+- silent on stdout, which is the MCP channel: a sweep that fails, outlasts its bound or throws
+  writes one stderr line, and the server starts as it would without it.
+
+A server the launcher does not start (an unknown name, an area that holds it, an entry that is not
+installed) sweeps nothing. The lock and the bounded runner import `@app/tooling`, so the launcher
+imports them only when a sweep runs, and a tree with no install still gets the line naming
+`pnpm install`.
+
+For the reaper to end an orphaned launcher server, the `mcp-server` family of
+[`.agents/contracts/process-reaper.json`](../.agents/contracts/process-reaper.json) has one match
+entry for node running `scripts/mcp/launch.mjs`, the command line the OS shows whatever
+`process.argv` the launcher sets. That file is a rule file, and the owner asked for this entry
+(the SDD change 2026-12-03-mcp-sweep-and-measure quotes the request). The reaper ends a launcher
+server only as an orphan, under the family's rules: one whose session is alive is never a
+candidate.
+
+## Measuring the servers
+
+```bash
+pnpm mcp:measure   # a report; it changes nothing
+```
+
+`pnpm mcp:measure` lists the machine's processes through the reaper's lister
+(`Get-CimInstance Win32_Process` on Windows, `ps` on POSIX) and names which one ran. It counts
+every node process whose script is `scripts/mcp/launch.mjs <name>`, grouped `launch:<name>`, or a
+file under `node_modules/` of a catalog package, grouped `direct:<package>`; shadcn counts only with
+its `mcp` argument. It prints one line `<group> <count> <MB>` per group, a `total` line, and the
+sessions: the processes named `claude`, `codex` or `opencode` that are no desktop app's Electron
+process. MB is the working set on Windows and the resident set on POSIX. It exits 0 with the
+report, and 1 only when the process list cannot be read. Windows trims the working set of an idle
+process, so a server that sleeps reads near 0 MB; a headless run (`codex exec`, `claude -p`)
+counts as a session; and a server outside the catalog, such as a user's own shared copy of a
+documentation server, is not counted. Its tests run in `pnpm mcp:launch:test`, which runs every
+suite of `scripts/mcp/`.
 
 ## Keeping this doc current
 
@@ -231,14 +300,20 @@ To apply a bump: set the entry's `version` and `entry` in the catalog; in a proj
 version in the root devDependencies and install (`.mcp.json` keeps running the launcher). Run
 `pnpm mcp:docs`, re-read the docs it names, and commit them together.
 
+A shared pin follows the same steps with its `shared` entry, `name`, `package`, `version` and
+`entry` alone; the project installs nothing for it, and the proxy's folder installs the new
+version.
+
 ## Pins and latest releases
 
 <!-- mcp-docs:start — generated by `pnpm mcp:docs` from .agents/contracts/mcp-servers.json and .mcp.json; never edit it by hand -->
-| Server            | Capability    | Package                 | devDependency                      | Command                                         | Latest | Published  | Checked    |
-| ----------------- | ------------- | ----------------------- | ---------------------------------- | ----------------------------------------------- | ------ | ---------- | ---------- |
-| expo              | mobile-expo   | `expo-mcp`              | `"expo-mcp": "0.2.4"`              | `node scripts/mcp/launch.mjs expo`              | 0.2.4  | 2026-02-12 | 2026-11-20 |
-| metro             | mobile-expo   | `metro-mcp`             | `"metro-mcp": "0.15.0"`            | `node scripts/mcp/launch.mjs metro`             | 0.15.0 | 2026-09-04 | 2026-11-20 |
-| next-devtools     | web-next      | `next-devtools-mcp`     | `"next-devtools-mcp": "0.4.0"`     | `node scripts/mcp/launch.mjs next-devtools`     | 0.4.0  | 2026-06-24 | 2026-11-20 |
-| react-native-docs | mobile-expo   | `react-native-docs-mcp` | `"react-native-docs-mcp": "0.2.1"` | `node scripts/mcp/launch.mjs react-native-docs` | 0.2.1  | 2026-07-06 | 2026-11-20 |
-| shadcn            | ui-kit-shadcn | `shadcn`                | `"shadcn": "4.23.0"`               | `node scripts/mcp/launch.mjs shadcn`            | 4.23.0 | 2026-10-27 | 2026-11-20 |
-<!-- mcp-docs:end digest:b624a7e059be19e9 -->
+| Server              | Capability    | Package                    | devDependency                         | Command                                                     | Latest | Published  | Checked    |
+| ------------------- | ------------- | -------------------------- | ------------------------------------- | ----------------------------------------------------------- | ------ | ---------- | ---------- |
+| context7            | shared        | `@upstash/context7-mcp`    | `"@upstash/context7-mcp": "4.7.3"`    | `node node_modules/@upstash/context7-mcp/dist/index.js`     | 4.9.3  | 2026-12-03 | 2026-12-04 |
+| expo                | mobile-expo   | `expo-mcp`                 | `"expo-mcp": "0.2.4"`                 | `node scripts/mcp/launch.mjs expo`                          | 0.2.4  | 2026-02-12 | 2026-11-20 |
+| lottiefiles-creator | shared        | `@lottiefiles/creator-mcp` | `"@lottiefiles/creator-mcp": "0.2.3"` | `node node_modules/@lottiefiles/creator-mcp/dist/index.mjs` | 0.2.3  | 2026-10-29 | 2026-12-04 |
+| metro               | mobile-expo   | `metro-mcp`                | `"metro-mcp": "0.15.0"`               | `node scripts/mcp/launch.mjs metro`                         | 0.15.0 | 2026-09-04 | 2026-11-20 |
+| next-devtools       | web-next      | `next-devtools-mcp`        | `"next-devtools-mcp": "0.4.0"`        | `node scripts/mcp/launch.mjs next-devtools`                 | 0.4.2  | 2026-11-28 | 2026-12-04 |
+| react-native-docs   | mobile-expo   | `react-native-docs-mcp`    | `"react-native-docs-mcp": "0.2.1"`    | `node scripts/mcp/launch.mjs react-native-docs`             | 0.2.1  | 2026-07-06 | 2026-11-20 |
+| shadcn              | ui-kit-shadcn | `shadcn`                   | `"shadcn": "4.23.0"`                  | `node scripts/mcp/launch.mjs shadcn`                        | 4.24.0 | 2026-12-03 | 2026-12-04 |
+<!-- mcp-docs:end digest:c5a6584cf0216019 -->

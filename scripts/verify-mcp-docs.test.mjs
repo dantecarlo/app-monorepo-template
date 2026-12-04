@@ -86,8 +86,32 @@ const SHADCN = {
   version: '4.23.0'
 }
 
+// Two shared pins as the catalog holds them, and the capability and the
+// command the updater writes for one, written out.
+const CONTEXT7_PIN = {
+  entry: 'dist/index.js',
+  name: 'context7',
+  package: '@upstash/context7-mcp',
+  version: '4.7.3'
+}
+const LOTTIE_PIN = {
+  entry: 'dist/index.mjs',
+  name: 'lottiefiles-creator',
+  package: '@lottiefiles/creator-mcp',
+  version: '0.2.3'
+}
+const SHARED_CAPABILITY = 'shared'
+
 const directOf = ({ entry, packageName }) =>
   `node_modules/${packageName}/${entry}`
+
+const sharedServerOf = (pin) => ({
+  capability: SHARED_CAPABILITY,
+  command: `node ${directOf({ entry: pin.entry, packageName: pin.package })}`,
+  name: pin.name,
+  packageName: pin.package,
+  version: pin.version
+})
 
 const entryOf = ({
   area,
@@ -144,11 +168,22 @@ const docOf = ({ eol = '\n', rows }) =>
   ['# MCP servers', '', ...renderBlock({ rows }), ''].join(eol)
 
 // `catalogText` and `configText` replace the file built from the entries:
-// `null` leaves the catalog out, a string is written as it is.
-const treeOf = ({ catalog, catalogText, config, configText, doc }) => {
+// `null` leaves the catalog out, a string is written as it is. `shared` is
+// the catalog's shared list, written as it is.
+const treeOf = ({
+  catalog,
+  catalogText,
+  config,
+  configText,
+  doc,
+  shared
+}) => {
   const catalogFile =
     catalogText === undefined
-      ? JSON.stringify({ servers: catalog.map(entryOf) })
+      ? JSON.stringify({
+          servers: catalog.map(entryOf),
+          ...(shared === undefined ? {} : { shared })
+        })
       : catalogText
   const configFile =
     configText ?? (config ? JSON.stringify(config) : undefined)
@@ -160,7 +195,14 @@ const treeOf = ({ catalog, catalogText, config, configText, doc }) => {
 }
 
 const walk =
-  ({ catalog = [EXPO, NEXT], catalogText, config, configText, doc }) =>
+  ({
+    catalog = [EXPO, NEXT],
+    catalogText,
+    config,
+    configText,
+    doc,
+    shared
+  }) =>
   () =>
     withScratchTree({
       files: treeOf({
@@ -168,7 +210,8 @@ const walk =
         catalogText,
         config,
         configText,
-        doc: doc ?? docOf({ rows: [EXPO, NEXT].map(rowOf) })
+        doc: doc ?? docOf({ rows: [EXPO, NEXT].map(rowOf) }),
+        shared
       }),
       prefix: 'mcp-docs-verify-',
       use: ({ root }) => collectContext({ root })
@@ -652,6 +695,143 @@ export const CASES = [
     expected: 1,
     name: 'a .mcp.json with no mcpServers object is refused',
     patterns: [/^\.mcp\.json has no "mcpServers" object$/u]
+  },
+  {
+    context: walk({
+      doc: docOf({
+        rows: [
+          ...[EXPO, NEXT].map(rowOf),
+          ...[CONTEXT7_PIN, LOTTIE_PIN].map(sharedServerOf).map(rowOf)
+        ]
+      }),
+      shared: [CONTEXT7_PIN, LOTTIE_PIN]
+    }),
+    expected: 0,
+    name: 'a shared pin the block lists passes'
+  },
+  {
+    context: walk({ shared: { context7: CONTEXT7_PIN } }),
+    expected: 1,
+    name: 'a shared list that is not an array is refused',
+    patterns: [/mcp-servers\.json: "shared" is not a list$/u]
+  },
+  {
+    context: walk({
+      shared: [
+        'context7',
+        { name: LOTTIE_PIN.name, package: LOTTIE_PIN.package }
+      ]
+    }),
+    expected: 2,
+    name: 'a shared entry that is not an object, or that lacks a field, is refused',
+    patterns: [
+      /mcp-servers\.json: shared entry 0 is not an object$/u,
+      /mcp-servers\.json: the shared pin lottiefiles-creator has no version, entry$/u
+    ]
+  },
+  {
+    context: walk({
+      shared: [
+        {
+          ...CONTEXT7_PIN,
+          url: 'http://127.0.0.1:3710/servers/context7/mcp'
+        },
+        { ...LOTTIE_PIN, port: 3710 }
+      ]
+    }),
+    expected: 2,
+    name: 'a shared pin with a field beyond name, package, version and entry is refused',
+    patterns: [
+      /the shared pin context7 has the field url; .*ATL_MCP_SHARED_ORIGIN/u,
+      /the shared pin lottiefiles-creator has the field port; .*ATL_MCP_SHARED_ORIGIN/u
+    ]
+  },
+  {
+    context: walk({
+      shared: [
+        { ...CONTEXT7_PIN, name: 'Context 7' },
+        { ...LOTTIE_PIN, package: 'Not A Name' },
+        { ...CONTEXT7_PIN, version: '^4.7.3' },
+        { ...CONTEXT7_PIN, entry: '../other/index.js', name: 'docs-a' },
+        { ...CONTEXT7_PIN, entry: 'dist', name: 'docs-b' }
+      ]
+    }),
+    expected: 5,
+    name: 'a shared pin whose name, package, version or entry is malformed is refused',
+    patterns: [
+      /the shared pin Context 7 names itself Context 7, which is not lower-case words joined by hyphens$/u,
+      /the shared pin lottiefiles-creator names Not A Name, which is not an npm package name$/u,
+      /the shared pin context7 pins \^4\.7\.3, which is not an exact version/u,
+      /the shared pin docs-a names the entry \.\.\/other\/index\.js, which is not a relative path inside its package$/u,
+      /the shared pin docs-b names the entry dist, which is not a \.js, \.mjs or \.cjs file/u
+    ]
+  },
+  {
+    context: walk({
+      shared: [
+        { ...CONTEXT7_PIN, name: 'expo' },
+        { ...LOTTIE_PIN, package: 'next-devtools-mcp' },
+        CONTEXT7_PIN,
+        CONTEXT7_PIN,
+        { ...CONTEXT7_PIN, name: 'docs-c' }
+      ]
+    }),
+    expected: 4,
+    name: "a shared pin named like a catalog server, pinning a catalog server's package or listed twice is refused",
+    patterns: [
+      /the shared pin expo is also a catalog server/u,
+      /the shared pin lottiefiles-creator pins next-devtools-mcp, which the catalog server next-devtools already pins/u,
+      /the shared pin context7 is listed more than once$/u,
+      /the shared pin docs-c pins @upstash\/context7-mcp, which the shared pin context7 already pins$/u
+    ]
+  },
+  {
+    context: walk({
+      config: {
+        mcpServers: {
+          context7: {
+            type: 'http',
+            url: 'http://127.0.0.1:3710/servers/context7/mcp'
+          }
+        }
+      },
+      doc: docOf({
+        rows: [
+          ...[EXPO, NEXT].map(rowOf),
+          rowOf(sharedServerOf(CONTEXT7_PIN))
+        ]
+      }),
+      shared: [CONTEXT7_PIN]
+    }),
+    expected: 1,
+    name: 'a .mcp.json server named like a shared pin is refused',
+    patterns: [
+      /^\.mcp\.json: context7 is the name of a shared pin of \.agents\/contracts\/mcp-servers\.json; .*overrides the user-level one/u
+    ]
+  },
+  {
+    context: walk({ shared: [CONTEXT7_PIN] }),
+    expected: 1,
+    name: 'a shared pin missing from the block fails',
+    patterns: [
+      /^context7 is in the catalog but not in the block — run `pnpm mcp:docs`$/u
+    ]
+  },
+  {
+    context: walk({
+      doc: docOf({
+        rows: [
+          ...[EXPO, NEXT].map(rowOf),
+          rowOf(sharedServerOf({ ...CONTEXT7_PIN, version: '4.7.2' }))
+        ]
+      }),
+      shared: [CONTEXT7_PIN]
+    }),
+    expected: 1,
+    name: 'a shared pin whose row differs from the catalog fails',
+    patterns: [
+      /^context7: the block names the pinned version 4\.7\.2, the catalog and \.mcp\.json name 4\.7\.3/u
+    ]
   }
 ]
 

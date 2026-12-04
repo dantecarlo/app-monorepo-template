@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-04 at `5806dacb`
+> **Verified against the code:** 2026-12-04 at `d0bd991b`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -518,7 +518,7 @@ the pre-commit hook on staged files.
 | Gate                  | Proves                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:theme-sync`   | Every generated token output (the web `theme.css`, the NativeWind preset, the mobile `themeVars`, the `themeNames` the shared `tv` registers) equals its regeneration from `tokens.constant.ts`; `verify:theme-sync:test` plants a hand edit in each and an un-regenerated source change |
-| `verify:mcp-docs`     | The generated block of `docs/mcp.md` is what `pnpm mcp:docs` wrote and lists every server, package and capability of `.agents/contracts/mcp-servers.json` plus `.mcp.json`, with each server's exact pin and its launcher command `node scripts/mcp/launch.mjs <name>`; offline, and it refuses `npx`, a missing or inexact version, a missing area or one other than `web` or `mobile`, an entry that is not a `.js`, `.mjs` or `.cjs` file, server args that are not a list of words, catalog args other than the launcher with the entry's own name, and a `.mcp.json` server named like a catalog server, or running the launcher, that does not run it with one catalog name first or gives it an argument after the name that is not a string. `verify:mcp-docs:test` plants each drift; `mcp:docs:test` drives the updater with an injected registry; `mcp:launch:test` runs the launcher as a process: the area gate, an unknown word of `ATL_MCP_AREA` named on stderr, the pinned entry imported in the launcher's own process with its argv, the catalog's server args then the ones after the name, and exit 1 for an unknown name or an entry that is not installed |
+| `verify:mcp-docs`     | The generated block of `docs/mcp.md` is what `pnpm mcp:docs` wrote and lists every server, package and capability of `.agents/contracts/mcp-servers.json` plus `.mcp.json`, with each server's exact pin and its launcher command `node scripts/mcp/launch.mjs <name>`; offline, and it refuses `npx`, a missing or inexact version, a missing area or one other than `web` or `mobile`, an entry that is not a `.js`, `.mjs` or `.cjs` file, server args that are not a list of words, catalog args other than the launcher with the entry's own name, and a `.mcp.json` server named like a catalog server, or running the launcher, that does not run it with one catalog name first or gives it an argument after the name that is not a string. It holds the catalog's `shared` pins the same way, each a block row of the capability `shared` with the command a proxy runs it with, and refuses a shared pin with any field beyond `name`, `package`, `version` and `entry` (no URL, host or port: the origin is the user-level `ATL_MCP_SHARED_ORIGIN`), one that takes a catalog server's name or package or another pin's name, and a `.mcp.json` server named like one. `verify:mcp-docs:test` plants each drift; `mcp:docs:test` drives the updater with an injected registry; `mcp:launch:test` runs the launcher as a process: the area gate, an unknown word of `ATL_MCP_AREA` named on stderr, the pinned entry imported in the launcher's own process with its argv, the catalog's server args then the ones after the name, and exit 1 for an unknown name or an entry that is not installed; the orphan sweep before the import, against a stand-in for the reaper's command (once per stale stamp, one launcher at a time, a lock taken over, silent on stdout, none for a server it does not start); and, in the same step, `pnpm mcp:measure`'s grouping and report over injected process tables, and `pnpm mcp:shared`'s user-level entries for Claude Code, Codex and OpenCode, its refusals and that it writes nothing |
 | `verify:updaters`    | Every entry of `.agents/contracts/updaters.json` declares exactly its eight keys, a kebab-case id no other entry has, `pnpm <script>` commands of root scripts, a `runsIn` of `ci` and `local`, and `proposal: true` when its `writes` holds a rule file by the write guard's own `ruleFor`, or a wildcard (3i). `verify:updaters:test` plants each refusal under the real policy and under synthetic ones; `updaters:run:test` drives the runner against fake `git`, `gh` and shell |
 | `verify:ticket-branch:test` | `scripts/verify-ticket-branch.test.mjs` drives the branch check (below, 3d) with a valid ticket branch and pull request body and each refusal, under the default ticket identity and under example layers (a TASK-slug one among them), with each malformed block and flag, and as a process over a scratch working directory |
 | `verify:skills:test` | `scripts/verify-skills.test.mjs` holds the seven ticket skills of `.claude/skills/` to their sections (the shape of `new-skill`, every state, role and board operation of `ticket-flow`, Dropped among the states of its table and of the process template's, the role skills' opening and the contract tables they must not copy, the three templates, the ticket template's target version marked `**Version (required):**`, and both merge policies, `manual` and `low-risk`, named in `ticket-flow` rule 4, `refine-ticket`'s merge queue, `process-intake`'s mapping step and the process template, each beside `.agents/harness.config.json`, where the project records its own, and the process template's Policy line names `delivery.mergePolicy` in it; the policy read fail closed: `ticket-flow` rule 4 and `refine-ticket`'s merge queue say that a value other than `low-risk`, a missing file, or a file that does not parse means `manual`, and that the policy is read from the default branch's copy, never from the pull request's own branch; the production branch: the process template's Branching model, whose Production branch line gives `production`, the default; the merge queue: `refine-ticket` has its § Merge queue, `qa-ticket`'s hand-off step names `<id> ready to merge, PR #<n>`, and `qa-ticket` holds no `Ready to merge → Done`; the ticket identity: `ticket-flow` names `branchTypes` and the `json ticket-identity` block, `process-intake`'s mapping step names the block, and the process template ships one that the branch check reads with no finding and whose fields are its defaults; QA's checkout: `qa-ticket`'s Step 2 adds its worktree with `--detach` and its Step 5 pushes with `git push origin HEAD:<branch>`; and the hotfix: `qa-ticket`'s hand-off step, `refine-ticket`'s release step and `ticket-flow`'s messages name `<id> ready to merge, hotfix`, and `release-ticket`'s Hotfix section says that QA leaves it at Ready to merge; and the board as the source: `ticket-flow`'s Board operations and the process template's Board adapter name the board the source of every open ticket, and the closed ticket catalog: `refine-ticket`'s § Record the closed tickets names `§ Closed Ticket Catalog` and one pull request per close or release, `po-ticket` names no `edits:`, since the PO does no repository work, and `refine-ticket`'s merge queue says that the architect brings the catalog pull request current itself and that each row it adds matches its board page in id, title, target version and closing pull request; and the drop: `ticket-flow` has its § Dropped, naming `Superseded by:`, and its messages name `<id> dropped`, which `po-ticket`'s Step 6 — Drop a ticket, `refine-ticket`'s § Drop a ticket, `dev-ticket`'s § Changes requested and `qa-ticket`'s Step 7 also name, and `refine-ticket`'s § Record the closed tickets names `### Dropped tickets`; and the later bring-current: `refine-ticket`'s merge queue brings a ticket's pull request current from a spare worktree of its own, never QA's or the dev's, names `--detach` and `git push origin HEAD:<branch>`, pushes in the background and says that a code conflict goes back to the dev session, none of `ticket-flow`, `refine-ticket` and `qa-ticket` names `<id> bring current`, and `qa-ticket` holds no `Ready to merge → Changes requested`; and the sessions: `ticket-flow`'s rules name `Every message costs a full re-read.` and its § Roles names `docs/model-selection.md`), with synthetic cases and over the repository; it also runs the cases of `.claude/skills/general-plan/validate-general-plan.test.mjs` |
@@ -963,7 +963,8 @@ that is not a flag, with the arguments after it. It ends an orphan only when
 that entry matches a family, and then with its whole descendant tree: an MCP
 server npx started from its cache, the known MCP server entrypoints (context7,
 codegraph serve --mcp, shadcn mcp, next-devtools, metro, expo-mcp,
-react-native-docs, lottiefiles, scrapling), a one-shot vitest run and its
+react-native-docs, lottiefiles, scrapling, and node running the MCP launcher
+`scripts/mcp/launch.mjs`), a one-shot vitest run and its
 workers, a one-shot turbo run, the esbuild service, a one-shot tsc, jest workers
 and `git-remote-https`. A wrapper, a console (`cmd.exe`, `conhost.exe`,
 powershell, pwsh), a POSIX shell (`sh`, `bash`, `env`, `timeout`) or the npx
@@ -1041,6 +1042,18 @@ included, prints one line to stderr and exits 0. Like the write guard it runs
 from the main checkout (`${CLAUDE_PROJECT_DIR}`). To switch it off, put
 `"disableAllHooks": true` in .claude/settings.local.json.
 
+**The launcher's sweep.** The MCP launcher, `scripts/mcp/launch.mjs`, runs the
+reaper too, so a long session and a client that runs no hook still sweep:
+before it imports a server's entry, it runs the reaper's command with
+`--kill --quiet` through `runBounded` with a 5 s bound, at most once every 10
+minutes per machine (a stamp file in the OS temp directory) and one launcher
+at a time (a lock beside it, taken through `takeLock` and taken over once its
+holder ended or after the bound plus 5 s), drops its output, and starts the
+server whatever the sweep did, one stderr line saying so when it failed
+(`docs/mcp.md` § The orphan sweep, MCP-15). The `mcp-server` family's entry for
+node running the launcher lets that sweep, and the session hook, end an
+orphaned launcher server (REAP-14).
+
 **Not covered:** an orphan whose parent pid was reused by a process that does
 not read as newer than it, such as one whose start time the listing cannot
 read, stays; a runaway that still has its parent is out of scope, however much
@@ -1053,7 +1066,8 @@ POSIX a process forked between the SIGTERM and the SIGKILL is not reached, and a
 pid taken by a process that started in the same second as its earlier holder
 reads as the same process, since `lstart` counts whole seconds. And
 the pruner's stopped fetch still signals git alone, as before. Codex, OpenCode
-and Copilot run no adapter, as for the write guard.
+and Copilot run no adapter, as for the write guard; they sweep only when they
+start a server through the MCP launcher.
 
 ### 3h. The harness config
 
