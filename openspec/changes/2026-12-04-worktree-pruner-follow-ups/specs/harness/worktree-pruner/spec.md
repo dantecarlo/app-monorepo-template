@@ -56,7 +56,8 @@ When PRUNE-06 counts a worktree as removed and its folder stays after the fourth
 SHALL append one record to `prune-leftovers.json` in the repository's common git directory: the
 folder's real path, the branch and the tip the worktree was judged at, and the time. A run that
 finishes orphan folders (PRUNE-14's gate, unchanged) SHALL read the file and judge each recorded
-folder that still exists as it judges an orphan folder (PRUNE-13 and PRUNE-16), with the record's
+folder that still exists under the worktree root as it judges an orphan folder (PRUNE-13 and
+PRUNE-16), a record of a folder elsewhere being left as it is, with the record's
 branch and tip in place of a branch found by the folder's name, the branch being already
 deleted: the folder is deleted and announced as PRUNE-13 states and the record is dropped; no
 branch is deleted again. A recorded folder that is kept stays recorded, with its reason printed
