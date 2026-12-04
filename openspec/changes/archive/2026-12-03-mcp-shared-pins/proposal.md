@@ -1,6 +1,6 @@
 # Proposal: the catalog pins the shared MCP servers, and `pnpm mcp:shared` prints each client's user-level entries
 
-> **Status:** open
+> **Status:** archived — 2026-12-03
 
 ## Why
 

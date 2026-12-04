@@ -1,9 +1,9 @@
 # harness/mcp — living spec
 
-> **Governs:** `.agents/contracts/mcp-servers.json`, `scripts/mcp-docs.detect.mjs`, `scripts/update-mcp-docs.mjs`, `scripts/verify-mcp-docs.mjs`, `scripts/mcp/launch.mjs`, `scripts/mcp/measure.mjs`
+> **Governs:** `.agents/contracts/mcp-servers.json`, `scripts/mcp-docs.detect.mjs`, `scripts/update-mcp-docs.mjs`, `scripts/verify-mcp-docs.mjs`, `scripts/mcp/launch.mjs`, `scripts/mcp/measure.mjs`, `scripts/mcp/shared.mjs`
 > **ID prefix:** `MCP`
 > **Derived from:** `docs/mcp.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-03 at `45106e86`
+> **Verified against the code:** 2026-12-03 at `a058d1c7`
 
 ## Purpose
 
@@ -14,12 +14,14 @@ configure, each with its area (`web` or `mobile`), pinned to an exact version an
 `ATL_MCP_AREA` names its area and imports `node_modules/<package>/<entry>` in its own process,
 after a bounded sweep of the orphans a dead session left, at most every 10 minutes per machine;
 `pnpm mcp:measure`, which counts the machine's MCP servers and agent sessions and changes nothing;
-the updater that asks the npm registry for each server's releases, rewrites the generated block of
+the catalog's `shared` list, the npm pins a machine's proxy serves once for every session, with no
+address committed, and `pnpm mcp:shared`, which prints each client's user-level entries for them
+at the origin `ATL_MCP_SHARED_ORIGIN` holds and writes nothing; the updater that asks the npm registry for each server's releases, rewrites the generated block of
 `docs/mcp.md` and reports the pin bumps a newer release makes possible; and the offline gate
 that holds the catalog's entries and that block to the catalog and the project's .mcp.json.
 Writing .mcp.json and the root devDependencies belongs to `/init`, applying a bump to whoever
-reads the report, and the prose of the doc to whoever re-reads it when the updater names it; the
-reaper the sweep runs (harness/process-reaper) and the gate helpers of the other harness scripts
+reads the report, the prose of the doc to whoever re-reads it when the updater names it, and
+running the proxy and writing a client's user-level files to the person; the reaper the sweep runs (harness/process-reaper) and the gate helpers of the other harness scripts
 are not part of this unit.
 
 ## Requirements
@@ -36,7 +38,7 @@ the repository docs that describe it, each of which exists.
 
 **Evidence:** `.agents/contracts/mcp-servers.json:2`, `scripts/mcp-docs.detect.mjs:16-22`,
 `scripts/mcp-docs.detect.mjs:148-197`, `scripts/mcp-docs.detect.mjs:199-221`,
-`scripts/mcp-docs.detect.mjs:225-266`, `scripts/verify-mcp-docs.mjs:60-68`
+`scripts/mcp-docs.detect.mjs:225-266`, `scripts/verify-mcp-docs.mjs:67-75`
 
 #### Scenario: an entry runs npx
 
@@ -148,8 +150,9 @@ command runs through `npx`, through `node node_modules/<package>/…` or through
 `node scripts/mcp/launch.mjs <catalog name>`, which runs that catalog server's package, and a
 server whose command is none of them as `not on npm`, with no version and no registry request.
 
-**Evidence:** `scripts/mcp-docs.detect.mjs:108-129`, `scripts/mcp-docs.detect.mjs:262-297`,
-`scripts/mcp-docs.detect.mjs:315-365`, `scripts/update-mcp-docs.mjs:238`
+**Evidence:** `scripts/mcp-docs.detect.mjs:108-129`, `scripts/mcp-docs.detect.mjs:272-307`,
+`scripts/mcp-docs.detect.mjs:315-367`, `scripts/update-mcp-docs.mjs:283-302`,
+`scripts/update-mcp-docs.mjs:415-419`
 
 #### Scenario: a project adds a server of its own
 
@@ -191,9 +194,10 @@ line `"<package>": "<version>"`, the command a client runs (`node scripts/mcp/la
 for a catalog server) and its latest release, and print each catalog doc of a server whose pinned
 version changed, or that is new in the block, as `review: <path>`, never rewriting that doc.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:135-149`, `scripts/update-mcp-docs.mjs:275-287`,
-`scripts/mcp-docs.detect.mjs:429-444`, `scripts/mcp-docs.detect.mjs:547-559`,
-`scripts/mcp-docs.detect.mjs:597-598`
+**Evidence:** `scripts/update-mcp-docs.mjs:163-201`, `scripts/update-mcp-docs.mjs:283-302`,
+`scripts/update-mcp-docs.mjs:345-362`, `scripts/update-mcp-docs.mjs:444`, `scripts/update-mcp-docs.mjs:471`,
+`scripts/mcp-docs.detect.mjs:431-446`, `scripts/mcp-docs.detect.mjs:549-561`,
+`scripts/mcp-docs.detect.mjs:599-600`
 
 #### Scenario: one pin changed
 
@@ -210,8 +214,8 @@ version changed, or that is new in the block, as `review: <path>`, never rewriti
 `pnpm mcp:docs` SHALL leave `docs/mcp.md` unwritten when every server's pinned version, command,
 latest version, package and capability match the block, whatever the date of the run.
 
-**Evidence:** `scripts/mcp-docs.detect.mjs:563-565`, `scripts/mcp-docs.detect.mjs:599`,
-`scripts/update-mcp-docs.mjs:324-328`
+**Evidence:** `scripts/mcp-docs.detect.mjs:565-567`, `scripts/mcp-docs.detect.mjs:601`,
+`scripts/update-mcp-docs.mjs:444-456`
 
 #### Scenario: a second run on a later day
 
@@ -225,8 +229,8 @@ latest version, package and capability match the block, whatever the date of the
 `pnpm mcp:docs` SHALL exit non-zero and leave `docs/mcp.md` byte-identical when a registry
 request fails or the doc has no generated block, naming the server or the missing marker.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:231-235`, `scripts/update-mcp-docs.mjs:298-303`,
-`scripts/update-mcp-docs.mjs:318-321`
+**Evidence:** `scripts/update-mcp-docs.mjs:395-405`, `scripts/update-mcp-docs.mjs:407-413`,
+`scripts/update-mcp-docs.mjs:437-441`
 
 #### Scenario: the registry fails for one server
 
@@ -254,9 +258,9 @@ launcher gives it no catalog name first; and when an argument after the name is 
 string after the name passes: the launcher appends it after the catalog's `serverArgs`, as
 expo-mcp's `--dev-server-url <url>`.
 
-**Evidence:** `scripts/verify-mcp-docs.mjs:51-56`, `scripts/verify-mcp-docs.mjs:70-98`,
-`scripts/verify-mcp-docs.mjs:143-166`, `scripts/mcp-docs.detect.mjs:272-307`,
-`scripts/mcp-docs.detect.mjs:368-421`
+**Evidence:** `scripts/verify-mcp-docs.mjs:58-63`, `scripts/verify-mcp-docs.mjs:77-105`,
+`scripts/verify-mcp-docs.mjs:156-180`, `scripts/mcp-docs.detect.mjs:272-307`,
+`scripts/mcp-docs.detect.mjs:370-423`
 
 #### Scenario: a server added to the catalog
 
@@ -358,8 +362,8 @@ expo-mcp's `--dev-server-url <url>`.
 a value or a line edited by hand, a digest that does not match the block's lines, or a marker that
 is gone.
 
-**Evidence:** `scripts/verify-mcp-docs.mjs:100-122`, `scripts/mcp-docs.detect.mjs:423-427`,
-`scripts/mcp-docs.detect.mjs:465-472`
+**Evidence:** `scripts/verify-mcp-docs.mjs:107-129`, `scripts/mcp-docs.detect.mjs:425-429`,
+`scripts/mcp-docs.detect.mjs:467-474`
 
 #### Scenario: a version typed by hand
 
@@ -395,8 +399,8 @@ is gone.
 request, never judges whether a pin is the latest release, and passes whatever latest versions
 the block records.
 
-**Evidence:** `scripts/verify-mcp-docs.mjs:31-45`, `scripts/mcp-docs.detect.mjs:70`,
-`scripts/mcp-docs.detect.mjs:519-520`
+**Evidence:** `scripts/verify-mcp-docs.mjs:38-52`, `scripts/mcp-docs.detect.mjs:70`,
+`scripts/mcp-docs.detect.mjs:521-522`
 
 #### Scenario: an old version the updater wrote
 
@@ -434,8 +438,8 @@ run, as `bump:` with the change of `version` and `entry` it plans; report a newe
 major still younger than 1,440 minutes as `waits:` with the time it becomes eligible; report a
 newer major as `major:`, never as a bump; and never write the catalog.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:64-68`, `scripts/update-mcp-docs.mjs:94-133`,
-`scripts/update-mcp-docs.mjs:151-205`, `scripts/update-mcp-docs.mjs:207-226`
+**Evidence:** `scripts/update-mcp-docs.mjs:105-108`, `scripts/update-mcp-docs.mjs:213-257`,
+`scripts/update-mcp-docs.mjs:259-278`
 
 #### Scenario: a release old enough to pin
 
@@ -581,7 +585,7 @@ the block it would render equals the doc's, 2 when a run would rewrite it, and 1
 the update mode exits 1 for; a pin bump the registry makes possible leaves the block current,
 since the updater never writes the catalog.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:78`, `scripts/update-mcp-docs.mjs:427-453`, `scripts/update-mcp-docs.mjs:466-479`
+**Evidence:** `scripts/update-mcp-docs.mjs:83`, `scripts/update-mcp-docs.mjs:444-470`, `scripts/update-mcp-docs.mjs:483-496`
 
 #### Scenario: a block that is current
 
@@ -622,7 +626,7 @@ its pin, its latest release, the latest the block held before and its change, th
 `waits:` and `major:` lines, the paths the run wrote or, under `--check`, would write, the
 `review` paths and the problems; its exit code and what it writes are those of the same run without `--json`.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:349-358`, `scripts/update-mcp-docs.mjs:369-377`
+**Evidence:** `scripts/update-mcp-docs.mjs:365-374`, `scripts/update-mcp-docs.mjs:385-393`
 
 #### Scenario: an update that writes
 
@@ -826,3 +830,209 @@ servers are still counted.
 - **WHEN** `pnpm mcp:measure` runs
 - **THEN** it reports them
 - **Test:** Not covered — every case reads an injected process table; no case lists the real machine
+
+### Requirement: MCP-17 — The catalog's shared list holds npm pins and nothing else
+
+The MCP catalog `.agents/contracts/mcp-servers.json` MAY hold a `shared` list, the servers a
+machine's proxy serves once for every session. When it does, `pnpm verify:mcp-docs` SHALL refuse,
+naming the entry: a `shared` that is not a list; an entry that is not an object; an entry without
+a `name`, `package`, `version` or `entry`; an entry with any other field, so no URL, host or port
+is ever committed; a name that is not lower-case words joined by hyphens, a package that is not
+an npm name, a version that is not exact, and an entry that is not a `.js`, `.mjs` or `.cjs` file
+inside its package; a name listed twice, a name a catalog server already has, and a package a
+catalog server already pins; and a `.mcp.json` server named like a shared pin, since a
+project-scope entry overrides the user-level one of that name.
+
+**Evidence:** `.agents/contracts/mcp-servers.json:61-74`, `scripts/mcp/shared.mjs:62-70`,
+`scripts/mcp/shared.mjs:79-147`, `scripts/mcp/shared.mjs:164-207`, `scripts/mcp-docs.detect.mjs:64-67`,
+`scripts/mcp-docs.detect.mjs:138-156`, `scripts/update-mcp-docs.mjs:119-134`,
+`scripts/verify-mcp-docs.mjs:166-168`
+
+#### Scenario: a shared list the block lists
+
+- **GIVEN** a catalog whose `shared` list pins `context7` and `lottiefiles-creator`, and a block
+  the updater wrote with their rows
+- **WHEN** `pnpm verify:mcp-docs` runs
+- **THEN** it passes
+- **Test:** `scripts/verify-mcp-docs.test.mjs` › "a shared pin the block lists passes"
+
+#### Scenario: a shared list that is not a list
+
+- **GIVEN** a catalog whose `shared` is an object
+- **WHEN** `pnpm verify:mcp-docs` runs
+- **THEN** it fails once, naming `shared`
+- **Test:** `scripts/verify-mcp-docs.test.mjs` › "a shared list that is not an array is refused"
+
+#### Scenario: an entry that is not a pin
+
+- **GIVEN** a `shared` list holding a string, and an entry without its `version` and `entry`
+- **WHEN** `pnpm verify:mcp-docs` runs
+- **THEN** it fails once per entry, naming the entry and the missing fields
+- **Test:** `scripts/verify-mcp-docs.test.mjs` › "a shared entry that is not an object, or that lacks a field, is refused"
+
+#### Scenario: an address committed with a pin
+
+- **GIVEN** a shared pin with a `url`, and one with a `port`
+- **WHEN** `pnpm verify:mcp-docs` runs
+- **THEN** it fails once per entry, naming the field and `ATL_MCP_SHARED_ORIGIN`
+- **Test:** `scripts/verify-mcp-docs.test.mjs` › "a shared pin with a field beyond name, package, version and entry is refused"
+
+#### Scenario: a malformed pin
+
+- **GIVEN** shared pins whose name is `Context 7`, whose package is `Not A Name`, whose version is
+  `^4.7.3`, whose entry is `../other/index.js`, and whose entry is `dist`
+- **WHEN** `pnpm verify:mcp-docs` runs
+- **THEN** it fails once per entry, naming each value
+- **Test:** `scripts/verify-mcp-docs.test.mjs` › "a shared pin whose name, package, version or entry is malformed is refused"
+
+#### Scenario: a pin taken twice
+
+- **GIVEN** a shared pin named `expo`, a catalog server's name; one pinning `next-devtools-mcp`, a
+  catalog server's package; and a name listed twice
+- **WHEN** `pnpm verify:mcp-docs` runs
+- **THEN** it fails once per entry, naming each
+- **Test:** `scripts/verify-mcp-docs.test.mjs` › "a shared pin named like a catalog server, pinning a catalog server's package or listed twice is refused"
+
+#### Scenario: a project server under a shared name
+
+- **GIVEN** a `.mcp.json` with a server named `context7`, a shared pin's name
+- **WHEN** `pnpm verify:mcp-docs` runs
+- **THEN** it fails once, naming the server and the user-level entry it would override
+- **Test:** `scripts/verify-mcp-docs.test.mjs` › "a .mcp.json server named like a shared pin is refused"
+
+#### Scenario: the committed catalog
+
+- **GIVEN** the committed catalog, which pins `@upstash/context7-mcp` 4.7.3 and
+  `@lottiefiles/creator-mcp` 0.2.3 as shared
+- **WHEN** `pnpm verify:mcp-docs` runs in `pnpm validate`
+- **THEN** it passes
+- **Test:** Not covered — no suite reads the committed catalog's shared list; the gate judges it in `pnpm validate`
+
+### Requirement: MCP-18 — The block lists each shared pin, and the gate holds it
+
+`pnpm mcp:docs` SHALL list each shared pin in the generated block of `docs/mcp.md` as a row with
+the capability `shared`, its package, its `"<package>": "<version>"` line, the command a proxy
+runs it with, `node node_modules/<package>/<entry>`, and the registry's latest release; ask the
+registry for its package; and print its `bump:`, `waits:` and `major:` lines as it does a catalog
+server's, naming no doc to review. `pnpm verify:mcp-docs` SHALL fail when a shared pin's row is
+missing from the block, or differs from the catalog in its package, capability, pinned version or
+command.
+
+**Evidence:** `scripts/mcp/shared.mjs:151-160`, `scripts/mcp-docs.detect.mjs:340`,
+`scripts/mcp-docs.detect.mjs:367`, `scripts/update-mcp-docs.mjs:415-419`,
+`scripts/verify-mcp-docs.mjs:169-178`
+
+#### Scenario: the updater lists a shared pin
+
+- **GIVEN** a catalog with one server and the shared pin `context7` pinned at `4.7.3`, and a
+  registry whose `latest` of `@upstash/context7-mcp`, `4.9.3`, is two days old
+- **WHEN** `pnpm mcp:docs` runs
+- **THEN** the block holds a `context7` row with the capability `shared`,
+  `"@upstash/context7-mcp": "4.7.3"`, the command
+  `node node_modules/@upstash/context7-mcp/dist/index.js` and the latest `4.9.3`; the registry was
+  asked for `@upstash/context7-mcp`; the output holds its bump to `4.9.3` and no `review:` line
+- **Test:** `scripts/update-mcp-docs.test.mjs` › "a shared pin is listed with its pin, the command a proxy runs and its latest release, and its bump is reported"
+
+#### Scenario: a shared pin the block does not list
+
+- **GIVEN** a catalog with a shared pin, and a block without its row
+- **WHEN** `pnpm verify:mcp-docs` runs
+- **THEN** it fails once, naming the pin and `pnpm mcp:docs`
+- **Test:** `scripts/verify-mcp-docs.test.mjs` › "a shared pin missing from the block fails"
+
+#### Scenario: a shared row that differs from the catalog
+
+- **GIVEN** a block whose shared row records another pinned version than the catalog's
+- **WHEN** `pnpm verify:mcp-docs` runs
+- **THEN** it fails once, naming the pin, the block's version and the catalog's
+- **Test:** `scripts/verify-mcp-docs.test.mjs` › "a shared pin whose row differs from the catalog fails"
+
+### Requirement: MCP-19 — `pnpm mcp:shared` prints each client's user-level entries, and writes nothing
+
+`pnpm mcp:shared` (`scripts/mcp/shared.mjs`) SHALL read the catalog's shared pins and the origin
+the user-level variable `ATL_MCP_SHARED_ORIGIN` holds, an `http` or `https` origin with no path,
+query or credentials, a trailing slash allowed, and print for each pin, in the catalog's order,
+its URL `<origin>/servers/<name>/mcp` as three blocks: Claude Code's entries of `type: "http"` for
+`mcpServers` of `~/.claude.json`, Codex's `[mcp_servers.<name>]` tables with `url` for
+`~/.codex/config.toml`, and OpenCode's entries of `type: "remote"` for `mcp` of
+`~/.config/opencode/opencode.json`, then exit 0. It SHALL write no file. A catalog it cannot read
+or whose shared list `pnpm verify:mcp-docs` refuses SHALL exit 1, naming each problem on stderr; a
+catalog with no shared pin SHALL print one line saying so and exit 0; and a variable that is
+unset, empty or not such an origin SHALL exit 1 with one stderr line naming the variable. In
+every exit 1 it prints no entry.
+
+**Evidence:** `scripts/mcp/shared.mjs:47-61`, `scripts/mcp/shared.mjs:215-240`,
+`scripts/mcp/shared.mjs:242-276`, `scripts/mcp/shared.mjs:278-314`, `scripts/mcp/shared.mjs:324-337`,
+`package.json:44`
+
+#### Scenario: the three clients
+
+- **GIVEN** a catalog whose shared pins are `context7` and `lottiefiles-creator`, and
+  `ATL_MCP_SHARED_ORIGIN=http://127.0.0.1:3710`
+- **WHEN** the command runs
+- **THEN** it exits 0 and prints a header naming two servers, the origin and the variable, then
+  the Claude Code JSON, the Codex TOML and the OpenCode JSON, each naming both pins at
+  `http://127.0.0.1:3710/servers/<name>/mcp`
+- **Test:** `scripts/mcp/shared.test.mjs` › "the entries of Claude Code, Codex and OpenCode name each shared pin at <origin>/servers/<name>/mcp"
+
+#### Scenario: a trailing slash
+
+- **GIVEN** `ATL_MCP_SHARED_ORIGIN=https://proxy.example:8443/`
+- **WHEN** the command runs
+- **THEN** each URL is `https://proxy.example:8443/servers/<name>/mcp`, with no double slash
+- **Test:** `scripts/mcp/shared.test.mjs` › "an origin with a trailing slash prints the same URLs as one without"
+
+#### Scenario: no origin
+
+- **GIVEN** `ATL_MCP_SHARED_ORIGIN` unset, then empty
+- **WHEN** the command runs
+- **THEN** each exits 1 with one stderr line naming `ATL_MCP_SHARED_ORIGIN`, and prints no entry
+- **Test:** `scripts/mcp/shared.test.mjs` › "an unset or empty ATL_MCP_SHARED_ORIGIN exits 1 naming the variable, and prints no entry"
+
+#### Scenario: an origin that is not one
+
+- **GIVEN** `ATL_MCP_SHARED_ORIGIN` set to `127.0.0.1:3710`, `ftp://127.0.0.1:3710`,
+  `http://127.0.0.1:3710/servers`, `http://127.0.0.1:3710/?token=1` and
+  `http://user:secret@127.0.0.1:3710`
+- **WHEN** the command runs
+- **THEN** each exits 1 with one stderr line naming the variable and not the value, and prints no
+  entry
+- **Test:** `scripts/mcp/shared.test.mjs` › "an origin that is not an http or https origin exits 1 naming the variable, and prints no entry"
+
+#### Scenario: a catalog it cannot use
+
+- **GIVEN** no catalog, then a catalog whose shared pin has a `url`
+- **WHEN** the command runs with a valid origin
+- **THEN** each exits 1, names the problem on stderr, and prints no entry
+- **Test:** `scripts/mcp/shared.test.mjs` › "a catalog that cannot be read, or a shared list the gate refuses, exits 1 and prints no entry"
+
+#### Scenario: no shared pin
+
+- **GIVEN** a catalog with no `shared` list, and no origin
+- **WHEN** the command runs
+- **THEN** it exits 0 with one line saying the catalog pins no shared server
+- **Test:** `scripts/mcp/shared.test.mjs` › "a catalog with no shared pin says so and exits 0"
+
+#### Scenario: the command as a process
+
+- **GIVEN** a scratch tree with a catalog that pins one shared server, and the variable set
+- **WHEN** `node scripts/mcp/shared.mjs --root <tree>` runs as a process
+- **THEN** it exits 0, prints the pin's URL, and every file of the tree is byte-identical, with no
+  file added
+- **Test:** `scripts/mcp/shared.test.mjs` › "the command as a process prints the entries and writes nothing"
+
+#### Scenario: the command and its suite
+
+- **GIVEN** the root `package.json`
+- **WHEN** its scripts are read
+- **THEN** `mcp:shared` runs `node scripts/mcp/shared.mjs`, and `mcp:launch:test`, a step of the
+  gate, runs every suite of `scripts/mcp/`
+- **Test:** `scripts/mcp/shared.test.mjs` › "mcp:shared is a script of the root package.json, and mcp:launch:test runs this suite"
+
+#### Scenario: a client reaches the proxy
+
+- **GIVEN** a machine running a proxy that serves the shared pins, and the printed entries in each
+  client's user-level file
+- **WHEN** a session starts
+- **THEN** the client reaches each shared server
+- **Test:** Not covered — no test starts a proxy or a client; the `/servers/<name>/mcp` path is the one mcp-proxy gives a named server, which Certifipago's `9fdf247a1` committed and ran
