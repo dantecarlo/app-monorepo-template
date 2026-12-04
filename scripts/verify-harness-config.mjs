@@ -4,8 +4,9 @@
 // to its schema.
 //
 // .agents/harness.config.json holds the settings the harness reads: the
-// workflow (decision 40), the merge policy (decision 38) and the backend,
-// with its database-test mode; and the project's facts: its identity, and,
+// workflow (decision 40), the merge policy (decision 38), the backend, with
+// its database-test mode, and the gate budget, when it records one; and the
+// project's facts: its identity, and,
 // when it records them, its vocabulary, stack, portable core and skill
 // trees. .agents/contracts/harness-config.schema.json is their contract,
 // and this gate holds the file to it:
@@ -111,9 +112,17 @@ const isList = ({ value }) => Array.isArray(value)
 const isSchema = ({ value }) =>
   typeof value === 'boolean' || isRecord({ value })
 
-// The types a schema may give, how each is tested, and how it reads.
+const isWholeNumber = ({ value }) => Number.isInteger(value)
+
+const isNumber = ({ value }) => Number.isFinite(value)
+
+// The types a schema may give, how each is tested, and how it reads. A
+// number's range is not read here (no `minimum`): the gate budget's ranges
+// are scripts/gate-budget.mjs's to judge.
 const TYPES = {
   array: { name: 'a list', test: isList },
+  integer: { name: 'a whole number', test: isWholeNumber },
+  number: { name: 'a number', test: isNumber },
   object: { name: 'an object', test: isRecord },
   string: { name: 'text', test: isText }
 }
@@ -636,8 +645,11 @@ export const gate = defineGate({
     '(verify-skills proves they say so), and nothing in the template reads ' +
     'workflow.mode, the backend or the facts yet; whether the identity ' +
     'names this project rather than the template it came from, or the ' +
-    'paths of core and skills exist; and the JSON Schema keywords this ' +
-    'gate refuses rather than reads.',
+    'paths of core and skills exist; the range of a number, since the gate ' +
+    "reads no minimum: the gate budget's ranges are " +
+    "scripts/gate-budget.mjs's to judge, and it refuses one out of range; " +
+    'and the JSON Schema ' +
+    'keywords this gate refuses rather than reads.',
   run: judge
 })
 

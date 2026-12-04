@@ -20,6 +20,16 @@
     "kind": "supabase",
     "databaseTests": "linked"
   },
+  "gateBudget": {
+    "$comment": "Read by pnpm gate:budget, which the architect runs before it grants a gate turn (.claude/skills/ticket-flow/SKILL.md rule 9, .claude/skills/refine-ticket/SKILL.md § Turns and sessions), and written by process-intake. The template ships one heavy gate at a time with 4 GB free. Each of commands matches, by the start of its command line, a push, a validation run (pnpm validate, or scripts/validate.mjs run by node) or an install, through git, pnpm or node on any platform.",
+    "maxGates": 1,
+    "freeMemoryGB": 4,
+    "commands": [
+      "^(?:\"[^\"]*[\\\\/]|[^\" ]*[\\\\/])?git(?:\\.exe)?\"?(?: +(?:-[Cc] +(?:\"[^\"]*\"|\\S+)|--[\\w-]+(?:=\\S+)?))* +push(?![\\w:-])",
+      "^(?:(?:\"[^\"]*[\\\\/]|[^\" ]*[\\\\/])?node(?:\\.exe)?\"?(?: +--\\S+)* +(?:\"[^\"]*[\\\\/])?(?:[^\" ]*[\\\\/])?pnpm\\.(?:cjs|mjs|js)\"?|(?:\"[^\"]*[\\\\/]|[^\" ]*[\\\\/])?pnpm(?:\\.exe)?\"?)(?: +(?:(?:-C|--dir|--filter|-F) +\\S+|run|-\\w|--[\\w-]+(?:=\\S+)?))* +\"?validate(?![\\w:-])|^(?:\"[^\"]*[\\\\/]|[^\" ]*[\\\\/])?node(?:\\.exe)?\"?(?: +--\\S+)* +\"?(?:[^\" ]*[\\\\/])?scripts[\\\\/]validate\\.mjs(?![\\w.-])",
+      "^(?:(?:\"[^\"]*[\\\\/]|[^\" ]*[\\\\/])?node(?:\\.exe)?\"?(?: +--\\S+)* +(?:\"[^\"]*[\\\\/])?(?:[^\" ]*[\\\\/])?pnpm\\.(?:cjs|mjs|js)\"?|(?:\"[^\"]*[\\\\/]|[^\" ]*[\\\\/])?pnpm(?:\\.exe)?\"?)(?: +(?:(?:-C|--dir|--filter|-F) +\\S+|run|-\\w|--[\\w-]+(?:=\\S+)?))* +\"?(?:install|i)(?![\\w:-])"
+    ]
+  },
   "stack": {
     "$comment": "Only the facts true under every prune: the web-next and mobile-expo prunes remove an app, so mobile and web are not recorded, and backend.kind holds the backend. Nothing reads them.",
     "monorepo": "pnpm workspaces + Turborepo",
