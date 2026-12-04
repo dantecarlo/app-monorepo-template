@@ -40,11 +40,17 @@ The roles are those of the ticket flow (`.claude/skills/ticket-flow/SKILL.md` §
 
 | Role | Model | Effort | Lifetime |
 | --- | --- | --- | --- |
-| Architect | Opus | high | one long-lived session |
-| PO | Opus | medium | a new session when the next ticket needs one |
-| Dev | **Sonnet** | medium; high for a bug fix | one new session per ticket, archived when the ticket closes |
-| QA | **Sonnet** | high | one new session per ticket or release, archived when it closes |
-| CI/CD | **Sonnet** | medium | one new session per release |
+| Architect | Opus | high | one long-lived lead session |
+| PO | Opus | medium | one long-lived lead session |
+| Marketing | Opus | medium | one long-lived lead session, when the project has one |
+| Dev | **Sonnet** | medium; high for a bug fix | one new session per ticket, archived by the architect when the ticket closes |
+| QA | **Sonnet** | high | one new session per ticket or release, archived by the architect when it closes |
+| CI/CD | **Sonnet** | medium | one new session per release, archived by the architect when it closes |
+| A worker of the PO or the Marketing lead | **Sonnet** | medium | one new session per research, client request or piece, archived by its lead when it closes |
+
+The PO, the architect and the Marketing lead are the leads of `ticket-flow` § Roles: each starts
+and archives only its own workers. The Marketing lead and the two leads' workers take the PO's
+and the dev row's defaults; no project has measured them yet.
 
 1. **A session never changes model.** Work that needs another model goes to a new session or a
    subagent on that model: a model switch throws away the session's prompt cache.

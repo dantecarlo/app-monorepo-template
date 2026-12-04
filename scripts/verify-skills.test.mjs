@@ -143,6 +143,11 @@ const CONFLICT_BACK_NAMED =
 const BRING_CURRENT = '<id> bring current'
 const BRING_CURRENT_ROW = `| \`${BRING_CURRENT}\` | architect to the ticket's QA |`
 const BACK_FROM_READY = 'Ready to merge → Changes requested'
+// Three leads, the PO, the architect and the Marketing lead, each start and
+// archive only their own workers; the roles table carries the Marketing row.
+const LEADS = 'No lead archives another lead'
+const LEADS_NAMED = `It names ${LEADS}.`
+const MARKETING_ROW = '| Marketing |'
 
 // The block a process template's Ticket identity section ships: the branch
 // check's defaults, as JSON.
@@ -1298,6 +1303,27 @@ export const CASES = [
     }),
     expected: 1,
     name: 'a qa-ticket that moves a ticket back from Ready to merge is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: LEADS_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose roles name no lead sessions is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: without({ line: MARKETING_ROW })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose roles table has no Marketing row is refused'
   }
 ]
 

@@ -6,7 +6,8 @@ description: >
   dispatcher, the one-line messages between sessions, the roles, the rules every role follows,
   a ticket's identity, target version and contents, the Ready to merge conditions and the
   release stage. The ticket is the only carrier of context between sessions.
-  USE WHEN: a session plays a role of the ticket flow (PO, architect, dev, QA, CI/CD); "a ticket
+  USE WHEN: a session plays a role of the ticket flow (PO, architect, dev, QA, CI/CD, Marketing
+  lead); "a ticket
   moved", "<id> new", "<id> ready for dev", "<id> ready for QA", "<id> changes requested",
   "<id> merged", "<id> dropped", "<release-id> ready for prod"; "which state does this ticket go
   to", "how do the sessions hand work over"; and before loading any role's skill.
@@ -16,8 +17,9 @@ description: >
 
 # Ticket flow — the contract every role reads first
 
-Several long-lived sessions work one product: a PO, an architect, dev and QA sessions per area,
-and a CI/CD session. The **ticket is the only carrier of context**: a message between sessions
+Long-lived lead sessions work one product: the PO, the architect and, when the project has one,
+the Marketing lead. Each lead starts its own workers; the architect's are the dev and QA sessions
+per area and a CI/CD session. The **ticket is the only carrier of context**: a message between sessions
 says which ticket moved and to which state, and every requirement, decision, file list, question
 and answer lives on the ticket. Each role's procedure is a skill of its own (§ Roles) that reads
 this one first and never restates it. The requirements behind it are the living spec
@@ -194,14 +196,29 @@ A project declares in its layer which roles exist and which session fills each. 
 session may fill a dev role; exactly one QA session fills each dev area's QA role. The model,
 effort and lifetime of each role start from `docs/model-selection.md` § Sessions.
 
+**Leads and workers.** Three roles are leads, long-lived sessions: the PO, the architect and, in
+a project whose layer names one, the Marketing lead, a role `process-intake` offers and not every
+project has. Each lead talks to the owner directly, about its own domain only, one question at a
+time, and keeps its memory in files and on the board. Each starts and archives only its own
+workers: the PO an optional worker per research or client request, the architect the dev, QA and
+CI/CD sessions, the Marketing lead one worker per piece. No lead archives another lead, a session
+the owner opened or a session of another project.
+
+- A lead gives each ticket, release, request or piece a new worker. It reuses an idle one only
+  when a new one cannot be started, and renames it at once to the work it takes.
+- Before archiving a worker, its lead reads the worker's last report and checks its worktree for
+  uncommitted or unpushed work, and archives it only when neither leaves work pending.
+- A lead restarts a worker to load new configuration only while it is idle with no live work, by
+  the means the project layer states (§ Turns and sessions).
+
 | Role | Responsibility | Skill |
 | --- | --- | --- |
-| PO | Turns a client requirement into a ticket, quoting the client verbatim; owns scope, and every change of scope goes through it, a drop included; keeps the scope and the board, and does no repository work | `po-ticket` |
-| Architect | Refines a ticket into specs and a technical plan (areas, subtasks, reserved files, dependencies); dispatches every transition; sets the merge order, keeps the merge queue, brings its pull requests current after QA, and merges one pull request at a time, on the owner's word or under the `low-risk` policy; groups releases; closes and drops tickets, and records each in the general plan's closed ticket catalog, never an open one; creates technical tickets | `refine-ticket` |
-| Dev | One or more sessions per area (App, Web, Backend): builds a ticket in its own worktree and branch, test first | `dev-ticket` |
-| QA | One per area, Backend included: checks out the branch, runs the area's end-to-end checks with evidence, returns the ticket or brings it current once, to Ready to merge, and hands it to the architect, which brings it current from then on; merges nothing; checks a release on staging | `qa-ticket` |
-| CI/CD | One session runs every deploy target, a hotfix's merge into the production branch included, and never decides whether to release: the owner's word does, per release and per irreversible step | `release-ticket` |
-| Independent area | Such as Marketing: works its own tickets without a PO unless the client asks, reviews its own work, gets the owner's sign-off, and joins the full flow only when it touches the product | none |
+| PO | Lead. Turns a client requirement into a ticket, quoting the client verbatim; owns scope, and every change of scope goes through it, a drop included; keeps the scope and the board, and does no repository work; may start a worker per research or client request | `po-ticket` |
+| Architect | Lead. Refines a ticket into specs and a technical plan (areas, subtasks, reserved files, dependencies); dispatches every transition; sets the merge order, keeps the merge queue, brings its pull requests current after QA, and merges one pull request at a time, on the owner's word or under the `low-risk` policy; groups releases; closes and drops tickets, and records each in the general plan's closed ticket catalog, never an open one; creates technical tickets; starts and archives the dev, QA and CI/CD sessions | `refine-ticket` |
+| Dev | The architect's worker. One or more sessions per area (App, Web, Backend): builds a ticket in its own worktree and branch, test first | `dev-ticket` |
+| QA | The architect's worker. One per area, Backend included: checks out the branch, runs the area's end-to-end checks with evidence, returns the ticket or brings it current once, to Ready to merge, and hands it to the architect, which brings it current from then on; merges nothing; checks a release on staging | `qa-ticket` |
+| CI/CD | The architect's worker. One session runs every deploy target, a hotfix's merge into the production branch included, and never decides whether to release: the owner's word does, per release and per irreversible step | `release-ticket` |
+| Marketing | Lead, optional: the project's marketing, one worker per piece; every change it needs in the product goes to the PO as a ticket, never straight to the architect | none: the project's own procedure |
 
 ---
 
@@ -249,10 +266,12 @@ effort and lifetime of each role start from `docs/model-selection.md` § Session
 7. **Credentials stay out of tickets.** A deploy secret, token or password never goes into a
    ticket, a comment or a message: it lives in the host or CI secret store a deploy target names.
 8. **Every message costs a full re-read.** A message to an idle session sends its whole context
-   again. A session sends only the lines of § Messages, once per state change: no
-   acknowledgement, thanks, "going idle" or "are you done?" message. A dev, QA or CI/CD session
-   works one ticket or release and is archived when it closes; the next one starts fresh from the
-   ticket. The project layer names the model and effort of each role.
+   again. A session sends only the lines of § Messages, once per state change or turn: no
+   acknowledgement, thanks, "going idle" or "are you done?" message. A worker (a dev, QA or CI/CD
+   session, or a worker of the PO or the Marketing lead) works one ticket, release, request or
+   piece, and the lead that started it archives it when that work closes (§ Roles); the next one
+   starts fresh from the ticket. A session is archived, never deleted: deleting one needs the
+   owner's word. The project layer names the model and effort of each role.
 
 ---
 

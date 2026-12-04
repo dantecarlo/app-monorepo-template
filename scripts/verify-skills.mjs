@@ -16,7 +16,8 @@
 //   - `ticket-flow`: its sections, a row for every state (Dropped among
 //     them), role and board operation, board operations that name the board
 //     the source of every open ticket, a pre-flight that names
-//     `process-intake`, a Dropped section whose drop record names
+//     `process-intake`, roles that name the three leads and say that no lead
+//     archives another, a Dropped section whose drop record names
 //     `Superseded by:`, messages that name the hotfix's line
 //     `<id> ready to merge, hotfix` and the drop's line `<id> dropped`, rules
 //     that name
@@ -146,7 +147,7 @@ export const ROLES = [
   'Dev',
   'QA',
   'CI/CD',
-  'Independent area'
+  'Marketing'
 ]
 
 export const OPERATIONS = [
@@ -254,6 +255,11 @@ const BOARD_SOURCE = 'source of every open ticket'
 // Rule 8 and the roles' pointer at their model, effort and lifetime (TICKET-37).
 const MESSAGE_COST = 'Every message costs a full re-read.'
 const MODEL_SELECTION = 'docs/model-selection.md'
+
+// Three leads, the PO, the architect and the Marketing lead, each start and
+// archive only their own workers, and none archives another (TICKET-40).
+const ROLES_HEADING = '## Roles'
+const NO_LEAD_ARCHIVES = 'No lead archives another lead'
 const BOARD_OPERATIONS_HEADING = '## Board operations'
 const BOARD_ADAPTER_HEADING = '## Board adapter'
 
@@ -419,7 +425,8 @@ export const SKILL_CONTRACTS = [
       { heading: '## Pre-flight', text: 'process-intake' },
       { heading: BOARD_OPERATIONS_HEADING, text: BOARD_SOURCE },
       { heading: DROPPED_HEADING, text: SUPERSEDED_BY },
-      { heading: '## Roles', text: MODEL_SELECTION },
+      { heading: ROLES_HEADING, text: MODEL_SELECTION },
+      { heading: ROLES_HEADING, text: NO_LEAD_ARCHIVES },
       { heading: RULES_HEADING, text: MESSAGE_COST },
       hotfixMention({ heading: MESSAGES_HEADING }),
       droppedMention({ heading: MESSAGES_HEADING }),
@@ -916,7 +923,8 @@ export const gate = defineGate({
     'WHEN and DO NOT USE, and which has a CONTRACT and an Output section; ' +
     'ticket-flow has its sections, a row for every state (Dropped among ' +
     'them), role and board operation, board operations that name the board the ' +
-    `${BOARD_SOURCE}, a pre-flight that names process-intake, a Dropped ` +
+    `${BOARD_SOURCE}, a pre-flight that names process-intake, roles that ` +
+    `say ${NO_LEAD_ARCHIVES}, a Dropped ` +
     `section that names ${SUPERSEDED_BY}, messages that name ` +
     `${HOTFIX_MESSAGE} and ${DROPPED_MESSAGE}, rules that name ` +
     'both merge policies (manual and low-risk), an approval rule that ' +
