@@ -135,7 +135,9 @@ const REAPERS = {
     '  setTimeout(done, Number(process.env.REAPER_WAIT_MS ?? 0))',
     ')'
   ].join('\n'),
-  throws: [...NOISE, "throw new Error('stand-in reaper failed')"].join('\n')
+  throws: [...NOISE, "throw new Error('stand-in reaper failed')"].join(
+    '\n'
+  )
 }
 
 const scratchRoots = []
@@ -527,7 +529,10 @@ test('a sweep that fails or outlasts its bound still starts the server, silent o
     'mcp-launch: the orphan sweep failed (exit 1); fixture starts without it'
   ])
   assert.equal(recordOf({ record: failingRecord }).pid, failed.pid)
-  assert.ok(stampIsFresh({ root: failing }), 'the failed sweep left no stamp')
+  assert.ok(
+    stampIsFresh({ root: failing }),
+    'the failed sweep left no stamp'
+  )
 
   const hanging = fixtureTree({ reaper: 'hangs' })
   const hangingRecord = join(hanging, RECORD)
@@ -612,7 +617,10 @@ test('a sweep lock whose holder ended or that outlived its bound is taken over',
   const lockText = ({ pid, takenAt, tag }) => `${pid}\n${takenAt}:${tag}\n`
   const endedRuns = ({ text }) => !text.startsWith(`${ENDED_PID}\n`)
 
-  writeFileSync(lock, lockText({ pid: ENDED_PID, tag: 'ended', takenAt: now }))
+  writeFileSync(
+    lock,
+    lockText({ pid: ENDED_PID, tag: 'ended', takenAt: now })
+  )
   const ended = await sweep({ holderRunning: endedRuns })
 
   assert.deepEqual(ended, {
@@ -656,7 +664,10 @@ test('a sweep lock whose holder ended or that outlived its bound is taken over',
 
   // The holder check stands for a launcher that ends its sweep while this
   // one takes the lock over: it writes a fresh stamp.
-  writeFileSync(lock, lockText({ pid: ENDED_PID, tag: 'ended', takenAt: now }))
+  writeFileSync(
+    lock,
+    lockText({ pid: ENDED_PID, tag: 'ended', takenAt: now })
+  )
   const overtaken = await sweep({
     holderRunning: ({ text }) => {
       writeFileSync(stamp, `${now}\n`)

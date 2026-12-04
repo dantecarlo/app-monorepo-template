@@ -64,7 +64,8 @@ const ELECTRON_TYPE = /(?:^|\s)--type=/u
 const LAUNCH_PREFIX = 'launch:'
 const DIRECT_PREFIX = 'direct:'
 
-const wordsOf = ({ text }) => text.split(/\s+/u).filter((word) => word !== '')
+const wordsOf = ({ text }) =>
+  text.split(/\s+/u).filter((word) => word !== '')
 
 /**
  * The packages a catalog MCP server runs from, each `{ packageName,
@@ -98,7 +99,9 @@ export const groupOf = ({ packages, process }) => {
       script.includes(`node_modules/${packageName.toLowerCase()}/`) &&
       startsWithAll({ prefix: serverArgs, words })
   )
-  return found === undefined ? null : `${DIRECT_PREFIX}${found.packageName}`
+  return found === undefined
+    ? null
+    : `${DIRECT_PREFIX}${found.packageName}`
 }
 
 /** Each MCP-server group's process count and bytes, sorted by group, and their total. */
@@ -228,7 +231,10 @@ if (import.meta.main) {
   const run = await runMeasure({
     catalogText: readText({ path: resolve(ROOT, MCP_CATALOG_PATH) }),
     list: () =>
-      listProcesses({ platform: process.platform, timeoutMs: LISTING_BOUND_MS }),
+      listProcesses({
+        platform: process.platform,
+        timeoutMs: LISTING_BOUND_MS
+      }),
     platform: process.platform
   })
   run.lines.forEach((line) => process.stdout.write(`${line}\n`))

@@ -26,7 +26,11 @@ import {
   sessionsOf
 } from './measure.mjs'
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const REPO_ROOT = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..'
+)
 const KIB = 1024
 const MIB = KIB * KIB
 const DEFAULT_MIB = 10
@@ -40,7 +44,14 @@ const EXIT_UNREADABLE = 1
 const WINDOWS_NODE = '"C:\\Program Files\\nodejs\\node.exe"'
 const POSIX_NODE = '/usr/local/bin/node'
 
-const serverOf = ({ area, entry, name, packageName, serverArgs, version }) => ({
+const serverOf = ({
+  area,
+  entry,
+  name,
+  packageName,
+  serverArgs,
+  version
+}) => ({
   area,
   args: ['scripts/mcp/launch.mjs', name],
   capability: 'mobile-expo',
@@ -88,14 +99,28 @@ const CATALOG_TEXT = JSON.stringify({
 })
 
 let nextPid = 100
-const row = ({ command, mib = DEFAULT_MIB, name = 'node.exe', ppid = 1 }) => {
+const row = ({
+  command,
+  mib = DEFAULT_MIB,
+  name = 'node.exe',
+  ppid = 1
+}) => {
   nextPid += 1
-  return { bytes: mib * MIB, command, name, pid: nextPid, ppid, startMs: 0 }
+  return {
+    bytes: mib * MIB,
+    command,
+    name,
+    pid: nextPid,
+    ppid,
+    startMs: 0
+  }
 }
 
-const packages = () => mcpPackagesOf({ catalogText: CATALOG_TEXT }).packages
+const packages = () =>
+  mcpPackagesOf({ catalogText: CATALOG_TEXT }).packages
 
-const groupOfRow = (fields) => groupOf({ packages: packages(), process: row(fields) })
+const groupOfRow = (fields) =>
+  groupOf({ packages: packages(), process: row(fields) })
 
 const listOf =
   ({ processes }) =>
@@ -160,9 +185,13 @@ test("a package with serverArgs counts only when its arguments start with them (
 
 test('a process that only mentions the launcher or a package is no MCP server', () => {
   const others = [
-    { command: '/bin/bash -c "node scripts/mcp/launch.mjs metro"', name: 'bash' },
     {
-      command: '/usr/bin/python3 /repo/node_modules/expo-mcp/bin/expo-mcp.mjs',
+      command: '/bin/bash -c "node scripts/mcp/launch.mjs metro"',
+      name: 'bash'
+    },
+    {
+      command:
+        '/usr/bin/python3 /repo/node_modules/expo-mcp/bin/expo-mcp.mjs',
       name: 'python3'
     },
     {
@@ -199,7 +228,10 @@ test('measure counts each group and its memory, and a total over every group', (
       command: `${WINDOWS_NODE} C:\\repo\\node_modules\\next-devtools-mcp\\dist\\index.js`,
       mib: NEXT_MIB
     }),
-    row({ command: `${WINDOWS_NODE} C:\\repo\\scripts\\build.mjs`, mib: BUILD_MIB })
+    row({
+      command: `${WINDOWS_NODE} C:\\repo\\scripts\\build.mjs`,
+      mib: BUILD_MIB
+    })
   ]
 
   const { groups, total } = measure({ packages: packages(), processes })
@@ -277,7 +309,9 @@ test('the report names the Windows lister and prints one line per group, the tot
 test('the report names the POSIX lister, and a machine with no MCP server prints a zero total', async () => {
   const run = await runMeasure({
     catalogText: CATALOG_TEXT,
-    list: listOf({ processes: [row({ command: '/sbin/init', name: 'init' })] }),
+    list: listOf({
+      processes: [row({ command: '/sbin/init', name: 'init' })]
+    }),
     platform: 'linux'
   })
 
@@ -333,7 +367,10 @@ test('an unreadable catalog is named on stderr and launcher servers are still co
   assert.deepEqual(run.errors, [
     'mcp-measure: .agents/contracts/mcp-servers.json is missing'
   ])
-  assert.ok(run.lines.includes('launch:metro 1 10.0'), run.lines.join('\n'))
+  assert.ok(
+    run.lines.includes('launch:metro 1 10.0'),
+    run.lines.join('\n')
+  )
 })
 
 test('mcp:measure is a script of the root package.json, and mcp:launch:test runs this suite', () => {
