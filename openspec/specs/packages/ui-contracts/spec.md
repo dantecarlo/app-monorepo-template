@@ -3,7 +3,7 @@
 > **Governs:** `packages/ui-contracts/src`
 > **ID prefix:** `UIC`
 > **Derived from:** `docs/decisions/0004-screens-are-templates.md`, `docs/architecture/screen-templates.md`, `docs/maps/global-map.md`
-> **Verified against the code:** 2026-12-03 at `239ab700`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 ## Purpose
 

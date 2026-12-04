@@ -4,7 +4,7 @@
 > **Governs:** `.agents/contracts/updaters.json`, `scripts/verify-updaters.mjs`, `scripts/updaters/run.mjs`, `scripts/updaters/branch.mjs`, `scripts/updaters/label.mjs`, `scripts/updaters/messages.mjs`, `scripts/updaters/steps.mjs`
 > **ID prefix:** `UPDATERS`
 > **Derived from:** `docs/harness.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-11-25 at `12d6b224`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 <!-- endregion template-maintainer -->
 

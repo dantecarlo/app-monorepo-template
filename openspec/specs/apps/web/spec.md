@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-03 at `cb2cba91`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 ## Purpose
 
@@ -2861,7 +2861,7 @@ The web app SHALL hold no PostHog client in a build made with `NEXT_PUBLIC_E2E_B
 whatever key it reads, so a local end-to-end run reaches no PostHog project. The root script
 `build:e2e` SHALL make that build, and the end-to-end guide SHALL build with it.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:38-39`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:88-97`, `package.json:20`, `docs/e2e.md:26`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:38-39`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:88-97`, `package.json:20`, `docs/e2e.md:29`
 
 #### Scenario: an e2e build with a key
 
@@ -3101,11 +3101,11 @@ the app that draws data SHALL take one `state` and render it through `AsyncBound
 
 <!-- region cloudflare -->
 
-- **Q1** — `docs/infrastructure.md:109` and `docs/infrastructure.md:111` list `X-XSS-Protection`
-  and a `Content-Security-Policy`, and `docs/infrastructure.md:92` puts HSTS at Cloudflare, but
+- **Q1** — `docs/infrastructure.md:121` and `docs/infrastructure.md:123` list `X-XSS-Protection`
+  and a `Content-Security-Policy`, and `docs/infrastructure.md:100` puts HSTS at Cloudflare, but
   `apps/web/next.config.ts:14` sends neither of the first two and adds `Strict-Transport-Security`
   itself (WEB-34).
-- **Q2** — `docs/infrastructure.md:136` names the Cloudflare Images or R2 adapters as the default
+- **Q2** — `docs/infrastructure.md:150` names the Cloudflare Images or R2 adapters as the default
   image delivery, but `apps/web/src/lib/image-delivery/imageDelivery.adapter.ts:4` defaults to the
   public delivery (WEB-36).
 

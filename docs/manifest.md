@@ -294,6 +294,13 @@ no longer declares: no check is skipped by capability. Each suite first proves
 the manifest gives it to its capability alone. A kept living spec cites a suite
 only inside a region of the suite's capability (§ Regions).
 
+One suite belongs to the core, so no prune deletes it:
+`scripts/prune-boundary.docs.test.mjs` prunes each capability the manifest still
+declares, together with `template-maintainer`, and checks that the docs, skills
+and living specs that remain cite only paths that remain and that every block of
+the skills, agents and gate steps lists equals what its generator writes over
+what remains (DOCDRIFT-09).
+
 | Suite of       | Holds                                                                                        |
 | -------------- | -------------------------------------------------------------------------------------------- |
 | `sentry`       | every check, and the Sentry part of each app spec dropped with its region                     |

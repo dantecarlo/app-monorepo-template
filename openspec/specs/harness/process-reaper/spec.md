@@ -4,7 +4,7 @@
 > **Governs:** `.agents/contracts/process-reaper.json`, `scripts/agent-harness/reaper/contract.mjs`, `scripts/agent-harness/reaper/plan.mjs`, `scripts/agent-harness/reaper/platform.mjs`, `scripts/agent-harness/reaper/bounded-child.mjs`, `scripts/agent-harness/reaper/lock.mjs`, `scripts/agent-harness/reaper/reap.mjs`, `scripts/agent-harness/reaper/session-start.mjs`, `scripts/agent-harness/reaper/mcp-check.mjs`
 > **ID prefix:** `REAP`
 > **Derived from:** `docs/harness.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-11-26 at `2004fa66`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 <!-- endregion template-maintainer -->
 
@@ -361,7 +361,7 @@ forced or skipped" registers `taskkill /T /F` and `taskkill /F /PID …` in
 `scripts/agent-harness/reaper/**` as its one exception, since on Windows a taskkill without `/F`
 only asks a console process to close, and the reaper ends only trees it has verified.
 
-**Evidence:** `AGENTS.md:287-297`, `scripts/agent-harness/reaper/platform.mjs:34-91`,
+**Evidence:** `AGENTS.md:343-353`, `scripts/agent-harness/reaper/platform.mjs:34-91`,
 `scripts/agent-harness/reaper/platform.mjs:95-123`,
 `scripts/agent-harness/reaper/platform.mjs:133-187`,
 `scripts/agent-harness/reaper/platform.mjs:201-274`

@@ -4,7 +4,7 @@
 > **Governs:** `packages/tooling/src`
 > **ID prefix:** `TOOLING`
 > **Derived from:** `docs/code-standards.md`, `docs/architecture/shared.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-02 at `658c25e5`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 <!-- endregion template-maintainer -->
 

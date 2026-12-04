@@ -17,7 +17,7 @@ commit leaves the gate red for a reason this change introduced.
 - [x] T11 — a citation in a `SKILL.md` resolves from the root or from the skill's own folder, the vendored exclusion removed; the adaptation note of `archify` names upstream's files as upstream's, and `.claude/skills-lock.json` follows its new text · Requirements: DOCDRIFT-07 · Commit: b4ffb82
 - [x] T12 — the inventories write one block per owner, each inside its owner's region, with the markers in the docs · Requirements: DOCDRIFT-06 · Commit: 51a0e91
 - [x] T13 — every passage of a doc in scope that cites a capability's files sits in that capability's region, split where a sentence cites two owners · Requirements: DOCDRIFT-09 · Commit: 3365e8d
-- [ ] T14 — `scripts/prune-boundary.docs.test.mjs`: each capability pruned in turn, the cited paths and the inventory blocks of what remains checked · Requirements: DOCDRIFT-09 · Commit: —
+- [x] T14 — `scripts/prune-boundary.docs.test.mjs`: each capability pruned in turn, the cited paths and the inventory blocks of what remains checked · Requirements: DOCDRIFT-09 · Commit: 35c5eff
 
 <!--
 A task names every requirement it satisfies. When it is done, tick it and write the short sha of

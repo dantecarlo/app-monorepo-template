@@ -3,7 +3,7 @@
 > **Governs:** `scripts/prune-worktrees.mjs`, `scripts/prune-worktrees.detect.mjs`, `.husky/post-merge`
 > **ID prefix:** `PRUNE`
 > **Derived from:** `docs/harness.md`
-> **Verified against the code:** 2026-11-26 at `2004fa66`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 ## Purpose
 
@@ -687,7 +687,7 @@ leaves one on disk writes none, and a dry run writes none. `pnpm worktrees:prune
 SHALL run the pruner with `--finish-orphans`. `.husky/post-merge` runs the pruner as before, with
 `--quiet` alone.
 
-**Evidence:** `scripts/prune-worktrees.mjs:146-148`, `scripts/prune-worktrees.mjs:898-912`, `scripts/prune-worktrees.mjs:1030-1062`, `scripts/prune-worktrees.detect.mjs:33-39`, `scripts/prune-worktrees.detect.mjs:205-224`, `scripts/prune-worktrees.detect.mjs:546-557`, `package.json:108`
+**Evidence:** `scripts/prune-worktrees.mjs:146-148`, `scripts/prune-worktrees.mjs:898-912`, `scripts/prune-worktrees.mjs:1030-1062`, `scripts/prune-worktrees.detect.mjs:33-39`, `scripts/prune-worktrees.detect.mjs:205-224`, `scripts/prune-worktrees.detect.mjs:546-557`, `package.json:112`
 
 #### Scenario: the option
 

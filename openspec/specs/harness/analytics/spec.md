@@ -3,7 +3,7 @@
 > **Governs:** `docs/analytics.md`, `.claude/skills/product-analytics/SKILL.md`, `eslint-local-rules/analytics-property.detect.mjs`, `scripts/analytics-standard.test.mjs`
 > **ID prefix:** `ANLY`
 > **Derived from:** `docs/analytics.md`, `docs/decisions/0003-product-analytics-port.md`
-> **Verified against the code:** 2026-12-02 at `658c25e5`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 ## Purpose
 
@@ -22,7 +22,7 @@ origin, the enforcement ladder, privacy, volume, adding an event and querying. I
 product, and it SHALL list every event of the closed union of `packages/core` with when it fires
 and what it carries, so an event added to the union without its line fails a test.
 
-**Evidence:** `docs/analytics.md:123`, `scripts/analytics-standard.test.mjs:22`
+**Evidence:** `docs/analytics.md:144`, `scripts/analytics-standard.test.mjs:22`
 
 #### Scenario: the template's events
 
@@ -45,7 +45,7 @@ tier, the name in the closed list, its property shape, the call through the port
 `docs/analytics.md` and the volume projection when the standard asks for one. `AGENTS.md` SHALL
 route to it in a Router row whose "Validated by" cell names `lint`.
 
-**Evidence:** `.claude/skills/product-analytics/SKILL.md:2`, `AGENTS.md:450`
+**Evidence:** `.claude/skills/product-analytics/SKILL.md:2`, `AGENTS.md:508`
 
 #### Scenario: the Router row
 

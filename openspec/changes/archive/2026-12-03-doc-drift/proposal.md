@@ -1,6 +1,6 @@
 # Proposal: documentation that cannot drift from the code
 
-> **Status:** open
+> **Status:** archived — 2026-12-03
 
 ## Why
 

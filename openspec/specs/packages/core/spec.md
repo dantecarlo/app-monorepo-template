@@ -3,7 +3,7 @@
 > **Governs:** `packages/core/src`
 > **ID prefix:** `CORE`
 > **Derived from:** `AGENTS.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `docs/maps/global-map.md`
-> **Verified against the code:** 2026-12-02 at `658c25e5`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 ## Purpose
 
@@ -939,6 +939,6 @@ a value of another type, so a pre-built object or a cast cannot carry one past t
 
 ## Open questions
 
-- **Q4** — `docs/code-standards.md:648` has services throw an `AppError` with a `messageKey`, a
+- **Q4** — `docs/code-standards.md:678` has services throw an `AppError` with a `messageKey`, a
   `code` and an optional `cause`, but `packages/core/src/errors/AppError.helper.ts:4` makes
   `messageKey` optional too. See CORE-01.
