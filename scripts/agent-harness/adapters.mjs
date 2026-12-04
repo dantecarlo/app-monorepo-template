@@ -38,12 +38,23 @@ const MAPPED_MODEL =
   'it renders only through MODEL_MAP, and an unmapped alias is left out so ' +
   'the agent runs on the model of the session that spawned it.'
 
-// The target's own model id for each Claude alias. Empty on purpose: an
-// entry is added only for an id that target accepts, verified against it.
+// The target's own model id and effort for each Claude alias. An entry holds
+// only an id that target accepted in a run; the runs are dated in
+// docs/model-selection.md § Other runtimes. Copilot has none.
 export const MODEL_MAP = {
-  codex: {},
+  codex: {
+    fable: { effort: 'high', id: 'gpt-6.1-sol' },
+    haiku: { effort: 'low', id: 'gpt-5.6-luna' },
+    opus: { effort: 'high', id: 'gpt-5.6-sol' },
+    sonnet: { effort: 'medium', id: 'gpt-5.6-terra' }
+  },
   copilot: {},
-  opencode: {}
+  opencode: {
+    fable: { effort: 'high', id: 'openai/gpt-6.1-sol' },
+    haiku: { effort: 'low', id: 'openai/gpt-5.6-luna' },
+    opus: { effort: 'high', id: 'openai/gpt-5.6-sol' },
+    sonnet: { effort: 'medium', id: 'openai/gpt-5.6-terra' }
+  }
 }
 
 const mappedModel = ({ model, models }) =>
@@ -122,10 +133,10 @@ const yamlString = ({ value }) => JSON.stringify(value)
 const preludeFor = ({ body }) =>
   `Read \`${SHARED_CONTEXT}\` before anything else.\n\n${body}`
 
-// The model line, or nothing when the alias has no mapping in this target.
+// The model lines, or none when the alias has no mapping in this target.
 const modelLines = ({ format, model, models }) => {
-  const id = mappedModel({ model, models })
-  return id === null ? [] : [format({ id })]
+  const entry = mappedModel({ model, models })
+  return entry === null ? [] : format(entry)
 }
 
 // OpenCode keys its agents by FILENAME, so the name is not a frontmatter
@@ -145,7 +156,7 @@ export const renderOpenCodeAgent = ({
     `description: ${yamlString({ value: fields.description })}`,
     'mode: subagent',
     ...modelLines({
-      format: ({ id }) => `model: ${id}`,
+      format: ({ effort, id }) => [`model: ${id}`, `variant: ${effort}`],
       model: fields.model,
       models
     }),
@@ -170,12 +181,16 @@ export const renderOpenCodeConfig = ({
       $schema: 'https://opencode.ai/config.json',
       agent: Object.fromEntries(
         agents.map(({ fields, name }) => {
-          const id = mappedModel({ model: fields.model, models })
+          const entry = mappedModel({ model: fields.model, models })
           return [
             name,
-            id === null
+            entry === null
               ? { mode: 'subagent' }
-              : { mode: 'subagent', model: id }
+              : {
+                  mode: 'subagent',
+                  model: entry.id,
+                  variant: entry.effort
+                }
           ]
         })
       )
@@ -218,7 +233,10 @@ export const renderCodexAgent = ({
   return [
     `name = ${tomlString({ value: name })}`,
     ...modelLines({
-      format: ({ id }) => `model = ${tomlString({ value: id })}`,
+      format: ({ effort, id }) => [
+        `model = ${tomlString({ value: id })}`,
+        `model_reasoning_effort = ${tomlString({ value: effort })}`
+      ],
       model: fields.model,
       models
     }),
@@ -285,7 +303,7 @@ export const renderCopilotAgent = ({
     `name: ${name}`,
     `description: ${yamlString({ value: fields.description })}`,
     ...modelLines({
-      format: ({ id }) => `model: ${id}`,
+      format: ({ id }) => [`model: ${id}`],
       model: fields.model,
       models
     }),
