@@ -33,7 +33,8 @@ Every role runs this before it touches a ticket:
 
 1. Read the project layer, docs/process/ticket-flow.md: the board adapter, the state names, the
    roles and the sessions that fill them, the approvals, the merge policy, the ticket identity,
-   the deploy targets and the branching model, with the production branch it names.
+   the deploy targets, the turns and sessions, and the branching model, with the production
+   branch it names.
 2. No such file, or one that names no board adapter → **stop** and say: "This project has no
    ticket flow yet: run `process-intake`." Never invent a board, a label or a state.
 3. Find the role this session plays in that file. A session plays one role.
@@ -162,8 +163,10 @@ step of the hotfix's release.
 
 ## Messages
 
-A message between sessions is one line: the ticket id, the event and, when the next session
-needs it, the branch. It carries no requirement, decision or file list: those live on the ticket.
+A message between sessions is one line of the table below: the ticket id, the event and, when
+the next session needs it, the branch; the lines of a turn (rule 9) are shorter. It carries no
+requirement, decision or file list: those live on the ticket. `<id>` in a turn's line is the
+ticket, the release or the piece the turn is for.
 
 | Line | From, to |
 | --- | --- |
@@ -186,6 +189,11 @@ needs it, the branch. It carries no requirement, decision or file list: those li
 | `<release-id> ready for prod` | architect to the CI/CD session |
 | `<release-id> <target> failed` | CI/CD to architect |
 | `<release-id> released` | CI/CD to architect, then architect to PO, and to the Marketing lead when the layer names one |
+| `<id> gate turn?` | any session, a lead or a worker, to the architect: it is about to start a heavy gate (rule 9) |
+| `<id> <resource> turn?` | any session to the architect: it is about to use an exclusive resource the layer names |
+| `go <n>` | architect to that session: the turn it asked for; `<n>` is the pull request, or the id while it has none |
+| `gate free` | the holder to the architect: its gate turn is released |
+| `<resource> free` | the holder to the architect: its turn on the resource is released |
 
 A question is asked on the ticket first (`comment`), then announced with its one line; the answer
 goes back into the ticket. A message reaches a session through whatever the runtime offers.
@@ -275,6 +283,16 @@ the owner opened or a session of another project.
    piece, and the lead that started it archives it when that work closes (§ Roles); the next one
    starts fresh from the ticket. A session is archived, never deleted: deleting one needs the
    owner's word. The project layer names the model and effort of each role.
+9. **Heavy gates and exclusive resources run on a turn.** A session, a lead or a worker of any
+   lead, starts a heavy gate (a command line one of the `gateBudget.commands` patterns of
+   `.agents/harness.config.json` matches, such as a push, a validation run or an install) or uses
+   an exclusive resource the project layer names (its § Turns and sessions) only on a turn the
+   architect grants: it asks with `<id> gate turn?` or `<id> <resource> turn?`, waits for
+   `go <n>`, runs its heavy gates one after another under that turn, and releases it with
+   `gate free` or `<resource> free` as soon as they end. A turn is held until that line, even
+   while nothing runs under it. The architect's own heavy work takes a turn the same way
+   (`refine-ticket` § Turns and sessions). A project with no `gateBudget` and no exclusive
+   resource grants no turns.
 10. **A worker asks its lead, never the owner.** A session a lead started
     never asks the owner on its own screen, a tool's permission prompt included: it calls no
     tool that would ask, comments the question on the ticket, sends its lead `<id> question`
@@ -441,7 +459,7 @@ deploys them (`release-ticket`). A project with no deploy target closes a ticket
 # skill: ticket-flow — the contract; it emits nothing itself.
 reads:
   - docs/process/ticket-flow.md # the project layer, written by process-intake
-  - .agents/harness.config.json # delivery.mergePolicy, the merge policy (rule 4)
+  - .agents/harness.config.json # delivery.mergePolicy, the merge policy (rule 4); gateBudget, the heavy gates (rule 9)
 ships:
   - .claude/skills/ticket-flow/ticket.template.md
   - .claude/skills/ticket-flow/release.template.md

@@ -19,8 +19,9 @@
 //     `process-intake`, roles that name the three leads and say that no lead
 //     archives another, a Dropped section whose drop record names
 //     `Superseded by:`, messages that name the hotfix's line
-//     `<id> ready to merge, hotfix`, the drop's line `<id> dropped` and the
-//     Marketing lead's `request: <the change>` to the PO, rules
+//     `<id> ready to merge, hotfix`, the drop's line `<id> dropped`, the
+//     Marketing lead's `request: <the change>` to the PO and the five lines
+//     of a turn (rule 9), rules
 //     that name
 //     both merge policies, an approval rule that names the lead's relay
 //     (rule 6), a rule that a worker never asks the owner on its own screen
@@ -32,7 +33,8 @@
 //   - a role skill: a first paragraph that names ticket-flow's SKILL.md, and
 //     neither of the contract's two tables; `po-ticket` a drop step that
 //     sends `<id> dropped`, and no `edits:`, since the PO does no repository
-//     work; `refine-ticket` a drop step that names `<id> dropped`, a close
+//     work; `refine-ticket` a turns and sessions section, where it grants
+//     the turns, a drop step that names `<id> dropped`, a close
 //     step that records the closed tickets in the plan's closed ticket
 //     catalog, one pull request per close or release, and a dropped one in
 //     its `### Dropped tickets` table, a merge queue that names both merge
@@ -270,6 +272,18 @@ const REQUEST_MESSAGE = 'request: <the change>'
 // A session a lead started asks its lead, never the owner, a permission
 // prompt included (rule 10, TICKET-42).
 const OWNER_CONTACT = 'never asks the owner on its own screen'
+
+// A heavy gate or an exclusive resource is used only on a turn the architect
+// grants, asked for, granted and released with these lines (rule 9,
+// TICKET-43); the architect's section grants them.
+const TURN_MESSAGES = [
+  '<id> gate turn?',
+  '<id> <resource> turn?',
+  'go <n>',
+  'gate free',
+  '<resource> free'
+]
+const TURNS_HEADING = '## Turns and sessions'
 const BOARD_OPERATIONS_HEADING = '## Board operations'
 const BOARD_ADAPTER_HEADING = '## Board adapter'
 
@@ -441,6 +455,10 @@ export const SKILL_CONTRACTS = [
       hotfixMention({ heading: MESSAGES_HEADING }),
       droppedMention({ heading: MESSAGES_HEADING }),
       { heading: MESSAGES_HEADING, text: codeOf({ text: REQUEST_MESSAGE }) },
+      ...TURN_MESSAGES.map((text) => ({
+        heading: MESSAGES_HEADING,
+        text: codeOf({ text })
+      })),
       ...policyMentions({ heading: RULES_HEADING }),
       ...policyReadMentions({ heading: RULES_HEADING }),
       { heading: RULES_HEADING, text: RELAY_RULE },
@@ -478,6 +496,7 @@ export const SKILL_CONTRACTS = [
     forbids: [noBringCurrent],
     headings: [
       MERGE_QUEUE,
+      TURNS_HEADING,
       DROP_STEP,
       RECORD_STEP,
       RELEASE_STEP,
@@ -938,8 +957,9 @@ export const gate = defineGate({
     `${BOARD_SOURCE}, a pre-flight that names process-intake, roles that ` +
     `say ${NO_LEAD_ARCHIVES}, a Dropped ` +
     `section that names ${SUPERSEDED_BY}, messages that name ` +
-    `${HOTFIX_MESSAGE}, ${DROPPED_MESSAGE} and the Marketing lead's ` +
-    `${REQUEST_MESSAGE}, rules that name ` +
+    `${HOTFIX_MESSAGE}, ${DROPPED_MESSAGE}, the Marketing lead's ` +
+    `${REQUEST_MESSAGE} and the turn lines ${TURN_MESSAGES.join(', ')}, ` +
+    'rules that name ' +
     'both merge policies (manual and low-risk), an approval rule that ' +
     `names ${RELAY_RULE}, a rule that a worker ${OWNER_CONTACT}, a ` +
     'ticket identity that ' +
@@ -950,7 +970,8 @@ export const gate = defineGate({
     'ticket-flow ' +
     "and copies neither of the contract's tables, po-ticket has a drop " +
     `step that names ${DROPPED_MESSAGE} and names no ${EDITS}, ` +
-    `refine-ticket has a drop step that names ${DROPPED_MESSAGE}, a close ` +
+    `refine-ticket has a turns and sessions section, a drop step that ` +
+    `names ${DROPPED_MESSAGE}, a close ` +
     `step that names ${CLOSED_CATALOG}, ${ONE_PULL_REQUEST} and ` +
     `${DROPPED_TABLE}, a ` +
     'merge queue that names both merge policies, says that ' +

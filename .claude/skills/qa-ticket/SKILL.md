@@ -49,7 +49,10 @@ Never check a ticket in the dev session's worktree.
 
 Run the end-to-end flows the test plan names with the project's own harness: `docs/e2e.md`
 (`pnpm test:e2e`) for the flows, `runtime-verify` for the running app. A backend area runs its
-queries and its tests.
+queries and its tests. A check that is a heavy gate, or that uses an exclusive resource the
+project layer names, runs on a turn (`ticket-flow` rule 9): `<id> gate turn?` or
+`<id> <resource> turn?` to the architect, `go <n>` back, and `gate free` or `<resource> free`
+as soon as it ends.
 
 On every pull request, whatever its area, read each comment the diff adds or keeps in a hunk it
 touches against the lines it describes (`docs/code-standards.md` §1.2). A comment that disagrees
@@ -81,7 +84,8 @@ Did every check pass?
              git fetch origin && git merge origin/<branch> && git merge origin/<base>
              (the dev session may have pushed since the checkout; a conflict → comment it,
              move to Changes requested, message the architect `<id> changes requested`. Stop.)
-             then push it to the ticket branch, never forced: git push origin HEAD:<branch>
+             then push it to the ticket branch, never forced, on a gate turn when the
+             project grants turns (`ticket-flow` rule 9): git push origin HEAD:<branch>
              (refused because the remote moved → repeat this step from the fetch);
           3. re-run the checks on the current branch, the dev session's new commits included;
           4. no conflict and every check green → move to Ready to merge, then Step 6.
@@ -140,7 +144,8 @@ moves:
   - Ready for QA → In QA
   - In QA → Changes requested
   - In QA → Ready to merge
-messages: ['<id> changes requested', '<id> ready to merge, PR #<n>',
+messages: ['<id> changes requested', '<id> ready to merge, PR #<n>', '<id> gate turn?',
+  '<id> <resource> turn?', 'gate free', '<resource> free',
   '<id> ready to merge, hotfix', '<release-id> staging checked']
 emits:
   - a pull request comment with the evidence

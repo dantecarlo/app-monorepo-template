@@ -154,6 +154,10 @@ const REQUEST_NAMED = 'It names `request: <the change>`.'
 // A session a lead started asks its lead, never the owner (rule 10).
 const OWNER_CONTACT_NAMED =
   'It names never asks the owner on its own screen.'
+// A heavy gate or an exclusive resource is used on a turn the architect
+// grants, and released with its line (rule 9).
+const GATE_FREE_NAMED = 'It names `gate free`.'
+const TURNS_HEADING = '## Turns and sessions'
 
 // The block a process template's Ticket identity section ships: the branch
 // check's defaults, as JSON.
@@ -1354,6 +1358,29 @@ export const CASES = [
     }),
     expected: 1,
     name: 'a ticket-flow whose rules let a worker ask the owner is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: GATE_FREE_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose messages name no gate release line is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'refine-ticket' })]: withoutSection({
+          heading: TURNS_HEADING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a refine-ticket without its turns and sessions section is refused'
   }
 ]
 

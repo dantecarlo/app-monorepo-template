@@ -68,6 +68,9 @@ git worktree add <repo-parent>/<repo>-worktrees/<id> \
 
 ## Step 5 — Prove it
 
+- When the project grants turns (`ticket-flow` rule 9), message the architect
+  `<id> gate turn?` and wait for `go <n>` first: the validation and the push of Step 6 run under
+  that one turn, and `gate free` releases it once the push ends. No acknowledgement of the `go`.
 - Run the project's validation gate with `validate-all` (`pnpm validate`) and read its exit code.
 - Close the change with its Risk line, as `AGENTS.md` says: `Risk: item N (reason)` or
   `Risk: none`.
@@ -76,8 +79,9 @@ git worktree add <repo-parent>/<repo>-worktrees/<id> \
 
 ## Step 6 — The pull request
 
-Push the branch and open the pull request; the project layer's approvals say whether that needs
-the owner's word first. The body names the ticket (`Refs #<id>`, or the id itself), the test plan and
+Push the branch, under Step 5's turn, then message the architect `gate free`; open the pull
+request. The project layer's approvals say whether pushing or opening needs the owner's word
+first, which the architect relays (`ticket-flow` rule 6). The body names the ticket (`Refs #<id>`, or the id itself), the test plan and
 the Risk line. `link` it to the ticket.
 
 ---
@@ -120,7 +124,7 @@ moves:
   - Ready for dev → In dev
   - Changes requested → In dev
   - In dev → Ready for QA
-messages: ['<id> ready for QA, branch <b>', '<id> question']
+messages: ['<id> ready for QA, branch <b>', '<id> question', '<id> gate turn?', 'gate free']
 emits:
   - the ticket's branch (ticket-flow § Ticket identity) and its pull request
 validated_by: validate · verify:ticket-branch

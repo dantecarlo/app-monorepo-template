@@ -1,14 +1,13 @@
 ---
 name: refine-ticket
 description: >
-  The architect role of the ticket flow: refines a ticket into specs and a plan, dispatches it
-  to dev once it has a target version and nothing blocks it, dispatches each later state, keeps
-  the merge queue and its branches current, closes, drops and files tickets, records each closed
-  or dropped ticket in the plan's catalog in its own pull request, and groups Done tickets or a
-  hotfix into a release.
+  The architect lead of the ticket flow: refines a ticket into specs and a plan, dispatches
+  every state, keeps the merge queue, grants the turns on heavy gates, starts and archives its
+  sessions, closes, drops and files tickets, records each closed or dropped ticket in the plan's
+  catalog, and groups Done tickets or a hotfix into a release.
   USE WHEN: "<id> new", "<id> ready for QA, branch <b>", "<id> changes requested",
-  "<id> ready to merge, PR #<n>", "<id> ready to merge, hotfix", "<id> merged",
-  "<id> dropped", "<id> question" about the plan, "<id> version set", "merge <id>", "what waits
+  "<id> gate turn?", "<id> ready to merge, PR #<n>", "<id> ready to merge, hotfix",
+  "<id> merged", "<id> dropped", "<id> question", "<id> version set", "merge <id>", "what waits
   to merge", "<release-id> staging checked", "<release-id> released",
   "<release-id> <target> failed", "group a release", "record the closed tickets", "file a
   technical ticket", an architect session of the ticket flow starts work.
@@ -248,6 +247,41 @@ request current once, before Ready to merge; every later bring-current is the ar
 
 ---
 
+## Turns and sessions
+
+The heavy gates are the command lines the `gateBudget.commands` patterns of
+`.agents/harness.config.json` match; the exclusive resources, the peer repositories and how a
+session is restarted are the project layer's (its § Turns and sessions).
+
+**Turns** (`ticket-flow` rule 9). Answer `<id> gate turn?` or `<id> <resource> turn?` with
+`go <n>`, one turn at a time:
+
+- a gate turn only while the turns granted and not released are fewer than
+  `gateBudget.maxGates` and the gate budget check, `pnpm gate:budget`, allows one more; the check
+  sees running processes only, never a turn granted whose gate has not started, so count those
+  yourself;
+- a turn on an exclusive resource only while no turn on it is held.
+
+A turn is held until its holder says `gate free` or `<resource> free`, even while nothing runs
+under it. List the turns held (the session, the gate or resource, the time granted) in this
+session's notes, updated at each `go` and each release; a session that takes the role over reads
+that list before its first grant. This session's own heavy work, the push of a closed ticket
+catalog pull request among it, takes a turn the same way, under the same count. A project with no
+`gateBudget` and no exclusive resource grants no turns.
+
+**Sessions.** This session starts and archives the dev, QA and CI/CD sessions, as `ticket-flow`
+§ Roles says of every lead's workers, each on the model, effort and lifetime of
+`docs/model-selection.md` § Sessions: a new one per ticket or release, its last report and its
+worktree read before it is archived, a restart only while it is idle. It archives no other lead,
+no session the owner opened and no session of another project.
+
+**The owner.** Put one question at a time, about this session's own domain. Decide yourself a
+choice an existing rule already settles, and record the rule on the ticket. Report that a worker
+needs the owner only after reading its recent events and finding it still waiting
+(`ticket-flow` rule 10).
+
+---
+
 ## Drop a ticket
 
 A ticket closed without delivery ends in Dropped, on the PO's word (`ticket-flow` § Dropped). A
@@ -343,7 +377,7 @@ merges it into the production branch the layer names as that release's deploy st
 reads:
   - .claude/skills/ticket-flow/SKILL.md
   - .claude/skills/ticket-flow/release.template.md
-  - .agents/harness.config.json # delivery.mergePolicy
+  - .agents/harness.config.json # delivery.mergePolicy; gateBudget, read through pnpm gate:budget
 board_operations: [create, read, move, comment, link, read version]
 merge_policies: [manual, low-risk] # manual, the default, when .agents/harness.config.json records none
 moves:
@@ -357,7 +391,8 @@ moves:
   - Backlog to Ready to merge → Dropped # on the PO's word, its pull request unmerged
 messages: ['<id> ready for dev', '<id> ready for QA, branch <b>', '<id> changes requested',
   '<id> merged', '<id> closed', '<id> dropped', '<id> question', '<id> version change',
-  '<release-id> check on staging', '<release-id> ready for prod', '<release-id> released']
+  '<release-id> check on staging', '<release-id> ready for prod', '<release-id> released',
+  'go <n>']
 emits:
   - openspec/changes/{date}-{name}/ # through sdd, when the ticket changes a living spec
   - a ticket comment for each low-risk merge, with the Risk line it relied on

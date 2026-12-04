@@ -66,7 +66,9 @@ This session runs targets; it never decides to release.
 ## Step 3 — Each target, in order
 
 Run the targets the release touches in the order the project layer declares; migrations first
-in the default branching. For each target:
+in the default branching. A step that is a heavy gate, such as a push, or that uses an exclusive
+resource the layer names, runs on a turn the architect grants (`ticket-flow` rule 9). For each
+target:
 
 1. An irreversible step (a production migration, a store submission, the merge into the
    production branch) → ask for that step the same way, `comment` and `<release-id> question` to
