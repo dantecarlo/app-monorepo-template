@@ -23,9 +23,13 @@
 //   sentry.server.config.ts wire scrubPII at the beforeSend hook. A project
 //   whose /init dropped Sentry has no Sentry config to check.
 //
-// CHECK 46 (partial) — every src/app/api/**/route.ts either exports
-//   `dynamic = 'force-dynamic'` or sets a `Cache-Control` / `no-store`
-//   response header, ensuring API routes opt out of caching.
+// CHECK 46 (partial) — every route handler under apps/web/src/app declares
+//   its cache: `dynamic = 'force-dynamic'`, a `Cache-Control` / `no-store`
+//   response header, or `dynamic = 'force-static'` on a route that reads
+//   nothing of the request. A server route of the app outside src/app (a root
+//   app/, a pages/api) FAILS as not judged, and so does an app with no route
+//   handler at all. route-cache.detect.mjs holds the classifier; the summary
+//   line prints how many server routes it judged of how many it found.
 //
 // Usage:
 //   node scripts/verify-security-static.mjs
@@ -34,6 +38,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { judgeRouteCache } from './route-cache.detect.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -245,40 +251,18 @@ for (const sentryFile of sentryInstalled ? sentryFiles : []) {
 }
 
 // ---------------------------------------------------------------------------
-// CHECK 46 (partial) — API routes opt out of caching
-//
-// Acceptable patterns (any one satisfies the check):
-//   1. `export const dynamic = 'force-dynamic'`   (Next.js App Router)
-//   2. Response headers include 'no-store'
+// CHECK 46 (partial) — every route handler declares its cache
 // ---------------------------------------------------------------------------
 
-const apiRouteFiles = walkFiles('apps/web/src/app/api', (name) => name === 'route.ts')
+const WEB_APP_DIR = 'apps/web'
+const routeCache = judgeRouteCache({
+  appDir: WEB_APP_DIR,
+  files: walkFiles(WEB_APP_DIR, () => true),
+  readText
+})
 
-if (apiRouteFiles.length === 0) {
-  pass('46', 'No API route files found — nothing to check')
-} else {
-  let allRoutesClear = true
-  for (const routeFile of apiRouteFiles) {
-    const text = readText(routeFile)
-    if (!text) continue
-    const hasForceDynamic = /export\s+const\s+dynamic\s*=\s*['"]force-dynamic['"]/.test(text)
-    const hasNoStore = /no-store/.test(text)
-    if (hasForceDynamic || hasNoStore) {
-      pass('46', `${routeFile}: opts out of caching`)
-    } else {
-      fail(
-        '46',
-        routeFile,
-        'API route does not opt out of caching. ' +
-          "Add `export const dynamic = 'force-dynamic'` or set Cache-Control: no-store."
-      )
-      allRoutesClear = false
-    }
-  }
-  if (allRoutesClear) {
-    pass('46', `All ${apiRouteFiles.length} API route(s) correctly opt out of caching`)
-  }
-}
+routeCache.failures.forEach(({ detail, file }) => fail('46', file, detail))
+routeCache.passes.forEach(({ detail }) => pass('46', detail))
 
 // ---------------------------------------------------------------------------
 // Report
@@ -306,7 +290,8 @@ if (failures.length > 0) {
 console.log('')
 console.log(
   `verify-security-static: ${passedChecks.length}/${checkIds.length} checks passed, ` +
-    `${failures.length} violation(s) found.`
+    `${failures.length} violation(s) found; ` +
+    `#46 judged ${routeCache.routes.judged} of ${routeCache.routes.found} server route(s).`
 )
 
 if (failures.length > 0) {
