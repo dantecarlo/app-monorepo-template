@@ -1,5 +1,18 @@
 # Product analytics
 
+> **Governs:** `packages/core/src/ports/analytics`, `packages/core/src/utils/scrubPII.helper.ts`, `scripts/analytics-standard.test.mjs`
+
+<!-- region web-next -->
+> **Governs:** `apps/web/src/lib/analytics`
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+> **Governs:** `apps/mobile/src/lib/analytics`
+
+<!-- endregion mobile-expo -->
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
+
 A product event is a fact that leaves the user's device and stays in a third party's store. This
 document is the standard every product event of a project made from this template follows: what
 an event is, how it is named, which origin it carries, what may never leave, how the rules are
@@ -9,13 +22,17 @@ observability port ([observability.md](observability.md)).
 
 The code behind it:
 
+<!-- region web-next -->
+
 | Piece | Where |
 | --- | --- |
 | The port, `IAnalyticsPort<TControlId>` | `packages/core/src/ports/analytics/IAnalyticsPort.type.ts` |
 | The closed list of events, `AnalyticsEventEnum` | `packages/core/src/ports/analytics/analyticsEvent.type.ts` |
 | The properties each event carries, `ANALYTICS_EVENT_PROPERTIES` | `packages/core/src/ports/analytics/analyticsProperties.constant.ts` |
 | The run-time allowlist, `pickTrackedProperties` | `packages/core/src/ports/analytics/pickTrackedProperties.helper.ts` |
-| The seam each app imports, `analytics` | `apps/web/src/lib/analytics/index.ts`, `apps/mobile/src/lib/analytics/index.ts` |
+| The seam each app imports, `analytics` | `apps/web/src/lib/analytics/index.ts`, apps/mobile/src/lib/analytics/index.ts |
+
+<!-- endregion web-next -->
 
 Both apps bind the port to PostHog, on the one client the observability adapter already uses, so
 an event and an error share one session and one identity. An event sent while the app holds no
@@ -61,12 +78,16 @@ Every event of every surface is meant to carry four super properties, registered
 client starts. A call never sets them, and `local/analytics-property-shape` refuses a call that
 tries.
 
+<!-- region e2e-playwright -->
+
 | Property | Values |
 | --- | --- |
 | `surface` | `app`, `web`, `server` |
 | `environment` | `production`, `development`, `e2e` |
 | `distribution` | for the app: the store build, `local`, `dev`; for the web and the server: `production`, `preview`, `local` |
 | `is_internal` | true when `environment` is not `production`, or `distribution` is not the store or production build |
+
+<!-- endregion e2e-playwright -->
 
 The template does not register them yet. Until a client does, PostHog's `$lib` tells the surfaces
 apart: `posthog-react-native` is the app, `web` the web. Internal accounts (the owner's, QA's, a

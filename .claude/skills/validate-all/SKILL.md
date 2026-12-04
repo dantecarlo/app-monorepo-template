@@ -36,11 +36,22 @@ require AI review:
   headers, origin-lock presence, scrubPII wired at Sentry) →
   `pnpm verify:security`
 - **Component-level a11y** → vitest-axe (in test suite)
+
+<!-- region e2e-playwright -->
+
 - **Page-level a11y** → `@axe-core/playwright` (`e2e/axe.e2e.ts`)
 - **Glass computed style** (backdrop-filter, colors, borders) →
   `e2e/glass.e2e.ts`
+
+<!-- endregion e2e-playwright -->
+
+<!-- region design-tokens -->
+
 - **Generated token outputs** (web theme, NativeWind preset, mobile theme variables equal their
   regeneration from `packages/tokens/src/tokens.constant.ts`) → `pnpm verify:theme-sync`
+
+<!-- endregion design-tokens -->
+
 - **Dead exports / unused imports** → `pnpm knip`
 - **Architecture map integrity + magic literals** → `pnpm verify:maps`
 
@@ -132,12 +143,16 @@ pnpm test:e2e
 Boots `next start` via Playwright `webServer` (requires a prior build).
 Key suites:
 
+<!-- region e2e-playwright -->
+
 - `e2e/glass.e2e.ts` — asserts glass-card computed style matches the
   locked recipe (backdrop-filter, background-color, border, box-shadow).
   Deterministic; replaces any AI "glass looks right" check.
 - `e2e/axe.e2e.ts` — `@axe-core/playwright` page-level a11y: zero
   violations across key pages with `color-contrast` + `aria-roles` rules.
 - `e2e/home.e2e.ts` and other integration suites.
+
+<!-- endregion e2e-playwright -->
 
 Visual regression (opt-in):
 
@@ -168,7 +183,7 @@ subagent:
 1. Its GROUP name (exactly as below)
 2. The SCOPE (list of changed files, absolute paths)
 3. The instruction to read `docs/code-standards.md` and
-   `docs/error-handling.md` (if present) before starting
+   docs/error-handling.md (if present) before starting
 
 ### Groups
 
@@ -180,7 +195,7 @@ subagent:
 
 Each validator subagent must:
 
-1. Read `docs/code-standards.md` + `docs/error-handling.md` first (skip if not present)
+1. Read `docs/code-standards.md` + docs/error-handling.md first (skip if not present)
 2. Read its vendored skill(s) as listed above
 3. Read every file in SCOPE
 4. Return a structured report (see `.claude/agents/validator.md` for the format) with
@@ -269,7 +284,7 @@ Agent(
 ## Key files for context
 
 - `docs/code-standards.md` — all binding rules
-- `docs/error-handling.md` — error/loading/empty DoD + PII scrubbing contract (if present)
+- docs/error-handling.md — error/loading/empty DoD + PII scrubbing contract (if present)
 - `.claude/agents/validator.md` — validator subagent definition
 - `.claude/skills/test/SKILL.md` — test golden rules + type-specific patterns
 - `.claude/skills/security/SKILL.md` — security checks

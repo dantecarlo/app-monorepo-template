@@ -22,7 +22,16 @@ description: >
 >
 > Stack defaults: React + TypeScript + Tailwind + Zustand + TanStack Query.
 > Web = Next.js (App Router). Mobile = Expo (Expo Router).
-> Both apps live in the monorepo under `apps/web` and `apps/mobile`.
+
+<!-- region web-next -->
+> The web app lives in the monorepo under `apps/web`.
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+> The mobile app lives in the monorepo under `apps/mobile`.
+
+<!-- endregion mobile-expo -->
 
 For structural audits of a specific block, use `fractal-verify` instead.
 
@@ -180,7 +189,13 @@ import { getItems } from '@/services/Items'         // domain barrel
 ```
 
 Available aliases:
-- `@/*` → `src/*` inside each app (`apps/web/src`, `apps/mobile/src`)
+
+<!-- region web-next -->
+
+- `@/*` → `src/*` inside each app (`apps/web/src`, apps/mobile/src)
+
+<!-- endregion web-next -->
+
 - `@app/*` → workspace packages (`@app/core`, `@app/tokens`, `@app/i18n`, etc.)
 - `#src/*` → `src/*` of the package that holds the file, for a package's own sources
 
@@ -245,6 +260,8 @@ Constants describe purpose: `CONTAINER`, `AVATAR` — not `FLEX_ROW`, `ROUNDED`.
 
 ### 10b. Styling lives in the components (LAW)
 
+<!-- region design-tokens -->
+
 | Layer                                               | Its style files hold                                   | Held by                      |
 | --------------------------------------------------- | ------------------------------------------------------ | ---------------------------- |
 | `components/ui/**`, a screen's own `components/**`  | The look: colour, type, border, radius, shadow, states | `local/style-token-values`   |
@@ -254,11 +271,13 @@ Constants describe purpose: `CONTAINER`, `AVATAR` — not `FLEX_ROW`, `ROUNDED`.
 
 **Adding a token.** Write the value in `packages/tokens/src/tokens.constant.ts`, run
 `pnpm --filter @app/tokens generate`, and commit the source with what it writes: `theme.css` (the
-web theme, which `apps/web/src/app/globals.css` imports), `tailwind-preset.cjs` (the NativeWind
+web theme, which apps/web/src/app/globals.css imports), `tailwind-preset.cjs` (the NativeWind
 preset), `src/themeVars.constant.ts` (the mobile theme variables) and `src/themeNames.constant.ts`
 (the name of every token utility, which the web's shared `tv` registers with tailwind-merge).
 Never edit those four by hand: `verify:theme-sync` fails while one differs from its regeneration. The utility is the key in
 kebab case (`spacing.pillX` is `px-pill-x`); see `packages/tokens/README.md`.
+
+<!-- endregion design-tokens -->
 
 Only `components/ui/**` imports a UI kit or its helpers (`tailwind-variants`, Radix,
 `class-variance-authority`, `expo-linear-gradient`, `react-native-svg`): `local/ui-kit-boundary`.
@@ -312,12 +331,16 @@ const ItemsDashboardScreen = () => {
 }
 ```
 
+<!-- region web-next -->
+
 The deterministic subset is a hard ESLint gate: `local/logic-in-view` (ERROR —
 2+ useState, branching handlers, captured derivations), `local/single-use-state`
 (WARN — single useState guidance), `useRef`/`useEffect`/`useMemo`/`useCallback`
 and client `async`/`.then` bans via `no-restricted-syntax`. `apps/web` RSC async
 screens are an explicit allowlist (`RSC_ASYNC_SCREEN_OVERRIDE`). See
 `docs/code-standards.md` Rule 14a.
+
+<!-- endregion web-next -->
 
 ---
 

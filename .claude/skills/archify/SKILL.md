@@ -89,7 +89,7 @@ Never hand-edit the HTML.
   it. In 3.2.0 `finalize` and `deliver` run a network update check in a child
   process, and a vendored skill in this repository never reaches the network:
   a fresh clone is complete and every run is deterministic. The checker
-  (`scripts/check-update.mjs`) and its child (`scripts/delivery-update-child.mjs`)
+  (upstream's scripts/check-update.mjs) and its child (upstream's scripts/delivery-update-child.mjs)
   are trimmed, so a receipt's `update` reads `unavailable`, and
   `scripts/build-diagrams.mjs` sets `ARCHIFY_UPDATE_CHECK_DISABLED=1` so the
   pipeline never starts the child. Upstream releases are tracked through

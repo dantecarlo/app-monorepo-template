@@ -1,5 +1,8 @@
 # Shared Engram memory
 
+> **Governs:** `README.md`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
+
 Projects bootstrapped from this template can share a single versioned Engram
 memory mirror: the project's **shared-memory repository**. The template names no
 repository — each project chooses its own, or none. `/init` asks for it in

@@ -24,7 +24,7 @@ metadata:
 
 ## Activation Contract
 
-Use to author or refresh `docs/GENERAL_PLAN.md`: the one document a fresh agent
+Use to author or refresh docs/GENERAL_PLAN.md: the one document a fresh agent
 or the owner reads to understand what the product is, where it stands, what is
 truly built, what is left, what only the human can unblock, and how it ships.
 
@@ -37,7 +37,7 @@ single-feature spec, or pure refactor/code tasks.
 
 ## Canonical Output
 
-- **Path (fixed):** `docs/GENERAL_PLAN.md` — always this path, one per repo.
+- **Path (fixed):** docs/GENERAL_PLAN.md — always this path, one per repo.
 - **Template:** `general-plan.template.md` (next to this SKILL.md).
 - **Validator:** `validate-general-plan.mjs` — must exit 0 before done.
 
@@ -70,7 +70,7 @@ single-feature spec, or pure refactor/code tasks.
   subsection is "none yet"; drop OPTIONAL ones only when the project genuinely
   has nothing for them.
 - **With a ticket flow, the board owns every open ticket.** A project has one
-  when `docs/process/ticket-flow.md` exists (`process-intake` writes it). Its
+  when docs/process/ticket-flow.md exists (`process-intake` writes it). Its
   board is the source of every open ticket, its content included, so the plan
   names no open ticket: What's PENDING points at the board through that file,
   the Path to Launch names target versions, and § Closed Ticket Catalog
@@ -130,7 +130,7 @@ Use these `##` headings, in this order (mirrors the template file):
    technical detail, effort size (S/M/L), a 🔴 BLOCKING marker for launch-
    critical items, and any ⛔ blocked-by dependency. Call out schema-blocked /
    not-just-UI gaps with the exact missing objects. With a ticket flow, one
-   line instead, pointing at the board through `docs/process/ticket-flow.md`,
+   line instead, pointing at the board through docs/process/ticket-flow.md,
    and no open ticket.
 8. **Closed Ticket Catalog** *(with a ticket flow only)* — the table
    `Ticket | Title | Type | Version | Closed | Pull request`, one row per
@@ -166,11 +166,11 @@ section by the words "needs from" in its heading.
 
 Run in order. Reading code is the point — do not write the doc from memory.
 
-1. **Locate & seed.** Check for an existing `docs/GENERAL_PLAN.md`. If present,
+1. **Locate & seed.** Check for an existing docs/GENERAL_PLAN.md. If present,
    you are REFRESHING (preserve owner-authored vision/decisions, update the
    factual sections). If absent, copy `general-plan.template.md` to
-   `docs/GENERAL_PLAN.md` and fill the frontmatter (`project`, `last_updated`
-   = today, `status`). Check for `docs/process/ticket-flow.md`: when it
+   docs/GENERAL_PLAN.md and fill the frontmatter (`project`, `last_updated`
+   = today, `status`). Check for docs/process/ticket-flow.md: when it
    exists, the project has a ticket flow (Hard Rules).
 2. **Establish the baseline fact.** Run the project's validation gate (e.g.
    `pnpm validate`) and record GREEN/RED + test count in the Header snapshot.
@@ -214,7 +214,7 @@ Run in order. Reading code is the point — do not write the doc from memory.
 
 | DO | DON'T |
 |---|---|
-| Keep one doc at `docs/GENERAL_PLAN.md`, refreshed in place | Fork `PLAN-final.md`, `PLAN-v2.md` |
+| Keep one doc at docs/GENERAL_PLAN.md, refreshed in place | Fork `PLAN-final.md`, `PLAN-v2.md` |
 | Cite a file/migration/commit for every DONE claim | Mark things done from memory or optimism |
 | Mark each service REAL or MOCK | Trust a screen because its UI exists |
 | Quantify Built-% from counted units | Write "mostly done" / "~80%" by feel |

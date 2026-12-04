@@ -128,9 +128,13 @@ export const createSupabaseClient = ({
   toBackendClient({ client: createClient<Database>(url, anonKey) })
 ```
 
+<!-- region supabase -->
+
 The client leaves the package as the opaque `BackendClientType`; only
 `packages/supabase/src/backendClient.adapter.ts` turns it back into the SDK client, so no app type
 names the vendor's.
+
+<!-- endregion supabase -->
 
 Rules, on every branch:
 
@@ -197,7 +201,11 @@ The registry entry, `.agents/contracts/dependencies.json:48-53`:
     },
 ```
 
+<!-- region web-next -->
+
 The app's own values, `apps/web/src/lib/cache/cachePolicy.constant.ts`:
+
+<!-- endregion web-next -->
 
 ```typescript
 /**
@@ -216,7 +224,11 @@ export const CacheLifeEnum = {
 } as const
 ```
 
+<!-- region web-next -->
+
 The project-owned types, `apps/web/src/lib/cache/cachePolicy.type.ts`:
+
+<!-- endregion web-next -->
 
 ```typescript
 import type { CacheLifeEnum } from '@/lib/cache/cachePolicy.constant'
@@ -233,7 +245,11 @@ export interface ICachePolicy {
 }
 ```
 
+<!-- region web-next -->
+
 The one file that imports the vendor, `apps/web/src/lib/cache/cachePolicy.adapter.ts`:
+
+<!-- endregion web-next -->
 
 ```typescript
 import { cacheLife, cacheTag } from 'next/cache'
@@ -267,15 +283,23 @@ export const applyCachePolicy = ({ life, tags }: ICachePolicy): void => {
 }
 ```
 
+<!-- region web-next -->
+
 The barrel callers import, `apps/web/src/lib/cache/index.ts`:
+
+<!-- endregion web-next -->
 
 ```typescript
 export { applyCachePolicy } from './cachePolicy.adapter'
 export { CacheLifeEnum } from './cachePolicy.constant'
 ```
 
+<!-- region web-next -->
+
 The wrapper's own test, the one that mocks the vendor,
 `apps/web/src/lib/cache/__tests__/cachePolicy.adapter.test.ts:10-20`:
+
+<!-- endregion web-next -->
 
 ```typescript
 // cacheLife and cacheTag run only inside a 'use cache' function of a Next
@@ -291,7 +315,11 @@ import { applyCachePolicy, CacheLifeEnum } from '@/lib/cache'
 import type { ICachePolicy } from '@/lib/cache/cachePolicy.type'
 ```
 
+<!-- region web-next -->
+
 A caller, `apps/web/src/services/ItemsSummary/itemsSummary.service.ts:1-3` and `:24-30`:
+
+<!-- endregion web-next -->
 
 ```typescript
 'use cache'
@@ -309,8 +337,12 @@ export const getItemsSummary =
   }
 ```
 
+<!-- region web-next -->
+
 The caller's test mocks the project module, never `next/cache`,
 `apps/web/src/services/ItemsSummary/__tests__/itemsSummary.service.test.ts:8-15` and `:76-84`:
+
+<!-- endregion web-next -->
 
 ```typescript
 const { applyCachePolicy } = vi.hoisted(() => ({

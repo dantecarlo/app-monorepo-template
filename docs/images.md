@@ -1,5 +1,13 @@
 # Image protection — cost, hotlink, and scrape posture
 
+> **Governs:** `packages/cloudflare`
+
+<!-- region web-next -->
+> **Governs:** `apps/web/src/lib/image-delivery`
+
+<!-- endregion web-next -->
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
+
 A public image like `/img.png` hit 1M times bills the **origin**. Cloudflare
 cache egress is free. The protection is two layers:
 
@@ -14,10 +22,14 @@ cache egress is free. The protection is two layers:
 Image responses get a long immutable `Cache-Control` so Cloudflare's edge
 absorbs repeated traffic instead of the Vercel origin.
 
+<!-- region web-next -->
+
 - Helper: `apps/web/src/lib/image-delivery/imageCacheHeaders.helper.ts`
   returns `public, max-age=31536000, immutable, stale-while-revalidate=86400`.
 - Wired in `apps/web/next.config.ts` `headers()` for image extensions
   (`svg|jpg|jpeg|png|webp|avif|gif|ico`).
+
+<!-- endregion web-next -->
 
 ### Custom cache key that IGNORES query strings (kills cache-busting → cost)
 
@@ -42,9 +54,13 @@ Private images use signed, expiring URLs so a leaked URL stops working where
 something checks it: Cloudflare Images checks its own, and an R2 bucket checks
 nothing (see "Verifying a signed URL" below).
 
+<!-- region web-next -->
+
 | Concern | Port (`@app/core`) | Default adapter (`@app/cloudflare`) | Default (built-in, core) | Composition root (`apps/web`) |
 |---|---|---|---|---|
 | Image delivery | `IImageDeliveryPort` | `createCloudflareImagesDelivery()` / `createR2SignedDelivery()` | `createPublicImageDelivery()` | `src/lib/image-delivery/imageDelivery.adapter.ts` |
+
+<!-- endregion web-next -->
 
 - `buildImageUrl({ path })` → unsigned public URL.
 - `buildSignedImageUrl({ path, expiresInSeconds })` → HMAC-signed URL with an
