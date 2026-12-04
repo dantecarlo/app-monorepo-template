@@ -3,7 +3,7 @@
 > **Governs:** `docs/analytics.md`, `.claude/skills/product-analytics/SKILL.md`, `eslint-local-rules/analytics-property.detect.mjs`, `scripts/analytics-standard.test.mjs`
 > **ID prefix:** `ANLY`
 > **Derived from:** `docs/analytics.md`, `docs/decisions/0003-product-analytics-port.md`
-> **Verified against the code:** 2026-12-03 at `35c5eff9`
+> **Verified against the code:** 2026-12-03 at `fab942d2`
 
 ## Purpose
 
