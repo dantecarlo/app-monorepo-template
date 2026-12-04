@@ -56,7 +56,7 @@
 
 ## Gate
 
-- `pnpm validate`: pending: main session runs pnpm validate.
+- `ATL_TEMPLATE_SELF=1 pnpm validate` on 9c99dc15: exit 0, PASS, 78 steps in 917.1 s (2026-12-03).
 - Targeted checks, run one at a time on this branch, all exit 0: `node --test` of `scripts/report-doc-drift.test.mjs` (12 pass), `scripts/verify-doc-paths.test.mjs` (10), `scripts/docs-generate.test.mjs` (13), `scripts/verify-skills.test.mjs` (115), `scripts/validate.test.mjs` (42), `scripts/archify-vendor.test.mjs` (5) and `scripts/prune-boundary.docs.test.mjs` (4); `node scripts/verify-doc-paths.mjs`, `node scripts/docs-generate.mjs --check`, `node scripts/verify-manifest-coverage.mjs`, `node scripts/verify-english.mjs`, `node scripts/verify-maps.mjs`, `node scripts/verify-skills.mjs`, `node scripts/verify-specs.mjs`, `node scripts/report-doc-drift.mjs` and `node scripts/report-spec-drift.mjs`.
 - Test first: each task's tests ran red before its code. The first measurement of DOCDRIFT-09, before the regions, found 858 dangling citations over the twelve capabilities (each pruned with `template-maintainer`); `scripts/prune-boundary.docs.test.mjs` reads 0 after them, and it caught two citations of the living specs written afterwards (docs/audits/ and a line range past the end of a doc that holds regions).
 
