@@ -6,7 +6,7 @@
 > **Governs:** `.agents/contracts/downstream-projects.json`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-03 at `cbade1c2`
+> **Verified against the code:** 2026-12-04 at `6b78584b`
 
 This document describes how to pull improvements from `app-monorepo-template`
 into a downstream project that was bootstrapped from it.
