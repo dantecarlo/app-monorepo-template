@@ -12,16 +12,10 @@ const { mockGetItems } = vi.hoisted(() => ({
   mockGetItems: vi.fn()
 }))
 
-vi.mock(
-  '@/screens/ItemsDashboard/services/Items',
-  async (importActual) => {
-    const actual =
-      await importActual<
-        typeof import('@/screens/ItemsDashboard/services/Items')
-      >()
-    return { ...actual, getItems: mockGetItems }
-  }
-)
+vi.mock('@/services/Items', async (importActual) => {
+  const actual = await importActual<typeof import('@/services/Items')>()
+  return { ...actual, getItems: mockGetItems }
+})
 
 import { ItemsDashboardScreen } from '@/screens/ItemsDashboard/ItemsDashboard.screen'
 

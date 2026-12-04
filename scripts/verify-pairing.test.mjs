@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // The companion of verify-pairing: drives the domain contract and the
-// placement check from synthetic folders and imports, including the cases
+// services-under-a-screen check from synthetic folders, including the cases
 // that must NOT fire. The rule names are asserted beside the counts, so a
 // detector that swapped two rules would not pass.
 //
@@ -14,31 +14,28 @@ import { join } from 'node:path'
 import { registerCases } from './gate/cases.mjs'
 import {
   classifyDomain,
-  findMisplacedDomains,
+  findServicesUnderScreens,
   gate,
-  importsOf,
-  servicesRootsOf
+  servicesUnderScreensOf
 } from './verify-pairing.mjs'
 
 const SHARED_DOMAIN = 'apps/web/src/services/Payments'
-const SCREEN_DOMAIN = 'apps/web/src/screens/Reports/services/Export'
+const SCREEN_SERVICES = 'apps/web/src/screens/Reports/services'
+const NESTED_SCREEN_SERVICES =
+  'apps/web/src/screens/Reports/components/Chart/services'
 
 const PAIRED = ['index.ts', 'payments.service.ts', 'Payments.adapter.ts']
 
-const REPORTS_HOOK = 'apps/web/src/screens/Reports/hooks/useExport.hook.ts'
-const REPORTS_SCREEN = 'apps/web/src/screens/Reports/Reports.screen.tsx'
-const SETTINGS_HOOK =
-  'apps/web/src/screens/Settings/hooks/useProfile.hook.ts'
-const APP_HOOK = 'apps/web/src/hooks/useTenant.hook.ts'
-const DOMAIN_OWN_FILE = `${SHARED_DOMAIN}/payments.service.ts`
-
 const domainContext =
-  ({ domain = 'Payments', files, relDomain = SHARED_DOMAIN }) =>
-  () => ({ domains: [{ domain, files, relDomain }], imports: [] })
+  ({ domain = 'Payments', files }) =>
+  () => ({
+    domains: [{ domain, files, relDomain: SHARED_DOMAIN }],
+    screenServiceFolders: []
+  })
 
-const importsContext =
-  ({ imports }) =>
-  () => ({ domains: [], imports })
+const foldersContext =
+  ({ folders }) =>
+  () => ({ domains: [], screenServiceFolders: folders })
 
 const rulesOf = ({ findings }) => findings.map(({ rule }) => rule)
 
@@ -71,80 +68,56 @@ export const CASES = [
     name: 'a domain folder that is not PascalCase fails'
   },
   {
-    context: domainContext({
-      domain: 'Export',
-      files: ['index.ts', 'export.service.ts'],
-      relDomain: SCREEN_DOMAIN
-    }),
+    context: foldersContext({ folders: [SCREEN_SERVICES] }),
     expected: 1,
-    name: "a service with no adapter under a screen's services fails"
+    name: 'fails a services folder under a screen'
   },
   {
-    context: importsContext({
-      imports: [
-        { from: REPORTS_HOOK, relDomain: SHARED_DOMAIN },
-        { from: REPORTS_SCREEN, relDomain: SHARED_DOMAIN },
-        { from: DOMAIN_OWN_FILE, relDomain: SHARED_DOMAIN }
-      ]
-    }),
+    context: foldersContext({ folders: [NESTED_SCREEN_SERVICES] }),
     expected: 1,
-    name: 'fails a domain under src/services that only one screen imports'
+    name: 'fails a services folder nested anywhere under a screen'
   },
   {
-    context: importsContext({
-      imports: [
-        { from: REPORTS_HOOK, relDomain: SHARED_DOMAIN },
-        { from: SETTINGS_HOOK, relDomain: SHARED_DOMAIN }
-      ]
-    }),
+    context: foldersContext({ folders: [] }),
     expected: 0,
-    name: 'passes a domain under src/services that two screens import'
-  },
-  {
-    context: importsContext({
-      imports: [{ from: APP_HOOK, relDomain: SHARED_DOMAIN }]
-    }),
-    expected: 0,
-    name: 'passes a domain under src/services that a block outside the screens imports'
+    name: 'passes screens that hold no services folder'
   }
 ]
 
 const CHECKS = [
   {
-    name: "checks a domain under a screen's services folder with the same contract",
+    name: 'finds every services folder under the screens of an app',
     run: () => {
       const appDir = join('apps', 'web')
       const screens = join(appDir, 'src', 'screens')
-      const existing = new Set([
-        join(appDir, 'src', 'services'),
-        join(screens, 'Reports', 'services')
+      const tree = new Map([
+        [screens, ['Reports', 'Settings']],
+        [join(screens, 'Reports'), ['components', 'services']],
+        [join(screens, 'Reports', 'components'), ['Chart']],
+        [join(screens, 'Reports', 'components', 'Chart'), ['services']],
+        [join(screens, 'Settings'), ['hooks', 'Settings.screen.tsx']],
+        [join(screens, 'Settings', 'hooks'), []]
       ])
-      const roots = servicesRootsOf({
-        appDir,
-        isDirectory: (path) => existing.has(path),
-        list: (path) => (path === screens ? ['Reports', 'Settings'] : [])
-      })
-      assert.deepEqual(roots, [...existing])
-
-      const files = ['index.ts', 'export.service.ts']
-      const underScreen = classifyDomain({
-        domain: 'Export',
-        files,
-        relDomain: SCREEN_DOMAIN
-      })
-      const shared = classifyDomain({
-        domain: 'Export',
-        files,
-        relDomain: 'apps/web/src/services/Export'
-      })
-      assert.deepEqual(rulesOf({ findings: underScreen }), [
-        'missing-adapter'
+      const directories = new Set([
+        ...tree.keys(),
+        join(screens, 'Reports', 'services'),
+        join(screens, 'Reports', 'components', 'Chart', 'services')
       ])
-      assert.deepEqual(rulesOf({ findings: shared }), ['missing-adapter'])
+      assert.deepEqual(
+        servicesUnderScreensOf({
+          appDir,
+          isDirectory: (path) => directories.has(path),
+          list: (path) => tree.get(path) ?? []
+        }),
+        [
+          join(screens, 'Reports', 'components', 'Chart', 'services'),
+          join(screens, 'Reports', 'services')
+        ]
+      )
     }
   },
   {
-    name: 'names the rule each broken domain fails',
+    name: 'names the rule each broken domain and each screen folder fails',
     run: () => {
       assert.deepEqual(
         rulesOf({
@@ -162,33 +135,9 @@ const CHECKS = [
       )
       assert.deepEqual(
         rulesOf({
-          findings: findMisplacedDomains({
-            imports: [{ from: REPORTS_HOOK, relDomain: SHARED_DOMAIN }]
-          })
+          findings: findServicesUnderScreens({ folders: [SCREEN_SERVICES] })
         }),
-        ['domain-above-its-only-screen']
-      )
-    }
-  },
-  {
-    name: 'reads the domain an app source imports, and none from a test',
-    run: () => {
-      const source = [
-        "import { getRows } from '@/services/Payments'",
-        "const load = () => import('@/services/Ledger/ledger.service')"
-      ].join('\n')
-      assert.deepEqual(
-        importsOf({ path: REPORTS_HOOK, source }).map(
-          ({ relDomain }) => relDomain
-        ),
-        [SHARED_DOMAIN, 'apps/web/src/services/Ledger']
-      )
-      assert.deepEqual(
-        importsOf({
-          path: 'apps/web/src/screens/Reports/hooks/__tests__/useExport.hook.test.ts',
-          source
-        }),
-        []
+        ['services-under-screen']
       )
     }
   }

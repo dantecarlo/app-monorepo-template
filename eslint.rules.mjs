@@ -642,17 +642,12 @@ export const SUFFIX_CONTRACT_OVERRIDE = {
 
 // ---------------------------------------------------------------------------
 // Pure domain adapter (code-standards Rule 6) — scoped to the domain adapters
-// of every services folder: src/services, for a domain two blocks use, and
-// a screen's own services, for a domain one screen uses (code-standards §6).
-// The transport adapters under src/lib (a backend client, an edge adapter)
-// are a different artifact and legitimately async, so they stay out of this
-// glob.
+// under src/services. The transport adapters under src/lib (a backend client,
+// an edge adapter) are a different artifact and legitimately async, so they
+// stay out of this glob.
 // ---------------------------------------------------------------------------
 export const PURE_DOMAIN_ADAPTER_OVERRIDE = {
-  files: [
-    '**/src/services/**/*.adapter.ts',
-    '**/src/screens/*/services/**/*.adapter.ts'
-  ],
+  files: ['**/src/services/**/*.adapter.ts'],
   rules: { 'local/pure-domain-adapter': 'error' }
 }
 

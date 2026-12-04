@@ -9,11 +9,8 @@ import {
   SIGN_IN_GC_TIME_MS,
   SIGN_IN_REDIRECT_PATH
 } from '@/screens/Login/Login.constant'
-import {
-  adaptSignedInUser,
-  signInWithPassword
-} from '@/screens/Login/services/Auth'
-import { AUTH_MUTATION_KEYS } from '@/screens/Login/services/Auth/auth.constant'
+import { adaptSignedInUser, signInWithPassword } from '@/services/Auth'
+import { AUTH_MUTATION_KEYS } from '@/services/Auth/auth.constant'
 
 /**
  * The sign-in mutation: credentials → auth service → auth gateway. On

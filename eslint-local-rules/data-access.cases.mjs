@@ -32,8 +32,7 @@ const {
   VENDOR_IN_SEAM_TYPE
 } = DATA_ACCESS_FINDING
 
-const WEB_SERVICE =
-  'apps/web/src/screens/Example/services/Rows/rows.service.ts'
+const WEB_SERVICE = 'apps/web/src/services/Rows/rows.service.ts'
 const WEB_HOOK = 'apps/web/src/screens/Example/hooks/useRows.hook.ts'
 const WEB_SEAM_TYPE = 'apps/web/src/lib/query/useAppQuery.type.ts'
 const WEB_SEAM_HOOK = 'apps/web/src/lib/query/useAppQuery.hook.ts'
@@ -120,7 +119,7 @@ const ADAPTER_CASES = {
   invalid: [
     refused({
       code: [
-        "import { adaptRows, getRows } from '@/screens/Example/services/Rows'",
+        "import { adaptRows, getRows } from '@/services/Rows'",
         'export const useRows = () =>',
         '  useAppQuery({',
         '    key: ROWS_KEY,',
@@ -146,7 +145,7 @@ const ADAPTER_CASES = {
   valid: [
     at({
       code: [
-        "import { adaptRows, getRows } from '@/screens/Example/services/Rows'",
+        "import { adaptRows, getRows } from '@/services/Rows'",
         'export const useRows = () =>',
         '  useAppQuery({ adapter: adaptRows, key: ROWS_KEY, query: () => getRows({}) })'
       ].join('\n'),

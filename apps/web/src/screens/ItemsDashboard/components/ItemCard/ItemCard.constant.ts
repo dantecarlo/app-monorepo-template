@@ -1,5 +1,5 @@
 import { ITEM_CARD } from '@/screens/ItemsDashboard/components/ItemCard/ItemCard.style'
-import type { IItemViewModel } from '@/screens/ItemsDashboard/models/Item.type'
+import type { IItemViewModel } from '@/services/Items/items.type'
 
 export const STATUS_CLASS: Record<IItemViewModel['status'], string> = {
   active: ITEM_CARD.STATUS_ACTIVE,

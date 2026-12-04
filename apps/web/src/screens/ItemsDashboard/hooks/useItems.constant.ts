@@ -1,4 +1,4 @@
-import type { IItemViewModel } from '@/screens/ItemsDashboard/models/Item.type'
+import type { IItemViewModel } from '@/services/Items/items.type'
 
 export const DEFAULT_ITEMS_LIMIT = 50
 
