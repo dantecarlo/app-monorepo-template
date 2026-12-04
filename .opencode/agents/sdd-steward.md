@@ -1,6 +1,8 @@
 ---
 description: "Runs Spec-Driven Development for this repository on request, in one of four modes. propose: receives the owner's request in their words, reads the living specs and code it touches, and writes the change folder (proposal, spec deltas, tasks) as one commit, then stops for the owner's review. apply: receives an approved change, builds its tasks test first, writes the verify report and archives the deltas into openspec/specs/. sync <spec>: writes or refreshes one living spec from the code and checks every requirement against its evidence. discard <change>: archives a change that will not be finished, with its reason. Reads the sdd skill and openspec/README.md. Never pushes, never opens a pull request, never merges."
 mode: subagent
+model: openai/gpt-5.6-terra
+variant: medium
 tools:
   Read: true
   Grep: true

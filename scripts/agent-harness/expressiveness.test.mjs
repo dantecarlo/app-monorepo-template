@@ -3,7 +3,7 @@
 // Every adapter accounts for every field of the closed schema: a field it
 // claims to carry reaches its output, a field it declares unexpressible is
 // absent and says why, and the model reaches a non-Claude target only through
-// MODEL_MAP, which ships empty.
+// MODEL_MAP, with its effort where the target has a slot for one.
 //
 // Ported from Certifipago's scripts/agent-harness/expressiveness.test.mjs.
 //
@@ -118,36 +118,60 @@ test('every foreign adapter declares the model as mapped, with its reason', () =
   })
 })
 
-test('an unmapped Claude alias never reaches a foreign target', () => {
+const EFFORT_KEYS = ['model_reasoning_effort', 'variant']
+
+test('an unmapped Claude alias renders neither a model nor an effort in a foreign target', () => {
   Object.entries(FOREIGN_RENDERERS).forEach(([adapter, render]) => {
-    assert.equal(
-      carries({ field: 'model', text: render({ models: {} }) }),
-      false,
-      `${adapter} rendered the unmapped alias \`${FIELDS.model}\``
-    )
+    const text = render({ models: {} })
+
+    ;['model', ...EFFORT_KEYS].forEach((field) => {
+      assert.equal(
+        carries({ field, text }),
+        false,
+        `${adapter} rendered \`${field}\` for the unmapped alias \`${FIELDS.model}\``
+      )
+    })
   })
 })
 
-test('the shipped map carries no alias, so every foreign agent inherits its session model', () => {
-  Object.entries(FOREIGN_RENDERERS).forEach(([adapter, render]) => {
-    assert.deepEqual(MODEL_MAP[adapter], {}, `${adapter}: MODEL_MAP`)
-    assert.equal(
-      carries({
-        field: 'model',
-        text: render({ models: MODEL_MAP[adapter] })
-      }),
-      false,
-      `${adapter} rendered a model from the shipped map`
-    )
+test('the shipped map gives Codex and OpenCode one tier per Claude alias and Copilot none', () => {
+  assert.deepEqual(MODEL_MAP, {
+    codex: {
+      fable: { effort: 'high', id: 'gpt-6.1-sol' },
+      haiku: { effort: 'low', id: 'gpt-5.6-luna' },
+      opus: { effort: 'high', id: 'gpt-5.6-sol' },
+      sonnet: { effort: 'medium', id: 'gpt-5.6-terra' }
+    },
+    copilot: {},
+    opencode: {
+      fable: { effort: 'high', id: 'openai/gpt-6.1-sol' },
+      haiku: { effort: 'low', id: 'openai/gpt-5.6-luna' },
+      opus: { effort: 'high', id: 'openai/gpt-5.6-sol' },
+      sonnet: { effort: 'medium', id: 'openai/gpt-5.6-terra' }
+    }
   })
 })
 
-test('a mapped alias renders as the target’s own model id', () => {
+const MAPPED_LINES = {
+  codex: ['model = "target-model-id"', 'model_reasoning_effort = "high"'],
+  copilot: ['model: target-model-id'],
+  opencode: ['model: target-model-id', 'variant: high']
+}
+
+test('a mapped alias renders the target’s own model id, with its effort where the target has a slot', () => {
   Object.entries(FOREIGN_RENDERERS).forEach(([adapter, render]) => {
-    assert.match(
-      render({ models: { [FIELDS.model]: 'target-model-id' } }),
-      /^\s*model\s*[:=]\s*"?target-model-id"?\s*$/m,
-      `${adapter} did not render the mapped id`
+    const lines = render({
+      models: {
+        [FIELDS.model]: { effort: 'high', id: 'target-model-id' }
+      }
+    }).split('\n')
+
+    assert.deepEqual(
+      lines.filter((line) =>
+        /^(model|model_reasoning_effort|variant)\s*[:=]/.test(line)
+      ),
+      MAPPED_LINES[adapter],
+      `${adapter} did not render its mapped entry`
     )
   })
 })

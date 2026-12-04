@@ -57,3 +57,23 @@ export const POSTHOG_CONSENT_OPTIONS_BY_MODE = {
 // The calls the observability adapter holds while the SDK loads; a call
 // beyond it drops the oldest held one.
 export const POSTHOG_PENDING_CALLS_LIMIT = 50
+
+// The query parameters whose values the SDK stores masked, beside the ad click
+// ids it masks on its own: the parameters the app reads a personal value
+// from. The template reads none; a project lists its own.
+export const POSTHOG_PERSONAL_DATA_PARAMS: readonly string[] = []
+
+// The local storage key the client writes and removes before init to learn
+// whether the browser lets it store: posthog-js falls back to a cookie when
+// local storage throws, whatever `persistence` asks for.
+export const POSTHOG_STORAGE_PROBE_KEY = 'ph_storage_probe'
+
+export const POSTHOG_STORAGE_PROBE_VALUE = '1'
+
+export const PostHogPersistenceEnum = {
+  LOCAL_STORAGE: 'localStorage',
+  MEMORY: 'memory'
+} as const
+
+export type PostHogPersistenceType =
+  (typeof PostHogPersistenceEnum)[keyof typeof PostHogPersistenceEnum]
