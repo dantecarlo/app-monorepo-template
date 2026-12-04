@@ -67,6 +67,7 @@ import {
   readBlock,
   replaceBlock
 } from './mcp-docs.detect.mjs'
+import { parseSharedPins } from './mcp/shared.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REGISTRY = 'https://registry.npmjs.org'
@@ -108,17 +109,28 @@ const readText = ({ path, root }) => {
   return existsSync(target) ? readFileSync(target, 'utf8') : null
 }
 
-// What both commands read: the parsed catalog and .mcp.json, the doc's
-// text (null when it is missing) and which catalog docs exist.
+// What both commands read: the parsed catalog, its shared pins as
+// `shared` with their problems among the catalog's, and .mcp.json, the
+// doc's text (null when it is missing) and which catalog docs exist.
 export const readSources = ({ root }) => {
-  const catalog = parseCatalog({
-    text: readText({ path: MCP_CATALOG_PATH, root })
+  const text = readText({ path: MCP_CATALOG_PATH, root })
+  const parsed = parseCatalog({ text })
+  const config = parseMcpConfig({
+    text: readText({ path: MCP_CONFIG_PATH, root })
   })
+  const shared = parseSharedPins({
+    config: config.servers,
+    servers: parsed.servers,
+    text
+  })
+  const catalog = {
+    ...parsed,
+    problems: [...parsed.problems, ...shared.problems],
+    shared: shared.pins
+  }
   return {
     catalog,
-    config: parseMcpConfig({
-      text: readText({ path: MCP_CONFIG_PATH, root })
-    }),
+    config,
     doc: readText({ path: MCP_DOC_PATH, root }),
     docsPresent: new Set(
       catalog.servers
