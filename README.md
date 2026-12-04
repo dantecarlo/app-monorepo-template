@@ -101,13 +101,19 @@ The **single source of truth** for visual design.
 
 - `packages/tokens/scripts/generate.mjs` (`pnpm --filter @app/tokens generate`) writes every other token file,
   each with one writer and a do-not-edit header:
-  - `theme.css`, the web theme that apps/web/src/app/globals.css imports;
+  - `theme.css`, the web theme;
   - `tailwind-preset.cjs`, the NativeWind preset the mobile app loads;
   - `src/themeVars.constant.ts`, the mobile theme variables;
   - `src/themeNames.constant.ts`, the theme names of every token utility, which the web's shared
     `tv` registers with tailwind-merge.
 
 <!-- endregion design-tokens -->
+
+<!-- region design-tokens+web-next -->
+
+- `apps/web/src/app/globals.css` imports `theme.css`, the web theme.
+
+<!-- endregion design-tokens+web-next -->
 
 - `pnpm verify:theme-sync` fails when a committed output differs from what the generator writes,
   so a token changes in the source and nowhere else.

@@ -1,12 +1,14 @@
 # harness/process-reaper — living spec
 
-<!-- region template-maintainer -->
 > **Governs:** `.agents/contracts/process-reaper.json`, `scripts/agent-harness/reaper/contract.mjs`, `scripts/agent-harness/reaper/plan.mjs`, `scripts/agent-harness/reaper/platform.mjs`, `scripts/agent-harness/reaper/bounded-child.mjs`, `scripts/agent-harness/reaper/lock.mjs`, `scripts/agent-harness/reaper/reap.mjs`, `scripts/agent-harness/reaper/session-start.mjs`, `scripts/agent-harness/reaper/mcp-check.mjs`
 > **ID prefix:** `REAP`
-> **Derived from:** `docs/harness.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-04 at `36ffa2dc`
+> **Derived from:** `docs/harness.md`
+
+<!-- region template-maintainer -->
+> **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
+> **Verified against the code:** 2026-12-04 at `36ffa2dc`
 
 ## Purpose
 

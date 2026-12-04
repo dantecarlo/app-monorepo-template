@@ -71,27 +71,35 @@ export const analyzeRegistryOwners = ({ manifest, registry }) => {
 // ---------------------------------------------------------------------------
 // Regions — the lines of a file another owner keeps that a capability owns.
 //
-// A region runs from a `region <capability>` comment to the matching
-// `endregion <capability>` comment, each alone on its line and written in
-// the file's own comment syntax: `# region sentry` (YAML, dotenv),
+// A region runs from a `region <condition>` comment to the matching
+// `endregion <condition>` comment, each alone on its line and written in the
+// file's own comment syntax: `# region sentry` (YAML, dotenv),
 // `// region sentry` (JavaScript, TypeScript) or `<!-- region sentry -->`
-// (Markdown). The prune of that capability drops both markers and every
-// line between; the regions of other capabilities stay. Regions do not
+// (Markdown). The condition is one capability, or several joined by `+`,
+// sorted and distinct (`region i18n+web-next`), and `endregion` repeats it
+// exactly. A region stays only while every capability its condition names is
+// chosen: the prune of any one of them drops both markers and every line
+// between; the regions whose capabilities all stay are kept. Regions do not
 // nest. A region owns lines the way a claim owns a file, so the closed set
 // of verbs needs no seventh one to edit the text a capability adds to a
 // file it does not own.
 // ---------------------------------------------------------------------------
 
-const REGION_MARKER =
-  /^\s*(?:(?:#|\/\/)\s*(?<lineKind>region|endregion) (?<lineOwner>[a-z0-9]+(?:-[a-z0-9]+)*)|<!--\s*(?<blockKind>region|endregion) (?<blockOwner>[a-z0-9]+(?:-[a-z0-9]+)*)\s*-->)\s*$/u
+const CAPABILITY_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*'
+const CONDITION_PATTERN = `${CAPABILITY_PATTERN}(?:\\+${CAPABILITY_PATTERN})*`
+const REGION_MARKER = new RegExp(
+  `^\\s*(?:(?:#|\\/\\/)\\s*(?<lineKind>region|endregion) (?<lineCondition>${CONDITION_PATTERN})|<!--\\s*(?<blockKind>region|endregion) (?<blockCondition>${CONDITION_PATTERN})\\s*-->)\\s*$`,
+  'u'
+)
 // A comment line that is a marker in all but its spelling: a capitalised or
-// malformed owner, a doubled space, a capitalised keyword. It is reported
+// malformed condition, a doubled space, a capitalised keyword. It is reported
 // rather than read as text, so a misspelled marker cannot leave a region's
 // lines behind a prune while the gate passes. A comment of several words
 // that only mentions a region is prose and matches neither pattern.
 const NEAR_REGION_MARKER =
   /^\s*(?:#|\/\/|<!--)\s*(?:end)?region\s+\S+\s*(?:-->)?\s*$/iu
 const REGION_OPEN = 'region'
+const CONDITION_JOIN = '+'
 const LINE_BREAK = '\n'
 const CARRIAGE_RETURN = /\r$/u
 
@@ -100,14 +108,34 @@ const markerOf = (line) => {
     .replace(CARRIAGE_RETURN, '')
     .match(REGION_MARKER)?.groups
   if (!groups) return null
+  const condition = groups.lineCondition ?? groups.blockCondition
   return {
+    condition,
     opens: (groups.lineKind ?? groups.blockKind) === REGION_OPEN,
-    owner: groups.lineOwner ?? groups.blockOwner
+    owners: condition.split(CONDITION_JOIN)
   }
 }
 
+// What breaks the one way a condition is written: a capability named twice,
+// or the capabilities out of order. Undeclared names need the manifest and
+// are found by analyzeRegions.
+const conditionProblemOf = ({ condition, owners }) => {
+  const repeated = owners.find(
+    (owner, index) => owners.indexOf(owner) !== index
+  )
+  if (repeated) {
+    return `condition "${condition}" repeats "${repeated}": name each capability once`
+  }
+  const sorted = [...owners].sort().join(CONDITION_JOIN)
+  if (sorted !== condition) {
+    return `condition "${condition}" is not in alphabetical order: write "${sorted}"`
+  }
+  return null
+}
+
 // Every region of a text with its 1-based first and last line, and every
-// marker that leaves the text unbalanced.
+// marker that leaves the text unbalanced or breaks the grammar. `owner` is
+// the region's condition as written, `owners` the capabilities it names.
 export const parseRegions = ({ text }) => {
   const regions = []
   const problems = []
@@ -120,7 +148,7 @@ export const parseRegions = ({ text }) => {
       const bare = line.replace(CARRIAGE_RETURN, '')
       if (NEAR_REGION_MARKER.test(bare)) {
         problems.push({
-          detail: `"${bare.trim()}" does not follow the marker grammar: \`region <capability>\` or \`endregion <capability>\`, lowercase, one space before the capability`,
+          detail: `"${bare.trim()}" does not follow the marker grammar: \`region <condition>\` or \`endregion <condition>\`, lowercase, one space before the condition, capabilities joined by \`+\``,
           line: lineNumber
         })
       }
@@ -128,28 +156,36 @@ export const parseRegions = ({ text }) => {
     }
 
     if (marker.opens) {
+      const conditionProblem = conditionProblemOf(marker)
+      if (conditionProblem) {
+        problems.push({ detail: conditionProblem, line: lineNumber })
+      }
       if (current) {
         problems.push({
-          detail: `region "${marker.owner}" opens inside region "${current.owner}", opened at line ${current.start}: regions do not nest`,
+          detail: `region "${marker.condition}" opens inside region "${current.owner}", opened at line ${current.start}: regions do not nest`,
           line: lineNumber
         })
         return
       }
-      current = { owner: marker.owner, start: lineNumber }
+      current = {
+        owner: marker.condition,
+        owners: marker.owners,
+        start: lineNumber
+      }
       return
     }
 
     if (!current) {
       problems.push({
-        detail: `endregion "${marker.owner}" closes no open region`,
+        detail: `endregion "${marker.condition}" closes no open region`,
         line: lineNumber
       })
       return
     }
 
-    if (current.owner !== marker.owner) {
+    if (current.owner !== marker.condition) {
       problems.push({
-        detail: `endregion "${marker.owner}" closes region "${current.owner}", opened at line ${current.start}`,
+        detail: `endregion "${marker.condition}" closes region "${current.owner}", opened at line ${current.start}`,
         line: lineNumber
       })
       current = null
@@ -170,18 +206,20 @@ export const parseRegions = ({ text }) => {
   return { problems, regions }
 }
 
-// The text without the regions of `owner`. A text whose regions are
-// unbalanced cannot be pruned by line, so it throws rather than guess.
-export const dropRegions = ({ owner, text }) => {
+// The one rule that decides what a text keeps: the lines outside every
+// region and the lines of each region `keeps` accepts, with no marker of a
+// region it refuses. A text whose regions are unbalanced cannot be read by
+// line, so it throws rather than guess.
+const textWhere = ({ keeps, purpose, text }) => {
   const { problems, regions } = parseRegions({ text })
   if (problems.length > 0) {
     throw new Error(
-      `cannot drop the regions of "${owner}": ${problems
+      `cannot ${purpose}: ${problems
         .map(({ detail, line }) => `line ${line}: ${detail}`)
         .join('; ')}`
     )
   }
-  const dropped = regions.filter((region) => region.owner === owner)
+  const dropped = regions.filter(({ owners }) => !keeps({ owners }))
   if (dropped.length === 0) return text
   return text
     .split(LINE_BREAK)
@@ -193,22 +231,48 @@ export const dropRegions = ({ owner, text }) => {
     .join(LINE_BREAK)
 }
 
+// The text a selection of chosen capabilities keeps: a region stays while
+// every capability its condition names is chosen.
+export const selectText = ({ chosen, text }) => {
+  const picked = new Set(chosen)
+  return textWhere({
+    keeps: ({ owners }) => owners.every((owner) => picked.has(owner)),
+    purpose: `read the text for the selection of ${[...picked].join(', ')}`,
+    text
+  })
+}
+
+// The text without the regions that name `owner`, alone or with others: the
+// selection of every capability but that one.
+export const dropRegions = ({ owner, text }) =>
+  textWhere({
+    keeps: ({ owners }) => !owners.includes(owner),
+    purpose: `drop the regions of "${owner}"`,
+    text
+  })
+
 // Every region of `files` (`{ path, text }`) a prune could not drop
-// cleanly: an owner the manifest does not declare (core is never pruned,
-// so it owns no region), and every marker that leaves a file unbalanced.
+// cleanly: a capability the manifest does not declare (core is never pruned,
+// so it owns no region), and every marker that leaves a file unbalanced or
+// breaks the grammar of a condition.
 export const analyzeRegions = ({ files, manifest }) => {
-  const owners = new Set(
+  const declared = new Set(
     asArray(manifest?.capabilities).map(({ id }) => id)
   )
 
   return files.flatMap(({ path, text }) => {
     const { problems, regions } = parseRegions({ text })
     const unknown = regions
-      .filter(({ owner }) => !owners.has(owner))
-      .map(({ owner, start }) => ({
-        detail: `region "${owner}" names a capability template.manifest.json does not declare`,
-        line: start
-      }))
+      .filter(({ owners }) => owners.some((owner) => !declared.has(owner)))
+      .map(({ owner, owners, start }) => {
+        const missing = owners.filter((name) => !declared.has(name))
+        const named =
+          owners.length > 1 ? `: ${missing.join(', ')}` : ''
+        return {
+          detail: `region "${owner}" names a capability template.manifest.json does not declare${named}`,
+          line: start
+        }
+      })
     return [...unknown, ...problems]
       .sort((a, b) => a.line - b.line)
       .map(({ detail, line }) => ({ detail, line, path }))

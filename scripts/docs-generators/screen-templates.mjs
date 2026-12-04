@@ -203,9 +203,10 @@ const blockOf = ({ apps, name }) => {
   return { findings, text: formatTable({ header, rows }) }
 }
 
-// The blocks of every template of the apps under `root`, and the findings.
-export const generateScreenTemplates = ({ root }) => {
-  const apps = APPS.filter((app) =>
+// The blocks of every template of the apps it reads, and the findings: the
+// apps it is given, every app present under `root` when it is given none.
+export const generateScreenTemplates = ({ apps: read = APPS, root }) => {
+  const apps = read.filter((app) =>
     existsSync(join(root, 'apps', app))
   ).map((app) => ({ app, templates: readAppTemplates({ app, root }) }))
   const names = [

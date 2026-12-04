@@ -1,12 +1,14 @@
 # packages/tooling — living spec
 
-<!-- region template-maintainer -->
 > **Governs:** `packages/tooling/src`
 > **ID prefix:** `TOOLING`
-> **Derived from:** `docs/code-standards.md`, `docs/architecture/shared.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-03 at `35c5eff9`
+> **Derived from:** `docs/code-standards.md`, `docs/architecture/shared.md`
+
+<!-- region template-maintainer -->
+> **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
+> **Verified against the code:** 2026-12-04 at `4eb1e537`
 
 ## Purpose
 
@@ -638,11 +640,11 @@ prune deletes reads through `process.env` and no kept file reads.
 
 ### Requirement: TOOLING-20 — A capability's regions go with it
 
-The tooling package SHALL judge every kept file without the lines of the pruned capability's
-regions, read with the region reader of the manifest engine, and keep the regions of every other
-capability.
+The tooling package SHALL judge every kept file without the lines of every region whose condition
+names the pruned capability, alone or with others, read with the region rule of the manifest
+engine (harness/manifest), and keep the regions whose condition names only capabilities that stay.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:347-358`, `scripts/manifest-owners.mjs:175-194`
+**Evidence:** `packages/tooling/src/prune-boundary.mjs:347-358`, `scripts/manifest-owners.mjs:213-232`, `scripts/manifest-owners.mjs:247-252`
 
 #### Scenario: a leak inside a region
 
@@ -651,6 +653,14 @@ capability.
 - **WHEN** the prune is checked
 - **THEN** only the second file is listed
 - **Test:** `packages/tooling/src/__tests__/prune-boundary.test.mjs` › "a leak inside a region of the pruned capability is no leak"
+
+#### Scenario: a leak inside a region of two choices
+
+- **GIVEN** a kept file whose import of a pruned file sits inside a region whose condition names
+  the pruned capability and another that stays
+- **WHEN** the prune is checked
+- **THEN** the file is not listed
+- **Test:** `packages/tooling/src/__tests__/prune-boundary.test.mjs` › "a leak inside a region whose condition names the pruned capability is no leak"
 
 #### Scenario: four capabilities of this repository
 

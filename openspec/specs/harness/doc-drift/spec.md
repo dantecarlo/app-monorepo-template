@@ -3,7 +3,7 @@
 > **Governs:** `scripts/report-doc-drift.mjs`, `scripts/doc-drift.detect.mjs`, `scripts/verify-doc-paths.mjs`, `scripts/doc-paths.detect.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generators`
 > **ID prefix:** `DOCDRIFT`
 > **Derived from:** `docs/harness.md`, `openspec/README.md`
-> **Verified against the code:** 2026-12-03 at `35c5eff9`
+> **Verified against the code:** 2026-12-04 at `4eb1e537`
 
 ## Purpose
 
@@ -230,10 +230,9 @@ against that folder. Text inside a fenced code block, the files of docs/audits/ 
 `docs/decisions/` and the archived changes are not read. A path that exists only in a
 checked-out or downstream project, such as a local `.env` file, the project layer of the ticket
 flow or a file upstream removed from a vendored skill, is written without backticks, as a
-neighbour spec is. So is a path that two prunes remove, an app's and a capability's inside it
-(`apps/web/src/lib/i18n/**` goes with `web-next` and with `i18n`), cited in a passage that one
-region holds, because regions do not nest and a passage sits in one; its `Governs` line and its
-other citations stay in backticks.
+neighbour spec is. A path that two prunes remove, an app's and a capability's inside it, is
+cited in backticks like any other, in a passage whose region names both capabilities
+(`region i18n+web-next`, docs/manifest.md § Regions).
 
 **Evidence:** `scripts/doc-paths.detect.mjs:31-39`, `scripts/doc-paths.detect.mjs:41-67`, `scripts/doc-paths.detect.mjs:78-130`, `scripts/verify-doc-paths.mjs:50-83`
 
@@ -307,7 +306,7 @@ and `report:doc-drift` as steps of `.agents/contracts/gates.json`, the path chec
 `core` capability and the report by `sdd`, whose scripts it imports, so a doc behind its code, a cited path that is gone and a stale generated block each
 stop the gate.
 
-**Evidence:** `.agents/contracts/gates.json:224-237`, `.agents/contracts/gates.json:435-449`
+**Evidence:** `.agents/contracts/gates.json:224-237`, `.agents/contracts/gates.json:442-456`
 
 #### Scenario: the registry of this repository
 
@@ -316,55 +315,52 @@ stop the gate.
 - **THEN** it passes: every verify and test script is a step or listed outside
 - **Test:** `scripts/validate.test.mjs` › "the registry of this repository passes its gate"
 
-### Requirement: DOCDRIFT-09 — The docs that remain after a capability's prune cite only what remains
+### Requirement: DOCDRIFT-09 — What a prune leaves passes every documentation check, for every selection `/init` offers
 
-After the prune of any one capability that `template.manifest.json` declares, together with
-`template-maintainer`, which `/init` always prunes (`docs/manifest.md` § `onAbsent` holes),
-`pnpm verify:doc-paths` over the files that remain, each read without the regions of
-the two owners, SHALL find nothing, and every block of the inventory generators SHALL equal what
-its generator writes over the pruned tree. A passage that cites the files of a capability sits in
-a region of that capability, a sentence that cites the files of two owners is split so that each
-part sits in its owner's region, and the inventory generators write each entry inside the region
-of the capability that owns its source. A `path:line` citation of lines a region of the cited file
-holds, or shifts past its end, sits in that region's owner. A passage whose citation two prunes
-remove sits in the region of the inner capability, and that path is written without backticks
-(DOCDRIFT-07). The check iterates the capabilities the manifest declares and names none, so a
-project runs it for those it still declares.
+For each capability that `template.manifest.json` declares, pruned alone together with
+`template-maintainer`, which `/init` always prunes (`docs/manifest.md` § `onAbsent` holes), and
+for each preset, whose unchosen capabilities are pruned together with `template-maintainer`, the
+files that remain, each read for that selection with the rule of the manifest engine
+(MANIFEST-04), SHALL pass four checks: `verify:doc-paths` finds nothing; every kept living spec
+under `openspec/specs/` has the format `verify:specs` reads, its `Governs`, `ID prefix` and
+`Verified against the code` lines included; every kept doc in the scope of DOCDRIFT-01 keeps its
+anchor; and every generator of the registry runs over what remains with no finding, no block
+without markers and no markers without a block, so that `pnpm docs:generate` there leaves
+`pnpm docs:generate:check` green, while the blocks of the inventory generators equal their
+regeneration with no run. A passage that cites the files of a capability sits in a region whose condition
+names that capability, a header line or sentence that holds the core's text and a capability's
+citation is split so that only the citation sits in the region, a path that two prunes remove
+sits in a region whose condition names both, and the inventory generators write each entry inside
+the region of the capability that owns its source. A `path:line` citation of lines a region of
+the cited file holds, or shifts past its end, sits in a region whose condition names that
+region's owner. The check iterates the capabilities and presets the manifest declares and names
+none, so a project runs it for those it still declares.
 
-**Evidence:** `scripts/prune-boundary.docs.test.mjs:126-138`, `scripts/prune-boundary.docs.test.mjs:140-160`, `scripts/docs-generators/inventories.mjs:112-126`, `scripts/docs-generate.mjs:89-130`.
+**Evidence:** `scripts/prune-boundary.docs.test.mjs:82-98`, `scripts/prune-boundary.docs.test.mjs:118-126`, `scripts/prune-boundary.docs.test.mjs:132-152`, `scripts/prune-boundary.docs.test.mjs:184-242`, `scripts/prune-boundary.docs.test.mjs:256-274`, `scripts/manifest-owners.mjs:236-243`, `scripts/docs-generators/inventories.mjs:112-126`, `scripts/docs-generate.mjs:89-130`
 
-#### Scenario: the prune of each capability
+#### Scenario: every selection `/init` offers
 
-- **GIVEN** each capability the manifest declares, pruned one at a time with `template-maintainer`
-- **WHEN** the cited paths of the docs that remain are checked
-- **THEN** no citation names a file the prune removed, and no inventory block differs from its regeneration
-- **Test:** `scripts/prune-boundary.docs.test.mjs` › "after the prune of each capability, the docs that remain cite only paths that remain"
+- **GIVEN** each capability the manifest declares, pruned alone with `template-maintainer`, and
+  each preset, its unchosen capabilities pruned with `template-maintainer`
+- **WHEN** what remains is checked
+- **THEN** no citation names a file the prune removed, every kept spec keeps a valid header, every
+  kept doc keeps its anchor, every generator runs clean, and no inventory block differs from its
+  regeneration
+- **Test:** `scripts/prune-boundary.docs.test.mjs` › "every selection /init offers leaves docs that pass every documentation check"
 
-#### Scenario: a passage left outside its region
+#### Scenario: a header drawn inside a region
 
-- **GIVEN** a doc that cites a file of a capability outside that capability's region
-- **WHEN** that capability is pruned and the cited paths are checked
-- **THEN** the check names the citation of the removed file
-- **Test:** `scripts/prune-boundary.docs.test.mjs` › "a citation outside its capability's region is named after the prune"
+- **GIVEN** a living spec whose whole header sits in a region of a capability, and a doc whose
+  anchor does
+- **WHEN** that capability is pruned and what remains is checked
+- **THEN** the spec is named for its missing `Governs`, `ID prefix` and `Verified against the code`
+  lines, and the doc for its missing anchor
+- **Test:** `scripts/prune-boundary.docs.test.mjs` › "a header or anchor that a prune removes is named"
 
-#### Scenario: the regions are read as the prune reads them
+#### Scenario: the catalog after an app's prune
 
-- **GIVEN** a doc with a region of a capability and one of another
-- **WHEN** the prune of the first reads the doc
-- **THEN** only the first region's lines are gone
-- **Test:** `scripts/prune-boundary.docs.test.mjs` › "the prune of a capability drops its regions and no other"
-
-#### Scenario: capabilities pruned together
-
-- **GIVEN** a project that pruned two or more capabilities
-- **WHEN** the cited paths of its docs are checked
-- **THEN** each citation is judged against the files that remain
-- **Test:** Not covered — the test prunes one capability at a time, with `template-maintainer`; a passage in the region of one capability that cites the files of another is split by the rule above, so a combination adds no finding the single prunes miss, but no test builds one; and the generated tables of the screen-templates catalog keep the column of a pruned app until `pnpm docs:generate` runs, which `docs/manifest.md` states
-
-## Open questions
-
-- **Q1** — `docs/manifest.md:114` states that regions do not nest, and a path that two prunes remove, an
-  app's and a capability's inside it, can sit in the region of one owner only, so a passage that
-  cites it is written without backticks (DOCDRIFT-07, `scripts/doc-paths.detect.mjs:41-67`) and
-  `pnpm verify:doc-paths` does not read it. The owner decides whether regions may nest, which would
-  let the check read those citations; the requirements above state the code.
+- **GIVEN** the catalog of screen templates and the prune of `mobile-expo`
+- **WHEN** the screen-templates generator runs for the apps that remain
+- **THEN** it reports no finding and writes every block the catalog has markers for, with no
+  column for the pruned app, which is what the executor's `pnpm docs:generate` writes
+- **Test:** `scripts/prune-boundary.docs.test.mjs` › "the generators run clean over what an app's prune leaves"

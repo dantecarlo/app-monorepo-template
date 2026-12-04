@@ -414,5 +414,6 @@ export {
   CORE_OWNER,
   dropRegions,
   parseRegions,
-  REGISTRY_FILE
+  REGISTRY_FILE,
+  selectText
 } from './manifest-owners.mjs'

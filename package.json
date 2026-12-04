@@ -38,6 +38,8 @@
     "init": "node scripts/init-project.mjs",
     "init-project:test": "node --test scripts/init-project*.test.mjs",
     "prune-boundary:test": "node --test scripts/prune-boundary.*.test.mjs",
+    "prune:plan": "node scripts/prune-plan.mjs",
+    "prune:plan:test": "node --test scripts/prune-plan.test.mjs",
     "knip": "knip --no-progress",
     "mcp:docs": "node scripts/update-mcp-docs.mjs",
     "mcp:docs:test": "node --test scripts/update-mcp-docs.test.mjs",

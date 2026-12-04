@@ -545,16 +545,33 @@ the PostHog app and accepts no events.
 The `sentry` capability of `template.manifest.json` owns every Sentry file, so
 `/init` prunes it by deleting files and dropping two dependency records:
 
-- **claims** the web root files: apps/web/instrumentation.ts,
-  apps/web/next-sentry.config.ts, apps/web/sentry.client.config.ts,
-  apps/web/sentry.server.config.ts, apps/web/sentry.edge.config.ts and
-  apps/web/__tests__/next-sentry.config.test.ts, and the suite that checks
-  its prune, `scripts/prune-boundary.sentry.test.mjs`;
+<!-- endregion sentry -->
+
+<!-- region sentry+web-next -->
+
+- **claims** the web root files: `apps/web/instrumentation.ts`,
+  `apps/web/next-sentry.config.ts`, `apps/web/sentry.client.config.ts`,
+  `apps/web/sentry.server.config.ts`, `apps/web/sentry.edge.config.ts` and
+  `apps/web/__tests__/next-sentry.config.test.ts`;
+
+<!-- endregion sentry+web-next -->
+
+<!-- region sentry -->
+
+- **claims** the suite that checks its prune,
+  `scripts/prune-boundary.sentry.test.mjs`;
 - **removes** what sits inside the apps' `src/`, which `web-next` and
   `mobile-expo` own: both `createSentryObservability.adapter.ts` with their
-  tests, and apps/mobile/src/test/mocks/sentry-react-native.ts;
+  tests;
 
 <!-- endregion sentry -->
+
+<!-- region mobile-expo+sentry -->
+
+- **removes** the mobile app's test double of the SDK,
+  `apps/mobile/src/test/mocks/sentry-react-native.ts`;
+
+<!-- endregion mobile-expo+sentry -->
 
 <!-- region mobile-expo -->
 
@@ -577,21 +594,29 @@ the capability. That is why
 
 ### Sentry wiring, when selected
 
+<!-- endregion sentry -->
+
+<!-- region sentry+web-next -->
+
 **Web (`@sentry/nextjs`)**
 
-- apps/web/sentry.client.config.ts, `sentry.server.config.ts`,
+- `apps/web/sentry.client.config.ts`, `sentry.server.config.ts`,
   `sentry.edge.config.ts` — `Sentry.init` with `enabled: !!dsn` and
   `beforeSend` / `beforeBreadcrumb` → `scrubPII`.
-- apps/web/instrumentation.ts — `register()` imports the server or edge
+- `apps/web/instrumentation.ts` — `register()` imports the server or edge
   config per `NEXT_RUNTIME`, and re-exports `onRequestError`. It holds only
   Sentry code, so the capability owns it whole; Next.js runs without one.
-- apps/web/next-sentry.config.ts — wraps the config in `withSentryConfig`
+- `apps/web/next-sentry.config.ts` — wraps the config in `withSentryConfig`
   with `silent: true`, and uploads source maps only from a Vercel production
   build (`VERCEL_ENV=production`) that has `SENTRY_AUTH_TOKEN`: a local,
   end-to-end, preview or development build uploads nothing, with or without the
   token. The root `turbo.json` declares both variables in the `env` of
   `build`, since turbo's strict environment mode hides every variable a task
   does not declare.
+
+<!-- endregion sentry+web-next -->
+
+<!-- region sentry -->
 
 **Mobile (`@sentry/react-native`)**
 

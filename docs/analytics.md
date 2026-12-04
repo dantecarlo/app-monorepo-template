@@ -22,17 +22,26 @@ observability port ([observability.md](observability.md)).
 
 The code behind it:
 
-<!-- region web-next -->
-
 | Piece | Where |
 | --- | --- |
 | The port, `IAnalyticsPort<TControlId>` | `packages/core/src/ports/analytics/IAnalyticsPort.type.ts` |
 | The closed list of events, `AnalyticsEventEnum` | `packages/core/src/ports/analytics/analyticsEvent.type.ts` |
 | The properties each event carries, `ANALYTICS_EVENT_PROPERTIES` | `packages/core/src/ports/analytics/analyticsProperties.constant.ts` |
 | The run-time allowlist, `pickTrackedProperties` | `packages/core/src/ports/analytics/pickTrackedProperties.helper.ts` |
-| The seam each app imports, `analytics` | `apps/web/src/lib/analytics/index.ts`, apps/mobile/src/lib/analytics/index.ts |
+
+The seam each app imports is `analytics`:
+
+<!-- region web-next -->
+
+- web: `apps/web/src/lib/analytics/index.ts`
 
 <!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
+- mobile: `apps/mobile/src/lib/analytics/index.ts`
+
+<!-- endregion mobile-expo -->
 
 Both apps bind the port to PostHog, on the one client the observability adapter already uses, so
 an event and an error share one session and one identity. An event sent while the app holds no
