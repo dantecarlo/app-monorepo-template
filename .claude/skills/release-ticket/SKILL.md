@@ -2,7 +2,7 @@
 name: release-ticket
 description: >
   The CI/CD role of the ticket flow: takes a release ticket in Ready for prod, gets the owner's
-  word, runs every deploy target the release touches in the project's order (each irreversible
+  word through the architect's relay, runs every deploy target the release touches in the project's order (each irreversible
   step on its own word), checks each one, rolls a failed one back as it declares, checks
   production and moves the release to Released. Holds the deploy target kinds, the default
   branching with a production branch the layer names (`production` by default) and its
@@ -51,13 +51,14 @@ Go on only once every flagged ticket is settled on the release ticket.
 
 ## Step 2 — The owner's word for the release
 
-Ask in this session: "`<release-id>`: `<n>` tickets, targets `<target, in order>`, migrations
-`<list>`. Release it?" Wait for the owner's word here, or for the architect's relay of it
-(`ticket-flow` rule 6), which covers this one release. This session runs targets; it never
-decides to release.
+This session asks the owner nothing on its own screen (`ticket-flow` rule 10): `comment` the
+question on the release ticket, "`<release-id>`: `<n>` tickets, targets `<target, in order>`,
+migrations `<list>`. Release it?", message the architect `<release-id> question`, and wait for
+the architect's relay of the owner's word (`ticket-flow` rule 6), which covers this one release.
+This session runs targets; it never decides to release.
 
-- **Yes** → record the go in the release ticket's Owner's go (the words, the date, this
-  session), then `move` it to In release.
+- **Yes** → record the go in the release ticket's Owner's go (the words, their time and the
+  question they answered, as the architect relayed them), then `move` it to In release.
 - **No** → `comment` the answer; the release stays in Ready for prod.
 
 ---
@@ -68,8 +69,9 @@ Run the targets the release touches in the order the project layer declares; mig
 in the default branching. For each target:
 
 1. An irreversible step (a production migration, a store submission, the merge into the
-   production branch) → ask the owner for that step in this session, and record the go on the
-   release ticket.
+   production branch) → ask for that step the same way, `comment` and `<release-id> question` to
+   the architect, run it only on the architect's relay of the owner's yes for it, and record that
+   go on the release ticket: the release's go covers no irreversible step.
 2. Trigger it as the target declares. Its secrets come from the store the target names: never
    from the ticket, and never printed.
 3. Run its check.

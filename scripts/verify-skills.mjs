@@ -22,7 +22,7 @@
 //     `<id> ready to merge, hotfix`, the drop's line `<id> dropped` and the
 //     Marketing lead's `request: <the change>` to the PO, rules
 //     that name
-//     both merge policies, an approval rule that names the architect's relay
+//     both merge policies, an approval rule that names the lead's relay
 //     (rule 6), a rule that a worker never asks the owner on its own screen
 //     (rule 10), a ticket identity that names `branchTypes` and
 //     the `json ticket-identity` block, its ticket and release templates,
@@ -240,10 +240,10 @@ const RELEASE_STEP = '## Group a release'
 const MESSAGES_HEADING = '## Messages'
 const HOTFIX_HEADING = '## Hotfix'
 
-// An approval counts where it was asked, or relayed by the architect word for
-// word: the contract's rule 6 says so, and the release's Step 2, the one place
-// a relayed word is waited for, names that rule.
-const RELAY_RULE = 'Approval, in place or relayed by the architect.'
+// An approval counts in the lead that asked for it, or relayed by that lead
+// word for word: the contract's rule 6 says so, and the release's Step 2,
+// where the CI/CD session waits for the architect's relay, names that rule.
+const RELAY_RULE = 'Approval, in place or relayed by its lead.'
 const RELEASE_WORD_STEP = "## Step 2 — The owner's word for the release"
 const RELAY_REFERENCE = '(`ticket-flow` rule 6)'
 const RELAY_ELSEWHERE = 'a relay from any other session does not count'

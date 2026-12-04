@@ -321,7 +321,10 @@ merges it into the production branch the layer names as that release's deploy st
    `<release-id> ready for prod`. A hotfix behind that tip, because
    another release merged since → bring it current yourself against the production branch
    (§ Merge queue, step 6), and move the release only once the hotfix's gate passes; a conflict
-   or a red check sends it to the dev session from there.
+   or a red check sends it to the dev session from there. On the CI/CD session's
+   `<release-id> question` for the release's go, or for an irreversible step, ask the owner in
+   this session and relay the answer to it word for word, with its time and the question it
+   answered (`ticket-flow` rule 6): the CI/CD session asks the owner nothing itself.
 4. When the CI/CD session flags a merged ticket aimed at a later version: name, on the release
    ticket, the feature flag it sits behind, or propose its move to V through the PO (Step 1,
    the target version).

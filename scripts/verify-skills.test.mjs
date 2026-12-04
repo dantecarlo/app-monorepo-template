@@ -87,9 +87,9 @@ const FAIL_CLOSED_NAMED = `It names ${FAIL_CLOSED}.`
 const DEFAULT_BRANCH_COPY =
   "the default branch's copy, never from the pull request's own branch"
 const DEFAULT_BRANCH_COPY_NAMED = `It names ${DEFAULT_BRANCH_COPY}.`
-// An approval counts where it was asked, or relayed by the architect word for
-// word: the contract's rule 6 and the release's Step 2 both say so.
-const RELAY_RULE = 'Approval, in place or relayed by the architect.'
+// An approval counts in the lead that asked for it, or relayed by that lead
+// word for word: the contract's rule 6 and the release's Step 2 both say so.
+const RELAY_RULE = 'Approval, in place or relayed by its lead.'
 const RELAY_RULE_NAMED = `It names ${RELAY_RULE}.`
 const RELAY_ELSEWHERE = 'a relay from any other session does not count'
 const RELAY_ELSEWHERE_NAMED = `It names ${RELAY_ELSEWHERE}.`
@@ -717,7 +717,7 @@ export const CASES = [
       }
     }),
     expected: 1,
-    name: 'a ticket-flow whose approval rule names no architect relay is refused'
+    name: 'a ticket-flow whose approval rule names no lead relay is refused'
   },
   {
     context: skills({
