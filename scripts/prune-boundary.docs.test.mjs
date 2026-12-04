@@ -1,140 +1,367 @@
 // ---------------------------------------------------------------------------
-// The docs a prune leaves (DOCDRIFT-09), checked on this repository. Each
-// capability the manifest declares is pruned in turn, together with
-// template-maintainer, which /init always prunes (docs/manifest.md): the docs,
-// skills and living specs that remain are read without the regions of those
-// two owners, and every path they cite must still exist, while every block of
-// the inventory generators must equal what its generator writes over what
-// remains.
+// The docs a prune leaves (DOCDRIFT-09), checked on this repository for every
+// selection /init offers: each capability the manifest declares pruned alone,
+// and each preset's unchosen capabilities pruned together, every one with
+// template-maintainer, which /init always prunes (docs/manifest.md). What
+// remains, each file read for the selection with the rule of the manifest
+// engine (MANIFEST-04), passes four checks: every cited path exists, every
+// kept living spec has the format verify:specs reads and its header lines,
+// every kept doc in scope keeps its anchor, and every generator runs over it
+// with no finding, so that `pnpm docs:generate` there leaves
+// `pnpm docs:generate:check` green.
 //
-// Not read: the generated tables of the screen-templates catalog, which keep
-// the column of a pruned app until `pnpm docs:generate` runs
-// (docs/manifest.md).
+// The screen-templates generator reads the apps' TypeScript, which a prune
+// does not copy: it runs over this repository for the apps that remain, and
+// its tables are written into the document the selection leaves.
 //
 // Run: node --test scripts/prune-boundary.docs.test.mjs
 // ---------------------------------------------------------------------------
 
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { inDocScope, readDocAnchor } from './doc-drift.detect.mjs'
 import {
   docPathFindings,
   inPathScope,
   treeOfPaths
 } from './doc-paths.detect.mjs'
 import { runGenerators } from './docs-generate.mjs'
+import { GENERATORS } from './docs-generators/index.mjs'
 import {
   agentsGenerator,
   gateStepsGenerator,
-  HARNESS_DOCUMENT,
-  MAP_DOCUMENT,
   skillsGenerator
 } from './docs-generators/inventories.mjs'
-import { withScratchTree } from './gate/scratch.mjs'
+import {
+  APPS,
+  generateScreenTemplates,
+  SCREEN_TEMPLATES_ID
+} from './docs-generators/screen-templates.mjs'
 import { pruneRegistry } from './gate/registry.mjs'
-import { dropRegions } from './manifest.mjs'
+import { withScratchTree } from './gate/scratch.mjs'
+import { dropRegions, selectText } from './manifest.mjs'
 import {
   listRepositoryFiles,
   ownersOf,
   prunedFilesOf,
   readRepositoryFile,
+  REPO_ROOT,
   REPOSITORY_MANIFEST
 } from './prune-boundary.repository.mjs'
+import { readSpecAnchor } from './spec-drift.detect.mjs'
+import { collectSpecFindings } from './specs.detect.mjs'
 
 const ALWAYS_PRUNED = 'template-maintainer'
 const GATES_FILE = '.agents/contracts/gates.json'
 const MANIFEST_FILE = 'template.manifest.json'
+const TEMPLATES_FOLDER = 'src/components/templates/'
+const LIVING_SPEC = /^openspec\/specs\/.+\/spec\.md$/u
 const SKILL_OR_AGENT =
   /^(?:\.claude\/skills\/[^/]+\/SKILL\.md|\.agents\/agents\/[^/]+\.agent\.md)$/u
-const INVENTORY_DOCUMENTS = [MAP_DOCUMENT, HARNESS_DOCUMENT]
 const INVENTORIES = [skillsGenerator, agentsGenerator, gateStepsGenerator]
+const GENERATED_DOCUMENTS = GENERATORS.flatMap(
+  ({ documents }) => documents
+)
+const NO_VERIFIED_COMMIT =
+  'no "> **Verified against the code:**" line naming its commit'
+const NO_ANCHOR =
+  'no "Verified against the code" commit or no governed path'
 
 const DECLARED = REPOSITORY_MANIFEST.capabilities.map(({ id }) => id)
 const ALL_FILES = listRepositoryFiles()
 
-// The owners one prune removes: the capability and, when the manifest
+// ---------------------------------------------------------------------------
+// The selections /init offers
+// ---------------------------------------------------------------------------
+
+// The capabilities one selection prunes: those given and, when the manifest
 // declares it, template-maintainer.
-const ownersPruned = ({ capabilityId }) =>
-  DECLARED.includes(ALWAYS_PRUNED) && capabilityId !== ALWAYS_PRUNED
-    ? [capabilityId, ALWAYS_PRUNED]
-    : [capabilityId]
+const unchosenWith = ({ ids }) =>
+  DECLARED.includes(ALWAYS_PRUNED)
+    ? [...new Set([...ids, ALWAYS_PRUNED])]
+    : ids
 
-const readWithoutRegions = ({ owners, path }) =>
-  owners.reduce(
-    (text, owner) => dropRegions({ owner, text }),
-    readRepositoryFile({ path })
-  )
+const SELECTIONS = [
+  ...DECLARED.filter((id) => id !== ALWAYS_PRUNED).map((id) => ({
+    name: `${id} alone`,
+    unchosen: unchosenWith({ ids: [id] })
+  })),
+  ...REPOSITORY_MANIFEST.presets.map(({ capabilities, id }) => ({
+    name: `preset ${id}`,
+    unchosen: unchosenWith({
+      ids: DECLARED.filter((declared) => !capabilities.includes(declared))
+    })
+  }))
+]
 
-// What the prune of `owners` leaves: the paths kept, the text of each read
-// without the regions of those owners.
-const afterPrune = ({ owners }) => {
-  const pruned = new Set(
-    owners.flatMap((capabilityId) => prunedFilesOf({ capabilityId }))
-  )
-  const kept = ALL_FILES.filter((path) => !pruned.has(path))
-  const read = (path) => readWithoutRegions({ owners, path })
-  return { kept, read }
+const rawTexts = new Map()
+const rawText = ({ path }) => {
+  if (!rawTexts.has(path)) {
+    rawTexts.set(path, readRepositoryFile({ path }))
+  }
+  return rawTexts.get(path)
 }
 
-const citationFindings = ({ owners }) => {
-  const { kept, read } = afterPrune({ owners })
+const prunedFiles = new Map()
+const prunedBy = ({ capabilityId }) => {
+  if (!prunedFiles.has(capabilityId)) {
+    prunedFiles.set(capabilityId, prunedFilesOf({ capabilityId }))
+  }
+  return prunedFiles.get(capabilityId)
+}
+
+// What the prune of `unchosen` leaves: the capabilities chosen, the paths
+// kept, and the text of each read for that selection.
+const afterPrune = ({ unchosen }) => {
+  const pruned = new Set(
+    unchosen.flatMap((capabilityId) => prunedBy({ capabilityId }))
+  )
+  const chosen = DECLARED.filter((id) => !unchosen.includes(id))
+  const kept = ALL_FILES.filter((path) => !pruned.has(path))
+  const read = (path) => selectText({ chosen, text: rawText({ path }) })
+  return { chosen, kept, read }
+}
+
+// ---------------------------------------------------------------------------
+// The four checks, each a function of what remains
+// ---------------------------------------------------------------------------
+
+const citationFindings = ({ docs, kept, read }) => {
   const tree = treeOfPaths({ paths: kept, read })
-  const docs = kept
-    .filter((path) => inPathScope({ path }))
-    .map((path) => ({ path, text: read(path) }))
   return docPathFindings({ docs, tree }).map(({ detail }) => detail)
 }
 
-// The inventory generators run over a scratch tree of what remains: its
-// skills, agents, gate registry and manifest, and the two documents that hold
-// their blocks, each read without the regions of the pruned owners.
-const inventoryProblems = ({ owners }) => {
-  const { kept, read } = afterPrune({ owners })
-  const registry = owners.reduce(
-    (current, capability) => pruneRegistry({ capability, registry: current }),
-    JSON.parse(readRepositoryFile({ path: GATES_FILE }))
+// The format verify:specs reads of a living spec, and its anchor: the
+// governed paths and the commit it was verified at.
+const specFindings = ({ specs }) => [
+  ...collectSpecFindings({ changes: [], specs, testFiles: null }),
+  ...specs
+    .filter(({ text }) => readSpecAnchor({ text }).sha === null)
+    .map(({ path }) => `${path}: ${NO_VERIFIED_COMMIT}`)
+]
+
+const anchorFindings = ({ docs }) =>
+  docs
+    .filter(({ text }) => {
+      const { governed, sha } = readDocAnchor({ text })
+      return sha === null || governed.length === 0
+    })
+    .map(({ path }) => `${path}: ${NO_ANCHOR}`)
+
+const screenTemplatesCache = new Map()
+// The blocks of the apps that remain, those of a template the prune
+// deleted left out: its folder is gone, so no block of it is written.
+const screenTemplatesOf = ({ apps, kept }) => {
+  const key = apps.join()
+  if (!screenTemplatesCache.has(key)) {
+    screenTemplatesCache.set(
+      key,
+      generateScreenTemplates({ apps, root: REPO_ROOT })
+    )
+  }
+  const { blocks, findings } = screenTemplatesCache.get(key)
+  const present = ([id]) =>
+    apps.some((app) =>
+      kept.some((path) =>
+        path.startsWith(
+          `apps/${app}/${TEMPLATES_FOLDER}${id.split('/').pop()}/`
+        )
+      )
+    )
+  return { blocks: new Map([...blocks].filter(present)), findings }
+}
+
+// Every generator of the registry over what remains, in a scratch tree that
+// holds the skills, agents, gate registry, manifest and generated documents
+// the selection keeps. The tables of the screen-templates catalog are read
+// from this repository for the apps that remain. The inventory blocks must
+// be current as the prune leaves them; then the generators write, and the
+// check must pass over what they wrote. Returns the problems and the
+// catalog as written.
+const generatorRun = ({ chosen, kept, read, unchosen }) => {
+  const registry = unchosen.reduce(
+    (current, capability) =>
+      pruneRegistry({ capability, registry: current }),
+    JSON.parse(rawText({ path: GATES_FILE }))
   )
   const manifest = {
     ...REPOSITORY_MANIFEST,
-    capabilities: REPOSITORY_MANIFEST.capabilities.filter(
-      ({ id }) => !owners.includes(id)
+    capabilities: REPOSITORY_MANIFEST.capabilities.filter(({ id }) =>
+      chosen.includes(id)
     )
   }
+  const apps = APPS.filter((app) =>
+    kept.some((path) => path.startsWith(`apps/${app}/${TEMPLATES_FOLDER}`))
+  )
+  const generators = GENERATORS.filter(({ documents }) =>
+    documents.some((document) => kept.includes(document))
+  ).map((generator) =>
+    generator.id === SCREEN_TEMPLATES_ID
+      ? { ...generator, generate: () => screenTemplatesOf({ apps, kept }) }
+      : generator
+  )
   const files = {
     [GATES_FILE]: `${JSON.stringify(registry, null, 2)}\n`,
     [MANIFEST_FILE]: `${JSON.stringify(manifest, null, 2)}\n`,
     ...Object.fromEntries(
       kept
-        .filter((path) => SKILL_OR_AGENT.test(path))
+        .filter(
+          (path) =>
+            SKILL_OR_AGENT.test(path) || GENERATED_DOCUMENTS.includes(path)
+        )
         .map((path) => [path, read(path)])
-    ),
-    ...Object.fromEntries(
-      INVENTORY_DOCUMENTS.filter((path) => kept.includes(path)).map((path) => [
-        path,
-        read(path)
-      ])
     )
   }
   return withScratchTree({
     files,
     prefix: 'prune-boundary-docs-',
-    use: ({ root }) =>
-      runGenerators({ check: true, generators: INVENTORIES, root })
+    use: ({ root }) => {
+      const inventories = runGenerators({
+        check: true,
+        generators: generators.filter(({ id }) =>
+          INVENTORIES.some((inventory) => inventory.id === id)
+        ),
+        root
+      })
+      const written = runGenerators({ check: false, generators, root })
+      const checked = runGenerators({ check: true, generators, root })
+      const catalog = generators.some(
+        ({ id }) => id === SCREEN_TEMPLATES_ID
+      )
+        ? readCatalog({ root })
+        : ''
+      return {
+        catalog,
+        problems: [...inventories, ...written, ...checked]
+      }
+    }
   })
 }
 
-test('after the prune of each capability, the docs that remain cite only paths that remain', () => {
-  const capabilities = DECLARED.filter((id) => id !== ALWAYS_PRUNED)
-  assert.ok(capabilities.length > 0, 'the manifest declares no capability')
+// The documents of the screen-templates generator, as the scratch tree
+// holds them after the generators wrote.
+const readCatalog = ({ root }) =>
+  GENERATORS.find(({ id }) => id === SCREEN_TEMPLATES_ID)
+    .documents.filter((document) => existsSync(join(root, document)))
+    .map((document) => readFileSync(join(root, document), 'utf8'))
+    .join('')
 
-  const problems = capabilities.flatMap((capabilityId) => {
-    const owners = ownersPruned({ capabilityId })
-    return [
-      ...citationFindings({ owners }),
-      ...inventoryProblems({ owners })
-    ].map((detail) => `${capabilityId}: ${detail}`)
-  })
+// ---------------------------------------------------------------------------
+// One selection, every check
+// ---------------------------------------------------------------------------
+
+const selectionProblems = ({ unchosen }) => {
+  const { chosen, kept, read } = afterPrune({ unchosen })
+  const inScope = kept
+    .filter((path) => inPathScope({ path }))
+    .map((path) => ({ path, text: read(path) }))
+  const specs = kept
+    .filter((path) => LIVING_SPEC.test(path))
+    .map((path) => ({ path, text: read(path) }))
+  const docs = kept
+    .filter((path) => inDocScope({ path }))
+    .map((path) => ({ path, text: read(path) }))
+  const { problems } = generatorRun({ chosen, kept, read, unchosen })
+  return [
+    ...citationFindings({ docs: inScope, kept, read }),
+    ...specFindings({ specs }),
+    ...anchorFindings({ docs }),
+    ...problems
+  ]
+}
+
+test('every selection /init offers leaves docs that pass every documentation check', () => {
+  assert.ok(SELECTIONS.length > 0, 'the manifest declares no capability')
+
+  const problems = SELECTIONS.flatMap(({ name, unchosen }) =>
+    selectionProblems({ unchosen }).map((detail) => `${name}: ${detail}`)
+  )
   assert.deepEqual(problems, [])
+})
+
+test('a header or anchor that a prune removes is named', () => {
+  const spec = [
+    '# Spec',
+    '',
+    '<!-- region cap -->',
+    '',
+    '> **Governs:** `lib/a.mjs`',
+    '> **ID prefix:** `CAP`',
+    '> **Verified against the code:** 2026-12-04 at `0123abc`',
+    '',
+    '<!-- endregion cap -->',
+    '',
+    '## Purpose',
+    '',
+    'It does things.',
+    '',
+    '## Requirements',
+    ''
+  ].join('\n')
+  const doc = [
+    '# Doc',
+    '',
+    '<!-- region cap -->',
+    '',
+    '> **Governs:** `lib/a.mjs`',
+    '> **Verified against the code:** 2026-12-04 at `0123abc`',
+    '',
+    '<!-- endregion cap -->',
+    ''
+  ].join('\n')
+  const path = 'openspec/specs/x/spec.md'
+
+  assert.deepEqual(
+    specFindings({
+      specs: [{ path, text: dropRegions({ owner: 'cap', text: spec }) }]
+    })
+      .filter((finding) => finding.includes('> **'))
+      .map((finding) => finding.replace(`${path}: `, '')),
+    [
+      'no "> **Governs:**" line naming a backticked path',
+      'no "> **ID prefix:**" line with an upper-case prefix',
+      NO_VERIFIED_COMMIT
+    ]
+  )
+  assert.deepEqual(
+    specFindings({ specs: [{ path, text: spec }] }).filter((finding) =>
+      finding.includes('> **')
+    ),
+    []
+  )
+  assert.deepEqual(
+    anchorFindings({
+      docs: [
+        {
+          path: 'docs/x.md',
+          text: dropRegions({ owner: 'cap', text: doc })
+        }
+      ]
+    }),
+    [`docs/x.md: ${NO_ANCHOR}`]
+  )
+  assert.deepEqual(
+    anchorFindings({ docs: [{ path: 'docs/x.md', text: doc }] }),
+    []
+  )
+})
+
+test("the generators run clean over what an app's prune leaves", () => {
+  const unchosen = unchosenWith({ ids: ['mobile-expo'] })
+  const { chosen, kept, read } = afterPrune({ unchosen })
+  const { catalog, problems } = generatorRun({
+    chosen,
+    kept,
+    read,
+    unchosen
+  })
+
+  assert.deepEqual(problems, [])
+  assert.match(catalog, /Only on web/u)
+  assert.doesNotMatch(catalog, /Only on mobile/u)
 })
 
 test("a citation outside its capability's region is named after the prune", () => {
@@ -151,7 +378,9 @@ test("a citation outside its capability's region is named after the prune", () =
     read: () => ''
   })
   const findings = docPathFindings({
-    docs: [{ path: 'docs/x.md', text: dropRegions({ owner: 'cap', text }) }],
+    docs: [
+      { path: 'docs/x.md', text: dropRegions({ owner: 'cap', text }) }
+    ],
     tree
   })
 
