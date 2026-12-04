@@ -175,8 +175,14 @@ contracts (a hook's params and result), importing the view model from the domain
 ## Step 3 — Source and service (`<domain>Source.helper.ts`, `<domain>.service.ts`)
 
 The source builds the request and answers `{ data, error }`, the shape a database client
-answers. It is the seam a project replaces with its own backend; a Supabase table query or RPC
-lives in a `packages/supabase` adapter, never in the service.
+answers. It is the seam a project replaces with its own backend; a table query or RPC of that
+backend lives in its adapter, never in the service.
+
+<!-- region supabase -->
+
+With the `supabase` capability, that adapter lives in `packages/supabase`.
+
+<!-- endregion supabase -->
 
 ```typescript
 import type { IQueryAnswer } from '@app/core'
