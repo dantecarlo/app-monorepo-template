@@ -1,6 +1,6 @@
 # Proposal: the MCP launcher sweeps orphans, the reaper knows a launcher server, and `pnpm mcp:measure` counts them
 
-> **Status:** open
+> **Status:** archived — 2026-12-03
 
 ## Why
 
