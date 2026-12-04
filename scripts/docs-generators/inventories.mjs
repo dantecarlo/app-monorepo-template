@@ -3,15 +3,20 @@
 // inventories — the generators of the listings the docs held by hand
 // (DOCDRIFT-06): the skills, the agents and the steps of the gate.
 //
-// Each lists its source in one Markdown table, between the markers of the
-// document that holds the listing: `skills/list` and `agents/list` in
-// docs/maps/global-map.md, `gates/steps` in docs/harness.md. The text beside a
-// name is the first sentence of the source's own description, so a listing
-// cannot say more or less than its source does.
+// Each lists its source in Markdown tables, one per owner of the entries: the
+// core's `skills/core` and a capability's `skills/<capability>`, likewise
+// `agents/<owner>` in docs/maps/global-map.md and `gates/<owner>` in
+// docs/harness.md, each between the markers the document holds inside the
+// owner's region, so a prune drops a capability's entries with its region and
+// what is left equals what the generator then writes. The text beside a name
+// is the first sentence of the source's own description, so a listing cannot
+// say more or less than its source does.
 // ---------------------------------------------------------------------------
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+
+import { matchesAny } from '../manifest.mjs'
 
 import { firstSentence, readFrontmatter, renderTable } from './render.mjs'
 
@@ -22,6 +27,8 @@ const SKILL_FILE = 'SKILL.md'
 const AGENTS_FOLDER = '.agents/agents'
 const AGENT_SUFFIX = '.agent.md'
 const GATES_FILE = '.agents/contracts/gates.json'
+const MANIFEST_FILE = 'template.manifest.json'
+const CORE_OWNER = 'core'
 const USE_WHEN = 'USE WHEN:'
 const DO_NOT_USE = 'DO NOT USE:'
 
@@ -71,11 +78,59 @@ const entriesOf = ({ folder, root }) => {
 }
 
 /**
- * @param {{ folder: string, kind: string, root: string }} input
+ * The capabilities of the manifest under the root, each with its claims; none
+ * when the tree holds no manifest, which makes every entry the core's.
+ * @param {{ root: string }} input
+ * @returns {{ claims: string[], id: string }[]}
  */
-const describedList = ({ folder, kind, root }) => {
+const capabilitiesOf = ({ root }) => {
+  const path = join(root, MANIFEST_FILE)
+  if (!existsSync(path)) return []
+  return JSON.parse(readFileSync(path, 'utf8')).capabilities ?? []
+}
+
+/**
+ * The owner of a file: the capability whose claims match it, else the core.
+ * @param {{ capabilities: { claims: string[], id: string }[], file: string }} input
+ */
+const ownerOf = ({ capabilities, file }) =>
+  capabilities.find(({ claims }) =>
+    matchesAny({ path: file, patterns: claims })
+  )?.id ?? CORE_OWNER
+
+/**
+ * One table per owner that has a row, keyed `<id>/<owner>`: the core first,
+ * then the capabilities in the order of the manifest.
+ * @param {{
+ *   capabilities: { id: string }[],
+ *   header: string[],
+ *   id: string,
+ *   rows: { owner: string, row: string[] }[]
+ * }} input
+ * @returns {Map<string, string>}
+ */
+const blocksOf = ({ capabilities, header, id, rows }) => {
+  /** @type {Map<string, string>} */
+  const blocks = new Map()
+  for (const owner of [CORE_OWNER, ...capabilities.map((item) => item.id)]) {
+    const owned = rows.filter((entry) => entry.owner === owner)
+    if (owned.length > 0) {
+      blocks.set(
+        `${id}/${owner}`,
+        renderTable({ header, rows: owned.map((entry) => entry.row) })
+      )
+    }
+  }
+  return blocks
+}
+
+/**
+ * @param {{ folder: string, id: string, kind: string, root: string }} input
+ */
+const describedList = ({ folder, id, kind, root }) => {
   /** @type {string[]} */
   const findings = []
+  const capabilities = capabilitiesOf({ root })
   const rows = entriesOf({ folder, root }).map(({ file, name }) => {
     const front = readFrontmatter({
       text: readFileSync(join(root, file), 'utf8')
@@ -88,41 +143,37 @@ const describedList = ({ folder, kind, root }) => {
     if (front.description === undefined || front.description === '') {
       findings.push(`${file}: it has no description`)
     }
-    return [
-      `\`${name}\``,
-      `\`${file}\``,
-      summaryOf({ description: front.description ?? '' })
-    ]
+    return {
+      owner: ownerOf({ capabilities, file }),
+      row: [
+        `\`${name}\``,
+        `\`${file}\``,
+        summaryOf({ description: front.description ?? '' })
+      ]
+    }
   })
   return {
-    findings,
-    text: renderTable({ header: [kind, 'Source', 'What it is'], rows })
+    blocks: blocksOf({
+      capabilities,
+      header: [kind, 'Source', 'What it is'],
+      id,
+      rows
+    }),
+    findings
   }
 }
 
 export const skillsGenerator = Object.freeze({
   documents: [MAP_DOCUMENT],
-  generate: (/** @type {{ root: string }} */ { root }) => {
-    const { findings, text } = describedList({
-      folder: SKILLS_FOLDER,
-      kind: 'Skill',
-      root
-    })
-    return { blocks: new Map([['skills/list', text]]), findings }
-  },
+  generate: (/** @type {{ root: string }} */ { root }) =>
+    describedList({ folder: SKILLS_FOLDER, id: 'skills', kind: 'Skill', root }),
   id: 'skills'
 })
 
 export const agentsGenerator = Object.freeze({
   documents: [MAP_DOCUMENT],
-  generate: (/** @type {{ root: string }} */ { root }) => {
-    const { findings, text } = describedList({
-      folder: AGENTS_FOLDER,
-      kind: 'Agent',
-      root
-    })
-    return { blocks: new Map([['agents/list', text]]), findings }
-  },
+  generate: (/** @type {{ root: string }} */ { root }) =>
+    describedList({ folder: AGENTS_FOLDER, id: 'agents', kind: 'Agent', root }),
   id: 'agents'
 })
 
@@ -137,24 +188,17 @@ export const gateStepsGenerator = Object.freeze({
       }
     }
     const { steps } = JSON.parse(readFileSync(path, 'utf8'))
-    const rows = steps.map(
-      (/** @type {Record<string, string>} */ step) => [
-        `\`${step.id}\``,
-        step.stage,
-        step.profile,
-        step.cost
-      ]
-    )
+    const rows = steps.map((/** @type {Record<string, string>} */ step) => ({
+      owner: step.capability ?? CORE_OWNER,
+      row: [`\`${step.id}\``, step.stage, step.profile, step.cost]
+    }))
     return {
-      blocks: new Map([
-        [
-          'gates/steps',
-          renderTable({
-            header: ['Step', 'Stage', 'Profile', 'Cost'],
-            rows
-          })
-        ]
-      ]),
+      blocks: blocksOf({
+        capabilities: capabilitiesOf({ root }),
+        header: ['Step', 'Stage', 'Profile', 'Cost'],
+        id: 'gates',
+        rows
+      }),
       findings: []
     }
   },

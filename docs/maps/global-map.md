@@ -624,13 +624,12 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 Generated from `.claude/skills/` and `.agents/agents/` by `pnpm docs:generate`: a row
 per `SKILL.md` and per `.agent.md`, so the list cannot name a skill that is gone.
 
-<!-- generated:skills/list -->
+<!-- generated:skills/core -->
 
 | Skill | Source | What it is |
 | --- | --- | --- |
 | `a11y` | `.claude/skills/a11y/SKILL.md` | WCAG 2.1 AA accessibility audit for a component, screen, or scope. |
 | `arch` | `.claude/skills/arch/SKILL.md` | Foundational architecture reference and navigational map for the template monorepo. |
-| `archify` | `.claude/skills/archify/SKILL.md` | Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. |
 | `component` | `.claude/skills/component/SKILL.md` | Generate a presentational React component block. |
 | `dev-ticket` | `.claude/skills/dev-ticket/SKILL.md` | The dev role of the ticket flow: picks up a ticket in Ready for dev, builds it in a worktree of its own on the ticket's branch (`<type>/<id>-<slug>` unless the project layer's ticket identity says otherwise), test first under the project's workflow (SDD when a living spec changes), runs the validation gate, opens the pull request that links the ticket and moves it to Ready for QA; on Changes requested, fixes it in the same worktree; on a drop, stops and removes the worktree. |
 | `feature` | `.claude/skills/feature/SKILL.md` | Scaffold a complete coordinated slice across the template's real layers in dependency order: domain types/ports in @app/core (when cross-app) → service folder src/services/<Domain>/ (service+adapter+barrel) → query hook (useAppQuery) → component block(s) → screen block → route registration → QueryKeys. |
@@ -656,7 +655,6 @@ per `SKILL.md` and per `.agent.md`, so the list cannot name a skill that is gone
 | `release-ticket` | `.claude/skills/release-ticket/SKILL.md` | The CI/CD role of the ticket flow: takes a release ticket in Ready for prod, gets the owner's word, runs every deploy target the release touches in the project's order (each irreversible step on its own word), checks each one, rolls a failed one back as it declares, checks production and moves the release to Released. |
 | `runtime-verify` | `.claude/skills/runtime-verify/SKILL.md` | Runtime and render smoke harness for all environments — web (Next.js), mobile-web (RNW/Expo web), mobile native bundle, iOS simulator, and Android device/emulator. |
 | `screen` | `.claude/skills/screen/SKILL.md` | Generate a screen (container) block that owns data fetching and loading/error/empty states, and renders a screen template it picks from the catalog first. |
-| `sdd` | `.claude/skills/sdd/SKILL.md` | Sizes a request, then runs a large one through proposal, spec deltas, tasks, a test-first build, a verify report and an archive into the living specs, or writes and validates one living spec from the code. |
 | `security` | `.claude/skills/security/SKILL.md` | Security audit repositioned to the template posture: provider-behind-ports + RLS-in-adapter + scrubPII/PII_KEYS. |
 | `service` | `.claude/skills/service/SKILL.md` | Generate the full data layer for a domain: per-domain PascalCase service folder under src/services/<Domain>/, paired service + adapter files, index.ts barrel (service + adapter only, never constants/tests), optional domain constants, and useAppQuery / useAppMutation hook wrappers. |
 | `store` | `.claude/skills/store/SKILL.md` | Generate a typed store slice in src/stores/{name}.store.ts through createAppStore of src/lib/store, with state interface I{Name}State, named selector functions select{Name}{Field}, actions, and an optional persist. |
@@ -664,9 +662,33 @@ per `SKILL.md` and per `.agent.md`, so the list cannot name a skill that is gone
 | `ticket-flow` | `.claude/skills/ticket-flow/SKILL.md` | The contract of the ticket flow, read first by every role: the board operations and the adapter that performs them, the fourteen states and who moves each one, the architect as dispatcher, the one-line messages between sessions, the roles, the rules every role follows, a ticket's identity, target version and contents, the Ready to merge conditions and the release stage. |
 | `validate-all` | `.claude/skills/validate-all/SKILL.md` | Validation harness. |
 
-<!-- /generated:skills/list -->
+<!-- /generated:skills/core -->
 
-<!-- generated:agents/list -->
+<!-- region diagrams -->
+
+<!-- generated:skills/diagrams -->
+
+| Skill | Source | What it is |
+| --- | --- | --- |
+| `archify` | `.claude/skills/archify/SKILL.md` | Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. |
+
+<!-- /generated:skills/diagrams -->
+
+<!-- endregion diagrams -->
+
+<!-- region sdd -->
+
+<!-- generated:skills/sdd -->
+
+| Skill | Source | What it is |
+| --- | --- | --- |
+| `sdd` | `.claude/skills/sdd/SKILL.md` | Sizes a request, then runs a large one through proposal, spec deltas, tasks, a test-first build, a verify report and an archive into the living specs, or writes and validates one living spec from the code. |
+
+<!-- /generated:skills/sdd -->
+
+<!-- endregion sdd -->
+
+<!-- generated:agents/core -->
 
 | Agent | Source | What it is |
 | --- | --- | --- |
@@ -676,7 +698,7 @@ per `SKILL.md` and per `.agent.md`, so the list cannot name a skill that is gone
 | `skill-author` | `.agents/agents/skill-author.agent.md` | Creates or improves ONE agent skill of this repository. |
 | `validator` | `.agents/agents/validator.agent.md` | Fresh-context adversarial standards validator. |
 
-<!-- /generated:agents/list -->
+<!-- /generated:agents/core -->
 
 <!-- region mobile-expo -->
 

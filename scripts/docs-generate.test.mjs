@@ -389,7 +389,7 @@ test('a skill missing from the generated skills list is named stale', () => {
     files: {
       '.claude/skills/one/SKILL.md': skill('one'),
       'docs/maps/global-map.md':
-        '<!-- generated:skills/list -->\nold\n<!-- /generated:skills/list -->\n'
+        '<!-- generated:skills/core -->\nold\n<!-- /generated:skills/core -->\n'
     },
     prefix: 'docs-generate-skills-',
     use: ({ root }) => {
@@ -407,8 +407,41 @@ test('a skill missing from the generated skills list is named stale', () => {
         skill('three')
       )
       assert.deepEqual(runGenerators({ check: true, generators, root }), [
-        'docs/maps/global-map.md: the block skills/list is stale: run `pnpm docs:generate` and commit the result'
+        'docs/maps/global-map.md: the block skills/core is stale: run `pnpm docs:generate` and commit the result'
       ])
+    }
+  })
+})
+
+test('the inventories write one block per owner of their entries', () => {
+  const skill = (name) =>
+    `---\nname: ${name}\ndescription: Does ${name}. USE WHEN: x. DO NOT USE: y.\n---\n`
+  const marked = (id) =>
+    `<!-- generated:${id} -->\nold\n<!-- /generated:${id} -->\n`
+  withScratchTree({
+    files: {
+      '.claude/skills/one/SKILL.md': skill('one'),
+      '.claude/skills/two/SKILL.md': skill('two'),
+      'docs/maps/global-map.md': `${marked('skills/core')}\n${marked('skills/extra')}`,
+      'template.manifest.json': JSON.stringify({
+        capabilities: [{ claims: ['.claude/skills/two/**'], id: 'extra' }],
+        core: ['.claude/skills/one/**']
+      })
+    },
+    prefix: 'docs-generate-owners-',
+    use: ({ root }) => {
+      assert.deepEqual([...skillsGenerator.generate({ root }).blocks.keys()], [
+        'skills/core',
+        'skills/extra'
+      ])
+      const generators = [skillsGenerator]
+      assert.deepEqual(runGenerators({ check: false, generators, root }), [])
+      const written = readFileSync(join(root, 'docs/maps/global-map.md'), 'utf8')
+      assert.ok(written.includes('| `one` |'))
+      assert.ok(written.includes('| `two` |'))
+      rmSync(join(root, '.claude/skills/two'), { recursive: true })
+      const blocks = skillsGenerator.generate({ root }).blocks
+      assert.deepEqual([...blocks.keys()], ['skills/core'])
     }
   })
 })

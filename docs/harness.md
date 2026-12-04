@@ -312,7 +312,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 **Every step, in the order it runs.** Generated from `.agents/contracts/gates.json` by
 `pnpm docs:generate`; after a capability's prune, run it again, as `docs/manifest.md` says.
 
-<!-- generated:gates/steps -->
+<!-- generated:gates/core -->
 
 | Step | Stage | Profile | Cost |
 | --- | --- | --- | --- |
@@ -338,19 +338,11 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `verify:tests:test` | repository | standard | seconds |
 | `verify:tests` | repository | standard | instant |
 | `tests:into-blocks:test` | repository | standard | seconds |
-| `verify:specs:test` | repository | standard | seconds |
-| `verify:specs` | repository | standard | instant |
 | `git-free-env:test` | repository | standard | seconds |
 | `hook-git-dir:test` | repository | standard | seconds |
 | `gate:test` | repository | standard | seconds |
 | `worktrees:prune:test` | repository | standard | seconds |
 | `ci-windows:test` | repository | standard | seconds |
-| `report:doc-drift:test` | repository | standard | seconds |
-| `report:doc-drift` | repository | standard | seconds |
-| `report:spec-drift:test` | repository | standard | seconds |
-| `report:spec-drift` | repository | standard | seconds |
-| `verify:english:test` | repository | standard | seconds |
-| `verify:english` | repository | standard | seconds |
 | `verify:instruction-entry:test` | repository | standard | seconds |
 | `verify:instruction-entry` | repository | standard | instant |
 | `verify:unicode-safety:test` | repository | standard | seconds |
@@ -379,8 +371,6 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `docs:generate:test` | repository | standard | seconds |
 | `docs:generate:check` | repository | standard | seconds |
 | `verify:security` | repository | standard | instant |
-| `verify:theme-sync:test` | repository | standard | seconds |
-| `verify:theme-sync` | repository | standard | instant |
 | `mcp:docs:test` | repository | standard | seconds |
 | `mcp:launch:test` | repository | standard | seconds |
 | `verify:mcp-docs:test` | repository | standard | seconds |
@@ -390,12 +380,77 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `updaters:run:test` | repository | standard | seconds |
 | `verify:ticket-branch:test` | repository | standard | seconds |
 | `verify:skills:test` | repository | standard | seconds |
-| `archify-vendor:test` | repository | standard | seconds |
-| `docs:diagrams:check` | repository | standard | seconds |
-| `i18n:test` | repository | standard | seconds |
 | `knip` | repository | standard | seconds |
 
-<!-- /generated:gates/steps -->
+<!-- /generated:gates/core -->
+
+<!-- region design-tokens -->
+
+<!-- generated:gates/design-tokens -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `verify:theme-sync:test` | repository | standard | seconds |
+| `verify:theme-sync` | repository | standard | instant |
+
+<!-- /generated:gates/design-tokens -->
+
+<!-- endregion design-tokens -->
+
+<!-- region i18n -->
+
+<!-- generated:gates/i18n -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `i18n:test` | repository | standard | seconds |
+
+<!-- /generated:gates/i18n -->
+
+<!-- endregion i18n -->
+
+<!-- region diagrams -->
+
+<!-- generated:gates/diagrams -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `archify-vendor:test` | repository | standard | seconds |
+| `docs:diagrams:check` | repository | standard | seconds |
+
+<!-- /generated:gates/diagrams -->
+
+<!-- endregion diagrams -->
+
+<!-- region sdd -->
+
+<!-- generated:gates/sdd -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `verify:specs:test` | repository | standard | seconds |
+| `verify:specs` | repository | standard | instant |
+| `report:doc-drift:test` | repository | standard | seconds |
+| `report:doc-drift` | repository | standard | seconds |
+| `report:spec-drift:test` | repository | standard | seconds |
+| `report:spec-drift` | repository | standard | seconds |
+
+<!-- /generated:gates/sdd -->
+
+<!-- endregion sdd -->
+
+<!-- region english-artifacts -->
+
+<!-- generated:gates/english-artifacts -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `verify:english:test` | repository | standard | seconds |
+| `verify:english` | repository | standard | seconds |
+
+<!-- /generated:gates/english-artifacts -->
+
+<!-- endregion english-artifacts -->
 
 ### 3a. Preflight — the instant gates run first
 
