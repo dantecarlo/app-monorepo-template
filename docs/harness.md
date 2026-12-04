@@ -444,8 +444,9 @@ check fails on a missing, extra, changed or uncommitted one, and on a stale
 manifest, and says to run the generator. A field a runtime has no slot for is
 declared in `EXPRESSIVENESS` with its reason (Codex cannot restrict tools), and
 the model reaches a runtime other than Claude Code only through `MODEL_MAP`,
-which is empty, so those agents run on the model of the session that starts
-them.
+which gives Codex and OpenCode a model id and an effort per Claude alias
+([model-selection.md](model-selection.md) § Other runtimes); Copilot has no
+entry, so its agents run on the model of the session that starts them.
 
 Every agent also names the skill that grades it, in `.agents/agent-context.json`:
 `gradedBy` lists the skills whose procedure and report its output is held to,
