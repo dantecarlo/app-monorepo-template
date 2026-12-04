@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { POSTHOG_INGESTION_HOST_FALLBACK } from '@/lib/posthog/posthogClient.constant'
+import {
+  POSTHOG_INGESTION_HOST_FALLBACK,
+  POSTHOG_PERSONAL_DATA_PARAMS
+} from '@/lib/posthog/posthogClient.constant'
 
 const { init, loadSdk } = vi.hoisted(() => ({
   init: vi.fn(),
@@ -79,8 +82,8 @@ const beforeSend = async () => {
   return [scrubCaptureUrls, scrubCampaignParams]
 }
 
-// The options the client had before the consent mode existed.
-const grantedOptions = async () => ({
+// The privacy options every consent mode keeps; the persistence is the mode's.
+const privacyOptions = async () => ({
   api_host: 'https://us.i.posthog.com',
   autocapture: false,
   before_send: await beforeSend(),
@@ -90,10 +93,38 @@ const grantedOptions = async () => ({
     capture_unhandled_errors: true,
     capture_unhandled_rejections: true
   },
-  disable_session_recording: true
+  custom_personal_data_properties: [...POSTHOG_PERSONAL_DATA_PARAMS],
+  disable_capture_url_hashes: true,
+  disable_session_recording: true,
+  mask_personal_data_properties: true
+})
+
+// The options of the `granted` mode, the default.
+const grantedOptions = async () => ({
+  ...(await privacyOptions()),
+  persistence: 'localStorage'
 })
 
 const CONSENT_MODES = ['granted', 'opt-in', 'memory']
+
+// The page the tests start on, which a landing URL replaces for one test.
+const START_URL = window.location.href
+
+const setPageUrl = ({ url }: { url: string }): void => {
+  ;(
+    window as unknown as { happyDOM: { setURL: (url: string) => void } }
+  ).happyDOM.setURL(url)
+}
+
+const clearCookies = (): void => {
+  document.cookie
+    .split(';')
+    .map((cookie) => cookie.split('=')[0]?.trim() ?? '')
+    .filter(Boolean)
+    .forEach((name) => {
+      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`
+    })
+}
 
 beforeEach(() => {
   init.mockClear()
@@ -106,6 +137,7 @@ afterEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   document.cookie = `${SDK_PERSISTENCE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`
+  setPageUrl({ url: START_URL })
 })
 
 test('never loads PostHog without a key', async () => {
@@ -207,7 +239,7 @@ test('removes what PostHog stored before at an opt-in start with no grant', asyn
   expect(loadSdk).not.toHaveBeenCalled()
 })
 
-test('keeps what PostHog stored at an opt-in start after a grant', async () => {
+test('keeps what PostHog stored in web storage at an opt-in start after a grant', async () => {
   storeAsGranted()
   localStorage.setItem(GRANT_RECORD_KEY, 'true')
 
@@ -215,17 +247,17 @@ test('keeps what PostHog stored at an opt-in start after a grant', async () => {
 
   expect(localStorage.getItem(SDK_PERSISTENCE)).toBe('stored')
   expect(sessionStorage.getItem(SDK_WINDOW_ID)).toBe('stored')
-  expect(hasCookie({ name: SDK_PERSISTENCE })).toBe(true)
+  expect(hasCookie({ name: SDK_PERSISTENCE })).toBe(false)
 })
 
-test('keeps what PostHog stored outside opt-in mode', async () => {
+test('keeps what PostHog stored in web storage outside opt-in mode', async () => {
   storeAsGranted()
 
   await startClient({ consent: 'granted', key: KEY })
 
   expect(localStorage.getItem(SDK_PERSISTENCE)).toBe('stored')
   expect(sessionStorage.getItem(SDK_WINDOW_ID)).toBe('stored')
-  expect(hasCookie({ name: SDK_PERSISTENCE })).toBe(true)
+  expect(hasCookie({ name: SDK_PERSISTENCE })).toBe(false)
 })
 
 test('turns session recording and autocapture off', async () => {
@@ -243,6 +275,16 @@ test('captures unhandled errors but not console errors', async () => {
     capture_console_errors: false,
     capture_unhandled_errors: true,
     capture_unhandled_rejections: true
+  })
+})
+
+test('masks personal data and drops URL fragments in what PostHog stores', async () => {
+  await startClient({ key: KEY })
+
+  expect(initOptions()).toMatchObject({
+    custom_personal_data_properties: [...POSTHOG_PERSONAL_DATA_PARAMS],
+    disable_capture_url_hashes: true,
+    mask_personal_data_properties: true
   })
 })
 
@@ -288,7 +330,7 @@ test('keeps the privacy defaults under every consent mode', async () => {
     init.mockClear()
     await startClient({ consent, key: KEY })
 
-    expect(initOptions()).toMatchObject(await grantedOptions())
+    expect(initOptions()).toMatchObject(await privacyOptions())
   }
 })
 
@@ -308,4 +350,97 @@ test('does not read the consent mode without a key', async () => {
 
   expect(await startPostHogClient()).toBeUndefined()
   expect(init).not.toHaveBeenCalled()
+})
+
+// The real SDK runs under a key of its own: it outlives its test, and must not
+// write over what the other tests store for KEY.
+const LANDING_KEY = 'phc_landing_key'
+const LANDING_URL =
+  'https://app.example.com/invite?utm_source=newsletter&fbclid=click123&gclid=click456#section'
+
+// The real SDK, initialised with the options the client passes, after one
+// capture on a landing URL that carries ad click ids and a fragment: every
+// cookie and every web storage value it left on the device.
+const persistAfterLanding = async (): Promise<{
+  cookies: string
+  stored: string
+}> => {
+  await startClient({ key: KEY })
+  const options = initOptions() as Record<string, unknown>
+  clearCookies()
+  localStorage.clear()
+  sessionStorage.clear()
+  setPageUrl({ url: LANDING_URL })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response('{}', { status: 200 })))
+  )
+  const { PostHog } =
+    await vi.importActual<typeof import('posthog-js')>('posthog-js')
+  const sdk = new PostHog()
+  // The test browser reads as a bot, and the SDK drops a bot's capture.
+  sdk.init(LANDING_KEY, {
+    ...options,
+    advanced_disable_flags: true,
+    disable_external_dependency_loading: true,
+    opt_out_useragent_filter: true,
+    request_batching: false
+  })
+  sdk.capture('landing_checked')
+  const device = {
+    cookies: decodeURIComponent(document.cookie),
+    stored: [
+      ...Object.values({ ...localStorage }),
+      ...Object.values({ ...sessionStorage })
+    ]
+      .map((value) => decodeURIComponent(String(value)))
+      .join('\n')
+  }
+  clearCookies()
+  localStorage.clear()
+  sessionStorage.clear()
+  return device
+}
+
+test('keeps nothing PostHog persists in a cookie', async () => {
+  const { cookies } = await persistAfterLanding()
+
+  expect(cookies).not.toMatch(/_posthog=/u)
+})
+
+test('stores no ad click id and no fragment of the landing URL', async () => {
+  const { cookies, stored } = await persistAfterLanding()
+
+  expect(stored).toContain('newsletter')
+  for (const value of ['click123', 'click456', '#section']) {
+    expect(cookies).not.toContain(value)
+    expect(stored).not.toContain(value)
+  }
+})
+
+// posthog-js falls back to its cookie store when local storage throws, and
+// memory persistence writes nothing to the device.
+test('persists in memory when the browser blocks local storage', async () => {
+  const storage = vi
+    .spyOn(window, 'localStorage', 'get')
+    .mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+  await startClient({ key: KEY })
+  storage.mockRestore()
+
+  expect(initOptions().persistence).toBe('memory')
+})
+
+test("expires the PostHog cookies an earlier version left, and keeps the app's own cookies", async () => {
+  setPageUrl({ url: 'https://app.example.com/' })
+  document.cookie = `${SDK_PERSISTENCE}=%7B%22u%22%3A%22landing%22%7D; domain=example.com; path=/`
+  document.cookie = 'theme=dark; path=/'
+
+  await loadClient({ key: KEY })
+  const cookies = document.cookie
+  clearCookies()
+
+  expect(cookies).not.toContain(SDK_PERSISTENCE)
+  expect(cookies).toContain('theme=dark')
 })

@@ -103,10 +103,52 @@ in its own session.
 | Architect | `skill-author` (sonnet) | a ticket that creates or improves a skill |
 | Any | `validator` (fable) | the weekly score of the [code quality loop](code-quality-loop.md) |
 
+## Other runtimes
+
+Codex CLI and OpenCode take the same tiers. `MODEL_MAP` in `scripts/agent-harness/adapters.mjs`
+is the one source: `pnpm agent-harness:generate` renders it into `.codex/agents/*.toml` (`model`,
+`model_reasoning_effort`), and into `.opencode/agents/*.md` and `opencode.json` (`model`,
+`variant`) ([harness.md](harness.md) § 3e). Copilot has no entry, so its agents run on the model
+of the session that starts them.
+
+| Claude alias | Codex id | OpenCode id | Effort (OpenCode `variant`) |
+| --- | --- | --- | --- |
+| `haiku` | `gpt-5.6-luna` | `openai/gpt-5.6-luna` | low |
+| `sonnet` | `gpt-5.6-terra` | `openai/gpt-5.6-terra` | medium |
+| `opus` | `gpt-5.6-sol` | `openai/gpt-5.6-sol` | high |
+| `fable` | `gpt-6.1-sol` | `openai/gpt-6.1-sol` | high |
+
+**Verified by a run in the first derived project on 2026-12-02**, with codex-cli 0.160.0 and
+OpenCode 1.18.16, on the owner's ChatGPT account:
+
+- Each Codex id answered `codex exec -m <id> -c model_reasoning_effort=<effort>` at the effort of
+  its row, and each OpenCode id answered `opencode run -m <id> --variant <effort>`.
+- Codex applies an agent TOML's own model and effort: a `gpt-5.6-terra` session at high effort
+  spawned an agent whose TOML named `gpt-5.6-luna` at low, and the agent ran on `gpt-5.6-luna`
+  at low.
+- OpenCode reads an agent file's `model` and `variant`: `opencode debug agent` reported both.
+- That account's Codex refused `gpt-6.2-sol`, so no row names it.
+
+An id enters the map only after such a run, and its date is recorded here.
+
+### One session per ticket
+
+§ Sessions holds in every runtime. A session takes its role's model, translated through the table
+above, and its role's effort from § Sessions, in the ticket's worktree, briefed by reference. For
+a Dev session:
+
+| Runtime | Start |
+| --- | --- |
+| Claude Code | `claude --model sonnet --effort medium "<ticket id> ready for dev"` |
+| Codex CLI | `codex exec -m gpt-5.6-terra -c model_reasoning_effort=medium -s workspace-write -C <worktree> "<ticket id> ready for dev"` |
+| OpenCode | `opencode run -m openai/gpt-5.6-terra --variant medium --dir <worktree> "<ticket id> ready for dev"` |
+
 ## Not covered
 
-- Codex and OpenCode run every agent on the model of the session that starts it until
-  `MODEL_MAP` in `scripts/agent-harness/adapters.mjs` maps the tiers ([harness.md](harness.md)
-  § 3e).
+- The ids of § Other runtimes were not run again from the template: the run is the derived
+  project's, on the owner's account. A project on another account checks them before relying on
+  them.
+- No ticket has been built end to end in Codex or OpenCode, so what their sandbox and permission
+  settings allow a session to do (network, push, the hooks) is unverified.
 - The measurements are the derived project's, not the template's: the template runs no ticket
   flow of its own to measure.

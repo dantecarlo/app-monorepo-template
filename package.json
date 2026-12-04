@@ -85,6 +85,7 @@
     "verify:mcp-docs:test": "node --test scripts/verify-mcp-docs.test.mjs",
     "verify:pairing": "node scripts/verify-pairing.mjs",
     "verify:security": "node scripts/verify-security-static.mjs",
+    "verify:security:test": "node --test scripts/verify-security-static.test.mjs",
     "verify:specs": "node scripts/verify-specs.mjs",
     "verify:specs:test": "node --test scripts/verify-specs.test.mjs",
     "verify:structure": "node scripts/verify-structure.mjs",

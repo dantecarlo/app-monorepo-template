@@ -124,6 +124,10 @@ A rule is never weakened to let a call pass. A call that breaks one is changed.
   properties. An amount, when it matters, travels as a bucket (`amount_range`).
 - `screen` is a route with every id replaced by `:id`, never a raw path that holds one.
 - DOM autocapture and session replay stay off on both apps (observability.md § Privacy defaults).
+- On the web the SDK keeps its ids in local storage, never in a cookie, and stores the ad click ids
+  and the query parameters listed in `POSTHOG_PERSONAL_DATA_PARAMS` as `<masked>`. A page that
+  reads a personal value from its URL adds that parameter to the list
+  ([observability.md](observability.md#consent)).
 
 ## Volume
 

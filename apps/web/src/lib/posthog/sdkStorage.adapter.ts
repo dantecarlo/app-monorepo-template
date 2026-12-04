@@ -10,7 +10,7 @@ import {
 } from '@/lib/posthog/sdkStorage.constant'
 
 interface ISdkNames {
-  consent: string
+  consent?: string
   prefixes: string[]
 }
 
@@ -104,4 +104,14 @@ export const removeSdkStorage = ({ key }: { key: string }): void => {
       removeFromStorage({ names, storage: window.sessionStorage })
   })
   attempt({ clear: () => expireCookies({ names }) })
+}
+
+/**
+ * Expires the cookies posthog-js persisted to for a project key, on the host
+ * and on each parent domain of it. Its stored consent and every other value
+ * stay.
+ */
+export const expireSdkCookies = ({ key }: { key: string }): void => {
+  const { prefixes } = namesOf({ key })
+  attempt({ clear: () => expireCookies({ names: { prefixes } }) })
 }
