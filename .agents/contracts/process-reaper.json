@@ -26,6 +26,10 @@
           "script": "(?:^|/)node_modules/(?:shadcn/|\\.bin/shadcn$)"
         },
         {
+          "exe": "(?:^|/)node(?:js)?(?:\\.exe)?$",
+          "script": "(?:^|/)scripts/mcp/launch\\.mjs$"
+        },
+        {
           "args": "(?:^|\\s)serve\\s(?:.*\\s)?--mcp(?:\\s|$)",
           "exe": "(?:^|/)node(?:js)?(?:\\.exe)?$",
           "script": "(?:^|/)node_modules/(?:@colbymchenry/codegraph[^/]*/|\\.bin/codegraph$)"
@@ -38,7 +42,7 @@
           "script": "(?:^|/)scrapling-mcp(?:\\.exe)?$"
         }
       ],
-      "what": "A known MCP server entrypoint, by the package its script sits in: context7-mcp, next-devtools-mcp, metro-mcp, expo-mcp, react-native-docs-mcp, a @lottiefiles MCP, shadcn mcp, codegraph serve --mcp, and scrapling-mcp"
+      "what": "A known MCP server entrypoint, by the package its script sits in: context7-mcp, next-devtools-mcp, metro-mcp, expo-mcp, react-native-docs-mcp, a @lottiefiles MCP, shadcn mcp, codegraph serve --mcp, and scrapling-mcp; and node running scripts/mcp/launch.mjs, the launcher every catalog server runs through, whose command line the OS shows whatever process.argv the launcher sets"
     },
     {
       "id": "vitest",
