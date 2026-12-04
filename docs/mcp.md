@@ -163,6 +163,55 @@ installs its pinned devDependency. Two pieces keep that from going unnoticed:
   same command (`docs/harness.md` § 3g). A server its area holds off is left out: the launcher
   would hold it anyway.
 
+## The orphan sweep
+
+The process reaper runs at every Claude Code `SessionStart` (`docs/harness.md` § 3g), but a long
+session never runs it again, and a client that runs no hook never runs it at all. Every client
+starts a catalog server through the launcher, so the launcher sweeps too: once it has found the
+server, its area starts it and its entry is installed, and before it imports that entry, it runs
+the reaper's command, `scripts/agent-harness/reaper/reap.mjs --kill --quiet`, through `runBounded`
+with a 5 s bound, and drops its output:
+
+- at most once every 10 minutes per machine: a stamp file under the OS temp directory, never in
+  the repository, holds the time the last sweep ended, whatever its exit;
+- one at a time: a lock file beside the stamp, taken through the reaper's `takeLock`, lets one
+  launcher sweep, and every other launcher starts its server with no sweep. A lock whose holder's
+  pid has ended, or that was taken more than the bound plus 5 s ago, is taken over;
+- silent on stdout, which is the MCP channel: a sweep that fails, outlasts its bound or throws
+  writes one stderr line, and the server starts as it would without it.
+
+A server the launcher does not start (an unknown name, an area that holds it, an entry that is not
+installed) sweeps nothing. The lock and the bounded runner import `@app/tooling`, so the launcher
+imports them only when a sweep runs, and a tree with no install still gets the line naming
+`pnpm install`.
+
+For the reaper to end an orphaned launcher server, the `mcp-server` family of
+[`.agents/contracts/process-reaper.json`](../.agents/contracts/process-reaper.json) has one match
+entry for node running `scripts/mcp/launch.mjs`, the command line the OS shows whatever
+`process.argv` the launcher sets. That file is a rule file, and the owner asked for this entry
+(the SDD change 2026-12-03-mcp-sweep-and-measure quotes the request). The reaper ends a launcher
+server only as an orphan, under the family's rules: one whose session is alive is never a
+candidate.
+
+## Measuring the servers
+
+```bash
+pnpm mcp:measure   # a report; it changes nothing
+```
+
+`pnpm mcp:measure` lists the machine's processes through the reaper's lister
+(`Get-CimInstance Win32_Process` on Windows, `ps` on POSIX) and names which one ran. It counts
+every node process whose script is `scripts/mcp/launch.mjs <name>`, grouped `launch:<name>`, or a
+file under `node_modules/` of a catalog package, grouped `direct:<package>`; shadcn counts only with
+its `mcp` argument. It prints one line `<group> <count> <MB>` per group, a `total` line, and the
+sessions: the processes named `claude`, `codex` or `opencode` that are no desktop app's Electron
+process. MB is the working set on Windows and the resident set on POSIX. It exits 0 with the
+report, and 1 only when the process list cannot be read. Windows trims the working set of an idle
+process, so a server that sleeps reads near 0 MB; a headless run (`codex exec`, `claude -p`)
+counts as a session; and a server outside the catalog, such as a user's own shared copy of a
+documentation server, is not counted. Its tests run in `pnpm mcp:launch:test`, which runs every
+suite of `scripts/mcp/`.
+
 ## Keeping this doc current
 
 ```bash

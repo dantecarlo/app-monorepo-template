@@ -493,7 +493,7 @@ each flag that replaced a field) and what it does not cover.
 The template's `pnpm validate` SHALL run `pnpm verify:ticket-branch:test` and never
 `pnpm verify:ticket-branch`, as the template's own branches carry no ticket id.
 
-**Evidence:** `package.json:61`, `.agents/contracts/gates.json:535`, `package.json:96`,
+**Evidence:** `package.json:63`, `.agents/contracts/gates.json:535`, `package.json:98`,
 `.agents/contracts/gates.json:582`
 
 #### Scenario: the steps validate runs

@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-03 at `cbade1c2`
+> **Verified against the code:** 2026-12-04 at `1f5ff1e2`
 
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
@@ -619,7 +619,8 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Updater registry        | `.agents/contracts/updaters.json` | Every periodic updater: its id, command, where it runs, network, secrets, what it writes, whether it proposes a rule change, and its verify commands |
 | Updater registry gate   | `scripts/verify-updaters.mjs`, `scripts/verify-updaters.test.mjs` | Every entry declared in full; a rule-file write, by the write guard's `ruleFor`, is a proposal (`pnpm verify:updaters`, `:test`) |
 | Updater runner          | `scripts/updaters/run.mjs`, `scripts/updaters/branch.mjs`, `scripts/updaters/label.mjs`, `scripts/updaters/messages.mjs`, `scripts/updaters/steps.mjs`, `scripts/updaters/run.test.mjs` | Checks each updater and turns an out-of-date one into one pull request from `updates/<id>`, appended to with the default branch merged in and never rewritten; never merges a pull request and passes no force option (`pnpm updaters:run`, `:test`) |
-| MCP launcher            | `scripts/mcp/launch.mjs`, `scripts/mcp/launch.test.mjs` | The command every catalog MCP server runs: starts it only when `ATL_MCP_AREA` names its area, importing its pinned entry in the same process (`pnpm mcp:launch:test`) |
+| MCP launcher            | `scripts/mcp/launch.mjs`, `scripts/mcp/launch.test.mjs` | The command every catalog MCP server runs: starts it only when `ATL_MCP_AREA` names its area, sweeps orphans through the reaper at most every 10 minutes, then imports its pinned entry in the same process (`pnpm mcp:launch:test`) |
+| MCP measure             | `scripts/mcp/measure.mjs`, `scripts/mcp/measure.test.mjs` | Counts the machine's MCP-server processes, through the launcher or straight from `node_modules`, with their memory and the agent sessions; changes nothing (`pnpm mcp:measure`; its tests run in `pnpm mcp:launch:test`) |
 | Ticket branch check     | `scripts/verify-ticket-branch.mjs`, `scripts/verify-ticket-branch.test.mjs` | A ticket branch (type, id, slug) whose pull request body names its id; for a project's CI, not in `validate` (`pnpm verify:ticket-branch`, `:test`) |
 | Ticket skills check     | `scripts/verify-skills.mjs`, `scripts/verify-skills.test.mjs` | The seven ticket skills carry their sections, states, roles, board operations and templates, name the board the source of every open ticket, and have the architect record the closed and dropped tickets and keep the catalog pull request current; the plan validator's cases run with them (`pnpm verify:skills:test`) |
 | Styling allowlist gate  | `scripts/verify-allowlist-freshness.mjs`, `scripts/verify-allowlist-freshness.test.mjs`, `eslint-style-positioning-allowlist.json` | The styling exemptions only shrink: a stale entry or an unlisted violation fails (`pnpm verify:allowlist-freshness`, `:test`) |
