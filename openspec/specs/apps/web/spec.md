@@ -2906,7 +2906,7 @@ The web app SHALL hold no PostHog client in a build made with `NEXT_PUBLIC_E2E_B
 whatever key it reads, so a local end-to-end run reaches no PostHog project. The root script
 `build:e2e` SHALL make that build, and the end-to-end guide SHALL build with it.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:46-47`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:120-129`, `package.json:20`, `docs/e2e.md:29`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:46-47`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:120-129`, `package.json:23`, `docs/e2e.md:29`
 
 #### Scenario: an e2e build with a key
 

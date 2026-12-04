@@ -170,7 +170,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:498-548`, `template.manifest.json:760-807`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:502-552`, `template.manifest.json:765-812`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
@@ -237,7 +237,7 @@ fail, as a step of the gate, naming every stale block. How a generator names sev
 and the generators that list the skills, the agents and the gate steps, are DOCDRIFT-05 and
 DOCDRIFT-06 (harness/doc-drift).
 
-**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:455-460`
+**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:463-468`
 
 #### Scenario: hand text around a table
 

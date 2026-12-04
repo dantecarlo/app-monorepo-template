@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-03 at `fce191a6`
+> **Verified against the code:** 2026-12-04 at `36ffa2dc`
 
 ## Purpose
 
@@ -74,7 +74,7 @@ cannot be read holds its child. On POSIX every start time SHALL be read in UTC, 
 back never reads as older than its parent.
 
 **Evidence:** `scripts/agent-harness/reaper/plan.mjs:35`,
-`scripts/agent-harness/reaper/plan.mjs:173-178`, `scripts/agent-harness/reaper/plan.mjs:201-209`,
+`scripts/agent-harness/reaper/plan.mjs:176-181`, `scripts/agent-harness/reaper/plan.mjs:204-212`,
 `scripts/agent-harness/reaper/platform.mjs:95-123`
 
 #### Scenario: a dead parent
@@ -132,7 +132,7 @@ that only starts like one, `--watch-preserve-output` among them, starts no watch
 skipped like any other flag; a candidate tree that holds a process in watch mode SHALL be kept,
 with its reason.
 
-**Evidence:** `.agents/contracts/process-reaper.json:5-146`, `scripts/agent-harness/reaper/plan.mjs:41-67`, `scripts/agent-harness/reaper/plan.mjs:81-171`, `scripts/agent-harness/reaper/plan.mjs:211-223`, `scripts/agent-harness/reaper/plan.mjs:275`, `scripts/agent-harness/reaper/plan.mjs:291-342`
+**Evidence:** `.agents/contracts/process-reaper.json:5-146`, `scripts/agent-harness/reaper/plan.mjs:41-67`, `scripts/agent-harness/reaper/plan.mjs:81-171`, `scripts/agent-harness/reaper/plan.mjs:214-226`, `scripts/agent-harness/reaper/plan.mjs:278`, `scripts/agent-harness/reaper/plan.mjs:294-345`
 
 #### Scenario: the whole tree goes
 
@@ -224,7 +224,7 @@ wrappers aside, it has exactly one child and that child matches a family or is s
 itself, and nothing in its own command line ever makes it one.
 
 **Evidence:** `.agents/contracts/process-reaper.json:126-145`,
-`scripts/agent-harness/reaper/plan.mjs:211-216`, `scripts/agent-harness/reaper/plan.mjs:227-243`
+`scripts/agent-harness/reaper/plan.mjs:214-219`, `scripts/agent-harness/reaper/plan.mjs:230-246`
 
 #### Scenario: the wrapper of an npx server
 
@@ -267,7 +267,7 @@ no spared process is ever a candidate itself.
 
 **Evidence:** `.agents/contracts/process-reaper.json:147-187`,
 `scripts/agent-harness/reaper/plan.mjs:68-74`, `scripts/agent-harness/reaper/plan.mjs:166-171`,
-`scripts/agent-harness/reaper/plan.mjs:258-280`
+`scripts/agent-harness/reaper/plan.mjs:261-283`
 
 #### Scenario: its own ancestry
 

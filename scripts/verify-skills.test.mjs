@@ -91,9 +91,9 @@ const FAIL_CLOSED_NAMED = `It names ${FAIL_CLOSED}.`
 const DEFAULT_BRANCH_COPY =
   "the default branch's copy, never from the pull request's own branch"
 const DEFAULT_BRANCH_COPY_NAMED = `It names ${DEFAULT_BRANCH_COPY}.`
-// An approval counts where it was asked, or relayed by the architect word for
-// word: the contract's rule 6 and the release's Step 2 both say so.
-const RELAY_RULE = 'Approval, in place or relayed by the architect.'
+// An approval counts in the lead that asked for it, or relayed by that lead
+// word for word: the contract's rule 6 and the release's Step 2 both say so.
+const RELAY_RULE = 'Approval, in place or relayed by its lead.'
 const RELAY_RULE_NAMED = `It names ${RELAY_RULE}.`
 const RELAY_ELSEWHERE = 'a relay from any other session does not count'
 const RELAY_ELSEWHERE_NAMED = `It names ${RELAY_ELSEWHERE}.`
@@ -136,20 +136,48 @@ const CATALOG_BOARD_CHECK =
   'matches its board page in id, title, target version and closing pull request'
 const CATALOG_BOARD_CHECK_NAMED = `It names ${CATALOG_BOARD_CHECK}.`
 // QA brings a pull request current once, before Ready to merge; every later
-// bring-current is the architect's, from a spare worktree of its own, pushed
-// unforced in the background, and a code conflict goes back to the dev
-// session. No session is asked to bring a branch current, and QA moves no
-// ticket back from Ready to merge.
-const MESSAGES = '## Messages'
-const SPARE_WORKTREE =
-  "a spare worktree of its own, never QA's or the dev's"
-const SPARE_WORKTREE_NAMED = `It names ${SPARE_WORKTREE}.`
-const BACKGROUND_NAMED = 'It names in the background.'
+// bring-current is the ticket's dev session's, when the architect sends it
+// `<id> bring current`, and it reports the head it pushed with
+// `<id> current <sha>`; a code conflict goes back to the dev session. QA is
+// asked for no later bring-current, and moves no ticket back from Ready to
+// merge.
 const CONFLICT_BACK_NAMED =
   'It names a code conflict goes back to the dev session.'
 const BRING_CURRENT = '<id> bring current'
-const BRING_CURRENT_ROW = `| \`${BRING_CURRENT}\` | architect to the ticket's QA |`
+const BRING_CURRENT_NAMED = `It names \`${BRING_CURRENT}\`.`
+const CURRENT_NAMED = 'It names `<id> current <sha>`.'
+const BRING_IT_CURRENT = '## Bring it current'
 const BACK_FROM_READY = 'Ready to merge → Changes requested'
+// Three leads, the PO, the architect and the Marketing lead, each start and
+// archive only their own workers; the roles table carries the Marketing row.
+const LEADS_NAMED = 'It names Three roles are leads.'
+const NO_LEAD_ARCHIVES_NAMED = 'It names No lead archives another lead.'
+const MARKETING_ROW = '| Marketing |'
+// The architect tells every other lead what reached production.
+const EVERY_LEAD_TOLD_NAMED =
+  'It names architect to the PO and every other lead.'
+// The CI/CD session is the architect's worker: the two steps of
+// release-ticket that need the owner's word say it asks the owner nothing.
+const RELEASE_WORD_STEP = "## Step 2 — The owner's word for the release"
+const TARGETS_STEP = '## Step 3 — Each target, in order'
+const ASKS_NOTHING_NAMED =
+  'It names asks the owner nothing on its own screen.'
+// QA runs in parallel, one session per ticket, except in an area whose checks
+// hold an exclusive resource, whose QA is one queue.
+const QA_QUEUE_NAMED = 'It names whose QA is one queue.'
+// The intake asks for the leads, the turns and the sessions, the gate budget
+// among them; the process template holds the answers.
+const GATE_BUDGET_NAMED = 'It names `gateBudget`.'
+// Every change the Marketing lead needs in the product reaches the PO as
+// this line, never the architect.
+const REQUEST_NAMED = 'It names `request: <the change>`.'
+// A session a lead started asks its lead, never the owner (rule 10).
+const OWNER_CONTACT_NAMED =
+  'It names never asks the owner on its own screen.'
+// A heavy gate or an exclusive resource is used on a turn the architect
+// grants, and released with its line (rule 9).
+const GATE_FREE_NAMED = 'It names `gate free`.'
+const TURNS_HEADING = '## Turns and sessions'
 
 // The block a process template's Ticket identity section ships: the branch
 // check's defaults, as JSON.
@@ -292,6 +320,14 @@ const append =
   ({ lines }) =>
   ({ text }) =>
     [text, ...lines].join('\n')
+
+// One line gone from one section only, when another section holds it too.
+const withoutLine =
+  ({ heading, line }) =>
+  ({ text }) => {
+    const [head, tail] = text.split(`\n${heading}\n`)
+    return [head, heading, tail.replace(line, NAMES_NOTHING)].join('\n')
+  }
 
 // Every mention of one merge policy gone from a file, the fail-closed
 // clause's included.
@@ -743,7 +779,7 @@ export const CASES = [
       }
     }),
     expected: 1,
-    name: 'a ticket-flow whose approval rule names no architect relay is refused'
+    name: 'a ticket-flow whose approval rule names no lead relay is refused'
   },
   {
     context: skills({
@@ -803,6 +839,29 @@ export const CASES = [
     }),
     expected: 1,
     name: 'a process-intake without its mapping step is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [`${INTAKE}/${PROCESS_TEMPLATE}`]: withoutSection({
+          heading: TURNS_HEADING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a process template without the turns and sessions section is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: INTAKE })]: replace({
+          from: GATE_BUDGET_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a process-intake whose mapping step names no gate budget is refused'
   },
   {
     context: skills({
@@ -1236,42 +1295,6 @@ export const CASES = [
     context: skills({
       edits: {
         [SKILL({ folder: 'refine-ticket' })]: replace({
-          from: DETACH_NAMED,
-          to: NAMES_NOTHING
-        })
-      }
-    }),
-    expected: 1,
-    name: 'a refine-ticket whose merge queue adds no detached worktree is refused'
-  },
-  {
-    context: skills({
-      edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
-          from: PUSH_NAMED,
-          to: NAMES_NOTHING
-        })
-      }
-    }),
-    expected: 1,
-    name: 'a refine-ticket whose merge queue does not push HEAD to the ticket branch is refused'
-  },
-  {
-    context: skills({
-      edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
-          from: BACKGROUND_NAMED,
-          to: NAMES_NOTHING
-        })
-      }
-    }),
-    expected: 1,
-    name: 'a refine-ticket whose merge queue does not push in the background is refused'
-  },
-  {
-    context: skills({
-      edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
           from: CONFLICT_BACK_NAMED,
           to: NAMES_NOTHING
         })
@@ -1283,25 +1306,49 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: append({
-          lines: [`- Message its QA \`${BRING_CURRENT}\`.`]
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: BRING_CURRENT_NAMED,
+          to: NAMES_NOTHING
         })
       }
     }),
     expected: 1,
-    name: 'a refine-ticket that asks QA to bring a pull request current is refused'
+    name: 'a ticket-flow whose messages name no bring current line is refused'
   },
   {
     context: skills({
       edits: {
         [SKILL({ folder: CONTRACT })]: replace({
-          from: `${MESSAGES}\n`,
-          to: `${MESSAGES}\n\n${BRING_CURRENT_ROW}\n`
+          from: CURRENT_NAMED,
+          to: NAMES_NOTHING
         })
       }
     }),
     expected: 1,
-    name: 'a ticket-flow whose messages carry a bring current line is refused'
+    name: 'a ticket-flow whose messages name no current line is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'dev-ticket' })]: withoutSection({
+          heading: BRING_IT_CURRENT
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a dev-ticket without its bring-current section is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'dev-ticket' })]: replace({
+          from: CURRENT_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a dev-ticket whose bring-current section reports no current line is refused'
   },
   {
     context: skills({
@@ -1337,6 +1384,134 @@ export const CASES = [
     }),
     expected: 1,
     name: 'a qa-ticket that moves a ticket back from Ready to merge is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: NO_LEAD_ARCHIVES_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose roles let a lead archive another is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: LEADS_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose roles do not name the leads is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: EVERY_LEAD_TOLD_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose release line tells no other lead is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'release-ticket' })]: withoutLine({
+          heading: RELEASE_WORD_STEP,
+          line: ASKS_NOTHING_NAMED
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a release-ticket whose release step lets the session ask the owner is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'release-ticket' })]: withoutLine({
+          heading: TARGETS_STEP,
+          line: ASKS_NOTHING_NAMED
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a release-ticket whose target step lets the session ask the owner is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: without({ line: MARKETING_ROW })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose roles table has no Marketing row is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: QA_QUEUE_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose roles do not let QA run in parallel is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: REQUEST_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose messages carry no request line from the Marketing lead is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: OWNER_CONTACT_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose rules let a worker ask the owner is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: GATE_FREE_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose messages name no gate release line is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'refine-ticket' })]: withoutSection({
+          heading: TURNS_HEADING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a refine-ticket without its turns and sessions section is refused'
   }
 ]
 
@@ -1625,13 +1800,13 @@ const checks = [
     }
   },
   {
-    name: 'a refine-ticket whose merge queue brings no pull request current from a spare worktree of its own is refused',
+    name: 'a refine-ticket whose merge queue never asks the dev session to bring a pull request current is refused',
     run: () => {
       const findings = gate.run(
         skills({
           edits: {
             [SKILL({ folder: 'refine-ticket' })]: replace({
-              from: SPARE_WORKTREE_NAMED,
+              from: BRING_CURRENT_NAMED,
               to: NAMES_NOTHING
             })
           }
@@ -1652,8 +1827,8 @@ const checks = [
         `the finding does not name the section: ${finding.detail}`
       )
       assert.ok(
-        finding.detail.includes(SPARE_WORKTREE),
-        `the finding does not name the statement it owes: ${finding.detail}`
+        finding.detail.includes(BRING_CURRENT),
+        `the finding does not name the line it owes: ${finding.detail}`
       )
     }
   },

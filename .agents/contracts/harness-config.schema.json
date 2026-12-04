@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$comment": "The contract of .agents/harness.config.json, the one file that holds this project's harness settings and facts. pnpm verify:harness-config holds the file to it, reading only the keywords it knows (type, properties, items, required, additionalProperties, enum, const, minLength, if, then, else, and the annotations $schema, $comment, title, description and default) and refusing any other, so a rule written here is never skipped in silence. additionalProperties is true or false, never a schema, and every object outside an if, then or else sets it to false, so every key the file holds is one declared here; neither file gives a key twice in one object. A default is the value the template ships and the one a skill assumes when the file records none; each must be one of its own enum. See docs/harness.md section 3h.",
   "title": "Harness config",
-  "description": "The project's harness settings and facts: its identity, workflow, merge policy and backend, and, when it records them, its vocabulary, stack, portable core and skill trees.",
+  "description": "The project's harness settings and facts: its identity, workflow, merge policy and backend, and, when it records them, its gate budget, vocabulary, stack, portable core and skill trees.",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "identity", "workflow", "delivery", "backend"],
@@ -108,6 +108,35 @@
       "else": {
         "description": "the database-test mode is the supabase backend's only; the harness does not manage the tests of an own backend",
         "properties": { "databaseTests": false }
+      }
+    },
+    "gateBudget": {
+      "description": "How many heavy gates may run at once on this machine, and the available memory one more needs: pnpm gate:budget reads it, and the architect grants a gate turn only while it allows one more (.claude/skills/ticket-flow/SKILL.md rule 9). A project with none grants no gate turns.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxGates", "freeMemoryGB", "commands"],
+      "properties": {
+        "$comment": {
+          "description": "A note for the reader of the section.",
+          "type": "string"
+        },
+        "maxGates": {
+          "description": "The most heavy gates that run at once on the whole machine, whichever checkout or session started them: a whole number of at least 1, which scripts/gate-budget.mjs checks.",
+          "type": "integer"
+        },
+        "freeMemoryGB": {
+          "description": "The available physical memory, in gigabytes, one more heavy gate needs to start: a number above 0, which scripts/gate-budget.mjs checks.",
+          "type": "number"
+        },
+        "commands": {
+          "description": "Regular-expression sources, each matching the command line of a heavy gate, such as a push, a validation run or an install; none may match an empty line, which scripts/gate-budget.mjs checks.",
+          "type": "array",
+          "items": {
+            "description": "One entry, non-blank text.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
       }
     },
     "vocabulary": {

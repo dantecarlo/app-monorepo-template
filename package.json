@@ -17,6 +17,8 @@
     "reap": "node scripts/agent-harness/reaper/reap.mjs",
     "reap:kill": "node scripts/agent-harness/reaper/reap.mjs --kill",
     "reap:test": "node --test scripts/agent-harness/reaper/*.test.mjs",
+    "gate:budget": "node scripts/gate-budget.mjs",
+    "gate:budget:test": "node --test scripts/gate-budget.test.mjs",
     "build": "turbo run build",
     "build:e2e": "NEXT_PUBLIC_E2E_BUILD=1 pnpm --filter @app/web build",
     "check:identity": "node scripts/check-identity.mjs",
