@@ -94,13 +94,20 @@ Does it carry a target version (`read version`)?
   and send it the same line (§ Merge queue, step 6).
 - **Merge order**: once two tickets may reach Ready to merge together, set their order
   (dependencies first) and `comment` it on each one: "merge order: 2, after #120". The merge
-  queue follows it.
+  queue follows it. Pull requests that add sequence-numbered migrations merge in number order;
+  one whose number a pull request ahead of it in the queue holds goes back to its dev session to
+  take the next free number: `comment` the collision on the ticket (the number and the pull
+  request that holds it), `move` it from Ready to merge to Changes requested, take it out of the
+  queue and message its dev session `<id> changes requested`. Never renumber a migration here.
 - `<id> ready to merge, PR #<n>` from QA → § Merge queue.
 - Once it is merged (§ Merge queue), or on `<id> merged` from the CI/CD session for a hotfix →
   message the ticket's QA and dev sessions `<id> merged`; with no deploy target in the project
   layer, `move` it to Closed, message the PO, and the Marketing lead when the layer names one,
   `<id> closed`, and record it (§ Record the closed tickets); otherwise it waits for its release
-  (§ Group a release).
+  (§ Group a release). When the merged change touches the harness or the architecture, send each
+  peer repository the project layer lists (its § Turns and sessions) one message naming the pull
+  request, the merge commit and what the peer has to do (`ticket-flow` § Messages); a change that
+  touches neither sends none.
 - `<id> ready to merge, hotfix` from QA → the hotfix stays out of the merge queue and waits,
   unmerged, for a release ticket of its own (§ Group a release).
 - `<id> dropped` from the PO → § Drop a ticket.
@@ -125,8 +132,8 @@ the default, or `low-risk`. The owner approves each merge here, in this session,
 shows what waits to merge; QA asks the owner nothing and merges nothing. QA brings a ticket's pull
 request current once, before Ready to merge; every later bring-current is decided here and done
 by the ticket's dev session, in its own worktree, which holds the branch (step 6). A hotfix never
-enters the queue
-(§ Group a release); the architect's own closed ticket catalog pull request does (step 1).
+enters the queue (§ Group a release); the architect's own closed ticket catalog pull request does
+(step 1).
 
 1. **Queue it.** On `<id> ready to merge, PR #<n>`: `read` the ticket and confirm it is at
    Ready to merge into the default branch, with the link to its evidence. The queue is every such
@@ -386,7 +393,7 @@ moves:
   - Backlog → Refinement
   - Refinement → Ready for dev
   - Ready to merge → Done # from the merge queue, on the owner's word or under low-risk
-  - Ready to merge → Changes requested # a conflict the dev session met bringing it current, or a red check on its head
+  - Ready to merge → Changes requested # a conflict the dev session met bringing it current, a red check on its head, or a migration number one ahead holds
   - Done → Closed
   - Refinement → Ready for prod # a release ticket
   - Released → Closed

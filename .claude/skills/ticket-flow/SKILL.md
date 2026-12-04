@@ -201,6 +201,11 @@ ticket, the release or the piece the turn is for.
 A question is asked on the ticket first (`comment`), then announced with its one line; the answer
 goes back into the ticket. A message reaches a session through whatever the runtime offers.
 
+One message carries more than a line: the architect's note to each peer repository the project
+layer lists, when a merged change touches the harness or the architecture. It names the pull
+request, the merge commit and what the peer has to do (`refine-ticket` Step 6); a change that
+touches neither sends none.
+
 ---
 
 ## Roles
