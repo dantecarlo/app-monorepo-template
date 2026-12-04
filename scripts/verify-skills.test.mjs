@@ -150,6 +150,9 @@ const MARKETING_ROW = '| Marketing |'
 // QA runs in parallel, one session per ticket, except in an area whose checks
 // hold an exclusive resource, whose QA is one queue.
 const QA_QUEUE_NAMED = 'It names whose QA is one queue.'
+// The intake asks for the leads, the turns and the sessions, the gate budget
+// among them; the process template holds the answers.
+const GATE_BUDGET_NAMED = 'It names `gateBudget`.'
 // Every change the Marketing lead needs in the product reaches the PO as
 // this line, never the architect.
 const REQUEST_NAMED = 'It names `request: <the change>`.'
@@ -783,6 +786,29 @@ export const CASES = [
     }),
     expected: 1,
     name: 'a process-intake without its mapping step is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [`${INTAKE}/${PROCESS_TEMPLATE}`]: withoutSection({
+          heading: TURNS_HEADING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a process template without the turns and sessions section is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: INTAKE })]: replace({
+          from: GATE_BUDGET_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a process-intake whose mapping step names no gate budget is refused'
   },
   {
     context: skills({

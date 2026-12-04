@@ -51,7 +51,7 @@
 | Dev | <session name, one row per session> | <App, Web or Backend> |
 | QA | <a new session per ticket, or one queue for an area whose checks hold an exclusive resource> | <the area it checks> |
 | CI/CD | <session name> | every deploy target |
-| Independent area | <session name, such as Marketing> | <its own tickets> |
+| Marketing lead | <session name, or none: a role not every project has> | the project's marketing; a product change goes to the PO as `request: <the change>` |
 
 **Model, effort and lifetime per role:** <the defaults of `docs/model-selection.md` § Sessions, or
 the project's own, one line per role that differs>
@@ -120,6 +120,22 @@ target, in the order a release runs them.>
 | Target | Kind | Trigger | Order | Check | Rollback | Secrets in |
 | --- | --- | --- | --- | --- | --- | --- |
 | <name> | <host branch, CLI, OTA update, store build or migration push> | <what starts it> | <1 to n> | <how production is checked> | <how it is undone; a migration: forward fix only> | <the host or CI secret store> |
+
+## Turns and sessions
+
+- **Leads:** the PO and the architect<, and the Marketing lead>; each starts and archives only its
+  own workers (`ticket-flow` § Roles)
+- **Workers:** <the PO's: one per research or client request | none>; the architect's: the dev,
+  QA and CI/CD sessions<; the Marketing lead's: one per piece>
+- **Heavy gates and their budget:** `gateBudget` in `.agents/harness.config.json`, checked by
+  `pnpm gate:budget`; a heavy gate runs on the architect's turn (`ticket-flow` rule 9)
+- **Exclusive resources:** <none | one row per resource: its name, what counts as using it, and
+  `<resource> free`, the line that releases it>
+- **QA as one queue:** <none | the areas whose checks hold an exclusive resource>
+- **Peer repositories:** <none | each repository the architect tells of a merged harness or
+  architecture change>
+- **Restarting a session:** <how a session reloads its configuration>, only while it is idle with
+  no live work
 
 ## Branching model
 

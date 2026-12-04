@@ -5,7 +5,8 @@ description: >
   process document, or from the core defaults the team confirms: the board adapter and its
   command or tool call per operation, the state names mapped onto the core, the roles and the
   sessions that fill them, the approvals, the merge policy, the ticket identity, the branch check
-  in CI, the deploy targets and the branching model. A standalone skill until `/init` calls it.
+  in CI, the deploy targets, the turns and sessions with the gate budget, and the branching
+  model. A standalone skill until `/init` calls it.
   USE WHEN: "set up the ticket flow", "our process is in Notion", "our process is in Confluence
   or Jira", "map our board", "which session plays which role", "add a deploy target", "change our
   branching", or a ticket skill stopped because docs/process/ticket-flow.md is missing or names
@@ -18,7 +19,8 @@ description: >
 
 Read `ticket-flow` first (`.claude/skills/ticket-flow/SKILL.md`): this skill maps a team's process
 onto that core and never changes the core. It writes docs/process/ticket-flow.md, from
-`ticket-flow.template.md` in this folder, and the merge policy, in `.agents/harness.config.json`.
+`ticket-flow.template.md` in this folder, and the merge policy and the gate budget, in
+`.agents/harness.config.json`.
 
 ---
 
@@ -62,10 +64,10 @@ only what the document did not answer:
   without delivery, apart from Closed. A core state the team has no name for keeps the core
   name; a board state with no core state is asked about, and maps onto one; the core never gains
   a state.
-- **Roles and sessions** — which session fills each role, per area; whether an area's QA runs in
-  parallel, a QA session per ticket, or is one queue because its checks hold an exclusive
-  resource; and each role's model, effort and lifetime, offering the defaults of
-  `docs/model-selection.md` § Sessions.
+- **Roles and sessions** — which session fills each role, per area, the Marketing lead among
+  them when the project has one; whether an area's QA runs in parallel, a QA session per ticket,
+  or is one queue because its checks hold an exclusive resource; and each role's model, effort
+  and lifetime, offering the defaults of `docs/model-selection.md` § Sessions.
 - **Approvals** — who approves the specs and where, and whether pushing a branch or opening a
   pull request needs the owner's word first. Say that merges into the default branch are
   approved in one place, the architect's session, from its merge queue: QA brings a ticket to
@@ -109,6 +111,22 @@ only what the document did not answer:
 - **Deploy targets** — for each one: its kind (host branch, CLI, OTA update, store build,
   migration push), trigger, order, check, rollback and the secret store it reads. None → the
   project has no release stage, and tickets close after Done.
+- **Turns and sessions** — the answers `ticket-flow` rules 9 and 10 and § Roles read:
+  - the leads: the PO and the architect always, and whether the project has a Marketing lead;
+    and the workers each lead starts (the PO's per research or client request, the architect's
+    dev, QA and CI/CD sessions, the Marketing lead's per piece);
+  - the heavy gates and their budget: the command lines that count as one (by default a push, a
+    validation run and an install), how many may run at once on the machine, and the free memory
+    one more needs, written as `gateBudget` in `.agents/harness.config.json` (`maxGates`,
+    `freeMemoryGB`, `commands`) and proved with `pnpm gate:budget` once written (Step 4);
+  - the exclusive resources, such as an emulator, a device or a shared database: what counts as
+    using each, and the line that releases it (`<resource> free`);
+  - the areas whose QA is one queue, because their checks hold one of those resources;
+  - the peer repositories the architect tells of a merged harness or architecture change;
+  - how a session is restarted to load new configuration, and when: only while it is idle with
+    no live work.
+
+  A project with no budget and no exclusive resource grants no turns, and the section says so.
 - **Branching model** — recommend the default of `release-ticket` § Branching, a long-lived
   production branch, and ask its name: write `production`, the default, unless the team names
   its own, such as `prod`. Every ticket skill reads that name wherever it says "the production
@@ -119,12 +137,14 @@ only what the document did not answer:
 ## Step 4 — Confirm, then write
 
 1. Show the filled layer and ask the team to confirm it. Write nothing before the yes.
-2. Write docs/process/ticket-flow.md, and the merge policy as `delivery.mergePolicy` in
-   `.agents/harness.config.json`. When that file is absent, write the whole template file, every
-   section and setting `.agents/contracts/harness-config.schema.json` requires, with the chosen
-   policy and an `identity` holding the project's own product, repository and package scope, which
-   the team confirms with the layer, never the template's: the key alone would make a file that
-   fails the gate. Then run `pnpm verify:harness-config`.
+2. Write docs/process/ticket-flow.md, and the merge policy as `delivery.mergePolicy` and the gate
+   budget as `gateBudget` in `.agents/harness.config.json`. When that file is absent, write the
+   whole template file, every section and setting `.agents/contracts/harness-config.schema.json`
+   requires, with the chosen policy and an `identity` holding the project's own product,
+   repository and package scope, which the team confirms with the layer, never the template's:
+   the key alone would make a file that fails the gate. Then run `pnpm verify:harness-config`,
+   and `pnpm gate:budget`, and show its verdict: a refusal for the memory or the gates running is
+   the machine's state at that moment, and one that names a budget field is a defect to fix.
 3. For a `gh` adapter, after the team confirms it: make each label exist once, `ticket:<state>`
    for every state and `type:<type>` for every type. Read them with
    `gh label list --json name,color,description`, then `gh label create <label>` for each one
@@ -147,7 +167,7 @@ emits:
   - docs/process/ticket-flow.md
 edits:
   - AGENTS.md # the Key docs row and the role of each session, on the team's yes
-  - .agents/harness.config.json # delivery.mergePolicy, on the team's yes; the whole template file, the project's identity in it, when absent
+  - .agents/harness.config.json # delivery.mergePolicy and gateBudget, on the team's yes; the whole template file, the project's identity in it, when absent
 validated_by: review
 done_when: the team confirmed docs/process/ticket-flow.md, and it names a board adapter
 ```

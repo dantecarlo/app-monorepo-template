@@ -55,11 +55,12 @@
 //     `release-ticket` its owner's word step, which names the architect's
 //     relay (`ticket-flow` rule 6), its deploy targets, branching, migrations and a hotfix
 //     section in which QA leaves the hotfix at Ready to merge;
-//   - `process-intake`: a mapping step that names both merge policies and
-//     the `json ticket-identity` block, and the template of the project
-//     layer, with a row for every board operation and every state, a board
-//     adapter that names the board the source of every open ticket, its
-//     deploy targets, a merge policy section that names both policies and
+//   - `process-intake`: a mapping step that names both merge policies, the
+//     `json ticket-identity` block and `gateBudget`, and the template of the
+//     project layer, with a row for every board operation and every state, a
+//     board adapter that names the board the source of every open ticket, its
+//     deploy targets, a turns and sessions section, a merge policy section
+//     that names both policies and
 //     whose Policy line names `delivery.mergePolicy` in
 //     .agents/harness.config.json, a branching model whose production
 //     branch line gives `production` as the default, and a ticket identity
@@ -289,6 +290,10 @@ const TURN_MESSAGES = [
   '<resource> free'
 ]
 const TURNS_HEADING = '## Turns and sessions'
+// The intake asks for the heavy gates' budget and writes it to the harness
+// config, whose key this is; the process template's § Turns and sessions
+// holds every other answer (TICKET-50).
+const GATE_BUDGET_KEY = 'gateBudget'
 const BOARD_OPERATIONS_HEADING = '## Board operations'
 const BOARD_ADAPTER_HEADING = '## Board adapter'
 
@@ -622,6 +627,7 @@ export const SKILL_CONTRACTS = [
           '## Ticket identity',
           '## Branch check in CI',
           '## Deploy targets',
+          TURNS_HEADING,
           BRANCHING_MODEL_HEADING,
           '## Source'
         ],
@@ -654,7 +660,11 @@ export const SKILL_CONTRACTS = [
     headings: [INTAKE_MAPPING_STEP, ...SHAPE_HEADINGS],
     mentions: [
       ...policyMentions({ heading: INTAKE_MAPPING_STEP }),
-      { heading: INTAKE_MAPPING_STEP, text: codeOf({ text: IDENTITY_INFO }) }
+      { heading: INTAKE_MAPPING_STEP, text: codeOf({ text: IDENTITY_INFO }) },
+      {
+        heading: INTAKE_MAPPING_STEP,
+        text: codeOf({ text: GATE_BUDGET_KEY })
+      }
     ]
   }
 ]
@@ -1014,12 +1024,14 @@ export const gate = defineGate({
     'deploy targets, its ' +
     'branching with the tags-only alternative, its migrations and a ' +
     `hotfix section that says ${HOTFIX_LEFT}; and ` +
-    'process-intake has a mapping step that names both merge policies and ' +
-    `the ${IDENTITY_INFO} block, and holds the template of the project ` +
+    'process-intake has a mapping step that names both merge policies, ' +
+    `the ${IDENTITY_INFO} block and ${GATE_BUDGET_KEY}, and holds the ` +
+    'template of the project ' +
     'layer, with a row for every board operation and every state, Dropped ' +
     'among them, a board ' +
     `adapter that names the board the ${BOARD_SOURCE}, a deploy ` +
-    'targets table, a merge policy section that names both policies and ' +
+    'targets table, a turns and sessions section, a merge policy section ' +
+    'that names both policies and ' +
     `whose Policy line gives ${MERGE_POLICY_SOURCE}, a branching model whose ` +
     `Production branch line gives ${DEFAULT_PRODUCTION_BRANCH}, the ` +
     'default, and a ticket identity ' +
