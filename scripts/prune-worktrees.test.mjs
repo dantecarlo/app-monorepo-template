@@ -2789,6 +2789,82 @@ test('an orphan folder whose worktree list git cannot read again is kept, and no
   })
 })
 
+test('an orphan folder that gains a file nothing writes again by the time of its delete is kept, and nothing is deleted', () => {
+  keptBy({
+    reason: REASON.ORPHAN_HOLDS_FILES,
+    setup: ({ path }) => writeFileSync(join(path, 'notes.txt'), 'notes\n')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Orphan folders holding files nothing writes again (PRUNE-16): a file that
+// is no install or build output and differs from the tip the folder was
+// judged at keeps the folder.
+// ---------------------------------------------------------------------------
+
+// An old orphan folder `HELD` whose merged branch is at main's tip, holding
+// `files` (path → text) beside its `node_modules/`, after a run that
+// finishes orphan folders.
+const heldFolder = ({ files }) => {
+  const { control, main } = orphanRepository()
+  const path = orphanFolder({ branch: 'feat/HELD', main, name: 'HELD' })
+  Object.entries(files).forEach(([file, text]) => {
+    mkdirSync(dirname(join(path, file)), { recursive: true })
+    writeFileSync(join(path, file), text)
+  })
+  ageTree({ minutes: ORPHAN_AGE_MINUTES, path })
+  const run = prune({ args: [FINISH_ORPHANS], cwd: main })
+  finished({ control, run })
+  return { main, path, run }
+}
+
+const heldKept = ({ detail, files }) => {
+  const { main, path, run } = heldFolder({ files })
+  const line = `${orphanLine({ branch: 'feat/HELD', path, verb: 'kept' })}: ${REASON.ORPHAN_HOLDS_FILES}: ${detail}`
+  assert.ok(run.stdout.includes(line), `${line}\n${run.stdout}`)
+  Object.keys(files).forEach((file) =>
+    assert.ok(existsSync(join(path, file)), `${file} was deleted`)
+  )
+  assert.notEqual(git({ args: ['branch', '--list', 'feat/HELD'], cwd: main }), '')
+}
+
+test('an orphan folder holding a file nothing writes again is kept, named, and stays', () => {
+  heldKept({ detail: 'notes.txt', files: { 'notes.txt': 'notes\n' } })
+})
+
+test('an orphan folder holding a file whose bytes differ from its branch tip is kept', () => {
+  heldKept({ detail: README, files: { [README]: 'README, edited\n' } })
+})
+
+test('an orphan folder whose .atl/ holds a note beside the skill registry is kept', () => {
+  const files = { ...SKILL_REGISTRY, [ATL_NOTES]: 'notes\n' }
+  heldKept({ detail: Object.keys(files).toSorted().join(', '), files })
+})
+
+test('an orphan folder names the first five files nothing writes again and counts the rest', () => {
+  const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => `${name}.txt`)
+  heldKept({
+    detail: `${names.slice(0, 5).join(', ')} and 2 more`,
+    files: Object.fromEntries(names.map((name) => [name, `${name}\n`]))
+  })
+})
+
+test('an orphan folder holding only install and build outputs and files its branch tip holds goes', () => {
+  const { main, path } = heldFolder({
+    files: { ...SKILL_REGISTRY, [README]: README_TEXT, 'dist/app.js': 'app\n' }
+  })
+  assert.ok(!existsSync(path), `${path} still exists`)
+  assert.equal(git({ args: ['branch', '--list', 'feat/HELD'], cwd: main }), '')
+})
+
+test('an orphan folder holding a file its branch tip holds, checked out with CRLF line endings, goes', () => {
+  const { main, path } = heldFolder({
+    files: { [README]: README_TEXT.replaceAll('\n', '\r\n') }
+  })
+  assert.ok(!existsSync(path), `${path} still exists`)
+  assert.equal(git({ args: ['branch', '--list', 'feat/HELD'], cwd: main }), '')
+})
+
 test('a folder outside the worktree root is never touched, even with a merged branch', () => {
   const { control, main } = orphanRepository()
   const outside = join(dirname(main), 'outside', 'OUT-MERGED')

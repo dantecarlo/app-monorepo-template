@@ -183,6 +183,7 @@ export const REASON = {
   ORPHAN_BECAME_WORKTREE: 'it became a worktree after it was judged',
   ORPHAN_CHECKED_OUT: 'its branch is checked out in a registered worktree',
   ORPHAN_DEFAULT_BRANCH: 'its branch is the default branch, which is never deleted',
+  ORPHAN_HOLDS_FILES: 'it holds files nothing writes again',
   ORPHAN_HOLDS_GIT: 'it holds a git repository or worktree',
   ORPHAN_MANUAL: `orphan folders wait for a first manual run with ${OPTION.FINISH_ORPHANS}`,
   ORPHAN_NOT_MERGED: 'its branch is not in the default branch',
@@ -360,6 +361,19 @@ export const isSkillRegistry = ({ items }) =>
   items.length > 0 &&
   items.every(({ file, name }) => file && SKILL_REGISTRY_FILES.has(name))
 
+// The files of an orphan folder's walk (`files`, each by its path below the
+// folder) that are no install or build output, by the rule a worktree's
+// ignored paths follow, and no part of an `.atl/` holding only the skill
+// registry (`atl`, its children): what only the branch's tip may still hold.
+export const notRebuilt = ({ atl, files }) => {
+  const registry = isSkillRegistry({ items: atl })
+  return files.filter(
+    ({ path }) =>
+      !isRebuilt({ entry: path }) &&
+      !(registry && path.startsWith(AGENT_TOOLING_DIR))
+  )
+}
+
 // Every tracked file a `git ls-files -v -z` listing marks assume-unchanged
 // or skip-worktree: `git status` and `git worktree remove` skip both, so an
 // edit to one is invisible to them and lost with the worktree.
@@ -369,9 +383,9 @@ export const hiddenOf = ({ listing }) =>
     .filter((entry) => HIDDEN_TAG.test(entry))
     .map((entry) => entry.replace(HIDDEN_TAG, ''))
 
-export const listDetail = ({ entries }) => {
-  const listed = entries.slice(0, LISTED_IGNORED).join(', ')
-  const more = entries.length - LISTED_IGNORED
+export const listDetail = ({ entries, limit = LISTED_IGNORED }) => {
+  const listed = entries.slice(0, limit).join(', ')
+  const more = entries.length - limit
   return more > 0 ? `${listed} and ${more} more` : listed
 }
 
@@ -584,6 +598,14 @@ export const reportLines = ({
 export const ORPHAN_GRACE_MS = 600_000
 const NO_BRANCH = 'no branch'
 const SEVERAL_BRANCHES = 'several branches'
+// How many of the files nothing writes again an orphan folder's line names.
+const ORPHAN_LISTED_FILES = 5
+
+// The detail of an orphan folder kept for the files nothing writes again it
+// holds (`paths`): the first ORPHAN_LISTED_FILES in order, and a count of the
+// rest.
+export const heldDetail = ({ paths }) =>
+  listDetail({ entries: paths.toSorted(), limit: ORPHAN_LISTED_FILES })
 
 // Whether one of `registered`, registered worktree paths in any spelling,
 // sits inside the folder at `path`.
@@ -600,15 +622,19 @@ export const holdsRegistered = ({ path, registered }) => {
 // any depth (`inspect`, read only when it comes to that: the folder's walk,
 // or null when it could not be read), that branch is checked out in no
 // registered worktree, is not the default branch (`defaultBranch`, its name),
-// its tip is reachable from the default branch and the newest write inside the
-// folder (`inspect().newest`) is more than ORPHAN_GRACE_MS before `now`;
-// otherwise kept with the reason. `path` is the folder in forward slashes, `registered` the
+// its tip is reachable from the default branch, the newest write inside the
+// folder (`inspect().newest`) is more than ORPHAN_GRACE_MS before `now`, and
+// every file of the walk that is no output (`notRebuilt`) is one the tip holds
+// (`foreign`, given those files and the tip: the paths of the ones it does
+// not hold, or null when they could not be compared); otherwise kept with the
+// reason. `path` is the folder in forward slashes, `registered` the
 // registered worktree paths and `upstreams` every local branch with its tip.
 // The tip is the one the branch is deleted at.
 export const decideOrphan = ({
   checkedOut,
   defaultBranch,
-  inspect = () => ({ git: false, newest: 0 }),
+  foreign = ({ files }) => files.map(({ path: file }) => file),
+  inspect = () => ({ atl: [], files: [], git: false, newest: 0 }),
   merged,
   now = Date.now(),
   path,
@@ -648,6 +674,18 @@ export const decideOrphan = ({
   if (!merged.has(branch)) return { ...judged, kept: REASON.ORPHAN_NOT_MERGED }
   if (now - walked.newest <= ORPHAN_GRACE_MS) {
     return { ...judged, kept: REASON.ORPHAN_YOUNG }
+  }
+  const held = foreign({
+    files: notRebuilt({ atl: walked.atl, files: walked.files }),
+    sha: judged.sha
+  })
+  if (held === null) return { ...judged, kept: REASON.UNREADABLE }
+  if (held.length > 0) {
+    return {
+      ...judged,
+      detail: heldDetail({ paths: held }),
+      kept: REASON.ORPHAN_HOLDS_FILES
+    }
   }
   return { ...judged, kept: null }
 }

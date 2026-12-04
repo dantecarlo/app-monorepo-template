@@ -85,12 +85,14 @@
 // ---------------------------------------------------------------------------
 
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   copyFileSync,
   existsSync,
   lstatSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync
@@ -112,6 +114,7 @@ import {
   DIVERGED,
   failureLine,
   fetchSecondsFrom,
+  heldDetail,
   hiddenOf,
   holdsRegistered,
   installCommandOf,
@@ -124,6 +127,7 @@ import {
   localChangesOf,
   LOCKFILE,
   NESTED_RUN_VARIABLE,
+  notRebuilt,
   optionsFrom,
   parseBranchNames,
   parseUpstreams,
@@ -612,17 +616,82 @@ export const walkOrphan = ({ limit = MAX_ENTRIES, path }) => {
   return found
 }
 
+// The hex length of an object id in a repository that hashes with SHA-256;
+// every other one hashes with SHA-1.
+const SHA256_HEX_LENGTH = 64
+const CRLF = '\r\n'
+const LF = '\n'
+// The encoding that maps each byte to one character and back unchanged.
+const BYTES = 'latin1'
+
+// git's id of `bytes` stored as a blob, in the hash of the object id
+// `object` it is compared with.
+const blobId = ({ bytes, object }) =>
+  createHash(object.length === SHA256_HEX_LENGTH ? 'sha256' : 'sha1')
+    .update(`blob ${bytes.length}\0`)
+    .update(bytes)
+    .digest('hex')
+
+// Whether `bytes` are the blob `object`, as they are or with each CRLF read
+// as LF, the line endings a checkout that converts them writes.
+const sameBlob = ({ bytes, object }) => {
+  if (blobId({ bytes, object }) === object) return true
+  const text = bytes.toString(BYTES)
+  if (!text.includes(CRLF)) return false
+  const stored = Buffer.from(text.replaceAll(CRLF, LF), BYTES)
+  return blobId({ bytes: stored, object }) === object
+}
+
+// The object id of each file the commit `sha` holds, by its path, from one
+// `git ls-tree` in `root`.
+const tipBlobs = ({ root, sha }) =>
+  new Map(
+    git({
+      args: ['ls-tree', '-r', '-z', '--full-tree', sha],
+      cwd: root,
+      trim: false
+    })
+      .split('\0')
+      .filter(Boolean)
+      .map((entry) => {
+        const tab = entry.indexOf('\t')
+        return [entry.slice(tab + 1), entry.slice(0, tab).split(' ').at(-1)]
+      })
+  )
+
+// The paths of `files`, files of the orphan folder at `folder` that are no
+// output (`notRebuilt`), that nothing writes again: one that is no regular
+// file, a link included, one at a path the tip `sha` does not hold, and one
+// whose bytes are not the tip's blob at that path (`sameBlob`). Null when git
+// cannot list the tip or a file cannot be read.
+const foreignFiles = ({ files, folder, root, sha }) => {
+  if (files.length === 0) return []
+  try {
+    const tip = tipBlobs({ root, sha })
+    return files
+      .filter(({ path, regular }) => {
+        const object = tip.get(path)
+        if (!regular || object === undefined) return true
+        return !sameBlob({ bytes: readFileSync(join(folder, path)), object })
+      })
+      .map(({ path }) => path)
+  } catch {
+    return null
+  }
+}
+
 // Each of `paths` by its real path; one that cannot be read, a registered
 // worktree whose folder is gone, stays as git printed it.
 const realPaths = ({ paths }) =>
   paths.map((path) => realOf({ path }) ?? path)
 
-// The reason an orphan folder is kept at its delete, from the registered
-// worktrees read again then (`listRegistered`): git cannot read the list or
-// the folder cannot be read; a registered worktree sits inside the folder; or
-// the folder became a worktree, registered at its own path, or holds a
-// `.git` at any depth, as `git worktree add` into an empty folder makes
-// it. Null for none.
+// Why an orphan folder is kept at its delete (`{ kept, detail }`), from the
+// registered worktrees read again then (`listRegistered`) and a second walk:
+// git cannot read the list or the folder cannot be read; a registered
+// worktree sits inside the folder; the folder became a worktree, registered at
+// its own path, or holds a `.git` at any depth, as `git worktree add` into
+// an empty folder makes it; or it holds a file nothing writes again
+// (`foreignFiles`, against the tip it was judged at). Null for none.
 const recheckOrphan = ({ listRegistered, orphan, root }) => {
   const registered = (() => {
     try {
@@ -632,18 +701,30 @@ const recheckOrphan = ({ listRegistered, orphan, root }) => {
     }
   })()
   const folder = realOf({ path: orphan.path })
-  if (registered === null || folder === null) return REASON.UNREADABLE
+  if (registered === null || folder === null) {
+    return { kept: REASON.UNREADABLE }
+  }
   const reals = realPaths({ paths: registered })
   if (holdsRegistered({ path: folder, registered: reals })) {
-    return REASON.HOLDS_WORKTREE
+    return { kept: REASON.HOLDS_WORKTREE }
   }
   const own = samePath({ path: folder })
   if (reals.some((other) => samePath({ path: other }) === own)) {
-    return REASON.ORPHAN_BECAME_WORKTREE
+    return { kept: REASON.ORPHAN_BECAME_WORKTREE }
   }
   const walked = walkOrphan({ path: folder })
-  if (walked === null) return REASON.UNREADABLE
-  return walked.git ? REASON.ORPHAN_BECAME_WORKTREE : null
+  if (walked === null) return { kept: REASON.UNREADABLE }
+  if (walked.git) return { kept: REASON.ORPHAN_BECAME_WORKTREE }
+  const held = foreignFiles({
+    files: notRebuilt({ atl: walked.atl, files: walked.files }),
+    folder,
+    root,
+    sha: orphan.sha
+  })
+  if (held === null) return { kept: REASON.UNREADABLE }
+  return held.length > 0
+    ? { detail: heldDetail({ paths: held }), kept: REASON.ORPHAN_HOLDS_FILES }
+    : null
 }
 
 // Finishes one orphan folder after `announce` received its `removingLine`: a
@@ -660,7 +741,7 @@ export const finishOrphan = ({
   wait
 }) => {
   const kept = recheckOrphan({ listRegistered, orphan, root })
-  if (kept) return { ...orphan, kept }
+  if (kept) return { ...orphan, ...kept }
   announce({ line: removingLine({ worktree: orphan }) })
   const leftover = removeLeftover({ fs, path: orphan.path, wait })
   if (leftover) {
@@ -990,6 +1071,8 @@ const judgeOrphans = ({
         : decideOrphan({
             checkedOut,
             defaultBranch: defaultBranch.branch,
+            foreign: ({ files, sha }) =>
+              foreignFiles({ files, folder: path, root, sha }),
             inspect: () => walkOrphan({ path }),
             merged,
             now: Date.now(),
