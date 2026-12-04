@@ -25,8 +25,10 @@ import {
   appendFileSync,
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -43,6 +45,7 @@ import { fileURLToPath } from 'node:url'
 import { gitFreeEnv } from './git-free-env.mjs'
 import { withHookGitDir } from './hook-git-dir.mjs'
 import {
+  decideOrphan,
   DIVERGED,
   FETCH_SECONDS_VARIABLE,
   failureLine,
@@ -2523,6 +2526,20 @@ test('--finish-orphans is read', () => {
   )
 })
 
+// Every entry of the folder at `path`, links not followed, and the folder
+// itself, last written `minutes` ago: the pruner reads the newest write
+// inside an orphan folder, not the folder's own time.
+const ageTree = ({ minutes, path }) => {
+  const then = Date.now() / 1000 - minutes * SECONDS_PER_MINUTE
+  const visit = (entry) => {
+    if (lstatSync(entry).isDirectory()) {
+      readdirSync(entry).forEach((child) => visit(join(entry, child)))
+    }
+    utimesSync(entry, then, then)
+  }
+  visit(path)
+}
+
 // The folder a worktree's removal that ended partway leaves: no `.git`, one
 // file below it, last written `ageMinutes` ago, and, when `branch` is given,
 // that local branch at the tip of main, which origin holds.
@@ -2535,8 +2552,7 @@ const orphanFolder = ({
   const path = join(dirname(main), `${basename(main)}-worktrees`, name)
   mkdirSync(join(path, 'node_modules'), { recursive: true })
   writeFileSync(join(path, 'node_modules', 'a.txt'), 'a\n')
-  const then = Date.now() / 1000 - ageMinutes * SECONDS_PER_MINUTE
-  utimesSync(path, then, then)
+  ageTree({ minutes: ageMinutes, path })
   if (branch) git({ args: ['branch', branch], cwd: main })
   return path
 }
@@ -2900,8 +2916,7 @@ test('an orphan folder finished with its folder left on disk withholds the marke
   const held = join(path, 'node_modules', 'held')
   mkdirSync(held, { recursive: true })
   writeFileSync(join(held, 'z.js'), 'z\n')
-  const then = Date.now() / 1000 - ORPHAN_AGE_MINUTES * SECONDS_PER_MINUTE
-  utimesSync(path, then, then)
+  ageTree({ minutes: ORPHAN_AGE_MINUTES, path })
   const hold = await holdDirectory({ dir: held })
   try {
     const run = prune({ args: ['--finish-orphans'], cwd: main })
@@ -2955,8 +2970,7 @@ test('an orphan folder reached through a linked worktree root keeps the register
   })
   const precious = join(folder, 'inner', 'precious.txt')
   writeFileSync(precious, 'precious\n')
-  const then = Date.now() / 1000 - ORPHAN_AGE_MINUTES * SECONDS_PER_MINUTE
-  utimesSync(folder, then, then)
+  ageTree({ minutes: ORPHAN_AGE_MINUTES, path: folder })
   const run = prune({ args: ['--finish-orphans'], cwd: main })
   assert.equal(run.status, EXIT_OK, run.stderr)
   assert.ok(
@@ -2978,8 +2992,7 @@ test('an orphan folder holding a nested repository is kept', () => {
   writeFileSync(join(nested, 'unpushed.txt'), 'unpushed\n')
   git({ args: ['add', 'unpushed.txt'], cwd: nested })
   git({ args: ['commit', '-q', '-m', 'unpushed'], cwd: nested })
-  const then = Date.now() / 1000 - ORPHAN_AGE_MINUTES * SECONDS_PER_MINUTE
-  utimesSync(path, then, then)
+  ageTree({ minutes: ORPHAN_AGE_MINUTES, path })
   const run = prune({ args: [FINISH_ORPHANS], cwd: main })
   finished({ control, run })
   assert.ok(
@@ -3012,4 +3025,54 @@ test('a folder named like the default branch is kept, and the default branch is 
   )
   assert.ok(existsSync(join(path, 'node_modules', 'a.txt')), `${path} was deleted`)
   assert.notEqual(git({ args: ['branch', '--list', MAIN], cwd: main }), '')
+})
+
+// ---------------------------------------------------------------------------
+// "Recent" is the newest write inside an orphan folder, read by one bounded
+// walk (PRUNE-13).
+// ---------------------------------------------------------------------------
+
+test('an orphan folder with a file written deep inside a minute ago is kept as written in the last 10 minutes', () => {
+  const { control, main } = orphanRepository()
+  const path = orphanFolder({ branch: 'feat/DEEP', main, name: 'DEEP' })
+  // The folder's own time stays old: only a folder far below it changes.
+  const deep = join(path, 'node_modules', 'a', 'b', 'c')
+  mkdirSync(deep, { recursive: true })
+  writeFileSync(join(deep, 'fresh.txt'), 'fresh\n')
+  const then = Date.now() / 1000 - ORPHAN_AGE_MINUTES * SECONDS_PER_MINUTE
+  utimesSync(path, then, then)
+  const run = prune({ args: [FINISH_ORPHANS], cwd: main })
+  finished({ control, run })
+  assert.ok(
+    run.stdout.includes(
+      `${orphanLine({ branch: 'feat/DEEP', path, verb: 'kept' })}: ${REASON.ORPHAN_YOUNG}`
+    ),
+    run.stdout
+  )
+  assert.ok(existsSync(join(deep, 'fresh.txt')), `${path} was deleted`)
+  assert.notEqual(git({ args: ['branch', '--list', 'feat/DEEP'], cwd: main }), '')
+})
+
+test('an orphan folder holding more entries than the walk bound is kept, as one it cannot read is', async () => {
+  const { walkOrphan } = await import('./prune-worktrees.mjs')
+  const { main } = mergedWorktrees({ branches: ['feat/anchor'], hook: false })
+  const path = orphanFolder({ main, name: 'BIG' })
+  writeFileSync(join(path, 'b.txt'), 'b\n')
+  writeFileSync(join(path, 'c.txt'), 'c\n')
+  // node_modules, a.txt, b.txt and c.txt are four entries.
+  assert.equal(walkOrphan({ limit: 3, path }), null)
+  const walked = walkOrphan({ limit: 4, path })
+  assert.equal(walked.git, false)
+  assert.equal(typeof walked.newest, 'number')
+  const judged = decideOrphan({
+    checkedOut: new Set(),
+    defaultBranch: MAIN,
+    inspect: () => walkOrphan({ limit: 3, path }),
+    merged: new Set(['feat/BIG']),
+    now: Date.now(),
+    path: forward({ path }),
+    registered: [],
+    upstreams: new Map([['feat/BIG', { sha: 'a'.repeat(40) }]])
+  })
+  assert.equal(judged.kept, REASON.UNREADABLE)
 })

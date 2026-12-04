@@ -93,7 +93,6 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
-  statSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -557,33 +556,60 @@ const realOf = ({ path }) => {
   }
 }
 
-// The most entries `holdsGit` reads in one folder before it gives up.
+// The most entries `walkOrphan` reads in one folder before it gives up.
 const MAX_ENTRIES = 500_000
 
-// Whether the folder at `path` holds a `.git`, a file or a folder, at any
-// depth: true or false, or null when a folder cannot be read or the folder
-// holds more than MAX_ENTRIES entries, so that a folder it could not
-// look through is kept. A link is never followed, so the walk stays inside
-// the folder.
-const holdsGit = ({ path }) => {
-  const pending = [path]
+// One walk of the folder at `path`, links never followed: whether it holds a
+// `.git`, a file or a folder, at any depth (`git`); the newest modification
+// time of the folder and of every entry inside it, in milliseconds
+// (`newest`); and every entry that is no folder, or is an empty one (`files`,
+// each by its path below the folder, an empty folder ending in `/`, and
+// whether it is a regular file), with the children of `.atl/` (`atl`). Null
+// when a folder or an entry cannot be read, or the folder holds more than
+// `limit` entries, so that a folder it could not look through is kept. A walk
+// that meets a `.git` ends there with `git` true.
+export const walkOrphan = ({ limit = MAX_ENTRIES, path }) => {
+  const found = { atl: [], files: [], git: false, newest: 0 }
+  const pending = [{ directory: path, relative: '' }]
   let seen = 0
+  try {
+    found.newest = lstatSync(path).mtimeMs
+  } catch {
+    return null
+  }
   while (pending.length > 0) {
-    const directory = pending.pop()
+    const { directory, relative } = pending.pop()
     let entries
     try {
       entries = readdirSync(directory, { withFileTypes: true })
     } catch {
       return null
     }
+    if (entries.length === 0 && relative !== '') {
+      found.files.push({ path: `${relative}/`, regular: false })
+    }
     for (const entry of entries) {
       seen += 1
-      if (seen > MAX_ENTRIES) return null
-      if (entry.name === '.git') return true
-      if (entry.isDirectory()) pending.push(join(directory, entry.name))
+      if (seen > limit) return null
+      if (entry.name === '.git') return { ...found, git: true }
+      const child = join(directory, entry.name)
+      const below = relative === '' ? entry.name : `${relative}/${entry.name}`
+      try {
+        found.newest = Math.max(found.newest, lstatSync(child).mtimeMs)
+      } catch {
+        return null
+      }
+      if (relative === AGENT_TOOLING_DIR.replace(/\/$/u, '')) {
+        found.atl.push({ file: entry.isFile(), name: entry.name })
+      }
+      if (entry.isDirectory()) {
+        pending.push({ directory: child, relative: below })
+      } else {
+        found.files.push({ path: below, regular: entry.isFile() })
+      }
     }
   }
-  return false
+  return found
 }
 
 // Each of `paths` by its real path; one that cannot be read, a registered
@@ -615,9 +641,9 @@ const recheckOrphan = ({ listRegistered, orphan, root }) => {
   if (reals.some((other) => samePath({ path: other }) === own)) {
     return REASON.ORPHAN_BECAME_WORKTREE
   }
-  const nested = holdsGit({ path: folder })
-  if (nested === null) return REASON.UNREADABLE
-  return nested ? REASON.ORPHAN_BECAME_WORKTREE : null
+  const walked = walkOrphan({ path: folder })
+  if (walked === null) return REASON.UNREADABLE
+  return walked.git ? REASON.ORPHAN_BECAME_WORKTREE : null
 }
 
 // Finishes one orphan folder after `announce` received its `removingLine`: a
@@ -962,11 +988,11 @@ const judgeOrphans = ({
       realOf({ path }) === null
         ? unreadableOrphan({ path })
         : decideOrphan({
-            ageMs: Date.now() - statSync(path).mtimeMs,
             checkedOut,
             defaultBranch: defaultBranch.branch,
-            holdsGit: () => holdsGit({ path }),
+            inspect: () => walkOrphan({ path }),
             merged,
+            now: Date.now(),
             path: forwardPath({ path }),
             registered,
             upstreams
