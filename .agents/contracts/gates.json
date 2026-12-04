@@ -389,11 +389,19 @@
       "cost": "seconds"
     },
     {
+      "id": "verify:pairing:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "verify:pairing",
       "capability": "core",
       "stage": "repository",
       "profile": "standard",
-      "cost": "instant"
+      "cost": "instant",
+      "blind": "exported-cases"
     },
     {
       "id": "verify:structure",
