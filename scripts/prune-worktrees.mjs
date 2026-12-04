@@ -944,6 +944,7 @@ const unreadableOrphan = ({ path }) => ({
 // it could finish is kept as waiting for a first manual run unless
 // `finishing` is set.
 const judgeOrphans = ({
+  defaultBranch,
   finishing,
   merged,
   registrations,
@@ -963,6 +964,7 @@ const judgeOrphans = ({
         : decideOrphan({
             ageMs: Date.now() - statSync(path).mtimeMs,
             checkedOut,
+            defaultBranch: defaultBranch.branch,
             holdsGit: () => holdsGit({ path }),
             merged,
             path: forwardPath({ path }),
@@ -1015,6 +1017,7 @@ const pruneUnderLock = async ({
   // Judged before any removal, as every other decision is.
   const marker = markerPathOf({ root })
   const orphans = judgeOrphans({
+    defaultBranch,
     finishing: finishOrphans || existsSync(marker),
     merged,
     registrations: readRegistered({ root }),

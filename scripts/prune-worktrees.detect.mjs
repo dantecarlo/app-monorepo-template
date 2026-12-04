@@ -182,6 +182,7 @@ export const REASON = {
   ORPHAN_AMBIGUOUS: 'several local branches end in its name',
   ORPHAN_BECAME_WORKTREE: 'it became a worktree after it was judged',
   ORPHAN_CHECKED_OUT: 'its branch is checked out in a registered worktree',
+  ORPHAN_DEFAULT_BRANCH: 'its branch is the default branch, which is never deleted',
   ORPHAN_HOLDS_GIT: 'it holds a git repository or worktree',
   ORPHAN_MANUAL: `orphan folders wait for a first manual run with ${OPTION.FINISH_ORPHANS}`,
   ORPHAN_NOT_MERGED: 'its branch is not in the default branch',
@@ -598,14 +599,15 @@ export const holdsRegistered = ({ path, registered }) => {
 // worktree sits inside the folder, the folder holds no `.git` at
 // any depth (`holdsGit`, read only when it comes to that: true, false, or
 // null when it could not be read), that branch is checked out in no
-// registered worktree, its tip is reachable from the default branch and the
-// folder was last written more than ORPHAN_GRACE_MS ago; otherwise kept with
-// the reason. `path` is the folder in forward slashes, `registered` the
+// registered worktree, is not the default branch (`defaultBranch`, its name),
+// its tip is reachable from the default branch and the folder was last
+// written more than ORPHAN_GRACE_MS ago; otherwise kept with the reason. `path` is the folder in forward slashes, `registered` the
 // registered worktree paths and `upstreams` every local branch with its tip.
 // The tip is the one the branch is deleted at.
 export const decideOrphan = ({
   ageMs,
   checkedOut,
+  defaultBranch,
   holdsGit = () => false,
   merged,
   path,
@@ -636,6 +638,9 @@ export const decideOrphan = ({
   const nested = holdsGit()
   if (nested === null) return { ...judged, kept: REASON.UNREADABLE }
   if (nested) return { ...judged, kept: REASON.ORPHAN_HOLDS_GIT }
+  if (branch === defaultBranch) {
+    return { ...judged, kept: REASON.ORPHAN_DEFAULT_BRANCH }
+  }
   if (checkedOut.has(branch)) {
     return { ...judged, kept: REASON.ORPHAN_CHECKED_OUT }
   }

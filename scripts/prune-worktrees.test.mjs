@@ -2992,3 +2992,24 @@ test('an orphan folder holding a nested repository is kept', () => {
   assert.equal(git({ args: ['log', '--format=%s'], cwd: nested }), 'unpushed')
   assert.notEqual(git({ args: ['branch', '--list', 'feat/NEST-REPO'], cwd: main }), '')
 })
+
+// ---------------------------------------------------------------------------
+// The default branch is never finished with an orphan folder (PRUNE-13).
+// ---------------------------------------------------------------------------
+
+test('a folder named like the default branch is kept, and the default branch is never deleted', () => {
+  const { control, main } = orphanRepository()
+  const path = orphanFolder({ main, name: MAIN })
+  // The main checkout is on another branch, so `main` is checked out nowhere.
+  git({ args: ['switch', '-q', '-c', 'work'], cwd: main })
+  const run = prune({ args: [FINISH_ORPHANS], cwd: main })
+  finished({ control, run })
+  assert.ok(
+    run.stdout.includes(
+      `${orphanLine({ branch: MAIN, path, verb: 'kept' })}: ${REASON.ORPHAN_DEFAULT_BRANCH}`
+    ),
+    run.stdout
+  )
+  assert.ok(existsSync(join(path, 'node_modules', 'a.txt')), `${path} was deleted`)
+  assert.notEqual(git({ args: ['branch', '--list', MAIN], cwd: main }), '')
+})
