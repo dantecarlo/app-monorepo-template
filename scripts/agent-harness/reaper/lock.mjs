@@ -156,7 +156,8 @@ const takeOver = ({ fs, holderRunning, now, path, seen, text }) => {
 }
 
 /**
- * The holder the lock at `path` names, as { ageMs, pid, text }, or null
+ * The holder the lock at `path` names, as { ageMs, pid, text, writtenAtMs },
+ * its age and the time it was written read from its mtime, or null
  * when the lock is gone, cannot be read or names no pid. `fs` and `now` are
  * injected by tests.
  */
@@ -170,11 +171,8 @@ export const lockHolder = ({
     typeof text === 'string' ? LEADING_PID.exec(text)?.[1] : undefined
   if (pid === undefined) return null
   try {
-    return {
-      ageMs: now() - fs.statSync(path).mtimeMs,
-      pid: Number(pid),
-      text
-    }
+    const writtenAtMs = fs.statSync(path).mtimeMs
+    return { ageMs: now() - writtenAtMs, pid: Number(pid), text, writtenAtMs }
   } catch (error) {
     if (error.code === GONE || UNREADABLE_CODES.has(error.code))
       return null

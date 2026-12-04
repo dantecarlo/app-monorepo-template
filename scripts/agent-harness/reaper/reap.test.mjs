@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -343,3 +343,48 @@ for (const argv of [['--force'], ['--kill', '--dry-run']]) {
     assert.deepEqual(calls, [])
   })
 }
+
+// A lock this process holds by its pid, written `ageSeconds` ago by the real
+// clock the lock reads, and a listing whose row for that pid started
+// `startedSecondsAgo` ago: a process that started after the lock was written
+// holds a reused pid.
+const lockedByPid = ({ ageSeconds, startedSecondsAgo }) => {
+  const writtenAt = Date.now() - ageSeconds * 1000
+  const holder = {
+    CommandLine: 'notepad.exe',
+    CreationDate: `/Date(${Date.now() - startedSecondsAgo * 1000})/`,
+    Name: 'notepad.exe',
+    ParentProcessId: 100,
+    ProcessId: process.pid,
+    WorkingSetSize: BYTES_PER_MB
+  }
+  const run = harness({ listing: [...LISTING, holder] })
+  writeFileSync(run.lockPath, `${process.pid}
+reaper-that-died
+`)
+  utimesSync(run.lockPath, writtenAt / 1000, writtenAt / 1000)
+  return run
+}
+
+test('a lock whose pid now names a process that started after it is taken over', async () => {
+  const reused = lockedByPid({ ageSeconds: 60, startedSecondsAgo: 10 })
+  assert.equal(await reused.run({ argv: ['--kill', '--quiet'] }), EXIT_OK)
+  assert.equal(reused.calls[0].command, 'powershell', 'the run reads the holder from a listing')
+  assert.equal(reused.kills().length, 2)
+  assert.deepEqual(reused.out, ['reap: ended 2 trees, 475 MB'])
+  assert.ok(!existsSync(reused.lockPath), 'the run releases the lock it took')
+})
+
+test('a lock whose holder still runs past the bound stays held', async () => {
+  const stalled = lockedByPid({ ageSeconds: 60, startedSecondsAgo: 7200 })
+  assert.equal(await stalled.run({ argv: ['--kill', '--quiet'] }), EXIT_OK)
+  assert.deepEqual(
+    stalled.calls.map(({ command }) => command),
+    ['powershell'],
+    'one listing, and nothing ended'
+  )
+  assert.deepEqual(stalled.out, [
+    `reap: another reaper holds ${stalled.lockPath}, so this run ends nothing`
+  ])
+  assert.ok(existsSync(stalled.lockPath), 'the holder keeps its lock')
+})
