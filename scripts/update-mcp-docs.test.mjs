@@ -663,6 +663,65 @@ test('a non-npm command is listed as not on npm', async () => {
   )
 })
 
+test('a shared pin is listed with its pin, the command a proxy runs and its latest release, and its bump is reported', async () => {
+  const context7 = '@upstash/context7-mcp'
+  const bin = 'dist/index.js'
+  const root = treeOf({
+    catalog: {
+      servers: [entry(NEXT_ENTRY)],
+      shared: [
+        {
+          entry: bin,
+          name: 'context7',
+          package: context7,
+          version: '4.7.3'
+        }
+      ]
+    }
+  })
+
+  const result = await run({
+    now: AT_DAY_TWO,
+    packages: {
+      [context7]: packageOf({
+        releases: [
+          release({
+            entry: bin,
+            published: '2026-10-01T10:30:00.000Z',
+            version: '4.7.3'
+          }),
+          release({
+            entry: bin,
+            published: TWO_DAYS_BEFORE,
+            version: '4.9.3'
+          })
+        ]
+      }),
+      'next-devtools-mcp': packageOf({ releases: [NEXT_0_3_0] })
+    },
+    root
+  })
+
+  assert.equal(result.code, PASSED, result.errors.join('\n'))
+  assert.deepEqual(rowNamed({ name: 'context7', root }), {
+    capability: 'shared',
+    checked: DAY_TWO,
+    command: `node node_modules/${context7}/${bin}`,
+    latest: '4.9.3',
+    name: 'context7',
+    packageName: context7,
+    published: '2026-11-13',
+    version: '4.7.3'
+  })
+  assert.ok(result.asked.includes(context7), result.asked.join(', '))
+  assert.deepEqual(startsWith({ lines: result.out, prefix: 'bump: ' }), [
+    `bump: context7 ${context7} version 4.7.3 -> 4.9.3, entry ${bin} -> ${bin}`
+  ])
+  assert.deepEqual(startsWith({ lines: result.out, prefix: 'review: ' }), [
+    `review: ${NEXT_DOC}`
+  ])
+})
+
 test('the command exits 1 and requests nothing when the doc has no generated block', () => {
   const doc = `${PROSE_BEFORE}No markers here.${PROSE_AFTER}`
   const root = treeOf({ doc })

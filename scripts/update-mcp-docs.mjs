@@ -12,7 +12,11 @@
 // devDependency line, the command a client runs and the latest release. A
 // server whose command is neither `npx`, `node node_modules/<package>/…`
 // nor the launcher with a catalog name is listed as "not on npm" and never
-// requested.
+// requested. Each shared pin of the catalog (scripts/mcp/shared.mjs) is a
+// row of the capability `shared`: its dependency line, the command a proxy
+// runs it with (`node node_modules/<package>/<entry>`) and its latest
+// release; it is requested and bumped as a catalog server is, with no doc
+// to review.
 //
 //   - A newer release of a catalog server's pinned major prints as
 //     `bump: … version <from> -> <to>, entry <from> -> <to>`, a planned
@@ -410,7 +414,8 @@ export const updateMcpDocs = async ({
 
   const servers = listServers({
     catalog: catalog.servers,
-    config: config.servers
+    config: config.servers,
+    shared: catalog.shared
   })
   const { found, problems } = await askRegistry({ fetchPackage, servers })
   const plan = planRows({
