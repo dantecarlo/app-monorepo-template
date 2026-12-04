@@ -1,6 +1,8 @@
 ---
 description: "Reuse-or-create scout. Before any new service, adapter, hook, component, store or screen is scaffolded, maps what already exists that could be reused or extended. Queries the CodeGraph index first through the CLI (Bash `codegraph explore \"...\"`), and falls back to a structural Read and Grep search when the CLI or the index is unavailable. Read-only: never writes files. Returns one reuse-or-create report the requester reads before it runs the scaffolding skill."
 mode: subagent
+model: openai/gpt-5.6-luna
+variant: low
 tools:
   Read: true
   Grep: true

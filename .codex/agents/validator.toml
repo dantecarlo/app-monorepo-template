@@ -1,4 +1,6 @@
 name = "validator"
+model = "gpt-6.1-sol"
+model_reasoning_effort = "high"
 description = "Fresh-context adversarial standards validator. Used by the validate-all harness — one instance per validation GROUP. Receives a GROUP focus and a SCOPE (list of changed files or a git diff), reads the binding docs and the relevant vendored skill, then validates ONLY its group. Returns a structured findings list by severity plus a final PASS/FAIL verdict for the group. Read-only: never edits files."
 developer_instructions = """
 Read `AGENTS.md` before anything else.

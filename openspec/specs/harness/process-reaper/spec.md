@@ -3,7 +3,7 @@
 > **Governs:** `.agents/contracts/process-reaper.json`, `scripts/agent-harness/reaper/contract.mjs`, `scripts/agent-harness/reaper/plan.mjs`, `scripts/agent-harness/reaper/platform.mjs`, `scripts/agent-harness/reaper/bounded-child.mjs`, `scripts/agent-harness/reaper/lock.mjs`, `scripts/agent-harness/reaper/reap.mjs`, `scripts/agent-harness/reaper/session-start.mjs`, `scripts/agent-harness/reaper/mcp-check.mjs`
 > **ID prefix:** `REAP`
 > **Derived from:** `docs/harness.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-11-26 at `2004fa66`
+> **Verified against the code:** 2026-12-03 at `a71c863b`
 
 ## Purpose
 
@@ -317,8 +317,8 @@ total line, and ends nothing; `--kill` ends each candidate tree and prints what 
 `--quiet` prints only the total line; `--json` prints the plan, with the trees kept and why; an
 unknown option exits 1.
 
-**Evidence:** `scripts/agent-harness/reaper/reap.mjs:51-62`,
-`scripts/agent-harness/reaper/reap.mjs:92-130`, `scripts/agent-harness/reaper/reap.mjs:134-183`
+**Evidence:** `scripts/agent-harness/reaper/reap.mjs:54-65`,
+`scripts/agent-harness/reaper/reap.mjs:95-133`, `scripts/agent-harness/reaper/reap.mjs:137-186`
 
 #### Scenario: the dry run
 
@@ -425,8 +425,8 @@ that fails, a tree it could not end, an unknown option); it SHALL end within the
 bound, and a run that reaches the bound ends no tree it had not already decided on, says so and
 exits 1.
 
-**Evidence:** `scripts/agent-harness/reaper/reap.mjs:185-189`,
-`scripts/agent-harness/reaper/reap.mjs:267-332`, `scripts/agent-harness/reaper/reap.mjs:344-350`
+**Evidence:** `scripts/agent-harness/reaper/reap.mjs:188-192`,
+`scripts/agent-harness/reaper/reap.mjs:267-332`, `scripts/agent-harness/reaper/reap.mjs:371-377`
 
 #### Scenario: a listing that never answers
 
@@ -537,10 +537,19 @@ read, and that run takes nothing. The run SHALL release its lock however it ends
 while it still holds its own token, and a dry run takes none. Every removal goes through
 `removePath` (`@app/tooling/remove-path`), which counts a path already gone (ENOENT) as removed and
 rethrows every other failure, never through `rmSync`'s `force: true`. A lock file that cannot be
-opened because another run is deleting it (`EPERM`, on Windows) reads as held, so the run exits 0 as
-it does for any held lock. Whether a holder runs is injected (`holderRunning`), as `fs`, `now` and `token` are.
+created because another run is deleting it (`EPERM`, on Windows) reads as held, so the run exits 0 as
+it does for any held lock. A lock or a guard whose read fails with `EPERM` or `EACCES`, as a file
+another run is deleting or whose permissions deny the read answers, SHALL read as one whose holder
+runs, as a lock that names no pid does: it is held while it is younger than an hour, and taken over
+after, under the guard, by removing it; a removal that fails is raised. One whose age cannot be read
+either reads as held. When the lock is held, a `--kill` run SHALL judge a lock older than the
+reaper's bound (`boundSeconds`) by its holder's identity: it lists the processes once, and when no
+process runs with the pid the lock names, or the one that does started after the lock was written,
+its holder ended, and the run takes the lock over, treating only that lock's bytes as ended; a lock
+younger than the bound is held without a listing. Whether a holder runs is injected
+(`holderRunning`), as `fs`, `now` and `token` are.
 
-**Evidence:** `scripts/agent-harness/reaper/lock.mjs:23-170`, `scripts/agent-harness/reaper/reap.mjs:252-259`, `scripts/agent-harness/reaper/reap.mjs:267-332`, `packages/tooling/src/remove-path.mjs:23-29`
+**Evidence:** `scripts/agent-harness/reaper/lock.mjs:23-210`, `scripts/agent-harness/reaper/reap.mjs:255-284`, `scripts/agent-harness/reaper/reap.mjs:292-359`, `packages/tooling/src/remove-path.mjs:23-29`
 
 #### Scenario: the lock is held
 
@@ -654,6 +663,38 @@ it does for any held lock. Whether a holder runs is injected (`holderRunning`), 
 - **THEN** it reports its plan as usual
 - **Test:** `scripts/agent-harness/reaper/reap.test.mjs` › "a dry run takes no lock"
 
+#### Scenario: an unreadable lock
+
+- **GIVEN** a lock file whose read fails with `EPERM`, and one whose read fails with `EACCES`,
+  each written a moment ago, and the same two written over an hour ago
+- **WHEN** a run takes the lock
+- **THEN** it takes nothing from the two recent ones and raises nothing, and it takes the two old
+  ones over
+- **Test:** `scripts/agent-harness/reaper/lock.test.mjs` › "an unreadable lock reads as held for an hour, and is taken over after"
+
+#### Scenario: an unreadable guard
+
+- **GIVEN** a lock whose holder ended and a guard whose read fails, written over an hour ago
+- **WHEN** a run finds them, and then another run comes
+- **THEN** the first removes the guard and takes nothing, and the next one takes the lock
+- **Test:** `scripts/agent-harness/reaper/lock.test.mjs` › "an unreadable guard older than an hour is removed, and the next run takes the lock"
+
+#### Scenario: a pid reused by a process that started after the lock
+
+- **GIVEN** a lock older than the reaper's bound whose pid a process runs with, which the listing
+  shows started after the lock was written
+- **WHEN** the reaper runs with `--kill --quiet`
+- **THEN** it takes the lock over, ends the trees and removes the lock
+- **Test:** `scripts/agent-harness/reaper/reap.test.mjs` › "a lock whose pid now names a process that started after it is taken over"
+
+#### Scenario: a holder that still runs past the bound
+
+- **GIVEN** a lock older than the reaper's bound whose pid names the process that started before
+  the lock was written
+- **WHEN** the reaper runs with `--kill --quiet`
+- **THEN** it lists the processes once, ends nothing and exits 0, and the lock stays
+- **Test:** `scripts/agent-harness/reaper/reap.test.mjs` › "a lock whose holder still runs past the bound stays held"
+
 ### Requirement: REAP-12 — Each candidate is read again right before its kill
 
 A reaper run with `--kill` SHALL list the processes again right before its kills and leave, with
@@ -663,8 +704,8 @@ pid. Of each such tree it SHALL hand the kill only the pids still listed with th
 plan read, with those start times, so that neither a per-pid taskkill nor a POSIX signal names a
 pid a newer process took.
 
-**Evidence:** `scripts/agent-harness/reaper/reap.mjs:132`,
-`scripts/agent-harness/reaper/reap.mjs:191-250`, `scripts/agent-harness/reaper/platform.mjs:154-157`,
+**Evidence:** `scripts/agent-harness/reaper/reap.mjs:135`,
+`scripts/agent-harness/reaper/reap.mjs:194-253`, `scripts/agent-harness/reaper/platform.mjs:154-157`,
 `scripts/agent-harness/reaper/platform.mjs:201-274`
 
 #### Scenario: a reused pid by the kill

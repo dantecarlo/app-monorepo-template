@@ -1,6 +1,8 @@
 ---
 description: "Writes or repairs ONE Playwright end-to-end spec for apps/web. Receives the screen or behaviour to cover, or the failing spec to repair, reads docs/e2e.md and the test conventions, writes the spec, runs it against a built app, and reports what it asserted, what it did not and why, and the run's result. Writes only under e2e/."
 mode: subagent
+model: openai/gpt-5.6-terra
+variant: medium
 tools:
   Read: true
   Grep: true

@@ -509,7 +509,12 @@ the capability. That is why
   config per `NEXT_RUNTIME`, and re-exports `onRequestError`. It holds only
   Sentry code, so the capability owns it whole; Next.js runs without one.
 - `apps/web/next-sentry.config.ts` — wraps the config in `withSentryConfig`
-  with `silent: true` and `sourcemaps.disable: !process.env.SENTRY_AUTH_TOKEN`.
+  with `silent: true`, and uploads source maps only from a Vercel production
+  build (`VERCEL_ENV=production`) that has `SENTRY_AUTH_TOKEN`: a local,
+  end-to-end, preview or development build uploads nothing, with or without the
+  token. The root `turbo.json` declares both variables in the `env` of
+  `build`, since turbo's strict environment mode hides every variable a task
+  does not declare.
 
 **Mobile (`@sentry/react-native`)**
 
@@ -528,7 +533,7 @@ composition roots.
 | Key                      | Public | Purpose                                                          |
 | ------------------------ | ------ | ---------------------------------------------------------------- |
 | `NEXT_PUBLIC_SENTRY_DSN` | yes    | Web DSN. Absent = Sentry disabled (build/validate stay green).   |
-| `SENTRY_AUTH_TOKEN`      | NO     | Deploy-time only. Gates source-map upload. Never `NEXT_PUBLIC_`. |
+| `SENTRY_AUTH_TOKEN`      | NO     | Deploy-time only. Source maps upload only with it, on `VERCEL_ENV=production`. Never `NEXT_PUBLIC_`. |
 | `NEXT_PUBLIC_APP_ENV`    | yes    | Optional Sentry environment tag (defaults to `development`).     |
 | `EXPO_PUBLIC_SENTRY_DSN` | yes    | Mobile DSN. Absent = Sentry disabled.                            |
 | `EXPO_PUBLIC_APP_ENV`    | yes    | Optional mobile environment tag.                                 |
@@ -595,10 +600,16 @@ repository keeps every file below; copy them from it rather than retyping.
      import { withSentryConfig } from '@sentry/nextjs'
      import type { NextConfig } from 'next'
 
+     const VERCEL_PRODUCTION_ENVIRONMENT = 'production'
+
+     const uploadsSourceMaps = (): boolean =>
+       process.env.VERCEL_ENV === VERCEL_PRODUCTION_ENVIRONMENT &&
+       Boolean(process.env.SENTRY_AUTH_TOKEN)
+
      const withSentry = ({ config }: { config: NextConfig }): NextConfig =>
        withSentryConfig(config, {
          silent: true,
-         sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN }
+         sourcemaps: { disable: !uploadsSourceMaps() }
        })
 
      export default withSentry
@@ -630,5 +641,6 @@ With no PostHog key, the web app never loads `posthog-js` and the mobile app
 constructs no client, every port call is a no-op and the consent API reads
 `not-required`. With no Sentry DSN, the Sentry adapters and the `sentry.*.config`
 files no-op (`enabled: !!dsn`) and source-map upload is disabled (no
-`SENTRY_AUTH_TOKEN`). `pnpm validate` and `pnpm build` stay green with no real
+`SENTRY_AUTH_TOKEN`, and no `VERCEL_ENV=production` outside a Vercel production
+build). `pnpm validate` and `pnpm build` stay green with no real
 credentials. This is intentional for local dev and CI.
