@@ -31,7 +31,7 @@
 - `pnpm reap:test`: 129 passed. The four new tests were red before their fix; three mutants of the
   identity check (the start-time comparison, the bound gate, the one lock read as ended) each fail
   one test.
-- `pnpm validate`: pending, run once for the pull request on the machine's gate turn.
+- `ATL_TEMPLATE_SELF=1 pnpm validate`: exit 0, 2026-12-03, at `a0c4ba7e` — 74 steps in 701 s.
 
 ## Not verified
 
