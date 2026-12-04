@@ -5,9 +5,9 @@ description: >
   detached worktree, runs the area's end-to-end checks with the project's own harness, posts the
   evidence as a pull request comment, then returns the ticket as Changes requested or brings the
   branch current once, makes it Ready to merge and hands it to the architect, who keeps the merge
-  queue, brings it current from then on and merges; never asks the owner to merge and never
-  merges, a hotfix included, which waits at Ready to merge for its release; checks a release
-  batch on staging.
+  queue, has the dev session bring it current from then on and merges; never asks the owner to
+  merge and never merges, a hotfix included, which waits at Ready to merge for its release;
+  checks a release batch on staging.
   USE WHEN: "<id> ready for QA, branch <b>", "check ticket <id>", "<id> merged", "<id> dropped",
   "<release-id> check on staging", a QA session of the ticket flow starts work.
   DO NOT USE: a ticket this session built (rule 5 of `ticket-flow`), merging a pull request (the
@@ -103,9 +103,9 @@ merges under `low-risk`, and moves the ticket to Done (`refine-ticket` § Merge 
 
 - **Into the default branch** → message the architect `<id> ready to merge, PR #<n>`; the ticket
   already carries the link to the evidence (Step 4). Remove the QA worktree and stop: Step 5 was
-  QA's one bring-current of the pull request, every later one is the architect's, from a
-  worktree of its own, and a conflict it meets goes to the dev session
-  (`refine-ticket` § Merge queue).
+  QA's one bring-current of the pull request; every later one is the ticket's dev session's, on
+  the architect's word, in the dev session's own worktree, and a conflict goes back to that
+  session (`refine-ticket` § Merge queue).
 - **A hotfix**, a pull request into the production branch the layer names → it waits at Ready to
   merge for its release under every policy, `manual` included: merging it deploys, so the CI/CD
   session merges it as that release's deploy step (`release-ticket` § Hotfix). Message the

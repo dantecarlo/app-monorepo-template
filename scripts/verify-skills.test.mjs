@@ -130,18 +130,17 @@ const CATALOG_BOARD_CHECK =
   'matches its board page in id, title, target version and closing pull request'
 const CATALOG_BOARD_CHECK_NAMED = `It names ${CATALOG_BOARD_CHECK}.`
 // QA brings a pull request current once, before Ready to merge; every later
-// bring-current is the architect's, from a spare worktree of its own, pushed
-// unforced in the background, and a code conflict goes back to the dev
-// session. No session is asked to bring a branch current, and QA moves no
-// ticket back from Ready to merge.
-const MESSAGES = '## Messages'
-const SPARE_WORKTREE = "a spare worktree of its own, never QA's or the dev's"
-const SPARE_WORKTREE_NAMED = `It names ${SPARE_WORKTREE}.`
-const BACKGROUND_NAMED = 'It names in the background.'
+// bring-current is the ticket's dev session's, when the architect sends it
+// `<id> bring current`, and it reports the head it pushed with
+// `<id> current <sha>`; a code conflict goes back to the dev session. QA is
+// asked for no later bring-current, and moves no ticket back from Ready to
+// merge.
 const CONFLICT_BACK_NAMED =
   'It names a code conflict goes back to the dev session.'
 const BRING_CURRENT = '<id> bring current'
-const BRING_CURRENT_ROW = `| \`${BRING_CURRENT}\` | architect to the ticket's QA |`
+const BRING_CURRENT_NAMED = `It names \`${BRING_CURRENT}\`.`
+const CURRENT_NAMED = 'It names `<id> current <sha>`.'
+const BRING_IT_CURRENT = '## Bring it current'
 const BACK_FROM_READY = 'Ready to merge → Changes requested'
 // Three leads, the PO, the architect and the Marketing lead, each start and
 // archive only their own workers; the roles table carries the Marketing row.
@@ -1212,42 +1211,6 @@ export const CASES = [
     context: skills({
       edits: {
         [SKILL({ folder: 'refine-ticket' })]: replace({
-          from: DETACH_NAMED,
-          to: NAMES_NOTHING
-        })
-      }
-    }),
-    expected: 1,
-    name: 'a refine-ticket whose merge queue adds no detached worktree is refused'
-  },
-  {
-    context: skills({
-      edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
-          from: PUSH_NAMED,
-          to: NAMES_NOTHING
-        })
-      }
-    }),
-    expected: 1,
-    name: 'a refine-ticket whose merge queue does not push HEAD to the ticket branch is refused'
-  },
-  {
-    context: skills({
-      edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
-          from: BACKGROUND_NAMED,
-          to: NAMES_NOTHING
-        })
-      }
-    }),
-    expected: 1,
-    name: 'a refine-ticket whose merge queue does not push in the background is refused'
-  },
-  {
-    context: skills({
-      edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
           from: CONFLICT_BACK_NAMED,
           to: NAMES_NOTHING
         })
@@ -1259,25 +1222,49 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: append({
-          lines: [`- Message its QA \`${BRING_CURRENT}\`.`]
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: BRING_CURRENT_NAMED,
+          to: NAMES_NOTHING
         })
       }
     }),
     expected: 1,
-    name: 'a refine-ticket that asks QA to bring a pull request current is refused'
+    name: 'a ticket-flow whose messages name no bring current line is refused'
   },
   {
     context: skills({
       edits: {
         [SKILL({ folder: CONTRACT })]: replace({
-          from: `${MESSAGES}\n`,
-          to: `${MESSAGES}\n\n${BRING_CURRENT_ROW}\n`
+          from: CURRENT_NAMED,
+          to: NAMES_NOTHING
         })
       }
     }),
     expected: 1,
-    name: 'a ticket-flow whose messages carry a bring current line is refused'
+    name: 'a ticket-flow whose messages name no current line is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'dev-ticket' })]: withoutSection({
+          heading: BRING_IT_CURRENT
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a dev-ticket without its bring-current section is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'dev-ticket' })]: replace({
+          from: CURRENT_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a dev-ticket whose bring-current section reports no current line is refused'
   },
   {
     context: skills({
@@ -1652,13 +1639,13 @@ const checks = [
     }
   },
   {
-    name: 'a refine-ticket whose merge queue brings no pull request current from a spare worktree of its own is refused',
+    name: 'a refine-ticket whose merge queue never asks the dev session to bring a pull request current is refused',
     run: () => {
       const findings = gate.run(
         skills({
           edits: {
             [SKILL({ folder: 'refine-ticket' })]: replace({
-              from: SPARE_WORKTREE_NAMED,
+              from: BRING_CURRENT_NAMED,
               to: NAMES_NOTHING
             })
           }
@@ -1679,8 +1666,8 @@ const checks = [
         `the finding does not name the section: ${finding.detail}`
       )
       assert.ok(
-        finding.detail.includes(SPARE_WORKTREE),
-        `the finding does not name the statement it owes: ${finding.detail}`
+        finding.detail.includes(BRING_CURRENT),
+        `the finding does not name the line it owes: ${finding.detail}`
       )
     }
   },
