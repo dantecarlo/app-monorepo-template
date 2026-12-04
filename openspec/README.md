@@ -97,12 +97,15 @@ paths they name; at least one line names a path. Each requirement:
 **The part an optional capability adds to a unit**, such as the Sentry part of apps/web, stays
 in the unit's spec, inside a region the capability owns, written with the grammar of
 [docs/manifest.md](../docs/manifest.md) § Regions: the lines from a marker
-`<!-- region <capability> -->` to the matching `<!-- endregion <capability> -->`, each marker
-alone on its line. A region of the header holds the part's own `Governs` line, a region of the
+`<!-- region <condition> -->` to the matching `<!-- endregion <condition> -->`, each marker
+alone on its line, where the condition is one capability or several joined by `+`, sorted
+(`region i18n+web-next`); the lines stay only while every capability it names is chosen. A region of the header holds the part's own `Governs` line, a region of the
 Purpose its paragraph, and a region of the requirements its requirements, which take the next
 free IDs of the unit's spec. The capability's prune drops those lines and the unit's prune
 removes the whole spec, so either takes the part with the files it cites, and no capability
-needs a spec of its own.
+needs a spec of its own. A line of the header that cites a capability's document, such as a
+`Derived from` line, sits in that capability's region as a line of its own, never with the core's
+citations, so the prune leaves the `Governs`, `ID prefix` and `Verified against the code` lines.
 
 A living spec is written from the code, never from intent. Behaviour the code shows and no
 document records is written as observed. A contradiction between a document and the code is an
