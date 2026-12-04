@@ -17,7 +17,10 @@
 // exits 1.
 //
 // A run that ends processes takes the lock of lock.mjs first, and exits 0
-// at once when another reaper holds it. Right before the kills it lists the
+// at once when another reaper holds it. A lock held past the bound is judged
+// by its holder's identity, as a candidate is before its kill: when the pid
+// it names is gone or now names a process that started after the lock was
+// written, its holder ended and the run takes the lock over. Right before the kills it lists the
 // processes again, and leaves, with its reason, every tree whose root pid
 // is gone or now names a process that started at another time: a tree
 // kill would follow a reused pid. Of every other tree it ends only the pids
@@ -33,7 +36,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { loadContract } from './contract.mjs'
-import { LOCK_PATH, takeLock } from './lock.mjs'
+import { holderRuns, LOCK_PATH, lockHolder, takeLock } from './lock.mjs'
 import { planReap } from './plan.mjs'
 import { endTrees, listProcesses } from './platform.mjs'
 
@@ -249,6 +252,28 @@ const killPlanned = async ({
   return report({ changed, results })
 }
 
+// A lock held past the bound, read by its holder's identity: one listing,
+// and when no process runs with the pid the lock names, or the one that
+// does started after the lock was written, the pid was reused and its holder
+// ended. Only that lock's bytes then read as ended. A lock younger than the
+// bound is never listed for: the runs that start together pay nothing.
+const takeLockOfEndedHolder = async ({ contract, lockPath, platform, spawn }) => {
+  const boundMs = contract.boundSeconds * MS_PER_SECOND
+  const holder = lockHolder({ path: lockPath })
+  if (holder === null || holder.ageMs <= boundMs) return null
+  const processes = await listProcesses({ platform, spawn, timeoutMs: boundMs })
+  const holderStillRuns = processes.some(
+    ({ pid, startMs }) =>
+      pid === holder.pid &&
+      (startMs === null || startMs <= holder.writtenAtMs)
+  )
+  if (holderStillRuns) return null
+  return takeLock({
+    holderRunning: ({ text }) => text !== holder.text && holderRuns({ text }),
+    path: lockPath
+  })
+}
+
 const lockedOut = ({ lockPath, options, stdout }) => {
   stdout(
     options.json
@@ -285,7 +310,9 @@ export const runReaper = async ({
   let lock = null
   if (options.kill) {
     try {
-      lock = takeLock({ path: lockPath })
+      lock =
+        takeLock({ path: lockPath }) ??
+        (await takeLockOfEndedHolder({ contract, lockPath, platform, spawn }))
     } catch (error) {
       stderr(`${LABEL}: cannot take the lock ${lockPath}: ${error.message}`)
       return EXIT.FAILED

@@ -325,3 +325,111 @@ test('a lock file another run is deleting reads as held, not as a failure', () =
   const other = { ...nodeFs, writeFileSync: () => { throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }) } }
   assert.throws(() => takeLock({ fs: other, path, token: tokenOf({ token: 'token-b' }) }), /EACCES/u)
 })
+
+const UNREADABLE_TEXT = 'unreadable\n'
+const EACCES = 'EACCES'
+
+// The real fs, except that a read of a file holding UNREADABLE_TEXT fails
+// with `code`, as a file whose permissions deny the read answers: EACCES on
+// POSIX, EPERM on Windows. Its age stays readable.
+const deniedFs = ({ code }) => ({
+  ...nodeFs,
+  readFileSync: (path, encoding) => {
+    const text = nodeFs.readFileSync(path, encoding)
+    if (text === UNREADABLE_TEXT) {
+      throw Object.assign(
+        new Error(`${code}: permission denied, open '${path}'`),
+        {
+          code,
+          syscall: 'open'
+        }
+      )
+    }
+    return text
+  }
+})
+
+test('an unreadable lock reads as held for an hour, and is taken over after', () => {
+  ;[EPERM, EACCES].forEach((code) => {
+    const fs = deniedFs({ code })
+    const recent = freshLockPath()
+    writeAged({ path: recent, seconds: 1, text: UNREADABLE_TEXT })
+    assert.equal(
+      takeLock({
+        fs,
+        holderRunning: ENDED,
+        path: recent,
+        token: tokenOf({ token: 'token-a' })
+      }),
+      null,
+      `${code}: a recent unreadable lock is held`
+    )
+    assert.equal(
+      nodeFs.readFileSync(recent, 'utf8'),
+      UNREADABLE_TEXT,
+      `${code}: and stays`
+    )
+
+    const old = freshLockPath()
+    writeAged({
+      path: old,
+      seconds: PAST_AN_HOUR_SECONDS,
+      text: UNREADABLE_TEXT
+    })
+    const lock = takeLock({
+      fs,
+      holderRunning: RUNS,
+      path: old,
+      token: tokenOf({ token: 'token-b' })
+    })
+    assert.notEqual(
+      lock,
+      null,
+      `${code}: an unreadable lock over an hour old is taken over`
+    )
+    assert.match(read({ path: old }), /token-b/u)
+    assert.equal(
+      read({ path: `${old}${GUARD_SUFFIX}` }),
+      null,
+      `${code}: the guard is gone`
+    )
+    lock.release()
+    assert.equal(
+      read({ path: old }),
+      null,
+      `${code}: its release removes it`
+    )
+  })
+})
+
+test('an unreadable guard older than an hour is removed, and the next run takes the lock', () => {
+  const path = freshLockPath()
+  const guard = `${path}${GUARD_SUFFIX}`
+  const fs = deniedFs({ code: EPERM })
+  writeAged({ path, text: '4242\n' })
+  writeAged({
+    path: guard,
+    seconds: PAST_AN_HOUR_SECONDS,
+    text: UNREADABLE_TEXT
+  })
+  assert.equal(
+    takeLock({
+      fs,
+      holderRunning: ENDED,
+      path,
+      token: tokenOf({ token: 'token-a' })
+    }),
+    null
+  )
+  assert.equal(read({ path: guard }), null, 'the unreadable guard is gone')
+  assert.equal(read({ path }), '4242\n', 'that run took nothing')
+  const next = takeLock({
+    fs,
+    holderRunning: ENDED,
+    path,
+    token: tokenOf({ token: 'token-b' })
+  })
+  assert.notEqual(next, null, 'the next run takes the lock')
+  assert.match(read({ path }), /token-b/u)
+  next.release()
+})

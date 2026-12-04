@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { afterEach, expect, test, vi } from 'vitest'
 
 import buildNextConfig from '../next.config'
@@ -9,23 +12,75 @@ const { withSentryConfig } = vi.hoisted(() => ({
 
 vi.mock('@sentry/nextjs', () => ({ withSentryConfig }))
 
+const TOKEN = 'sntrys_contract_token'
+const PRODUCTION = 'production'
+const ROOT_TURBO_CONFIG = join(__dirname, '..', '..', '..', 'turbo.json')
+
+const CONFIG = { reactStrictMode: true }
+const DISABLED = { silent: true, sourcemaps: { disable: true } }
+
+// The arguments withSentryConfig received when the file wrapped CONFIG
+// under the given token and Vercel environment.
+const wrapUnder = ({
+  token,
+  vercelEnv
+}: {
+  token: string | undefined
+  vercelEnv: string | undefined
+}): unknown => {
+  vi.stubEnv('SENTRY_AUTH_TOKEN', token)
+  vi.stubEnv('VERCEL_ENV', vercelEnv)
+  withSentry({ config: CONFIG })
+  return withSentryConfig.mock.lastCall
+}
+
 afterEach(() => {
   vi.unstubAllEnvs()
   withSentryConfig.mockClear()
 })
 
-test('wraps the config with Sentry, uploading source maps only with a token', () => {
-  const config = { reactStrictMode: true }
+test('uploads source maps from a Vercel production build that has a token', () => {
+  vi.stubEnv('SENTRY_AUTH_TOKEN', TOKEN)
+  vi.stubEnv('VERCEL_ENV', PRODUCTION)
 
-  vi.stubEnv('SENTRY_AUTH_TOKEN', undefined)
-  expect(withSentry({ config })).toBe(config)
-  vi.stubEnv('SENTRY_AUTH_TOKEN', 'sntrys_contract_token')
-  withSentry({ config })
-
+  expect(withSentry({ config: CONFIG })).toBe(CONFIG)
   expect(withSentryConfig.mock.calls).toEqual([
-    [config, { silent: true, sourcemaps: { disable: true } }],
-    [config, { silent: true, sourcemaps: { disable: false } }]
+    [CONFIG, { silent: true, sourcemaps: { disable: false } }]
   ])
+})
+
+test.each([
+  { build: 'outside Vercel', vercelEnv: undefined },
+  { build: 'on a preview deploy', vercelEnv: 'preview' },
+  { build: 'on a development deploy', vercelEnv: 'development' }
+])(
+  'never uploads source maps from a build outside Vercel production ($build)',
+  ({ vercelEnv }) => {
+    expect(wrapUnder({ token: TOKEN, vercelEnv })).toEqual([
+      CONFIG,
+      DISABLED
+    ])
+  }
+)
+
+test.each([
+  { state: 'unset', token: undefined },
+  { state: 'empty', token: '' }
+])('never uploads source maps without a token ($state)', ({ token }) => {
+  expect(wrapUnder({ token, vercelEnv: PRODUCTION })).toEqual([
+    CONFIG,
+    DISABLED
+  ])
+})
+
+test('turbo hands the build both variables the upload reads', () => {
+  const turbo = JSON.parse(readFileSync(ROOT_TURBO_CONFIG, 'utf8')) as {
+    tasks: { build: { env?: string[] } }
+  }
+
+  expect(turbo.tasks.build.env).toEqual(
+    expect.arrayContaining(['SENTRY_AUTH_TOKEN', 'VERCEL_ENV'])
+  )
 })
 
 // This test goes with the capability: next.config.ts names no capability, and
