@@ -16,7 +16,9 @@
 // read it as takeable never both take it. A guard whose holder ended was
 // left by a reaper that died holding it; the run that finds it removes it,
 // only while it still holds what that run read, and takes nothing, so the
-// next run takes the lock.
+// next run takes the lock. A lock or a guard that cannot be read names no
+// holder, so it reads as running and is taken over after an hour, as a lock
+// that names no pid is; one whose age cannot be read either stays held.
 // ---------------------------------------------------------------------------
 
 import { randomUUID } from 'node:crypto'
@@ -35,8 +37,13 @@ const EXISTS = 'EEXIST'
 const GONE = 'ENOENT'
 const NO_SUCH_PROCESS = 'ESRCH'
 // On Windows an open of a file another run is deleting fails with EPERM, as
-// that run releases its lock: the lock is held, not unreadable.
+// that run releases its lock, and so does one whose permissions deny it; on
+// POSIX a denied read fails with EACCES.
 const BEING_DELETED = 'EPERM'
+const DENIED = 'EACCES'
+const UNREADABLE_CODES = new Set([BEING_DELETED, DENIED])
+// What a read finds in a file that exists and cannot be read.
+const UNREADABLE = Symbol('unreadable')
 const LEADING_PID = /^(\d+)(?:\n|$)/u
 const NODE_FS = Object.freeze({ readFileSync, rmSync, statSync, writeFileSync })
 
@@ -68,21 +75,28 @@ const create = ({ fs, path, text }) => {
   }
 }
 
+// The text of `path`, null when it is gone, or UNREADABLE when it exists
+// and its read fails with EPERM or EACCES.
 const readOrNull = ({ fs, path }) => {
   try {
     return fs.readFileSync(path, ENCODING)
   } catch (error) {
     if (error.code === GONE) return null
+    if (UNREADABLE_CODES.has(error.code)) return UNREADABLE
     throw error
   }
 }
 
 // Whether the file at `path`, holding `text`, may be taken over: it is gone,
-// older than an hour, or its holder ended.
+// older than an hour, or its holder ended. An unreadable one names no
+// holder, so it reads as running.
 const isTakeable = ({ fs, holderRunning, now, path, text }) => {
   try {
     const age = now() - fs.statSync(path).mtimeMs
-    return age > HELD_AT_MOST_MS || !holderRunning({ text })
+    return (
+      age > HELD_AT_MOST_MS ||
+      (text !== UNREADABLE && !holderRunning({ text }))
+    )
   } catch (error) {
     if (error.code === GONE) return true
     throw error
@@ -142,10 +156,38 @@ const takeOver = ({ fs, holderRunning, now, path, seen, text }) => {
 }
 
 /**
+ * The holder the lock at `path` names, as { ageMs, pid, text }, or null
+ * when the lock is gone, cannot be read or names no pid. `fs` and `now` are
+ * injected by tests.
+ */
+export const lockHolder = ({
+  fs = NODE_FS,
+  now = Date.now,
+  path = LOCK_PATH
+} = {}) => {
+  const text = readOrNull({ fs, path })
+  const pid =
+    typeof text === 'string' ? LEADING_PID.exec(text)?.[1] : undefined
+  if (pid === undefined) return null
+  try {
+    return {
+      ageMs: now() - fs.statSync(path).mtimeMs,
+      pid: Number(pid),
+      text
+    }
+  } catch (error) {
+    if (error.code === GONE || UNREADABLE_CODES.has(error.code))
+      return null
+    throw error
+  }
+}
+
+/**
  * The lock at `path`, as { release }, or null when another reaper holds it
  * or is taking it over. A lock that is gone by the time it is read is
  * created again; one whose holder ended, or older than an hour, is taken
- * over under its guard; a file that cannot be opened because another run is
+ * over under its guard; one that cannot be read is taken over after an
+ * hour; a file that cannot be created or aged because another run is
  * deleting it (EPERM) reads as held; any other failure to read or write it
  * throws. `fs`, `holderRunning`, `now` and `token` are injected by tests.
  */
