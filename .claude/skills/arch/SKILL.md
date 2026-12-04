@@ -185,7 +185,7 @@ src/services/
 
 Data flow: `View → Hook → useAppQuery / useAppMutation → Service → runQuery | runCall → Source`,
 with the adapter as the wrapper's `adapter` option
-(`docs/decisions/0005-data-access-layering.md`).
+(`docs/decisions/0006-data-access-layering.md`).
 
 ---
 

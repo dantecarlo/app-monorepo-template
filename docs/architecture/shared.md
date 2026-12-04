@@ -37,7 +37,7 @@ screen**, not by feature: take a view, build its screen, and for each thing it n
 > from the barrel; internal files use the full alias path. **Never `fetch` in a component.**
 > Data flows
 > `screen → hook → useAppQuery → service → runQuery | runCall → source`, the adapter handed to
-> `useAppQuery` ([ADR 0005](../decisions/0005-data-access-layering.md)).
+> `useAppQuery` ([ADR 0006](../decisions/0006-data-access-layering.md)).
 
 ## 3. Shared vs per-app — the sharing model ("intermediate")
 

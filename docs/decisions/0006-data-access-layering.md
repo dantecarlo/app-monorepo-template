@@ -1,9 +1,11 @@
-# ADR 0005 — Data access in layers: runner, service, adapter, wrapper
+# ADR 0006 — Data access in layers: runner, service, adapter, wrapper
 
 - Status: Accepted
 - Date: 2026-12-03
 - Deciders: The owner (change `2026-12-03-data-access-layered-queries`, ported from the first
   project's change of the same name), template maintainers
+- Number: written as 0005; the leads-orchestration change merged its ADR 0005 first, so this
+  record takes 0006.
 
 ## Context
 

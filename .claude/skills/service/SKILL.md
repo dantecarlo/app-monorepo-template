@@ -20,7 +20,7 @@ description: >
 
 > Service + Adapter is a mandatory pair. Never create one without the other (Rule 6).
 >
-> Read `arch` for the full pattern contract and `docs/decisions/0005-data-access-layering.md`
+> Read `arch` for the full pattern contract and `docs/decisions/0006-data-access-layering.md`
 > for why each layer knows only the one below it. After product discovery, this is
 > the first implementation layer to scaffold.
 

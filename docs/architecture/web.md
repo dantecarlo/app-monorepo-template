@@ -125,7 +125,7 @@ an unreachable Supabase as the network error.
   cannot run yet is `query: undefined`, and a mutation refreshes the keys it `invalidates`. Each
   service is one `runQuery` or `runCall` of `@app/core`, and each domain builds its keys with
   `toQueryKey` in its `<domain>.constant.ts`
-  ([ADR 0005](../decisions/0005-data-access-layering.md)). The providers render
+  ([ADR 0006](../decisions/0006-data-access-layering.md)). The providers render
   `AppQueryProvider`, which takes the opaque `AppQueryClientType`; only `src/lib/query/` imports
   TanStack Query. Every store under `src/stores/` is created through `createAppStore` of
   `src/lib/store/createAppStore.helper.ts`, the one file that imports zustand. A test that runs

@@ -11,7 +11,7 @@
 //   4. A domain folder holds at least one *.service.ts.
 //   5. No folder under apps/*/src/screens/ is named services: a service
 //      domain lives only in src/services/<Domain>/, the one service layer
-//      (change 2026-12-03-data-access-layered-queries, ADR 0005). There is
+//      (change 2026-12-03-data-access-layered-queries, ADR 0006). There is
 //      no allowlist.
 //
 // Scanning roots: apps/*/src/services for the domains, and every folder

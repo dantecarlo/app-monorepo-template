@@ -94,7 +94,7 @@ When a screen needs something, ask **"is it used by more than this screen?"**
 descriptors, query keys) and a barrel `index.ts`. Consumers import from the barrel
 (`@/services/Items`). **Never `fetch` in a component** — data flows
 `screen → hook → useAppQuery → service → runQuery | runCall → source`, the adapter handed to
-`useAppQuery` ([ADR 0005](../decisions/0005-data-access-layering.md)). Adapters are created
+`useAppQuery` ([ADR 0006](../decisions/0006-data-access-layering.md)). Adapters are created
 **per service/shape**, not shared.
 
 ## 4. Routing

@@ -331,7 +331,7 @@ third-party library callbacks (TanStack `queryFn`, MSW handlers, etc.).
 Every `*.service.ts` must have a corresponding `*.adapter.ts`. Never call
 `fetch` directly in components or hooks — always through a service function.
 
-A service is **one runner call** (`docs/decisions/0005-data-access-layering.md`):
+A service is **one runner call** (`docs/decisions/0006-data-access-layering.md`):
 `runQuery` from `@app/core` for a source that answers `{ data, error }`, `runCall` for a port
 that resolves or rejects. It names its source and its error descriptor; the runner returns the
 data or throws the `AppError` they make. A service throws, catches, builds an error and branches
