@@ -379,6 +379,8 @@ const repository = () => {
 const SDD_STEPS = [
   'verify:specs:test',
   'verify:specs',
+  'report:doc-drift:test',
+  'report:doc-drift',
   'report:spec-drift:test',
   'report:spec-drift'
 ]

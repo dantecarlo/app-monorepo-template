@@ -21,6 +21,18 @@ import { after, before, test } from 'node:test'
 
 import { applyBlocks, blocksOf, runGenerators } from './docs-generate.mjs'
 import {
+  agentsGenerator,
+  gateStepsGenerator,
+  skillsGenerator
+} from './docs-generators/inventories.mjs'
+import {
+  firstSentence,
+  readFrontmatter,
+  renderTable,
+  renderTree
+} from './docs-generators/render.mjs'
+import { withScratchTree } from './gate/scratch.mjs'
+import {
   generateScreenTemplates,
   SCREEN_TEMPLATES_DOCUMENT,
   SCREEN_TEMPLATES_ID,
@@ -215,4 +227,238 @@ test('a stale generated table is named', () => {
       `${SCREEN_TEMPLATES_DOCUMENT}: the block screen-templates/CardTemplate is stale: run \`pnpm docs:generate\` and commit the result`
     )
   )
+})
+
+// ---------------------------------------------------------------------------
+// The registry: a generator names every document it writes into (DOCDRIFT-05)
+// ---------------------------------------------------------------------------
+
+const marked = ({ ids }) =>
+  ids
+    .map(
+      (id) => `<!-- generated:${id} -->\nold\n<!-- /generated:${id} -->\n`
+    )
+    .join('\n')
+
+const demoGenerator = ({ documents, ids }) => ({
+  documents,
+  generate: () => ({
+    blocks: new Map(ids.map((id) => [id, `text of ${id}`])),
+    findings: []
+  }),
+  id: 'demo'
+})
+
+test('one generator writes blocks into each of its documents', () => {
+  withScratchTree({
+    files: {
+      'docs/a.md': `# a\n\nhand text a\n\n${marked({ ids: ['demo/A'] })}`,
+      'docs/b.md': `# b\n\n${marked({ ids: ['demo/B'] })}\nhand text b\n`
+    },
+    prefix: 'docs-generate-registry-',
+    use: ({ root }) => {
+      const generators = [
+        demoGenerator({
+          documents: ['docs/a.md', 'docs/b.md'],
+          ids: ['demo/A', 'demo/B']
+        })
+      ]
+      assert.deepEqual(
+        runGenerators({ check: false, generators, root }),
+        []
+      )
+      const a = readFileSync(join(root, 'docs/a.md'), 'utf8')
+      const b = readFileSync(join(root, 'docs/b.md'), 'utf8')
+      assert.match(a, /hand text a/u)
+      assert.match(a, /text of demo\/A/u)
+      assert.doesNotMatch(a, /text of demo\/B/u)
+      assert.match(b, /text of demo\/B/u)
+      assert.match(b, /hand text b/u)
+      assert.deepEqual(
+        runGenerators({ check: true, generators, root }),
+        []
+      )
+    }
+  })
+})
+
+test("a block that none of the generator's documents marks is named", () => {
+  withScratchTree({
+    files: {
+      'docs/a.md': marked({ ids: ['demo/A'] }),
+      'docs/b.md': '# b\n'
+    },
+    prefix: 'docs-generate-registry-',
+    use: ({ root }) => {
+      const problems = runGenerators({
+        check: false,
+        generators: [
+          demoGenerator({
+            documents: ['docs/a.md', 'docs/b.md'],
+            ids: ['demo/A', 'demo/Lost']
+          })
+        ],
+        root
+      })
+      assert.deepEqual(problems, [
+        'docs/a.md, docs/b.md: no <!-- generated:demo/Lost --> markers for the block demo/Lost'
+      ])
+    }
+  })
+})
+
+test("a generator's document that is not in the tree is skipped", () => {
+  withScratchTree({
+    files: { 'docs/a.md': marked({ ids: ['demo/A'] }) },
+    prefix: 'docs-generate-registry-',
+    use: ({ root }) => {
+      const generators = [
+        demoGenerator({
+          documents: ['docs/a.md', 'docs/pruned.md'],
+          ids: ['demo/A', 'demo/Pruned']
+        }),
+        demoGenerator({ documents: ['docs/none.md'], ids: ['demo/X'] })
+      ]
+      runGenerators({ check: false, generators, root })
+      assert.deepEqual(
+        runGenerators({ check: true, generators, root }),
+        []
+      )
+    }
+  })
+})
+
+test('the tree and table renderers are deterministic', () => {
+  const entries = [
+    { path: 'src/b.ts' },
+    { note: 'the app', path: 'src/' },
+    { path: 'src/a/' },
+    { path: 'src/a/x.ts' }
+  ]
+  const tree = renderTree({ entries })
+  assert.equal(
+    tree,
+    [
+      '└── src/  # the app',
+      '    ├── a/',
+      '    │   └── x.ts',
+      '    └── b.ts'
+    ].join('\n')
+  )
+  assert.equal(renderTree({ entries: [...entries].reverse() }), tree)
+  const table = renderTable({
+    header: ['a', 'b'],
+    rows: [
+      ['x | y', 'one\n two'],
+      ['z', '']
+    ]
+  })
+  assert.equal(
+    table,
+    [
+      '| a | b |',
+      '| --- | --- |',
+      `| x ${String.fromCharCode(92, 124)} y | one two |`,
+      '| z |  |'
+    ].join('\n')
+  )
+  assert.doesNotMatch(`${tree}\n${table}`, / \n|\r/u)
+})
+
+// ---------------------------------------------------------------------------
+// The inventories: the skills, the agents and the gate steps (DOCDRIFT-06)
+// ---------------------------------------------------------------------------
+
+const INVENTORIES = [skillsGenerator, agentsGenerator, gateStepsGenerator]
+
+test('the skill, agent and gate step lists match their sources', () => {
+  assert.deepEqual(
+    runGenerators({
+      check: true,
+      generators: INVENTORIES,
+      root: REPO_ROOT
+    }),
+    []
+  )
+})
+
+test('a skill missing from the generated skills list is named stale', () => {
+  const skill = (name) =>
+    `---\nname: ${name}\ndescription: Does ${name}. USE WHEN: x. DO NOT USE: y.\n---\n`
+  withScratchTree({
+    files: {
+      '.claude/skills/one/SKILL.md': skill('one'),
+      'docs/maps/global-map.md':
+        '<!-- generated:skills/core -->\nold\n<!-- /generated:skills/core -->\n'
+    },
+    prefix: 'docs-generate-skills-',
+    use: ({ root }) => {
+      const generators = [skillsGenerator]
+      runGenerators({ check: false, generators, root })
+      assert.ok(
+        readFileSync(
+          join(root, 'docs/maps/global-map.md'),
+          'utf8'
+        ).includes('| `one` | `.claude/skills/one/SKILL.md` | Does one. |')
+      )
+      mkdirSync(join(root, '.claude/skills/three'), { recursive: true })
+      writeFileSync(
+        join(root, '.claude/skills/three/SKILL.md'),
+        skill('three')
+      )
+      assert.deepEqual(runGenerators({ check: true, generators, root }), [
+        'docs/maps/global-map.md: the block skills/core is stale: run `pnpm docs:generate` and commit the result'
+      ])
+    }
+  })
+})
+
+test('the inventories write one block per owner of their entries', () => {
+  const skill = (name) =>
+    `---\nname: ${name}\ndescription: Does ${name}. USE WHEN: x. DO NOT USE: y.\n---\n`
+  const marked = (id) =>
+    `<!-- generated:${id} -->\nold\n<!-- /generated:${id} -->\n`
+  withScratchTree({
+    files: {
+      '.claude/skills/one/SKILL.md': skill('one'),
+      '.claude/skills/two/SKILL.md': skill('two'),
+      'docs/maps/global-map.md': `${marked('skills/core')}\n${marked('skills/extra')}`,
+      'template.manifest.json': JSON.stringify({
+        capabilities: [{ claims: ['.claude/skills/two/**'], id: 'extra' }],
+        core: ['.claude/skills/one/**']
+      })
+    },
+    prefix: 'docs-generate-owners-',
+    use: ({ root }) => {
+      assert.deepEqual([...skillsGenerator.generate({ root }).blocks.keys()], [
+        'skills/core',
+        'skills/extra'
+      ])
+      const generators = [skillsGenerator]
+      assert.deepEqual(runGenerators({ check: false, generators, root }), [])
+      const written = readFileSync(join(root, 'docs/maps/global-map.md'), 'utf8')
+      assert.ok(written.includes('| `one` |'))
+      assert.ok(written.includes('| `two` |'))
+      rmSync(join(root, '.claude/skills/two'), { recursive: true })
+      const blocks = skillsGenerator.generate({ root }).blocks
+      assert.deepEqual([...blocks.keys()], ['skills/core'])
+    }
+  })
+})
+
+test('the frontmatter reader and the summary rule', () => {
+  const text =
+    '---\nname: sdd\ndescription: >-\n  USE WHEN: "a", "b". Sizes a request. Then more.\n  DO NOT USE: c.\nmodel: "fast"\n---\nbody\n'
+  assert.deepEqual(readFrontmatter({ text }), {
+    description:
+      'USE WHEN: "a", "b". Sizes a request. Then more. DO NOT USE: c.',
+    model: 'fast',
+    name: 'sdd'
+  })
+  assert.deepEqual(readFrontmatter({ text: '# no frontmatter' }), {})
+  assert.equal(
+    firstSentence({ text: 'One thing. Another.' }),
+    'One thing.'
+  )
+  assert.equal(firstSentence({ text: 'No stop' }), 'No stop')
 })

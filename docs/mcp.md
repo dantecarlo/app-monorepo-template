@@ -1,5 +1,8 @@
 # MCP servers — what each one is for, and how this doc stays current
 
+> **Governs:** `.agents/contracts/mcp-servers.json`, `.agents/contracts/updaters.json`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
+
 The MCP (Model Context Protocol) servers a project can give its agents are listed in one catalog,
 [`.agents/contracts/mcp-servers.json`](../.agents/contracts/mcp-servers.json). Each entry names
 the server, its area (`web` or `mobile`), the capability that selects it, its npm package, the
@@ -94,14 +97,24 @@ exits 1 and names `pnpm verify:mcp-docs`; an entry that is not installed exits 1
 `pnpm install`.
 
 **One saved Desktop environment per area.** Every role session of a project starts from one main
-checkout, so a per-worktree `.claude/settings.local.json` cannot tell the sessions apart: the area
+checkout, so a per-worktree .claude/settings.local.json cannot tell the sessions apart: the area
 is set per session, through the environment. Claude Desktop passes the `KEY=value` variables of a
 saved local environment to every session started from it
 ([Desktop docs](https://code.claude.com/docs/en/desktop#set-environment-variables-for-local-sessions)).
 Save three, one per area, each holding one variable:
 
+<!-- region web-next -->
+
 - `ATL_MCP_AREA=web`, for the sessions that work on `apps/web`;
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
 - `ATL_MCP_AREA=mobile`, for the sessions that work on `apps/mobile`;
+
+<!-- endregion mobile-expo -->
+
 - `ATL_MCP_AREA=none`, for the sessions that need no catalog server (the PO, the architect, a
   release).
 

@@ -3,7 +3,7 @@
 > **Governs:** `packages/i18n/src`
 > **ID prefix:** `I18N`
 > **Derived from:** `docs/code-standards.md`, `docs/architecture/shared.md`
-> **Verified against the code:** 2026-12-03 at `239ab700`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 ## Purpose
 
@@ -113,7 +113,7 @@ The i18n package SHALL define, in every catalog, the five keys the service-error
 - **GIVEN** an AppError whose message key comes from the packages/core service-error map
 - **WHEN** an app translates that key
 - **THEN** both catalogs hold a value for it
-- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:690` records that check as not built
+- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:720` records that check as not built
 
 ### Requirement: I18N-08 — Interpolations are single-brace ICU arguments
 
@@ -126,7 +126,9 @@ The i18n package SHALL write every interpolated value as a single-brace ICU argu
 - **GIVEN** a catalog value with an argument
 - **WHEN** an app formats it with that argument
 - **THEN** the argument is written in single braces, in both catalogs
-- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:595` records brace balance as not enforced
+- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:622` records brace balance as not enforced
+
+<!-- region template-maintainer -->
 
 ### Requirement: I18N-09 — The translation key type is the default language's catalog shape
 
@@ -142,6 +144,8 @@ resource, so that a catalog lacking a key of the English one fails the type chec
 - **WHEN** the package is type-checked
 - **THEN** the Spanish entry of resources is rejected for lacking it
 - **Test:** Not covered — a type, checked by `pnpm --filter @app/i18n typecheck`; the verify report of `openspec/changes/archive/2026-11-15-i18n/` records that run against a catalog missing one key
+
+<!-- endregion template-maintainer -->
 
 ### Requirement: I18N-10 — The entry point exposes the language contract
 
@@ -167,6 +171,7 @@ TranslationValuesType.
 - **Test:** `packages/i18n/src/__tests__/index.test.ts` › "the entry point exports no catalog shape, only the types above"
 
 <!-- region web-next -->
+
 ### Requirement: I18N-11 — The catalogs carry a message per sign-in failure
 
 The i18n package SHALL define, in every catalog, one message for each sign-in failure the web
@@ -181,6 +186,7 @@ auth.error.notConfigured and auth.error.rateLimited.
 - **WHEN** every catalog is searched for it
 - **THEN** each catalog holds a value for every key
 - **Test:** `apps/web/src/lib/auth/__tests__/authGateway.constant.test.ts` › "names a message every catalog holds for each sign-in failure"
+
 <!-- endregion web-next -->
 
 ### Requirement: I18N-12 — One translator type for both apps
@@ -218,8 +224,13 @@ TranslationValuesType, the arguments by name, each a string or a number.
 
 ## Open questions
 
-- **Q1** — `docs/code-standards.md:575` requires PascalCase namespace segments in catalog keys,
+- **Q1** — `docs/code-standards.md:602` requires PascalCase namespace segments in catalog keys,
   but the catalogs use camelCase ones (`packages/i18n/src/locales/en.json:17`).
+
+<!-- region template-maintainer -->
+
 - **Q2** — Closed on 2026-11-16 by `openspec/changes/archive/2026-11-15-i18n/`: the key type
   comes from the English catalog, the catalog of the default language, and types every entry of
   resources (I18N-09).
+
+<!-- endregion template-maintainer -->

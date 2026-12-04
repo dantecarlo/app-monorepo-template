@@ -1,5 +1,8 @@
 # Mobile architecture — Expo (fractal, screen-centric)
 
+> **Governs:** `apps/mobile/src/lib`, `apps/mobile/src/services`, `apps/mobile/src/stores`, `apps/mobile/src/components/ui`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
+
 > Companion docs: [shared.md](shared.md) (monorepo + what's shared vs per-app) and
 > [web.md](web.md) (Next.js). Binding code rules: [../code-standards.md](../code-standards.md).
 
@@ -118,9 +121,11 @@ the gateway of the backend capability the project keeps, which that capability l
 region, or a no-op gateway with no session; the route's test mocks that module.
 
 <!-- region supabase -->
+
 The `supabase` capability's gateway is `src/lib/supabase/authGateway.adapter.ts`, a Supabase auth
 gateway over the app's one client, which is the opaque `BackendClientType` of `@app/supabase`;
 only `src/lib/supabase/*.adapter.ts` imports that package.
+
 <!-- endregion supabase -->
 
 The root `_layout.tsx` exports `RootErrorBoundary` as its `ErrorBoundary` (Expo
@@ -220,18 +225,22 @@ Each capability below adds files to the app; its region here goes with its prune
 doc with the `mobile-expo` prune.
 
 <!-- region supabase -->
+
 The `supabase` capability adds the app's wiring of `@app/supabase`:
 
 | Thing                         | Path                                                                            | Suffix           | What it holds                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Supabase client wiring        | `apps/mobile/src/lib/supabase/client.adapter.ts`                                | `.adapter.ts`    | App-local client adapter over `@app/supabase`; the client is the opaque `BackendClientType`                                                                                                                                                                                                                                                       |
 | Auth gateway wiring (mobile)  | `apps/mobile/src/lib/supabase/authGateway.adapter.ts`                           | `.adapter.ts`    | The Supabase auth gateway over the app's client, which lib/auth lists |
+
 <!-- endregion supabase -->
 
 <!-- region sentry -->
+
 The optional `sentry` capability adds its adapter beside the observability root:
 
 | Thing                   | Path                                                                     | Suffix        | What it holds                                                                                                        |
 | ----------------------- | ------------------------------------------------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Sentry adapter (mobile) | `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts` | `.adapter.ts` | `IObservabilityPort` over `@sentry/react-native`; module-scope init; scrubPII; no-ops without EXPO_PUBLIC_SENTRY_DSN |
+
 <!-- endregion sentry -->

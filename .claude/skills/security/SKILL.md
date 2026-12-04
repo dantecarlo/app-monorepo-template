@@ -52,8 +52,14 @@ import type { IBackendClientProvider } from '@app/core'
 ```
 
 What to look for:
+
+<!-- region supabase -->
+
 - `rg -rn 'from .@supabase'` — should return hits only inside `packages/supabase/`
   or `src/lib/supabase/`
+
+<!-- endregion supabase -->
+
 - `rg -rn 'from .@stripe' | '@resend'` — should return hits only in lib wrappers
 - Any vendor SDK import directly in `src/screens/`, `src/services/`, or `src/hooks/` → BLOCKER
 

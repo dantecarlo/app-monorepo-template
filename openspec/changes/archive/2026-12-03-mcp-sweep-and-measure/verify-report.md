@@ -44,8 +44,8 @@ turned a named case red.
 
 ## Gate
 
-- `pnpm validate`: not run in this worktree, 2026-12-03. The machine caps heavy gates, and the
-  session that started this change runs the full gate before the pull request.
+- `ATL_TEMPLATE_SELF=1 pnpm validate` at `4f353715`, 2026-12-04: exit 0, PASS, the 75 steps of
+  `.agents/contracts/gates.json`, profile standard, in 658.8 s.
 
 ## Not verified
 

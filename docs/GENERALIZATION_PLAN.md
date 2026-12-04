@@ -1,5 +1,8 @@
 # Generalization plan — from certifipago to a general React template
 
+> **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest-coverage.mjs`, `eslint-local-rules/index.mjs`
+> **Verified against the code:** 2026-12-03 at `cbade1c2`
+
 Living document. **Update it at the end of every working step**, before the
 session closes. If a step is not written here, it did not happen.
 
@@ -193,7 +196,7 @@ question about _our_ code, not about the rule.
 ### The new mechanism: ceilings, not lists
 
 They replaced the spacing allowlist with a **ceiling** — `.jscpd.json` plus
-`.agents/duplication-ceilings.json`:
+.agents/duplication-ceilings.json:
 
 ```json
 "source": { "ceiling": 4, "measured": 3.88, "measuredOn": "2026-09-06" }
@@ -217,9 +220,9 @@ gate refuses to let it rise. Same goal, opposite failure mode.
 
 ### New items this adds to the ledgers
 
-- ☐ `verify:duplication` + `.jscpd.json` + `.agents/duplication-ceilings.json` — phase 3
-- ☐ `.agents/constant-divergences.json` — phase 3
-- ☐ `.agents/turbo-cache-inputs.json` — phase 3
+- ☐ `verify:duplication` + `.jscpd.json` + .agents/duplication-ceilings.json — phase 3
+- ☐ .agents/constant-divergences.json — phase 3
+- ☐ .agents/turbo-cache-inputs.json — phase 3
 - ☐ `.codex-review/adjudications.json` — evaluate; likely `brand`
 - ☐ Re-read certifipago's `CLAUDE.md` (changed in both PRs) — phase 8
 
@@ -271,7 +274,7 @@ it makes `no-inline-seam-mock` a realistic phase-2 candidate for the first time.
 | ---------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------- |
 | `local/no-hand-written-text-size` (bans `text-[14px]`, web only)                                                       | phase 2   | generic if the type scale is rem-based      |
 | `verify-worktree-sparse` — refuses a commit from a sparse-checkout worktree, where `git add` silently stages nothing   | phase 3   | **generic, carry it**                       |
-| `verify-csp-hosts` — each third-party host sits in the right CSP directive, declared in `.agents/csp-third-party.json` | phase 3   | generic pattern, product hosts              |
+| `verify-csp-hosts` — each third-party host sits in the right CSP directive, declared in .agents/csp-third-party.json | phase 3   | generic pattern, product hosts              |
 | `verify-phone-captures` — landing screenshots via `sharp`                                                              | phase 3   | product — ✗                                 |
 | `verify-ui-purity`                                                                                                     | phase 3   | **deleted upstream** — drop from the ledger |
 | Alert, Checkbox, RadioGroup, Stepper, Text, Tooltip                                                                    | phase 7   | generic                                     |
@@ -305,7 +308,7 @@ Taken from the donor, because it was right:
 
 Kept against the donor, because the donor's copy is broken:
 
-- `scripts/render-examples.mjs`. Without it `node bin/archify.mjs doctor`
+- scripts/render-examples.mjs. Without it `node bin/archify.mjs doctor`
   reports the skill as **not ready** — on the donor's own branch as well. Its
   gate does not run `doctor`, so the break did not surface there.
 
@@ -314,7 +317,7 @@ Kept against the donor, because the donor's copy is broken:
 Recorded here, not fixed: the donor is read-only (decision 8), and a fix there
 goes through its own worktree and PR.
 
-1. `doctor` fails — `scripts/render-examples.mjs` was dropped.
+1. `doctor` fails — scripts/render-examples.mjs was dropped.
 2. `"upstreamHash": ""` in its lock entry. Its `skills:drift` backfills the hash
    only when the field is `=== undefined`, so an empty string blocks the backfill
    permanently: drift can never tell an upstream move from a local one for
@@ -569,7 +572,7 @@ full run:
    web. Fixed by grouping on the **resolved path**.
 
 **One architecture violation found in passing and fixed**, per the standing
-instruction: `apps/mobile/src/components/ui/Logo/logo.constant.ts` was lowercase
+instruction: apps/mobile/src/components/ui/Logo/logo.constant.ts was lowercase
 while every sibling in the block is `Logo.*`. Renamed to `Logo.constant.ts` and
 its importer updated.
 
@@ -874,7 +877,7 @@ correct the row if the read disagrees.
 
 ### 5c-adjacent: provenance and updates
 
-- ☐ Harvest `skills-lock.json` + `scripts/skills-drift.mjs`
+- ☐ Harvest `skills-lock.json` + scripts/skills-drift.mjs
 - ☐ Add per skill: `source` (repo / URL / commit), `origin`
   (`vendored | own | adapted`), `version`
 - ☐ Build the update command — pulls upstream, shows the diff against our
@@ -974,7 +977,7 @@ Every doc rewritten general, with no dead links after pruning.
 
 - ☐ `README.md` — currently describes a Next+Expo template
 - ☐ `AGENTS.md` — stack table assumes Next+Expo (it held `CLAUDE.md`'s content once that file was retired)
-- ✗ `docs/SDD_SYNC_PROMPT.md` — dropped in P0 (`bf843af`): it named other
+- ✗ docs/SDD_SYNC_PROMPT.md — dropped in P0 (`bf843af`): it named other
   products and absolute paths (audit `docs/audits/2026-11-04-remediation.md`)
 - ☐ `docs/architecture/*` — shared / web / mobile
 - ☐ `docs/code-standards.md` (phase 1)

@@ -99,9 +99,13 @@ This expands to:
 pnpm --filter @app/web build && node scripts/smoke-web-render.mjs
 ```
 
+<!-- region web-next -->
+
 `scripts/smoke-web-render.mjs` starts `next start`, polls
 `http://localhost:3000` for HTTP 200, then confirms the root layout's `data-theme=`
 marker is present in the HTML, which a Next error page lacks. The process exits non-zero on failure.
+
+<!-- endregion web-next -->
 
 Then run the responsive Playwright suite:
 
@@ -113,8 +117,12 @@ pnpm exec playwright test \
   --project=desktop-1920
 ```
 
+<!-- region e2e-playwright -->
+
 These projects run `e2e/responsive.e2e.ts` and verify no horizontal overflow
 and that all interactive controls are within viewport at four breakpoints.
+
+<!-- endregion e2e-playwright -->
 
 **Tier 1 PASS**: `smoke:web` exits 0 AND all four responsive projects pass.
 
@@ -139,9 +147,13 @@ pnpm exec playwright test \
   --project=mobile-web-1920
 ```
 
+<!-- region e2e-playwright -->
+
 `export:web` runs `expo export --platform web --output-dir dist-web`.
-The Playwright mobile-web projects serve `apps/mobile/dist-web` on port 3001
+The Playwright mobile-web projects serve apps/mobile/dist-web on port 3001
 and run `e2e/mobile-web.e2e.ts`.
+
+<!-- endregion e2e-playwright -->
 
 **Tier 2 PASS**: export exits 0 AND all four mobile-web Playwright projects pass.
 
@@ -167,10 +179,14 @@ Which in turn runs:
 pnpm --filter @app/mobile export:ci && node scripts/assert-expo-export.mjs
 ```
 
+<!-- region mobile-expo -->
+
 `export:ci` runs `expo export --platform ios --platform android --output-dir dist`.
 `scripts/assert-expo-export.mjs` scans `apps/mobile/dist/_expo/static/js/{ios,android}/`
 for `.hbc` or `.bundle` files and exits non-zero if either platform has no
 bundle (Hermes compilation failure or missing output).
+
+<!-- endregion mobile-expo -->
 
 **Tier 3 PASS**: both iOS and Android bundles present in `dist/`.
 
@@ -338,12 +354,37 @@ NOT-DONE if:
 
 ## Key files
 
+<!-- region web-next -->
+
 - `scripts/smoke-web-render.mjs` — Next.js HTTP 200 + marker probe
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
 - `scripts/assert-expo-export.mjs` — Hermes `.hbc` / `.bundle` presence check
+
+<!-- endregion mobile-expo -->
+
+<!-- region e2e-playwright -->
+
 - `e2e/responsive.e2e.ts` — viewport overflow checks (390/768/1280/1920)
 - `e2e/mobile-web.e2e.ts` — RNW layout checks at 4 viewports
 - `playwright.config.ts` — project definitions for all viewport suites
+
+<!-- endregion e2e-playwright -->
+
 - `.github/workflows/ci.yml` — advisory CI jobs: `web-render`, `mobile-export`, `responsive`, `mobile-web`
+
+<!-- region mobile-expo -->
+
 - `apps/mobile/package.json` — `export:ci`, `export:web`, `smoke:export` scripts
+
+<!-- endregion mobile-expo -->
+
+<!-- region e2e-playwright -->
+
 - `docs/e2e.md` — e2e harness documentation
 - `docs/responsive.md` — responsive layout documentation
+
+<!-- endregion e2e-playwright -->
