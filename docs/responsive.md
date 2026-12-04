@@ -1,5 +1,8 @@
 # Responsive layout checks
 
+> **Governs:** `playwright.config.ts`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
+
 The template ships four Playwright viewport projects that verify the web app
 renders without horizontal overflow and keeps interactive controls within the
 viewport at every supported breakpoint.

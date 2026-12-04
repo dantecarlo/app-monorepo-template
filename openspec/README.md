@@ -62,6 +62,7 @@ requirements in several specs, each linking to its neighbour by ID.
 | [harness/worktree-pruner](specs/harness/worktree-pruner/spec.md) | `PRUNE` |
 | [harness/analytics](specs/harness/analytics/spec.md) | `ANLY` |
 | [harness/screen-templates](specs/harness/screen-templates/spec.md) | `TMPL` |
+| [harness/doc-drift](specs/harness/doc-drift/spec.md) | `DOCDRIFT` |
 
 Each spec's header is the one place that states what it governs, in its `Governs` lines (§ 2.2);
 this table names the spec and its prefix only, so the two cannot drift apart.
@@ -157,6 +158,8 @@ ones are deleted and their ID is never reused.
 | **The `sdd` skill's `sync` mode**      | On request: re-checks one living spec, every requirement against its evidence, and reports the drift. The nine `sdd` evals state what each mode must do |
 | **`verify:specs`**                     | The shape of every spec and change, and that every cited test exists and holds its quoted title (§ 5)                                                   |
 | **`report:spec-drift`**                | Lists, in every `pnpm validate`, each living spec whose governed code changed after the commit on its `Verified against the code` line (§ 4.1), and fails it until each is synced |
+| **`verify:doc-paths`**                 | That every backticked path a living spec cites exists and every `path:line` is inside its file, as it does for the docs, `AGENTS.md`, `README.md` and the skills (§ 5)                                  |
+| **`report:doc-drift`**                 | Lists, in every `pnpm validate`, each doc under `docs/` whose governed code changed after its `Verified against the code` commit, as `report:spec-drift` does for the specs; `dev-ticket` and `qa-ticket` run it with `--touched-by` on a ticket's diff |
 | **The pull request review**            | Reads the spec commit first; judges that the deltas say what the code does, and that every path a spec cites exists                                     |
 
 ### 4.1 Keeping the specs from drifting
@@ -201,7 +204,7 @@ the pull request review.
 | A spec and a change have the template's shape: governed paths, unique prefixed IDs, SHALL, scenarios with GIVEN / WHEN / THEN, a test or `Not covered` per scenario | `verify:specs`                                              | whether the words are true                                          |
 | A scenario's test exists, and its title is in that file                                                                                                             | `verify:specs`                                              | whether the test asserts what the scenario says                     |
 | An open change has its proposal and tasks; a modified or removed ID exists in the living spec; a change with every task done has its verify report                  | `verify:specs`                                              | whether the owner approved it                                       |
-| Every backticked path a spec cites exists, and every `path:line` names a line the file has                                                                          | the pull request review; no gate reads the prose yet        | a path that moves after the review                                  |
+| Every backticked path a spec cites exists, and every `path:line` names a line the file has                                                                          | `verify:doc-paths`, inside `pnpm validate`                  | whether the cited line holds what the requirement says: the pull request review and `sync` |
 | The templates and the gate agree: each template, filled in, is accepted, and with a structural element removed is refused                                           | `verify:specs:test` (the template cases)                    | the verify report and design templates, whose content no gate reads |
 | A spec whose governed code changed after its verified commit is listed; in a project made from the template, after its birth commit                                 | `report:spec-drift`, inside `pnpm validate`, blocking       | whether that spec is wrong, or a fresh one right: `sync`; a governed edit made before the birth is committed |
 | A change that alters a requirement goes through this lifecycle, and a merged change is archived                                                                     | review, and `sync`                                          | no gate can see whether a diff changed a contract                   |

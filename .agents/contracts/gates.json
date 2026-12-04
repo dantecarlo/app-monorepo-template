@@ -221,6 +221,20 @@
       "cost": "seconds"
     },
     {
+      "id": "report:doc-drift:test",
+      "capability": "sdd",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "report:doc-drift",
+      "capability": "sdd",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "report:spec-drift:test",
       "capability": "sdd",
       "stage": "repository",
@@ -416,6 +430,20 @@
       "stage": "repository",
       "profile": "standard",
       "cost": "instant"
+    },
+    {
+      "id": "verify:doc-paths:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "verify:doc-paths",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
     },
     {
       "id": "docs:generate:test",

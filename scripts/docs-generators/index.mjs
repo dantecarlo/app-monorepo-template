@@ -1,12 +1,24 @@
 // @ts-check
 // ---------------------------------------------------------------------------
 // The registry of the documentation generators that scripts/docs-generate.mjs
-// runs (TMPL-07). A generator is `{ id, document, generate({ root }) }`:
+// runs (TMPL-07, DOCDRIFT-05). A generator is
+// `{ id, documents, generate({ root }) }`:
 // `generate` returns `{ blocks, findings }`, its blocks keyed
-// `<id>/<name>`, written between the markers of `document`. A new generator
+// `<id>/<name>`, each written between the markers of whichever of its
+// `documents` holds them. A new generator
 // is one entry here.
 // ---------------------------------------------------------------------------
 
+import {
+  agentsGenerator,
+  gateStepsGenerator,
+  skillsGenerator
+} from './inventories.mjs'
 import { screenTemplatesGenerator } from './screen-templates.mjs'
 
-export const GENERATORS = Object.freeze([screenTemplatesGenerator])
+export const GENERATORS = Object.freeze([
+  screenTemplatesGenerator,
+  skillsGenerator,
+  agentsGenerator,
+  gateStepsGenerator
+])

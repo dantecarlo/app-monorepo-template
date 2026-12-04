@@ -27,9 +27,15 @@ none: each step cites the section that owns its rule.
 ## Pre-flight
 
 1. Read `docs/analytics.md` whole.
+
+<!-- region sdd -->
+
 2. Read the living spec of packages/core (`openspec/specs/packages/core/spec.md`), the
    requirements of the analytics port: a new event changes what it states, so it runs through the
    `sdd` skill.
+
+<!-- endregion sdd -->
+
 3. Read the call sites the change touches.
 
 ## Decision tree

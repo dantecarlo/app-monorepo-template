@@ -1,5 +1,8 @@
 # Model selection — which model, effort and lifetime each piece of work gets
 
+> **Governs:** `.agents/agents`, `scripts/agent-harness/adapters.mjs`, `.claude/skills/ticket-flow/SKILL.md`
+> **Verified against the code:** 2026-12-03 at `cbade1c2`
+
 Most of an agent's cost is reading, not writing. In the first derived project, the week of
 2026-11-25 reached 99% of the weekly plan: 61% of the cost was re-reading long contexts (480k
 tokens per call on average), 58% of the turns were woken by another session's message, and
@@ -8,6 +11,8 @@ writing (output plus thinking) was under 10%. The owner adopted these rules ther
 want you to implement Certifipago's token optimization first, before anything else").
 
 ## Agents — the tier each task family takes
+
+<!-- region e2e-playwright -->
 
 | Task family | Agent | Model tier | Why |
 | --- | --- | --- | --- |
@@ -19,6 +24,8 @@ want you to implement Certifipago's token optimization first, before anything el
 | One skill, created or improved | `skill-author` | **sonnet** | follows `new-skill` or `improve-skill` |
 | Adversarial validation and audits, one group per run | `validator` | **fable** | adversarial judgment across the binding docs; measured below |
 | Architecture, proposals, design decisions | the session | the session's model | judgment-heavy, a one-shot cost |
+
+<!-- endregion e2e-playwright -->
 
 `pnpm verify:agent-context` fails an agent of `.agents/agents/` that this table does not name,
 or whose definition declares another model than its row's first bold tier.
@@ -69,7 +76,7 @@ and the dev row's defaults; no project has measured them yet.
    up on the same signals as dev, and also when a ticket comes back from QA once with its cause
    still unclear. The code itself is measured by the [code quality loop](code-quality-loop.md).
 
-A project records its own model per role in its process layer (`docs/process/ticket-flow.md`
+A project records its own model per role in its process layer (docs/process/ticket-flow.md
 § Roles); this table is the default `process-intake` starts from.
 
 ## Session, subagent or neither

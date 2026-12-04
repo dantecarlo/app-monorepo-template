@@ -1,5 +1,18 @@
 # Screen templates
 
+> **Governs:** `packages/ui-contracts/src`, `eslint-local-rules/screen-templates.detect.mjs`, `eslint-local-rules/data-state.detect.mjs`
+
+<!-- region web-next -->
+> **Governs:** `apps/web/src/components/templates`
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+> **Governs:** `apps/mobile/src/components/templates`
+
+<!-- endregion mobile-expo -->
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
+
 A screen renders a template at its root, and a template composes `ui/` blocks
 (decision [0004](../decisions/0004-screens-are-templates.md)). This page is the
 catalog of the templates both apps ship: what each one is for, its parts and

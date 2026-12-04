@@ -36,7 +36,10 @@ import {
   STATES_TABLE_HEADER
 } from './verify-skills.mjs'
 import { HARNESS_CONFIG } from './verify-harness-config.mjs'
-import { DEFAULT_IDENTITY, IDENTITY_INFO } from './verify-ticket-branch.mjs'
+import {
+  DEFAULT_IDENTITY,
+  IDENTITY_INFO
+} from './verify-ticket-branch.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CHECK = join(HERE, 'verify-skills.mjs')
@@ -67,6 +70,7 @@ const COMMENT_RULE = '§1.2'
 const COMMENT_RULE_NAMED = `It names ${COMMENT_RULE}.`
 const HOTFIX_NAMED = 'It names `<id> ready to merge, hotfix`.'
 const READY_TO_MERGE_NAMED = 'It names ready to merge, PR #.'
+const DOC_DRIFT_NAMED = 'It names report:doc-drift.'
 const DONE_MOVE = 'Ready to merge → Done'
 const VERSION_REQUIRED_NAMED = 'It names **Version (required):**.'
 const HOTFIX_LEFT_NAMED = 'It names QA leaves it at Ready to merge.'
@@ -110,8 +114,10 @@ const SOURCE_NAMED = 'It names source of every open ticket.'
 // request current itself, since no QA holds it.
 const RECORD_STEP = '## Record the closed tickets'
 const CATALOG_NAMED = 'It names § Closed Ticket Catalog.'
-const ONE_PULL_REQUEST_NAMED = 'It names one pull request per close or release.'
-const CATALOG_CURRENT_NAMED = 'It names the architect brings it current itself.'
+const ONE_PULL_REQUEST_NAMED =
+  'It names one pull request per close or release.'
+const CATALOG_CURRENT_NAMED =
+  'It names the architect brings it current itself.'
 // The PO does no repository work, so its CONTRACT lists no file it edits.
 const EDITS = 'edits:'
 // A ticket closed without delivery ends in Dropped, apart from Closed: the
@@ -187,7 +193,13 @@ const frontmatter = ({ name }) =>
 const tableOf = ({ header, keys }) => [
   `| ${header.join(' | ')} |`,
   `| ${header.map(() => '---').join(' | ')} |`,
-  ...keys.map((key) => `| ${key} | ${header.slice(1).map(() => 'x').join(' | ')} |`)
+  ...keys.map(
+    (key) =>
+      `| ${key} | ${header
+        .slice(1)
+        .map(() => 'x')
+        .join(' | ')} |`
+  )
 ]
 
 // One section per heading the contract names, with its table under it when
@@ -695,6 +707,30 @@ export const CASES = [
   {
     context: skills({
       edits: {
+        [SKILL({ folder: 'dev-ticket' })]: replace({
+          from: DOC_DRIFT_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a dev-ticket whose Ready for QA step does not run report:doc-drift is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'qa-ticket' })]: replace({
+          from: DOC_DRIFT_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a qa-ticket whose decide step does not run report:doc-drift is refused'
+  },
+  {
+    context: skills({
+      edits: {
         [SKILL({ folder: INTAKE })]: replace({
           from: LOW_RISK_NAMED,
           to: NAMES_NOTHING
@@ -834,7 +870,9 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [`${INTAKE}/${PROCESS_TEMPLATE}`]: without({ line: PRODUCTION_FIELD })
+        [`${INTAKE}/${PROCESS_TEMPLATE}`]: without({
+          line: PRODUCTION_FIELD
+        })
       }
     }),
     expected: 1,
@@ -1474,7 +1512,9 @@ const checks = [
       const findings = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: CONTRACT })]: withoutPolicy({ policy: LOW_RISK })
+            [SKILL({ folder: CONTRACT })]: withoutPolicy({
+              policy: LOW_RISK
+            })
           }
         })()
       )
@@ -1483,11 +1523,16 @@ const checks = [
       const finding = findings.find(({ detail }) =>
         detail.endsWith(POLICY_DROPPED)
       )
-      assert.ok(finding, `no finding names the policy: ${JSON.stringify(findings)}`)
+      assert.ok(
+        finding,
+        `no finding names the policy: ${JSON.stringify(findings)}`
+      )
       assert.equal(finding.kind, FINDING_KIND.mention)
       assert.equal(finding.folder, CONTRACT)
       assert.ok(
-        finding.detail.startsWith(`${SKILLS_ROOT}/${CONTRACT}/${SKILL_FILE}`),
+        finding.detail.startsWith(
+          `${SKILLS_ROOT}/${CONTRACT}/${SKILL_FILE}`
+        ),
         `the finding does not name the file: ${finding.detail}`
       )
       assert.ok(
@@ -1518,7 +1563,9 @@ const checks = [
       assert.equal(finding.kind, FINDING_KIND.value)
       assert.equal(finding.folder, INTAKE)
       assert.ok(
-        finding.detail.startsWith(`${SKILLS_ROOT}/${INTAKE}/${PROCESS_TEMPLATE}`),
+        finding.detail.startsWith(
+          `${SKILLS_ROOT}/${INTAKE}/${PROCESS_TEMPLATE}`
+        ),
         `the finding does not name the file: ${finding.detail}`
       )
       assert.ok(
@@ -1549,7 +1596,9 @@ const checks = [
       assert.equal(finding.kind, FINDING_KIND.value)
       assert.equal(finding.folder, INTAKE)
       assert.ok(
-        finding.detail.startsWith(`${SKILLS_ROOT}/${INTAKE}/${PROCESS_TEMPLATE}`),
+        finding.detail.startsWith(
+          `${SKILLS_ROOT}/${INTAKE}/${PROCESS_TEMPLATE}`
+        ),
         `the finding does not name the file: ${finding.detail}`
       )
       assert.ok(
@@ -1581,7 +1630,9 @@ const checks = [
       assert.equal(finding.kind, FINDING_KIND.mention)
       assert.equal(finding.folder, 'qa-ticket')
       assert.ok(
-        finding.detail.startsWith(`${SKILLS_ROOT}/qa-ticket/${SKILL_FILE}`),
+        finding.detail.startsWith(
+          `${SKILLS_ROOT}/qa-ticket/${SKILL_FILE}`
+        ),
         `the finding does not name the file: ${finding.detail}`
       )
       assert.ok(
@@ -1611,7 +1662,9 @@ const checks = [
       assert.equal(finding.kind, FINDING_KIND.forbidden)
       assert.equal(finding.folder, 'qa-ticket')
       assert.ok(
-        finding.detail.startsWith(`${SKILLS_ROOT}/qa-ticket/${SKILL_FILE}`),
+        finding.detail.startsWith(
+          `${SKILLS_ROOT}/qa-ticket/${SKILL_FILE}`
+        ),
         `the finding does not name the file: ${finding.detail}`
       )
       assert.ok(
@@ -1637,7 +1690,9 @@ const checks = [
       assert.equal(finding.kind, FINDING_KIND.forbidden)
       assert.equal(finding.folder, 'po-ticket')
       assert.ok(
-        finding.detail.startsWith(`${SKILLS_ROOT}/po-ticket/${SKILL_FILE}`),
+        finding.detail.startsWith(
+          `${SKILLS_ROOT}/po-ticket/${SKILL_FILE}`
+        ),
         `the finding does not name the file: ${finding.detail}`
       )
       assert.ok(
@@ -1719,7 +1774,9 @@ const checks = [
         skills({
           edits: {
             [SKILL({ folder: 'qa-ticket' })]: append({
-              lines: [`- **\`${BRING_CURRENT}\`** — bring it current again.`]
+              lines: [
+                `- **\`${BRING_CURRENT}\`** — bring it current again.`
+              ]
             })
           }
         })()
@@ -1729,7 +1786,9 @@ const checks = [
       assert.equal(finding.kind, FINDING_KIND.forbidden)
       assert.equal(finding.folder, 'qa-ticket')
       assert.ok(
-        finding.detail.startsWith(`${SKILLS_ROOT}/qa-ticket/${SKILL_FILE}`),
+        finding.detail.startsWith(
+          `${SKILLS_ROOT}/qa-ticket/${SKILL_FILE}`
+        ),
         `the finding does not name the file: ${finding.detail}`
       )
       assert.ok(
@@ -1741,7 +1800,10 @@ const checks = [
   {
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
-      const failures = runCases({ cases: CASES, gate: blindGate({ gate }) })
+      const failures = runCases({
+        cases: CASES,
+        gate: blindGate({ gate })
+      })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
     }
   },

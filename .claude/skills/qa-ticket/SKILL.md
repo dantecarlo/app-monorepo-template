@@ -47,12 +47,16 @@ Never check a ticket in the dev session's worktree.
 
 ## Step 3 — Run the area's checks
 
+<!-- region e2e-playwright -->
+
 Run the end-to-end flows the test plan names with the project's own harness: `docs/e2e.md`
 (`pnpm test:e2e`) for the flows, `runtime-verify` for the running app. A backend area runs its
 queries and its tests. A check that is a heavy gate, or that uses an exclusive resource the
 project layer names, runs on a turn (`ticket-flow` rule 9): `<id> gate turn?` or
 `<id> <resource> turn?` to the architect, `go <n>` back, and `gate free` or `<resource> free`
 as soon as it ends.
+
+<!-- endregion e2e-playwright -->
 
 On every pull request, whatever its area, read each comment the diff adds or keeps in a hunk it
 touches against the lines it describes (`docs/code-standards.md` §1.2). A comment that disagrees
@@ -88,7 +92,12 @@ Did every check pass?
              project grants turns (`ticket-flow` rule 9): git push origin HEAD:<branch>
              (refused because the remote moved → repeat this step from the fetch);
           3. re-run the checks on the current branch, the dev session's new commits included;
-          4. no conflict and every check green → move to Ready to merge, then Step 6.
+          4. run `pnpm report:doc-drift --touched-by origin/<base>` on it: a doc it lists has
+             governed code the diff touches and is behind it → comment the doc and its changed
+             files, move to Changes requested, message the architect
+             `<id> changes requested`. Stop.
+          5. no conflict, every check green and no doc listed → move to Ready to merge, then
+             Step 6.
 ```
 
 `<base>` is the default branch, or the production branch the layer names for a hotfix.

@@ -1,5 +1,8 @@
 # The harness — every gate, and how to add one
 
+> **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
+> **Verified against the code:** 2026-12-03 at `cbade1c2`
+
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
 
@@ -59,7 +62,7 @@ its branch's upstream is gone, its HEAD is in the default branch (the one
 `origin/HEAD` names),
 `git status` shows nothing modified or untracked and no ignored file outside
 what an install, a build or the next session writes again (`node_modules/`,
-the build outputs at a root, `.husky/_/`, and an `.atl/` that holds only
+the build outputs at a root, .husky/_/, and an `.atl/` that holds only
 the two files the skill-registry skill writes again, `skill-registry.md`
 and `.skill-registry.cache.json`), and `git ls-files -v` marks no file
 skip-worktree or assume-unchanged, edits `git status` cannot see; an env
@@ -68,7 +71,7 @@ reads run again just before each removal, so a change made while it
 removes the others, an ignored file nothing rebuilds included, keeps that
 worktree. It never removes the main checkout, the worktree it runs in, a
 locked worktree, one under
-`.claude/worktrees/` or one holding another worktree, and it deletes the
+.claude/worktrees/ or one holding another worktree, and it deletes the
 branch only while its tip is the commit it judged. A `git worktree remove` that
 fails after git deleted the worktree's `.git` file and its registration, as at a
 file another process holds on Windows, counts as removed once git no longer
@@ -169,7 +172,7 @@ stopped install leaves `node_modules` as pnpm left it. A fast-forward that
 leaves the lockfile as it was installs nothing and prints what it printed
 before.
 
-`core.hooksPath` stays the relative `.husky/_` husky writes at repository
+`core.hooksPath` stays the relative .husky/_ husky writes at repository
 level, so each worktree runs the hooks of its own checkout. Never set it per
 worktree or as an absolute path: git 2.55 copied an absolute per-worktree
 value into every new worktree, which then ran another checkout's hooks.
@@ -196,7 +199,8 @@ pipe: `pnpm validate | tail` reports the exit status of `tail`, which is always 
 `pnpm verify:agent-context`, runs
 `turbo run lint typecheck test build format:check`, then
 `pnpm verify:tests`, the spec gates (`verify:specs`, and `report:spec-drift`, which
-fails on a spec behind its code), `pnpm verify:english`, `pnpm verify:instruction-entry`,
+fails on a spec behind its code), the doc gates (`verify:doc-paths`, and
+`report:doc-drift`, which fails on a doc behind its code), `pnpm verify:english`, `pnpm verify:instruction-entry`,
 `pnpm verify:unicode-safety`, `pnpm verify:workflow-pins`,
 `pnpm verify:skill-frontmatter`, `pnpm verify:skill-neutrality`,
 `pnpm verify:router-coverage`, `pnpm codex-budget:test` and `pnpm verify:maps`.
@@ -247,7 +251,11 @@ pnpm smoke:mobile   # expo export + Hermes bundle assertion (iOS + Android)
 pnpm smoke:web      # next build + next start probe (HTTP 200 + marker check)
 ```
 
+<!-- region e2e-playwright -->
+
 See `docs/e2e.md` and `docs/responsive.md` for details.
+
+<!-- endregion e2e-playwright -->
 
 E2E tests (`pnpm test:e2e`) are a separate stage — they require a running
 server and run after `pnpm validate` in CI, not inside it.
@@ -294,7 +302,7 @@ anyone edits it (3f): removing a step removes a gate.
 registry and its runner: the registry gate refuses each defect it names; the
 runner, run as a process over scratch trees with a fake `pnpm`, runs the steps
 in order, stops at the first failure with its exit code, and refuses what it
-cannot read; the `sdd` prune drops its four steps and keeps the rest in order;
+cannot read; the `sdd` prune drops its six steps and keeps the rest in order;
 every capability's prune, with the scripts it unsets, leaves a registry the
 pruned `package.json` runs and no step running a file it removes; and every
 gate the run reaches is blinded by exactly one step, whose companion's exported
@@ -304,6 +312,151 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 > `verify:harness-config` to the old chain. It gets its registry entry when the
 > two branches meet; until it does, the runner refuses the merged tree, naming
 > the script.
+
+**Every step, in the order it runs.** Generated from `.agents/contracts/gates.json` by
+`pnpm docs:generate`; after a capability's prune, run it again, as `docs/manifest.md` says.
+
+<!-- generated:gates/core -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `agent-harness:projection-check` | preflight | standard | instant |
+| `agent-harness:test` | preflight | standard | seconds |
+| `write-guard:test` | preflight | standard | seconds |
+| `no-force:test` | preflight | standard | seconds |
+| `reap:test` | preflight | standard | seconds |
+| `gate:budget:test` | preflight | standard | seconds |
+| `verify:agent-context:test` | preflight | standard | seconds |
+| `verify:agent-context` | preflight | standard | instant |
+| `verify:harness-config:test` | preflight | standard | seconds |
+| `verify:harness-config` | preflight | standard | instant |
+| `verify:manifest` | preflight | standard | instant |
+| `verify:manifest:coverage` | preflight | standard | instant |
+| `verify:manifest:test` | preflight | standard | seconds |
+| `validate:test` | preflight | standard | seconds |
+| `verify:lint-rules:test` | preflight | standard | seconds |
+| `verify:allowlist-freshness:test` | preflight | standard | seconds |
+| `verify:allowlist-freshness` | preflight | standard | seconds |
+| `verify:dependency-seams:test` | preflight | standard | seconds |
+| `verify:dependency-seams` | preflight | standard | seconds |
+| `turbo` | workspace | standard | minutes |
+| `verify:tests:test` | repository | standard | seconds |
+| `verify:tests` | repository | standard | instant |
+| `tests:into-blocks:test` | repository | standard | seconds |
+| `git-free-env:test` | repository | standard | seconds |
+| `hook-git-dir:test` | repository | standard | seconds |
+| `gate:test` | repository | standard | seconds |
+| `worktrees:prune:test` | repository | standard | seconds |
+| `ci-windows:test` | repository | standard | seconds |
+| `verify:instruction-entry:test` | repository | standard | seconds |
+| `verify:instruction-entry` | repository | standard | instant |
+| `verify:unicode-safety:test` | repository | standard | seconds |
+| `verify:unicode-safety` | repository | standard | seconds |
+| `verify:ci-blocking:test` | repository | standard | seconds |
+| `verify:ci-blocking` | repository | standard | instant |
+| `verify:workflow-pins:test` | repository | standard | seconds |
+| `verify:workflow-pins` | repository | standard | instant |
+| `verify:skill-frontmatter:test` | repository | standard | seconds |
+| `verify:skill-frontmatter` | repository | standard | instant |
+| `verify:skill-neutrality:test` | repository | standard | seconds |
+| `verify:skill-neutrality` | repository | standard | instant |
+| `verify:router-coverage:test` | repository | standard | seconds |
+| `verify:router-coverage` | repository | standard | instant |
+| `codex-budget:test` | repository | standard | seconds |
+| `analytics-standard:test` | repository | standard | seconds |
+| `verify:maps` | repository | standard | seconds |
+| `check:identity:test` | repository | standard | seconds |
+| `check:identity` | repository | standard | instant |
+| `init-project:test` | repository | standard | seconds |
+| `prune-boundary:test` | repository | standard | seconds |
+| `verify:pairing` | repository | standard | instant |
+| `verify:structure` | repository | standard | instant |
+| `verify:doc-paths:test` | repository | standard | seconds |
+| `verify:doc-paths` | repository | standard | seconds |
+| `docs:generate:test` | repository | standard | seconds |
+| `docs:generate:check` | repository | standard | seconds |
+| `verify:security:test` | repository | standard | seconds |
+| `verify:security` | repository | standard | instant |
+| `mcp:docs:test` | repository | standard | seconds |
+| `mcp:launch:test` | repository | standard | seconds |
+| `verify:mcp-docs:test` | repository | standard | seconds |
+| `verify:mcp-docs` | repository | standard | instant |
+| `verify:updaters:test` | repository | standard | seconds |
+| `verify:updaters` | repository | standard | instant |
+| `updaters:run:test` | repository | standard | seconds |
+| `verify:ticket-branch:test` | repository | standard | seconds |
+| `verify:skills:test` | repository | standard | seconds |
+| `knip` | repository | standard | seconds |
+
+<!-- /generated:gates/core -->
+
+<!-- region design-tokens -->
+
+<!-- generated:gates/design-tokens -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `verify:theme-sync:test` | repository | standard | seconds |
+| `verify:theme-sync` | repository | standard | instant |
+
+<!-- /generated:gates/design-tokens -->
+
+<!-- endregion design-tokens -->
+
+<!-- region i18n -->
+
+<!-- generated:gates/i18n -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `i18n:test` | repository | standard | seconds |
+
+<!-- /generated:gates/i18n -->
+
+<!-- endregion i18n -->
+
+<!-- region diagrams -->
+
+<!-- generated:gates/diagrams -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `archify-vendor:test` | repository | standard | seconds |
+| `docs:diagrams:check` | repository | standard | seconds |
+
+<!-- /generated:gates/diagrams -->
+
+<!-- endregion diagrams -->
+
+<!-- region sdd -->
+
+<!-- generated:gates/sdd -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `verify:specs:test` | repository | standard | seconds |
+| `verify:specs` | repository | standard | instant |
+| `report:doc-drift:test` | repository | standard | seconds |
+| `report:doc-drift` | repository | standard | seconds |
+| `report:spec-drift:test` | repository | standard | seconds |
+| `report:spec-drift` | repository | standard | seconds |
+
+<!-- /generated:gates/sdd -->
+
+<!-- endregion sdd -->
+
+<!-- region english-artifacts -->
+
+<!-- generated:gates/english-artifacts -->
+
+| Step | Stage | Profile | Cost |
+| --- | --- | --- | --- |
+| `verify:english:test` | repository | standard | seconds |
+| `verify:english` | repository | standard | seconds |
+
+<!-- /generated:gates/english-artifacts -->
+
+<!-- endregion english-artifacts -->
 
 ### 3a. Preflight — the instant gates run first
 
@@ -342,13 +495,29 @@ the pre-commit hook on staged files.
 
 ### 3c. Repository — the verify scripts
 
+<!-- region sdd -->
+
 | Gate                  | Proves                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:tests`        | Every unit has a test, in the `__tests__/` of its own folder and named after it; the components and hooks of an app that declares `expo` are exempt |
 | `verify:maps`         | The global map resolves and covers every domain and screen of every app, and no stray magic literals; `--root <dir>` runs it over another tree |
 | `verify:pairing`      | A service has its adapter and vice versa                                                  |
 | `verify:structure`    | Screen and component folders satisfy the block contract                                   |
+
+<!-- endregion sdd -->
+
+<!-- region web-next -->
+
+| Gate                  | Proves                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:security`     | The static security posture holds (`docs/code-standards.md` §18.1); #46 judges every route handler under `apps/web/src/app` and prints how many it judged of the server routes it found. `verify:security:test` plants each refusal of #46 |
+
+<!-- endregion web-next -->
+
+<!-- region sdd -->
+
+| Gate                  | Proves                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:theme-sync`   | Every generated token output (the web `theme.css`, the NativeWind preset, the mobile `themeVars`, the `themeNames` the shared `tv` registers) equals its regeneration from `tokens.constant.ts`; `verify:theme-sync:test` plants a hand edit in each and an un-regenerated source change |
 | `verify:mcp-docs`     | The generated block of `docs/mcp.md` is what `pnpm mcp:docs` wrote and lists every server, package and capability of `.agents/contracts/mcp-servers.json` plus `.mcp.json`, with each server's exact pin and its launcher command `node scripts/mcp/launch.mjs <name>`; offline, and it refuses `npx`, a missing or inexact version, a missing area or one other than `web` or `mobile`, an entry that is not a `.js`, `.mjs` or `.cjs` file, server args that are not a list of words, catalog args other than the launcher with the entry's own name, and a `.mcp.json` server named like a catalog server, or running the launcher, that does not run it with one catalog name first or gives it an argument after the name that is not a string. `verify:mcp-docs:test` plants each drift; `mcp:docs:test` drives the updater with an injected registry; `mcp:launch:test` runs the launcher as a process: the area gate, an unknown word of `ATL_MCP_AREA` named on stderr, the pinned entry imported in the launcher's own process with its argv, the catalog's server args then the ones after the name, and exit 1 for an unknown name or an entry that is not installed |
 | `verify:updaters`    | Every entry of `.agents/contracts/updaters.json` declares exactly its eight keys, a kebab-case id no other entry has, `pnpm <script>` commands of root scripts, a `runsIn` of `ci` and `local`, and `proposal: true` when its `writes` holds a rule file by the write guard's own `ruleFor`, or a wildcard (3i). `verify:updaters:test` plants each refusal under the real policy and under synthetic ones; `updaters:run:test` drives the runner against fake `git`, `gh` and shell |
@@ -357,12 +526,28 @@ the pre-commit hook on staged files.
 | `docs:diagrams:check` | Every committed diagram matches its spec and the tokens                                   |
 | `verify:specs`        | Every living spec and change has its shape, and every test a scenario names exists        |
 | `report:spec-drift`   | Lists the living specs whose governed code moved past their verified commit, and fails on any, until each is synced; a project made from the template measures them from its birth commit, the one that commits `pnpm run init`, so it passes right after init with fresh history or the template's, and a shallow clone fails (`openspec/README.md` § 4.1) |
+| `verify:doc-paths`    | Every backticked repository path of `docs/` (audits and ADRs apart), `AGENTS.md`, `README.md`, every `SKILL.md` (from the root or its own folder), and every living spec exists, and every `path:line` or `path:a-b` is inside its file; not whether the line holds what the sentence says |
+| `report:doc-drift`    | Lists the docs whose governed code moved past their verified commit, and fails on any, until each is synced; `--touched-by <ref>` narrows it to the docs a ticket's diff reaches, which `dev-ticket` and `qa-ticket` run before Ready for QA and Ready to merge; measured from a project's birth as the specs are |
 | `verify:english`      | No tracked text outside the i18n catalogs holds a Spanish line, unless allowlisted        |
 | `verify:instruction-entry` | `AGENTS.md` and `README.md` exist, and no `CLAUDE.md` or `CLAUDE.local.md` in any folder makes Claude Code read it instead of `AGENTS.md` |
+
+<!-- endregion sdd -->
+
+<!-- region i18n -->
+
+| Gate                  | Proves                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:unicode-safety` | No tracked text file holds a zero-width character (U+200B to U+200D, U+2060, U+FEFF), a direction embedding, override or isolate (U+202A to U+202E, U+2066 to U+2069), a tag character (U+E0000 to U+E007F) or an invisible filler (U+115F, U+1160, U+3164, U+FFA0); the emoji joiner U+200D is allowed under `packages/i18n/src/locales/`, a file holding a NUL byte is skipped as binary, and a finding names the file, the line, the column and the code point. `verify:unicode-safety:test` plants each code point and runs the gate over a scratch repository |
 | `verify:workflow-pins` | Every `uses:` of every workflow under `.github/workflows/` (`.yml` or `.yaml`), a step and a reusable workflow alike, is pinned to a full 40-character commit SHA, the tag it was resolved from kept as a comment; a local action (`./`) and a Docker image (`docker://`) are exempt; a line inside any block scalar (`\|` or `>`, a `run:` script and a folded `name:` alike) is not judged, a comment never opens one, and a quoted `"uses":` key is judged. `verify:workflow-pins:test` plants a tag, a branch, a short SHA and a missing ref |
 | `verify:ci-blocking` | No workflow under `.github/workflows/` and no fenced yaml or yml block of a doc under `docs/` carries a `continue-on-error` key, a job's or a step's, whose value is anything but `false`: the check it marks runs and is skipped (the LAW "A check is never forced or skipped"); a line inside a block scalar is text |
 | `verify:skill-frontmatter` | Every `.claude/skills/*/SKILL.md` has a frontmatter that parses, a `name` that is its folder, and a description of at most 1,024 characters once parsed (the line break a `>` block keeps counted) that holds `USE WHEN:` and `DO NOT USE:`; a skill `.claude/skills-lock.json` lists (archify) is vendored and gets the parse, name and length checks only. `verify:skill-frontmatter:test` plants each refusal, both quoting styles and both block styles |
+
+<!-- endregion i18n -->
+
+<!-- region template-maintainer -->
+
+| Gate                  | Proves                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:skill-neutrality` | No file under `.claude/skills/` (a `SKILL.md`, a template, a reference or a script, a vendored skill included) names a downstream project: a name `.agents/contracts/downstream-projects.json` declares for one, matched as a whole word in any letter case, so a product name also catches the package scope, slug and bundle id built from it, and a name inside a longer word does not. A downstream project's core-purity gate refuses a first-party skill that names a product, so a template skill that names one is refused on sync. The list names donor products, so it is `template-maintainer` material and never ships: a derived project finds it absent and the gate forbids nothing, saying so in its denominator, while the template, run in the checkout whose `.agents/harness.config.json` identity is the template's own (`scripts/template-identity.mjs`), fails anywhere else; a list that does not parse, declares no project, or gives a project no name fails too. A new downstream project is one entry of that list. `verify:skill-neutrality:test` plants each refusal with synthetic names and runs the gate over a scratch tree |
 | `git-free-env:test`, `hook-git-dir:test` | `gitFreeEnv()` drops every `GIT_*` variable, in any case, from the environment a script hands to git or to a child; `withHookGitDir` runs a flow with `GIT_DIR` and `GIT_INDEX_FILE` naming a decoy repository, as a git hook exports them, reports whether anything under the decoy changed, and puts both variables back and removes the decoy however the flow ends. Every suite that spawns git runs one end-to-end case under it and asserts the decoy is left alone; `init-project:test` takes its whole copy under it |
 | `worktrees:prune:test` | `scripts/prune-worktrees.test.mjs` drives the pruner (Layer 2) over a scratch origin, its clone and one linked worktree per case, `--dry-run` first: the merged clean worktree goes and its branch with it; every reason to keep one is seen kept and printed, an ignored file nothing rebuilds, an env file, a file under `.atl/`, a note beside the two skill-registry files in `.atl/`, a lock, an edit hidden by `--skip-worktree` or `--assume-unchanged` and a file that differs only in its line endings among them; a branch whose tip moved after it was judged stays; an `.atl/` that holds only those two files goes with its worktree; an ignored file nothing rebuilds, written after the decision, keeps the worktree at the check just before its removal, and a worktree still clean there goes with its branch; a dry run removes and moves nothing, states the real run's decisions and ends with what is not covered; the main checkout is fast-forwarded to `origin/HEAD`'s branch, whatever its name, and is left, with the reason, over any tracked local change, staged, line-ending-only or in a file the fast-forward does not touch, and over git's refusal, named by its first line that is not a hint and the files it lists; a dry run says it would leave a main checkout that diverged, and one with an untracked file the fast-forward would overwrite, with git's refusal, and touches neither, while a file whose timestamp alone changed and an `index.lock` already in the main checkout leave its "would fast-forward" as it was; the worktree the command runs in survives the `post-merge` that fast-forward fires; an unset `origin/HEAD` exits 1 naming `git remote set-head origin --auto`; a step that fails after a removal exits 1 and still reports the removal, never "nothing was removed"; a fetch from a remote that never answers is stopped at `PRUNE_WORKTREES_FETCH_SECONDS`, and the run says so, removes and moves nothing and exits 0, where the same repositories with a remote that answers are pruned and moved; on Windows a fetch stopped at its bound ends the ssh command git started; the bound is 30 s, a value that is not a positive number throws, naming it, and one that is no whole number of milliseconds is rounded up; through a recording `pnpm` first on the path, a fast-forward that changes `pnpm-lock.yaml` runs `pnpm install` once in the main checkout, an install that rewrites the lockfile adds its one line, under `--quiet` too, an install that exits 1 and one stopped at `PRUNE_WORKTREES_INSTALL_SECONDS` each print the command to run and exit 0, a dry run installs nothing and says it would, `--quiet` drops the line of an install that succeeded, a fast-forward that leaves the lockfile installs nothing and prints exactly the lines it printed before, and the install's bound is 120 s; and the real `.husky/post-merge`, run by `git hook run`, prunes and exits 0 even when the pruner fails; a worktree git unregistered before its removal failed counts as removed and its leftover is tried four times, 250, 500 and 750 ms apart; each removal is announced first; the kept worktrees are listed by age; a second real prune finds the lock and removes nothing; and an orphan folder is judged (every reason that keeps one named), finished only by `--finish-orphans` and then by every run once the marker exists, after the fast-forward, never outside the worktree root |
@@ -371,6 +556,8 @@ the pre-commit hook on staged files.
 | `codex-budget:test`   | The generated `.codex/config.toml` sets `project_doc_max_bytes` above every table header, and `AGENTS.md`, counted with CRLF endings, fits it: Codex drops what is past the budget |
 | `check:identity`      | The template's default identity is gone; the template passes as itself, read from its `.agents/harness.config.json` identity and its `origin` remote (`scripts/template-identity.mjs`), with no variable, so a copy not renamed yet fails |
 | `knip`                | No dead exports, no unlisted or unused dependencies                                       |
+
+<!-- endregion template-maintainer -->
 
 ### 3d. What the gate deliberately excludes
 
@@ -396,14 +583,14 @@ architect runs it before it grants a gate turn (`ticket-flow` rule 9), under the
 `pnpm verify:ticket-branch` is not in `pnpm validate` either, and nothing in the
 template runs it: the template's own branches carry no ticket id. It is the pure
 check a project that adopts the ticket flow (`.claude/skills/ticket-flow/SKILL.md`)
-may add to its CI, a decision its `docs/process/ticket-flow.md` records:
+may add to its CI, a decision its docs/process/ticket-flow.md records:
 
 ```bash
 pnpm verify:ticket-branch --branch "$HEAD_REF" --body "$PR_BODY"
 ```
 
 It judges under the project's ticket identity: the one fenced block with the
-info string `json ticket-identity` in `docs/process/ticket-flow.md` under its
+info string `json ticket-identity` in docs/process/ticket-flow.md under its
 working directory, or in the file `--layer <path>` names. The block holds
 `idPattern` (a regular-expression source for one id, matched whole),
 `branchTypes` (the prefixes a branch may start with) and `slug` (`required` or
@@ -681,7 +868,7 @@ tell a read-only agent from the main session. A hook that crashes, or whose
 engine fails to load, still refuses a subagent and asks the main session.
 
 No variable switches it off. The one recovery is Claude Code's own: put
-`"disableAllHooks": true` in `.claude/settings.local.json`. That file is
+`"disableAllHooks": true` in .claude/settings.local.json. That file is
 git-ignored, and it is where a project's own permissions go: `.claude/settings.json`
 is generated.
 
@@ -694,7 +881,7 @@ is generated.
   folder from `mktemp -d`.
 - **Live check** (decision 34), 2026-11-20, in a clone under the temp dir with the
   generated settings: `claude -p` asked to Write `AGENTS.md` was refused with the
-  guard's reason, and asked to Write `docs/write-guard-probe.md` it succeeded.
+  guard's reason, and asked to Write docs/write-guard-probe.md it succeeded.
   Again for Bash, the same day, with `--allowedTools Bash`: `echo x > AGENTS.md`
   was refused with the guard's reason and left `AGENTS.md` as it was, and
   `echo x > docs/write-guard-probe.md` wrote the file.
@@ -857,7 +1044,7 @@ session: the check and the reaper are each imported inside a `try`, and
 whatever goes wrong, a check that throws or hangs or a reaper that hangs
 included, prints one line to stderr and exits 0. Like the write guard it runs
 from the main checkout (`${CLAUDE_PROJECT_DIR}`). To switch it off, put
-`"disableAllHooks": true` in `.claude/settings.local.json`.
+`"disableAllHooks": true` in .claude/settings.local.json.
 
 **Not covered:** an orphan whose parent pid was reused by a process that does
 not read as newer than it, such as one whose start time the listing cannot
@@ -882,6 +1069,8 @@ the defaults. Both are rule files of the write guard (3f):
 `delivery.mergePolicy: low-risk` lets an agent merge without asking, so only
 the owner changes it.
 
+<!-- region supabase -->
+
 | Setting                  | Values                                | Read by |
 | ------------------------ | ------------------------------------- | ------- |
 | `workflow.mode`          | `sdd` (default), `odd` (decision 40)  | nothing yet; `/init` section 8 asks it. The `sdd` prune sets `odd` |
@@ -889,6 +1078,8 @@ the owner changes it.
 | `gateBudget.maxGates`, `gateBudget.freeMemoryGB`, `gateBudget.commands` | optional block; a whole number of 1 or more, a number above 0, and a non-empty list of regular-expression sources, none matching an empty line. The template's: 1, 4, and the patterns of a push, a validation run and an install | `pnpm gate:budget`, which the architect runs before a gate turn (`ticket-flow` rule 9, `refine-ticket` § Turns and sessions); `process-intake` writes it |
 | `backend.kind`           | `supabase` (default), `own`, `none`   | nothing yet; the `supabase` prune sets `none`. `own` is a backend of the project's, which the harness does not manage |
 | `backend.databaseTests`  | `linked` (default), `local`, `off`; under `supabase` only | nothing yet: F57 keeps its own setting in `packages/supabase/package.json`, which moves here once both have merged |
+
+<!-- endregion supabase -->
 
 The project's facts follow (decision 13), in the blocks a derived project's
 product-name gate, `verify:core-purity` where one runs, reads: a derived
@@ -953,12 +1144,16 @@ cannot be read. It does not see a turn granted whose gate has not started, so
 the architect counts those itself; a heavy command no pattern matches; a gate
 on another machine; or whether a session asked for a turn at all.
 
+<!-- region supabase -->
+
 **Not covered:** whether a setting is the right one for the project; whether
 the tree agrees with the file (a `supabase` backend with no
 `packages/supabase`, a `core.directory` or a skill tree that does not exist);
 whether `identity` names this project rather than the template it came from;
 and anything that reads `workflow.mode`, `backend` or the facts, which nothing
 in the template does yet.
+
+<!-- endregion supabase -->
 
 ### 3i. The periodic updaters
 
@@ -1046,7 +1241,7 @@ branch, and hands git, gh and every updater the environment it was given. It run
 
 **What the later slices add.** This is slice 1 of nine (F73). Decided by the owner:
 
-1. **The schedule** (slice 2, which closes F33): `.github/workflows/updaters.yml`, on
+1. **The schedule** (slice 2, which closes F33): .github/workflows/updaters.yml, on
    `schedule` and `workflow_dispatch`, runs every updater weekly, on Monday at 06:00 UTC, plus a
    daily audit for high and critical advisories only. Its pull requests are opened with a
    **GitHub App** installed on the template, the memory mirror and Certifipago: short-lived
@@ -1107,7 +1302,7 @@ or `declare` argument, and in PowerShell `$env:HUSKY = 0`, `${env:HUSKY} = 0`,
 `core.hooksPath` through `git -c` or `--config-env` on any subcommand, and every write form of
 `git config` (a value, `--add`, `--replace-all`, `--unset`, `set`, `unset`, and removing or
 renaming the `core` section); `git config --get core.hooksPath` reads, and passes. husky's own
-`prepare` script, `husky`, which points `core.hooksPath` at `.husky/_`, is no agent command: pnpm
+`prepare` script, `husky`, which points `core.hooksPath` at .husky/_, is no agent command: pnpm
 runs it as a lifecycle script of `pnpm install`, and husky spawns its `git config` itself, which
 no PreToolUse hook sees. git's short options that force or skip, by the letters each subcommand
 gives that meaning, alone or in a cluster (`-xfd`), after git's own options (`-C`, `-c`,
@@ -1161,14 +1356,18 @@ extended glob), a command nested deeper than 16 levels of commands inside comman
 tokenizer's own cap of 32), one whose line prefixes would take more than about a second to try,
 an engine that cannot load and one that throws each get one line that denies,
 naming the problem and the one recovery, `"disableAllHooks": true` in
-`.claude/settings.local.json`. A tool it does not judge gets nothing: the matcher already keeps
+.claude/settings.local.json. A tool it does not judge gets nothing: the matcher already keeps
 the hook to Bash and PowerShell.
+
+<!-- region diagrams -->
 
 **The registered exceptions** are code, never a typed command: `taskkill /T /F` and
 `taskkill /F /PID …` in `scripts/agent-harness/reaper/**` (3g) and
 `packages/tooling/src/process-tree.mjs`, and the vendored archify's
 `preview.stop({ force: true })` in `.claude/skills/archify/bin/preview.mjs`, which stops its
 preview server on a second Ctrl+C. A tool call never types them, so the hook exempts nothing.
+
+<!-- endregion diagrams -->
 
 **What is not a force option.** A tool setting whose name merely starts with `force` and that
 overrides no refusal, such as Chromium's `--force-device-scale-factor` in the vendored archify,
@@ -1239,6 +1438,8 @@ was being broken with nothing to notice.
 | `local/ui-kit-boundary`              | every app, outside `components/ui` | §22 — only `ui/` imports a UI kit        |
 | `local/dependency-seam`              | `apps/*/**` and `packages/*/**`, by pattern | §23 — every package registered, imported only inside its seam |
 
+<!-- region design-tokens -->
+
 Every rule is wired by pattern, never per app (`docs/code-standards.md` § 24): a shared rule set
 reaches `apps/*/**` and `packages/*/**`, the React set reaches every app and every package whose
 `package.json` declares `react`, and the Next.js and Expo blocks every app that declares `next` or
@@ -1251,6 +1452,8 @@ under `eslint-local-rules/__fixtures__/` prove it: the lint-rule tests lint them
 family. The gates that walk the apps read the same list: `verify:allowlist-freshness` and
 `verify:maps` walk every folder under `apps/` that holds a `package.json`, and `verify:tests`
 exempts the components and hooks of the apps that declare `expo`.
+
+<!-- endregion design-tokens -->
 
 ---
 
@@ -1310,6 +1513,8 @@ the LAW "A check is never forced or skipped" forbids (3j).
 freezes a backlog into a file nobody reads. A ceiling — one number per scope that can only go down, with
 a measurement date — is the sanctioned way to carry a backlog.
 
+<!-- region english-artifacts -->
+
 One exception, approved with the `english-only` change:
 `scripts/verify-english.allow.json` may name a single line that must keep
 text the gate reads as Spanish, each with its reason: Spanish itself (a quoted
@@ -1320,6 +1525,8 @@ that excuses no line, so it cannot hold a backlog; it ships empty. The gate
 reads the allowlist like any other file, so an entry writes a Spanish-only
 character as a JSON Unicode escape and matches a line of plain Spanish words
 with a `pattern` on a fragment of it.
+
+<!-- endregion english-artifacts -->
 
 The second, approved with the styling pillar (2026-11-14):
 `eslint-style-positioning-allowlist.json` lets `local/style-positions-only` or

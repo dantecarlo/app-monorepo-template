@@ -79,7 +79,7 @@ const walkSpecs = ({ directory }) => {
   })
 }
 
-const git = ({ args, root }) => {
+export const git = ({ args, root }) => {
   const result = spawnSync('git', args, {
     cwd: root,
     encoding: 'utf8',
@@ -88,7 +88,7 @@ const git = ({ args, root }) => {
   return { ok: result.status === 0, stdout: result.stdout ?? '' }
 }
 
-const lines = ({ text }) =>
+export const lines = ({ text }) =>
   text
     .split(/\r?\n/u)
     .map((line) => line.trim())
@@ -161,14 +161,22 @@ const anchorOf = ({ birth, root, sha }) => {
 // its commit exists, which governed paths are absent, and which files under
 // them differ from that commit in the working tree, untracked ones included.
 // A derived checkout's specs are measured from its birth (birthOf).
-export const measureDrift = ({ root }) => {
+export const measureDrift = ({ root }) =>
+  measureFiles({
+    files: walkSpecs({ directory: join(root, SPEC_ROOT) })
+      .sort()
+      .map((absolute) => toPosix({ path: relative(root, absolute) })),
+    root
+  })
+
+// The same measurement for any Markdown file that holds the anchor lines of
+// a spec: `files` are paths relative to `root`, in the order to report.
+export const measureFiles = ({ files, root }) => {
   const birth = birthOf({ root })
-  return walkSpecs({ directory: join(root, SPEC_ROOT) })
-    .sort()
-    .map((absolute) => {
-      const path = toPosix({ path: relative(root, absolute) })
+  return files
+    .map((path) => {
       const { governed, sha } = readSpecAnchor({
-        text: readFileSync(absolute, 'utf8')
+        text: readFileSync(join(root, path), 'utf8')
       })
       const base = { changed: [], commitKnown: false, governed, path, sha }
       if (sha === null || governed.length === 0)
@@ -223,7 +231,7 @@ const readRoot = () => {
 }
 
 // The line that says where a derived checkout is measured from.
-const birthLine = ({ birth }) =>
+export const birthLine = ({ birth }) =>
   ({
     [BIRTH.born]:
       `this project was born at ${birth.sha?.slice(0, SHORT_SHA)}, the ` +

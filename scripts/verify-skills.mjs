@@ -208,7 +208,11 @@ const QA_CHECKS_STEP = "## Step 3 — Run the area's checks"
 const QA_DECIDE_STEP = '## Step 5 — Decide'
 const QA_HANDOFF_STEP = '## Step 6 — Hand it to the architect'
 const QA_WRITES_BACK_STEP = '## Step 7 — When the architect writes back'
+const DEV_READY_STEP = '## Step 7 — Ready for QA'
 const DEV_WRITES_BACK_STEP = '## Changes requested'
+// A ticket moves to Ready for QA, and to Ready to merge, only while no doc its
+// diff touches is behind its code (DOCDRIFT-04, TICKET-39, TICKET-11).
+const DOC_DRIFT_REPORT = 'report:doc-drift'
 const MERGE_QUEUE = '## Merge queue'
 const INTAKE_MAPPING_STEP = '## Step 3 — Map it onto the core'
 const IDENTITY_HEADING = '## Ticket identity'
@@ -542,8 +546,14 @@ export const SKILL_CONTRACTS = [
   },
   {
     folder: 'dev-ticket',
-    headings: [DEV_WRITES_BACK_STEP, BRING_IT_CURRENT, ...SHAPE_HEADINGS],
+    headings: [
+      DEV_READY_STEP,
+      DEV_WRITES_BACK_STEP,
+      BRING_IT_CURRENT,
+      ...SHAPE_HEADINGS
+    ],
     mentions: [
+      { heading: DEV_READY_STEP, text: DOC_DRIFT_REPORT },
       droppedMention({ heading: DEV_WRITES_BACK_STEP }),
       {
         heading: BRING_IT_CURRENT,
@@ -579,6 +589,7 @@ export const SKILL_CONTRACTS = [
       { heading: QA_CHECKOUT_STEP, text: DETACHED_CHECKOUT },
       { heading: QA_CHECKS_STEP, text: COMMENT_RULE },
       { heading: QA_DECIDE_STEP, text: HEAD_PUSH },
+      { heading: QA_DECIDE_STEP, text: DOC_DRIFT_REPORT },
       { heading: QA_HANDOFF_STEP, text: READY_TO_MERGE_MESSAGE },
       hotfixMention({ heading: QA_HANDOFF_STEP }),
       droppedMention({ heading: QA_WRITES_BACK_STEP })
@@ -660,7 +671,10 @@ export const SKILL_CONTRACTS = [
     headings: [INTAKE_MAPPING_STEP, ...SHAPE_HEADINGS],
     mentions: [
       ...policyMentions({ heading: INTAKE_MAPPING_STEP }),
-      { heading: INTAKE_MAPPING_STEP, text: codeOf({ text: IDENTITY_INFO }) },
+      {
+        heading: INTAKE_MAPPING_STEP,
+        text: codeOf({ text: IDENTITY_INFO })
+      },
       {
         heading: INTAKE_MAPPING_STEP,
         text: codeOf({ text: GATE_BUDGET_KEY })
@@ -812,9 +826,13 @@ const judgeIdentity = ({ folder, identity, lines, path }) => {
   const at = `the section ${identity.heading}`
   const report = ({ detail }) =>
     finding({ detail, folder, kind: FINDING_KIND.value, path })
-  const { fields, problems } = readIdentityBlock({ text: section.join('\n') })
+  const { fields, problems } = readIdentityBlock({
+    text: section.join('\n')
+  })
   if (problems.length > 0) {
-    return problems.map((problem) => report({ detail: `${at}: ${problem}` }))
+    return problems.map((problem) =>
+      report({ detail: `${at}: ${problem}` })
+    )
   }
   if (fields === null) {
     return [
@@ -826,7 +844,9 @@ const judgeIdentity = ({ folder, identity, lines, path }) => {
     ]
   }
   return Object.entries(DEFAULT_IDENTITY)
-    .filter(([field, value]) => !sameValue({ left: fields[field], right: value }))
+    .filter(
+      ([field, value]) => !sameValue({ left: fields[field], right: value })
+    )
     .map(([field, value]) =>
       report({
         detail:
@@ -876,9 +896,8 @@ const judgeFrontmatter = ({ folder, lines, path }) => {
       })
     ]
   }
-  const name = head
-    .map((line) => line.match(NAME_LINE))
-    .find(Boolean)?.groups.name
+  const name = head.map((line) => line.match(NAME_LINE)).find(Boolean)
+    ?.groups.name
   const text = head.join('\n')
   return [
     ...(name === folder
@@ -931,7 +950,9 @@ const judgeRole = ({ folder, lines, path }) => [
     { header: STATES_TABLE_HEADER, table: 'states table' },
     { header: OPERATIONS_TABLE_HEADER, table: 'board operations table' }
   ]
-    .filter(({ header }) => lines.some((line) => isHeader({ header, line })))
+    .filter(({ header }) =>
+      lines.some((line) => isHeader({ header, line }))
+    )
     .map(({ table }) =>
       finding({
         detail: `copies the contract's ${table}; a role skill reads ticket-flow instead`,
@@ -966,13 +987,16 @@ const judgeSkill = ({ contract, skill }) => {
           spec
         })
   })
-  if (text === null) return [missing({ folder, path: skillPath }), ...extra]
+  if (text === null)
+    return [missing({ folder, path: skillPath }), ...extra]
 
   const lines = linesOf({ text })
   return [
     ...judgeFrontmatter({ folder, lines, path: skillPath }),
     ...judgeBody({ folder, lines, path: skillPath, spec: contract }),
-    ...(contract.role ? judgeRole({ folder, lines, path: skillPath }) : []),
+    ...(contract.role
+      ? judgeRole({ folder, lines, path: skillPath })
+      : []),
     ...extra
   ]
 }
@@ -1012,10 +1036,12 @@ export const gate = defineGate({
     `adds ${CATALOG_BOARD_CHECK}, and that sends ` +
     `${BRING_CURRENT_MESSAGE} to the dev session and says that ` +
     `${CONFLICT_TO_DEV}, and a release step that names ${HOTFIX_MESSAGE}, ` +
-    `dev-ticket a ${BRING_IT_CURRENT} section that names ` +
+    `dev-ticket a ready for QA step that names ${DOC_DRIFT_REPORT}, a ` +
+    `${BRING_IT_CURRENT} section that names ` +
     `${CURRENT_MESSAGE} and a changes requested section ` +
     `that names ${DROPPED_MESSAGE}, qa-ticket a checkout step that names ` +
-    `${DETACHED_CHECKOUT}, a decide step that names ${HEAD_PUSH}, a ` +
+    `${DETACHED_CHECKOUT}, a decide step that names ${HEAD_PUSH} and ` +
+    `${DOC_DRIFT_REPORT}, a ` +
     `hand-off step that names ${READY_TO_MERGE_MESSAGE} and ` +
     `${HOTFIX_MESSAGE}, a step for when the architect writes back that ` +
     `names ${DROPPED_MESSAGE}, and no ${DONE_MOVE}, ${BACK_FROM_READY} or ` +
@@ -1048,7 +1074,7 @@ export const gate = defineGate({
     'pull request review reads; a role skill that restates the contract ' +
     'in prose rather than by copying its tables; and the other skills of ' +
     '.claude/skills/, which do not all carry a CONTRACT and an Output yet ' +
-    '(their name and triggers are verify-skill-frontmatter\'s).',
+    "(their name and triggers are verify-skill-frontmatter's).",
   run: ({ skills }) =>
     SKILL_CONTRACTS.flatMap((contract) =>
       judgeSkill({

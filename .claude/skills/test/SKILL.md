@@ -26,13 +26,24 @@ A unit's test sits in the `__tests__/` of the unit's own folder and carries its 
 `X/Y.<suffix>.tsx` is tested by `X/__tests__/Y.<suffix>.test.tsx` (`docs/code-standards.md`
 § 9, checked by `pnpm verify:tests`).
 
+<!-- region mobile-expo -->
+
 | Unit                                              | Its test                                                     |
 | ------------------------------------------------- | ------------------------------------------------------------ |
 | `components/ui/ErrorState/ErrorState.component.tsx` | `components/ui/ErrorState/__tests__/ErrorState.component.test.tsx` |
 | `lib/query/useAppQuery.hook.ts`                   | `lib/query/__tests__/useAppQuery.hook.test.ts`               |
 | `stores/auth.store.ts`                            | `stores/__tests__/auth.store.test.ts`                        |
 | `apps/mobile/src/app/_layout.tsx` (Expo Router)   | `apps/mobile/src/app/__tests__/layout.route.test.tsx`        |
+
+<!-- endregion mobile-expo -->
+
+<!-- region web-next -->
+
+| Unit                                              | Its test                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------ |
 | `apps/web/next.config.ts` (outside `src/`)        | `apps/web/__tests__/next.config.test.ts`                     |
+
+<!-- endregion web-next -->
 
 - An Expo Router route test is named after its route file as `<route>.route.test.tsx`
   (`index.tsx` by `index.route.test.tsx`).

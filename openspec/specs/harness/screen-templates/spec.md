@@ -1,12 +1,14 @@
 # harness/screen-templates — living spec
 
 > **Governs:** `docs/architecture/screen-templates.md`, `eslint-local-rules/screen-templates.detect.mjs`, `eslint-local-rules/data-state.detect.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generators`
+
 <!-- region screen-templates -->
 > **Governs:** `scripts/prune-boundary.screen-templates.test.mjs`
+
 <!-- endregion screen-templates -->
 > **ID prefix:** `TMPL`
 > **Derived from:** `docs/decisions/0004-screens-are-templates.md`, `docs/architecture/screen-templates.md`, `docs/code-standards.md`, `docs/manifest.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-03 at `239ab700`
+> **Verified against the code:** 2026-12-03 at `fab942d2`
 
 ## Purpose
 
@@ -28,7 +30,7 @@ per part holding the props its contract declares and, per app, the props only th
 page SHALL hold the decision tree a screen walks by hand, so a stale table or a template that does
 not take its contract fails `pnpm docs:generate --check`.
 
-**Evidence:** `scripts/docs-generators/screen-templates.mjs:86-149`, `scripts/docs-generators/screen-templates.mjs:178-216`, `scripts/docs-generate.mjs:102-107`, `docs/architecture/screen-templates.md:25-38`
+**Evidence:** `scripts/docs-generators/screen-templates.mjs:86-149`, `scripts/docs-generators/screen-templates.mjs:178-216`, `scripts/docs-generate.mjs:114-119`, `docs/architecture/screen-templates.md:38-51`
 
 #### Scenario: the templates of both apps
 
@@ -152,6 +154,7 @@ which adds the template with its contract in the same change.
   hold the skill's text.
 
 <!-- region screen-templates -->
+
 ### Requirement: TMPL-05 — The preset templates are a capability, pruned without leaving an import behind
 
 The manifest SHALL declare the capability `screen-templates`, on by default, owning the preset
@@ -159,7 +162,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:492-542`, `template.manifest.json:738-785`, `docs/architecture/screen-templates.md:85-120`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:500-550`, `template.manifest.json:762-809`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
@@ -167,6 +170,7 @@ capability is pruned no kept file imports a preset.
 - **WHEN** the prune-boundary test runs
 - **THEN** no kept file imports `InfoTemplate` or `StatusTemplate`
 - **Test:** `scripts/prune-boundary.screen-templates.test.mjs` › "no kept file imports a preset template once the capability is pruned"
+
 <!-- endregion screen-templates -->
 
 ### Requirement: TMPL-06 — A data state travels as one state and is always rendered
@@ -217,13 +221,15 @@ that prop to no element, neither `AsyncBoundary` nor the block that renders it t
 ### Requirement: TMPL-07 — Generated documentation is written between markers and checked
 
 `pnpm docs:generate` SHALL run every generator registered in `scripts/docs-generators/` and
-write its output between its `generated` markers in the document it names, leaving the text
-around them as it is; a table whose source and markers a pruned capability removed is not
-reported. Both modes SHALL fail on a generator's finding, a block with no markers and markers no
-block fills, and `pnpm docs:generate --check` SHALL also fail, as a step of the gate, naming every
-stale table.
+write its output between its `generated` markers in the documents it names, leaving the text
+around them as it is; a block whose source and markers a pruned capability removed, or whose
+document the prune removed, is not reported. Both modes SHALL fail on a generator's finding, a
+block with no markers and markers no block fills, and `pnpm docs:generate --check` SHALL also
+fail, as a step of the gate, naming every stale block. How a generator names several documents,
+and the generators that list the skills, the agents and the gate steps, are DOCDRIFT-05 and
+DOCDRIFT-06 (harness/doc-drift).
 
-**Evidence:** `scripts/docs-generate.mjs:45-109`, `scripts/docs-generate.mjs:111-125`, `scripts/docs-generators/index.mjs:10-12`, `.agents/contracts/gates.json:420-425`
+**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:456-461`
 
 #### Scenario: hand text around a table
 
@@ -238,3 +244,10 @@ stale table.
 - **WHEN** the generator runs in check mode
 - **THEN** nothing is reported for the missing table
 - **Test:** `scripts/docs-generate.test.mjs` › "a table whose markers are gone is skipped"
+
+#### Scenario: a pruned document
+
+- **GIVEN** a generator whose document a prune removed
+- **WHEN** the generators run in check mode
+- **THEN** nothing is reported for that document
+- **Test:** `scripts/docs-generate.test.mjs` › "a generator's document that is not in the tree is skipped"
