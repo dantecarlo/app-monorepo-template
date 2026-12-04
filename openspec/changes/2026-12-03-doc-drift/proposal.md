@@ -28,6 +28,19 @@ Spanish): "yes, I approve it", and decided the two open questions as the session
 the ADRs and the audits stay out of the anchor and of the cited-path check, and the living specs
 join the cited-path check.
 
+After the build, a measurement showed what `/init` would meet: `/init` prunes capabilities, and
+`template-maintainer` is always pruned, yet the docs, skills and specs that remain still cite the
+files a prune removed, so every new project would fail `verify:doc-paths` on its first day. The
+cited paths that a single capability's prune leaves dangling, counted per capability, were 194 for
+web-next, 79 for i18n, 43 for sdd, 42 for design-tokens and for mobile-expo, 39 for
+template-maintainer, 37 for cloudflare, 20 for supabase, 17 for e2e-playwright, 11 for diagrams,
+7 for english-artifacts, 4 for sentry and 2 for screen-templates. The owner, on that evidence
+(2026-12-03, translated from Spanish): "yes, I approve it". That approves adding DOCDRIFT-09 to
+this change before the merge: capability passages in regions, the path inventories generated, and
+a test that prunes each capability and checks the cited paths. The owner also refused two ways
+out: an exemption for the pruned paths, which the no-force LAW forbids, and making the check
+template-only.
+
 ## What changes
 
 1. **Every doc in scope declares what it governs and when it was verified.** The same two header
@@ -61,6 +74,13 @@ join the cited-path check.
    the docs are synced once, as the last tasks of this change: every doc in scope gets its anchor,
    the paths that no longer exist are corrected, and each listing a source can generate is
    generated.
+6. **A prune leaves no dangling citation** (DOCDRIFT-09). After the prune of any one capability
+   the manifest declares, with `template-maintainer`, `verify:doc-paths` over what is left finds
+   nothing and every inventory block equals its regeneration. A passage that cites a
+   capability's files sits in a region of that capability, a sentence that cites two owners is
+   split, the inventories write each entry inside its owner's region, and a test prunes each
+   capability in turn and checks the cited paths. In a `SKILL.md`, a citation also resolves from
+   the skill's own folder, which replaces the exclusion of vendored skills the first build made.
 
 ## Out of scope
 
@@ -80,7 +100,7 @@ join the cited-path check.
 
 ## Affected specs
 
-- `openspec/specs/harness/doc-drift` (new, prefix `DOCDRIFT`): added DOCDRIFT-01 to DOCDRIFT-08
+- `openspec/specs/harness/doc-drift` (new, prefix `DOCDRIFT`): added DOCDRIFT-01 to DOCDRIFT-09
 - `openspec/specs/harness/ticket-flow`: added TICKET-39; modified TICKET-11
 - `openspec/specs/harness/screen-templates`: modified TMPL-07
 

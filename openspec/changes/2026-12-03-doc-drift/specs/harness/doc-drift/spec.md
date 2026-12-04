@@ -176,9 +176,11 @@ The registry SHALL hold three generators besides the screen-templates one: the s
 table of each `.claude/skills/<name>/SKILL.md` with its name and the first sentence of its
 description; the agents list, the same for each `.agents/agents/<name>.agent.md`; and the gate
 steps list, a table of each step of `.agents/contracts/gates.json` with its id, stage, profile
-and cost; each written between markers in the document that held that listing by hand, and
-built on shared renderers for a table, a folder tree and a frontmatter read, which the generator
-of a later contract reuses.
+and cost; each written between markers in the document that held that listing by hand, one
+table per owner of its entries, the core one first and each capability's inside a region of that
+capability, as a block of its own, so the prune of a capability drops its entries with its
+region and what is left equals what the generator then writes; built on shared renderers for a
+table, a folder tree and a frontmatter read, which the generator of a later contract reuses.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -196,6 +198,13 @@ of a later contract reuses.
 - **THEN** it names the skills block as stale and exits 1
 - **Test:** `scripts/docs-generate.test.mjs` › "a skill missing from the generated skills list is named stale"
 
+#### Scenario: a list that holds the entries of two owners
+
+- **GIVEN** skills of the core and of a capability
+- **WHEN** the skills generator runs
+- **THEN** it writes one block per owner, `skills/core` and `skills/<capability>`, each a table of that owner's skills
+- **Test:** `scripts/docs-generate.test.mjs` › "the inventories write one block per owner of their entries"
+
 #### Scenario: the renderers
 
 - **GIVEN** a nested folder listing and a set of rows
@@ -209,11 +218,14 @@ of a later contract reuses.
 `README.md`, a `SKILL.md` or a living spec under `openspec/specs/` that does not exist, and on a `path:line` or `path:a-b` whose line
 the file does not have or whose range is reversed, naming the file, the line of the doc and the
 citation. A token is a repository path when its first segment is an entry of the repository root
-and it holds none of `<`, `*`, `{`, `$` or a space; text inside a fenced code block, the
-files of `docs/audits/` and `docs/decisions/`, the archived changes and the `SKILL.md` of a
-vendored skill, one `.claude/skills-lock.json` lists, are not read. A path that exists only in a
-checked-out or downstream project, such as a local `.env` file or the project layer of the ticket
-flow, is written without backticks, as a neighbour spec is.
+and it holds none of `<`, `*`, `{`, `$` or a space; in a `SKILL.md` it is also one when its
+first segment is an entry of the skill's own folder, which is where Claude Code resolves a
+skill's relative paths from, and a citation there resolves against the root first and then
+against that folder. Text inside a fenced code block, the files of `docs/audits/` and
+`docs/decisions/` and the archived changes are not read. A path that exists only in a
+checked-out or downstream project, such as a local `.env` file, the project layer of the ticket
+flow or a file upstream removed from a vendored skill, is written without backticks, as a
+neighbour spec is.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -245,12 +257,19 @@ flow, is written without backticks, as a neighbour spec is.
 - **THEN** it finds nothing
 - **Test:** `scripts/verify-doc-paths.test.mjs` › "placeholders, globs, app-relative paths and fenced examples are not read"
 
-#### Scenario: a vendored skill
+#### Scenario: a skill's own relative path
 
-- **GIVEN** a skill the lock lists, whose `SKILL.md` cites a path the tree lacks
+- **GIVEN** a `SKILL.md` that cites a file of its own folder by its path from that folder
 - **WHEN** the check runs
-- **THEN** it finds nothing for that file and still reads the other skills
-- **Test:** `scripts/verify-doc-paths.test.mjs` › "a vendored skill is not read"
+- **THEN** it finds nothing, and it still refuses the same citation in a doc outside the skill
+- **Test:** `scripts/verify-doc-paths.test.mjs` › "a skill's own relative path resolves from its folder"
+
+#### Scenario: a skill path that resolves nowhere
+
+- **GIVEN** a `SKILL.md` that cites a path found neither at the root nor in its folder
+- **WHEN** the check runs
+- **THEN** it names the path as missing
+- **Test:** `scripts/verify-doc-paths.test.mjs` › "a skill path that resolves from neither the root nor its folder is refused"
 
 #### Scenario: the files outside the check
 
@@ -288,3 +307,45 @@ stop the gate.
 - **WHEN** the registry gate runs
 - **THEN** it passes: every verify and test script is a step or listed outside
 - **Test:** `scripts/validate.test.mjs` › "the registry of this repository passes its gate"
+
+### Requirement: DOCDRIFT-09 — The docs that remain after a capability's prune cite only what remains
+
+After the prune of any one capability that `template.manifest.json` declares, together with
+`template-maintainer`, which `/init` always prunes (`docs/manifest.md` § `onAbsent` holes),
+`pnpm verify:doc-paths` over the files that remain, each read without the regions of
+the two owners, SHALL find nothing, and every block of the inventory generators SHALL equal what
+its generator writes over the pruned tree. A passage that cites the files of a capability sits in
+a region of that capability, a sentence that cites the files of two owners is split so that each
+part sits in its owner's region, and the inventory generators write each entry inside the region
+of the capability that owns its source. The check iterates the capabilities the manifest declares
+and names none, so a project runs it for those it still declares.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: the prune of each capability
+
+- **GIVEN** each capability the manifest declares, pruned one at a time with `template-maintainer`
+- **WHEN** the cited paths of the docs that remain are checked
+- **THEN** no citation names a file the prune removed, and no inventory block differs from its regeneration
+- **Test:** `scripts/prune-boundary.docs.test.mjs` › "after the prune of each capability, the docs that remain cite only paths that remain"
+
+#### Scenario: a passage left outside its region
+
+- **GIVEN** a doc that cites a file of a capability outside that capability's region
+- **WHEN** that capability is pruned and the cited paths are checked
+- **THEN** the check names the citation of the removed file
+- **Test:** `scripts/prune-boundary.docs.test.mjs` › "a citation outside its capability's region is named after the prune"
+
+#### Scenario: the regions are read as the prune reads them
+
+- **GIVEN** a doc with a region of a capability and one of another
+- **WHEN** the prune of the first reads the doc
+- **THEN** only the first region's lines are gone
+- **Test:** `scripts/prune-boundary.docs.test.mjs` › "the prune of a capability drops its regions and no other"
+
+#### Scenario: capabilities pruned together
+
+- **GIVEN** a project that pruned two or more capabilities
+- **WHEN** the cited paths of its docs are checked
+- **THEN** each citation is judged against the files that remain
+- **Test:** Not covered — the test prunes one capability at a time, with `template-maintainer`; a passage in the region of one capability that cites the files of another is split by the rule above, so a combination adds no finding the single prunes miss, but no test builds one; and the generated tables of the screen-templates catalog keep the column of a pruned app until `pnpm docs:generate` runs, which `docs/manifest.md` states
