@@ -256,11 +256,29 @@ mobile, read in `apps/{web,mobile}/src/lib/posthog/posthogClient.constant.ts`.
 When a project picks PostHog, `/init` asks for the mode; a project that sets
 none keeps `granted`, the behaviour PostHog had before the setting existed.
 
-| Mode                | Captures              | Keeps on the device                                                                                     |
-| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
-| `granted` (default) | from the start        | the SDK's ids and session: a cookie, local and session storage on web; the SDK's storage file on mobile |
-| `opt-in`            | nothing until a grant | nothing until a grant; after it, what `granted` keeps and the grant record; after a revoke, nothing     |
-| `memory`            | from the start        | nothing: each page load on web, and each launch on mobile, gets a new anonymous id                      |
+| Mode                | Captures              | Keeps on the device                                                                                          |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `granted` (default) | from the start        | the SDK's ids and session: local and session storage on web, no cookie; the SDK's storage file on mobile     |
+| `opt-in`            | nothing until a grant | nothing until a grant; after it, what `granted` keeps and the grant record; after a revoke, nothing          |
+| `memory`            | from the start        | nothing: each page load on web, and each launch on mobile, gets a new anonymous id                           |
+
+**What the web SDK stores, in every mode.** `posthog-js` persists to local
+storage (`persistence: 'localStorage'`), never to a cookie: a cookie reaches
+every subdomain of the site, the backend and any proxy among them. When the
+browser blocks local storage the client passes `persistence: 'memory'`
+instead, since `posthog-js` falls back to a cookie when local storage throws,
+whatever `persistence` asks for; the client learns it by writing and removing
+the probe key `ph_storage_probe` before init. What it stores of a URL keeps no
+fragment (`disable_capture_url_hashes`), and with
+`mask_personal_data_properties` the values of the ad click ids (`gclid`,
+`fbclid` and the others `posthog-js` lists) are stored as `<masked>`, with
+those of the query parameters a project names in
+`POSTHOG_PERSONAL_DATA_PARAMS` (`apps/web/src/lib/posthog/posthogClient.constant.ts`).
+The template reads no query parameter, so that list is empty; a project that
+reads a personal value from a URL lists the parameter there. Every load that
+starts the client first expires the `ph_<key>_posthog` cookie an earlier
+version left, on the host and on every parent domain of it; the app's own
+cookies stay.
 
 Each mode adds only these options to the `granted` ones, named as the installed
 SDK types name them:
@@ -316,8 +334,8 @@ capture. A revoke removes it. A browser that blocks site data reads as no
 grant.
 
 **A switch to `opt-in` on web.** A project that ran under `granted` left the
-SDK's ids in the browser: the `ph_<key>_posthog` cookie and local storage, and
-`ph_<key>_…` session storage. Under `opt-in` no SDK loads before a grant to read
+SDK's ids in the browser: `ph_<key>_posthog` local storage, the cookie an
+earlier version kept, and `ph_<key>_…` session storage. Under `opt-in` no SDK loads before a grant to read
 or clear them, so a start in `opt-in` mode with no recorded grant removes every
 value `posthog-js` keeps for the key
 (`apps/web/src/lib/posthog/sdkStorage.adapter.ts`): those local and session

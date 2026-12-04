@@ -9,7 +9,7 @@
 <!-- endregion supabase -->
 > **ID prefix:** `WEB`
 > **Derived from:** `docs/architecture/web.md`, `docs/architecture/shared.md`, `docs/infrastructure.md`, `docs/e2e.md`, `docs/code-standards.md`, `AGENTS.md`, `docs/observability.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
-> **Verified against the code:** 2026-12-03 at `cd8cf7e8`
+> **Verified against the code:** 2026-12-03 at `3c42027c`
 
 ## Purpose
 
@@ -1574,9 +1574,13 @@ observability call is a no-op and no request leaves the app; and a build without
 
 The web app SHALL initialise PostHog, under every consent mode, with session recording off, DOM
 autocapture off (form inputs included), console errors off, unhandled errors and rejections
-captured, and as its `before_send` the URL scrub and then the campaign scrub.
+captured, and as its `before_send` the URL scrub and then the campaign scrub. It SHALL set
+`mask_personal_data_properties`, with `custom_personal_data_properties` read from
+`POSTHOG_PERSONAL_DATA_PARAMS`, the query parameters the app reads, and
+`disable_capture_url_hashes`, so the SDK stores and sends every ad click id it knows and every
+listed parameter as `<masked>`, and no fragment.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:55-80`, `apps/web/src/lib/posthog/posthogClient.constant.ts:23-27`, `apps/web/src/lib/posthog/posthogClient.constant.ts:48-55`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:80-112`, `apps/web/src/lib/posthog/posthogClient.constant.ts:23-27`, `apps/web/src/lib/posthog/posthogClient.constant.ts:48-55`, `apps/web/src/lib/posthog/posthogClient.constant.ts:61-64`
 
 #### Scenario: recording and autocapture
 
@@ -1598,6 +1602,22 @@ captured, and as its `before_send` the URL scrub and then the campaign scrub.
 - **WHEN** the client is initialised
 - **THEN** its `before_send` runs the URL scrub and then the campaign scrub
 - **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "runs the URL scrub and then the campaign scrub before every event"
+
+#### Scenario: what the SDK stores is masked
+
+- **GIVEN** a key
+- **WHEN** the client is initialised
+- **THEN** personal data properties are masked, with the app's query parameters, and URL fragments
+  are not captured
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "masks personal data and drops URL fragments in what PostHog stores"
+
+#### Scenario: a landing URL with a click id and a fragment
+
+- **GIVEN** the real SDK initialised with the client's options on a landing URL carrying an ad
+  click id and a fragment
+- **WHEN** it captures an event
+- **THEN** neither the click id nor the fragment is in a cookie or in web storage
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "stores no ad click id and no fragment of the landing URL"
 
 #### Scenario: every consent mode
 
@@ -2683,11 +2703,12 @@ The web app SHALL, when its client module loads in the browser with a key in `op
 grant recorded by the consent API, remove every value `posthog-js` keeps for that key: each local
 and session storage key that starts with `ph_<key>_`, the consent key `__ph_opt_in_out_<key>`, and
 the cookies of those names on the host and on every parent domain of it, so what a project stored
-under `granted` before it switched to `opt-in` does not outlive the switch. It SHALL keep them when
-a grant is recorded, keep every value of another key or of the app, keep them in every other mode,
-and throw nothing when the browser blocks site data.
+under `granted` before it switched to `opt-in` does not outlive the switch. It SHALL keep the key's
+local and session storage when a grant is recorded and in every other mode, where WEB-99 expires
+its cookies, keep every value of another key or of the app, and throw nothing when the browser
+blocks site data.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:99-111`, `apps/web/src/lib/posthog/sdkStorage.adapter.ts:12-107`, `apps/web/src/lib/posthog/sdkStorage.constant.ts:1-31`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:131-146`, `apps/web/src/lib/posthog/sdkStorage.adapter.ts:12-107`, `apps/web/src/lib/posthog/sdkStorage.constant.ts:1-31`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
 
 #### Scenario: a switch from `granted`
 
@@ -2701,15 +2722,15 @@ and throw nothing when the browser blocks site data.
 
 - **GIVEN** a key, the consent mode `opt-in`, a recorded grant and the values `posthog-js` keeps
 - **WHEN** the client module loads in the browser
-- **THEN** they stay
-- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "keeps what PostHog stored at an opt-in start after a grant"
+- **THEN** its local and session storage stay, and its cookie is gone (WEB-99)
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "keeps what PostHog stored in web storage at an opt-in start after a grant"
 
 #### Scenario: a mode that asks no consent
 
 - **GIVEN** a key, the consent mode `granted` and the values `posthog-js` keeps
 - **WHEN** the client module loads in the browser
-- **THEN** they stay
-- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "keeps what PostHog stored outside opt-in mode"
+- **THEN** its local and session storage stay, and its cookie is gone (WEB-99)
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "keeps what PostHog stored in web storage outside opt-in mode"
 
 #### Scenario: a cookie on a parent domain
 
@@ -3044,6 +3065,40 @@ the app that draws data SHALL take one `state` and render it through `AsyncBound
 - **WHEN** it renders
 - **THEN** its title and search box are shown with the error under them
 - **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "keeps its title and search while its data state is an error"
+
+### Requirement: WEB-99 — PostHog on web keeps nothing in a cookie
+
+The web app SHALL initialise PostHog with `persistence: 'localStorage'`, or `'memory'` when a
+write to local storage throws, since posthog-js otherwise falls back to its cookie store; `memory`
+mode keeps its `'memory'` (WEB-56). At every load of its client module in the browser with a key
+that does not remove the key's values (WEB-85), it SHALL expire every `ph_<key>_` cookie an
+earlier version of `posthog-js` persisted to for that key, on the host and on every parent domain
+of it, and keep the SDK's stored consent, every other cookie and the key's local and session
+storage.
+
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:57-72`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:105-107`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:131-146`, `apps/web/src/lib/posthog/sdkStorage.adapter.ts:109-117`, `apps/web/src/lib/posthog/posthogClient.constant.ts:66-79`
+
+#### Scenario: a capture on a landing URL
+
+- **GIVEN** the real SDK initialised with the client's options on a landing URL
+- **WHEN** it captures an event
+- **THEN** no cookie of PostHog is on the page
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "keeps nothing PostHog persists in a cookie"
+
+#### Scenario: blocked local storage
+
+- **GIVEN** a key and a browser that throws on a local storage write
+- **WHEN** the client is initialised
+- **THEN** its persistence is `memory`
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "persists in memory when the browser blocks local storage"
+
+#### Scenario: a cookie an earlier version left
+
+- **GIVEN** a key, a page on a subdomain, the `ph_<key>_posthog` cookie on its parent domain and a
+  cookie of the app
+- **WHEN** the client module loads in the browser in `granted` mode
+- **THEN** the PostHog cookie is gone and the app's cookie stays
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "expires the PostHog cookies an earlier version left, and keeps the app's own cookies"
 
 ## Open questions
 
