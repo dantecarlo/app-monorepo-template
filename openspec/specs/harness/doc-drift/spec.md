@@ -338,7 +338,7 @@ project runs it for those it still declares.
 - **GIVEN** each capability the manifest declares, pruned one at a time with `template-maintainer`
 - **WHEN** the cited paths of the docs that remain are checked
 - **THEN** no citation names a file the prune removed, and no inventory block differs from its regeneration
-- **Test:** `scripts/prune-boundary.docs.test.mjs` › "after the prune of each capability, the docs that remain cite only paths that remain"
+- **Test:** `scripts/prune-boundary.docs.test.mjs` › "every selection /init offers leaves docs that pass every documentation check"
 
 #### Scenario: a passage left outside its region
 

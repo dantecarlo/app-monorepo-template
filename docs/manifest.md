@@ -181,15 +181,21 @@ The `sentry` capability (group `observability`) owns every Sentry file, and no
 preset selects it: PostHog is the default observability provider, so `/init`
 prunes Sentry unless the project picks it (`docs/observability.md`).
 
-<!-- region sentry -->
+<!-- region sentry+web-next -->
 
 - It **claims** the web root files no other claim covers:
-  apps/web/instrumentation.ts, apps/web/next-sentry.config.ts, the three
-  `apps/web/sentry.*.config.ts` and apps/web/__tests__/next-sentry.config.test.ts,
-  and the suite that checks its prune, `scripts/prune-boundary.sentry.test.mjs`.
+  `apps/web/instrumentation.ts`, `apps/web/next-sentry.config.ts`, the three
+  `apps/web/sentry.*.config.ts` and `apps/web/__tests__/next-sentry.config.test.ts`.
   `web-next` therefore claims its own root files by name instead of
   `apps/web/**`, and its `onAbsent` removes `apps/web/**`, which keeps what an
   absent `web-next` deletes.
+
+<!-- endregion sentry+web-next -->
+
+<!-- region sentry -->
+
+- It **claims** the suite that checks its prune,
+  `scripts/prune-boundary.sentry.test.mjs`.
 
 <!-- endregion sentry -->
 

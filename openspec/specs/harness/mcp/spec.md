@@ -1,12 +1,14 @@
 # harness/mcp — living spec
 
-<!-- region template-maintainer -->
 > **Governs:** `.agents/contracts/mcp-servers.json`, `scripts/mcp-docs.detect.mjs`, `scripts/update-mcp-docs.mjs`, `scripts/verify-mcp-docs.mjs`, `scripts/mcp/launch.mjs`, `scripts/mcp/measure.mjs`, `scripts/mcp/shared.mjs`
 > **ID prefix:** `MCP`
-> **Derived from:** `docs/mcp.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-04 at `b6e777af`
+> **Derived from:** `docs/mcp.md`
+
+<!-- region template-maintainer -->
+> **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
+> **Verified against the code:** 2026-12-04 at `b6e777af`
 
 ## Purpose
 

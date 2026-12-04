@@ -1014,10 +1014,15 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
 
 - **A new value goes in the token source**, `packages/tokens/src/tokens.constant.ts`; then
   `pnpm --filter @app/tokens generate` writes the web theme, the NativeWind preset, the mobile
-  theme variables and the theme names the shared `tv` registers. A generated file is never edited by hand (`verify:theme-sync`), and
-  apps/web/src/app/globals.css declares no value of its own.
+  theme variables and the theme names the shared `tv` registers. A generated file is never edited by hand (`verify:theme-sync`).
 
 <!-- endregion design-tokens -->
+
+<!-- region design-tokens+web-next -->
+
+- `apps/web/src/app/globals.css` declares no value of its own.
+
+<!-- endregion design-tokens+web-next -->
 
 - **The kit sits behind `ui/`.** A UI kit, its primitives and its class helpers are imported by a
   `ui/` block only, so the look and the kit are one replaceable layer. Each primitive has one

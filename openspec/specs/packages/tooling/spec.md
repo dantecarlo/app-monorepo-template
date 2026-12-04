@@ -1,12 +1,14 @@
 # packages/tooling — living spec
 
-<!-- region template-maintainer -->
 > **Governs:** `packages/tooling/src`
 > **ID prefix:** `TOOLING`
-> **Derived from:** `docs/code-standards.md`, `docs/architecture/shared.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-03 at `35c5eff9`
+> **Derived from:** `docs/code-standards.md`, `docs/architecture/shared.md`
+
+<!-- region template-maintainer -->
+> **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
 
 ## Purpose
 

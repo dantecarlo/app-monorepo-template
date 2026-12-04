@@ -192,9 +192,15 @@ Available aliases:
 
 <!-- region web-next -->
 
-- `@/*` → `src/*` inside each app (`apps/web/src`, apps/mobile/src)
+- `@/*` → `src/*` inside the web app (`apps/web/src`)
 
 <!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
+- `@/*` → `src/*` inside the mobile app (`apps/mobile/src`)
+
+<!-- endregion mobile-expo -->
 
 - `@app/*` → workspace packages (`@app/core`, `@app/tokens`, `@app/i18n`, etc.)
 - `#src/*` → `src/*` of the package that holds the file, for a package's own sources
@@ -271,13 +277,19 @@ Constants describe purpose: `CONTAINER`, `AVATAR` — not `FLEX_ROW`, `ROUNDED`.
 
 **Adding a token.** Write the value in `packages/tokens/src/tokens.constant.ts`, run
 `pnpm --filter @app/tokens generate`, and commit the source with what it writes: `theme.css` (the
-web theme, which apps/web/src/app/globals.css imports), `tailwind-preset.cjs` (the NativeWind
+web theme), `tailwind-preset.cjs` (the NativeWind
 preset), `src/themeVars.constant.ts` (the mobile theme variables) and `src/themeNames.constant.ts`
 (the name of every token utility, which the web's shared `tv` registers with tailwind-merge).
 Never edit those four by hand: `verify:theme-sync` fails while one differs from its regeneration. The utility is the key in
 kebab case (`spacing.pillX` is `px-pill-x`); see `packages/tokens/README.md`.
 
 <!-- endregion design-tokens -->
+
+<!-- region design-tokens+web-next -->
+
+The web app imports `theme.css` in `apps/web/src/app/globals.css`.
+
+<!-- endregion design-tokens+web-next -->
 
 Only `components/ui/**` imports a UI kit or its helpers (`tailwind-variants`, Radix,
 `class-variance-authority`, `expo-linear-gradient`, `react-native-svg`): `local/ui-kit-boundary`.
