@@ -32,13 +32,16 @@ apps/web/
     │
     ├── screens/<ScreenName>/      # one folder per screen — FRACTAL (same as mobile)
     │   ├── <ScreenName>.screen.tsx · .style.ts · components/ · hooks/ · models/ · index.ts
+    │   └── services/<Domain>/     # a domain ONLY this screen uses — service + adapter + barrel
+    │                              # (ItemsDashboard: Items, ItemsSummary; Login: Auth, sign-in
+    │                              # through IAuthGateway)
     │
     ├── components/                # SHARED UI — AuthProvider/, ThemeProvider/, ui/{Button,Text,Divider,Screen,…}
     │                              # templates/{ScreenTemplate,AuthTemplate,…}: what a screen renders at its root,
     │                              # each on its contract of @app/ui-contracts (screen-templates.md)
     │                              # ui/variants.helper.ts: the one tv the ui blocks build with
-    ├── services/<Domain>/         # SHARED transversal services — service + adapter + barrel
-    │                              # (Items, ItemsSummary, Auth: sign-in through IAuthGateway)
+    ├── services/<Domain>/         # SHARED services — a domain two or more blocks use (none in
+    │                              # the sample; verify:pairing fails one a single screen imports)
     ├── lib/                       # bot-protection, cache (applyCachePolicy, the one next/cache
     │                              # import), i18n (the translator over next-intl),
     │                              # image-delivery, observability, origin-guard,
@@ -91,7 +94,7 @@ export default LoginPage
   toast; the block that draws the data renders its `error` state through `AsyncBoundary`, as the
   dashboard's items list does with a Try again that refetches. A failed mutation is the toast, from its error's `messageKey`.
 - **Sign-in**: a valid login submit runs the `useSignIn` mutation, which calls the auth gateway
-  port through `src/services/Auth/` and replaces the route with `/`; a rejection is the mutation
+  port through `src/screens/Login/services/Auth/` and replaces the route with `/`; a rejection is the mutation
   toast, never a field error. The browser gateway is `src/lib/auth/authGateway.adapter.ts`,
   shared by the auth provider and the auth service: the gateway of the backend capability the
   project keeps, which that capability lists there in its region, or a no-op gateway whose
@@ -106,10 +109,15 @@ server rendering and without the Supabase settings, and otherwise a Supabase gat
 an unreachable Supabase as the network error.
 <!-- endregion supabase -->
 
-- **Queries and stores behind their seams**: a hook queries through `useAppQuery` and
-  `useAppMutation` of `src/lib/query/`, which take and return the app's own types, invalidates
-  with `useInvalidateAppQuery`, and the providers render `AppQueryProvider`; only `src/lib/query/`
-  imports TanStack Query. Every store under `src/stores/` is created through `createAppStore` of
+- **Queries and stores behind their seams**: a hook queries through
+  `useAppQuery({ key, query, adapter })` and `useAppMutation({ key, mutation, adapter,
+  invalidates })` of `src/lib/query/`, which take and return the app's own types: a query that
+  cannot run yet is `query: undefined`, and a mutation refreshes the keys it `invalidates`. Each
+  service is one `runQuery` or `runCall` of `@app/core`, and each domain builds its keys with
+  `toQueryKey` in its `<domain>.constant.ts`
+  ([ADR 0005](../decisions/0005-data-access-layering.md)). The providers render
+  `AppQueryProvider`, which takes the opaque `AppQueryClientType`; only `src/lib/query/` imports
+  TanStack Query. Every store under `src/stores/` is created through `createAppStore` of
   `src/lib/store/createAppStore.helper.ts`, the one file that imports zustand. A test that runs
   queries renders through `createQueryWrapper` of `src/test/query.helper.tsx`.
 - **Navigation and the cache behind their seams**: a client block navigates through
@@ -224,5 +232,5 @@ There is no `src/features/` folder; the sample code already follows the layout a
 | Items dashboard and its screen-local components      | `screens/ItemsDashboard/`                           |
 | Items summary (a part of the dashboard, fed by the route) | `screens/ItemsDashboard/components/ItemsSummary/` |
 | Login form                                           | `screens/Login/`                                    |
-| Items and items-summary data access                  | `src/services/Items/`, `src/services/ItemsSummary/` |
-| Sign-in through the auth gateway                     | `src/services/Auth/`, `screens/Login/hooks/`        |
+| Items and items-summary data access                  | `screens/ItemsDashboard/services/Items/`, `screens/ItemsDashboard/services/ItemsSummary/` |
+| Sign-in through the auth gateway                     | `screens/Login/services/Auth/`, `screens/Login/hooks/` |

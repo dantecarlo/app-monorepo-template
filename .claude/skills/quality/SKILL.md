@@ -128,7 +128,7 @@ Exceptions: React event handlers, array callbacks, third-party callbacks.
 
 ### Rule 7 — Service + Adapter Pairing (Rule 6)
 
-Every `*.service.ts` in `src/services/<Domain>/` must have a corresponding
+Every `*.service.ts` in `src/screens/<Screen>/services/<Domain>/` or `src/services/<Domain>/` must have a corresponding
 `<Domain>.adapter.ts`. Every `*.adapter.ts` must have a corresponding service.
 
 ```

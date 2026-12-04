@@ -1198,7 +1198,11 @@ was being broken with nothing to notice.
 | Rule                                 | Scope                          | Backs                                        |
 | ------------------------------------ | ------------------------------ | -------------------------------------------- |
 | `local/core-import-boundary`         | `packages/core/src/**`         | The domain layer imports nothing external    |
-| `local/pure-domain-adapter`          | `src/services/**/*.adapter.ts` | Rule 6 — an adapter is a sync DTO mapper     |
+| `local/pure-domain-adapter`          | `src/services/**/*.adapter.ts`, `src/screens/*/services/**/*.adapter.ts` | Rule 6 — an adapter is a sync DTO mapper |
+| `local/service-calls-runner`         | `apps/*/src/**/*.service.ts`   | Rule 6 — a service is one runner call; it throws, catches and builds no error |
+| `local/adapter-only-in-wrapper`      | hooks and views                | §14 — a service adapter is only a wrapper's `adapter` option |
+| `local/no-empty-id-fallback`         | `apps/*/src/**`                | §14 — an id not known yet stays undefined, never `''` |
+| `local/seam-type-vendor-free`        | `apps/*/src/lib/**/*.type.ts`  | §23 — a seam's public types import no vendor |
 | `local/suffix-contract`              | views and hooks                | §3.1 — types live in the block's `*.type.ts` |
 | `local/no-justifying-comment`        | everywhere                     | §1.2 — comments say what the code does       |
 | `local/logic-in-view`                | views                          | §14a — logic lives in hooks                  |

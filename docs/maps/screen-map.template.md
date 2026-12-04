@@ -50,6 +50,16 @@ and components stay render-only.
 | ------------ | -------------------------- | ---------------------------------------------------- |
 | `use<Thing>` | `hooks/use<Thing>.hook.ts` | `<data + state the screen needs; calls the service>` |
 
+## Local services (`services/`)
+
+A data domain only this screen uses (code-standards §6): one runner call per service, its
+adapter, its error descriptors and query keys. A domain two or more blocks use lives in the
+app's `src/services/` instead, under Dependencies out.
+
+| Domain     | Files                                                                                                           | Reads / writes        |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `<Domain>` | `services/<Domain>/<domain>.service.ts`, `<Domain>.adapter.ts`, `<domain>.constant.ts`, `index.ts` | `<data access>`       |
+
 ## Local models (`models/`)
 
 Types/contracts scoped to this screen's view (ViewModels, prop shapes).
@@ -72,7 +82,7 @@ List the GLOBAL things this screen consumes — verify each is in the
 
 | Dependency  | Source (global)                                         | Used for                |
 | ----------- | ------------------------------------------------------- | ----------------------- |
-| `<service>` | `apps/<app>/src/services/<Domain>/` (service + adapter) | `<data access>`         |
+| `<service>` | `apps/<app>/src/services/<Domain>/` (a shared domain)   | `<data access>`         |
 | `<store>`   | `apps/<app>/src/stores/<name>.store.ts`                 | `<shared state>`        |
 | `<ui kit>`  | `apps/web/src/components/ui/<Comp>`                     | `<reused primitive>`    |
 | `<tokens>`  | `packages/tokens/src/tokens.constant.ts`                | `<design values>`       |
@@ -82,13 +92,14 @@ List the GLOBAL things this screen consumes — verify each is in the
 
 ```
 <ScreenName>.screen.tsx
-   └─ use<Thing>.hook.ts        # view logic + query
-        └─ services/<Domain>/<domain>.service.ts   # data access (transversal)
-             └─ services/<Domain>/<Domain>.adapter.ts  # DTO → ViewModel
+   └─ use<Thing>.hook.ts        # useAppQuery({ key, query, adapter })
+        ├─ services/<Domain>/<domain>.service.ts   # one runQuery | runCall over its source
+        └─ services/<Domain>/<Domain>.adapter.ts   # ({ dto }) => view, run by the wrapper
 ```
 
-> Invariant: **screen → hook → service → adapter**. Never `fetch` in the screen
-> or a component; never put business logic in a view.
+> Invariant: **screen → hook → useAppQuery → service → runner → source**, the adapter handed
+> to the wrapper. Never `fetch` in the screen or a component; never put business logic in a
+> view.
 
 ## Checklist (definition of done for this screen)
 

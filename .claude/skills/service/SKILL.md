@@ -1,13 +1,14 @@
 ---
 name: service
 description: >
-  Generate the full data layer for a domain: per-domain PascalCase service folder
-  under src/services/<Domain>/, paired service + adapter files, index.ts barrel
-  (service + adapter only, never constants/tests), optional domain constants, and
-  useAppQuery / useAppMutation hook wrappers. Service owns fetch + generic <T> and
-  returns raw DTOs; adapter is pure (no async/IO) mapping DTO → domain shape.
-  Error handling via buildServiceError/AppError from @app/core. Supabase only via
-  adapter (provider-behind-ports). Arrow-only, single-object params, alias imports.
+  Generate the data layer for a domain: a PascalCase service folder placed by its
+  consumers (src/screens/<Screen>/services/<Domain>/ when one screen alone uses it,
+  src/services/<Domain>/ when two or more blocks do), a paired service + adapter, a
+  <domain>.constant.ts with its error descriptor and query keys, an optional
+  <domain>Source.helper.ts, an index.ts barrel (service + adapter only), and the
+  useAppQuery / useAppMutation hook. A service is ONE runQuery or runCall call of
+  @app/core and never throws or catches; the adapter is pure ({ dto }) => view,
+  handed to the wrapper's adapter option. Supabase only via adapter (provider-behind-ports).
   USE WHEN: "create service", "new service [name]", "add data fetching for [name]",
   "hook for [name] API", "add [name] mutation", "scaffold the data layer for [name]".
   DO NOT USE: wrapping a third-party library behind a project API (use `lib`), the MSW
@@ -19,7 +20,8 @@ description: >
 
 > Service + Adapter is a mandatory pair. Never create one without the other (Rule 6).
 >
-> Read `arch` for the full pattern contract. After product discovery, this is
+> Read `arch` for the full pattern contract and `docs/decisions/0005-data-access-layering.md`
+> for why each layer knows only the one below it. After product discovery, this is
 > the first implementation layer to scaffold.
 
 ---
@@ -28,12 +30,13 @@ description: >
 
 ```
 useAppQuery / useAppMutation  ← hook (screen or shared hooks layer)
+    ↓ query: () => service call
+service                        ← items.service.ts — ONE runQuery / runCall call
     ↓
-queryFn calls service          ← items.service.ts — async, returns raw DTOs
+runQuery | runCall (@app/core) ← returns the data or throws the AppError
     ↓
-adapter maps DTO → domain      ← Items.adapter.ts — pure, no async
-    ↓
-hook returns domain shape      ← UI consumes typed domain model
+source                         ← itemsSource.helper.ts, a supabase adapter or a port
+    adapter ({ dto }) => view  ← Items.adapter.ts — pure, the wrapper's `adapter` option
 ```
 
 ---
@@ -41,62 +44,103 @@ hook returns domain shape      ← UI consumes typed domain model
 ## Do You Need a New Service?
 
 ```
-Does a service for this domain already exist in src/services/<Domain>/?
+Does a service for this domain already exist?
 ├── YES → add a new function to the existing service file
-└── NO  → create a new per-domain folder (full scaffold below)
+└── NO  → create the domain folder where its consumers are:
+          ├── one screen alone uses it → src/screens/<Screen>/services/<Domain>/
+          └── two or more blocks use it, or a block outside the screens
+                                       → src/services/<Domain>/
 ```
+
+`verify:pairing` fails a `src/services/<Domain>/` that one screen alone imports; when a second
+block starts to use a screen's domain, the domain moves up.
 
 ---
 
 ## Generated Structure
 
 ```
-src/services/<Domain>/            # PascalCase folder
-├── <domain>.service.ts           # async fetch functions, returns DTOs
-├── <Domain>.adapter.ts           # pure DTO → domain shape
-├── <domain>.constant.ts          # optional domain constants (QueryKeys entry goes in lib/query)
-├── index.ts                      # barrel: service + adapter exports ONLY
-└── __tests__/                    # each unit's test, named after it
-    ├── <domain>.service.test.ts
-    └── <Domain>.adapter.test.ts
+src/screens/<Screen>/services/    # or src/services/
+└── <Domain>/                     # PascalCase folder
+    ├── <domain>.service.ts       # one runner call per operation, returns DTOs
+    ├── <Domain>.adapter.ts       # pure ({ dto }) => view
+    ├── <domain>.constant.ts      # error descriptor + query keys (+ domain constants)
+    ├── <domain>Source.helper.ts  # optional: the source a service names
+    ├── <domain>.type.ts          # params of the service functions
+    ├── index.ts                  # barrel: service + adapter exports ONLY
+    └── __tests__/                # each unit's test, named after it
+        ├── <domain>.service.test.ts
+        └── <Domain>.adapter.test.ts
 ```
 
 ---
 
-## Step 1 — Register Query Keys
-
-Add to `src/lib/query/queryKeys.constant.ts`:
+## Step 1 — Constants: the error descriptor and the query keys (`<domain>.constant.ts`)
 
 ```typescript
-// The existing enum, with one member added for the new feature:
-export enum QueryKeySegmentEnum {
-  DETAIL = 'detail',
-  {FEATURE_NAME} = '{featureName}', // the new feature's segment
-  ITEMS = 'items',
-  LIST = 'list'
+import type { RunQueryErrorDescriptorType } from '@app/core'
+
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+
+// The AppError a failed read becomes, and its catalog message.
+export const {DOMAIN}_FETCH_ERROR = {
+  code: '{DOMAIN}_FETCH_FAILED',
+  messageKey: '{featureName}.error.fetch'
+} as const satisfies RunQueryErrorDescriptorType
+
+export interface I{Domain}ListKeyParams {
+  contextId: string
 }
 
-{featureName}: {
-  all:    [QueryKeySegmentEnum.{FEATURE_NAME}] as const,
-  list:   (contextId: string) =>
-    [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.LIST, { contextId }] as const,
-  detail: (id: string) =>
-    [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.DETAIL, { id }] as const,
+export interface I{Domain}DetailKeyParams {
+  id: string
+}
+
+export const {DOMAIN}_MUTATION_KEYS = {
+  create: toQueryKey({
+    segments: [
+      QueryKeySegmentEnum.{FEATURE_NAME},
+      QueryKeySegmentEnum.CREATE
+    ]
+  })
+}
+
+export const {DOMAIN}_QUERY_KEYS = {
+  all: toQueryKey({ segments: [QueryKeySegmentEnum.{FEATURE_NAME}] }),
+  detail: ({ id }: I{Domain}DetailKeyParams) =>
+    toQueryKey({
+      params: { id },
+      segments: [
+        QueryKeySegmentEnum.{FEATURE_NAME},
+        QueryKeySegmentEnum.DETAIL
+      ]
+    }),
+  list: ({ contextId }: I{Domain}ListKeyParams) =>
+    toQueryKey({
+      params: { contextId },
+      segments: [
+        QueryKeySegmentEnum.{FEATURE_NAME},
+        QueryKeySegmentEnum.LIST
+      ]
+    })
 }
 ```
 
-Write every hand-written segment as a member of `QueryKeySegmentEnum`. When a
-query fails, the query client reports its key through `sanitizeQueryKey` from
-`@app/core`, which keeps only the values of that enum: an id, a search text or
-a hand-written segment missing from the enum shows up as `[redacted]`. Never
-pass a live key through `sanitizeQueryKey` yourself: every item would share one
-cache entry.
+The `messageKey` must exist in every i18n catalog (a failure reaches the user as that
+message, `docs/code-standards.md` § 19).
 
-Put every dynamic value of a key, an id, a search text or a filter, in one trailing
-params object, never as a bare segment: `sanitizeQueryKey` redacts the object whole,
-while a bare value equal to a registered word (`list('list')`) would survive it. The
-feature's `all` key stays the prefix of each of its keys, so invalidating it reaches
-them all; `pnpm validate` runs a test that walks every factory of `QueryKeys`.
+A domain owns its keys here, never in a central registry. Add the domain's segment as a member
+of `QueryKeySegmentEnum` in `src/lib/query/queryKeys.constant.ts`, the registry of the words a
+key is built from. When a query fails, the query client reports its key through
+`sanitizeQueryKey` from `@app/core`, which keeps only the values of that enum: an id, a search
+text or a hand-written segment missing from the enum shows up as `[redacted]`. Never pass a live
+key through `sanitizeQueryKey` yourself: every item would share one cache entry.
+
+Put every dynamic value of a key, an id, a search text or a filter, in one trailing params
+object (`toQueryKey`'s `params`), never as a bare segment: `sanitizeQueryKey` redacts the object
+whole. The domain's `all` key stays the prefix of each of its keys, so invalidating it reaches
+them all.
 
 ---
 
@@ -117,113 +161,128 @@ export interface I{Domain}ViewModel {
   createdAtDisplay: string
   // ...
 }
+
+export interface IGet{Domain}ListParams {
+  contextId: string
+  limit?: number
+}
 ```
 
 Place in `models/{Domain}.type.ts` if screen-local, or inside the service folder as `{domain}.type.ts`.
 
 ---
 
-## Step 3 — Service (`<domain>.service.ts`)
+## Step 3 — Source and service (`<domain>Source.helper.ts`, `<domain>.service.ts`)
+
+The source builds the request and answers `{ data, error }`, the shape a database client
+answers. It is the seam a project replaces with its own backend; a Supabase table query or RPC
+lives in a `packages/supabase` adapter, never in the service.
 
 ```typescript
-import { buildServiceError } from '@app/core'
-import type { I{Domain}Dto } from '@/services/{Domain}/{domain}.type'
+import type { IQueryAnswer } from '@app/core'
 
-// GET list
-export interface IGet{Domain}ListParams {
-  contextId: string
-  limit?: number
-  cursor?: string
+import { {DOMAIN}_API_URL, NO_{DOMAIN}S } from '@/services/{Domain}/{domain}.constant'
+import type {
+  I{Domain}Dto,
+  IGet{Domain}ListParams
+} from '@/services/{Domain}/{domain}.type'
+
+/** The {resource} endpoint's answer: its data, or the status of a response that is not OK. */
+export const request{Domain}List = async ({
+  contextId
+}: IGet{Domain}ListParams): Promise<IQueryAnswer<I{Domain}Dto[]>> => {
+  const response = await fetch(`${ {DOMAIN}_API_URL }?contextId=${contextId}`)
+
+  return response.ok
+    ? { data: (await response.json()) as I{Domain}Dto[], error: null }
+    : { data: NO_{DOMAIN}S, error: { status: response.status } }
 }
+```
 
-export const get{Domain}List = async (
+The service is one runner call, from `@app/core`:
+
+```typescript
+import { runCall, runQuery } from '@app/core'
+
+import { {DOMAIN}_FETCH_ERROR } from '@/services/{Domain}/{domain}.constant'
+import type {
+  I{Domain}Dto,
+  IGet{Domain}ListParams
+} from '@/services/{Domain}/{domain}.type'
+import { request{Domain}List } from '@/services/{Domain}/{domain}Source.helper'
+
+// A source that answers { data, error }: runQuery
+export const get{Domain}List = (
   params: IGet{Domain}ListParams
-): Promise<I{Domain}Dto[]> => {
-  const res = await fetch(`/api/{resource}?contextId=${params.contextId}`)
-  if (!res.ok) {
-    throw buildServiceError({ error: new Error('FETCH_FAILED') })
-  }
-  return res.json() as Promise<I{Domain}Dto[]>
-}
+): Promise<I{Domain}Dto[]> =>
+  runQuery({ error: {DOMAIN}_FETCH_ERROR, query: request{Domain}List(params) })
 
-// GET single
-export const get{Domain}ById = async (
-  { id }: { id: string }
-): Promise<I{Domain}Dto | null> => {
-  const res = await fetch(`/api/{resource}/${id}`)
-  if (res.status === 404) return null
-  if (!res.ok) throw buildServiceError({ error: new Error('FETCH_FAILED') })
-  return res.json() as Promise<I{Domain}Dto>
-}
-
-// POST (create)
-export interface ICreate{Domain}Payload {
-  // fields required for creation
-}
-
-export const create{Domain} = async (
-  payload: ICreate{Domain}Payload
-): Promise<I{Domain}Dto> => {
-  const res = await fetch('/api/{resource}', {
-    body: JSON.stringify(payload),
-    headers: { 'Content-Type': 'application/json' },
-    method: 'POST'
-  })
-  if (!res.ok) throw buildServiceError({ error: new Error('CREATE_FAILED') })
-  return res.json() as Promise<I{Domain}Dto>
-}
-
-// Supabase variant (via adapter / provider-behind-ports)
-// The backend client is accessed via IBackendClientProvider from @app/core.
-// Never import the Supabase SDK directly in a service — use the injected client.
+// A port that resolves or rejects: runCall
+export const signInWithPassword = (
+  credentials: ISignInWithPasswordParams
+): Promise<IAuthSession> =>
+  runCall({ call: getAuthGateway().signIn(credentials) })
 ```
 
 Rules:
-- Arrow const, single-object params
-- Returns raw DTO — never ViewModel, never formatted string
-- Throws `buildServiceError` on error (not `new Error` inline)
-- No data transformation here — that's the adapter's job
-- For Supabase: access the client via the port, not a direct SDK import
+- Arrow const, single-object params, ONE runner call per function
+- Returns raw DTOs, never a ViewModel or a formatted string; no transformation here
+- Never throws, catches, builds an `AppError` or an `Error`, or branches on `error`:
+  `local/service-calls-runner` holds it. `runQuery` throws the `AppError` the descriptor
+  names, `runCall` the `AppError` `buildServiceError` makes of a rejection
+- For Supabase: access the client via the port (`IBackendClientProvider`), not a direct SDK import
 
 ---
 
 ## Step 4 — Adapter (`<Domain>.adapter.ts`)
 
 ```typescript
-import type { I{Domain}Dto, I{Domain}ViewModel }
-  from '@/services/{Domain}/{domain}.type'
+import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
+import type {
+  I{Domain}Dto,
+  I{Domain}ViewModel
+} from '@/services/{Domain}/{domain}.type'
 
 // Private helpers — pure, locale-aware formatting
 const formatDate = (iso: string): string =>
   new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(new Date(iso))
 
-export const adapt{Domain} = (dto: I{Domain}Dto): I{Domain}ViewModel => ({
+export const adapt{Domain} = ({
+  dto
+}: IAppQueryAdapterParams<I{Domain}Dto>): I{Domain}ViewModel => ({
   id: dto.id,
   createdAt: new Date(dto.created_at),
   createdAtDisplay: formatDate(dto.created_at)
   // map every field
 })
 
-export const adapt{Domain}s = (dtos: I{Domain}Dto[]): I{Domain}ViewModel[] =>
-  dtos.map(adapt{Domain})
+export const adapt{Domain}s = ({
+  dto
+}: IAppQueryAdapterParams<I{Domain}Dto[]>): I{Domain}ViewModel[] =>
+  dto.map((item) => adapt{Domain}({ dto: item }))
 ```
 
 Rules:
 - Pure arrow functions — no async, no side effects, no React/TanStack imports
 - Formatting helpers are private (not exported)
 - The only place where DTO fields become domain model fields
+- Nothing calls an adapter by hand: a hook or a view hands it as the `adapter` option of
+  `useAppQuery` / `useAppMutation` (`local/adapter-only-in-wrapper`). A server read, where no
+  wrapper runs, adapts by hand
 
 ---
 
 ## Step 5 — Barrel (`index.ts`)
 
 ```typescript
-export { adapt{Domain}, adapt{Domain}s } from './{Domain}.adapter'
-export { create{Domain}, get{Domain}ById, get{Domain}List } from './{domain}.service'
+export { adapt{Domain}, adapt{Domain}s } from '@/services/{Domain}/{Domain}.adapter'
+export { get{Domain}List } from '@/services/{Domain}/{domain}.service'
 ```
 
 Barrel exports service functions and adapter functions **only**. Never export
-constants, types, or test utilities from the barrel.
+constants, types, or test utilities from the barrel: a hook imports the keys from
+`<domain>.constant`. Consumers import the barrel:
+`@/screens/<Screen>/services/<Domain>` or `@/services/<Domain>`.
 
 - **Register**: add the new `<Domain>` folder to `docs/maps/global-map.md` — `pnpm validate` (verify-maps check D) will fail if it's missing.
 
@@ -237,42 +296,30 @@ constants, types, or test utilities from the barrel.
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook' // the same in both apps
 import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 import { useAppQuery } from '@/lib/query/useAppQuery.hook'
-import { useInvalidateAppQuery } from '@/lib/query/useInvalidateAppQuery.hook'
-import { QueryKeys } from '@/lib/query/queryKeys.constant'
-import { adapt{Domain}s, create{Domain}, get{Domain}List }
+import { adapt{Domain}, adapt{Domain}s, create{Domain}, get{Domain}List }
   from '@/services/{Domain}'
-import type { I{Domain}ViewModel } from '@/services/{Domain}/{domain}.type'
+import {
+  {DOMAIN}_MUTATION_KEYS,
+  {DOMAIN}_QUERY_KEYS
+} from '@/services/{Domain}/{domain}.constant'
+import type { IUse{Domain}List } from '@/screens/{Screen}/hooks/use{Domain}List.type'
 
-// Query (read)
-export interface IUse{Domain}List {
-  contextId: string
-}
-
+// Query (read); its params type lives in use{Domain}List.type.ts (code-standards § 3.1)
 export const use{Domain}List = ({ contextId }: IUse{Domain}List) =>
-  useAppQuery<I{Domain}ViewModel[]>({
-    queryOptions: {
-      queryKey: QueryKeys.{featureName}.list(contextId),
-      queryFn: async () => {
-        const dtos = await get{Domain}List({ contextId })
-        return adapt{Domain}s(dtos)
-      }
-    }
+  useAppQuery({
+    adapter: adapt{Domain}s,
+    key: {DOMAIN}_QUERY_KEYS.list({ contextId }),
+    query: () => get{Domain}List({ contextId })
   })
 
 // Mutation (write)
 export const useCreate{Domain} = () => {
-  const invalidate = useInvalidateAppQuery()
   const { t } = useAppTranslator()
-  return useAppMutation<I{Domain}ViewModel, ICreate{Domain}Payload>({
-    mutationOptions: {
-      mutationFn: async (payload) => {
-        const dto = await create{Domain}(payload)
-        return adapt{Domain}(dto)
-      },
-      onSuccess: () => {
-        void invalidate({ queryKey: QueryKeys.{featureName}.all })
-      }
-    },
+  return useAppMutation({
+    adapter: adapt{Domain},
+    invalidates: [{DOMAIN}_QUERY_KEYS.all],
+    key: {DOMAIN}_MUTATION_KEYS.create,
+    mutation: (payload: ICreate{Domain}Payload) => create{Domain}(payload),
     // A failure's toast is its AppError's messageKey (code-standards § 19), and
     // every user-facing string is a catalog message, never a literal (§ 15).
     successMessage: t('{featureName}.created')
@@ -280,18 +327,28 @@ export const useCreate{Domain} = () => {
 }
 ```
 
+A query whose input is not known yet is `query: undefined`, which holds it (`skipToken`
+inside): there is no `enabled`, and an id is never faked as `''`
+(`local/no-empty-id-fallback`).
+
 The options are the app's own (`src/lib/query/useAppQuery.type.ts` and `useAppMutation.type.ts`).
-Besides `queryKey` and `queryFn`, a query takes `enabled`, `staleTime`, `retry`, `networkMode`
-(`'online'`, `'always'` or `'offlineFirst'`) and `keepPreviousData`; besides `mutationFn`, a mutation
-takes `mutationKey`, `gcTime` and the callbacks `onMutate({ variables })`,
-`onSuccess({ data, variables })`, `onError({ error, variables })` and
-`onSettled({ data, error, variables })`. An option left out keeps the query client's default. A
-control that waits on a keyed mutation reads `useIsAppMutating({ mutationKey })`. Each hook returns
-the same result object while none of its fields changed.
+A query takes `key`, `query`, `adapter`, `keepPreviousData`, `networkMode` (`'online'`,
+`'always'` or `'offlineFirst'`), `retry` and `staleTime`; a mutation takes `key`, `mutation`,
+`adapter`, `invalidates`, `gcTime`, `successMessage`, `errorMessage` and the callbacks
+`onMutate({ params })`, `onSuccess({ params, result })`, `onError({ error, params })` and
+`onSettled({ error, params, result })`. An option left out keeps the query client's default.
+`invalidates` refreshes every key it lists once the mutation succeeds, before the success
+toast, so a hook never reaches the query client. A mutation key is built like a query key, in
+the domain's constant (`AUTH_MUTATION_KEYS.signIn`). A control that waits on a keyed mutation
+reads `useIsAppMutating({ key })`. Each hook returns the same result object while none
+of its fields changed.
 
 A failed query queues no toast (`docs/code-standards.md` § 19): the screen reads
 `isError` and renders `ErrorState`, or wraps the block in `AsyncBoundary`, with the
 query's `refetch` as its retry. Only a mutation's failure is a toast.
+
+A test of a hook or a screen that runs queries renders it inside `createQueryWrapper()` from
+`@/test/query.helper`; `createTestQueryClient()` is the client it reads.
 
 ---
 
@@ -300,11 +357,13 @@ query's `refetch` as its retry. Only a mutation's failure is a toast.
 | DO                                            | DON'T                                      |
 | --------------------------------------------- | ------------------------------------------ |
 | Return raw DTOs from service functions        | Map/transform inside service functions     |
-| Keep adapter functions pure (no async)        | Call async functions in adapters           |
+| Keep adapter functions pure (no async), handed as the wrapper's `adapter` | Call async functions in adapters, or call an adapter by hand |
+| Hold a query with `query: undefined`          | Add `enabled`, or fake an id as `''`       |
+| Name the keys a mutation refreshes in `invalidates` | Reach the query client from a hook   |
 | Use `useAppQuery` / `useAppMutation`          | Call `useQuery`/`useMutation` directly     |
-| Register query keys in `QueryKeys`            | Inline array literals in `queryKey`        |
+| Own the keys in `<domain>.constant.ts` with `toQueryKey` | Inline array literals in `key`, or a central registry |
 | Single-object params in service functions     | Positional arguments                       |
-| Use `buildServiceError` for error mapping     | Throw raw `new Error(...)` strings         |
+| Make a service one `runQuery` / `runCall` call | Throw, catch or build an error in a service |
 | Access Supabase only via port/adapter         | Import Supabase SDK directly in features   |
 | Export service + adapter only from barrel     | Export constants or tests from the barrel  |
 | Write key segments from `QueryKeySegmentEnum` | Wrap a live key in `sanitizeQueryKey`      |

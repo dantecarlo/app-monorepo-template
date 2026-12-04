@@ -160,24 +160,30 @@ props.
 rg -n 'fetch\(' <BLOCK_ROOT> --glob '*.screen.tsx' --glob '*.component.tsx' --glob '*.hook.ts*'
 ```
 
-### Services folder-grouping audit (global `src/services/`)
+### Services folder-grouping audit (both roots)
 
-When auditing shared services (not screen-local ones), also check:
+A domain sits where its consumers are: `src/screens/<Screen>/services/<Domain>/` when one screen
+alone uses it, `src/services/<Domain>/` when two or more blocks do. Audit both roots with the
+same contract:
 
-- Any `.service.ts` or `.adapter.ts` found directly under `src/services/`
-  (i.e. **not** inside a `src/services/<Domain>/` subfolder) →
+- Any `.service.ts` or `.adapter.ts` found directly under `src/services/` or
+  `src/screens/*/services/` (i.e. **not** inside a `<Domain>/` subfolder) →
   **BLOCKER**: services must be grouped in a PascalCase domain folder.
-- Each `src/services/<Domain>/` folder must contain an `index.ts` barrel.
+- Each `<Domain>/` folder of either root must contain an `index.ts` barrel.
   Missing barrel → **BLOCKER**.
+- A `src/services/<Domain>/` that one screen alone imports → **BLOCKER**: it belongs under that
+  screen (`verify:pairing` fails it).
+- Each `*.service.ts` is one `runQuery` / `runCall` call; a `throw`, a `try`/`catch` or an
+  `Error` built in a service → **BLOCKER** (`local/service-calls-runner`).
 - The barrel must re-export service functions and adapter functions only.
   Constants or test utilities re-exported from the barrel → **WARNING**.
 
 ```bash
-# Flag any service/adapter files at the flat services root (should be 0):
-fd -t f '\.(service|adapter)\.ts$' src/services --max-depth 1
+# Flag any service/adapter files at a flat services root (should be 0):
+fd -t f '\.(service|adapter)\.ts$' src/services src/screens/*/services --max-depth 1
 
-# Check each Domain folder has an index.ts barrel:
-fd -t d . src/services --max-depth 1 | while read d; do
+# Check each Domain folder of both roots has an index.ts barrel:
+fd -t d . src/services src/screens/*/services --max-depth 1 | while read d; do
   [ -f "$d/index.ts" ] || echo "Missing barrel: $d"
 done
 ```

@@ -27,11 +27,14 @@ Same shape at every level: **shared lives at the root of `src/`** (`components`,
 screen**, not by feature: take a view, build its screen, and for each thing it needs apply:
 
 > **"Used by more than this screen?"** → yes = shared (`src/…`), no = screen-local
-> (`src/screens/<S>/…`). **Services are transversal by default** — each domain lives in
-> `src/services/<Domain>/` (PascalCase), with its **adapter**, a barrel `index.ts`, and
-> optional constants. External consumers import from the barrel; internal files use the
-> full alias path. **Never `fetch` in a component.** Data flows
-> `screen → hook → service → adapter`.
+> (`src/screens/<S>/…`). **Services follow the same question** — a domain one screen alone
+> uses lives in `src/screens/<S>/services/<Domain>/`, one two or more blocks use in
+> `src/services/<Domain>/` (PascalCase), with its **adapter**, a barrel `index.ts`, and its
+> constants (error descriptors, query keys); `verify:pairing` fails a shared domain one screen
+> alone imports. External consumers import from the barrel; internal files use the full alias
+> path. **Never `fetch` in a component.** Data flows
+> `screen → hook → useAppQuery → service → runQuery | runCall → source`, the adapter handed to
+> `useAppQuery` ([ADR 0005](../decisions/0005-data-access-layering.md)).
 
 ## 3. Shared vs per-app — the sharing model ("intermediate")
 

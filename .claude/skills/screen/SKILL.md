@@ -5,7 +5,8 @@ description: >
   states, and renders a screen template it picks from the catalog first. Scaffolds
   {Name}.screen.tsx + index.ts (mandatory); optional {Name}.style.ts, components/,
   hooks/, models/, services/ subfolders.
-  Uses useAppQuery/useAppMutation from @/lib/query and the QueryKeys constant.
+  Uses useAppQuery/useAppMutation from @/lib/query with the query keys of its
+  domain's constant; a domain only this screen uses lives in its services/ folder.
   Arrow-only, alias imports, named export. Handles Next.js app/ and Expo Router
   registration.
   USE WHEN: "create screen", "new screen [name]", "build the [name] page/screen",
@@ -77,8 +78,8 @@ src/screens/{Name}/
 │   └── use{Name}.hook.ts
 ├── models/                  # optional — block-local *.type.ts
 │   └── {Name}.type.ts
-└── services/                # optional — when the screen owns its data layer
-    └── {name}.service.ts + {Name}.adapter.ts
+└── services/                # optional — the domains only this screen uses
+    └── {Domain}/            # {domain}.service.ts + {Domain}.adapter.ts + {domain}.constant.ts + index.ts
 ```
 
 ---
@@ -100,40 +101,39 @@ export interface I{Name}ScreenData {
 
 ---
 
-## Step 2 — Query Keys
+## Step 2 — Query Keys (`services/{Domain}/{domain}.constant.ts`)
 
-Add to `src/lib/query/queryKeys.constant.ts`:
+The domain owns its keys, built with `toQueryKey` from `@/lib/query/queryKey.helper`. A domain
+only this screen uses sits in `src/screens/{Name}/services/{Domain}/`; one two or more blocks use
+sits in `src/services/{Domain}/` (`service` skill, `verify:pairing`).
 
 ```typescript
-// The existing enum, with one member added for the new feature:
-export enum QueryKeySegmentEnum {
-  DETAIL = 'detail',
-  {FEATURE_NAME} = '{featureName}', // the new feature's segment
-  ITEMS = 'items',
-  LIST = 'list'
-}
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
 
-{featureName}: {
-  all:    [QueryKeySegmentEnum.{FEATURE_NAME}] as const,
-  list:   (contextId: string) =>
-    [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.LIST, { contextId }] as const,
-  detail: (id: string) =>
-    [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.DETAIL, { id }] as const,
+export const {DOMAIN}_QUERY_KEYS = {
+  all: toQueryKey({ segments: [QueryKeySegmentEnum.{FEATURE_NAME}] }),
+  list: ({ contextId }: { contextId: string }) =>
+    toQueryKey({
+      params: { contextId },
+      segments: [
+        QueryKeySegmentEnum.{FEATURE_NAME},
+        QueryKeySegmentEnum.LIST
+      ]
+    })
 }
 ```
 
-Write every hand-written segment as a member of `QueryKeySegmentEnum`. When a
-query fails, the query client reports its key through `sanitizeQueryKey` from
-`@app/core`, which keeps only the values of that enum: an id, a search text or
-a hand-written segment missing from the enum shows up as `[redacted]`. Never
-pass a live key through `sanitizeQueryKey` yourself: every item would share one
-cache entry.
+Add the domain's segment as a member of `QueryKeySegmentEnum` in
+`src/lib/query/queryKeys.constant.ts`, the registry of the words a key is built from. When a
+query fails, the query client reports its key through `sanitizeQueryKey` from `@app/core`, which
+keeps only the values of that enum: an id, a search text or a hand-written segment missing from
+the enum shows up as `[redacted]`. Never pass a live key through `sanitizeQueryKey` yourself:
+every item would share one cache entry.
 
-Put every dynamic value of a key, an id, a search text or a filter, in one trailing
-params object, never as a bare segment: `sanitizeQueryKey` redacts the object whole,
-while a bare value equal to a registered word (`list('list')`) would survive it. The
-feature's `all` key stays the prefix of each of its keys, so invalidating it reaches
-them all; `pnpm validate` runs a test that walks every factory of `QueryKeys`.
+Put every dynamic value of a key, an id, a search text or a filter, in one trailing params
+object, never as a bare segment: `sanitizeQueryKey` redacts the object whole. The domain's `all`
+key stays the prefix of each of its keys, so invalidating it reaches them all.
 
 ---
 
@@ -145,15 +145,14 @@ them all; `pnpm validate` runs a test that walks every factory of `QueryKeys`.
 import { toDataState } from '@app/ui-contracts'
 
 import { useAppQuery } from '@/lib/query/useAppQuery.hook'
-import { QueryKeys } from '@/lib/query/queryKeys.constant'
 import { EMPTY_{NAME}_ITEMS } from '@/screens/{Name}/{Name}.constant'
-import { getItems } from '@/services/Items'
-import { adaptItems } from '@/services/Items'
-import type { I{Entity}ViewModel } from '@/services/Items'
+import {
+  adaptItems,
+  getItems
+} from '@/screens/{Name}/services/Items'
+import { ITEMS_QUERY_KEYS } from '@/screens/{Name}/services/Items/items.constant'
 
-export interface IUse{Name} {
-  contextId: string
-}
+import type { IUse{Name} } from '@/screens/{Name}/hooks/use{Name}.type' // its params type (code-standards § 3.1)
 
 export const use{Name} = ({ contextId }: IUse{Name}) => {
   const {
@@ -162,14 +161,10 @@ export const use{Name} = ({ contextId }: IUse{Name}) => {
     isFetching,
     isLoading,
     refetch
-  } = useAppQuery<I{Entity}ViewModel[]>({
-    queryOptions: {
-      queryKey: QueryKeys.{feature}.list(contextId),
-      queryFn: async () => {
-        const dtos = await getItems({ contextId })
-        return adaptItems(dtos)
-      }
-    }
+  } = useAppQuery({
+    adapter: adaptItems,
+    key: ITEMS_QUERY_KEYS.list({ contextId }),
+    query: () => getItems({ contextId })
   })
   const onRetry = () => {
     void refetch()
@@ -189,12 +184,13 @@ export const use{Name} = ({ contextId }: IUse{Name}) => {
 ```
 
 The options are the app's own (`src/lib/query/useAppQuery.type.ts` and `useAppMutation.type.ts`).
-Besides `queryKey` and `queryFn`, a query takes `enabled`, `staleTime`, `retry`, `networkMode`
-(`'online'`, `'always'` or `'offlineFirst'`) and `keepPreviousData`; besides `mutationFn`, a mutation
-takes `mutationKey`, `gcTime` and the callbacks `onMutate({ variables })`,
-`onSuccess({ data, variables })`, `onError({ error, variables })` and
-`onSettled({ data, error, variables })`. An option left out keeps the query client's default. A
-control that waits on a keyed mutation reads `useIsAppMutating({ mutationKey })`. Each hook returns
+A query takes `key`, `query`, `adapter`, `keepPreviousData`, `networkMode` (`'online'`,
+`'always'` or `'offlineFirst'`), `retry` and `staleTime`; `query: undefined` holds it until an
+input is known (there is no `enabled`, and an id is never faked as `''`). A mutation takes
+`key`, `mutation`, `adapter`, `invalidates`, `gcTime` and the callbacks `onMutate({ params })`,
+`onSuccess({ params, result })`, `onError({ error, params })` and
+`onSettled({ error, params, result })`. An option left out keeps the query client's default. A
+control that waits on a keyed mutation reads `useIsAppMutating({ key })`. Each hook returns
 the same result object while none of its fields changed.
 
 A failed query queues no toast (`docs/code-standards.md` § 19): the hook hands the query's

@@ -142,14 +142,18 @@ const DANGER_COLOR = '#ef4444'
 
 ## 6. Service + Adapter — Per-Domain Folder (Rule 6)
 
-Services live in dedicated PascalCase subfolders under `src/services/`:
+A domain lives in a dedicated PascalCase folder placed by its consumers: under
+`src/screens/<Screen>/services/<Domain>/` when one screen alone uses it, under
+`src/services/<Domain>/` when two or more blocks do, or a block outside the screens
+(`verify:pairing` fails a `src/services/` domain that one screen alone imports).
 
 ```
-src/services/
+src/screens/ItemsDashboard/services/   # or src/services/
 └── Items/
-    ├── items.service.ts       # async fetch functions, returns raw DTOs
-    ├── Items.adapter.ts       # pure DTO → domain shape (no async, no I/O)
-    ├── items.constant.ts      # optional domain constants
+    ├── items.service.ts       # one runner call per operation, returns raw DTOs
+    ├── Items.adapter.ts       # pure ({ dto }) => view (no async, no I/O)
+    ├── items.constant.ts      # error descriptor + query keys (+ domain constants)
+    ├── itemsSource.helper.ts  # optional: the source a service names
     ├── index.ts               # barrel: exports service + adapter ONLY
     └── __tests__/             # each unit's test, named after it
         ├── items.service.test.ts
@@ -158,12 +162,22 @@ src/services/
 
 - The barrel (`index.ts`) exports service functions and adapter functions only.
   Never exports constants, types, or test utilities.
-- External consumers import from the barrel: `import { ... } from '@/services/Items'`.
-- Internal files use full alias paths: `@/services/Items/<file>` (no `../`).
+- External consumers import from the barrel:
+  `import { ... } from '@/screens/ItemsDashboard/services/Items'`, or `'@/services/<Domain>'`
+  for a shared domain.
+- Internal files use full alias paths: `@/screens/ItemsDashboard/services/Items/<file>` (no `../`).
 - Service and adapter are **always paired**. Never create one without the other.
-- Service returns raw DTOs. Adapter is pure — no async, no side effects.
+- A service is **one runner call**: `runQuery({ error, query })` for a source that answers
+  `{ data, error }`, `runCall({ call })` for a port that resolves or rejects, both from
+  `@app/core`. It never throws, catches, builds an error or branches on `error`
+  (`local/service-calls-runner`). Its error descriptor, `{ code, messageKey } as const satisfies
+  RunQueryErrorDescriptorType`, lives in `<domain>.constant.ts`.
+- The adapter is pure and a hook hands it to the wrapper as the `adapter` option; nothing calls
+  it by hand (`local/adapter-only-in-wrapper`).
 
-Data flow: `Component → Hook → Service → Adapter`
+Data flow: `View → Hook → useAppQuery / useAppMutation → Service → runQuery | runCall → Source`,
+with the adapter as the wrapper's `adapter` option
+(`docs/decisions/0005-data-access-layering.md`).
 
 ---
 
@@ -176,7 +190,7 @@ import { Item } from '../../domain/Item.type'
 // ✅ Alias imports
 import { IAuthGateway } from '@app/core'          // workspace package
 import { ItemCard } from '@/components/ui/ItemCard' // app-local alias
-import { getItems } from '@/services/Items'         // domain barrel
+import { getItems } from '@/screens/ItemsDashboard/services/Items' // domain barrel
 ```
 
 Available aliases:
@@ -218,7 +232,7 @@ const useItems = ({ limit, search }: IUseItems) => { ... }
 ```
 
 Exceptions: React event handlers, array callbacks (`map`, `filter`),
-third-party library callbacks (TanStack `queryFn`, MSW handlers).
+third-party library callbacks (a wrapper's `onSuccess`, MSW handlers).
 
 ---
 
@@ -324,56 +338,61 @@ screens are an explicit allowlist (`RSC_ASYNC_SCREEN_OVERRIDE`). See
 ## 11. TanStack Query Wrappers
 
 Use `useAppQuery` and `useAppMutation` from `@/lib/query`. Never call
-`useQuery`/`useMutation` directly in features: only `src/lib/query/` imports TanStack Query.
-Both take and return the app's own types (`IAppQueryOptions` → `IAppQueryResult`: `data`,
-`error`, `isError`, `isLoading`, `isSuccess`, `refetch`; `IAppMutationOptions` →
+`useQuery`/`useMutation` directly in features: only `src/lib/query/` imports TanStack Query,
+and its public types are vendor-free (`local/seam-type-vendor-free`): the query client is the
+opaque `AppQueryClientType`.
+Both take and return the app's own types (`IAppQueryParams` → `IAppQueryResult`: `data`,
+`error`, `isError`, `isFetching`, `isLoading`, `isSuccess`, `refetch`; `IAppMutationParams` →
 `IAppMutationResult`: `data`, `error`, `isError`, `isPending`, `isSuccess`, `mutate`, `reset`),
-and every mutation callback (`onMutate`, `onSuccess`, `onError`, `onSettled`) receives one object.
-A query also takes `enabled`, `staleTime`, `retry`, `networkMode` and `keepPreviousData`, a mutation
-`mutationKey` and `gcTime`, and `useIsAppMutating({ mutationKey })` tells whether a keyed mutation
-runs. The app root renders
-`AppQueryProvider`; a mutation invalidates a feature's keys through `useInvalidateAppQuery`:
+and every mutation callback (`onMutate`, `onSuccess`, `onError`, `onSettled`) receives one object:
+`{ params }`, `{ params, result }`, `{ error, params }`, `{ error, params, result }`.
+A query takes `key`, `query`, `adapter`, `keepPreviousData`, `networkMode`, `retry` and
+`staleTime`; `query: undefined` holds it until an input is known (`skipToken` inside), so there is
+no `enabled`, and an id is never faked as `''` (`local/no-empty-id-fallback`). A mutation takes
+`key`, `mutation`, `adapter`, `invalidates`, `gcTime`, `successMessage` and `errorMessage`, and
+`useIsAppMutating({ key })` tells whether a keyed mutation runs. The app root renders
+`AppQueryProvider`; a mutation refreshes a domain's keys through `invalidates`, so no hook reaches
+the query client:
 
 ```typescript
-const invalidate = useInvalidateAppQuery()
-void invalidate({ queryKey: QueryKeys.items.all })
-```
-
-```typescript
-const useItemList = ({ limit, search }: IUseItemList) => {
-  return useAppQuery<IItemViewModel[]>({
-    queryOptions: {
-      queryKey: QueryKeys.items.list({ limit, search }),
-      queryFn: async () => {
-        const dtos = await getItems({ limit, search })
-        return adaptItems(dtos)
-      }
-    }
+const useItemList = ({ limit, search }: IUseItemList) =>
+  useAppQuery({
+    adapter: adaptItems,
+    key: ITEMS_QUERY_KEYS.list({ limit, search }),
+    query: () => getItems({ limit, search })
   })
-}
+
+const useCreateItem = () =>
+  useAppMutation({
+    adapter: adaptItem,
+    invalidates: [ITEMS_QUERY_KEYS.all],
+    key: ITEMS_MUTATION_KEYS.create,
+    mutation: (payload: ICreateItemPayload) => createItem(payload)
+  })
 ```
 
 A failed query queues no toast (`docs/code-standards.md` § 19): the screen reads
 `isError` and renders `ErrorState`, or wraps the block in `AsyncBoundary`, with the
 query's `refetch` as its retry. Only a mutation's failure is a toast.
 
-Register all query keys in `@/lib/query/queryKeys.constant.ts` (never inline strings).
-Write every hand-written segment as a member of `QueryKeySegmentEnum`. When a
-query fails, the query client reports its key through `sanitizeQueryKey` from
-`@app/core`, which keeps only the values of that enum: an id, a search text or
-a hand-written segment missing from the enum shows up as `[redacted]`. Never
-pass a live key through `sanitizeQueryKey` yourself: every item would share one
-cache entry.
+A domain owns its query keys, in its `<domain>.constant.ts`, built with
+`toQueryKey({ segments, params })` from `@/lib/query/queryKey.helper`. Its segments are members
+of `QueryKeySegmentEnum` (`@/lib/query/queryKeys.constant.ts`, the registry of words), never
+inline strings. When a query fails, the query client reports its key through `sanitizeQueryKey`
+from `@app/core`, which keeps only the values of that enum: an id, a search text or a
+hand-written segment missing from the enum shows up as `[redacted]`. Never pass a live key
+through `sanitizeQueryKey` yourself: every item would share one cache entry.
 
 Put every dynamic value of a key, an id, a search text or a filter, in one trailing
-params object, never as a bare segment: `sanitizeQueryKey` redacts the object whole,
-while a bare value equal to a registered word (`list('list')`) would survive it. The
-feature's `all` key stays the prefix of each of its keys, so invalidating it reaches
-them all; `pnpm validate` runs a test that walks every factory of `QueryKeys`.
+params object, never as a bare segment: `sanitizeQueryKey` redacts the object whole. The
+domain's `all` key stays the prefix of each of its keys, so invalidating it reaches them all.
 
-A key holds every value its `queryFn` reads, so two queries that read different values
-never share a cache entry: the items list is keyed by `QueryKeys.items.list({ limit, search })`,
-because `getItems` reads both.
+A key holds every value its `query` reads, so two queries that read different values
+never share a cache entry: the items list is keyed by
+`ITEMS_QUERY_KEYS.list({ limit, search })`, because `getItems` reads both.
+
+A test of a hook or a screen that runs queries wraps it in `createQueryWrapper()` and reads
+its client from `createTestQueryClient()`, both of `@/test/query.helper`.
 
 ---
 
@@ -420,8 +439,8 @@ The `@app/core` package holds everything that must stay framework-agnostic:
 import type { IAuthGateway } from '@app/core'
 import type { IBackendClientProvider } from '@app/core'
 
-// Error handling
-import { AppError, buildServiceError } from '@app/core'
+// Error handling and the runners a service calls
+import { AppError, runCall, runQuery } from '@app/core'
 
 // PII scrubbing (before any logging; the query client sanitizes failed keys)
 import { scrubPII, PII_KEYS, sanitizeQueryKey } from '@app/core'
@@ -437,7 +456,9 @@ import { scrubPII, PII_KEYS, sanitizeQueryKey } from '@app/core'
   from `src/lib/auth/authGateway.adapter.ts`, its backend-neutral seam: it lists the gateway a
   backend adapter builds (`src/lib/supabase/authGateway.adapter.ts` for Supabase) in that
   backend's region, or serves a no-op gateway when the project keeps none.
-- `buildServiceError` / `AppError` are the standard error shapes for services.
+- `runQuery` / `runCall` are what a service calls: they return the data or throw the `AppError`
+  the service's descriptor names (`buildServiceError` is what they use inside for a rejection).
+  A service never builds an error itself.
 
 ---
 

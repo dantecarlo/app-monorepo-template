@@ -2,9 +2,10 @@
 name: feature
 description: >
   Scaffold a complete coordinated slice across the template's real layers in dependency
-  order: domain types/ports in @app/core (when cross-app) → service folder
-  src/services/<Domain>/ (service+adapter+barrel) → query hook (useAppQuery) →
-  component block(s) → screen block → route registration → QueryKeys. Enforces all
+  order: domain types/ports in @app/core (when cross-app) → service folder placed by its
+  consumers, src/screens/<Name>/services/<Domain>/ or src/services/<Domain>/ (constant
+  with error descriptor + query keys, service as one runner call, adapter, barrel) → query
+  hook (useAppQuery) → component block(s) → screen block → route registration. Enforces all
   template conventions (arrow-only, alias imports, per-domain service folders, I-prefix,
   no-semi). De-businessified end-to-end. After product-discovery, this is the first
   implementation scaffold.
@@ -19,7 +20,8 @@ description: >
 
 > Generates a complete coordinated feature in one pass across the template's layers.
 > The template has no `features/` fractal — a feature is a coordinated slice across
-> `src/services/<Domain>/`, `src/screens/{Name}/`, and `src/components/{Name}/`.
+> `src/screens/{Name}/services/<Domain>/` (or `src/services/<Domain>/` when two or more blocks
+> use the domain), `src/screens/{Name}/`, and `src/components/{Name}/`.
 >
 > Read `arch` before starting. If you haven't done product discovery, run the
 > `product-discovery` skill first to clarify scope before scaffolding.
@@ -41,17 +43,18 @@ description: >
 ## Generated Structure
 
 ```
-src/services/<Domain>/
-├── <domain>.service.ts          # async fetch functions, returns raw DTOs
-├── <Domain>.adapter.ts          # pure DTO → domain shape
-├── <domain>.constant.ts         # optional domain constants
+src/screens/<Name>/services/<Domain>/   # src/services/<Domain>/ when shared
+├── <domain>.service.ts          # one runner call per operation, returns raw DTOs
+├── <Domain>.adapter.ts          # pure ({ dto }) => view
+├── <domain>.constant.ts         # error descriptor + query keys
+├── <domain>Source.helper.ts     # the source a service names
 ├── index.ts                     # barrel: service + adapter ONLY
 └── __tests__/                   # each unit's test, named after it
     ├── <domain>.service.test.ts
     └── <Domain>.adapter.test.ts
 
 src/lib/query/queryKeys.constant.ts
-└── # add <domain>: { all, list, detail } entry
+└── # add the domain's segment to QueryKeySegmentEnum
 
 src/screens/<Name>/
 ├── <Name>.screen.tsx            # container — composes components, owns layout
@@ -76,7 +79,7 @@ app/(tabs)/{route}.tsx           # Expo Router entry (mobile)
 
 ## Step 1 — Types
 
-Place in `src/services/<Domain>/<domain>.type.ts` (domain-scoped) or
+Place in `<domain>.type.ts` of the service folder (domain-scoped) or
 `@app/core` ports (if the type is used cross-app):
 
 ```typescript
@@ -106,117 +109,124 @@ export interface I{Domain}Summary {
 
 ---
 
-## Step 2 — Service (`src/services/<Domain>/<domain>.service.ts`)
+## Step 2 — Constants (`<domain>.constant.ts`)
+
+The error descriptor a failed read becomes, whose `messageKey` exists in every i18n catalog, and
+the domain's query keys, built with `toQueryKey`: segments of `QueryKeySegmentEnum`, then one
+trailing params object holding every dynamic value.
 
 ```typescript
-import { buildServiceError } from '@app/core'
-import type { I{Domain}Dto } from '@/services/{Domain}/{domain}.type'
+import type { RunQueryErrorDescriptorType } from '@app/core'
 
-export interface IGet{Domain}ListParams {
-  contextId: string
-  limit?: number
-}
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
 
-export const get{Domain}List = async (
-  params: IGet{Domain}ListParams
-): Promise<I{Domain}Dto[]> => {
-  const res = await fetch(
-    `/api/{resource}?contextId=${params.contextId}`
-  )
-  if (!res.ok) {
-    throw buildServiceError({ error: new Error('FETCH_FAILED') })
-  }
-  return res.json() as Promise<I{Domain}Dto[]>
-}
+export const {DOMAIN}_FETCH_ERROR = {
+  code: '{DOMAIN}_FETCH_FAILED',
+  messageKey: '{featureName}.error.fetch'
+} as const satisfies RunQueryErrorDescriptorType
 
-export interface ICreate{Domain}Payload {
-  contextId: string
-  // required creation fields
-}
-
-export const create{Domain} = async (
-  payload: ICreate{Domain}Payload
-): Promise<I{Domain}Dto> => {
-  const res = await fetch('/api/{resource}', {
-    body: JSON.stringify(payload),
-    headers: { 'Content-Type': 'application/json' },
-    method: 'POST'
+export const {DOMAIN}_MUTATION_KEYS = {
+  create: toQueryKey({
+    segments: [
+      QueryKeySegmentEnum.{FEATURE_NAME},
+      QueryKeySegmentEnum.CREATE
+    ]
   })
-  if (!res.ok) throw buildServiceError({ error: new Error('CREATE_FAILED') })
-  return res.json() as Promise<I{Domain}Dto>
+}
+
+export const {DOMAIN}_QUERY_KEYS = {
+  all: toQueryKey({ segments: [QueryKeySegmentEnum.{FEATURE_NAME}] }),
+  list: ({ contextId }: { contextId: string | undefined }) =>
+    toQueryKey({
+      params: { contextId },
+      segments: [
+        QueryKeySegmentEnum.{FEATURE_NAME},
+        QueryKeySegmentEnum.LIST
+      ]
+    })
 }
 ```
 
 ---
 
-## Step 3 — Adapter (`src/services/<Domain>/<Domain>.adapter.ts`)
+## Step 3 — Source and service (`<domain>Source.helper.ts`, `<domain>.service.ts`)
+
+The source builds the request and answers `{ data, error }`; the service is ONE runner call
+from `@app/core` and never throws, catches, builds an error or branches on `error`
+(`local/service-calls-runner`):
 
 ```typescript
-import type { I{Domain}Dto, I{Domain}ViewModel }
-  from '@/services/{Domain}/{domain}.type'
+import { runQuery } from '@app/core'
+
+import { {DOMAIN}_FETCH_ERROR } from '@/screens/{Name}/services/{Domain}/{domain}.constant'
+import type {
+  I{Domain}Dto,
+  IGet{Domain}ListParams
+} from '@/screens/{Name}/services/{Domain}/{domain}.type'
+import { request{Domain}List } from '@/screens/{Name}/services/{Domain}/{domain}Source.helper'
+
+export const get{Domain}List = (
+  params: IGet{Domain}ListParams
+): Promise<I{Domain}Dto[]> =>
+  runQuery({ error: {DOMAIN}_FETCH_ERROR, query: request{Domain}List(params) })
+```
+
+A port that resolves or rejects uses `runCall({ call })` instead. Write the source and the
+`create{Domain}` service the same way; `service` § Step 3 has the source's code.
+
+---
+
+## Step 4 — Adapter (`<Domain>.adapter.ts`)
+
+```typescript
+import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
+import type {
+  I{Domain}Dto,
+  I{Domain}ViewModel
+} from '@/screens/{Name}/services/{Domain}/{domain}.type'
 
 const formatDate = (iso: string): string =>
   new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
     new Date(iso)
   )
 
-export const adapt{Domain} = (dto: I{Domain}Dto): I{Domain}ViewModel => ({
+export const adapt{Domain} = ({
+  dto
+}: IAppQueryAdapterParams<I{Domain}Dto>): I{Domain}ViewModel => ({
   id: dto.id,
   contextId: dto.context_id,
   createdAt: new Date(dto.created_at),
   createdAtDisplay: formatDate(dto.created_at)
 })
 
-export const adapt{Domain}s = (dtos: I{Domain}Dto[]): I{Domain}ViewModel[] =>
-  dtos.map(adapt{Domain})
+export const adapt{Domain}s = ({
+  dto
+}: IAppQueryAdapterParams<I{Domain}Dto[]>): I{Domain}ViewModel[] =>
+  dto.map((item) => adapt{Domain}({ dto: item }))
 ```
+
+Nothing calls an adapter by hand: the hook hands it as the wrapper's `adapter` option
+(`local/adapter-only-in-wrapper`).
 
 ---
 
-## Step 4 — Barrel (`src/services/<Domain>/index.ts`)
+## Step 5 — Barrel (`index.ts`)
 
 ```typescript
-export { adapt{Domain}, adapt{Domain}s } from './{Domain}.adapter'
+export {
+  adapt{Domain},
+  adapt{Domain}s
+} from '@/screens/{Name}/services/{Domain}/{Domain}.adapter'
 export {
   create{Domain},
   get{Domain}List
-} from './{domain}.service'
+} from '@/screens/{Name}/services/{Domain}/{domain}.service'
 ```
 
-Service + adapter exports only — never constants, types, or test utilities.
-
----
-
-## Step 5 — Query Keys
-
-Add to `src/lib/query/queryKeys.constant.ts`:
-
-```typescript
-// The existing enum, with one member added for the new feature:
-export enum QueryKeySegmentEnum {
-  DETAIL = 'detail',
-  {FEATURE_NAME} = '{featureName}', // the new feature's segment
-  ITEMS = 'items',
-  LIST = 'list'
-}
-
-{featureName}: {
-  all:    [QueryKeySegmentEnum.{FEATURE_NAME}] as const,
-  list:   (contextId: string) =>
-    [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.LIST, { contextId }] as const,
-  detail: (id: string) =>
-    [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.DETAIL, { id }] as const
-}
-```
-
-Write every hand-written segment as a member of `QueryKeySegmentEnum`: an error
-report keeps only its values and shows every other segment as `[redacted]`.
-
-Put every dynamic value of a key, an id, a search text or a filter, in one trailing
-params object, never as a bare segment: `sanitizeQueryKey` redacts the object whole,
-while a bare value equal to a registered word (`list('list')`) would survive it. The
-feature's `all` key stays the prefix of each of its keys, so invalidating it reaches
-them all; `pnpm validate` runs a test that walks every factory of `QueryKeys`.
+Service + adapter exports only — never constants, types, or test utilities. A domain two or
+more blocks use sits in `src/services/<Domain>/` and is imported as `@/services/<Domain>`;
+`verify:pairing` fails a `src/services/` domain that one screen alone imports.
 
 ---
 
@@ -228,42 +238,36 @@ them all; `pnpm validate` runs a test that walks every factory of `QueryKeys`.
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook' // the same in both apps
 import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 import { useAppQuery } from '@/lib/query/useAppQuery.hook'
-import { useInvalidateAppQuery } from '@/lib/query/useInvalidateAppQuery.hook'
-import { QueryKeys } from '@/lib/query/queryKeys.constant'
 import {
+  adapt{Domain},
   adapt{Domain}s,
   create{Domain},
   get{Domain}List
-} from '@/services/{Domain}'
-import type { I{Domain}ViewModel } from '@/services/{Domain}/{domain}.type'
+} from '@/screens/{Name}/services/{Domain}'
+import {
+  {DOMAIN}_MUTATION_KEYS,
+  {DOMAIN}_QUERY_KEYS
+} from '@/screens/{Name}/services/{Domain}/{domain}.constant'
 
-export interface IUse{Name} {
-  contextId: string
-}
+import type { IUse{Name} } from '@/screens/{Name}/hooks/use{Name}.type' // its params type (code-standards § 3.1)
 
 export const use{Name} = ({ contextId }: IUse{Name}) => {
-  const query = useAppQuery<I{Domain}ViewModel[]>({
-    queryOptions: {
-      queryKey: QueryKeys.{featureName}.list(contextId),
-      queryFn: async () => {
-        const dtos = await get{Domain}List({ contextId })
-        return adapt{Domain}s(dtos)
-      }
-    }
+  const query = useAppQuery({
+    adapter: adapt{Domain}s,
+    key: {DOMAIN}_QUERY_KEYS.list({ contextId }),
+    // Held until the context is known: never an id faked as ''
+    query:
+      contextId === undefined
+        ? undefined
+        : () => get{Domain}List({ contextId })
   })
 
-  const invalidate = useInvalidateAppQuery()
   const { t } = useAppTranslator()
-  const mutation = useAppMutation<I{Domain}ViewModel, ICreate{Domain}Payload>({
-    mutationOptions: {
-      mutationFn: async (payload) => {
-        const dto = await create{Domain}(payload)
-        return adapt{Domain}(dto)
-      },
-      onSuccess: () => {
-        void invalidate({ queryKey: QueryKeys.{featureName}.all })
-      }
-    },
+  const mutation = useAppMutation({
+    adapter: adapt{Domain},
+    invalidates: [{DOMAIN}_QUERY_KEYS.all],
+    key: {DOMAIN}_MUTATION_KEYS.create,
+    mutation: (payload: ICreate{Domain}Payload) => create{Domain}(payload),
     // A failure's toast is its AppError's messageKey (code-standards § 19), and
     // every user-facing string is a catalog message, never a literal (§ 15).
     successMessage: t('{featureName}.created')
@@ -274,13 +278,15 @@ export const use{Name} = ({ contextId }: IUse{Name}) => {
 ```
 
 The options are the app's own (`src/lib/query/useAppQuery.type.ts` and `useAppMutation.type.ts`).
-Besides `queryKey` and `queryFn`, a query takes `enabled`, `staleTime`, `retry`, `networkMode`
-(`'online'`, `'always'` or `'offlineFirst'`) and `keepPreviousData`; besides `mutationFn`, a mutation
-takes `mutationKey`, `gcTime` and the callbacks `onMutate({ variables })`,
-`onSuccess({ data, variables })`, `onError({ error, variables })` and
-`onSettled({ data, error, variables })`. An option left out keeps the query client's default. A
-control that waits on a keyed mutation reads `useIsAppMutating({ mutationKey })`. Each hook returns
-the same result object while none of its fields changed.
+A query takes `key`, `query`, `adapter`, `keepPreviousData`, `networkMode` (`'online'`,
+`'always'` or `'offlineFirst'`), `retry` and `staleTime`; `query: undefined` holds it, there is
+no `enabled`. A mutation takes `key`, `mutation`, `adapter`, `invalidates`, `gcTime`,
+`successMessage`, `errorMessage` and the callbacks `onMutate({ params })`,
+`onSuccess({ params, result })`, `onError({ error, params })` and
+`onSettled({ error, params, result })`. `invalidates` refreshes its keys once the mutation
+succeeds, so a hook never reaches the query client. An option left out keeps the query client's
+default. A control that waits on a keyed mutation reads `useIsAppMutating({ key })`. Each
+hook returns the same result object while none of its fields changed.
 
 A failed query queues no toast (`docs/code-standards.md` § 19): the screen reads
 `isError` and renders `ErrorState`, or wraps the block in `AsyncBoundary`, with the
@@ -307,8 +313,7 @@ Reach for `ui/Text` before writing a text recipe a second screen will want.
 ### `{Name}Row.component.tsx`
 
 ```typescript
-import type { I{Domain}ViewModel }
-  from '@/services/{Domain}/{domain}.type'
+import type { I{Domain}ViewModel } from '@/screens/{Name}/services/{Domain}/{domain}.type'
 import { {NAME}_ROW } from './{Name}Row.style'
 
 export interface I{Name}Row {
@@ -339,8 +344,13 @@ import { {Name}Row } from './components/{Name}Row'
 import { use{Name} } from './hooks/use{Name}.hook'
 import { {NAME}_SCREEN } from './{Name}.style'
 
-export const {Name}Screen = () => {
-  const { query } = use{Name}({ contextId: /* from context or store */ '' })
+export interface I{Name}Screen {
+  /** From the route or the session; absent until it is known. */
+  contextId?: string
+}
+
+export const {Name}Screen = ({ contextId }: I{Name}Screen) => {
+  const { query } = use{Name}({ contextId })
   const { data, isError, isLoading } = query
 
   if (isLoading) return <LoadingState />

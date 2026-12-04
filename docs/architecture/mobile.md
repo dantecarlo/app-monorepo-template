@@ -35,6 +35,7 @@ apps/mobile/
     │       ├── components/       # components used ONLY by this screen
     │       ├── hooks/            # hooks used ONLY by this screen
     │       ├── models/           # types/interfaces specific to this screen
+    │       ├── services/<Domain>/ # a domain ONLY this screen uses (ItemsDashboard: Items)
     │       └── index.ts          # barrel (public API of the screen)
     │
     ├── components/               # SHARED UI (used across ≥2 screens)
@@ -43,10 +44,10 @@ apps/mobile/
     │   ├── templates/            # ScreenTemplate, AuthTemplate, …: what a screen renders at its root,
     │   │                         # each on its contract of @app/ui-contracts (screen-templates.md)
     │   └── ui/                   # Button, Chip, GlassCard, AsyncBoundary, ErrorState, EmptyState, …
-    ├── services/                 # SHARED, transversal services — one folder per domain
-    │   └── <Domain>/             # e.g. Items/
+    ├── services/                 # SHARED services — a domain two or more blocks use (none in
+    │   └── <Domain>/             # the sample)
     │       ├── <domain>.service.ts · <Domain>.adapter.ts
-    │       ├── <domain>.constant.ts                               # optional
+    │       ├── <domain>.constant.ts                               # error descriptors, query keys
     │       └── index.ts          # barrel — consumers import from @/services/<Domain>
     ├── hooks/                    # SHARED hooks (used across screens, e.g. useSession)
     ├── stores/                   # state slices (auth, toast, ui) through createAppStore — shared
@@ -80,14 +81,18 @@ When a screen needs something, ask **"is it used by more than this screen?"**
 | Component    | `screens/<S>/components/`      | `src/components/`                                        |
 | Hook         | `screens/<S>/hooks/`           | `src/hooks/`                                             |
 | Type / model | `screens/<S>/models/`          | `src/<domain>` types or `packages/core`                  |
-| Service      | (rare) `screens/<S>/services/` | **`src/services/<Domain>/`** (the default — transversal) |
+| Service      | `screens/<S>/services/<Domain>/` | `src/services/<Domain>/`                               |
 | Constants    | `screens/<S>/<S>.constant.ts`  | `src/constants/`                                         |
 
-**Services are transversal by default** → almost always `src/services/<Domain>/`, one folder per
-domain holding the service, its **adapter** (DTO → ViewModel, pure), optional constants and a
-barrel `index.ts`. Consumers import from the barrel (`@/services/Items`). **Never `fetch` in a
-component** — data flows `screen → hook → service → adapter`. Adapters are created **per
-service/shape**, not shared.
+**Services follow the same question**: a domain one screen alone uses lives in
+`screens/<S>/services/<Domain>/`, one two or more blocks use in `src/services/<Domain>/`, and
+`verify:pairing` fails a shared domain one screen alone imports. One folder per domain holds the
+service, its **adapter** (`({ dto }) => view`, pure), its constants (error descriptors, query
+keys) and a barrel `index.ts`. Consumers import from the barrel
+(`@/screens/ItemsDashboard/services/Items`). **Never `fetch` in a component** — data flows
+`screen → hook → useAppQuery → service → runQuery | runCall → source`, the adapter handed to
+`useAppQuery` ([ADR 0005](../decisions/0005-data-access-layering.md)). Adapters are created
+**per service/shape**, not shared.
 
 ## 4. Routing
 
@@ -135,9 +140,12 @@ closer. A failed query adds no toast: the block that draws the data takes one `s
 ([code-standards § 19](../code-standards.md)). A query key holds its dynamic values in one trailing
 params object (`['items', 'list', { limit, search }]`), which the error report always redacts. A
 key holds every value its query reads, so two items lists of different limits never share a cache
-entry. A hook queries through `useAppQuery` and `useAppMutation` of `src/lib/query/`, which take
-and return the app's own types, and invalidates with `useInvalidateAppQuery`; the root layout
-renders `AppQueryProvider`, and only `src/lib/query/` imports TanStack Query. Every store under
+entry. A hook queries through `useAppQuery({ key, query, adapter })` and
+`useAppMutation({ key, mutation, adapter, invalidates })` of `src/lib/query/`, which take and
+return the app's own types: a query that cannot run yet is `query: undefined`, and a mutation
+refreshes the keys it `invalidates`. Each domain builds its keys with `toQueryKey` in its
+`<domain>.constant.ts`; the root layout renders `AppQueryProvider`, which takes the opaque
+`AppQueryClientType`, and only `src/lib/query/` imports TanStack Query. Every store under
 `src/stores/` is created through `createAppStore` of `src/lib/store/createAppStore.helper.ts`, the
 one file that imports zustand, and a persisted store keeps its fields on the device through
 `keyValueStorage` of `src/lib/storage/`, as the theme and language choices do; only that adapter
@@ -211,7 +219,7 @@ There is no `src/features/` folder; the sample code already follows the layout a
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Items dashboard and its five screen-local components (`ItemCard`, `StatsCard`, …) | `screens/ItemsDashboard/`                                  |
 | Login form                                                                        | `screens/Login/`                                           |
-| Items data access                                                                 | `src/services/Items/` (transversal)                        |
+| Items data access                                                                 | `screens/ItemsDashboard/services/Items/`                   |
 | Session state                                                                     | `src/hooks/useSession.hook.ts`, `src/stores/auth.store.ts` |
 
 ## What an optional capability adds
