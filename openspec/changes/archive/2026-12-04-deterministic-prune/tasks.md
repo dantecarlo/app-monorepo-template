@@ -9,7 +9,7 @@ Each task is built test first: its scenario's test is written and seen red befor
 - [x] T5 — the six spec headers split, only the pruned document's citation in its region; the 45 overlapping citations moved into regions whose condition names both capabilities, in backticks; `scripts/doc-paths.detect.mjs` and its cases without the two-prune exception · Requirements: DOCDRIFT-07, DOCDRIFT-09 · Commit: 51ec847a
 - [x] T6 — `scripts/prune-plan.mjs` and `pnpm prune:plan`, its manifest claim and global map row · Requirements: MANIFEST-05 · Commit: 140d3685
 - [x] T7 — `docs/manifest.md` § Regions (the condition, the selection rule, marking held by the gate, the plan command), `openspec/README.md` § 2.2, `docs/INIT_AND_HARNESS_PLAN.md` Stage 6.2 (the executor's order) and its finding row, `docs/code-standards.md` § 21 only if the owner asks for its row · Requirements: none · Commit: 6b78584b
-- [ ] T8 — re-verification: every doc and spec whose governed files this change moved is re-read and its `Verified against the code` line moved; the parity row for Certifipago · Requirements: none · Commit: —
+- [x] T8 — re-verification: every doc and spec whose governed files this change moved is re-read and its `Verified against the code` line moved; the parity row for Certifipago · Requirements: none · Commit: 4eb1e537
 
 <!--
 A task names every requirement it satisfies. When it is done, tick it and write the short sha of

@@ -1,6 +1,6 @@
 # Proposal: a deterministic prune, marked by the init's choices
 
-> **Status:** open
+> **Status:** archived — 2026-12-04
 
 ## Why
 
