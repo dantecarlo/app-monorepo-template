@@ -122,6 +122,9 @@ import {
   installSecondsFrom,
   isSkillRegistry,
   LABEL,
+  LEFTOVERS_NAME,
+  leftoversUnreadableLine,
+  leftoversWriteLine,
   listDetail,
   LOCAL_CHANGES,
   localChangesOf,
@@ -130,6 +133,7 @@ import {
   notRebuilt,
   optionsFrom,
   parseBranchNames,
+  parseLeftovers,
   parseUpstreams,
   parseWorktrees,
   REASON,
@@ -481,12 +485,15 @@ const isRegistered = ({ listRegistered, root, worktree }) => {
 // stays. A directory that stays is reported on the removal, by its path. The
 // branch goes only while its tip is still `worktree.sha`, the commit it was
 // judged at, and its configuration with it, as `git branch -D` would; a
-// branch that moved since keeps the commits it gained. `fs`, `wait` reach
+// branch that moved since keeps the commits it gained. A directory that stays
+// is recorded (`recordLeftover`) so a later run finishes it, and a record that
+// cannot be written is said through `note`. `fs`, `wait` reach
 // `removeLeftover`; `listRegistered` reads the registered worktrees.
 export const removeWorktree = ({
   announce = nothing,
   fs,
   listRegistered = readRegistered,
+  note = nothing,
   root,
   wait,
   worktree
@@ -513,10 +520,74 @@ export const removeWorktree = ({
     }
   }
   const leftover = removeLeftover({ fs, path: worktree.path, wait })
+  if (leftover) recordLeftover({ note, root, worktree })
   const branchKept = deleteBranch({ root, worktree })
   return branchKept
     ? { ...worktree, detail: branchKept, kept: null, leftover }
     : { ...worktree, kept: null, leftover }
+}
+
+// The leftover record file of the repository at `root`.
+const leftoversPathOf = ({ root }) =>
+  join(commonDirOf({ root }), LEFTOVERS_NAME)
+
+// The records of the leftover record file at `path` ({ records }), none
+// when it does not exist, or why it cannot be read ({ problem }).
+const readLeftovers = ({ path }) => {
+  if (!existsSync(path)) return { records: [] }
+  try {
+    return parseLeftovers({ text: readFileSync(path, 'utf8') })
+  } catch (error) {
+    return { problem: error.message }
+  }
+}
+
+const writeLeftovers = ({ path, records }) =>
+  writeFileSync(path, `${JSON.stringify(records, null, 2)}\n`)
+
+// Appends to the leftover record file the folder of `worktree`, which its
+// removal left on disk: its real path, the branch and the tip it was judged
+// at, and the time. A file that cannot be read is left as it is, and a record
+// that cannot be written is said through `note`; neither fails the removal.
+const recordLeftover = ({ note, root, worktree }) => {
+  const folder = forwardPath({
+    path: realOf({ path: worktree.path }) ?? worktree.path
+  })
+  const path = forwardPath({ path: leftoversPathOf({ root }) })
+  try {
+    const read = readLeftovers({ path })
+    if (read.problem) throw new Error(read.problem)
+    writeLeftovers({
+      path,
+      records: [
+        ...read.records,
+        {
+          branch: worktree.branch,
+          path: folder,
+          sha: worktree.sha,
+          time: new Date().toISOString()
+        }
+      ]
+    })
+  } catch (error) {
+    note({ line: leftoversWriteLine({ error: error.message, folder, path }) })
+  }
+}
+
+// Drops from the leftover record file at `path` every record whose folder is
+// gone, a folder this run finished included, rewriting it only when one goes.
+// A file that cannot be read is left as it is (the run said so when it read
+// it), and one that cannot be written is said through `note`.
+const dropGoneLeftovers = ({ note, path }) => {
+  const read = readLeftovers({ path })
+  if (read.problem) return
+  const records = read.records.filter((record) => existsSync(record.path))
+  if (records.length === read.records.length) return
+  try {
+    writeLeftovers({ path, records })
+  } catch (error) {
+    note({ line: leftoversWriteLine({ error: error.message, path }) })
+  }
 }
 
 // Deletes `worktree.branch` only while its tip is still `worktree.sha`, and
@@ -730,8 +801,9 @@ const recheckOrphan = ({ listRegistered, orphan, root }) => {
 // Finishes one orphan folder after `announce` received its `removingLine`: a
 // folder `recheckOrphan` keeps is kept with nothing deleted; otherwise the
 // folder is removed as a leftover (`removeLeftover`, with `fs` and `wait`),
-// then its branch, only once the folder is gone, at the tip it was judged at.
-// A folder that stays is named on the removal, its branch kept.
+// then its branch, only once the folder is gone, at the tip it was judged at;
+// a recorded folder's branch went with its worktree, so none is deleted. A
+// folder that stays is named on the removal, its branch kept.
 export const finishOrphan = ({
   announce = nothing,
   fs,
@@ -747,7 +819,9 @@ export const finishOrphan = ({
   if (leftover) {
     return { ...orphan, detail: FOLDER_STAYS, kept: null, leftover }
   }
-  const branchKept = deleteBranch({ root, worktree: orphan })
+  const branchKept = orphan.recorded
+    ? undefined
+    : deleteBranch({ root, worktree: orphan })
   return branchKept
     ? { ...orphan, detail: branchKept, kept: null }
     : { ...orphan, kept: null }
@@ -758,9 +832,11 @@ export const finishOrphan = ({
 // one that gained a change in the meantime, an ignored file nothing writes
 // again included, is kept with that reason, and the rest is removed as
 // `removeWorktree` removes it.
-export const removeIfStillClean = ({ announce, root, worktree }) => {
+export const removeIfStillClean = ({ announce, note, root, worktree }) => {
   const again = contentReason({ worktree })
-  return again.kept ? again : removeWorktree({ announce, root, worktree })
+  return again.kept
+    ? again
+    : removeWorktree({ announce, note, root, worktree })
 }
 
 // Every tracked path with a local change in `root`, staged or not, a
@@ -970,7 +1046,8 @@ const pruneWorktrees = async ({
   dryRun,
   env,
   fetchSeconds,
-  finishOrphans
+  finishOrphans,
+  note = nothing
 }) => {
   const current = samePath({
     path: git({ args: ['rev-parse', '--show-toplevel'], cwd })
@@ -987,6 +1064,7 @@ const pruneWorktrees = async ({
     env,
     fetchSeconds,
     finishOrphans,
+    note,
     root,
     worktrees
   }
@@ -1047,12 +1125,13 @@ const unreadableOrphan = ({ path }) => ({
   path: forwardPath({ path })
 })
 
-// Every orphan folder under the worktree root, judged by `decideOrphan`; one
-// it could finish is kept as waiting for a first manual run unless
-// `finishing` is set.
+// Every orphan folder under the worktree root, judged by `decideOrphan`, a
+// folder one of `leftovers` records by that record; one it could finish is
+// kept as waiting for a first manual run unless `finishing` is set.
 const judgeOrphans = ({
   defaultBranch,
   finishing,
+  leftovers,
   merged,
   registrations,
   root,
@@ -1061,6 +1140,9 @@ const judgeOrphans = ({
 }) => {
   const checkedOut = new Set(worktrees.map(({ branch }) => branch))
   const registered = realPaths({ paths: [...registrations] })
+  const recordAt = new Map(
+    leftovers.map((record) => [samePath({ path: record.path }), record])
+  )
   return readOrphanPaths({
     registrations: new Set(registered.map((path) => samePath({ path }))),
     worktreeRoot: worktreeRootOf({ main: root })
@@ -1077,6 +1159,7 @@ const judgeOrphans = ({
             merged,
             now: Date.now(),
             path: forwardPath({ path }),
+            recorded: recordAt.get(samePath({ path })),
             registered,
             upstreams
           })
@@ -1095,6 +1178,7 @@ const pruneUnderLock = async ({
   env,
   fetchSeconds,
   finishOrphans,
+  note,
   root,
   worktrees
 }) => {
@@ -1125,9 +1209,20 @@ const pruneUnderLock = async ({
   }))
   // Judged before any removal, as every other decision is.
   const marker = markerPathOf({ root })
+  const leftoversPath = forwardPath({ path: leftoversPathOf({ root }) })
+  const leftovers = readLeftovers({ path: leftoversPath })
+  if (leftovers.problem) {
+    note({
+      line: leftoversUnreadableLine({
+        path: leftoversPath,
+        problem: leftovers.problem
+      })
+    })
+  }
   const orphans = judgeOrphans({
     defaultBranch,
     finishing: finishOrphans || existsSync(marker),
+    leftovers: leftovers.records ?? [],
     merged,
     registrations: readRegistered({ root }),
     root,
@@ -1142,7 +1237,7 @@ const pruneUnderLock = async ({
       results.push(
         dryRun || one.kept
           ? one
-          : removeIfStillClean({ announce, root, worktree: one })
+          : removeIfStillClean({ announce, note, root, worktree: one })
       )
     )
     if (dryRun) results.push(...orphans)
@@ -1161,6 +1256,7 @@ const pruneUnderLock = async ({
       one.kept ? one : finishOrphan({ announce, orphan: one, root })
     )
     results.push(...finished)
+    dropGoneLeftovers({ note, path: leftoversPath })
     if (!finishOrphans || !orphansFinished({ orphans: finished })) {
       return { install, main, results }
     }
@@ -1201,7 +1297,8 @@ const main = async () => {
       dryRun,
       env: process.env,
       fetchSeconds,
-      finishOrphans
+      finishOrphans,
+      note: ({ line }) => console.log(line)
     })
     const lines = outcome.busy
       ? [busyLine(outcome)]

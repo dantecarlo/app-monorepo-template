@@ -56,6 +56,7 @@ import {
   NESTED_RUN_VARIABLE,
   NOT_COVERED,
   optionsFrom,
+  parseLeftovers,
   REASON,
   reportLines
 } from './prune-worktrees.detect.mjs'
@@ -150,6 +151,9 @@ const IDENTITY = [
 ]
 // Clones that read line endings as bytes, whatever the machine sets.
 const BYTE_ENDINGS = ['-c', 'core.autocrlf=false']
+// The record of the folders a removal left behind, in the common git
+// directory.
+const LEFTOVERS = 'prune-leftovers.json'
 
 const scratchRoots = []
 
@@ -2328,6 +2332,36 @@ test('a held directory released between tries goes whole, with its branch', asyn
   }
 })
 
+test('a folder git left after a removal is recorded, with its branch and tip', async () => {
+  const { main, path, worktree } = heldRepository()
+  const hold = await holdDirectory({ dir: join(path, HELD_DIR) })
+  try {
+    const result = removeWorktree({ root: main, wait: () => {}, worktree })
+    assert.equal(result.kept, null, result.detail)
+    assert.ok(
+      result.leftover?.startsWith(forward({ path })),
+      String(result.leftover)
+    )
+    assert.equal(git({ args: ['branch', '--list', 'feat/held'], cwd: main }), '')
+    const records = JSON.parse(
+      readFileSync(join(main, '.git', LEFTOVERS), 'utf8')
+    )
+    assert.deepEqual(
+      records.map((record) => ({ ...record, time: typeof record.time })),
+      [
+        {
+          branch: 'feat/held',
+          path: forward({ path }),
+          sha: worktree.sha,
+          time: 'string'
+        }
+      ]
+    )
+  } finally {
+    hold.release()
+  }
+})
+
 // ---------------------------------------------------------------------------
 // Each removal is announced before it starts (PRUNE-07).
 // ---------------------------------------------------------------------------
@@ -2863,6 +2897,131 @@ test('an orphan folder holding a file its branch tip holds, checked out with CRL
   })
   assert.ok(!existsSync(path), `${path} still exists`)
   assert.equal(git({ args: ['branch', '--list', 'feat/HELD'], cwd: main }), '')
+})
+
+// ---------------------------------------------------------------------------
+// Folders a removal left behind, recorded (PRUNE-17): a run that finishes
+// orphan folders finishes a recorded one by the record's branch and tip,
+// whatever its name, and deletes no branch again.
+// ---------------------------------------------------------------------------
+
+const LEFT_BRANCH = 'feat/left-behind'
+
+const leftoversOf = ({ main }) => join(main, '.git', LEFTOVERS)
+
+const recordsOf = ({ main }) =>
+  JSON.parse(readFileSync(leftoversOf({ main }), 'utf8'))
+
+const recordOf = ({ main, path }) => ({
+  branch: LEFT_BRANCH,
+  path: forward({ path }),
+  sha: git({ args: ['rev-parse', 'HEAD'], cwd: main }),
+  time: new Date().toISOString()
+})
+
+// A repository with a control orphan folder and the old folder `LEFT` under
+// the worktree root, holding `files` beside its `node_modules/`, recorded as
+// left by the removal of LEFT_BRANCH at main's tip, a branch that no longer
+// exists.
+const recordedLeftover = ({ files }) => {
+  const { control, main } = orphanRepository()
+  const path = orphanFolder({ main, name: 'LEFT' })
+  Object.entries(files).forEach(([file, text]) =>
+    writeFileSync(join(path, file), text)
+  )
+  ageTree({ minutes: ORPHAN_AGE_MINUTES, path })
+  const record = recordOf({ main, path })
+  writeFileSync(leftoversOf({ main }), `${JSON.stringify([record])}\n`)
+  return { control, main, path, record }
+}
+
+test("a later --finish-orphans run finishes a recorded leftover whose folder name is not its branch's", () => {
+  const { control, main, path } = recordedLeftover({ files: {} })
+  // A branch of the record's name at the record's tip: no branch is deleted
+  // again.
+  git({ args: ['branch', LEFT_BRANCH], cwd: main })
+  const run = prune({ args: [FINISH_ORPHANS], cwd: main })
+  finished({ control, run })
+  const lines = run.stdout.split(/\r?\n/u)
+  const announced = lines.indexOf(
+    orphanLine({ branch: LEFT_BRANCH, path, verb: 'removing' })
+  )
+  const removed = lines.indexOf(
+    orphanLine({ branch: LEFT_BRANCH, path, verb: 'removed' })
+  )
+  assert.ok(announced >= 0 && announced < removed, run.stdout)
+  assert.ok(!existsSync(path), `${path} still exists`)
+  assert.deepEqual(recordsOf({ main }), [])
+  assert.notEqual(git({ args: ['branch', '--list', LEFT_BRANCH], cwd: main }), '')
+})
+
+test('a recorded leftover waits for orphan folders to be finished like any other', () => {
+  const { main, path, record } = recordedLeftover({ files: {} })
+  const run = prune({ cwd: main })
+  assert.equal(run.status, EXIT_OK, run.stderr)
+  const line = `${orphanLine({ branch: LEFT_BRANCH, path, verb: 'kept' })}: ${REASON.ORPHAN_MANUAL}`
+  assert.ok(run.stdout.includes(line), `${line}\n${run.stdout}`)
+  assert.ok(existsSync(path), `${path} was deleted`)
+  assert.deepEqual(recordsOf({ main }), [record])
+})
+
+test('a recorded leftover that holds a file nothing writes again is kept and stays', () => {
+  const { control, main, path, record } = recordedLeftover({
+    files: { 'notes.txt': 'notes\n' }
+  })
+  const run = prune({ args: [FINISH_ORPHANS], cwd: main })
+  finished({ control, run })
+  const line = `${orphanLine({ branch: LEFT_BRANCH, path, verb: 'kept' })}: ${REASON.ORPHAN_HOLDS_FILES}: notes.txt`
+  assert.ok(run.stdout.includes(line), `${line}\n${run.stdout}`)
+  assert.ok(existsSync(join(path, 'notes.txt')), 'notes.txt was deleted')
+  assert.deepEqual(recordsOf({ main }), [record])
+})
+
+test('a record whose folder is gone is dropped', () => {
+  const { control, main, path, record } = recordedLeftover({ files: {} })
+  rmSync(path, { recursive: true })
+  // A record of a folder outside the worktree root is left as it is.
+  const outside = join(dirname(main), 'outside-left')
+  mkdirSync(outside)
+  const elsewhere = recordOf({ main, path: outside })
+  writeFileSync(
+    leftoversOf({ main }),
+    `${JSON.stringify([record, elsewhere])}\n`
+  )
+  const run = prune({ args: [FINISH_ORPHANS], cwd: main })
+  finished({ control, run })
+  assert.deepEqual(recordsOf({ main }), [elsewhere])
+  assert.ok(existsSync(outside), `${outside} was deleted`)
+  assert.ok(!run.stdout.includes(forward({ path })), run.stdout)
+})
+
+test('an unreadable leftover record finishes nothing from it, says so, and leaves the other orphan folders to finish', () => {
+  const { control, main, path } = recordedLeftover({ files: {} })
+  const damaged = '[{ "branch": \n'
+  writeFileSync(leftoversOf({ main }), damaged)
+  const run = prune({ args: [FINISH_ORPHANS], cwd: main })
+  finished({ control, run })
+  const line = `prune-worktrees: the leftover record ${forward({ path: leftoversOf({ main }) })} cannot be read, so no folder is finished from it`
+  assert.ok(run.stdout.includes(line), `${line}\n${run.stdout}`)
+  assert.ok(existsSync(path), `${path} was deleted`)
+  assert.equal(readFileSync(leftoversOf({ main }), 'utf8'), damaged)
+})
+
+test('a leftover record file is read only when it lists records with all four fields', () => {
+  const record = { branch: 'b', path: 'p', sha: 's', time: 't' }
+  assert.deepEqual(parseLeftovers({ text: JSON.stringify([record]) }), {
+    records: [record]
+  })
+  const unreadable = [
+    JSON.stringify([{ branch: 'b', path: 'p', time: 't' }]),
+    JSON.stringify([{ ...record, sha: '' }]),
+    JSON.stringify(record),
+    JSON.stringify([null]),
+    '['
+  ]
+  unreadable.forEach((text) =>
+    assert.equal(typeof parseLeftovers({ text }).problem, 'string', text)
+  )
 })
 
 test('a folder outside the worktree root is never touched, even with a merged branch', () => {

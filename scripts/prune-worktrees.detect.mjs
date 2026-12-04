@@ -601,6 +601,47 @@ const SEVERAL_BRANCHES = 'several branches'
 // How many of the files nothing writes again an orphan folder's line names.
 const ORPHAN_LISTED_FILES = 5
 
+// The record, in the repository's common git directory, of the folders a
+// removal left on disk: a list of { branch, path, sha, time }, each a string
+// that is not empty, `path` the folder's real path in forward slashes.
+export const LEFTOVERS_NAME = 'prune-leftovers.json'
+const LEFTOVER_FIELDS = ['branch', 'path', 'sha', 'time']
+const NOT_LEFTOVERS =
+  'it is not a list of records with a branch, a path, a sha and a time'
+
+const isLeftover = (record) =>
+  typeof record === 'object' &&
+  record !== null &&
+  LEFTOVER_FIELDS.every(
+    (field) => typeof record[field] === 'string' && record[field] !== ''
+  )
+
+// The records of a leftover record file's `text` ({ records }), or why it
+// cannot be read ({ problem }).
+export const parseLeftovers = ({ text }) => {
+  let records
+  try {
+    records = JSON.parse(text)
+  } catch (error) {
+    return { problem: error.message }
+  }
+  return Array.isArray(records) && records.every(isLeftover)
+    ? { records }
+    : { problem: NOT_LEFTOVERS }
+}
+
+// The line a run prints for a leftover record file at `path` it cannot read.
+export const leftoversUnreadableLine = ({ path, problem }) =>
+  `${LABEL}: the leftover record ${path} cannot be read, so no folder is finished from it: ${problem}`
+
+// The line a run prints when it cannot write the leftover record file at
+// `path` (`error`, the reason), for the folder at `folder` when it was
+// recording one.
+export const leftoversWriteLine = ({ error, folder, path }) =>
+  folder
+    ? `${LABEL}: the folder ${folder} a removal left could not be recorded in ${path}: ${error}`
+    : `${LABEL}: the leftover record ${path} could not be written: ${error}`
+
 // The detail of an orphan folder kept for the files nothing writes again it
 // holds (`paths`): the first ORPHAN_LISTED_FILES in order, and a count of the
 // rest.
@@ -629,7 +670,10 @@ export const holdsRegistered = ({ path, registered }) => {
 // not hold, or null when they could not be compared); otherwise kept with the
 // reason. `path` is the folder in forward slashes, `registered` the
 // registered worktree paths and `upstreams` every local branch with its tip.
-// The tip is the one the branch is deleted at.
+// The tip is the one the branch is deleted at. A folder a removal left
+// (`recorded`, its record) is judged by the record's branch and tip instead,
+// whatever its name, and is marked `recorded`; that tip was in the default
+// branch when the record was written, and its branch is already deleted.
 export const decideOrphan = ({
   checkedOut,
   defaultBranch,
@@ -638,14 +682,17 @@ export const decideOrphan = ({
   merged,
   now = Date.now(),
   path,
+  recorded,
   registered,
   upstreams
 }) => {
   const orphan = { orphan: true, path }
   const name = path.split('/').at(-1)
-  const matches = [...upstreams.keys()].filter(
-    (branch) => branch.split('/').at(-1) === name
-  )
+  const matches = recorded
+    ? [recorded.branch]
+    : [...upstreams.keys()].filter(
+        (branch) => branch.split('/').at(-1) === name
+      )
   if (matches.length === 0) {
     return { ...orphan, branch: NO_BRANCH, kept: REASON.ORPHAN_NO_BRANCH }
   }
@@ -658,7 +705,9 @@ export const decideOrphan = ({
     }
   }
   const [branch] = matches
-  const judged = { ...orphan, branch, sha: upstreams.get(branch).sha }
+  const judged = recorded
+    ? { ...orphan, branch, recorded: true, sha: recorded.sha }
+    : { ...orphan, branch, sha: upstreams.get(branch).sha }
   if (holdsRegistered({ path, registered })) {
     return { ...judged, kept: REASON.HOLDS_WORKTREE }
   }
@@ -671,7 +720,9 @@ export const decideOrphan = ({
   if (checkedOut.has(branch)) {
     return { ...judged, kept: REASON.ORPHAN_CHECKED_OUT }
   }
-  if (!merged.has(branch)) return { ...judged, kept: REASON.ORPHAN_NOT_MERGED }
+  if (!recorded && !merged.has(branch)) {
+    return { ...judged, kept: REASON.ORPHAN_NOT_MERGED }
+  }
   if (now - walked.newest <= ORPHAN_GRACE_MS) {
     return { ...judged, kept: REASON.ORPHAN_YOUNG }
   }
