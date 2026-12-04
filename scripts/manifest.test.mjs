@@ -22,6 +22,7 @@ import {
   analyzeRegistryOwners,
   dropRegions,
   matchesAny,
+  selectText,
   validateManifest
 } from './manifest.mjs'
 
@@ -450,6 +451,23 @@ test('a registry entry whose owner the manifest does not declare is unowned', ()
   )
 })
 
+test('a registry entry whose owner is missing or undeclared is reported', () => {
+  const findings = analyzeRegistryOwners({
+    manifest: WEB_MANIFEST,
+    registry: registryOf([
+      { category: 'core', name: 'react', owner: 'core' },
+      { category: 'core', name: 'next', owner: 'web-next' },
+      { category: 'core', name: 'expo', owner: 'mobile-expo' },
+      { category: 'core', name: 'zod' }
+    ])
+  })
+
+  assert.deepEqual(
+    findings.map(({ name }) => name),
+    ['expo', 'zod']
+  )
+})
+
 test('a registry with no packages array is reported, not skipped', () => {
   assert.deepEqual(
     analyzeRegistryOwners({ manifest: WEB_MANIFEST, registry: {} }),
@@ -749,6 +767,161 @@ test('dropping the regions of a file whose regions are unbalanced throws', () =>
         text: linesOf(open({ owner: 'sentry' }), 'x: 1')
       }),
     /region "sentry" is never closed/u
+  )
+})
+
+const TWO_CHOICE_MANIFEST = manifestOf({
+  capabilities: [
+    capability({ claims: ['apps/web/**'], id: 'web-next' }),
+    capability({ claims: ['packages/i18n/**'], id: 'i18n' }),
+    capability({ claims: ['apps/web/sentry.ts'], id: 'sentry' })
+  ]
+})
+const TWO_CHOICES = 'i18n+web-next'
+
+const regionsText = () =>
+  linesOf(
+    'core: 1',
+    open({ owner: 'web-next' }),
+    'web: 1',
+    close({ owner: 'web-next' }),
+    open({ owner: 'i18n' }),
+    'i18n: 1',
+    close({ owner: 'i18n' }),
+    open({ owner: TWO_CHOICES }),
+    'both: 1',
+    close({ owner: TWO_CHOICES }),
+    open({ owner: 'sentry' }),
+    'sentry: 1',
+    close({ owner: 'sentry' })
+  )
+
+test('a region of two choices goes with the prune of either', () => {
+  const text = regionsText()
+
+  assert.equal(
+    dropRegions({ owner: 'i18n', text }),
+    linesOf(
+      'core: 1',
+      open({ owner: 'web-next' }),
+      'web: 1',
+      close({ owner: 'web-next' }),
+      open({ owner: 'sentry' }),
+      'sentry: 1',
+      close({ owner: 'sentry' })
+    )
+  )
+  assert.equal(
+    dropRegions({ owner: 'web-next', text }),
+    linesOf(
+      'core: 1',
+      open({ owner: 'i18n' }),
+      'i18n: 1',
+      close({ owner: 'i18n' }),
+      open({ owner: 'sentry' }),
+      'sentry: 1',
+      close({ owner: 'sentry' })
+    )
+  )
+})
+
+test('a condition repeated, unsorted or undeclared is reported', () => {
+  const findings = analyzeRegions({
+    files: [
+      {
+        path: 'a.yaml',
+        text: linesOf(
+          open({ owner: 'web-next+i18n' }),
+          close({ owner: 'web-next+i18n' })
+        )
+      },
+      {
+        path: 'b.yaml',
+        text: linesOf(
+          open({ owner: 'i18n+i18n' }),
+          close({ owner: 'i18n+i18n' })
+        )
+      },
+      {
+        path: 'c.yaml',
+        text: linesOf(
+          open({ owner: 'i18n+unknown' }),
+          close({ owner: 'i18n+unknown' })
+        )
+      }
+    ],
+    manifest: TWO_CHOICE_MANIFEST
+  })
+
+  assert.deepEqual(
+    findings.map(({ line, path }) => `${path}:${line}`),
+    ['a.yaml:1', 'b.yaml:1', 'c.yaml:1']
+  )
+  assert.match(findings[0].detail, /not in alphabetical order/u)
+  assert.match(findings[1].detail, /repeats "i18n"/u)
+  assert.match(findings[2].detail, /does not declare.*unknown/u)
+})
+
+test("an endregion must repeat its region's condition", () => {
+  const findings = analyzeRegions({
+    files: [
+      {
+        path: 'a.yaml',
+        text: linesOf(
+          'x: 1',
+          open({ owner: TWO_CHOICES }),
+          close({ owner: 'web-next' })
+        )
+      }
+    ],
+    manifest: TWO_CHOICE_MANIFEST
+  })
+
+  assert.deepEqual(
+    findings.map(({ detail, line }) => `${line} ${detail}`),
+    [
+      '3 endregion "web-next" closes region "i18n+web-next", opened at line 2'
+    ]
+  )
+})
+
+test('a selection keeps exactly the regions its choices meet', () => {
+  const text = linesOf(
+    'core: 1',
+    open({ owner: 'i18n' }),
+    'i18n: 1',
+    close({ owner: 'i18n' }),
+    open({ owner: 'sentry' }),
+    'sentry: 1',
+    close({ owner: 'sentry' }),
+    open({ owner: TWO_CHOICES }),
+    'both: 1',
+    close({ owner: TWO_CHOICES })
+  )
+
+  assert.equal(
+    selectText({ chosen: ['i18n', 'web-next'], text }),
+    linesOf(
+      'core: 1',
+      open({ owner: 'i18n' }),
+      'i18n: 1',
+      close({ owner: 'i18n' }),
+      open({ owner: TWO_CHOICES }),
+      'both: 1',
+      close({ owner: TWO_CHOICES })
+    )
+  )
+  assert.equal(selectText({ chosen: ['web-next'], text }), 'core: 1')
+})
+
+test('a text with unbalanced regions is refused, not guessed', () => {
+  assert.throws(
+    () =>
+      selectText({
+        chosen: ['sentry'],
+        text: linesOf('x: 1', open({ owner: 'sentry' }), 'y: 1')
+      }),
+    /line 2: region "sentry" is never closed/u
   )
 })
 
