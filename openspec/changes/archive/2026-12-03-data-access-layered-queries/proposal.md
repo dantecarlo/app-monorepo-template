@@ -1,6 +1,6 @@
 # Proposal: data access in layers — one runner, one-line services, an own query contract
 
-> **Status:** open
+> **Status:** archived — 2026-12-04
 
 ## Why
 
@@ -97,9 +97,10 @@ The design adds no layer; it repairs the ones the template has. Each knows only 
 - `verify:pairing` fails a `services/` folder anywhere under `src/screens/`, with the pairing
   contract of `src/services/<Domain>/` unchanged.
 
-**Documents**: code-standards §3, §6, §14 and §19, a new ADR `docs/decisions/0005-data-access-layering.md`,
+**Documents**: code-standards §3, §6, §14 and §19, a new ADR `docs/decisions/0006-data-access-layering.md`,
 `docs/architecture/shared.md`, `web.md` and `mobile.md`, the `arch`, `service`, `feature` and
-`screen` skills, and the rows of code-standards §21.
+`screen` skills, and the rows of code-standards §21. The ADR was proposed as 0005; the
+leads-orchestration change merged its ADR 0005 first, so this one is 0006.
 
 ## Out of scope
 
@@ -116,12 +117,17 @@ The design adds no layer; it repairs the ones the template has. Each knows only 
 
 ## Affected specs
 
-- `openspec/specs/packages/core/spec.md`: added CORE-29, CORE-30
+- `openspec/specs/packages/core/spec.md`: added CORE-31, CORE-32 (proposed as CORE-29 and CORE-30;
+  the product-analytics change took those IDs on main first, so they were renumbered at archive)
 - `openspec/specs/apps/web/spec.md`: modified WEB-08, WEB-24, WEB-45, WEB-63, WEB-64; added
   WEB-95, WEB-96, WEB-97, WEB-98
 - `openspec/specs/apps/mobile/spec.md`: modified MOBILE-09, MOBILE-25, MOBILE-43, MOBILE-61,
   MOBILE-62; added MOBILE-90, MOBILE-91, MOBILE-92, MOBILE-93
 - `openspec/specs/harness/dependency-seams/spec.md`: added SEAM-17
+
+The deterministic-prune change merged on main first, with regions that name the choices
+that keep them; so at archive the catalog sentence of WEB-97 and MOBILE-92 sits in an `i18n`
+region of its requirement, and a SEAM-17 scenario names no file of one app.
 
 Requirements whose behaviour does not change but whose evidence or test moves with a service
 folder (WEB-02, WEB-03, WEB-07, WEB-09, WEB-13, WEB-26, MOBILE-10 to MOBILE-14, MOBILE-20,

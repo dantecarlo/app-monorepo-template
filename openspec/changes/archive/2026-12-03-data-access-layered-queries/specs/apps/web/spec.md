@@ -62,10 +62,16 @@ its `invalidates` lists, a key matching each cached query it is a prefix of, bef
 ### Requirement: WEB-97 — A service is one runner call and throws only an AppError
 
 The web app SHALL build every `*.service.ts` read or write as a call of `runQuery` or `runCall`
-of packages/core (CORE-29, CORE-30), or of another service, naming its error; no `*.service.ts`
+of packages/core (CORE-31, CORE-32), or of another service, naming its error; no `*.service.ts`
 SHALL hold a `throw`, a `try`, a `new AppError`, a `new Error`, an `Error()` call or an
 `if (error)` branch. A failed items request SHALL reject with the `ITEMS_FETCH_FAILED`
-`AppError`, whose `items.error.fetch` message both catalogs hold.
+`AppError` of message key `items.error.fetch`.
+
+<!-- region i18n -->
+
+Both catalogs SHALL hold the `items.error.fetch` message.
+
+<!-- endregion i18n -->
 
 **Evidence:** written at apply time, when the code exists.
 

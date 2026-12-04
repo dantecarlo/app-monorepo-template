@@ -17,7 +17,7 @@ SHALL pass.
 
 #### Scenario: a vendor type in a seam's public type
 
-- **GIVEN** `apps/web/src/lib/query/useAppQuery.type.ts` importing or re-exporting a type of
+- **GIVEN** the public type of one app's lib/query seam importing or re-exporting a type of
   `@tanstack/react-query`, and a lib type of the other app importing `posthog-js`
 - **WHEN** ESLint runs
 - **THEN** each is reported, and `react`, the seam's own types, the seam's hook and a test pass

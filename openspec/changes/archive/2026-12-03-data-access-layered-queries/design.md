@@ -1,7 +1,7 @@
 # Design: data-access-layered-queries
 
 The decision outlives the change, so its durable record is a new ADR,
-`docs/decisions/0005-data-access-layering.md`, written in this change. This file records how
+`docs/decisions/0006-data-access-layering.md`, written in this change. This file records how
 Certifipago's approved design lands in the template, and where the template differs.
 
 ## Decision
@@ -56,6 +56,6 @@ view → hook → useAppQuery / useAppMutation (lib/query) → service → runQu
 - **code-standards §3** — `.helper.ts` is named in the suffix table (the source helpers).
 - **code-standards §19** — a service throws only through a runner.
 - **code-standards §21** — one row per new rule and the widened `verify:pairing`.
-- **ADR 0005** — the layering, the one service layer and the template's differences above.
+- **ADR 0006** — the layering, the one service layer and the template's differences above.
 - **docs/architecture/shared.md, web.md, mobile.md** — services live only in `src/services/`.
 - **arch, service, feature and screen skills** — the paths and the one-line shape.

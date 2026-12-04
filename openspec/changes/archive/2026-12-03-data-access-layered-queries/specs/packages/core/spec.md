@@ -4,7 +4,7 @@
 
 ## ADDED Requirements
 
-### Requirement: CORE-29 — One runner turns an answer into its data or an AppError
+### Requirement: CORE-31 — One runner turns an answer into its data or an AppError
 
 The core package SHALL export `runQuery({ query, error })`, which awaits `query`, an answer
 `{ data, error }`, and returns its `data` when the answer's `error` is `null` or `undefined`;
@@ -54,7 +54,7 @@ through unchanged.
   second with the same `AppError`
 - **Test:** `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws what buildServiceError makes of a query that rejects"
 
-### Requirement: CORE-30 — A port call runs through runCall
+### Requirement: CORE-32 — A port call runs through runCall
 
 The core package SHALL export `runCall({ call })`, which awaits `call`, a promise a port returns,
 and resolves to its value; when `call` rejects it SHALL throw the `AppError` `buildServiceError`
