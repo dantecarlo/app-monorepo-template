@@ -21,7 +21,7 @@
 > **Governs:** `apps/web/src/lib/observability`
 
 <!-- endregion web-next -->
-> **Verified against the code:** 2026-12-03 at `f8318be5`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
 
 This document describes the observability seam shipped with this template. The
 default provider is **PostHog**, wired behind a provider-agnostic port in both

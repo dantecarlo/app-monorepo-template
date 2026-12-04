@@ -1,7 +1,7 @@
 # Code quality loop — score every merged change, turn each repeat into a check
 
 > **Governs:** `.claude/skills/quality`, `.claude/skills/validate-all`
-> **Verified against the code:** 2026-12-03 at `f8318be5`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
 
 The owner, 2026-12-02 (translated from Spanish): "What I am after is that the quality of the code
 does not drop either, not only the final functionality or the quality of the product" and "The

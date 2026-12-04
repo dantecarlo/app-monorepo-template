@@ -6,7 +6,7 @@
 > **Governs:** `apps/web/src/lib/origin-guard`, `apps/web/src/lib/cache`, `apps/web/src/lib/bot-protection`, `apps/web/src/middleware.ts`
 
 <!-- endregion web-next -->
-> **Verified against the code:** 2026-12-03 at `f8318be5`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
 
 Default hosting and edge-security configuration for projects built on this template.
 Every project that ships to production should follow this standard unless a documented

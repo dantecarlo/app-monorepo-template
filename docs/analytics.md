@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/lib/analytics`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-03 at `f8318be5`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
 
 A product event is a fact that leaves the user's device and stays in a third party's store. This
 document is the standard every product event of a project made from this template follows: what

@@ -1,7 +1,7 @@
 # Generic template, `/init` and a centralized harness — plan
 
 > **Governs:** `scripts/init-project.mjs`, `template.manifest.json`, `.agents/harness.config.json`
-> **Verified against the code:** 2026-12-03 at `f8318be5`
+> **Verified against the code:** 2026-12-03 at `2f0141bd`
 
 The template becomes fully generic and is configured head to toe by one `/init`
 interview. The interview writes only data (an answers file); a deterministic
