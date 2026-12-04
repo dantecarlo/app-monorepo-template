@@ -368,6 +368,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `check:identity` | repository | standard | instant |
 | `init-project:test` | repository | standard | seconds |
 | `prune-boundary:test` | repository | standard | seconds |
+| `prune:plan:test` | repository | standard | seconds |
 | `verify:pairing` | repository | standard | instant |
 | `verify:structure` | repository | standard | instant |
 | `verify:doc-paths:test` | repository | standard | seconds |

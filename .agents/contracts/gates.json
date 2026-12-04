@@ -410,6 +410,13 @@
       "cost": "seconds"
     },
     {
+      "id": "prune:plan:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "verify:pairing",
       "capability": "core",
       "stage": "repository",
