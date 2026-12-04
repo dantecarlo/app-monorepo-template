@@ -1,16 +1,15 @@
 ---
 name: refine-ticket
 description: >
-  The architect role of the ticket flow: refines a ticket into specs and a plan, dispatches it
-  to dev once it has a target version and nothing blocks it, dispatches each later state, keeps
-  the merge queue and its branches current, closes, drops and files tickets, records each closed
-  or dropped ticket in the plan's catalog in its own pull request, and groups Done tickets or a
-  hotfix into a release.
+  The architect lead of the ticket flow: refines a ticket into specs and a plan, dispatches
+  every state, keeps the merge queue, grants the turns on heavy gates, starts and archives its
+  sessions, closes, drops and files tickets, records each closed or dropped ticket in the plan's
+  catalog, and groups Done tickets or a hotfix into a release.
   USE WHEN: "<id> new", "<id> ready for QA, branch <b>", "<id> changes requested",
-  "<id> ready to merge, PR #<n>", "<id> ready to merge, hotfix", "<id> merged",
-  "<id> dropped", "<id> question" about the plan, "<id> version set", "merge <id>", "what waits
-  to merge", "<release-id> staging checked", "<release-id> released",
-  "<release-id> <target> failed", "group a release", "record the closed tickets", "file a
+  "<id> gate turn?", "<id> current <sha>", "<id> ready to merge, PR #<n>",
+  "<id> ready to merge, hotfix", "<id> merged", "<id> dropped", "<id> question",
+  "<id> version set", "merge <id>", "what waits to merge", "<release-id> staging checked",
+  "<release-id> released", "<release-id> <target> failed", "group a release", "record the closed tickets", "file a
   technical ticket", an architect session of the ticket flow starts work.
   DO NOT USE: writing a ticket from a client's request (use `po-ticket`), building it (use
   `dev-ticket`), or a deploy (use `release-ticket`).
@@ -83,18 +82,32 @@ Does it carry a target version (`read version`)?
 
 ## Step 6 — Dispatch every later state
 
-- `<id> ready for QA, branch <b>` from dev → the same line to the area's QA session.
-- `<id> changes requested` from QA → the same line to the dev session. A conflict or a red check
-  met while bringing a pull request current (§ Merge queue, step 6) goes to the dev session
-  straight from here.
+- `<id> ready for QA, branch <b>` from dev → the same line to a new QA session of the area, at
+  once, so several tickets of one area are checked in parallel; in an area whose checks hold an
+  exclusive resource the project layer names, to that area's one QA queue instead, where it waits
+  until the ticket ahead is judged (`ticket-flow` § Roles). Never to the session that built it.
+- `<id> changes requested` from QA → the same line to the dev session.
+- `<id> current <sha>` from a dev session → § Merge queue, step 6: the turn is released and the
+  pull request is taken from step 2 once its gate passes on that head.
+- `<id> changes requested` from a dev session, on a conflict it met while bringing its branch
+  current → `move` the ticket from Ready to merge to Changes requested, take it out of the queue
+  and send it the same line (§ Merge queue, step 6).
 - **Merge order**: once two tickets may reach Ready to merge together, set their order
   (dependencies first) and `comment` it on each one: "merge order: 2, after #120". The merge
-  queue follows it.
+  queue follows it. Pull requests that add sequence-numbered migrations merge in number order;
+  one whose number a pull request ahead of it in the queue holds goes back to its dev session to
+  take the next free number: `comment` the collision on the ticket (the number and the pull
+  request that holds it), `move` it from Ready to merge to Changes requested, take it out of the
+  queue and message its dev session `<id> changes requested`. Never renumber a migration here.
 - `<id> ready to merge, PR #<n>` from QA → § Merge queue.
 - Once it is merged (§ Merge queue), or on `<id> merged` from the CI/CD session for a hotfix →
   message the ticket's QA and dev sessions `<id> merged`; with no deploy target in the project
-  layer, `move` it to Closed, message the PO `<id> closed`, and record it (§ Record the closed
-  tickets); otherwise it waits for its release (§ Group a release).
+  layer, `move` it to Closed, message the PO and every other lead `<id> closed`, and record it
+  (§ Record the closed tickets); otherwise it waits for its release (§ Group a release). When the
+  merged change touches the harness or the architecture, send each peer repository the project
+  layer lists (its § Turns and sessions) one message naming the pull request, the merge commit
+  and what the peer has to do (`ticket-flow` § Messages); a change that touches neither sends
+  none.
 - `<id> ready to merge, hotfix` from QA → the hotfix stays out of the merge queue and waits,
   unmerged, for a release ticket of its own (§ Group a release).
 - `<id> dropped` from the PO → § Drop a ticket.
@@ -103,11 +116,20 @@ Does it carry a target version (`read version`)?
 
 ## Step 7 — Technical tickets
 
-Work asked of this session directly, or found in passing, gets a ticket first: `create` one of
-type `tech` (or `fix` or `chore`) whose Requirement quotes the asker, or states the finding with
-its evidence. It gets a target version like any other ticket: propose one on it (`comment`) and
-message the PO `<id> version change`. Then take it from Step 1, where it waits for
-`<id> version set`.
+A change to what the product does or says, asked of this session by the owner, a lead or any
+session, enters through the PO (`ticket-flow` § Roles): send the PO `request: <the change>`, the
+request quoted, and create no ticket for it here.
+
+Technical work asked of this session directly, or found in passing, gets a ticket first:
+`create` one of type `tech` (or `fix` or `chore`) whose Requirement quotes the asker, or states
+the finding with its evidence. It gets a target version like any other ticket: propose one on it
+(`comment`) and message the PO `<id> version change`. Then take it from Step 1, where it waits
+for `<id> version set`.
+
+A defect found while a ticket is in flight that shows in two or more places gets a ticket of its
+own: its Requirement lists every place found, and its acceptance criteria include a check that
+fails when a new one appears. The ticket in flight patches none of the places outside its own
+scope.
 
 ---
 
@@ -117,9 +139,10 @@ The architect keeps one merge queue for the default branch and merges from it, o
 at a time, under the merge policy of `.agents/harness.config.json` (`ticket-flow` rule 4): `manual`,
 the default, or `low-risk`. The owner approves each merge here, in this session, so one place
 shows what waits to merge; QA asks the owner nothing and merges nothing. QA brings a ticket's pull
-request current once, before Ready to merge; every later bring-current is the architect's
-(step 6), so QA and the dev session stay free. A hotfix never enters the queue
-(§ Group a release); the architect's own closed ticket catalog pull request does (step 1).
+request current once, before Ready to merge; every later bring-current is decided here and done
+by the ticket's dev session, in its own worktree, which holds the branch (step 6). A hotfix never
+enters the queue (§ Group a release); the architect's own closed ticket catalog pull request does
+(step 1).
 
 1. **Queue it.** On `<id> ready to merge, PR #<n>`: `read` the ticket and confirm it is at
    Ready to merge into the default branch, with the link to its evidence. The queue is every such
@@ -143,8 +166,8 @@ request current once, before Ready to merge; every later bring-current is the ar
 2. **The head only.** Only the pull request at the head of the queue is asked for or merged, and
    only while the project layer's merge gate, when it names one, passes and every condition of
    `ticket-flow` § Ready to merge holds (CI green, no conflict, its branch holding the default
-   branch's current tip). A ticket's pull request that fails one → bring it current yourself
-   (step 6), and take it from this step again once its gate passes. The closed ticket catalog
+   branch's current tip). A ticket's pull request that fails one → have its dev session bring it
+   current (step 6), and take it from this step again once its gate passes. The closed ticket catalog
    pull request that fails one → bring it current yourself (step 1), then take it from this step
    again; one that fails the merge gate → tell the owner here; it waits in the queue.
 3. **Ask, or merge under `low-risk`.** The closed ticket catalog pull request is asked for, or
@@ -215,35 +238,66 @@ request current once, before Ready to merge; every later bring-current is the ar
    - **No** → `comment` the owner's answer on the ticket, or, for the closed ticket catalog pull
      request, on the ticket or release ticket that links it; it stays in the queue.
 5. **The next one.** A merge moves the default branch's tip, so the next pull request in the
-   queue is behind it: bring it current yourself (step 6), or as step 1 says when it is the
-   closed ticket catalog pull request, and take it from step 2 once its gate passes.
-6. **Bring it current.** Every bring-current of a ticket's pull request after QA's is the
-   architect's, from a spare worktree of its own, never QA's or the dev's: theirs hold their own
-   work, and QA removed its own when it handed the ticket over. Add it once, detached, since the
-   dev session's worktree holds the ticket's branch and git refuses to check out one branch in two
-   worktrees; it builds and checks nothing.
+   queue is behind it: have its dev session bring it current (step 6), or as step 1 says when it
+   is the closed ticket catalog pull request, and take it from step 2 once its gate passes.
+6. **Bring it current.** Every bring-current of a ticket's pull request after QA's is decided
+   here and done by the ticket's dev session (`dev-ticket` § Bring it current), in its own
+   worktree, which holds the branch; this session never brings a ticket's branch current itself,
+   and QA, which removed its worktree when it handed the ticket over, is asked for none.
 
-   ```bash
-   git fetch origin
-   git worktree add --detach <repo-parent>/<repo>-worktrees/architect-spare origin/<branch>
-   # the spare worktree exists already → in it: git checkout --detach origin/<branch>
-   git merge origin/<base>          # in the spare worktree; never a rebase
-   git push origin HEAD:<branch>    # never forced
-   ```
-
-   - **The merge conflicts** → `git merge --abort` and push nothing, since
-     a code conflict goes back to the dev session, never resolved here: `comment` the conflict on
-     the ticket (the files and the base commit), `move` the ticket to Changes requested, take it
-     out of the queue and message its dev session `<id> changes requested`.
-   - **No conflict** → push it unforced in the background, so this session goes on dispatching
-     while the pull request's CI runs; a push refused because the remote moved → repeat from the
-     fetch. Once its gate passes, take it from step 2. A check that turns red → as for a
-     conflict, the failing check named in the comment.
+   - **Behind its base** → message the dev session `<id> bring current`. The line grants that
+     session the push's gate turn (§ Turns and sessions): count it as the turn's holder until
+     its reply.
+   - **`<id> current <sha>`** → the turn is released. Once the pull request's gate passes on that
+     head, take it from step 2. A check that turns red on it → `comment` the failing check, `move`
+     the ticket to Changes requested, take it out of the queue and message its dev session
+     `<id> changes requested`.
+   - **`<id> changes requested` from the dev session** → its merge conflicted, and it aborted it
+     and pushed nothing, since
+     a code conflict goes back to the dev session, never resolved here: the turn is released;
+     `move` the ticket to Changes requested, take it out of the queue and send the dev session
+     `<id> changes requested`; the conflict is on the ticket (the files and the base commit).
    - **Nothing behind, and its CI must only run again** → re-run it through the host; no merge is
-     needed.
+     needed and no message goes out.
 
    `<base>` is the default branch, or the production branch the layer names for a hotfix
    (§ Group a release).
+
+---
+
+## Turns and sessions
+
+The heavy gates are the command lines the `gateBudget.commands` patterns of
+`.agents/harness.config.json` match; the exclusive resources, the peer repositories and how a
+session is restarted are the project layer's (its § Turns and sessions).
+
+**Turns** (`ticket-flow` rule 9). This session holds every turn, for every lead's heavy work and
+every worker's as for its own. Answer `<id> gate turn?` or `<id> <resource> turn?` with
+`go <n>`, one turn at a time:
+
+- a gate turn only while the turns granted and not released are fewer than
+  `gateBudget.maxGates` and the gate budget check, `pnpm gate:budget`, allows one more; the check
+  sees running processes only, never a turn granted whose gate has not started, so count those
+  yourself;
+- a turn on an exclusive resource only while no turn on it is held.
+
+A turn is held until its holder says `gate free` or `<resource> free`, even while nothing runs
+under it. List the turns held (the session, the gate or resource, the time granted) in this
+session's notes, updated at each `go` and each release; a session that takes the role over reads
+that list before its first grant. This session's own heavy work, the push of a closed ticket
+catalog pull request among it, takes a turn the same way, under the same count. A project with no
+`gateBudget` and no exclusive resource grants no turns.
+
+**Sessions.** This session starts and archives the dev, QA and CI/CD sessions, as `ticket-flow`
+§ Roles says of every lead's workers, each on the model, effort and lifetime of
+`docs/model-selection.md` § Sessions: a new one per ticket or release, its last report and its
+worktree read before it is archived, a restart only while it is idle. It archives no other lead,
+no session the owner opened and no session of another project.
+
+**The owner.** Put one question at a time, about this session's own domain. Decide yourself a
+choice an existing rule already settles, and record the rule on the ticket. Report that a worker
+needs the owner only after reading its recent events and finding it still waiting
+(`ticket-flow` rule 10).
 
 ---
 
@@ -251,7 +305,8 @@ request current once, before Ready to merge; every later bring-current is the ar
 
 A ticket closed without delivery ends in Dropped, on the PO's word (`ticket-flow` § Dropped). A
 ticket this session finds superseded, a duplicate or one another ticket's plan covers, is
-proposed for a drop on the ticket (`comment`) with `<id> question` to the PO; nothing moves
+proposed for a drop on the ticket (`comment`) with `<id> question` to the PO; a worker's proposal
+reaches this session as its `<id> question` and goes on to the PO the same way. Nothing moves
 before the PO's line.
 
 On `<id> dropped` from the PO:
@@ -317,17 +372,20 @@ merges it into the production branch the layer names as that release's deploy st
    (`ticket-flow` § Ready to merge); the default branch's CI is green; and every touched area's
    staging evidence is on the release ticket: `move`, then message the CI/CD session
    `<release-id> ready for prod`. A hotfix behind that tip, because
-   another release merged since → bring it current yourself against the production branch
-   (§ Merge queue, step 6), and move the release only once the hotfix's gate passes; a conflict
-   or a red check sends it to the dev session from there.
+   another release merged since → message its dev session `<id> bring current`, against the
+   production branch (§ Merge queue, step 6), and move the release only once the hotfix's gate
+   passes on the head it reports; a conflict or a red check goes back to it the same way. On the
+   CI/CD session's `<release-id> question` for the release's go, or for an irreversible step, ask
+   the owner in this session and relay the answer to it word for word, with its time and the
+   question it answered (`ticket-flow` rule 6): the CI/CD session asks the owner nothing itself.
 4. When the CI/CD session flags a merged ticket aimed at a later version: name, on the release
    ticket, the feature flag it sits behind, or propose its move to V through the PO (Step 1,
    the target version).
 5. On `<release-id> <target> failed`: `read` the comment, plan the fix as a ticket, and the
    release waits in Refinement until step 3 holds again.
 6. On `<release-id> released`: `move` every ticket it lists, and the release ticket, to Closed,
-   message the PO `<release-id> released`, and record the tickets it lists (§ Record the closed
-   tickets).
+   message the PO and every other lead `<release-id> released`, and record the tickets it lists
+   (§ Record the closed tickets).
 
 ---
 
@@ -338,21 +396,22 @@ merges it into the production branch the layer names as that release's deploy st
 reads:
   - .claude/skills/ticket-flow/SKILL.md
   - .claude/skills/ticket-flow/release.template.md
-  - .agents/harness.config.json # delivery.mergePolicy
+  - .agents/harness.config.json # delivery.mergePolicy; gateBudget, read through pnpm gate:budget
 board_operations: [create, read, move, comment, link, read version]
 merge_policies: [manual, low-risk] # manual, the default, when .agents/harness.config.json records none
 moves:
   - Backlog → Refinement
   - Refinement → Ready for dev
   - Ready to merge → Done # from the merge queue, on the owner's word or under low-risk
-  - Ready to merge → Changes requested # a conflict or a red check, when it brings it current
+  - Ready to merge → Changes requested # a conflict the dev session met bringing it current, a red check on its head, or a migration number one ahead holds
   - Done → Closed
   - Refinement → Ready for prod # a release ticket
   - Released → Closed
   - Backlog to Ready to merge → Dropped # on the PO's word, its pull request unmerged
 messages: ['<id> ready for dev', '<id> ready for QA, branch <b>', '<id> changes requested',
   '<id> merged', '<id> closed', '<id> dropped', '<id> question', '<id> version change',
-  '<release-id> check on staging', '<release-id> ready for prod', '<release-id> released']
+  '<release-id> check on staging', '<release-id> ready for prod', '<release-id> released',
+  'go <n>', '<id> bring current', 'request: <the change>']
 emits:
   - openspec/changes/{date}-{name}/ # through sdd, when the ticket changes a living spec
   - a ticket comment for each low-risk merge, with the Risk line it relied on

@@ -6,7 +6,8 @@ description: >
   dispatcher, the one-line messages between sessions, the roles, the rules every role follows,
   a ticket's identity, target version and contents, the Ready to merge conditions and the
   release stage. The ticket is the only carrier of context between sessions.
-  USE WHEN: a session plays a role of the ticket flow (PO, architect, dev, QA, CI/CD); "a ticket
+  USE WHEN: a session plays a role of the ticket flow (PO, architect, dev, QA, CI/CD, Marketing
+  lead); "a ticket
   moved", "<id> new", "<id> ready for dev", "<id> ready for QA", "<id> changes requested",
   "<id> merged", "<id> dropped", "<release-id> ready for prod"; "which state does this ticket go
   to", "how do the sessions hand work over"; and before loading any role's skill.
@@ -18,8 +19,9 @@ description: >
 
 <!-- region sdd -->
 
-Several long-lived sessions work one product: a PO, an architect, dev and QA sessions per area,
-and a CI/CD session. The **ticket is the only carrier of context**: a message between sessions
+Long-lived lead sessions work one product: the PO, the architect and, when the project has one,
+the Marketing lead. Each lead starts its own workers; the architect's are the dev and QA sessions
+of each area and a CI/CD session. The **ticket is the only carrier of context**: a message between sessions
 says which ticket moved and to which state, and every requirement, decision, file list, question
 and answer lives on the ticket. Each role's procedure is a skill of its own (§ Roles) that reads
 this one first and never restates it. The requirements behind it are the living spec
@@ -35,7 +37,8 @@ Every role runs this before it touches a ticket:
 
 1. Read the project layer, docs/process/ticket-flow.md: the board adapter, the state names, the
    roles and the sessions that fill them, the approvals, the merge policy, the ticket identity,
-   the deploy targets and the branching model, with the production branch it names.
+   the deploy targets, the turns and sessions, and the branching model, with the production
+   branch it names.
 2. No such file, or one that names no board adapter → **stop** and say: "This project has no
    ticket flow yet: run `process-intake`." Never invent a board, a label or a state.
 3. Find the role this session plays in that file. A session plays one role.
@@ -95,16 +98,16 @@ The project layer maps its own state names onto these.
 | Refinement | Architect takes it; a release ticket is created here | none (the owner approves the specs in the architect's session when the spec mechanism requires it) | `ticket:refinement` |
 | Ready for dev | Architect: plan done, target version set, every ticket it depends on Done, no reserved file held by a ticket in flight | the assigned dev session: `<id> ready for dev` | `ticket:ready-for-dev` |
 | In dev | Dev picks it up, or picks it up again after Changes requested | none | `ticket:in-dev` |
-| Ready for QA | Dev: build and tests done | Architect, then the architect tells the area's QA: `<id> ready for QA, branch <b>` | `ticket:ready-for-qa` |
+| Ready for QA | Dev: build and tests done | Architect, then the architect tells a QA session of the area: `<id> ready for QA, branch <b>` | `ticket:ready-for-qa` |
 | In QA | QA picks it up | none | `ticket:in-qa` |
-| Changes requested | QA, with a comment, from In QA; or the architect, with a comment, from Ready to merge on a red CI or a conflict when it brings the branch current | Architect, then the architect tells the dev session: `<id> changes requested`; after its own move, the architect tells the dev session directly | `ticket:changes-requested` |
+| Changes requested | QA, with a comment, from In QA; or the architect, with a comment, from Ready to merge on a conflict the dev session met while bringing the branch current, or a red check on the head it reported | Architect, then the architect tells the dev session: `<id> changes requested`; after its own move, the architect tells the dev session directly | `ticket:changes-requested` |
 | Ready to merge | QA: checks passed and § Ready to merge met; QA asks no one and merges nothing | Architect: `<id> ready to merge, PR #<n>`, and the architect queues it; for a hotfix into the production branch, `<id> ready to merge, hotfix` | `ticket:ready-to-merge` |
 | Done | Architect: merges it from its merge queue, on the owner's word or under the `low-risk` policy (rule 4); for a hotfix, CI/CD merges it into the production branch as its release's deploy step | QA and the dev session: `<id> merged`, sent by the architect; for a hotfix, CI/CD tells the architect, and the architect tells them | `ticket:done` |
-| Closed | Architect: after Done when the project declares no deploy target, or once the release that lists the ticket is Released | PO: `<id> closed`; the architect records it in the general plan's closed ticket catalog | `ticket:closed` |
+| Closed | Architect: after Done when the project declares no deploy target, or once the release that lists the ticket is Released | the PO and every other lead: `<id> closed`; the architect records it in the general plan's closed ticket catalog | `ticket:closed` |
 | Dropped | Architect, on the PO's `<id> dropped`: a ticket closed without delivery, from any state from Backlog to Ready to merge while its pull request is unmerged (§ Dropped) | the ticket's dev and QA sessions, when it reached them: `<id> dropped`, sent by the architect; the architect records it in the catalog's dropped tickets | `ticket:dropped` |
 | Ready for prod | Architect: a release ticket whose tickets are Done, or a hotfix at Ready to merge, § Release stage met | the CI/CD session: `<release-id> ready for prod` | `ticket:ready-for-prod` |
 | In release | CI/CD, on the owner's word | none (it runs each deploy target the release touches, in order) | `ticket:in-release` |
-| Released | CI/CD, after checking production | Architect: `<release-id> released`; the architect closes the tickets it lists, records them in the general plan's closed ticket catalog, and tells the PO `<release-id> released` | `ticket:released` |
+| Released | CI/CD, after checking production | Architect: `<release-id> released`; the architect closes the tickets it lists, records them in the general plan's closed ticket catalog, and tells the PO and every other lead `<release-id> released` | `ticket:released` |
 
 A failed deploy target sends the release ticket back to Refinement, with a comment. No other
 transition exists.
@@ -117,9 +120,10 @@ A ticket that closes without being delivered, such as one another ticket superse
 client withdrew, ends in Dropped, never in Closed: Closed means delivered.
 
 - **Who decides, who moves it.** Scope is the PO's (rule 1), so the PO decides every drop: a
-  client's withdrawal reaches the flow through it, and a session that finds a ticket superseded,
-  a duplicate or one another ticket's plan covers, proposes the drop on the ticket and asks the PO
-  `<id> question`. The PO comments the drop record and messages the architect `<id> dropped`; the
+  client's withdrawal reaches the flow through it, and a lead that finds a ticket superseded, a
+  duplicate or one another ticket's plan covers, proposes the drop on the ticket and asks the PO
+  `<id> question`; a worker that finds one proposes it on the ticket and asks its lead (rule 10).
+  The PO comments the drop record and messages the architect `<id> dropped`; the
   architect makes the move (`refine-ticket` § Drop a ticket).
 - **From which states.** Any state from Backlog to Ready to merge, while its pull request is
   unmerged; a hotfix only before Ready to merge, since from there a release ticket of its own
@@ -150,9 +154,10 @@ architect tells QA; QA tells the architect, the architect tells dev or the CI/CD
 architect also sets the merge order and keeps the merge queue: it asks the owner for each merge,
 in its own session (rule 6), or merges without asking under the `low-risk` policy (rule 4), one
 pull request at a time (`refine-ticket` § Merge queue). QA brings a pull request current once,
-before Ready to merge; the architect brings it current every later time, from a spare worktree of
-its own, so QA and the dev session stay free, and a code conflict goes back to the dev session.
-It groups Done tickets into releases,
+before Ready to merge; every later time the architect decides it and the ticket's dev session
+does it, in its own worktree, which holds the branch: on `<id> bring current` it merges the base,
+pushes unforced and replies `<id> current <sha>`, and a code conflict goes back to it through
+Changes requested. It groups Done tickets into releases,
 closes and drops tickets, and records each closed or dropped ticket in the general plan's closed
 ticket catalog, in a pull request of its own that it queues, keeps current and merges like the
 others. QA asks the owner nothing and merges nothing. The one merge that is not the
@@ -163,21 +168,26 @@ step of the hotfix's release.
 
 ## Messages
 
-A message between sessions is one line: the ticket id, the event and, when the next session
-needs it, the branch. It carries no requirement, decision or file list: those live on the ticket.
+A message between sessions is one line of the table below: the ticket id, the event and, when
+the next session needs it, the branch; the lines of a turn (rule 9) are shorter. It carries no
+requirement, decision or file list: those live on the ticket. `<id>` in a turn's line is the
+ticket, the release or the piece the turn is for.
 
 | Line | From, to |
 | --- | --- |
-| `<id> new` | PO to architect |
+| `request: <the change>` | the Marketing lead, or the architect for one asked of it, to the PO: a change to what the product does or says, which the PO writes as a ticket; never from the Marketing lead to the architect |
+| `<id> new` | PO to architect, and to the Marketing lead when the ticket came from its request |
 | `<id> ready for dev` | architect to the dev session |
-| `<id> ready for QA, branch <b>` | dev to architect, then architect to the area's QA |
-| `<id> changes requested` | QA to architect, then architect to the dev session; or architect to the dev session, on a conflict or a red CI met while bringing the branch current |
+| `<id> ready for QA, branch <b>` | dev to architect, then architect to a QA session of the area, or to its one queue |
+| `<id> changes requested` | QA to architect, then architect to the dev session; or the dev session to architect, on a conflict it met while bringing the branch current, then architect to the dev session once the ticket is moved; or architect to the dev session, on a red check of the head it reported |
 | `<id> ready to merge, PR #<n>` | QA to architect: Ready to merge into the default branch, for the merge queue |
+| `<id> bring current` | architect to the ticket's dev session: merge the base into the queued branch and push it; it grants the push's gate turn (rule 9) |
+| `<id> current <sha>` | the dev session to architect: the head it pushed, current with its base; it releases the turn |
 | `<id> ready to merge, hotfix` | QA to architect: a hotfix at Ready to merge into the production branch, left there for its release |
 | `<id> merged` | architect to the ticket's QA and dev sessions; for a hotfix, CI/CD to architect, then architect to them |
-| `<id> closed` | architect to PO |
+| `<id> closed` | architect to the PO and every other lead |
 | `<id> dropped` | PO to architect, the drop record on the ticket (§ Dropped); then architect to the ticket's dev and QA sessions, once it is in Dropped |
-| `<id> question` | any session to the owner of the answer: the PO for scope, the architect for the plan, the dev session for its build |
+| `<id> question` | a worker to the lead that started it (rule 10); a lead to the lead or the worker that owns the answer: the PO for scope, the architect for the plan, a dev session for its build |
 | `<id> scope changed` | PO to architect |
 | `<id> version change` | architect to PO: a target version proposed on the ticket, a move or the first one of a ticket that has none |
 | `<id> version set` | PO to architect: the move confirmed and set |
@@ -185,27 +195,55 @@ needs it, the branch. It carries no requirement, decision or file list: those li
 | `<release-id> staging checked` | QA to architect |
 | `<release-id> ready for prod` | architect to the CI/CD session |
 | `<release-id> <target> failed` | CI/CD to architect |
-| `<release-id> released` | CI/CD to architect, then architect to PO |
+| `<release-id> released` | CI/CD to architect, then architect to the PO and every other lead |
+| `<id> gate turn?` | any session, a lead or a worker, to the architect: it is about to start a heavy gate (rule 9) |
+| `<id> <resource> turn?` | any session to the architect: it is about to use an exclusive resource the layer names |
+| `go <n>` | architect to that session: the turn it asked for; `<n>` is the pull request, or the id while it has none |
+| `gate free` | the holder to the architect: its gate turn is released |
+| `<resource> free` | the holder to the architect: its turn on the resource is released |
 
 A question is asked on the ticket first (`comment`), then announced with its one line; the answer
 goes back into the ticket. A message reaches a session through whatever the runtime offers.
+
+One message carries more than a line: the architect's note to each peer repository the project
+layer lists, when a merged change touches the harness or the architecture. It names the pull
+request, the merge commit and what the peer has to do (`refine-ticket` Step 6); a change that
+touches neither sends none.
 
 ---
 
 ## Roles
 
 A project declares in its layer which roles exist and which session fills each. More than one
-session may fill a dev role; exactly one QA session fills each dev area's QA role. The model,
-effort and lifetime of each role start from `docs/model-selection.md` § Sessions.
+session may fill a dev role, and a QA role: several QA sessions check one area's tickets at once,
+each ticket in a QA session of its own, except in an area whose checks hold an exclusive resource
+the layer names (its § Turns and sessions), whose QA is one queue. Merges stay serialized
+(§ Ready to merge), and no session checks a ticket it built (rule 5). The model, effort and
+lifetime of each role start from `docs/model-selection.md` § Sessions.
+
+**Leads and workers.** Three roles are leads, long-lived sessions: the PO, the architect and, in
+a project whose layer names one, the Marketing lead, a role `process-intake` offers and not every
+project has. Each lead talks to the owner directly, about its own domain only, one question at a
+time, and keeps its memory in files and on the board. Each starts and archives only its own
+workers: the PO an optional worker per research or client request, the architect the dev, QA and
+CI/CD sessions, the Marketing lead one worker per piece. No lead archives another lead, a session
+the owner opened or a session of another project.
+
+- A lead gives each ticket, release, request or piece a new worker. It reuses an idle one only
+  when a new one cannot be started, and renames it at once to the work it takes.
+- Before archiving a worker, its lead reads the worker's last report and checks its worktree for
+  uncommitted or unpushed work, and archives it only when neither leaves work pending.
+- A lead restarts a worker to load new configuration only while it is idle with no live work, by
+  the means the project layer states (§ Turns and sessions).
 
 | Role | Responsibility | Skill |
 | --- | --- | --- |
-| PO | Turns a client requirement into a ticket, quoting the client verbatim; owns scope, and every change of scope goes through it, a drop included; keeps the scope and the board, and does no repository work | `po-ticket` |
-| Architect | Refines a ticket into specs and a technical plan (areas, subtasks, reserved files, dependencies); dispatches every transition; sets the merge order, keeps the merge queue, brings its pull requests current after QA, and merges one pull request at a time, on the owner's word or under the `low-risk` policy; groups releases; closes and drops tickets, and records each in the general plan's closed ticket catalog, never an open one; creates technical tickets | `refine-ticket` |
-| Dev | One or more sessions per area (App, Web, Backend): builds a ticket in its own worktree and branch, test first | `dev-ticket` |
-| QA | One per area, Backend included: checks out the branch, runs the area's end-to-end checks with evidence, returns the ticket or brings it current once, to Ready to merge, and hands it to the architect, which brings it current from then on; merges nothing; checks a release on staging | `qa-ticket` |
-| CI/CD | One session runs every deploy target, a hotfix's merge into the production branch included, and never decides whether to release: the owner's word does, per release and per irreversible step | `release-ticket` |
-| Independent area | Such as Marketing: works its own tickets without a PO unless the client asks, reviews its own work, gets the owner's sign-off, and joins the full flow only when it touches the product | none |
+| PO | Lead. Turns a client requirement into a ticket, quoting the client verbatim; owns scope, and every change of scope goes through it, a drop included; keeps the scope and the board, and does no repository work; may start a worker per research or client request | `po-ticket` |
+| Architect | Lead. Refines a ticket into specs and a technical plan (areas, subtasks, reserved files, dependencies); dispatches every transition; sets the merge order, keeps the merge queue, has each ticket's dev session bring its pull request current after QA, and merges one pull request at a time, on the owner's word or under the `low-risk` policy; groups releases; closes and drops tickets, and records each in the general plan's closed ticket catalog, never an open one; creates technical tickets; starts and archives the dev, QA and CI/CD sessions | `refine-ticket` |
+| Dev | The architect's worker. One or more sessions per area (App, Web, Backend): builds a ticket in its own worktree and branch, test first, and brings that branch current whenever the architect asks, until the ticket is Done | `dev-ticket` |
+| QA | The architect's worker. One or more sessions per area, Backend included, a session per ticket, or one queue in an area whose checks hold an exclusive resource: checks out the branch, runs the area's end-to-end checks with evidence, returns the ticket or brings it current once, to Ready to merge, and hands it to the architect; every later bring-current is the dev session's; merges nothing; checks a release on staging | `qa-ticket` |
+| CI/CD | The architect's worker. One session runs every deploy target, a hotfix's merge into the production branch included, and never decides whether to release: the owner's word does, per release and per irreversible step | `release-ticket` |
+| Marketing | Lead, optional: the project's marketing, one worker per piece; every change it needs in the product goes to the PO as `request: <the change>`, which the PO writes as a ticket, never straight to the architect; the architect tells it what reached production | none: the project's own procedure |
 
 ---
 
@@ -214,7 +252,8 @@ effort and lifetime of each role start from `docs/model-selection.md` § Session
 1. **Scope guard.** A request made directly to any session is checked against the tickets in
    flight. If it changes a ticket's scope, the session answers that it must go through the PO and
    does not do it. A request with no ticket behind it gets a ticket first; the architect may
-   create a technical ticket itself.
+   create a technical ticket itself, and sends the PO `request: <the change>` for a change to what
+   the product does or says (§ Roles).
 2. **One worktree per ticket.** Dev builds in its own worktree, on the ticket's branch
    (§ Ticket identity; `<type>/<id>-<slug>` by default), cut from the default branch, or from
    the production branch the layer names for a hotfix. The pull request links the ticket.
@@ -245,18 +284,38 @@ effort and lifetime of each role start from `docs/model-selection.md` § Session
      production branch: a hotfix waits at Ready to merge, and the CI/CD session merges it as its
      release's deploy step (`release-ticket` § Hotfix).
 5. **Independent QA.** The session that built a ticket never moves it past Ready for QA.
-6. **Approval, in place or relayed by the architect.** An approval counts in the session that
-   asked for it. An approval the owner gives in the architect's session counts there too when the
-   architect relays it word for word, with its time and the question it answered. A relay never
-   widens it: it covers what that question named and nothing more, and every irreversible
-   production step still gets its own yes. A relay from any other session does not count.
+6. **Approval, in place or relayed by its lead.** An approval counts in the lead session that
+   asked the owner for it. It counts in a worker of that lead when the lead relays it word for
+   word, with its time and the question it answered; a worker never asks the owner (rule 10). A
+   relay never widens it: it covers what that question named and nothing more, and every
+   irreversible production step still gets its own yes. A relay from any other session, another
+   lead's included, does not count.
 7. **Credentials stay out of tickets.** A deploy secret, token or password never goes into a
    ticket, a comment or a message: it lives in the host or CI secret store a deploy target names.
 8. **Every message costs a full re-read.** A message to an idle session sends its whole context
-   again. A session sends only the lines of § Messages, once per state change: no
-   acknowledgement, thanks, "going idle" or "are you done?" message. A dev, QA or CI/CD session
-   works one ticket or release and is archived when it closes; the next one starts fresh from the
-   ticket. The project layer names the model and effort of each role.
+   again. A session sends only the lines of § Messages, once per state change or turn: no
+   acknowledgement, thanks, "going idle" or "are you done?" message. A worker (a dev, QA or CI/CD
+   session, or a worker of the PO or the Marketing lead) works one ticket, release, request or
+   piece, and the lead that started it archives it when that work closes (§ Roles); the next one
+   starts fresh from the ticket. A session is archived, never deleted: deleting one needs the
+   owner's word. The project layer names the model and effort of each role.
+9. **Heavy gates and exclusive resources run on a turn.** A session, a lead or a worker of any
+   lead, starts a heavy gate (a command line one of the `gateBudget.commands` patterns of
+   `.agents/harness.config.json` matches, such as a push, a validation run or an install) or uses
+   an exclusive resource the project layer names (its § Turns and sessions) only on a turn the
+   architect grants: it asks with `<id> gate turn?` or `<id> <resource> turn?`, waits for
+   `go <n>`, runs its heavy gates one after another under that turn, and releases it with
+   `gate free` or `<resource> free` as soon as they end. A turn is held until that line, even
+   while nothing runs under it. The architect's own heavy work takes a turn the same way
+   (`refine-ticket` § Turns and sessions). A project with no `gateBudget` and no exclusive
+   resource grants no turns.
+10. **A worker asks its lead, never the owner.** A session a lead started
+    never asks the owner on its own screen, a tool's permission prompt included: it calls no
+    tool that would ask, comments the question on the ticket, sends its lead `<id> question`
+    and waits. A lead asks the owner in its own session, one question at a time, about its own
+    domain only; it decides itself a choice an existing rule already settles, and records that
+    rule on the ticket; and it reports that a worker needs the owner only after reading the
+    worker's recent events and finding it still waiting.
 
 ---
 
@@ -368,11 +427,13 @@ Changes requested, as `dev-ticket` Step 7 would have held it at In dev.
 **Merges are serialized**, one at a time, in the architect's merge queue (`refine-ticket`
 § Merge queue), in the order the architect records on the tickets, under every merge policy. The
 architect asks the owner, or merges under `low-risk`, only for the pull request at the head of
-the queue, and only while all three conditions hold. After each merge it brings the next one
-current itself, from a spare worktree of its own, detached, never QA's or the dev's: it merges
-the base into the branch, pushes it unforced in the background, and asks for it or merges it
-only once its gate passes (`refine-ticket` § Merge queue). QA's one bring-current is the one
-before Ready to merge; QA and the dev session are asked for no later one.
+the queue, and only while all three conditions hold. After each merge, and when a pull request
+behind its base reaches the head, it messages that ticket's dev session `<id> bring current`
+and never brings a ticket's branch current itself: the dev session merges the base into the
+branch in its own worktree, pushes it unforced and replies `<id> current <sha>`, and the
+architect asks for it or merges it only once its gate passes on that head (`refine-ticket`
+§ Merge queue). QA's one bring-current is the one before Ready to merge; QA is asked for no later
+one.
 
 The architect's closed ticket catalog pull request (`refine-ticket` § Record the closed tickets)
 joins the same queue, under the same merge policy. It carries no ticket of its own and no QA holds
@@ -380,9 +441,12 @@ it, so the architect meets the three conditions itself, bringing it current by m
 before it asks the owner for it or merges it, it checks each row it adds against its board page
 (`refine-ticket` § Merge queue).
 
-A red CI or a conflict after Ready to merge sends the ticket back to Changes requested, with a
-comment: the architect moves it, when it brings the branch current, and messages the dev session
-`<id> changes requested`, since a code conflict goes back to the dev session.
+A conflict or a red check after Ready to merge sends the ticket back to Changes requested, with a
+comment, since a code conflict goes back to the dev session: the dev session aborts a merge that
+conflicts, pushes nothing, comments the conflict and messages the architect
+`<id> changes requested`; the architect moves the ticket, takes it out of the queue and messages
+the dev session `<id> changes requested`. A red check on the head it reported goes back the same
+way, the architect commenting the failing check.
 
 ---
 
@@ -420,7 +484,7 @@ deploys them (`release-ticket`). A project with no deploy target closes a ticket
 # skill: ticket-flow — the contract; it emits nothing itself.
 reads:
   - docs/process/ticket-flow.md # the project layer, written by process-intake
-  - .agents/harness.config.json # delivery.mergePolicy, the merge policy (rule 4)
+  - .agents/harness.config.json # delivery.mergePolicy, the merge policy (rule 4); gateBudget, the heavy gates (rule 9)
 ships:
   - .claude/skills/ticket-flow/ticket.template.md
   - .claude/skills/ticket-flow/release.template.md

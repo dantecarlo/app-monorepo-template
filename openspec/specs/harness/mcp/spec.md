@@ -745,7 +745,7 @@ servers are still counted.
 
 **Evidence:** `scripts/mcp/measure.mjs:42-65`, `scripts/mcp/measure.mjs:74-105`,
 `scripts/mcp/measure.mjs:108-159`, `scripts/mcp/measure.mjs:163-220`, `scripts/mcp/measure.mjs:230-243`,
-`package.json:43`
+`package.json:45`
 
 #### Scenario: a launcher server
 
@@ -966,7 +966,7 @@ every exit 1 it prints no entry.
 
 **Evidence:** `scripts/mcp/shared.mjs:48-62`, `scripts/mcp/shared.mjs:221-246`,
 `scripts/mcp/shared.mjs:248-282`, `scripts/mcp/shared.mjs:284-324`, `scripts/mcp/shared.mjs:334-348`,
-`package.json:44`
+`package.json:46`
 
 #### Scenario: the three clients
 
