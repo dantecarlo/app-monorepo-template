@@ -225,7 +225,10 @@ against that folder. Text inside a fenced code block, the files of `docs/audits/
 `docs/decisions/` and the archived changes are not read. A path that exists only in a
 checked-out or downstream project, such as a local `.env` file, the project layer of the ticket
 flow or a file upstream removed from a vendored skill, is written without backticks, as a
-neighbour spec is.
+neighbour spec is. So is a path that two prunes remove, an app's and a capability's inside it
+(`apps/web/src/lib/i18n/**` goes with `web-next` and with `i18n`), cited in a passage that one
+region holds, because regions do not nest and a passage sits in one; its `Governs` line and its
+other citations stay in backticks.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -317,10 +320,13 @@ the two owners, SHALL find nothing, and every block of the inventory generators 
 its generator writes over the pruned tree. A passage that cites the files of a capability sits in
 a region of that capability, a sentence that cites the files of two owners is split so that each
 part sits in its owner's region, and the inventory generators write each entry inside the region
-of the capability that owns its source. The check iterates the capabilities the manifest declares
-and names none, so a project runs it for those it still declares.
+of the capability that owns its source. A `path:line` citation of lines a region of the cited file
+holds, or shifts past its end, sits in that region's owner. A passage whose citation two prunes
+remove sits in the region of the inner capability, and that path is written without backticks
+(DOCDRIFT-07). The check iterates the capabilities the manifest declares and names none, so a
+project runs it for those it still declares.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `scripts/prune-boundary.docs.test.mjs:126-138`, `scripts/prune-boundary.docs.test.mjs:140-160`, `scripts/docs-generators/inventories.mjs:112-126`, `scripts/docs-generate.mjs:89-130`.
 
 #### Scenario: the prune of each capability
 

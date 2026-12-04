@@ -121,6 +121,7 @@
     "scripts/move-tests-into-blocks.mjs",
     "scripts/move-tests-into-blocks.test.mjs",
     "scripts/prune-boundary.repository.mjs",
+    "scripts/prune-boundary.docs.test.mjs",
     "scripts/prune-worktrees.detect.mjs",
     "scripts/prune-worktrees.mjs",
     "scripts/prune-worktrees.test.mjs",
