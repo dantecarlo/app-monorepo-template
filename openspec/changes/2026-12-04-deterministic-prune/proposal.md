@@ -41,6 +41,8 @@ The owner's words, verbatim:
   they are stacked and only what was not marked is deleted, and that's it: something that
   literally does not need an AI but can be enhanced with one."
 - 2026-12-04 (translated from Spanish): "yes, I approve it"
+- 2026-12-04 (translated from Spanish): "I approve it" (the approval of this proposal, its deltas and
+  its tasks, which starts the build)
 - 2026-12-04 (translated from Spanish): "And as we do things in the template, this must be marked
   mandatorily, to know what to prune and what we have."
 
