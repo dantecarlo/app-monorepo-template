@@ -12,7 +12,7 @@ commit leaves the gate red for a reason this change introduced.
 - [x] T6 — sync of every doc in scope, part one: its `Governs` and `Verified against the code` lines, each at the narrowest paths, and its prose re-read against those paths · Requirements: none · Commit: db008a7
 - [x] T7 — sync, part two: every cited path and line corrected, in the docs and in the living specs, until `node scripts/verify-doc-paths.mjs` exits 0, a citation of a downstream-only path written as a placeholder, and each hand-kept listing a source can generate replaced by a block; a listing with no source is named in the verify report · Requirements: none · Commit: 8a82665
 - [x] T8 — the four gate steps and their `package.json` scripts, the manifest claims of the new files, the global map rows, `docs/harness.md` and the § 21 rows of `docs/code-standards.md`, `openspec/README.md` (the rows of § 4 and the § 5 row that said no gate reads a spec's paths; the `DOCDRIFT` row of § 2.1 is written at archive, with the spec it links), and the parity row for the downstream copy · Requirements: DOCDRIFT-08 · Commit: f8318be
-- [ ] T9 — re-verification after the last code change: each doc whose governed files this change moved is re-read against them, and its `Verified against the code` line moves to the commit that holds the gates · Requirements: none · Commit: —
+- [x] T9 — re-verification after the last code change: each doc whose governed files this change moved is re-read against them, and its `Verified against the code` line moves to the commit that holds the gates · Requirements: none · Commit: 5ab9d92
 
 <!--
 A task names every requirement it satisfies. When it is done, tick it and write the short sha of
