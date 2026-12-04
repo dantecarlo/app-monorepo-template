@@ -159,7 +159,9 @@
   - `pnpm verify:specs`: exit 1 before the archive, 7 problems, all in TICKET-33 and TICKET-36 of
     the living spec, whose old tests this change removes or renames and whose text the archive
     replaces. `pnpm report:spec-drift`: exit 1 before the archive, harness/ticket-flow behind
-    until the archive moves its Verified line. The archive commit records both after it.
+    until the archive moves its Verified line. After the archive, on the archive commit's tree:
+    `pnpm verify:specs` exit 0, 18 living specs, 0 open changes and 285 cited test files;
+    `pnpm report:spec-drift` exit 0, 0 of 18 specs behind; `pnpm verify:doc-paths` exit 0.
   - `eslint` over the 8 touched `.mjs` files: exit 0. `prettier --check` over the 39 touched
     files: exit 1, on `scripts/agent-harness/reaper/plan.mjs` only, whose 7 hunks are on `main`
     already; this change adds one `export` there and no hunk.

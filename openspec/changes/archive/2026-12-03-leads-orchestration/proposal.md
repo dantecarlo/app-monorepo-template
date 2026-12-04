@@ -1,6 +1,6 @@
 # Proposal: three lead sessions, and the orchestration rules a project can replicate
 
-> **Status:** open
+> **Status:** archived — 2026-12-04
 
 ## Why
 
