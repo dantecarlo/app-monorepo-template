@@ -1,6 +1,6 @@
 # Proposal: the reaper's lock knows its holder by pid and start time, and an unreadable lock expires
 
-> **Status:** open
+> **Status:** archived — 2026-12-03
 
 ## Why
 
