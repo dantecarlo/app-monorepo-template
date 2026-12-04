@@ -133,8 +133,10 @@
 
 ## Gate
 
-- `pnpm validate`: pending — run by the session after the gate turn. Not run here, as the brief
-  asked.
+- `ATL_TEMPLATE_SELF=1 pnpm validate` at `d93c9856`, 2026-12-04: exit 0, PASS, the 80 steps of
+  `.agents/contracts/gates.json`, profile standard, in 715.5 s. An earlier run at `0664ea6b` stopped
+  at step 4, `no-force:test`, on a wall-clock bound the machine missed under load; that test is
+  not this change's, and the rerun passed it.
 - Test first: each task's new tests ran red before its code. T1 the five new cases of
   `scripts/verify-harness-config.test.mjs`; T2 `scripts/gate-budget.test.mjs` before
   `scripts/gate-budget.mjs`; T3 two refusals, T4 one, T5 one, T6 the renamed lead-relay refusal,
