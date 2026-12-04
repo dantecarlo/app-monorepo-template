@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-04 at `a992a3f9`
+> **Verified against the code:** 2026-12-04 at `ff524ef5`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
