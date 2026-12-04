@@ -158,9 +158,11 @@ every exit 1 it prints no entry.
 #### Scenario: an origin that is not one
 
 - **GIVEN** `ATL_MCP_SHARED_ORIGIN` set to `127.0.0.1:3710`, `ftp://127.0.0.1:3710`,
-  `http://127.0.0.1:3710/servers` and `http://user:secret@127.0.0.1:3710`
+  `http://127.0.0.1:3710/servers`, `http://127.0.0.1:3710/?token=1` and
+  `http://user:secret@127.0.0.1:3710`
 - **WHEN** the command runs
-- **THEN** each exits 1 with one stderr line naming the variable, and prints no entry
+- **THEN** each exits 1 with one stderr line naming the variable and not the value, and prints no
+  entry
 - **Test:** `scripts/mcp/shared.test.mjs` › "an origin that is not an http or https origin exits 1 naming the variable, and prints no entry"
 
 #### Scenario: a catalog it cannot use
