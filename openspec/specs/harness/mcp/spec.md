@@ -3,7 +3,7 @@
 > **Governs:** `.agents/contracts/mcp-servers.json`, `scripts/mcp-docs.detect.mjs`, `scripts/update-mcp-docs.mjs`, `scripts/verify-mcp-docs.mjs`, `scripts/mcp/launch.mjs`, `scripts/mcp/measure.mjs`, `scripts/mcp/shared.mjs`
 > **ID prefix:** `MCP`
 > **Derived from:** `docs/mcp.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-12-03 at `a058d1c7`
+> **Verified against the code:** 2026-12-04 at `7b24c62a`
 
 ## Purpose
 
