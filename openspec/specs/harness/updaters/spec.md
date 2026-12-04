@@ -1,9 +1,12 @@
 # harness/updaters — living spec
 
+<!-- region template-maintainer -->
 > **Governs:** `.agents/contracts/updaters.json`, `scripts/verify-updaters.mjs`, `scripts/updaters/run.mjs`, `scripts/updaters/branch.mjs`, `scripts/updaters/label.mjs`, `scripts/updaters/messages.mjs`, `scripts/updaters/steps.mjs`
 > **ID prefix:** `UPDATERS`
 > **Derived from:** `docs/harness.md`, `docs/INIT_AND_HARNESS_PLAN.md`
-> **Verified against the code:** 2026-11-25 at `12d6b224`
+> **Verified against the code:** 2026-12-03 at `35c5eff9`
+
+<!-- endregion template-maintainer -->
 
 ## Purpose
 
@@ -131,7 +134,7 @@ wildcard, which no classifier can read; and it SHALL fail when that policy canno
 
 #### Scenario: the rule files come from the policy
 
-- **GIVEN** one entry writing `docs/rules/policy.md`, judged under a policy that lists
+- **GIVEN** one entry writing docs/rules/policy.md, judged under a policy that lists
   `docs/rules/**` and under one that does not
 - **WHEN** the gate judges it under each
 - **THEN** it fails under the first and passes under the second

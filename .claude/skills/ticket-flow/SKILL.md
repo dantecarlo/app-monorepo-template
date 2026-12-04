@@ -16,12 +16,16 @@ description: >
 
 # Ticket flow — the contract every role reads first
 
+<!-- region sdd -->
+
 Several long-lived sessions work one product: a PO, an architect, dev and QA sessions per area,
 and a CI/CD session. The **ticket is the only carrier of context**: a message between sessions
 says which ticket moved and to which state, and every requirement, decision, file list, question
 and answer lives on the ticket. Each role's procedure is a skill of its own (§ Roles) that reads
 this one first and never restates it. The requirements behind it are the living spec
 harness/ticket-flow, in `openspec/specs/harness/ticket-flow/spec.md`.
+
+<!-- endregion sdd -->
 
 ---
 
@@ -356,6 +360,10 @@ QA moves a ticket to Ready to merge only when all three hold:
    and only then messages the architect `<id> ready to merge, PR #<n>`; a hotfix it leaves there
    for its release, with `<id> ready to merge, hotfix`. A pull request that was conflict-free and
    green but behind its base has turned a downstream project's default branch red.
+
+Before it moves the ticket, QA also runs `pnpm report:doc-drift --touched-by origin/<base>` on
+that current branch: a doc it lists, behind code the diff touches, sends the ticket back to
+Changes requested, as `dev-ticket` Step 7 would have held it at In dev.
 
 **Merges are serialized**, one at a time, in the architect's merge queue (`refine-ticket`
 § Merge queue), in the order the architect records on the tickets, under every merge policy. The

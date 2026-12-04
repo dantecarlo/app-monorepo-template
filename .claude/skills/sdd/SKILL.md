@@ -68,6 +68,9 @@ README § 2.1) and the code behind them.
 3. Copy `openspec/templates/verify-report.md` to `verify-report.md`: one row per scenario of the
    deltas, with its test and the result you observed. Run `pnpm validate`; record its exit
    code.
+
+<!-- region template-maintainer -->
+
 4. **Archive**, as the last commit of the pull request: apply each delta to its living spec
    (append ADDED, with the region a delta holds it in and outside every other region; replace
    MODIFIED in place, inside or outside its region; delete REMOVED; never reuse a removed ID),
@@ -78,6 +81,9 @@ README § 2.1) and the code behind them.
    `openspec/changes/archive/` first when it is absent: `git mv` into a folder that does not
    exist renames the change folder to `archive` and loses its name. Confirm the moved folder
    exists under its own name.
+
+<!-- endregion template-maintainer -->
+
 5. Run `pnpm verify:specs`; it exits 0.
 
 ## Mode `sync <spec>`

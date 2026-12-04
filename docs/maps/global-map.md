@@ -1,5 +1,18 @@
 # Global architecture map
 
+> **Governs:** `packages`, `scripts`, `eslint-local-rules`, `.agents/contracts`
+
+<!-- region web-next -->
+> **Governs:** `apps/web/src/components/ui`, `apps/web/src/lib`, `apps/web/src/helpers`, `apps/web/src/services`, `apps/web/src/stores`
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+> **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
+
+<!-- endregion mobile-expo -->
+> **Verified against the code:** 2026-12-03 at `cbade1c2`
+
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
 > internals are mapped separately — see
@@ -32,11 +45,13 @@ hook, model, or styles, it is not here — open that screen's folder.
 Framework-agnostic, shared by BOTH apps. Pure values / logic / contracts —
 **never** React, RN, or DOM. Imported via the `@app/*` alias.
 
+<!-- region design-tokens -->
+
 | Thing                     | Path                                                                             | Suffix         | What it holds                                                                                                                              |
 | ------------------------- | -------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Design tokens             | `packages/tokens/src/tokens.constant.ts`                                         | `.constant.ts` | Colors, spacing, type scale — the design source of truth                                                                                   |
 | Token generator           | `packages/tokens/scripts/generate.mjs`                                           | `.mjs`         | Writes every token output from the source (`pnpm --filter @app/tokens generate`); tested by `packages/tokens/scripts/__tests__/generate.test.ts` |
-| Web theme (generated)     | `packages/tokens/theme.css`                                                      | `.css`         | Both themes' `--c-*` colours, `@theme` and the scales in `@theme inline`; `apps/web/src/app/globals.css` imports it as `@app/tokens/theme.css` |
+| Web theme (generated)     | `packages/tokens/theme.css`                                                      | `.css`         | Both themes' `--c-*` colours, `@theme` and the scales in `@theme inline`; apps/web/src/app/globals.css imports it as `@app/tokens/theme.css` |
 | Tailwind preset (generated) | `packages/tokens/tailwind-preset.cjs`                                          | `.cjs`         | The NativeWind preset the mobile Tailwind config loads: the dark colours and the scales |
 | Theme variables (generated) | `packages/tokens/src/themeVars.constant.ts`                                    | `.constant.ts` | The `--c-*` value of every themed colour per theme, for NativeWind's `vars()` |
 | Theme names (generated)   | `packages/tokens/src/themeNames.constant.ts`                                     | `.constant.ts` | The name of every token utility the web theme declares, per Tailwind namespace; the web's shared `tv` registers it with tailwind-merge |
@@ -63,6 +78,13 @@ Framework-agnostic, shared by BOTH apps. Pure values / logic / contracts —
 | Query-key sanitizer       | `packages/core/src/observability/sanitizeQueryKey.helper.ts`                     | `.helper.ts`   | Keeps only the registered structural segments of a query key before error reporting                                                        |
 | PII scrubbing             | `packages/core/src/utils/scrubPII.helper.ts`                                     | `.helper.ts`   | Scrub sensitive fields before they reach any monitoring sink                                                                               |
 | Host console seam         | `packages/core/src/utils/hostConsole.helper.ts`                                  | `.helper.ts`   | Narrow module-scoped type for the one host API the agnostic layer uses — never a global                                                    |
+
+<!-- endregion design-tokens -->
+
+<!-- region i18n -->
+
+| Thing                     | Path                                                                             | Suffix         | What it holds                                                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | i18n catalogs             | `packages/i18n/src/locales/es.json`, `packages/i18n/src/locales/en.json`         | `.json`        | ICU message catalogs (default `en`, plus `es`)                                                                                             |
 | i18n constants            | `packages/i18n/src/locales/i18n.constant.ts`                                     | `.constant.ts` | Locale codes + default-locale constant                                                                                                     |
 | i18n resources            | `packages/i18n/src/locales/resources.constant.ts`                                | `.constant.ts` | Catalog registry consumed by each app's i18n adapter                                                                                       |
@@ -70,6 +92,13 @@ Framework-agnostic, shared by BOTH apps. Pure values / logic / contracts —
 | UI contracts              | `packages/ui-contracts/src/templates/`                                           | `.type.ts`     | The props contract of every template and of each part of `ScreenTemplate`, which each app's template type file aliases or extends |
 | Data state                | `packages/ui-contracts/src/dataState.type.ts`                                    | `.type.ts`     | `DataStateType` (ready, refreshing, loading, empty, error), which a block that draws data takes as one `state` |
 | Data state builder        | `packages/ui-contracts/src/toDataState.helper.ts`                                | `.helper.ts`   | `toDataState`: a query's status, its emptiness and the error's retry, as one data state |
+
+<!-- endregion i18n -->
+
+<!-- region cloudflare -->
+
+| Thing                     | Path                                                                             | Suffix         | What it holds                                                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Cloudflare constants      | `packages/cloudflare/src/cloudflare.constant.ts`                                 | `.constant.ts` | Turnstile siteverify URL + field names, x-cf-origin-secret header (no magic strings)                                                       |
 | Turnstile adapter         | `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts`                | `.adapter.ts`  | `createTurnstileBotProtection` — implements `IBotProtectionPort`; plain fetch siteverify; degrades to success without TURNSTILE_SECRET_KEY |
 | Origin-guard adapter      | `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts`                 | `.adapter.ts`  | `createCloudflareOriginGuard` — implements `IOriginGuardPort`; header compare; passes through without CF_ORIGIN_SECRET                     |
@@ -85,6 +114,8 @@ Framework-agnostic, shared by BOTH apps. Pure values / logic / contracts —
 | Path removal              | `packages/tooling/src/remove-path.mjs`                                           | `.mjs`         | `removePath`: removes a file or folder; only a path that is already gone counts as success, every other error is thrown                    |
 | Port contract suite       | `packages/tooling/src/observability-port-contract.mjs`                           | `.mjs`         | `runObservabilityPortContract`: the cases every observability adapter passes, through the caller's `test` and a harness                    |
 | Prune boundary            | `packages/tooling/src/prune-boundary.mjs`                                        | `.mjs`         | `findPruneLeaks`: what a prune leaves dangling (imports, paths, plugins, env keys, spec citations, registry); its test holds the `sentry`, `mobile-expo` and `web-next` prunes to every check, the `supabase` prune to every check but two lint-rule cases, and the registry after seven prunes |
+
+<!-- endregion cloudflare -->
 
 <!-- region supabase -->
 
@@ -103,7 +134,25 @@ over the checkout's migrations on the target `config.testDbTarget` of
 <!-- endregion supabase -->
 
 Each package exposes its public surface through a barrel: `packages/core/src/index.ts`,
-`packages/i18n/src/index.ts`, `packages/tokens/src/index.ts`, `packages/cloudflare/src/index.ts`, `packages/ui-contracts/src/index.ts`.
+`packages/ui-contracts/src/index.ts`,
+
+<!-- region i18n -->
+
+`packages/i18n/src/index.ts`,
+
+<!-- endregion i18n -->
+
+<!-- region design-tokens -->
+
+`packages/tokens/src/index.ts`,
+
+<!-- endregion design-tokens -->
+
+<!-- region cloudflare -->
+
+`packages/cloudflare/src/index.ts`.
+
+<!-- endregion cloudflare -->
 
 <!-- region supabase -->
 
@@ -133,7 +182,6 @@ in the replacement package.
 
 <!-- endregion supabase -->
 
-
 **Pluggable providers.** Each provider (observability, bot-protection and
 origin-guard, backend) is the DEFAULT adapter of its capability, behind a
 `@app/core` port and swappable via a one-line composition-root edit. See
@@ -150,6 +198,8 @@ See [../decisions/0002-every-library-behind-an-adapter.md](../decisions/0002-eve
 here (it goes per-app, sections 2–3). Pure logic / values / contracts → here.
 
 ---
+
+<!-- region web-next -->
 
 ## 2. Per-app shared globals — Web (`apps/web/src/`)
 
@@ -195,11 +245,25 @@ the `@/*` alias. UI here is DOM / shadcn / Tailwind.
 | Error bridge             | `apps/web/src/lib/observability/toCaptureError.helper.ts`                    | `.helper.ts`       | Adapts `IObservabilityPort.captureError` to the `createQueryClient` `onCaptureError` callback shape                                                                                                                                                                                                                                               |
 | Boundary report          | `apps/web/src/lib/observability/reportBoundaryError.helper.ts`               | `.helper.ts`       | Reports a crash an error boundary caught to the observability port, once per error object                                                                                                                                                                                                                                                         |
 | Boundary report hook     | `apps/web/src/lib/observability/useReportBoundaryError.hook.ts`              | `.hook.ts`         | What `error.tsx` and `global-error.tsx` call to report the error they render, once                                                                                                                                                                                                                                                                |
-| Bot-protection root      | `apps/web/src/lib/bot-protection/botProtection.adapter.ts`                   | `.adapter.ts`      | Composition root — one-line swap; DEFAULT binds `createTurnstileBotProtection()` from `@app/cloudflare`                                                                                                                                                                                                                                           |
-| Origin-guard root        | `apps/web/src/lib/origin-guard/originGuard.adapter.ts`                       | `.adapter.ts`      | Composition root — one-line swap; DEFAULT binds `createCloudflareOriginGuard()` from `@app/cloudflare`                                                                                                                                                                                                                                            |
-| Image cache headers      | `apps/web/src/lib/image-delivery/imageCacheHeaders.helper.ts`                | `.helper.ts`       | Returns long immutable Cache-Control header for image responses                                                                                                                                                                                                                                                                                   |
-| Image cache constants    | `apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts`              | `.constant.ts`     | IMAGE_EDGE_MAX_AGE_SECONDS, IMAGE_STALE_WHILE_REVALIDATE_SECONDS, CACHE_CONTROL_HEADER                                                                                                                                                                                                                                                            |
-| Image-delivery root      | `apps/web/src/lib/image-delivery/imageDelivery.adapter.ts`                   | `.adapter.ts`      | Composition root — one-line swap; DEFAULT binds `createPublicImageDelivery()` from `@app/core`                                                                                                                                                                                                                                                    |
+
+<!-- endregion web-next -->
+
+<!-- region cloudflare -->
+
+| Thing                    | Path                                                                         | Suffix             | What it holds                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bot-protection root      | apps/web/src/lib/bot-protection/botProtection.adapter.ts                   | `.adapter.ts`      | Composition root — one-line swap; DEFAULT binds `createTurnstileBotProtection()` from `@app/cloudflare`                                                                                                                                                                                                                                           |
+| Origin-guard root        | apps/web/src/lib/origin-guard/originGuard.adapter.ts                       | `.adapter.ts`      | Composition root — one-line swap; DEFAULT binds `createCloudflareOriginGuard()` from `@app/cloudflare`                                                                                                                                                                                                                                            |
+| Image cache headers      | apps/web/src/lib/image-delivery/imageCacheHeaders.helper.ts                | `.helper.ts`       | Returns long immutable Cache-Control header for image responses                                                                                                                                                                                                                                                                                   |
+| Image cache constants    | apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts              | `.constant.ts`     | IMAGE_EDGE_MAX_AGE_SECONDS, IMAGE_STALE_WHILE_REVALIDATE_SECONDS, CACHE_CONTROL_HEADER                                                                                                                                                                                                                                                            |
+| Image-delivery root      | apps/web/src/lib/image-delivery/imageDelivery.adapter.ts                   | `.adapter.ts`      | Composition root — one-line swap; DEFAULT binds `createPublicImageDelivery()` from `@app/core`                                                                                                                                                                                                                                                    |
+
+<!-- endregion cloudflare -->
+
+<!-- region web-next -->
+
+| Thing                    | Path                                                                         | Suffix             | What it holds                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Edge middleware          | `apps/web/src/middleware.ts`                                                 | (Next reserved)    | Origin-lock — builds an IHeaderReader, calls originGuard.assertTrustedOrigin, 403 when untrusted; matcher excludes static assets                                                                                                                                                                                                                  |
 | Turnstile verify route   | `apps/web/src/app/api/turnstile/verify/route.ts`                             | Next route handler | Server seam — reads token, calls botProtection.verifyToken, 400 on failure                                                                                                                                                                                                                                                                        |
 | Validation constants     | `apps/web/src/validation/validation.constant.ts`                             | `.constant.ts`     | Named bounds for validation schemas (NOTE_MAX_LENGTH, QUANTITY_MIN, QUANTITY_MAX)                                                                                                                                                                                                                                                                 |
@@ -226,16 +290,30 @@ the `@/*` alias. UI here is DOM / shadcn / Tailwind.
 | Global stores            | `apps/web/src/stores/ui.store.ts`, `apps/web/src/stores/toast.store.ts`      | `.store.ts`        | Cross-screen slices through createAppStore                                                                                                                                                                                                                                                                                                                       |
 | Auth provider            | `apps/web/src/components/AuthProvider/AuthProvider.component.tsx`            | `.component.tsx`   | Mounts auth bootstrap; takes IAuthGateway via prop (gateway injected at wiring)                                                                                                                                                                                                                                                                   |
 | Auth bootstrap hook      | `apps/web/src/components/AuthProvider/useAuthBootstrap.hook.ts`              | `.hook.ts`         | Subscribes to IAuthGateway, hydrates auth.store, cleans up on unmount                                                                                                                                                                                                                                                                             |
-| i18n request config      | `apps/web/src/i18n/request.config.ts`                                        | `.config.ts`       | next-intl's getRequestConfig, which the plugin loads by path, over resolveRequestConfig                                                                                                                                                                                                                                                           |
-| Request config resolution | `apps/web/src/i18n/requestConfig.helper.ts`                                  | `.helper.ts`       | resolveRequestConfig: the NEXT_LOCALE cookie, else the routing locale, else the default, with its @app/i18n catalog and the time zone                                                                                                                                                                                                             |
-| Client translator (web)  | `apps/web/src/lib/i18n/useAppTranslator.hook.ts`                             | `.hook.ts`         | useAppTranslator: the IAppTranslator of a client component over next-intl (full keys, has, locale)                                                                                                                                                                                                                                                |
-| Server translator (web)  | `apps/web/src/lib/i18n/appTranslator.adapter.ts`                             | `.adapter.ts`      | getAppTranslator for server components, and getAppLocale and getAppMessages, the request's locale and catalog LocaleProviders hands on                                                                                                                                                                                                            |
-| Translation provider     | `apps/web/src/lib/i18n/AppI18nProvider.component.tsx`                        | `.component.tsx`   | The client tree's translation context: a locale, its catalog and the time zone, over next-intl's provider                                                                                                                                                                                                                                         |
-| i18n constants (web)     | `apps/web/src/i18n/i18n.constant.ts`                                         | `.constant.ts`     | The NEXT_LOCALE cookie name and lifetime and the translation time zone, shared by the request config, the language button, the locale script and the error document                                                                                                                                                                               |
-| Locale helpers           | `apps/web/src/i18n/locale.helper.ts`                                         | `.helper.ts`       | toSupportedLanguage (a value to a supported language, else the default) and readLocaleCookie (the supported language a cookie string names)                                                                                                                                                                                                       |
-| Pre-paint locale script  | `apps/web/src/i18n/noFlashLocale.constant.ts`                                | `.constant.ts`     | Inline head script that sets `<html lang>` from the NEXT_LOCALE cookie before first paint, over the static shell's default language                                                                                                                                                                                                               |
-| Document language hook   | `apps/web/src/i18n/useDocumentLanguage.hook.ts`                              | `.hook.ts`         | Keeps `<html lang>` on the providers' locale after a language switch, which refreshes the route without a reload                                                                                                                                                                                                                                  |
-| Cookie language hook     | `apps/web/src/i18n/useCookieLanguage.hook.ts`                                | `.hook.ts`         | The NEXT_LOCALE cookie's language read on the client, for global-error.tsx; the default during the server render and hydration                                                                                                                                                                                                                    |
+
+<!-- endregion web-next -->
+
+<!-- region i18n -->
+
+| Thing                    | Path                                                                         | Suffix             | What it holds                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| i18n request config      | apps/web/src/i18n/request.config.ts                                        | `.config.ts`       | next-intl's getRequestConfig, which the plugin loads by path, over resolveRequestConfig                                                                                                                                                                                                                                                           |
+| Request config resolution | apps/web/src/i18n/requestConfig.helper.ts                                  | `.helper.ts`       | resolveRequestConfig: the NEXT_LOCALE cookie, else the routing locale, else the default, with its @app/i18n catalog and the time zone                                                                                                                                                                                                             |
+| Client translator (web)  | apps/web/src/lib/i18n/useAppTranslator.hook.ts                             | `.hook.ts`         | useAppTranslator: the IAppTranslator of a client component over next-intl (full keys, has, locale)                                                                                                                                                                                                                                                |
+| Server translator (web)  | apps/web/src/lib/i18n/appTranslator.adapter.ts                             | `.adapter.ts`      | getAppTranslator for server components, and getAppLocale and getAppMessages, the request's locale and catalog LocaleProviders hands on                                                                                                                                                                                                            |
+| Translation provider     | apps/web/src/lib/i18n/AppI18nProvider.component.tsx                        | `.component.tsx`   | The client tree's translation context: a locale, its catalog and the time zone, over next-intl's provider                                                                                                                                                                                                                                         |
+| i18n constants (web)     | apps/web/src/i18n/i18n.constant.ts                                         | `.constant.ts`     | The NEXT_LOCALE cookie name and lifetime and the translation time zone, shared by the request config, the language button, the locale script and the error document                                                                                                                                                                               |
+| Locale helpers           | apps/web/src/i18n/locale.helper.ts                                         | `.helper.ts`       | toSupportedLanguage (a value to a supported language, else the default) and readLocaleCookie (the supported language a cookie string names)                                                                                                                                                                                                       |
+| Pre-paint locale script  | apps/web/src/i18n/noFlashLocale.constant.ts                                | `.constant.ts`     | Inline head script that sets `<html lang>` from the NEXT_LOCALE cookie before first paint, over the static shell's default language                                                                                                                                                                                                               |
+| Document language hook   | apps/web/src/i18n/useDocumentLanguage.hook.ts                              | `.hook.ts`         | Keeps `<html lang>` on the providers' locale after a language switch, which refreshes the route without a reload                                                                                                                                                                                                                                  |
+| Cookie language hook     | apps/web/src/i18n/useCookieLanguage.hook.ts                                | `.hook.ts`         | The NEXT_LOCALE cookie's language read on the client, for global-error.tsx; the default during the server render and hydration                                                                                                                                                                                                                    |
+
+<!-- endregion i18n -->
+
+<!-- region web-next -->
+
+| Thing                    | Path                                                                         | Suffix             | What it holds                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Locale providers         | `apps/web/src/app/LocaleProviders.tsx`                                       | Server component   | Reads the request's locale and messages (getLocale, getMessages) inside the root layout's `<Suspense>` and hands them to the client providers                                                                                                                                                                                                     |
 | Online status hook       | `apps/web/src/components/ui/OfflineBanner/useOnlineStatus.hook.ts`           | `.hook.ts`         | Tracks navigator connectivity via online/offline events; SSR-safe default true                                                                                                                                                                                                                                                                    |
 | Offline banner           | `apps/web/src/components/ui/OfflineBanner/OfflineBanner.component.tsx`       | `.component.tsx`   | Controlled connectivity banner; i18n message via useAppTranslator                                                                                                                                                                                                                                                                                           |
@@ -258,16 +336,18 @@ the `@/*` alias. UI here is DOM / shadcn / Tailwind.
 | Route tree               | `apps/web/src/app`                                                           | Next App Router    | RSC pages, layout, providers                                                                                                                                                                                                                                                                                                                      |
 | Test infra               | `apps/web/src/test`                                                          | (no suffix)        | Vitest setup, MSW mocks, test helper, createQueryWrapper of query.helper.tsx (harness, not a unit); each unit's test sits in its own folder's `__tests__/`                                                                                                                                                                                                                                 |
 
+<!-- endregion web-next -->
+
 <!-- region supabase -->
 
 The `supabase` capability adds the app's wiring of `@app/supabase`:
 
 | Thing                    | Path                                                                         | Suffix             | What it holds                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------ | ---------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supabase client wiring   | `apps/web/src/lib/supabase/client.adapter.ts`                                | `.adapter.ts`      | App-local client adapter over `@app/supabase`; `getSupabaseClient` returns the opaque `BackendClientType`                                                                                                                                                                                                                                         |
-| Supabase server wiring   | `apps/web/src/lib/supabase/server.adapter.ts`                                | `.adapter.ts`      | App-local server adapter over `@app/supabase`; resolves to the opaque `BackendClientType`                                                                                                                                                                                                                                                         |
-| Auth gateway wiring      | `apps/web/src/lib/supabase/authGateway.adapter.ts`                           | `.adapter.ts`      | The Supabase part of the auth gateway, which lib/auth lists; a no-op on the server or without the Supabase settings                                                                                                                                                                                                          |
-| Auth gateway constants   | `apps/web/src/lib/supabase/authGateway.constant.ts`                          | `.constant.ts`     | The sign-in failure of each Supabase Auth code, and the name of the unreachable error                                                                                                                                                                                |
+| Supabase client wiring   | apps/web/src/lib/supabase/client.adapter.ts                                | `.adapter.ts`      | App-local client adapter over `@app/supabase`; `getSupabaseClient` returns the opaque `BackendClientType`                                                                                                                                                                                                                                         |
+| Supabase server wiring   | apps/web/src/lib/supabase/server.adapter.ts                                | `.adapter.ts`      | App-local server adapter over `@app/supabase`; resolves to the opaque `BackendClientType`                                                                                                                                                                                                                                                         |
+| Auth gateway wiring      | apps/web/src/lib/supabase/authGateway.adapter.ts                           | `.adapter.ts`      | The Supabase part of the auth gateway, which lib/auth lists; a no-op on the server or without the Supabase settings                                                                                                                                                                                                          |
+| Auth gateway constants   | apps/web/src/lib/supabase/authGateway.constant.ts                          | `.constant.ts`     | The sign-in failure of each Supabase Auth code, and the name of the unreachable error                                                                                                                                                                                |
 
 <!-- endregion supabase -->
 
@@ -278,8 +358,8 @@ Next.js config and runtime configs at the app root (`docs/observability.md`):
 
 | Thing                | Path                                                                  | Suffix        | What it holds                                                                                                  |
 | -------------------- | --------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
-| Sentry adapter (web) | `apps/web/src/lib/observability/createSentryObservability.adapter.ts` | `.adapter.ts` | `IObservabilityPort` over `@sentry/nextjs`; scrubPII on every payload; no-ops without NEXT_PUBLIC_SENTRY_DSN |
-| Sentry Next config   | `apps/web/next-sentry.config.ts`                                      | `.config.ts`  | `withSentryConfig`, silent; source maps upload only from a Vercel production build with SENTRY_AUTH_TOKEN                                     |
+| Sentry adapter (web) | apps/web/src/lib/observability/createSentryObservability.adapter.ts | `.adapter.ts` | `IObservabilityPort` over `@sentry/nextjs`; scrubPII on every payload; no-ops without NEXT_PUBLIC_SENTRY_DSN |
+| Sentry Next config   | apps/web/next-sentry.config.ts                                      | `.config.ts`  | `withSentryConfig`, silent; source maps upload only from a Vercel production build with SENTRY_AUTH_TOKEN                                     |
 
 <!-- endregion sentry -->
 
@@ -292,6 +372,7 @@ one screen it stays screen-local.
 ---
 
 <!-- region mobile-expo -->
+
 ## 3. Per-app shared globals — Mobile (`apps/mobile/src/`)
 
 Same shape as web, but UI is React Native / NativeWind. Imported via `@/*`.
@@ -364,8 +445,8 @@ Same shape as web, but UI is React Native / NativeWind. Imported via `@/*`.
 | Auth bootstrap hook           | `apps/mobile/src/components/AuthProvider/useAuthBootstrap.hook.ts`              | `.hook.ts`       | Subscribes to IAuthGateway, hydrates auth.store, cleans up                                                                                                                                                                                                                                                                                        |
 | Root error boundary           | `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx`  | `.component.tsx` | Render-crash fallback the root layout exports as its ErrorBoundary; ErrorState + retry                                                                                                                                                                                                                                                            |
 | Session selector hook         | `apps/mobile/src/hooks/useSession.hook.ts`                                      | `.hook.ts`       | Selector hook returning { session, status } from auth.store, one object until either changes (the auth store's useShallow)                                                                                                                                                                                                                                         |
-| i18n config                   | `apps/mobile/src/lib/i18n/i18n.config.ts`                                       | `.config.ts`     | react-i18next + ICU init consuming @app/i18n resources; stored language (keyValueStorage) then device locale resolution                                                                                                                                                                                                                                                     |
-| Translator (mobile)           | `apps/mobile/src/lib/i18n/useAppTranslator.hook.ts`                             | `.hook.ts`       | useAppTranslator: the IAppTranslator of a block over react-i18next, the shape the web's has                                                                                                                                                                                                                                                       |
+| i18n config                   | apps/mobile/src/lib/i18n/i18n.config.ts                                       | `.config.ts`     | react-i18next + ICU init consuming @app/i18n resources; stored language (keyValueStorage) then device locale resolution                                                                                                                                                                                                                                                     |
+| Translator (mobile)           | apps/mobile/src/lib/i18n/useAppTranslator.hook.ts                             | `.hook.ts`       | useAppTranslator: the IAppTranslator of a block over react-i18next, the shape the web's has                                                                                                                                                                                                                                                       |
 | Offline banner                | `apps/mobile/src/components/ui/OfflineBanner/OfflineBanner.component.tsx`       | `.component.tsx` | Controlled connectivity banner; i18n via useAppTranslator                                                                                                                                                                                                                                                                                            |
 | Modal (mobile)                | `apps/mobile/src/components/ui/Modal/Modal.component.tsx`                       | `.component.tsx` | RN Modal bottom-sheet; scrim Pressable + grabber + inline close; tokens via @app/tokens                                                                                                                                                                                                                                                           |
 | Modal constants (mobile)      | `apps/mobile/src/components/ui/Modal/Modal.constant.ts`                         | `.constant.ts`   | Grabber width/height, close icon size                                                                                                                                                                                                                                                                                                             |
@@ -397,6 +478,7 @@ more than one screen.
 The rows an optional capability adds to the mobile app, its backend wiring and its
 error-monitoring adapter, sit in that capability's region of
 [../architecture/mobile.md](../architecture/mobile.md).
+
 <!-- endregion mobile-expo -->
 
 ---
@@ -407,10 +489,14 @@ Screens are the build unit. Each one is self-contained and owns its data
 fetching, layout, and local members. Their internals are mapped per screen by
 [screen-map.template.md](screen-map.template.md).
 
+<!-- region web-next -->
+
 | App    | Screens root              | Example screen                           |
 | ------ | ------------------------- | ---------------------------------------- |
 | Web    | `apps/web/src/screens`    | `apps/web/src/screens/ItemsDashboard`    |
 | Web    | `apps/web/src/screens`    | `apps/web/src/screens/Login`             |
+
+<!-- endregion web-next -->
 
 <!-- region mobile-expo -->
 
@@ -426,14 +512,25 @@ fetching, layout, and local members. Their internals are mapped per screen by
 The demo screens of the preset templates
 ([screen-templates.md](../architecture/screen-templates.md)):
 
+<!-- endregion screen-templates -->
+
+<!-- region web-next -->
+
 | App    | Screens root              | Example screen                       |
 | ------ | ------------------------- | ------------------------------------ |
-| Web    | `apps/web/src/screens`    | `apps/web/src/screens/About`         |
-| Web    | `apps/web/src/screens`    | `apps/web/src/screens/UpdateWall`    |
-| Mobile | `apps/mobile/src/screens` | `apps/mobile/src/screens/About`      |
-| Mobile | `apps/mobile/src/screens` | `apps/mobile/src/screens/UpdateWall` |
+| Web    | `apps/web/src/screens`    | apps/web/src/screens/About         |
+| Web    | `apps/web/src/screens`    | apps/web/src/screens/UpdateWall    |
 
-<!-- endregion screen-templates -->
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
+| App    | Screens root              | Example screen                       |
+| ------ | ------------------------- | ------------------------------------ |
+| Mobile | `apps/mobile/src/screens` | apps/mobile/src/screens/About      |
+| Mobile | `apps/mobile/src/screens` | apps/mobile/src/screens/UpdateWall |
+
+<!-- endregion mobile-expo -->
 
 Data flow inside every screen: **screen → hook → service → adapter**. A screen
 never calls `fetch` directly and never holds business logic in the view.
@@ -442,15 +539,27 @@ never calls `fetch` directly and never holds business logic in the view.
 
 ## 5. Design tokens & styling
 
+<!-- region design-tokens -->
+
 | Concern         | Where                                                                                 | Notes                                             |
 | --------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Token values    | `packages/tokens/src/tokens.constant.ts`                                              | The one source; `packages/tokens/scripts/generate.mjs` writes every output from it (`packages/tokens/README.md`) |
 | Web theme       | `packages/tokens/theme.css`                                                           | Generated; both themes, `@theme` and `@theme inline` |
 | Tailwind preset | `packages/tokens/tailwind-preset.cjs`                                                 | Generated; mobile NativeWind only                 |
+
+<!-- endregion design-tokens -->
+
+<!-- region web-next -->
+
+| Concern         | Where                                                                                 | Notes                                             |
+| --------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Web Tailwind    | `apps/web/src/app/globals.css`                                                        | Imports the generated theme; no JS config; keeps the hand-written glass card, body and utilities |
 | Layout classes | `apps/web/src/helpers/layout.style.ts` | Positioning only; every look lives in a component block (`local/style-positions-only`) |
 | Web variants    | `apps/web/src/components/ui/variants.helper.ts`                               | The one `tv` every web ui style file builds with; registers every token name of `@app/tokens` (`themeNames`) with tailwind-merge; `VariantUnionsType`, the variants a `tv` config takes, which each block's constant test holds its unions to |
 | Web fonts       | `apps/web/src/app/fonts/`                                                             | Inter and Montserrat, self-hosted through `next/font/local`: one Latin variable woff2 per family, with its OFL text |
+
+<!-- endregion web-next -->
+
 <!-- region mobile-expo -->
 
 | Concern         | Where                                                                                 | Notes                                             |
@@ -467,6 +576,8 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 
 ## 6. Tooling, gates & agent skills
 
+<!-- region diagrams -->
+
 | Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Deterministic gate      | `scripts/validate.mjs`                                                                                                                                                                    | `pnpm validate`: runs the gate registry in order, stops at the first failing step with its exit code (`--list`, `--profile`) |
@@ -477,8 +588,15 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Harness doc             | `docs/harness.md`                                                                                                                                                                         | Every gate, the four layers, and how to add one                                               |
 | Diagram specs           | `docs/diagrams/`                                                                                                                                                                          | Checked-in diagram data; HTML is generated by `pnpm docs:diagrams`                            |
 | Diagram build           | `scripts/build-diagrams.mjs`                                                                                                                                                              | Renders each spec via the vendored archify skill, repaints it with `@app/tokens`              |
-| Docs generator          | `scripts/docs-generate.mjs`, `scripts/docs-generators/`                                                                                                                                   | Writes each registered generator's blocks between their `generated` markers (`pnpm docs:generate`); `pnpm docs:generate:check` fails a stale one; cases in `scripts/docs-generate.test.mjs` |
+| Docs generator          | `scripts/docs-generate.mjs`, `scripts/docs-generators/`                                                                                                                                   | Writes each registered generator's blocks between their `generated` markers, the skills, agents and gate steps lists one block per owner inside the owner's region (`pnpm docs:generate`); `pnpm docs:generate:check` fails a stale one; cases in `scripts/docs-generate.test.mjs` |
 | Skill provenance        | `.claude/skills-lock.json`                                                                                                                                                                | Origin, upstream commit and license for every skill                                           |
+
+<!-- endregion diagrams -->
+
+<!-- region template-maintainer -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Generalization plan     | `docs/GENERALIZATION_PLAN.md`                                                                                                                                                             | Living harvest plan — phases, per-item status, blockers, change log                           |
 | Init and harness plan   | `docs/INIT_AND_HARNESS_PLAN.md`                                                                                                                                                           | Strategy and phase order for `/init` and the central harness                                  |
 | Harness audit           | `docs/audits/`                                                                                                                                                                            | Dated audit reports, their row data and the hand-kept remediation backlog                     |
@@ -507,10 +625,24 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Styling allowlist gate  | `scripts/verify-allowlist-freshness.mjs`, `scripts/verify-allowlist-freshness.test.mjs`, `eslint-style-positioning-allowlist.json` | The styling exemptions only shrink: a stale entry or an unlisted violation fails (`pnpm verify:allowlist-freshness`, `:test`) |
 | Dependency registry     | `.agents/contracts/dependencies.json` | Every package or subpath the workspace declares or imports, with its category, its seam (the files that may import it, §23) and its owner, the capability whose prune removes it |
 | Dependency seam gate    | `scripts/verify-dependency-seams.mjs`, `scripts/verify-dependency-seams.test.mjs`, `scripts/dependency-seams.detect.mjs`, `eslint-dependency-seam-allowlist.json` | Every `package.json` dependency registered, no stale entry, every seam glob matching a file, the configs ESLint ignores inside their seams, and the frozen allowlist only shrinking, each entry under a migration the registry declares open (`pnpm verify:dependency-seams`, `:test`) |
+
+<!-- endregion template-maintainer -->
+
+<!-- region web-next -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Web render smoke        | `scripts/smoke-web-render.mjs`                                                                                                                                                            | Probes a started `next start` for HTTP 200 and a marker (`pnpm smoke:web`)                    |
 | Project rename          | `scripts/init-project.mjs`                                                                                                                                                                | Rewrites `@app/*`, `app-monorepo-template`, and bundle ID to a real project slug              |
 | Identity guard          | `scripts/check-identity.mjs`                                                                                                                                                              | Fails if template-default identity is still present; wired into `pnpm validate`               |
 | Template identity       | `scripts/template-identity.mjs`, `scripts/template-identity.test.mjs`, `scripts/check-identity.test.mjs` | Whether this checkout is the template: its `.agents/harness.config.json` identity is the template's own and its `origin` remote is the template's repository; `check:identity` and `verify:skill-neutrality` read it, no variable (`pnpm check:identity:test`) |
+
+<!-- endregion web-next -->
+
+<!-- region sdd -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | SDD operating model     | `openspec/README.md`                                                                                                                                                                      | When a change needs a spec, the lifecycle of a large change, and what checks each rule        |
 | SDD config, templates   | `openspec/config.yaml`, `openspec/templates/`                                                                                                                                             | The testing capabilities, the artifact paths, and the template of each artifact               |
 | Spec shape gate         | `scripts/verify-specs.mjs`                                                                                                                                                                | Every living spec and open change has the templates' shape (`pnpm verify:specs`)              |
@@ -518,7 +650,17 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Spec shape tests        | `scripts/verify-specs.test.mjs`, `scripts/verify-specs.fixtures.mjs`, `scripts/verify-specs.spec.cases.mjs`, `scripts/verify-specs.change.cases.mjs`, `scripts/specs-templates.cases.mjs` | Synthetic and template cases for the gate (`pnpm verify:specs:test`)                          |
 | Spec drift report       | `scripts/report-spec-drift.mjs`                                                                                                                                                           | Lists each living spec behind its code, and fails on any (`pnpm report:spec-drift`)               |
 | Spec drift detector     | `scripts/spec-drift.detect.mjs`                                                                                                                                                           | Pure anchor reading and drift decision behind `report:spec-drift`                             |
+| Doc drift report        | `scripts/report-doc-drift.mjs`, `scripts/doc-drift.detect.mjs`, `scripts/report-doc-drift.test.mjs` | Lists the docs whose governed code changed after their verified commit, measured as the specs are; `--touched-by <ref>` narrows it to a ticket's diff (`pnpm report:doc-drift`, `:test`) |
+| Doc path gate           | `scripts/verify-doc-paths.mjs`, `scripts/doc-paths.detect.mjs`, `scripts/verify-doc-paths.test.mjs` | Every backticked repository path and `path:line` a doc, `AGENTS.md`, `README.md`, a skill (from the root or its own folder) or a living spec cites exists (`pnpm verify:doc-paths`, `:test`) |
+| Docs prune suite        | `scripts/prune-boundary.docs.test.mjs` | Prunes each capability with `template-maintainer` and checks that the docs that remain cite only paths that remain and every inventory block equals its regeneration (`pnpm prune-boundary:test`) |
 | Spec drift tests        | `scripts/report-spec-drift.test.mjs`                                                                                                                                                      | Detector cases plus real-git runs in a scratch repository (`pnpm report:spec-drift:test`)     |
+
+<!-- endregion sdd -->
+
+<!-- region english-artifacts -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | English gate            | `scripts/verify-english.mjs`, `scripts/verify-english.allow.json`                                                                                                                         | No Spanish line outside the i18n catalogs unless allowlisted (`pnpm verify:english`)          |
 | English detector        | `scripts/english.detect.mjs`                                                                                                                                                              | Pure line rule and allowlist checks behind `verify:english`                                   |
 | English gate tests      | `scripts/verify-english.test.mjs`, `scripts/english.cases.mjs`                                                                                                                            | Synthetic cases, the gate's own sources included (`pnpm verify:english:test`)                 |
@@ -532,6 +674,13 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | CI blocking tests       | `scripts/verify-ci-blocking.test.mjs` | A job, a step, an expression, a quoted key and a doc block refused; `false`, prose, another fence and a run script pass; a run over a scratch tree and the repository (`pnpm verify:ci-blocking:test`) |
 | Skill frontmatter gate  | `scripts/verify-skill-frontmatter.mjs` | Every skill's frontmatter parses, its name is its folder, its description fits 1,024 characters and holds `USE WHEN:` and `DO NOT USE:`; vendored skills checked for parse, name and length (`pnpm verify:skill-frontmatter`) |
 | Skill frontmatter tests | `scripts/verify-skill-frontmatter.test.mjs` | Synthetic skills for each refusal and each value style, plus runs over a scratch tree (`pnpm verify:skill-frontmatter:test`) |
+
+<!-- endregion english-artifacts -->
+
+<!-- region template-maintainer -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Skill neutrality gate   | `scripts/verify-skill-neutrality.mjs` | No file under `.claude/skills/` names a downstream project, by the names the maintainer list `.agents/contracts/downstream-projects.json` declares (`pnpm verify:skill-neutrality`) |
 | Skill neutrality tests  | `scripts/verify-skill-neutrality.test.mjs` | Synthetic skills and a synthetic list for each refusal, plus runs over a scratch tree (`pnpm verify:skill-neutrality:test`) |
 | Router coverage gate    | `scripts/verify-router-coverage.mjs` | Every Router row of `AGENTS.md` names a shipped skill, every skill has a row, and every "Validated by" script is one `package.json` defines (`pnpm verify:router-coverage`) |
@@ -573,8 +722,22 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Worktree pruner detector | `scripts/prune-worktrees.detect.mjs` | Pure reading of what git printed and every decision and line behind `worktrees:prune` |
 | Worktree pruner tests   | `scripts/prune-worktrees.test.mjs` | Every reason to keep a worktree, the fast-forward and its refusals, the install after one that changes the lockfile, and the real `post-merge` over scratch repositories (`pnpm worktrees:prune:test`) |
 | Windows CI coverage     | `scripts/ci-windows.test.mjs` | Every test case that skips on POSIX because it means something only on Windows is run by a step of CI's `windows-process-trees` job (`pnpm ci-windows:test`) |
+
+<!-- endregion template-maintainer -->
+
+<!-- region web-next -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Desktop preview launcher | `.claude/launch.example.json` | The dev-server entry the Claude desktop app's preview starts; copy it to launch.json beside it, one port per worktree |
 | Hook environment helper | `scripts/hook-git-dir.mjs`, `scripts/hook-git-dir.test.mjs` | `withHookGitDir`: runs a suite's flow under a decoy `GIT_DIR` and reports whether the flow wrote to it (`pnpm hook-git-dir:test`) |
+
+<!-- endregion web-next -->
+
+<!-- region sdd -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | SDD skill               | `.claude/skills/sdd/SKILL.md`                                                                                                                                                             | Sizes a request; proposes, applies, syncs or discards a change; evals in `evals/`             |
 | Ticket flow skills      | `.claude/skills/ticket-flow/SKILL.md`, `.claude/skills/po-ticket/SKILL.md`, `.claude/skills/refine-ticket/SKILL.md`, `.claude/skills/dev-ticket/SKILL.md`, `.claude/skills/qa-ticket/SKILL.md`, `.claude/skills/release-ticket/SKILL.md` | The contract every role reads first, with its ticket and release templates, and the PO, architect, dev, QA and CI/CD procedures |
 | Process intake skill    | `.claude/skills/process-intake/SKILL.md`, `.claude/skills/process-intake/ticket-flow.template.md` | Writes a project's layer of the ticket flow, docs/process/ticket-flow.md in that project, from its template |
@@ -597,16 +760,120 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Fractal audit skill     | `.claude/skills/fractal-verify/SKILL.md`                                                                                                                                                  | Per-block fractal architecture audit                                                          |
 | Validator subagent      | `.agents/agents/validator.agent.md`                                                                                                                                                       | Neutral source of the validator; `.claude/agents/validator.md` and the rest are generated     |
 | SDD steward subagent    | `.agents/agents/sdd-steward.agent.md` | Neutral source of the agent that runs one SDD change, or one sync, in one context; graded by the `sdd` skill; its projections are generated |
+
+<!-- endregion sdd -->
+
+<!-- region cloudflare -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Image posture doc       | `docs/images.md`                                                                                                                                                                          | Image cost/hotlink/scrape protection — edge cache, signed URLs, WAF rules, bot mode           |
 | Code standards          | `docs/code-standards.md`                                                                                                                                                                  | Every binding coding rule and the §21 rule-to-validation ledger                               |
 | Architecture docs       | `docs/architecture/shared.md` and each app's doc beside it                                                                                                  | The sharing model and the per-app fractal structure                                           |
 | Decision records        | `docs/decisions/`                                                                                                                                                                         | ADRs: `0001-pluggable-providers.md` and `0002-every-library-behind-an-adapter.md`             |
 | Screen map template     | `docs/maps/screen-map.template.md`                                                                                                                                                        | Starting point for a per-screen map                                                           |
+
+<!-- endregion cloudflare -->
+
+<!-- region e2e-playwright -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | E2E and responsive docs | `docs/e2e.md`, `docs/responsive.md`                                                                                                                                                       | The Playwright harness and the responsive viewport matrix                                     |
+
+<!-- endregion e2e-playwright -->
+
+<!-- region cloudflare -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Infrastructure doc      | `docs/infrastructure.md`                                                                                                                                                                  | Hosting, edge security, origin lock, cache rules                                              |
 | Observability doc       | `docs/observability.md`                                                                                                                                                                   | Error and event reporting through the observability port                                      |
 | Shared memory doc       | `docs/memory.md`                                                                                                                                                                          | Loading and contributing the shared Engram memory                                             |
 | Propagation doc         | `docs/propagation.md`                                                                                                                                                                     | Selective sync of template improvements into derived projects                                 |
+
+<!-- endregion cloudflare -->
+
+### Skills and agents, as the folders hold them
+
+Generated from `.claude/skills/` and `.agents/agents/` by `pnpm docs:generate`: a row
+per `SKILL.md` and per `.agent.md`, so the list cannot name a skill that is gone.
+
+<!-- generated:skills/core -->
+
+| Skill | Source | What it is |
+| --- | --- | --- |
+| `a11y` | `.claude/skills/a11y/SKILL.md` | WCAG 2.1 AA accessibility audit for a component, screen, or scope. |
+| `arch` | `.claude/skills/arch/SKILL.md` | Foundational architecture reference and navigational map for the template monorepo. |
+| `component` | `.claude/skills/component/SKILL.md` | Generate a presentational React component block. |
+| `dev-ticket` | `.claude/skills/dev-ticket/SKILL.md` | The dev role of the ticket flow: picks up a ticket in Ready for dev, builds it in a worktree of its own on the ticket's branch (`<type>/<id>-<slug>` unless the project layer's ticket identity says otherwise), test first under the project's workflow (SDD when a living spec changes), runs the validation gate, opens the pull request that links the ticket and moves it to Ready for QA; on Changes requested, fixes it in the same worktree; on a drop, stops and removes the worktree. |
+| `feature` | `.claude/skills/feature/SKILL.md` | Scaffold a complete coordinated slice across the template's real layers in dependency order: domain types/ports in @app/core (when cross-app) → service folder src/services/<Domain>/ (service+adapter+barrel) → query hook (useAppQuery) → component block(s) → screen block → route registration → QueryKeys. |
+| `fix-test` | `.claude/skills/fix-test/SKILL.md` | Migrate or repair an existing test file to current template conventions: mock-audit flow (vi.mock vs MSW), fix wrong import source (@testing-library/react → project test helper at @/test/test.helper), remove data-testid, migrate inline constants, fix describe-level destructuring, remove redundant clearAllMocks, add missing axe, merge multi-file-per-domain, migrate it() to test(). |
+| `fractal-verify` | `.claude/skills/fractal-verify/SKILL.md` | Audit a single built block (screen or component) against the fractal / clean architecture contract: folder structure, constants-not-inline, logic-in-hook, service+adapter pairing, no fetch in components, tests-per-unit, naming + suffix conventions, and alias imports. |
+| `general-plan` | `.claude/skills/general-plan/SKILL.md` | Produce or refresh a project's single source-of-truth planning document at docs/GENERAL_PLAN.md — a handoff-grade snapshot that lets any owner or fresh agent grok the product, trust the baseline, and pick up mid-stream. |
+| `improve-skill` | `.claude/skills/improve-skill/SKILL.md` | 8-dimension skill audit and tracked-change proposal, confirm before overwrite. |
+| `lib` | `.claude/skills/lib/SKILL.md` | Wrap a third-party library behind a project-internal API: register the package and its seam in .agents/contracts/dependencies.json, write the src/lib/{name}/ wrapper, the vendor adapter behind a port, or the components/ui block that owns it, under the project's own types, move every caller onto it, and mock the project module in tests, never the vendor. |
+| `mock` | `.claude/skills/mock/SKILL.md` | Create an MSW v2 handler and corresponding mock data file for an HTTP endpoint. |
+| `modify` | `.claude/skills/modify/SKILL.md` | Safe edit flow for an existing component or screen: pre-flight read sequence (component, hook, type, test, styles), wrapper-detection flow, modification types (add prop to I{Name}, add logic to hook not view, add Tailwind variant in styles, forwardRef, variant refactor at 4th boolean), post checklist runs pnpm typecheck/ lint:fix/test. |
+| `new-skill` | `.claude/skills/new-skill/SKILL.md` | Authoring guide for new template skills: valid frontmatter with bare name (no plugin prefix — template uses bare names like "arch", "component", not "plugin:arch"), specific USE WHEN triggers, LLM-first step-by-step instructions, code snippets in template conventions (arrow-only, no-semi, alias imports), DO/DON'T table. |
+| `perf` | `.claude/skills/perf/SKILL.md` | React performance review for a component or hook: unnecessary re-renders, missing or misused memoization, unstable references, async anti-patterns (prefer useAppQuery over useEffect-fetch), bundle cost, list keys, lazy initialization. |
+| `po-ticket` | `.claude/skills/po-ticket/SKILL.md` | The PO role of the ticket flow: guards scope, turns a client requirement into a ticket in Backlog with the client's words verbatim and the version it is aimed at, never without that version, and tells the architect; answers scope questions; confirms every move of a target version, and the first version of a technical ticket; decides every drop, superseded or withdrawn, and records why on the ticket; keeps the scope and the board, and does no repository work: the architect records each closed or dropped ticket in the general plan. |
+| `pre-commit` | `.claude/skills/pre-commit/SKILL.md` | Semantic staged-diff audit beyond lint/tsc: BLOCKER/WARNING/INFO verdict over service+adapter pairing, sync-prop-to-state useEffect, inline components, naming (I-prefix, arrow-only, suffixes), magic values, aria-label, && with numbers in JSX, test conventions, silent prop drop, JSX prop spreading. |
+| `process-intake` | `.claude/skills/process-intake/SKILL.md` | Writes a project's layer of the ticket flow, docs/process/ticket-flow.md, from the team's own process document, or from the core defaults the team confirms: the board adapter and its command or tool call per operation, the state names mapped onto the core, the roles and the sessions that fill them, the approvals, the merge policy, the ticket identity, the branch check in CI, the deploy targets and the branching model. |
+| `product-analytics` | `.claude/skills/product-analytics/SKILL.md` | Instruments a product event through the analytics port under the standard of docs/analytics.md, and reviews instrumentation against it. |
+| `product-discovery` | `.claude/skills/product-discovery/SKILL.md` | Turn a raw product/app idea into a buildable plan BEFORE architecture or code: product thinking, locked decisions, scope/MVP, monetization, screens, the full screens↔services↔data↔components decomposition into one general map, plus a launch-readiness checklist (what it takes to ship). |
+| `propagate-from-template` | `.claude/skills/propagate-from-template/SKILL.md` | Selective diff-based sync of improvements from app-monorepo-template into a downstream project. |
+| `qa-ticket` | `.claude/skills/qa-ticket/SKILL.md` | The QA role of the ticket flow, one session per area: checks out a ticket's branch in a detached worktree, runs the area's end-to-end checks with the project's own harness, posts the evidence as a pull request comment, then returns the ticket as Changes requested or brings the branch current once, makes it Ready to merge and hands it to the architect, who keeps the merge queue, brings it current from then on and merges; never asks the owner to merge and never merges, a hotfix included, which waits at Ready to merge for its release; checks a release batch on staging. |
+| `quality` | `.claude/skills/quality/SKILL.md` | Code-quality audit (report-only) mapped to docs/code-standards.md rule numbers. |
+| `refine-ticket` | `.claude/skills/refine-ticket/SKILL.md` | The architect role of the ticket flow: refines a ticket into specs and a plan, dispatches it to dev once it has a target version and nothing blocks it, dispatches each later state, keeps the merge queue and its branches current, closes, drops and files tickets, records each closed or dropped ticket in the plan's catalog in its own pull request, and groups Done tickets or a hotfix into a release. |
+| `registry` | `.claude/skills/registry/SKILL.md` | Skill-index generator scanning .claude/skills/ for SKILL.md files. |
+| `release-ticket` | `.claude/skills/release-ticket/SKILL.md` | The CI/CD role of the ticket flow: takes a release ticket in Ready for prod, gets the owner's word, runs every deploy target the release touches in the project's order (each irreversible step on its own word), checks each one, rolls a failed one back as it declares, checks production and moves the release to Released. |
+| `runtime-verify` | `.claude/skills/runtime-verify/SKILL.md` | Runtime and render smoke harness for all environments — web (Next.js), mobile-web (RNW/Expo web), mobile native bundle, iOS simulator, and Android device/emulator. |
+| `screen` | `.claude/skills/screen/SKILL.md` | Generate a screen (container) block that owns data fetching and loading/error/empty states, and renders a screen template it picks from the catalog first. |
+| `security` | `.claude/skills/security/SKILL.md` | Security audit repositioned to the template posture: provider-behind-ports + RLS-in-adapter + scrubPII/PII_KEYS. |
+| `service` | `.claude/skills/service/SKILL.md` | Generate the full data layer for a domain: per-domain PascalCase service folder under src/services/<Domain>/, paired service + adapter files, index.ts barrel (service + adapter only, never constants/tests), optional domain constants, and useAppQuery / useAppMutation hook wrappers. |
+| `store` | `.claude/skills/store/SKILL.md` | Generate a typed store slice in src/stores/{name}.store.ts through createAppStore of src/lib/store, with state interface I{Name}State, named selector functions select{Name}{Field}, actions, and an optional persist. |
+| `test` | `.claude/skills/test/SKILL.md` | Write Vitest test files for React components, hooks, helpers, and stores. |
+| `ticket-flow` | `.claude/skills/ticket-flow/SKILL.md` | The contract of the ticket flow, read first by every role: the board operations and the adapter that performs them, the fourteen states and who moves each one, the architect as dispatcher, the one-line messages between sessions, the roles, the rules every role follows, a ticket's identity, target version and contents, the Ready to merge conditions and the release stage. |
+| `validate-all` | `.claude/skills/validate-all/SKILL.md` | Validation harness. |
+
+<!-- /generated:skills/core -->
+
+<!-- region diagrams -->
+
+<!-- generated:skills/diagrams -->
+
+| Skill | Source | What it is |
+| --- | --- | --- |
+| `archify` | `.claude/skills/archify/SKILL.md` | Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. |
+
+<!-- /generated:skills/diagrams -->
+
+<!-- endregion diagrams -->
+
+<!-- region sdd -->
+
+<!-- generated:skills/sdd -->
+
+| Skill | Source | What it is |
+| --- | --- | --- |
+| `sdd` | `.claude/skills/sdd/SKILL.md` | Sizes a request, then runs a large one through proposal, spec deltas, tasks, a test-first build, a verify report and an archive into the living specs, or writes and validates one living spec from the code. |
+
+<!-- /generated:skills/sdd -->
+
+<!-- endregion sdd -->
+
+<!-- generated:agents/core -->
+
+| Agent | Source | What it is |
+| --- | --- | --- |
+| `codegraph-explorer` | `.agents/agents/codegraph-explorer.agent.md` | Reuse-or-create scout. |
+| `e2e-author` | `.agents/agents/e2e-author.agent.md` | Writes or repairs ONE Playwright end-to-end spec for apps/web. |
+| `sdd-steward` | `.agents/agents/sdd-steward.agent.md` | Runs Spec-Driven Development for this repository on request, in one of four modes. |
+| `skill-author` | `.agents/agents/skill-author.agent.md` | Creates or improves ONE agent skill of this repository. |
+| `validator` | `.agents/agents/validator.agent.md` | Fresh-context adversarial standards validator. |
+
+<!-- /generated:agents/core -->
 
 <!-- region mobile-expo -->
 

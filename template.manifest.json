@@ -101,6 +101,7 @@
     "scripts/ci-windows.test.mjs",
     "scripts/codex-budget.test.mjs",
     "scripts/dependency-seams.detect.mjs",
+    "scripts/doc-paths.detect.mjs",
     "scripts/docs-generate.mjs",
     "scripts/docs-generate.test.mjs",
     "scripts/docs-generators/**",
@@ -120,6 +121,7 @@
     "scripts/move-tests-into-blocks.mjs",
     "scripts/move-tests-into-blocks.test.mjs",
     "scripts/prune-boundary.repository.mjs",
+    "scripts/prune-boundary.docs.test.mjs",
     "scripts/prune-worktrees.detect.mjs",
     "scripts/prune-worktrees.mjs",
     "scripts/prune-worktrees.test.mjs",
@@ -139,6 +141,8 @@
     "scripts/verify-ci-blocking.test.mjs",
     "scripts/verify-dependency-seams.mjs",
     "scripts/verify-dependency-seams.test.mjs",
+    "scripts/verify-doc-paths.mjs",
+    "scripts/verify-doc-paths.test.mjs",
     "scripts/verify-harness-config.mjs",
     "scripts/verify-harness-config.test.mjs",
     "scripts/verify-instruction-entry.mjs",
@@ -640,6 +644,7 @@
         "openspec/config.yaml",
         "openspec/specs/harness/analytics/spec.md",
         "openspec/specs/harness/dependency-seams/spec.md",
+        "openspec/specs/harness/doc-drift/spec.md",
         "openspec/specs/harness/mcp/spec.md",
         "openspec/specs/harness/process-reaper/spec.md",
         "openspec/specs/harness/screen-templates/spec.md",
@@ -650,6 +655,9 @@
         "openspec/specs/packages/tooling/spec.md",
         "openspec/specs/packages/ui-contracts/spec.md",
         "openspec/templates/**",
+        "scripts/doc-drift.detect.mjs",
+        "scripts/report-doc-drift.mjs",
+        "scripts/report-doc-drift.test.mjs",
         "scripts/report-spec-drift.mjs",
         "scripts/report-spec-drift.test.mjs",
         "scripts/spec-drift.detect.mjs",
@@ -673,6 +681,18 @@
           "file": "package.json",
           "op": "unset",
           "path": "scripts.verify:specs:test"
+        },
+        {
+          "verb": "patch-json",
+          "file": "package.json",
+          "op": "unset",
+          "path": "scripts.report:doc-drift"
+        },
+        {
+          "verb": "patch-json",
+          "file": "package.json",
+          "op": "unset",
+          "path": "scripts.report:doc-drift:test"
         },
         {
           "verb": "patch-json",
