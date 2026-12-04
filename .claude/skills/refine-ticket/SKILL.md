@@ -122,6 +122,11 @@ its evidence. It gets a target version like any other ticket: propose one on it 
 message the PO `<id> version change`. Then take it from Step 1, where it waits for
 `<id> version set`.
 
+A defect found while a ticket is in flight that shows in two or more places gets a ticket of its
+own: its Requirement lists every place found, and its acceptance criteria include a check that
+fails when a new one appears. The ticket in flight patches none of the places outside its own
+scope.
+
 ---
 
 ## Merge queue
