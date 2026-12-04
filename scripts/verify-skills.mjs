@@ -16,13 +16,14 @@
 //   - `ticket-flow`: its sections, a row for every state (Dropped among
 //     them), role and board operation, board operations that name the board
 //     the source of every open ticket, a pre-flight that names
-//     `process-intake`, roles that name the three leads, say that no lead
+//     `process-intake`, roles that name the three leads (`Three roles are
+//     leads`), say that no lead
 //     archives another and let QA run in parallel except in an area whose
 //     QA is one queue, a Dropped section whose drop record names
 //     `Superseded by:`, messages that name the hotfix's line
 //     `<id> ready to merge, hotfix`, the drop's line `<id> dropped`, the
-//     Marketing lead's `request: <the change>` to the PO and the five lines
-//     of a turn (rule 9), rules
+//     `request: <the change>` to the PO, a release line that tells the PO
+//     and every other lead, and the five lines of a turn (rule 9), rules
 //     that name
 //     both merge policies, an approval rule that names the lead's relay
 //     (rule 6), a rule that a worker never asks the owner on its own screen
@@ -53,7 +54,9 @@
 //     ticket to Done or back from Ready to merge, both the architect's, and
 //     no `<id> bring current`, which is the dev session's to answer; and
 //     `release-ticket` its owner's word step, which names the architect's
-//     relay (`ticket-flow` rule 6), its deploy targets, branching, migrations and a hotfix
+//     relay (`ticket-flow` rule 6), that step and the step of each target
+//     saying that the session asks the owner nothing on its own screen, its
+//     deploy targets, branching, migrations and a hotfix
 //     section in which QA leaves the hotfix at Ready to merge;
 //   - `process-intake`: a mapping step that names both merge policies, the
 //     `json ticket-identity` block and `gateBudget`, and the template of the
@@ -147,14 +150,7 @@ export const STATES = [
   'Released'
 ]
 
-export const ROLES = [
-  'PO',
-  'Architect',
-  'Dev',
-  'QA',
-  'CI/CD',
-  'Marketing'
-]
+export const ROLES = ['PO', 'Architect', 'Dev', 'QA', 'CI/CD', 'Marketing']
 
 export const OPERATIONS = [
   'create',
@@ -253,6 +249,11 @@ const HOTFIX_HEADING = '## Hotfix'
 // where the CI/CD session waits for the architect's relay, names that rule.
 const RELAY_RULE = 'Approval, in place or relayed by its lead.'
 const RELEASE_WORD_STEP = "## Step 2 — The owner's word for the release"
+// The CI/CD session is the architect's worker: the release's step and each
+// target's step, the two that need the owner's word, say it asks the owner
+// nothing (TICKET-16).
+const TARGETS_STEP = '## Step 3 — Each target, in order'
+const ASKS_NOTHING = 'asks the owner nothing on its own screen'
 const RELAY_REFERENCE = '(`ticket-flow` rule 6)'
 const RELAY_ELSEWHERE = 'a relay from any other session does not count'
 
@@ -269,7 +270,10 @@ const MODEL_SELECTION = 'docs/model-selection.md'
 // Three leads, the PO, the architect and the Marketing lead, each start and
 // archive only their own workers, and none archives another (TICKET-40).
 const ROLES_HEADING = '## Roles'
+const LEADS_NAMED = 'Three roles are leads'
 const NO_LEAD_ARCHIVES = 'No lead archives another lead'
+// The architect tells every other lead what reached production (TICKET-41).
+const EVERY_LEAD_TOLD = 'architect to the PO and every other lead'
 
 // QA runs in parallel, one session per ticket, except in an area whose checks
 // hold an exclusive resource the project layer names (TICKET-46).
@@ -462,6 +466,7 @@ export const SKILL_CONTRACTS = [
       { heading: BOARD_OPERATIONS_HEADING, text: BOARD_SOURCE },
       { heading: DROPPED_HEADING, text: SUPERSEDED_BY },
       { heading: ROLES_HEADING, text: MODEL_SELECTION },
+      { heading: ROLES_HEADING, text: LEADS_NAMED },
       { heading: ROLES_HEADING, text: NO_LEAD_ARCHIVES },
       { heading: ROLES_HEADING, text: QA_ONE_QUEUE },
       { heading: RULES_HEADING, text: MESSAGE_COST },
@@ -471,6 +476,7 @@ export const SKILL_CONTRACTS = [
         heading: MESSAGES_HEADING,
         text: codeOf({ text: REQUEST_MESSAGE })
       },
+      { heading: MESSAGES_HEADING, text: EVERY_LEAD_TOLD },
       {
         heading: MESSAGES_HEADING,
         text: codeOf({ text: BRING_CURRENT_MESSAGE })
@@ -604,10 +610,13 @@ export const SKILL_CONTRACTS = [
       '## Migrations',
       HOTFIX_HEADING,
       RELEASE_WORD_STEP,
+      TARGETS_STEP,
       ...SHAPE_HEADINGS
     ],
     mentions: [
       { heading: RELEASE_WORD_STEP, text: RELAY_REFERENCE },
+      { heading: RELEASE_WORD_STEP, text: ASKS_NOTHING },
+      { heading: TARGETS_STEP, text: ASKS_NOTHING },
       { heading: '## Branching', text: 'production' },
       { heading: '## Branching', text: 'tags only' },
       { heading: HOTFIX_HEADING, text: HOTFIX_LEFT }
@@ -1009,11 +1018,13 @@ export const gate = defineGate({
     'ticket-flow has its sections, a row for every state (Dropped among ' +
     'them), role and board operation, board operations that name the board the ' +
     `${BOARD_SOURCE}, a pre-flight that names process-intake, roles that ` +
-    `say ${NO_LEAD_ARCHIVES} and let QA run in parallel except in an area ` +
+    `say ${LEADS_NAMED} and ${NO_LEAD_ARCHIVES} and let QA run in parallel ` +
+    'except in an area ' +
     `${QA_ONE_QUEUE}, a Dropped ` +
     `section that names ${SUPERSEDED_BY}, messages that name ` +
     `${HOTFIX_MESSAGE}, ${DROPPED_MESSAGE}, the Marketing lead's ` +
-    `${REQUEST_MESSAGE} and the turn lines ${TURN_MESSAGES.join(', ')}, ` +
+    `${REQUEST_MESSAGE}, a release line that says ${EVERY_LEAD_TOLD} and ` +
+    `the turn lines ${TURN_MESSAGES.join(', ')}, ` +
     'rules that name ' +
     'both merge policies (manual and low-risk), an approval rule that ' +
     `names ${RELAY_RULE}, a rule that a worker ${OWNER_CONTACT}, a ` +
@@ -1046,7 +1057,8 @@ export const gate = defineGate({
     `${HOTFIX_MESSAGE}, a step for when the architect writes back that ` +
     `names ${DROPPED_MESSAGE}, and no ${DONE_MOVE}, ${BACK_FROM_READY} or ` +
     `${BRING_CURRENT_MESSAGE}, and release-ticket its ` +
-    `owner's word step that names ${RELAY_REFERENCE}, its ` +
+    `owner's word step that names ${RELAY_REFERENCE}, that step and its ` +
+    `target step saying that the session ${ASKS_NOTHING}, its ` +
     'deploy targets, its ' +
     'branching with the tags-only alternative, its migrations and a ' +
     `hotfix section that says ${HOTFIX_LEFT}; and ` +

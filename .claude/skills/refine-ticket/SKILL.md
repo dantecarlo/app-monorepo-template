@@ -102,12 +102,12 @@ Does it carry a target version (`read version`)?
 - `<id> ready to merge, PR #<n>` from QA → § Merge queue.
 - Once it is merged (§ Merge queue), or on `<id> merged` from the CI/CD session for a hotfix →
   message the ticket's QA and dev sessions `<id> merged`; with no deploy target in the project
-  layer, `move` it to Closed, message the PO, and the Marketing lead when the layer names one,
-  `<id> closed`, and record it (§ Record the closed tickets); otherwise it waits for its release
-  (§ Group a release). When the merged change touches the harness or the architecture, send each
-  peer repository the project layer lists (its § Turns and sessions) one message naming the pull
-  request, the merge commit and what the peer has to do (`ticket-flow` § Messages); a change that
-  touches neither sends none.
+  layer, `move` it to Closed, message the PO and every other lead `<id> closed`, and record it
+  (§ Record the closed tickets); otherwise it waits for its release (§ Group a release). When the
+  merged change touches the harness or the architecture, send each peer repository the project
+  layer lists (its § Turns and sessions) one message naming the pull request, the merge commit
+  and what the peer has to do (`ticket-flow` § Messages); a change that touches neither sends
+  none.
 - `<id> ready to merge, hotfix` from QA → the hotfix stays out of the merge queue and waits,
   unmerged, for a release ticket of its own (§ Group a release).
 - `<id> dropped` from the PO → § Drop a ticket.
@@ -116,11 +116,15 @@ Does it carry a target version (`read version`)?
 
 ## Step 7 — Technical tickets
 
-Work asked of this session directly, or found in passing, gets a ticket first: `create` one of
-type `tech` (or `fix` or `chore`) whose Requirement quotes the asker, or states the finding with
-its evidence. It gets a target version like any other ticket: propose one on it (`comment`) and
-message the PO `<id> version change`. Then take it from Step 1, where it waits for
-`<id> version set`.
+A change to what the product does or says, asked of this session by the owner, a lead or any
+session, enters through the PO (`ticket-flow` § Roles): send the PO `request: <the change>`, the
+request quoted, and create no ticket for it here.
+
+Technical work asked of this session directly, or found in passing, gets a ticket first:
+`create` one of type `tech` (or `fix` or `chore`) whose Requirement quotes the asker, or states
+the finding with its evidence. It gets a target version like any other ticket: propose one on it
+(`comment`) and message the PO `<id> version change`. Then take it from Step 1, where it waits
+for `<id> version set`.
 
 A defect found while a ticket is in flight that shows in two or more places gets a ticket of its
 own: its Requirement lists every place found, and its acceptance criteria include a check that
@@ -267,7 +271,8 @@ The heavy gates are the command lines the `gateBudget.commands` patterns of
 `.agents/harness.config.json` match; the exclusive resources, the peer repositories and how a
 session is restarted are the project layer's (its § Turns and sessions).
 
-**Turns** (`ticket-flow` rule 9). Answer `<id> gate turn?` or `<id> <resource> turn?` with
+**Turns** (`ticket-flow` rule 9). This session holds every turn, for every lead's heavy work and
+every worker's as for its own. Answer `<id> gate turn?` or `<id> <resource> turn?` with
 `go <n>`, one turn at a time:
 
 - a gate turn only while the turns granted and not released are fewer than
@@ -379,8 +384,8 @@ merges it into the production branch the layer names as that release's deploy st
 5. On `<release-id> <target> failed`: `read` the comment, plan the fix as a ticket, and the
    release waits in Refinement until step 3 holds again.
 6. On `<release-id> released`: `move` every ticket it lists, and the release ticket, to Closed,
-   message the PO, and the Marketing lead when the layer names one, `<release-id> released`, and
-   record the tickets it lists (§ Record the closed tickets).
+   message the PO and every other lead `<release-id> released`, and record the tickets it lists
+   (§ Record the closed tickets).
 
 ---
 
@@ -406,7 +411,7 @@ moves:
 messages: ['<id> ready for dev', '<id> ready for QA, branch <b>', '<id> changes requested',
   '<id> merged', '<id> closed', '<id> dropped', '<id> question', '<id> version change',
   '<release-id> check on staging', '<release-id> ready for prod', '<release-id> released',
-  'go <n>', '<id> bring current']
+  'go <n>', '<id> bring current', 'request: <the change>']
 emits:
   - openspec/changes/{date}-{name}/ # through sdd, when the ticket changes a living spec
   - a ticket comment for each low-risk merge, with the Risk line it relied on

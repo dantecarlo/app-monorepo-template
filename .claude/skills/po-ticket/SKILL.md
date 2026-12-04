@@ -1,7 +1,7 @@
 ---
 name: po-ticket
 description: >
-  The PO lead of the ticket flow: guards scope, turns a client's or the Marketing lead's
+  The PO lead of the ticket flow: guards scope, turns a client's or another lead's
   requirement into a ticket in Backlog, quoted verbatim, with its target version, and tells the
   architect; answers scope questions; confirms every move of a target version, and the first
   version of a technical ticket; decides every drop and records why on the ticket; keeps the
@@ -51,9 +51,9 @@ body `create` reads, and fill only the PO's part:
 
 - the title and the type (`feature`, `fix` or `chore`);
 - **Requirement**: the client's words verbatim and dated; translated faithfully and marked
-  `(translated from <language>)` when the client wrote in another language. A Marketing lead's
-  `request: <the change>` is such a requirement, its client the Marketing lead: quote it
-  verbatim and dated the same way;
+  `(translated from <language>)` when the client wrote in another language. A lead's
+  `request: <the change>`, the Marketing lead's or the architect's, is such a requirement, its
+  client that lead: quote it verbatim and dated the same way;
 - **Acceptance criteria**: one observable outcome per line, each one a thing QA can check;
 - **Target version**: the version the ticket is aimed at, the one the client expects it in. It
   is required: when nobody said, ask the client, and create nothing until the answer is in.

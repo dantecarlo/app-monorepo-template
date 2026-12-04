@@ -103,11 +103,11 @@ The project layer maps its own state names onto these.
 | Changes requested | QA, with a comment, from In QA; or the architect, with a comment, from Ready to merge on a conflict the dev session met while bringing the branch current, or a red check on the head it reported | Architect, then the architect tells the dev session: `<id> changes requested`; after its own move, the architect tells the dev session directly | `ticket:changes-requested` |
 | Ready to merge | QA: checks passed and § Ready to merge met; QA asks no one and merges nothing | Architect: `<id> ready to merge, PR #<n>`, and the architect queues it; for a hotfix into the production branch, `<id> ready to merge, hotfix` | `ticket:ready-to-merge` |
 | Done | Architect: merges it from its merge queue, on the owner's word or under the `low-risk` policy (rule 4); for a hotfix, CI/CD merges it into the production branch as its release's deploy step | QA and the dev session: `<id> merged`, sent by the architect; for a hotfix, CI/CD tells the architect, and the architect tells them | `ticket:done` |
-| Closed | Architect: after Done when the project declares no deploy target, or once the release that lists the ticket is Released | PO, and the Marketing lead when the layer names one: `<id> closed`; the architect records it in the general plan's closed ticket catalog | `ticket:closed` |
+| Closed | Architect: after Done when the project declares no deploy target, or once the release that lists the ticket is Released | the PO and every other lead: `<id> closed`; the architect records it in the general plan's closed ticket catalog | `ticket:closed` |
 | Dropped | Architect, on the PO's `<id> dropped`: a ticket closed without delivery, from any state from Backlog to Ready to merge while its pull request is unmerged (§ Dropped) | the ticket's dev and QA sessions, when it reached them: `<id> dropped`, sent by the architect; the architect records it in the catalog's dropped tickets | `ticket:dropped` |
 | Ready for prod | Architect: a release ticket whose tickets are Done, or a hotfix at Ready to merge, § Release stage met | the CI/CD session: `<release-id> ready for prod` | `ticket:ready-for-prod` |
 | In release | CI/CD, on the owner's word | none (it runs each deploy target the release touches, in order) | `ticket:in-release` |
-| Released | CI/CD, after checking production | Architect: `<release-id> released`; the architect closes the tickets it lists, records them in the general plan's closed ticket catalog, and tells the PO, and the Marketing lead when the layer names one, `<release-id> released` | `ticket:released` |
+| Released | CI/CD, after checking production | Architect: `<release-id> released`; the architect closes the tickets it lists, records them in the general plan's closed ticket catalog, and tells the PO and every other lead `<release-id> released` | `ticket:released` |
 
 A failed deploy target sends the release ticket back to Refinement, with a comment. No other
 transition exists.
@@ -175,7 +175,7 @@ ticket, the release or the piece the turn is for.
 
 | Line | From, to |
 | --- | --- |
-| `request: <the change>` | Marketing lead to PO: a change the product needs, which the PO writes as a ticket; never to the architect |
+| `request: <the change>` | the Marketing lead, or the architect for one asked of it, to the PO: a change to what the product does or says, which the PO writes as a ticket; never from the Marketing lead to the architect |
 | `<id> new` | PO to architect, and to the Marketing lead when the ticket came from its request |
 | `<id> ready for dev` | architect to the dev session |
 | `<id> ready for QA, branch <b>` | dev to architect, then architect to a QA session of the area, or to its one queue |
@@ -185,7 +185,7 @@ ticket, the release or the piece the turn is for.
 | `<id> current <sha>` | the dev session to architect: the head it pushed, current with its base; it releases the turn |
 | `<id> ready to merge, hotfix` | QA to architect: a hotfix at Ready to merge into the production branch, left there for its release |
 | `<id> merged` | architect to the ticket's QA and dev sessions; for a hotfix, CI/CD to architect, then architect to them |
-| `<id> closed` | architect to PO, and to the Marketing lead when the layer names one |
+| `<id> closed` | architect to the PO and every other lead |
 | `<id> dropped` | PO to architect, the drop record on the ticket (§ Dropped); then architect to the ticket's dev and QA sessions, once it is in Dropped |
 | `<id> question` | a worker to the lead that started it (rule 10); a lead to the lead or the worker that owns the answer: the PO for scope, the architect for the plan, a dev session for its build |
 | `<id> scope changed` | PO to architect |
@@ -195,7 +195,7 @@ ticket, the release or the piece the turn is for.
 | `<release-id> staging checked` | QA to architect |
 | `<release-id> ready for prod` | architect to the CI/CD session |
 | `<release-id> <target> failed` | CI/CD to architect |
-| `<release-id> released` | CI/CD to architect, then architect to PO, and to the Marketing lead when the layer names one |
+| `<release-id> released` | CI/CD to architect, then architect to the PO and every other lead |
 | `<id> gate turn?` | any session, a lead or a worker, to the architect: it is about to start a heavy gate (rule 9) |
 | `<id> <resource> turn?` | any session to the architect: it is about to use an exclusive resource the layer names |
 | `go <n>` | architect to that session: the turn it asked for; `<n>` is the pull request, or the id while it has none |
@@ -252,7 +252,8 @@ the owner opened or a session of another project.
 1. **Scope guard.** A request made directly to any session is checked against the tickets in
    flight. If it changes a ticket's scope, the session answers that it must go through the PO and
    does not do it. A request with no ticket behind it gets a ticket first; the architect may
-   create a technical ticket itself.
+   create a technical ticket itself, and sends the PO `request: <the change>` for a change to what
+   the product does or says (§ Roles).
 2. **One worktree per ticket.** Dev builds in its own worktree, on the ticket's branch
    (§ Ticket identity; `<type>/<id>-<slug>` by default), cut from the default branch, or from
    the production branch the layer names for a hotfix. The pull request links the ticket.

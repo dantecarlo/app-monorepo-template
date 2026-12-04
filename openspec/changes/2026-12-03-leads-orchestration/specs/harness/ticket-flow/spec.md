@@ -19,7 +19,8 @@ or piece a new worker, reusing an idle one only when a new one cannot be started
 at once to the work it takes, and SHALL restart a worker to load new configuration only while it
 is idle with no live work, by the means the project layer states. `ticket-flow`'s roles table
 SHALL carry a Marketing row in place of the Independent area row, and the structural check SHALL
-hold § Roles to name `No lead archives another lead` and the roles table to have its Marketing row.
+hold § Roles to name `Three roles are leads` and `No lead archives another lead`, and the roles
+table to have its Marketing row.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -31,12 +32,19 @@ hold § Roles to name `No lead archives another lead` and the roles table to hav
   its Marketing row
 - **Test:** `scripts/verify-skills.test.mjs` › "the seven ticket skills of the repository pass"
 
-#### Scenario: the roles name no leads
+#### Scenario: the leads are not named
+
+- **GIVEN** a `ticket-flow` whose § Roles never names `Three roles are leads`
+- **WHEN** the structural check runs
+- **THEN** it reports one finding, naming the file, the section and the text it owes
+- **Test:** `scripts/verify-skills.test.mjs` › "a ticket-flow whose roles do not name the leads is refused"
+
+#### Scenario: a lead may archive another
 
 - **GIVEN** a `ticket-flow` whose § Roles never names `No lead archives another lead`
 - **WHEN** the structural check runs
 - **THEN** it reports one finding, naming the file, the section and the text it owes
-- **Test:** `scripts/verify-skills.test.mjs` › "a ticket-flow whose roles name no lead sessions is refused"
+- **Test:** `scripts/verify-skills.test.mjs` › "a ticket-flow whose roles let a lead archive another is refused"
 
 #### Scenario: the Marketing role is dropped
 
@@ -63,14 +71,16 @@ hold § Roles to name `No lead archives another lead` and the roles table to hav
 
 ### Requirement: TICKET-41 — Every product change enters through the PO, and the architect tells the leads what reached production
 
-`ticket-flow` SHALL route every change to the product through the PO as a ticket, the Marketing
-lead's requests included: the Marketing lead SHALL send the PO `request: <the change>` and never
-message the architect a change; the PO SHALL write the ticket quoting it verbatim (`po-ticket`
-Step 2) and message `<id> new` to the architect and to the Marketing lead. The architect SHALL tell
-the PO and, when the project layer names one, the Marketing lead when something reaches
-production: `<release-id> released`, or `<id> closed` in a project with no deploy target.
-`ticket-flow` § Messages SHALL carry the line `request: <the change>`, from the Marketing lead to
-the PO, and the structural check SHALL hold it there.
+`ticket-flow` SHALL route every change to what the product does or says through the PO as a
+ticket, the Marketing lead's requests included: the Marketing lead SHALL send the PO
+`request: <the change>` and never message the architect a change; the architect SHALL send the
+PO the same line for a product change asked of it, and create no ticket for it (`refine-ticket`
+Step 7); the PO SHALL write the ticket quoting it verbatim (`po-ticket` Step 2) and message
+`<id> new` to the architect, and to the Marketing lead when the ticket came from its request. The
+architect SHALL tell the PO and every other lead when something reaches production:
+`<release-id> released`, or `<id> closed` in a project with no deploy target. `ticket-flow`
+§ Messages SHALL carry the line `request: <the change>`, to the PO, and the release line from the
+`architect to the PO and every other lead`, and the structural check SHALL hold both there.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -78,8 +88,8 @@ the PO, and the structural check SHALL hold it there.
 
 - **GIVEN** the repository's seven ticket skills
 - **WHEN** `pnpm verify:skills:test` runs
-- **THEN** the structural check finds nothing: § Messages carries the Marketing lead's request
-  line
+- **THEN** the structural check finds nothing: § Messages carries the request line and the
+  release line to every lead
 - **Test:** `scripts/verify-skills.test.mjs` › "the seven ticket skills of the repository pass"
 
 #### Scenario: the request line is dropped
@@ -88,6 +98,21 @@ the PO, and the structural check SHALL hold it there.
 - **WHEN** the structural check runs
 - **THEN** it reports one finding
 - **Test:** `scripts/verify-skills.test.mjs` › "a ticket-flow whose messages carry no request line from the Marketing lead is refused"
+
+#### Scenario: the other leads are dropped from the release line
+
+- **GIVEN** a `ticket-flow` whose § Messages never names `architect to the PO and every other lead`
+- **WHEN** the structural check runs
+- **THEN** it reports one finding
+- **Test:** `scripts/verify-skills.test.mjs` › "a ticket-flow whose release line tells no other lead is refused"
+
+#### Scenario: a product change asked of the architect
+
+- **GIVEN** an owner who asks the architect for a new field on a form
+- **WHEN** the architect reads the request
+- **THEN** it sends the PO `request: <the change>`, the request quoted, and creates no ticket for
+  it; the PO writes the ticket and messages the architect `<id> new`
+- **Test:** Not covered — the rule is a procedure lead sessions follow; no runner drives a session
 
 #### Scenario: a Marketing request that changes the product
 
@@ -678,7 +703,8 @@ names, never from a ticket. The CI/CD session SHALL ask the owner nothing on its
 `<release-id> question` and wait for the architect's relay of the owner's word, which covers that
 one release; the relay covers no irreversible step, each of which Step 3 asks for the same way and
 gets its own relayed yes. The structural check SHALL hold `release-ticket` Step 2 to name
-`ticket-flow` rule 6.
+`ticket-flow` rule 6, and Step 2 and Step 3 each to say that the session
+`asks the owner nothing on its own screen`.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -697,6 +723,22 @@ gets its own relayed yes. The structural check SHALL hold `release-ticket` Step 
 - **WHEN** the structural check runs
 - **THEN** it reports one finding, naming the file, the step and the relay it owes
 - **Test:** `scripts/verify-skills.test.mjs` › "a release-ticket whose owner's word step names no architect relay is refused"
+
+#### Scenario: the release step lets the session ask the owner
+
+- **GIVEN** a `release-ticket` whose Step 2 never says the session
+  `asks the owner nothing on its own screen`
+- **WHEN** the structural check runs
+- **THEN** it reports one finding, naming the file, the step and the text it owes
+- **Test:** `scripts/verify-skills.test.mjs` › "a release-ticket whose release step lets the session ask the owner is refused"
+
+#### Scenario: the target step lets the session ask the owner
+
+- **GIVEN** a `release-ticket` whose Step 3 never says the session
+  `asks the owner nothing on its own screen`
+- **WHEN** the structural check runs
+- **THEN** it reports one finding, naming the file, the step and the text it owes
+- **Test:** `scripts/verify-skills.test.mjs` › "a release-ticket whose target step lets the session ask the owner is refused"
 
 #### Scenario: the release's go
 

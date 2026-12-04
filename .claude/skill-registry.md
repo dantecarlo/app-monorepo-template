@@ -144,7 +144,7 @@ Last updated: 2026-12-04
 
 ### po-ticket
 
-- **Description**: The PO lead of the ticket flow: guards scope, turns a client's or the Marketing lead's requirement into a ticket in Backlog, quoted verbatim, with its target version, and tells the architect; answers scope questions; confirms every move of a target version, and the first version of a technical ticket; decides every drop and records why on the ticket; keeps the scope and the board, and does no repository work.
+- **Description**: The PO lead of the ticket flow: guards scope, turns a client's or another lead's requirement into a ticket in Backlog, quoted verbatim, with its target version, and tells the architect; answers scope questions; confirms every move of a target version, and the first version of a technical ticket; decides every drop and records why on the ticket; keeps the scope and the board, and does no repository work.
 - **Triggers**: "the client asked for", "new requirement", "create a ticket for", "request: <the change>", "the client withdrew <id>", "<id> is superseded", "<id> question" about scope or a drop, "<id> version change", "<id> closed", "<release-id> released", a PO session of the ticket flow starts work
 - **DO NOT USE**: refining a ticket into specs and a plan (use `refine-ticket`), building it (use `dev-ticket`), or a change with no client behind it, which the architect files as a technical ticket (`refine-ticket`)
 - **Path**: `.claude/skills/po-ticket/SKILL.md`

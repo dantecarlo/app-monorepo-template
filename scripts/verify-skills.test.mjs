@@ -150,9 +150,18 @@ const BRING_IT_CURRENT = '## Bring it current'
 const BACK_FROM_READY = 'Ready to merge → Changes requested'
 // Three leads, the PO, the architect and the Marketing lead, each start and
 // archive only their own workers; the roles table carries the Marketing row.
-const LEADS = 'No lead archives another lead'
-const LEADS_NAMED = `It names ${LEADS}.`
+const LEADS_NAMED = 'It names Three roles are leads.'
+const NO_LEAD_ARCHIVES_NAMED = 'It names No lead archives another lead.'
 const MARKETING_ROW = '| Marketing |'
+// The architect tells every other lead what reached production.
+const EVERY_LEAD_TOLD_NAMED =
+  'It names architect to the PO and every other lead.'
+// The CI/CD session is the architect's worker: the two steps of
+// release-ticket that need the owner's word say it asks the owner nothing.
+const RELEASE_WORD_STEP = "## Step 2 — The owner's word for the release"
+const TARGETS_STEP = '## Step 3 — Each target, in order'
+const ASKS_NOTHING_NAMED =
+  'It names asks the owner nothing on its own screen.'
 // QA runs in parallel, one session per ticket, except in an area whose checks
 // hold an exclusive resource, whose QA is one queue.
 const QA_QUEUE_NAMED = 'It names whose QA is one queue.'
@@ -311,6 +320,14 @@ const append =
   ({ lines }) =>
   ({ text }) =>
     [text, ...lines].join('\n')
+
+// One line gone from one section only, when another section holds it too.
+const withoutLine =
+  ({ heading, line }) =>
+  ({ text }) => {
+    const [head, tail] = text.split(`\n${heading}\n`)
+    return [head, heading, tail.replace(line, NAMES_NOTHING)].join('\n')
+  }
 
 // Every mention of one merge policy gone from a file, the fail-closed
 // clause's included.
@@ -1372,13 +1389,61 @@ export const CASES = [
     context: skills({
       edits: {
         [SKILL({ folder: CONTRACT })]: replace({
+          from: NO_LEAD_ARCHIVES_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose roles let a lead archive another is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
           from: LEADS_NAMED,
           to: NAMES_NOTHING
         })
       }
     }),
     expected: 1,
-    name: 'a ticket-flow whose roles name no lead sessions is refused'
+    name: 'a ticket-flow whose roles do not name the leads is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: EVERY_LEAD_TOLD_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose release line tells no other lead is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'release-ticket' })]: withoutLine({
+          heading: RELEASE_WORD_STEP,
+          line: ASKS_NOTHING_NAMED
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a release-ticket whose release step lets the session ask the owner is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: 'release-ticket' })]: withoutLine({
+          heading: TARGETS_STEP,
+          line: ASKS_NOTHING_NAMED
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a release-ticket whose target step lets the session ask the owner is refused'
   },
   {
     context: skills({

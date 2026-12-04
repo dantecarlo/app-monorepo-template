@@ -39,8 +39,8 @@ Spanish): "yes, I approve it". "The Arquitecto" is the name of Certifipago's arc
    reaches a worker only as its lead's relay, word for word, with its time and the question it
    answered.
 4. **Every product change enters through the PO**, the Marketing lead's included, as
-   `request: <the change>`; the architect tells the PO and the Marketing lead what reached
-   production.
+   `request: <the change>`, which the architect also sends for one asked of it; the architect
+   tells the PO and every other lead what reached production.
 5. **The architect holds the machine's turns.** A heavy gate (the command lines `gateBudget` in
    `.agents/harness.config.json` lists, checked by `pnpm gate:budget`) or an exclusive resource
    the layer names runs only on a turn the architect grants, for every lead's work, its own
