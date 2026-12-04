@@ -34,6 +34,11 @@ const EXIT_FAILED = 1
 const VARIABLE = 'ATL_MCP_SHARED_ORIGIN'
 const CATALOG_PATH = '.agents/contracts/mcp-servers.json'
 const ORIGIN = 'http://127.0.0.1:3710'
+const CONFIG_PATH = '.mcp.json'
+// A .mcp.json server named like the context7 pin, which overrides it.
+const CLASHING_CONFIG = JSON.stringify({
+  mcpServers: { context7: { args: ['context7.mjs'], command: 'node' } }
+})
 
 const CONTEXT7 = {
   entry: 'dist/index.js',
@@ -70,12 +75,14 @@ const urlOf = ({ name, origin = ORIGIN }) =>
 
 const runWith = ({
   catalogText,
+  configText = null,
   origin,
   shared = [CONTEXT7, LOTTIE]
 } = {}) =>
   runShared({
     catalogText:
       catalogText === undefined ? catalogTextOf({ shared }) : catalogText,
+    configText,
     env: origin === undefined ? {} : { [VARIABLE]: origin }
   })
 
@@ -187,6 +194,23 @@ test('a catalog that cannot be read, or a shared list the gate refuses, exits 1 
     origin: ORIGIN,
     shared: [{ ...CONTEXT7, url: urlOf({ name: 'context7' }) }]
   })
+  const clashing = runWith({
+    configText: CLASHING_CONFIG,
+    origin: ORIGIN,
+    shared: [CONTEXT7]
+  })
+  const spawned = withScratchTree({
+    files: {
+      [CATALOG_PATH]: catalogTextOf({ shared: [CONTEXT7] }),
+      [CONFIG_PATH]: CLASHING_CONFIG
+    },
+    prefix: 'mcp-shared-',
+    use: ({ root }) =>
+      spawnSync(process.execPath, [COMMAND, '--root', root], {
+        encoding: 'utf8',
+        env: { ...process.env, [VARIABLE]: ORIGIN }
+      })
+  })
 
   assertRefused({ run: missing })
   assert.deepEqual(missing.errors, [
@@ -197,6 +221,14 @@ test('a catalog that cannot be read, or a shared list the gate refuses, exits 1 
     refused.errors[0],
     /^mcp-shared: \.agents\/contracts\/mcp-servers\.json: the shared pin context7 has the field url; /u
   )
+  assertRefused({ run: clashing })
+  assert.match(
+    clashing.errors[0],
+    /^mcp-shared: \.mcp\.json: context7 is the name of a shared pin of /u
+  )
+  assert.equal(spawned.status, EXIT_FAILED, spawned.stdout)
+  assert.equal(spawned.stdout, '')
+  assert.match(spawned.stderr, /\.mcp\.json: context7 is the name/u)
 })
 
 test('a catalog with no shared pin says so and exits 0', () => {

@@ -36,7 +36,8 @@ import {
   MCP_CATALOG_PATH,
   MCP_CONFIG_PATH,
   NPM_NAME,
-  parseCatalog
+  parseCatalog,
+  parseMcpConfig
 } from '../mcp-docs.detect.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -283,12 +284,16 @@ const refusedWith = ({ problems }) => ({
 
 /**
  * The run of `pnpm mcp:shared` over `catalogText` (the catalog's text, or
- * null) and `env`: `{ code, errors, lines }`, the stdout lines in `lines`
- * and the stderr lines in `errors`.
+ * null), `configText` (the text of .mcp.json, or null) and `env`:
+ * `{ code, errors, lines }`, the stdout lines in `lines` and the stderr lines
+ * in `errors`. The shared list is refused exactly as verify:mcp-docs refuses
+ * it, a .mcp.json server named like a pin included; a .mcp.json the gate
+ * refuses for another reason is that gate's finding, not this command's.
  */
-export const runShared = ({ catalogText, env }) => {
+export const runShared = ({ catalogText, configText = null, env }) => {
   const catalog = parseCatalog({ text: catalogText })
   const shared = parseSharedPins({
+    config: parseMcpConfig({ text: configText }).servers,
     servers: catalog.servers,
     text: catalogText
   })
@@ -329,6 +334,7 @@ if (import.meta.main) {
     catalogText: readText({
       path: resolve(values.root, MCP_CATALOG_PATH)
     }),
+    configText: readText({ path: resolve(values.root, MCP_CONFIG_PATH) }),
     env: process.env
   })
   run.lines.forEach((line) => process.stdout.write(`${line}\n`))

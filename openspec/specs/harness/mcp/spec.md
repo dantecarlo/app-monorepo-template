@@ -843,8 +843,8 @@ inside its package; a name listed twice, a name a catalog server already has, an
 catalog server already pins; and a `.mcp.json` server named like a shared pin, since a
 project-scope entry overrides the user-level one of that name.
 
-**Evidence:** `.agents/contracts/mcp-servers.json:61-74`, `scripts/mcp/shared.mjs:62-70`,
-`scripts/mcp/shared.mjs:79-147`, `scripts/mcp/shared.mjs:164-207`, `scripts/mcp-docs.detect.mjs:64-67`,
+**Evidence:** `.agents/contracts/mcp-servers.json:61-74`, `scripts/mcp/shared.mjs:63-71`,
+`scripts/mcp/shared.mjs:80-148`, `scripts/mcp/shared.mjs:165-208`, `scripts/mcp-docs.detect.mjs:64-67`,
 `scripts/mcp-docs.detect.mjs:138-156`, `scripts/update-mcp-docs.mjs:119-134`,
 `scripts/verify-mcp-docs.mjs:166-168`
 
@@ -918,7 +918,7 @@ server's, naming no doc to review. `pnpm verify:mcp-docs` SHALL fail when a shar
 missing from the block, or differs from the catalog in its package, capability, pinned version or
 command.
 
-**Evidence:** `scripts/mcp/shared.mjs:151-160`, `scripts/mcp-docs.detect.mjs:340`,
+**Evidence:** `scripts/mcp/shared.mjs:152-161`, `scripts/mcp-docs.detect.mjs:340`,
 `scripts/mcp-docs.detect.mjs:367`, `scripts/update-mcp-docs.mjs:415-419`,
 `scripts/verify-mcp-docs.mjs:169-178`
 
@@ -961,8 +961,8 @@ catalog with no shared pin SHALL print one line saying so and exit 0; and a vari
 unset, empty or not such an origin SHALL exit 1 with one stderr line naming the variable. In
 every exit 1 it prints no entry.
 
-**Evidence:** `scripts/mcp/shared.mjs:47-61`, `scripts/mcp/shared.mjs:215-240`,
-`scripts/mcp/shared.mjs:242-276`, `scripts/mcp/shared.mjs:278-314`, `scripts/mcp/shared.mjs:324-337`,
+**Evidence:** `scripts/mcp/shared.mjs:48-62`, `scripts/mcp/shared.mjs:216-241`,
+`scripts/mcp/shared.mjs:243-277`, `scripts/mcp/shared.mjs:279-319`, `scripts/mcp/shared.mjs:329-343`,
 `package.json:44`
 
 #### Scenario: the three clients
@@ -1001,7 +1001,8 @@ every exit 1 it prints no entry.
 
 #### Scenario: a catalog it cannot use
 
-- **GIVEN** no catalog, then a catalog whose shared pin has a `url`
+- **GIVEN** no catalog, then a catalog whose shared pin has a `url`, then a `.mcp.json` server
+  named like a shared pin, the last also with the command run as a process
 - **WHEN** the command runs with a valid origin
 - **THEN** each exits 1, names the problem on stderr, and prints no entry
 - **Test:** `scripts/mcp/shared.test.mjs` › "a catalog that cannot be read, or a shared list the gate refuses, exits 1 and prints no entry"
