@@ -4,7 +4,7 @@
 <!-- region template-maintainer -->
 > **Governs:** `.agents/contracts/downstream-projects.json`
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-03 at `7b83d713`
+> **Verified against the code:** 2026-12-03 at `f8318be5`
 
 This document describes how to pull improvements from `app-monorepo-template`
 into a downstream project that was bootstrapped from it.

@@ -4,7 +4,7 @@
 <!-- region design-tokens -->
 > **Governs:** `packages/tokens/src`, `packages/tokens/scripts`
 <!-- endregion design-tokens -->
-> **Verified against the code:** 2026-12-03 at `7b83d713`
+> **Verified against the code:** 2026-12-03 at `f8318be5`
 
 > Same **fractal screen-centric** philosophy as [mobile.md](mobile.md); the difference is the
 > **routing layer** (Next App Router + RSC instead of Expo Router) and the **UI stack**

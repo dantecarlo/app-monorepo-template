@@ -10,7 +10,7 @@
 <!-- region sentry -->
 > **Governs:** `apps/web/next-sentry.config.ts`, `apps/web/instrumentation.ts`, `scripts/prune-boundary.sentry.test.mjs`
 <!-- endregion sentry -->
-> **Verified against the code:** 2026-12-03 at `7b83d713`
+> **Verified against the code:** 2026-12-03 at `f8318be5`
 
 This document describes the observability seam shipped with this template. The
 default provider is **PostHog**, wired behind a provider-agnostic port in both

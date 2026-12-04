@@ -1,7 +1,7 @@
 # MCP servers — what each one is for, and how this doc stays current
 
 > **Governs:** `.agents/contracts/mcp-servers.json`, `.agents/contracts/updaters.json`
-> **Verified against the code:** 2026-12-03 at `7b83d713`
+> **Verified against the code:** 2026-12-03 at `f8318be5`
 
 The MCP (Model Context Protocol) servers a project can give its agents are listed in one catalog,
 [`.agents/contracts/mcp-servers.json`](../.agents/contracts/mcp-servers.json). Each entry names
