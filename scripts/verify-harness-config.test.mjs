@@ -46,11 +46,18 @@ const SCHEMA = JSON.parse(
   readFileSync(join(REPO_ROOT, HARNESS_CONFIG_SCHEMA), 'utf8')
 )
 
-// A config every rule passes, holding the template's values.
+// A config every rule passes, holding the template's values. The gate
+// budget's patterns stand for the template's, which gate-budget's own tests
+// hold.
 const HEALTHY = {
   $schema: './contracts/harness-config.schema.json',
   backend: { databaseTests: 'linked', kind: 'supabase' },
   delivery: { mergePolicy: 'manual' },
+  gateBudget: {
+    commands: ['^git push', '^pnpm validate', '^pnpm install'],
+    freeMemoryGB: 4,
+    maxGates: 1
+  },
   identity: {
     packageScope: '@app',
     product: 'app-monorepo-template',
@@ -321,7 +328,7 @@ export const CASES = [
   {
     context: schemaWith({
       edit: ({ copy }) => {
-        copy.properties.workflow.type = 'integer'
+        copy.properties.workflow.type = 'boolean'
       }
     }),
     expected: 1,
@@ -330,7 +337,8 @@ export const CASES = [
   {
     context: schemaWith({
       edit: ({ copy }) => {
-        copy.properties.vocabulary.properties.forbiddenInCore.items = 'text'
+        copy.properties.vocabulary.properties.forbiddenInCore.items =
+          'text'
       }
     }),
     expected: 1,
@@ -668,6 +676,51 @@ export const CASES = [
     }),
     expected: 1,
     name: 'a skill value source that is not text is refused'
+  },
+  {
+    context: configWith({
+      edit: ({ copy }) => {
+        delete copy.gateBudget
+      }
+    }),
+    expected: 0,
+    name: 'a config with no gate budget passes'
+  },
+  {
+    context: configWith({
+      edit: ({ copy }) => {
+        copy.gateBudget.maxGates = 1.5
+      }
+    }),
+    expected: 1,
+    name: 'a gate budget whose maxGates is not a whole number is refused'
+  },
+  {
+    context: configWith({
+      edit: ({ copy }) => {
+        copy.gateBudget.freeMemoryGB = '4'
+      }
+    }),
+    expected: 1,
+    name: 'a gate budget whose free memory is not a number is refused'
+  },
+  {
+    context: configWith({
+      edit: ({ copy }) => {
+        delete copy.gateBudget.commands
+      }
+    }),
+    expected: 1,
+    name: 'a gate budget with no commands is refused'
+  },
+  {
+    context: configWith({
+      edit: ({ copy }) => {
+        copy.gateBudget.hookRun = null
+      }
+    }),
+    expected: 1,
+    name: 'a gate budget key the schema does not declare is refused'
   }
 ]
 
@@ -969,7 +1022,7 @@ const checks = [
       })
       assert.equal(result.status, PASSED, result.stderr)
       assert.match(result.stdout, /verify-harness-config: PASS/u)
-      assert.match(result.stdout, /18 setting\(s\)/u)
+      assert.match(result.stdout, /21 setting\(s\)/u)
       assert.match(result.stdout, /NOT covered: /u)
     }
   },

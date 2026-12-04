@@ -1,13 +1,13 @@
 ---
 name: qa-ticket
 description: >
-  The QA role of the ticket flow, one session per area: checks out a ticket's branch in a
+  The QA role of the ticket flow, for one area: checks out a ticket's branch in a
   detached worktree, runs the area's end-to-end checks with the project's own harness, posts the
   evidence as a pull request comment, then returns the ticket as Changes requested or brings the
   branch current once, makes it Ready to merge and hands it to the architect, who keeps the merge
-  queue, brings it current from then on and merges; never asks the owner to merge and never
-  merges, a hotfix included, which waits at Ready to merge for its release; checks a release
-  batch on staging.
+  queue, has the dev session bring it current from then on and merges; never asks the owner to
+  merge and never merges, a hotfix included, which waits at Ready to merge for its release;
+  checks a release batch on staging.
   USE WHEN: "<id> ready for QA, branch <b>", "check ticket <id>", "<id> merged", "<id> dropped",
   "<release-id> check on staging", a QA session of the ticket flow starts work.
   DO NOT USE: a ticket this session built (rule 5 of `ticket-flow`), merging a pull request (the
@@ -51,7 +51,10 @@ Never check a ticket in the dev session's worktree.
 
 Run the end-to-end flows the test plan names with the project's own harness: `docs/e2e.md`
 (`pnpm test:e2e`) for the flows, `runtime-verify` for the running app. A backend area runs its
-queries and its tests.
+queries and its tests. A check that is a heavy gate, or that uses an exclusive resource the
+project layer names, runs on a turn (`ticket-flow` rule 9): `<id> gate turn?` or
+`<id> <resource> turn?` to the architect, `go <n>` back, and `gate free` or `<resource> free`
+as soon as it ends.
 
 <!-- endregion e2e-playwright -->
 
@@ -85,7 +88,8 @@ Did every check pass?
              git fetch origin && git merge origin/<branch> && git merge origin/<base>
              (the dev session may have pushed since the checkout; a conflict → comment it,
              move to Changes requested, message the architect `<id> changes requested`. Stop.)
-             then push it to the ticket branch, never forced: git push origin HEAD:<branch>
+             then push it to the ticket branch, never forced, on a gate turn when the
+             project grants turns (`ticket-flow` rule 9): git push origin HEAD:<branch>
              (refused because the remote moved → repeat this step from the fetch);
           3. re-run the checks on the current branch, the dev session's new commits included;
           4. run `pnpm report:doc-drift --touched-by origin/<base>` on it: a doc it lists has
@@ -108,9 +112,9 @@ merges under `low-risk`, and moves the ticket to Done (`refine-ticket` § Merge 
 
 - **Into the default branch** → message the architect `<id> ready to merge, PR #<n>`; the ticket
   already carries the link to the evidence (Step 4). Remove the QA worktree and stop: Step 5 was
-  QA's one bring-current of the pull request, every later one is the architect's, from a
-  worktree of its own, and a conflict it meets goes to the dev session
-  (`refine-ticket` § Merge queue).
+  QA's one bring-current of the pull request; every later one is the ticket's dev session's, on
+  the architect's word, in the dev session's own worktree, and a conflict goes back to that
+  session (`refine-ticket` § Merge queue).
 - **A hotfix**, a pull request into the production branch the layer names → it waits at Ready to
   merge for its release under every policy, `manual` included: merging it deploys, so the CI/CD
   session merges it as that release's deploy step (`release-ticket` § Hotfix). Message the
@@ -149,7 +153,8 @@ moves:
   - Ready for QA → In QA
   - In QA → Changes requested
   - In QA → Ready to merge
-messages: ['<id> changes requested', '<id> ready to merge, PR #<n>',
+messages: ['<id> changes requested', '<id> ready to merge, PR #<n>', '<id> gate turn?',
+  '<id> <resource> turn?', 'gate free', '<resource> free',
   '<id> ready to merge, hotfix', '<release-id> staging checked']
 emits:
   - a pull request comment with the evidence

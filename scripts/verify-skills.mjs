@@ -16,44 +16,54 @@
 //   - `ticket-flow`: its sections, a row for every state (Dropped among
 //     them), role and board operation, board operations that name the board
 //     the source of every open ticket, a pre-flight that names
-//     `process-intake`, a Dropped section whose drop record names
+//     `process-intake`, roles that name the three leads (`Three roles are
+//     leads`), say that no lead
+//     archives another and let QA run in parallel except in an area whose
+//     QA is one queue, a Dropped section whose drop record names
 //     `Superseded by:`, messages that name the hotfix's line
-//     `<id> ready to merge, hotfix` and the drop's line `<id> dropped`, rules
+//     `<id> ready to merge, hotfix`, the drop's line `<id> dropped`, the
+//     `request: <the change>` to the PO, a release line that tells the PO
+//     and every other lead, and the five lines of a turn (rule 9), rules
 //     that name
-//     both merge policies, an approval rule that names the architect's relay
-//     (rule 6), a ticket identity that names `branchTypes` and
+//     both merge policies, an approval rule that names the lead's relay
+//     (rule 6), a rule that a worker never asks the owner on its own screen
+//     (rule 10), a ticket identity that names `branchTypes` and
 //     the `json ticket-identity` block, its ticket and release templates,
-//     the ticket's target version marked required, and no
-//     `<id> bring current`, since no session is asked to bring a branch
-//     current;
+//     the ticket's target version marked required, and messages that name
+//     `<id> bring current`, the architect's word to the dev session, and
+//     the dev session's `<id> current <sha>` back;
 //   - a role skill: a first paragraph that names ticket-flow's SKILL.md, and
 //     neither of the contract's two tables; `po-ticket` a drop step that
 //     sends `<id> dropped`, and no `edits:`, since the PO does no repository
-//     work; `refine-ticket` a drop step that names `<id> dropped`, a close
+//     work; `refine-ticket` a turns and sessions section, where it grants
+//     the turns, a drop step that names `<id> dropped`, a close
 //     step that records the closed tickets in the plan's closed ticket
 //     catalog, one pull request per close or release, and a dropped one in
 //     its `### Dropped tickets` table, a merge queue that names both merge
 //     policies, brings the catalog pull request current itself and checks
-//     its rows against the board, brings a ticket's pull request current
-//     from a spare worktree of its own, added `--detach`, pushes it with
-//     `git push origin HEAD:<branch>` in the background and sends a code
+//     its rows against the board, asks the dev session to bring a ticket's
+//     pull request current with `<id> bring current` and sends a code
 //     conflict back to the dev session, a release step that names the
-//     hotfix's line, and no `<id> bring current`; `dev-ticket` a changes
-//     requested section that stops on `<id> dropped`; `qa-ticket` a checkout
+//     hotfix's line; `dev-ticket` a bring-current section that answers
+//     `<id> current <sha>` and a changes requested section that stops on
+//     `<id> dropped`; `qa-ticket` a checkout
 //     step that adds a `--detach` worktree, a decide step that pushes
 //     `HEAD:<branch>`, a hand-off step that names its
 //     `<id> ready to merge, PR #<n>` line and the hotfix's line, a step that
 //     stops on `<id> dropped` when the architect writes back, no move of a
 //     ticket to Done or back from Ready to merge, both the architect's, and
-//     no `<id> bring current`; and
+//     no `<id> bring current`, which is the dev session's to answer; and
 //     `release-ticket` its owner's word step, which names the architect's
-//     relay (`ticket-flow` rule 6), its deploy targets, branching, migrations and a hotfix
+//     relay (`ticket-flow` rule 6), that step and the step of each target
+//     saying that the session asks the owner nothing on its own screen, its
+//     deploy targets, branching, migrations and a hotfix
 //     section in which QA leaves the hotfix at Ready to merge;
-//   - `process-intake`: a mapping step that names both merge policies and
-//     the `json ticket-identity` block, and the template of the project
-//     layer, with a row for every board operation and every state, a board
-//     adapter that names the board the source of every open ticket, its
-//     deploy targets, a merge policy section that names both policies and
+//   - `process-intake`: a mapping step that names both merge policies, the
+//     `json ticket-identity` block and `gateBudget`, and the template of the
+//     project layer, with a row for every board operation and every state, a
+//     board adapter that names the board the source of every open ticket, its
+//     deploy targets, a turns and sessions section, a merge policy section
+//     that names both policies and
 //     whose Policy line names `delivery.mergePolicy` in
 //     .agents/harness.config.json, a branching model whose production
 //     branch line gives `production` as the default, and a ticket identity
@@ -140,14 +150,7 @@ export const STATES = [
   'Released'
 ]
 
-export const ROLES = [
-  'PO',
-  'Architect',
-  'Dev',
-  'QA',
-  'CI/CD',
-  'Independent area'
-]
+export const ROLES = ['PO', 'Architect', 'Dev', 'QA', 'CI/CD', 'Marketing']
 
 export const OPERATIONS = [
   'create',
@@ -241,11 +244,16 @@ const RELEASE_STEP = '## Group a release'
 const MESSAGES_HEADING = '## Messages'
 const HOTFIX_HEADING = '## Hotfix'
 
-// An approval counts where it was asked, or relayed by the architect word for
-// word: the contract's rule 6 says so, and the release's Step 2, the one place
-// a relayed word is waited for, names that rule.
-const RELAY_RULE = 'Approval, in place or relayed by the architect.'
+// An approval counts in the lead that asked for it, or relayed by that lead
+// word for word: the contract's rule 6 says so, and the release's Step 2,
+// where the CI/CD session waits for the architect's relay, names that rule.
+const RELAY_RULE = 'Approval, in place or relayed by its lead.'
 const RELEASE_WORD_STEP = "## Step 2 — The owner's word for the release"
+// The CI/CD session is the architect's worker: the release's step and each
+// target's step, the two that need the owner's word, say it asks the owner
+// nothing (TICKET-16).
+const TARGETS_STEP = '## Step 3 — Each target, in order'
+const ASKS_NOTHING = 'asks the owner nothing on its own screen'
 const RELAY_REFERENCE = '(`ticket-flow` rule 6)'
 const RELAY_ELSEWHERE = 'a relay from any other session does not count'
 
@@ -258,6 +266,42 @@ const BOARD_SOURCE = 'source of every open ticket'
 // Rule 8 and the roles' pointer at their model, effort and lifetime (TICKET-37).
 const MESSAGE_COST = 'Every message costs a full re-read.'
 const MODEL_SELECTION = 'docs/model-selection.md'
+
+// Three leads, the PO, the architect and the Marketing lead, each start and
+// archive only their own workers, and none archives another (TICKET-40).
+const ROLES_HEADING = '## Roles'
+const LEADS_NAMED = 'Three roles are leads'
+const NO_LEAD_ARCHIVES = 'No lead archives another lead'
+// The architect tells every other lead what reached production (TICKET-41).
+const EVERY_LEAD_TOLD = 'architect to the PO and every other lead'
+
+// QA runs in parallel, one session per ticket, except in an area whose checks
+// hold an exclusive resource the project layer names (TICKET-46).
+const QA_ONE_QUEUE = 'whose QA is one queue'
+
+// Every change the Marketing lead needs in the product reaches the PO as this
+// line, never the architect (TICKET-41).
+const REQUEST_MESSAGE = 'request: <the change>'
+
+// A session a lead started asks its lead, never the owner, a permission
+// prompt included (rule 10, TICKET-42).
+const OWNER_CONTACT = 'never asks the owner on its own screen'
+
+// A heavy gate or an exclusive resource is used only on a turn the architect
+// grants, asked for, granted and released with these lines (rule 9,
+// TICKET-43); the architect's section grants them.
+const TURN_MESSAGES = [
+  '<id> gate turn?',
+  '<id> <resource> turn?',
+  'go <n>',
+  'gate free',
+  '<resource> free'
+]
+const TURNS_HEADING = '## Turns and sessions'
+// The intake asks for the heavy gates' budget and writes it to the harness
+// config, whose key this is; the process template's § Turns and sessions
+// holds every other answer (TICKET-50).
+const GATE_BUDGET_KEY = 'gateBudget'
 const BOARD_OPERATIONS_HEADING = '## Board operations'
 const BOARD_ADAPTER_HEADING = '## Board adapter'
 
@@ -281,23 +325,21 @@ const CATALOG_BOARD_CHECK =
   'matches its board page in id, title, target version and closing pull request'
 
 // QA brings a pull request current once, before Ready to merge. Every later
-// bring-current is the architect's: it merges the base into a queued pull
-// request's branch from a spare worktree of its own, detached, never QA's or
-// the dev's, pushes it unforced in the background and merges it once the
-// gate passes, and a code conflict goes back to the dev session. QA and the
-// dev stay free: no skill asks a session to bring a branch current, and QA
-// moves no ticket back from Ready to merge.
-const SPARE_WORKTREE =
-  "a spare worktree of its own, never QA's or the dev's"
-const BACKGROUND_PUSH = 'in the background'
+// bring-current is decided by the architect, which sends the ticket's dev
+// session the first line; that session merges the base in its own worktree,
+// which holds the branch, pushes it unforced and reports the head it pushed
+// with the second; a code conflict goes back to the dev session (TICKET-33).
+// QA is asked for no later one, and moves no ticket back from Ready to merge.
 const CONFLICT_TO_DEV = 'a code conflict goes back to the dev session'
 const BRING_CURRENT_MESSAGE = '<id> bring current'
+const CURRENT_MESSAGE = '<id> current <sha>'
+const BRING_IT_CURRENT = '## Bring it current'
 const BACK_FROM_READY = 'Ready to merge → Changes requested'
 const noBringCurrent = {
   text: BRING_CURRENT_MESSAGE,
   why:
     'QA brings a pull request current once, before Ready to merge, and every ' +
-    "later bring-current is the architect's own, so no session is asked for one"
+    "later bring-current is the ticket's dev session's, so QA is asked for none"
 }
 
 // A ticket closed without delivery, superseded or withdrawn, ends in
@@ -403,7 +445,6 @@ export const SKILL_CONTRACTS = [
       }
     ],
     folder: 'ticket-flow',
-    forbids: [noBringCurrent],
     headings: [
       '## Pre-flight',
       BOARD_OPERATIONS_HEADING,
@@ -424,13 +465,34 @@ export const SKILL_CONTRACTS = [
       { heading: '## Pre-flight', text: 'process-intake' },
       { heading: BOARD_OPERATIONS_HEADING, text: BOARD_SOURCE },
       { heading: DROPPED_HEADING, text: SUPERSEDED_BY },
-      { heading: '## Roles', text: MODEL_SELECTION },
+      { heading: ROLES_HEADING, text: MODEL_SELECTION },
+      { heading: ROLES_HEADING, text: LEADS_NAMED },
+      { heading: ROLES_HEADING, text: NO_LEAD_ARCHIVES },
+      { heading: ROLES_HEADING, text: QA_ONE_QUEUE },
       { heading: RULES_HEADING, text: MESSAGE_COST },
       hotfixMention({ heading: MESSAGES_HEADING }),
       droppedMention({ heading: MESSAGES_HEADING }),
+      {
+        heading: MESSAGES_HEADING,
+        text: codeOf({ text: REQUEST_MESSAGE })
+      },
+      { heading: MESSAGES_HEADING, text: EVERY_LEAD_TOLD },
+      {
+        heading: MESSAGES_HEADING,
+        text: codeOf({ text: BRING_CURRENT_MESSAGE })
+      },
+      {
+        heading: MESSAGES_HEADING,
+        text: codeOf({ text: CURRENT_MESSAGE })
+      },
+      ...TURN_MESSAGES.map((text) => ({
+        heading: MESSAGES_HEADING,
+        text: codeOf({ text })
+      })),
       ...policyMentions({ heading: RULES_HEADING }),
       ...policyReadMentions({ heading: RULES_HEADING }),
       { heading: RULES_HEADING, text: RELAY_RULE },
+      { heading: RULES_HEADING, text: OWNER_CONTACT },
       ...identityMentions({ heading: IDENTITY_HEADING })
     ],
     tables: [
@@ -461,9 +523,9 @@ export const SKILL_CONTRACTS = [
   },
   {
     folder: 'refine-ticket',
-    forbids: [noBringCurrent],
     headings: [
       MERGE_QUEUE,
+      TURNS_HEADING,
       DROP_STEP,
       RECORD_STEP,
       RELEASE_STEP,
@@ -475,10 +537,10 @@ export const SKILL_CONTRACTS = [
       { heading: MERGE_QUEUE, text: RELAY_ELSEWHERE },
       { heading: MERGE_QUEUE, text: CATALOG_CURRENT },
       { heading: MERGE_QUEUE, text: CATALOG_BOARD_CHECK },
-      { heading: MERGE_QUEUE, text: SPARE_WORKTREE },
-      { heading: MERGE_QUEUE, text: DETACHED_CHECKOUT },
-      { heading: MERGE_QUEUE, text: HEAD_PUSH },
-      { heading: MERGE_QUEUE, text: BACKGROUND_PUSH },
+      {
+        heading: MERGE_QUEUE,
+        text: codeOf({ text: BRING_CURRENT_MESSAGE })
+      },
       { heading: MERGE_QUEUE, text: CONFLICT_TO_DEV },
       droppedMention({ heading: DROP_STEP }),
       { heading: RECORD_STEP, text: CLOSED_CATALOG },
@@ -490,10 +552,19 @@ export const SKILL_CONTRACTS = [
   },
   {
     folder: 'dev-ticket',
-    headings: [DEV_READY_STEP, DEV_WRITES_BACK_STEP, ...SHAPE_HEADINGS],
+    headings: [
+      DEV_READY_STEP,
+      DEV_WRITES_BACK_STEP,
+      BRING_IT_CURRENT,
+      ...SHAPE_HEADINGS
+    ],
     mentions: [
       { heading: DEV_READY_STEP, text: DOC_DRIFT_REPORT },
-      droppedMention({ heading: DEV_WRITES_BACK_STEP })
+      droppedMention({ heading: DEV_WRITES_BACK_STEP }),
+      {
+        heading: BRING_IT_CURRENT,
+        text: codeOf({ text: CURRENT_MESSAGE })
+      }
     ],
     role: true
   },
@@ -507,8 +578,8 @@ export const SKILL_CONTRACTS = [
       {
         text: BACK_FROM_READY,
         why:
-          'the architect brings a queued pull request current and sends a ' +
-          'conflict or a red check back to the dev session'
+          'the architect has the dev session bring a queued pull request ' +
+          'current and sends a conflict or a red check back to it'
       },
       noBringCurrent
     ],
@@ -539,10 +610,13 @@ export const SKILL_CONTRACTS = [
       '## Migrations',
       HOTFIX_HEADING,
       RELEASE_WORD_STEP,
+      TARGETS_STEP,
       ...SHAPE_HEADINGS
     ],
     mentions: [
       { heading: RELEASE_WORD_STEP, text: RELAY_REFERENCE },
+      { heading: RELEASE_WORD_STEP, text: ASKS_NOTHING },
+      { heading: TARGETS_STEP, text: ASKS_NOTHING },
       { heading: '## Branching', text: 'production' },
       { heading: '## Branching', text: 'tags only' },
       { heading: HOTFIX_HEADING, text: HOTFIX_LEFT }
@@ -573,6 +647,7 @@ export const SKILL_CONTRACTS = [
           '## Ticket identity',
           '## Branch check in CI',
           '## Deploy targets',
+          TURNS_HEADING,
           BRANCHING_MODEL_HEADING,
           '## Source'
         ],
@@ -608,6 +683,10 @@ export const SKILL_CONTRACTS = [
       {
         heading: INTAKE_MAPPING_STEP,
         text: codeOf({ text: IDENTITY_INFO })
+      },
+      {
+        heading: INTAKE_MAPPING_STEP,
+        text: codeOf({ text: GATE_BUDGET_KEY })
       }
     ]
   }
@@ -938,30 +1017,39 @@ export const gate = defineGate({
     'WHEN and DO NOT USE, and which has a CONTRACT and an Output section; ' +
     'ticket-flow has its sections, a row for every state (Dropped among ' +
     'them), role and board operation, board operations that name the board the ' +
-    `${BOARD_SOURCE}, a pre-flight that names process-intake, a Dropped ` +
+    `${BOARD_SOURCE}, a pre-flight that names process-intake, roles that ` +
+    `say ${LEADS_NAMED} and ${NO_LEAD_ARCHIVES} and let QA run in parallel ` +
+    'except in an area ' +
+    `${QA_ONE_QUEUE}, a Dropped ` +
     `section that names ${SUPERSEDED_BY}, messages that name ` +
-    `${HOTFIX_MESSAGE} and ${DROPPED_MESSAGE}, rules that name ` +
+    `${HOTFIX_MESSAGE}, ${DROPPED_MESSAGE}, the Marketing lead's ` +
+    `${REQUEST_MESSAGE}, a release line that says ${EVERY_LEAD_TOLD} and ` +
+    `the turn lines ${TURN_MESSAGES.join(', ')}, ` +
+    'rules that name ' +
     'both merge policies (manual and low-risk), an approval rule that ' +
-    `names ${RELAY_RULE}, a ticket identity that ` +
+    `names ${RELAY_RULE}, a rule that a worker ${OWNER_CONTACT}, a ` +
+    'ticket identity that ' +
     `names branchTypes and the ${IDENTITY_INFO} block, and its ticket and ` +
     'release templates, the ticket template naming its target version ' +
-    `${VERSION_REQUIRED}, and names no ${BRING_CURRENT_MESSAGE}; each role ` +
+    `${VERSION_REQUIRED}, and messages that name ${BRING_CURRENT_MESSAGE} ` +
+    `and ${CURRENT_MESSAGE}; each role ` +
     'skill opens by sending the reader to ' +
     'ticket-flow ' +
     "and copies neither of the contract's tables, po-ticket has a drop " +
     `step that names ${DROPPED_MESSAGE} and names no ${EDITS}, ` +
-    `refine-ticket has a drop step that names ${DROPPED_MESSAGE}, a close ` +
+    `refine-ticket has a turns and sessions section, a drop step that ` +
+    `names ${DROPPED_MESSAGE}, a close ` +
     `step that names ${CLOSED_CATALOG}, ${ONE_PULL_REQUEST} and ` +
     `${DROPPED_TABLE}, a ` +
     'merge queue that names both merge policies, says that ' +
     `${RELAY_ELSEWHERE} and that ` +
     `${CATALOG_CURRENT} and that each row the catalog pull request ` +
-    `adds ${CATALOG_BOARD_CHECK}, and that brings a ticket's pull request ` +
-    `current from ${SPARE_WORKTREE}, names ${DETACHED_CHECKOUT}, ` +
-    `${HEAD_PUSH} and ${BACKGROUND_PUSH}, and says that ` +
-    `${CONFLICT_TO_DEV}, a release step that names ${HOTFIX_MESSAGE}, and ` +
-    `no ${BRING_CURRENT_MESSAGE}, dev-ticket a ready for QA step that names ` +
-    `${DOC_DRIFT_REPORT} and a changes requested section ` +
+    `adds ${CATALOG_BOARD_CHECK}, and that sends ` +
+    `${BRING_CURRENT_MESSAGE} to the dev session and says that ` +
+    `${CONFLICT_TO_DEV}, and a release step that names ${HOTFIX_MESSAGE}, ` +
+    `dev-ticket a ready for QA step that names ${DOC_DRIFT_REPORT}, a ` +
+    `${BRING_IT_CURRENT} section that names ` +
+    `${CURRENT_MESSAGE} and a changes requested section ` +
     `that names ${DROPPED_MESSAGE}, qa-ticket a checkout step that names ` +
     `${DETACHED_CHECKOUT}, a decide step that names ${HEAD_PUSH} and ` +
     `${DOC_DRIFT_REPORT}, a ` +
@@ -969,16 +1057,19 @@ export const gate = defineGate({
     `${HOTFIX_MESSAGE}, a step for when the architect writes back that ` +
     `names ${DROPPED_MESSAGE}, and no ${DONE_MOVE}, ${BACK_FROM_READY} or ` +
     `${BRING_CURRENT_MESSAGE}, and release-ticket its ` +
-    `owner's word step that names ${RELAY_REFERENCE}, its ` +
+    `owner's word step that names ${RELAY_REFERENCE}, that step and its ` +
+    `target step saying that the session ${ASKS_NOTHING}, its ` +
     'deploy targets, its ' +
     'branching with the tags-only alternative, its migrations and a ' +
     `hotfix section that says ${HOTFIX_LEFT}; and ` +
-    'process-intake has a mapping step that names both merge policies and ' +
-    `the ${IDENTITY_INFO} block, and holds the template of the project ` +
+    'process-intake has a mapping step that names both merge policies, ' +
+    `the ${IDENTITY_INFO} block and ${GATE_BUDGET_KEY}, and holds the ` +
+    'template of the project ' +
     'layer, with a row for every board operation and every state, Dropped ' +
     'among them, a board ' +
     `adapter that names the board the ${BOARD_SOURCE}, a deploy ` +
-    'targets table, a merge policy section that names both policies and ' +
+    'targets table, a turns and sessions section, a merge policy section ' +
+    'that names both policies and ' +
     `whose Policy line gives ${MERGE_POLICY_SOURCE}, a branching model whose ` +
     `Production branch line gives ${DEFAULT_PRODUCTION_BRANCH}, the ` +
     'default, and a ticket identity ' +

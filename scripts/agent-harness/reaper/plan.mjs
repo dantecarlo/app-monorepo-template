@@ -170,7 +170,10 @@ export const spareOf = ({ contract, entry, process }) => {
   )
 }
 
-const holds = ({ child, parent }) =>
+// Whether `parent` holds `child`: a pid reused by a younger process holds
+// nothing. Exported for scripts/gate-budget.mjs, which counts a gate with
+// the matching ancestor that holds it.
+export const holds = ({ child, parent }) =>
   parent !== undefined &&
   parent.pid !== child.pid &&
   (parent.startMs === null ||

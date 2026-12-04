@@ -1,7 +1,7 @@
 # Generalization plan — from certifipago to a general React template
 
 > **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest-coverage.mjs`, `eslint-local-rules/index.mjs`
-> **Verified against the code:** 2026-12-03 at `cbade1c2`
+> **Verified against the code:** 2026-12-04 at `ce821c86`
 
 Living document. **Update it at the end of every working step**, before the
 session closes. If a step is not written here, it did not happen.
