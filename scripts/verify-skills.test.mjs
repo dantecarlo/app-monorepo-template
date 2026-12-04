@@ -151,6 +151,9 @@ const MARKETING_ROW = '| Marketing |'
 // Every change the Marketing lead needs in the product reaches the PO as
 // this line, never the architect.
 const REQUEST_NAMED = 'It names `request: <the change>`.'
+// A session a lead started asks its lead, never the owner (rule 10).
+const OWNER_CONTACT_NAMED =
+  'It names never asks the owner on its own screen.'
 
 // The block a process template's Ticket identity section ships: the branch
 // check's defaults, as JSON.
@@ -1339,6 +1342,18 @@ export const CASES = [
     }),
     expected: 1,
     name: 'a ticket-flow whose messages carry no request line from the Marketing lead is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: OWNER_CONTACT_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose rules let a worker ask the owner is refused'
   }
 ]
 

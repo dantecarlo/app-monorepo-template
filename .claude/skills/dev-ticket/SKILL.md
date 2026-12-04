@@ -23,9 +23,10 @@ procedure uses its board operations, states, messages and rules and never restat
 ## Step 1 — Read the ticket
 
 `read` it and confirm: its state is Ready for dev, its area is this session's, and every ticket
-it depends on is Done. Anything missing or unclear → `comment` the question, message its owner
-`<id> question` (the PO for scope, the architect for the plan), and stop until the answer is on
-the ticket.
+it depends on is Done. Anything missing or unclear → `comment` the question, message the
+architect `<id> question`, and stop until the answer is on the ticket: this session never asks
+the owner, nor the PO, itself (`ticket-flow` rule 10), and the architect asks the PO a question
+of scope. A step that would raise a tool's permission prompt is such a question: do not run it.
 
 ---
 

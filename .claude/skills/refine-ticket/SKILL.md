@@ -252,7 +252,8 @@ request current once, before Ready to merge; every later bring-current is the ar
 
 A ticket closed without delivery ends in Dropped, on the PO's word (`ticket-flow` § Dropped). A
 ticket this session finds superseded, a duplicate or one another ticket's plan covers, is
-proposed for a drop on the ticket (`comment`) with `<id> question` to the PO; nothing moves
+proposed for a drop on the ticket (`comment`) with `<id> question` to the PO; a worker's proposal
+reaches this session as its `<id> question` and goes on to the PO the same way. Nothing moves
 before the PO's line.
 
 On `<id> dropped` from the PO:

@@ -115,9 +115,10 @@ A ticket that closes without being delivered, such as one another ticket superse
 client withdrew, ends in Dropped, never in Closed: Closed means delivered.
 
 - **Who decides, who moves it.** Scope is the PO's (rule 1), so the PO decides every drop: a
-  client's withdrawal reaches the flow through it, and a session that finds a ticket superseded,
-  a duplicate or one another ticket's plan covers, proposes the drop on the ticket and asks the PO
-  `<id> question`. The PO comments the drop record and messages the architect `<id> dropped`; the
+  client's withdrawal reaches the flow through it, and a lead that finds a ticket superseded, a
+  duplicate or one another ticket's plan covers, proposes the drop on the ticket and asks the PO
+  `<id> question`; a worker that finds one proposes it on the ticket and asks its lead (rule 10).
+  The PO comments the drop record and messages the architect `<id> dropped`; the
   architect makes the move (`refine-ticket` § Drop a ticket).
 - **From which states.** Any state from Backlog to Ready to merge, while its pull request is
   unmerged; a hotfix only before Ready to merge, since from there a release ticket of its own
@@ -176,7 +177,7 @@ needs it, the branch. It carries no requirement, decision or file list: those li
 | `<id> merged` | architect to the ticket's QA and dev sessions; for a hotfix, CI/CD to architect, then architect to them |
 | `<id> closed` | architect to PO, and to the Marketing lead when the layer names one |
 | `<id> dropped` | PO to architect, the drop record on the ticket (§ Dropped); then architect to the ticket's dev and QA sessions, once it is in Dropped |
-| `<id> question` | any session to the owner of the answer: the PO for scope, the architect for the plan, the dev session for its build |
+| `<id> question` | a worker to the lead that started it (rule 10); a lead to the lead or the worker that owns the answer: the PO for scope, the architect for the plan, a dev session for its build |
 | `<id> scope changed` | PO to architect |
 | `<id> version change` | architect to PO: a target version proposed on the ticket, a move or the first one of a ticket that has none |
 | `<id> version set` | PO to architect: the move confirmed and set |
@@ -273,6 +274,13 @@ the owner opened or a session of another project.
    piece, and the lead that started it archives it when that work closes (§ Roles); the next one
    starts fresh from the ticket. A session is archived, never deleted: deleting one needs the
    owner's word. The project layer names the model and effort of each role.
+10. **A worker asks its lead, never the owner.** A session a lead started
+    never asks the owner on its own screen, a tool's permission prompt included: it calls no
+    tool that would ask, comments the question on the ticket, sends its lead `<id> question`
+    and waits. A lead asks the owner in its own session, one question at a time, about its own
+    domain only; it decides itself a choice an existing rule already settles, and records that
+    rule on the ticket; and it reports that a worker needs the owner only after reading the
+    worker's recent events and finding it still waiting.
 
 ---
 

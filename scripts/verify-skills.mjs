@@ -23,7 +23,8 @@
 //     Marketing lead's `request: <the change>` to the PO, rules
 //     that name
 //     both merge policies, an approval rule that names the architect's relay
-//     (rule 6), a ticket identity that names `branchTypes` and
+//     (rule 6), a rule that a worker never asks the owner on its own screen
+//     (rule 10), a ticket identity that names `branchTypes` and
 //     the `json ticket-identity` block, its ticket and release templates,
 //     the ticket's target version marked required, and no
 //     `<id> bring current`, since no session is asked to bring a branch
@@ -265,6 +266,10 @@ const NO_LEAD_ARCHIVES = 'No lead archives another lead'
 // Every change the Marketing lead needs in the product reaches the PO as this
 // line, never the architect (TICKET-41).
 const REQUEST_MESSAGE = 'request: <the change>'
+
+// A session a lead started asks its lead, never the owner, a permission
+// prompt included (rule 10, TICKET-42).
+const OWNER_CONTACT = 'never asks the owner on its own screen'
 const BOARD_OPERATIONS_HEADING = '## Board operations'
 const BOARD_ADAPTER_HEADING = '## Board adapter'
 
@@ -439,6 +444,7 @@ export const SKILL_CONTRACTS = [
       ...policyMentions({ heading: RULES_HEADING }),
       ...policyReadMentions({ heading: RULES_HEADING }),
       { heading: RULES_HEADING, text: RELAY_RULE },
+      { heading: RULES_HEADING, text: OWNER_CONTACT },
       ...identityMentions({ heading: IDENTITY_HEADING })
     ],
     tables: [
@@ -935,7 +941,8 @@ export const gate = defineGate({
     `${HOTFIX_MESSAGE}, ${DROPPED_MESSAGE} and the Marketing lead's ` +
     `${REQUEST_MESSAGE}, rules that name ` +
     'both merge policies (manual and low-risk), an approval rule that ' +
-    `names ${RELAY_RULE}, a ticket identity that ` +
+    `names ${RELAY_RULE}, a rule that a worker ${OWNER_CONTACT}, a ` +
+    'ticket identity that ' +
     `names branchTypes and the ${IDENTITY_INFO} block, and its ticket and ` +
     'release templates, the ticket template naming its target version ' +
     `${VERSION_REQUIRED}, and names no ${BRING_CURRENT_MESSAGE}; each role ` +

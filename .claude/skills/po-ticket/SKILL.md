@@ -76,7 +76,8 @@ message the architect `<id> new`, and the Marketing lead too when the ticket cam
 
 On `<id> question` about scope: `read` the question and answer it with a `comment`. When the
 answer is the client's to give, ask the client and quote the reply verbatim; never guess it. A
-drop another session proposes, for a ticket it found superseded, is such a question: decide it,
+drop a lead proposes, for a ticket it or one of its workers found superseded, is such a question:
+decide it,
 and drop the ticket through Step 6 or `comment` why it stays.
 
 ---
