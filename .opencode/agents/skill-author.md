@@ -1,6 +1,8 @@
 ---
 description: "Creates or improves ONE agent skill of this repository. Receives the skill name, the action (create or improve) and the owner's request in their own words; reads the binding docs and the skill that owns that action (new-skill or improve-skill); writes the skill and the harness entries it needs (its Router row in AGENTS.md, the skill registry). Reports what changed and the gate results. Never edits a gate, an allowlist or a contract to make a check pass."
 mode: subagent
+model: openai/gpt-5.6-terra
+variant: medium
 tools:
   Read: true
   Grep: true

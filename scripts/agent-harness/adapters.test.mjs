@@ -58,7 +58,9 @@ const RENDERERS = [
   { adapter: 'copilot', render: renderCopilotAgent }
 ]
 
-const YAML_RENDERERS = RENDERERS.filter(({ adapter }) => adapter !== 'codex')
+const YAML_RENDERERS = RENDERERS.filter(
+  ({ adapter }) => adapter !== 'codex'
+)
 
 const registeredAgentFiles = ({ projection }) =>
   [
@@ -83,7 +85,10 @@ RENDERERS.forEach(({ adapter, render }) => {
   test(`given the closed schema, ${adapter} points the agent at AGENTS.md first`, () => {
     const rendered = render(AGENT)
 
-    assert.match(rendered, /Read `AGENTS\.md` before anything else\.\n\n# Role/)
+    assert.match(
+      rendered,
+      /Read `AGENTS\.md` before anything else\.\n\n# Role/
+    )
     assert.doesNotMatch(
       rendered,
       /project-context|report its version/,
@@ -136,7 +141,9 @@ test('the Copilot agent names itself and lists its tools inline', () => {
 })
 
 test('given an unmapped model, the OpenCode config omits it and names no instruction file', () => {
-  const config = JSON.parse(renderOpenCodeConfig({ agents: [AGENT] }))
+  const config = JSON.parse(
+    renderOpenCodeConfig({ agents: [AGENT], models: {} })
+  )
 
   assert.deepEqual(config, {
     $schema: 'https://opencode.ai/config.json',
@@ -149,26 +156,36 @@ test('given an unmapped model, the OpenCode config omits it and names no instruc
   )
 })
 
-test('given a mapped model, the OpenCode config lists the mapped id', () => {
+test('given a mapped model, the OpenCode config lists the mapped id and variant', () => {
   const config = JSON.parse(
     renderOpenCodeConfig({
       agents: [AGENT],
-      models: { sonnet: 'provider/model-id' }
+      models: { sonnet: { effort: 'medium', id: 'provider/model-id' } }
     })
   )
 
-  assert.equal(config.agent.scratch.model, 'provider/model-id')
+  assert.deepEqual(config.agent.scratch, {
+    mode: 'subagent',
+    model: 'provider/model-id',
+    variant: 'medium'
+  })
 })
 
-test('given an unmapped model, the Codex agent leaves it out', () => {
-  assert.doesNotMatch(renderCodexAgent(AGENT), /^model\s*=/m)
+test('given an unmapped model, the Codex agent leaves out the model and its effort', () => {
+  const agent = renderCodexAgent({ ...AGENT, models: {} })
+
+  assert.doesNotMatch(agent, /^model\s*=/m)
+  assert.doesNotMatch(agent, /^model_reasoning_effort\s*=/m)
 })
 
-test('given a mapped model, the Codex agent renders the mapped id', () => {
-  assert.match(
-    renderCodexAgent({ ...AGENT, models: { sonnet: 'provider-model-id' } }),
-    /^model = "provider-model-id"$/m
-  )
+test('given a mapped model, the Codex agent renders the mapped id and effort', () => {
+  const agent = renderCodexAgent({
+    ...AGENT,
+    models: { sonnet: { effort: 'medium', id: 'provider-model-id' } }
+  })
+
+  assert.match(agent, /^model = "provider-model-id"$/m)
+  assert.match(agent, /^model_reasoning_effort = "medium"$/m)
 })
 
 test('given any agent, the Codex config stays repository-local', () => {
