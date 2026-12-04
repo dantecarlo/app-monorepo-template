@@ -276,8 +276,8 @@ flow, is written without backticks, as a neighbour spec is.
 ### Requirement: DOCDRIFT-08 — The checks of this unit are steps of the gate
 
 `pnpm validate` SHALL run `verify:doc-paths:test`, `verify:doc-paths`, `report:doc-drift:test`
-and `report:doc-drift` as steps of `.agents/contracts/gates.json`, owned by the `core`
-capability, so a doc behind its code, a cited path that is gone and a stale generated block each
+and `report:doc-drift` as steps of `.agents/contracts/gates.json`, the path check owned by the
+`core` capability and the report by `sdd`, whose scripts it imports, so a doc behind its code, a cited path that is gone and a stale generated block each
 stop the gate.
 
 **Evidence:** written at apply time, when the code exists.

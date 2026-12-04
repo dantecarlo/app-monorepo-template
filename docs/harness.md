@@ -199,7 +199,8 @@ pipe: `pnpm validate | tail` reports the exit status of `tail`, which is always 
 `pnpm verify:agent-context`, runs
 `turbo run lint typecheck test build format:check`, then
 `pnpm verify:tests`, the spec gates (`verify:specs`, and `report:spec-drift`, which
-fails on a spec behind its code), `pnpm verify:english`, `pnpm verify:instruction-entry`,
+fails on a spec behind its code), the doc gates (`verify:doc-paths`, and
+`report:doc-drift`, which fails on a doc behind its code), `pnpm verify:english`, `pnpm verify:instruction-entry`,
 `pnpm verify:unicode-safety`, `pnpm verify:workflow-pins`,
 `pnpm verify:skill-frontmatter`, `pnpm verify:skill-neutrality`,
 `pnpm verify:router-coverage`, `pnpm codex-budget:test` and `pnpm verify:maps`.
@@ -297,7 +298,7 @@ anyone edits it (3f): removing a step removes a gate.
 registry and its runner: the registry gate refuses each defect it names; the
 runner, run as a process over scratch trees with a fake `pnpm`, runs the steps
 in order, stops at the first failure with its exit code, and refuses what it
-cannot read; the `sdd` prune drops its four steps and keeps the rest in order;
+cannot read; the `sdd` prune drops its six steps and keeps the rest in order;
 every capability's prune, with the scripts it unsets, leaves a registry the
 pruned `package.json` runs and no step running a file it removes; and every
 gate the run reaches is blinded by exactly one step, whose companion's exported
@@ -344,6 +345,8 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `gate:test` | repository | standard | seconds |
 | `worktrees:prune:test` | repository | standard | seconds |
 | `ci-windows:test` | repository | standard | seconds |
+| `report:doc-drift:test` | repository | standard | seconds |
+| `report:doc-drift` | repository | standard | seconds |
 | `report:spec-drift:test` | repository | standard | seconds |
 | `report:spec-drift` | repository | standard | seconds |
 | `verify:english:test` | repository | standard | seconds |
@@ -371,6 +374,8 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `prune-boundary:test` | repository | standard | seconds |
 | `verify:pairing` | repository | standard | instant |
 | `verify:structure` | repository | standard | instant |
+| `verify:doc-paths:test` | repository | standard | seconds |
+| `verify:doc-paths` | repository | standard | seconds |
 | `docs:generate:test` | repository | standard | seconds |
 | `docs:generate:check` | repository | standard | seconds |
 | `verify:security` | repository | standard | instant |
@@ -443,6 +448,8 @@ the pre-commit hook on staged files.
 | `docs:diagrams:check` | Every committed diagram matches its spec and the tokens                                   |
 | `verify:specs`        | Every living spec and change has its shape, and every test a scenario names exists        |
 | `report:spec-drift`   | Lists the living specs whose governed code moved past their verified commit, and fails on any, until each is synced; a project made from the template measures them from its birth commit, the one that commits `pnpm run init`, so it passes right after init with fresh history or the template's, and a shallow clone fails (`openspec/README.md` § 4.1) |
+| `verify:doc-paths`    | Every backticked repository path of `docs/` (audits and ADRs apart), `AGENTS.md`, `README.md`, every `SKILL.md` but a vendored skill's, and every living spec exists, and every `path:line` or `path:a-b` is inside its file; not whether the line holds what the sentence says |
+| `report:doc-drift`    | Lists the docs whose governed code moved past their verified commit, and fails on any, until each is synced; `--touched-by <ref>` narrows it to the docs a ticket's diff reaches, which `dev-ticket` and `qa-ticket` run before Ready for QA and Ready to merge; measured from a project's birth as the specs are |
 | `verify:english`      | No tracked text outside the i18n catalogs holds a Spanish line, unless allowlisted        |
 | `verify:instruction-entry` | `AGENTS.md` and `README.md` exist, and no `CLAUDE.md` or `CLAUDE.local.md` in any folder makes Claude Code read it instead of `AGENTS.md` |
 | `verify:unicode-safety` | No tracked text file holds a zero-width character (U+200B to U+200D, U+2060, U+FEFF), a direction embedding, override or isolate (U+202A to U+202E, U+2066 to U+2069), a tag character (U+E0000 to U+E007F) or an invisible filler (U+115F, U+1160, U+3164, U+FFA0); the emoji joiner U+200D is allowed under `packages/i18n/src/locales/`, a file holding a NUL byte is skipped as binary, and a finding names the file, the line, the column and the code point. `verify:unicode-safety:test` plants each code point and runs the gate over a scratch repository |
