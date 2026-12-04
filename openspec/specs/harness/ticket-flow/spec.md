@@ -1,18 +1,22 @@
 # harness/ticket-flow — living spec
 
-> **Governs:** `.claude/skills/ticket-flow`, `.claude/skills/po-ticket`, `.claude/skills/refine-ticket`, `.claude/skills/dev-ticket`, `.claude/skills/qa-ticket`, `.claude/skills/release-ticket`, `.claude/skills/process-intake`, `.claude/skills/general-plan`, `scripts/verify-skills.mjs`, `scripts/verify-ticket-branch.mjs`, `.agents/contracts/harness-config.schema.json`
+> **Governs:** `.claude/skills/ticket-flow`, `.claude/skills/po-ticket`, `.claude/skills/refine-ticket`, `.claude/skills/dev-ticket`, `.claude/skills/qa-ticket`, `.claude/skills/release-ticket`, `.claude/skills/process-intake`, `.claude/skills/general-plan`, `scripts/verify-skills.mjs`, `scripts/verify-ticket-branch.mjs`, `scripts/gate-budget.mjs`, `.agents/contracts/harness-config.schema.json`
 > **ID prefix:** `TICKET`
 > **Derived from:** `openspec/changes/archive/2026-11-16-ticket-flow/source-spec.md`, `docs/harness.md`
 > **Verified against the code:** 2026-12-02 at `2fe509c0`
 
 ## Purpose
 
-The ticket-flow unit of the harness lets several long-lived sessions (a PO, an architect, dev and
-QA sessions per area, a CI/CD session) work one product with the ticket as the only carrier of
-context. It owns the seven skills that hold the flow (the `ticket-flow` contract, the five role
-procedures and `process-intake`), their three templates, the structural check that holds the
-skills to their sections, and the pure branch check a project may add to its CI, which judges a
-branch under the ticket identity the project's layer declares. The board is the source of every
+The ticket-flow unit of the harness lets three long-lived lead sessions (the PO, the architect
+and, in a project that has one, the Marketing lead) work one product with the ticket as the only
+carrier of context, each lead starting and archiving only its own workers: the PO's per research
+or client request, the architect's dev, QA and CI/CD sessions, the Marketing lead's per piece
+(TICKET-40). It owns the seven skills that hold the flow (the `ticket-flow` contract, the five
+role procedures and `process-intake`), their three templates, the structural check that holds
+the skills to their sections, the pure branch check a project may add to its CI, which judges a
+branch under the ticket identity the project's layer declares, and the gate budget check, which
+says whether one more heavy gate may start on the machine before the architect grants a turn
+(TICKET-44). The board is the source of every
 open ticket, so the unit also holds what the general plan of a project with a ticket flow records:
 closed and dropped tickets only, in a catalog the architect writes and the general-plan skill and
 its validator know (TICKET-29, TICKET-30). Each project's
@@ -35,12 +39,12 @@ ticket carries, the Ready to merge conditions and the release stage, beside two 
 folder: `ticket.template.md`, the body a ticket is written from, with its target version, and
 `release.template.md`, the body of a release ticket, with the one version it ships.
 
-**Evidence:** `.claude/skills/ticket-flow/SKILL.md:28`, `.claude/skills/ticket-flow/SKILL.md:42`,
-`.claude/skills/ticket-flow/SKILL.md:84`, `.claude/skills/ticket-flow/SKILL.md:110`,
-`.claude/skills/ticket-flow/SKILL.md:191`, `.claude/skills/ticket-flow/SKILL.md:381`,
+**Evidence:** `.claude/skills/ticket-flow/SKILL.md:30`, `.claude/skills/ticket-flow/SKILL.md:45`,
+`.claude/skills/ticket-flow/SKILL.md:87`, `.claude/skills/ticket-flow/SKILL.md:113`,
+`.claude/skills/ticket-flow/SKILL.md:211`, `.claude/skills/ticket-flow/SKILL.md:444`,
 `.claude/skills/ticket-flow/ticket.template.md:21`,
-`.claude/skills/ticket-flow/release.template.md:11`, `scripts/verify-skills.mjs:121`,
-`scripts/verify-skills.mjs:132`, `scripts/verify-skills.mjs:400`
+`.claude/skills/ticket-flow/release.template.md:11`, `scripts/verify-skills.mjs:128`,
+`scripts/verify-skills.mjs:139`, `scripts/verify-skills.mjs:439`
 
 #### Scenario: the contract of the repository
 
@@ -111,9 +115,9 @@ folder: `ticket.template.md`, the body a ticket is written from, with its target
 the first paragraph after their title, by sending the reader to `.claude/skills/ticket-flow/SKILL.md`, and hold
 neither the contract's states table nor its board operations table.
 
-**Evidence:** `.claude/skills/po-ticket/SKILL.md:21`, `.claude/skills/refine-ticket/SKILL.md:21`,
-`.claude/skills/dev-ticket/SKILL.md:18`, `.claude/skills/qa-ticket/SKILL.md:20`,
-`.claude/skills/release-ticket/SKILL.md:19`, `scripts/verify-skills.mjs:831`
+**Evidence:** `.claude/skills/po-ticket/SKILL.md:20`, `.claude/skills/refine-ticket/SKILL.md:20`,
+`.claude/skills/dev-ticket/SKILL.md:20`, `.claude/skills/qa-ticket/SKILL.md:20`,
+`.claude/skills/release-ticket/SKILL.md:19`, `scripts/verify-skills.mjs:899`
 
 #### Scenario: a role skill that does not open with the contract
 
@@ -142,8 +146,8 @@ Each of the seven ticket skills SHALL have a `SKILL.md` whose frontmatter `name`
 whose description holds `USE WHEN:` and `DO NOT USE:`, and which has a `## CONTRACT` and an
 `## Output` section.
 
-**Evidence:** `scripts/verify-skills.mjs:777`, `scripts/verify-skills.mjs:797`,
-`scripts/verify-skills.mjs:968`
+**Evidence:** `scripts/verify-skills.mjs:845`, `scripts/verify-skills.mjs:865`,
+`scripts/verify-skills.mjs:1045`
 
 #### Scenario: healthy skills
 
@@ -213,7 +217,7 @@ branching model.
 
 **Evidence:** `.claude/skills/process-intake/ticket-flow.template.md:7`,
 `.claude/skills/process-intake/ticket-flow.template.md:115`,
-`.claude/skills/process-intake/ticket-flow.template.md:124`, `scripts/verify-skills.mjs:595`
+`.claude/skills/process-intake/ticket-flow.template.md:140`, `scripts/verify-skills.mjs:659`
 
 #### Scenario: no board adapter section
 
@@ -488,8 +492,8 @@ each flag that replaced a field) and what it does not cover.
 The template's `pnpm validate` SHALL run `pnpm verify:ticket-branch:test` and never
 `pnpm verify:ticket-branch`, as the template's own branches carry no ticket id.
 
-**Evidence:** `package.json:59`, `.agents/contracts/gates.json:500`, `package.json:91`,
-`.agents/contracts/gates.json:547`
+**Evidence:** `package.json:62`, `.agents/contracts/gates.json:515`, `package.json:95`,
+`.agents/contracts/gates.json:562`
 
 #### Scenario: the steps validate runs
 
@@ -504,7 +508,7 @@ The template's `pnpm validate` SHALL run `pnpm verify:ticket-branch:test` and ne
 and no ticket in flight reserves a file it reserves, the architect sequencing two such tickets by
 making the second depend on the first or re-planning one.
 
-**Evidence:** `.claude/skills/refine-ticket/SKILL.md:62`, `.claude/skills/ticket-flow/SKILL.md:84`
+**Evidence:** `.claude/skills/refine-ticket/SKILL.md:61`, `.claude/skills/ticket-flow/SKILL.md:87`
 
 #### Scenario: a dependency still in dev
 
@@ -527,12 +531,12 @@ merge. The architect merges it (TICKET-25). The structural check SHALL hold `qa-
 to name `ready to merge, PR #`, and `qa-ticket` to hold no `Ready to merge → Done` and no
 `Ready to merge → Changes requested`.
 
-**Evidence:** `.claude/skills/qa-ticket/SKILL.md:71`, `.claude/skills/qa-ticket/SKILL.md:90`,
-`.claude/skills/qa-ticket/SKILL.md:94`, `.claude/skills/qa-ticket/SKILL.md:101`,
-`.claude/skills/qa-ticket/SKILL.md:139`, `.claude/skills/ticket-flow/SKILL.md:97`,
-`.claude/skills/ticket-flow/SKILL.md:351`, `scripts/verify-skills.mjs:222`,
-`scripts/verify-skills.mjs:227`, `scripts/verify-skills.mjs:285`, `scripts/verify-skills.mjs:474`,
-`scripts/verify-skills.mjs:493`
+**Evidence:** `.claude/skills/qa-ticket/SKILL.md:74`, `.claude/skills/qa-ticket/SKILL.md:94`,
+`.claude/skills/qa-ticket/SKILL.md:98`, `.claude/skills/qa-ticket/SKILL.md:105`,
+`.claude/skills/qa-ticket/SKILL.md:143`, `.claude/skills/ticket-flow/SKILL.md:100`,
+`.claude/skills/ticket-flow/SKILL.md:409`, `scripts/verify-skills.mjs:229`,
+`scripts/verify-skills.mjs:234`, `scripts/verify-skills.mjs:324`, `scripts/verify-skills.mjs:530-533`,
+`scripts/verify-skills.mjs:556`
 
 #### Scenario: the skills of the repository
 
@@ -585,7 +589,7 @@ to name `ready to merge, PR #`, and `qa-ticket` to hold no `Ready to merge → D
 UI area and query or test output as text for a backend area, link that comment from the ticket,
 and add nothing to the repository.
 
-**Evidence:** `.claude/skills/qa-ticket/SKILL.md:61`
+**Evidence:** `.claude/skills/qa-ticket/SKILL.md:64`
 
 #### Scenario: a UI area
 
@@ -602,7 +606,7 @@ through a plain fetch only when the page is public, ask the team to paste the do
 never scrape a page that needs a login, and with nothing to read propose the core states and ask
 the team to confirm them.
 
-**Evidence:** `.claude/skills/process-intake/SKILL.md:33`
+**Evidence:** `.claude/skills/process-intake/SKILL.md:35`
 
 #### Scenario: a link behind a login
 
@@ -619,10 +623,10 @@ which is `production` by default, and the tags-only alternative), the migrations
 and `.claude/skills/refine-ticket/SKILL.md` a section that groups Done tickets into a release
 ticket.
 
-**Evidence:** `.claude/skills/release-ticket/SKILL.md:91`,
-`.claude/skills/release-ticket/SKILL.md:120`, `.claude/skills/release-ticket/SKILL.md:125`,
-`.claude/skills/release-ticket/SKILL.md:148`, `.claude/skills/release-ticket/SKILL.md:160`,
-`.claude/skills/refine-ticket/SKILL.md:293`
+**Evidence:** `.claude/skills/release-ticket/SKILL.md:95`,
+`.claude/skills/release-ticket/SKILL.md:124`, `.claude/skills/release-ticket/SKILL.md:129`,
+`.claude/skills/release-ticket/SKILL.md:152`, `.claude/skills/release-ticket/SKILL.md:164`,
+`.claude/skills/refine-ticket/SKILL.md:343`
 
 #### Scenario: the branching is gone
 
@@ -654,9 +658,9 @@ and the QA of each area the batch touches has checked it on staging or preview, 
 the release ticket. `ticket-flow`'s Ready for prod row and § Release stage, `release-ticket`
 Step 1 and `release.template.md` SHALL state the same rule and the same exception.
 
-**Evidence:** `.claude/skills/refine-ticket/SKILL.md:309`,
-`.claude/skills/ticket-flow/SKILL.md:101`, `.claude/skills/ticket-flow/SKILL.md:385`,
-`.claude/skills/ticket-flow/SKILL.md:387`, `.claude/skills/release-ticket/SKILL.md:35`,
+**Evidence:** `.claude/skills/refine-ticket/SKILL.md:359`,
+`.claude/skills/ticket-flow/SKILL.md:104`, `.claude/skills/ticket-flow/SKILL.md:448`,
+`.claude/skills/ticket-flow/SKILL.md:450`, `.claude/skills/release-ticket/SKILL.md:35`,
 `.claude/skills/release-ticket/SKILL.md:39`, `.claude/skills/ticket-flow/release.template.md:14`
 
 #### Scenario: an area not checked on staging
@@ -742,7 +746,7 @@ gets its own yes in Step 3. The structural check SHALL hold `release-ticket` Ste
 release and contracting it in a later one, so a mobile app version already in the store keeps
 running against the new schema, and declare a migration's rollback as a forward fix.
 
-**Evidence:** `.claude/skills/release-ticket/SKILL.md:148`
+**Evidence:** `.claude/skills/release-ticket/SKILL.md:152`
 
 #### Scenario: a column the live app still reads
 
@@ -760,9 +764,9 @@ the PO confirms the architect's proposal on the ticket. A move SHALL change the 
 general plan names no open ticket (TICKET-29), so neither `po-ticket` § Step 5 nor `ticket-flow`
 § Target version edits it.
 
-**Evidence:** `.claude/skills/po-ticket/SKILL.md:65`, `.claude/skills/po-ticket/SKILL.md:82`,
-`.claude/skills/po-ticket/SKILL.md:88`, `.claude/skills/refine-ticket/SKILL.md:32`,
-`.claude/skills/ticket-flow/SKILL.md:306`, `.claude/skills/ticket-flow/SKILL.md:319`
+**Evidence:** `.claude/skills/po-ticket/SKILL.md:66`, `.claude/skills/po-ticket/SKILL.md:85`,
+`.claude/skills/po-ticket/SKILL.md:91`, `.claude/skills/refine-ticket/SKILL.md:31`,
+`.claude/skills/ticket-flow/SKILL.md:364`, `.claude/skills/ticket-flow/SKILL.md:377`
 
 #### Scenario: the plan cannot meet the version
 
@@ -825,24 +829,24 @@ submission and every other irreversible step SHALL stay the owner's word under e
 `ticket-flow` rule 4 and `release-ticket` say; and under neither policy SHALL the architect or QA
 merge a pull request into the production branch (TICKET-24).
 
-**Evidence:** `.claude/skills/ticket-flow/SKILL.md:220`,
-`.claude/skills/ticket-flow/SKILL.md:221`, `.claude/skills/ticket-flow/SKILL.md:222`,
-`.claude/skills/ticket-flow/SKILL.md:224`, `.claude/skills/refine-ticket/SKILL.md:117`,
-`.claude/skills/refine-ticket/SKILL.md:150`, `.claude/skills/refine-ticket/SKILL.md:176`,
-`.claude/skills/refine-ticket/SKILL.md:177`, `.claude/skills/refine-ticket/SKILL.md:179`,
-`.claude/skills/refine-ticket/SKILL.md:185`, `.claude/skills/process-intake/SKILL.md:72`,
-`.claude/skills/process-intake/SKILL.md:120`, `.claude/skills/process-intake/SKILL.md:121`,
-`.claude/skills/process-intake/SKILL.md:125`,
+**Evidence:** `.claude/skills/ticket-flow/SKILL.md:258`,
+`.claude/skills/ticket-flow/SKILL.md:259`, `.claude/skills/ticket-flow/SKILL.md:260`,
+`.claude/skills/ticket-flow/SKILL.md:262`, `.claude/skills/refine-ticket/SKILL.md:135`,
+`.claude/skills/refine-ticket/SKILL.md:169`, `.claude/skills/refine-ticket/SKILL.md:195`,
+`.claude/skills/refine-ticket/SKILL.md:196`, `.claude/skills/refine-ticket/SKILL.md:198`,
+`.claude/skills/refine-ticket/SKILL.md:204`, `.claude/skills/process-intake/SKILL.md:75`,
+`.claude/skills/process-intake/SKILL.md:140`, `.claude/skills/process-intake/SKILL.md:141`,
+`.claude/skills/process-intake/SKILL.md:145`,
 `.claude/skills/process-intake/ticket-flow.template.md:71`,
 `.claude/skills/process-intake/ticket-flow.template.md:73`,
 `.claude/skills/release-ticket/SKILL.md:24`, `.agents/contracts/harness-config.schema.json:74`,
-`.agents/contracts/harness-config.schema.json:75`, `scripts/verify-skills.mjs:167`,
-`scripts/verify-skills.mjs:328`, `scripts/verify-skills.mjs:340`, `scripts/verify-skills.mjs:342`,
-`scripts/verify-skills.mjs:351`, `scripts/verify-skills.mjs:427`, `scripts/verify-skills.mjs:468`,
-`scripts/verify-skills.mjs:469`, `scripts/verify-skills.mjs:707`,
-`scripts/verify-harness-config.mjs:174`, `scripts/verify-harness-config.mjs:193`,
-`scripts/verify-harness-config.mjs:323`, `scripts/verify-harness-config.mjs:465`,
-`scripts/verify-harness-config.mjs:562`
+`.agents/contracts/harness-config.schema.json:75`, `scripts/verify-skills.mjs:174`,
+`scripts/verify-skills.mjs:367`, `scripts/verify-skills.mjs:379`, `scripts/verify-skills.mjs:381`,
+`scripts/verify-skills.mjs:390`, `scripts/verify-skills.mjs:483`, `scripts/verify-skills.mjs:525`,
+`scripts/verify-skills.mjs:526`, `scripts/verify-skills.mjs:775`,
+`scripts/verify-harness-config.mjs:183`, `scripts/verify-harness-config.mjs:202`,
+`scripts/verify-harness-config.mjs:332`, `scripts/verify-harness-config.mjs:474`,
+`scripts/verify-harness-config.mjs:571`
 
 #### Scenario: the skills of the repository
 
@@ -1174,10 +1178,10 @@ block, and the Ticket identity section of `.claude/skills/process-intake/ticket-
 to hold one `json ticket-identity` block that the branch check reads with no finding and whose
 fields are the branch check's defaults.
 
-**Evidence:** `scripts/verify-skills.mjs:339`, `scripts/verify-skills.mjs:407`,
-`scripts/verify-skills.mjs:550`, `scripts/verify-skills.mjs:579`, `scripts/verify-skills.mjs:720`,
-`.claude/skills/ticket-flow/SKILL.md:259`, `.claude/skills/ticket-flow/SKILL.md:265`,
-`.claude/skills/process-intake/SKILL.md:90`,
+**Evidence:** `scripts/verify-skills.mjs:378`, `scripts/verify-skills.mjs:445`,
+`scripts/verify-skills.mjs:613`, `scripts/verify-skills.mjs:643`, `scripts/verify-skills.mjs:815`,
+`.claude/skills/ticket-flow/SKILL.md:317`, `.claude/skills/ticket-flow/SKILL.md:323`,
+`.claude/skills/process-intake/SKILL.md:94`,
 `.claude/skills/process-intake/ticket-flow.template.md:99`
 
 #### Scenario: the skills of the repository
@@ -1342,10 +1346,10 @@ the session that enters Done for a hotfix. The structural check SHALL hold `qa-t
 `<id> ready to merge, hotfix`, and `release-ticket` § Hotfix to say that QA leaves it at Ready to
 merge.
 
-**Evidence:** `.claude/skills/qa-ticket/SKILL.md:105`, `.claude/skills/refine-ticket/SKILL.md:98`,
-`.claude/skills/refine-ticket/SKILL.md:300`, `.claude/skills/release-ticket/SKILL.md:160`,
-`.claude/skills/ticket-flow/SKILL.md:98`, `.claude/skills/ticket-flow/SKILL.md:172`,
-`scripts/verify-skills.mjs:234`, `scripts/verify-skills.mjs:498`
+**Evidence:** `.claude/skills/qa-ticket/SKILL.md:109`, `.claude/skills/refine-ticket/SKILL.md:111`,
+`.claude/skills/refine-ticket/SKILL.md:350`, `.claude/skills/release-ticket/SKILL.md:164`,
+`.claude/skills/ticket-flow/SKILL.md:101`, `.claude/skills/ticket-flow/SKILL.md:182`,
+`scripts/verify-skills.mjs:241`, `scripts/verify-skills.mjs:583`
 
 #### Scenario: the skills of the repository
 
@@ -1538,14 +1542,14 @@ where the rule is checked, since no gate reads the board. `ticket.template.md` S
 version required, and the structural check SHALL hold its Target version section to name
 `**Version (required):**`.
 
-**Evidence:** `.claude/skills/ticket-flow/SKILL.md:92`, `.claude/skills/ticket-flow/SKILL.md:306`,
-`.claude/skills/ticket-flow/SKILL.md:308`, `.claude/skills/ticket-flow/SKILL.md:311`,
-`.claude/skills/po-ticket/SKILL.md:57`, `.claude/skills/po-ticket/SKILL.md:67`,
-`.claude/skills/refine-ticket/SKILL.md:32`, `.claude/skills/refine-ticket/SKILL.md:34`,
-`.claude/skills/refine-ticket/SKILL.md:65`, `.claude/skills/refine-ticket/SKILL.md:108`,
+**Evidence:** `.claude/skills/ticket-flow/SKILL.md:95`, `.claude/skills/ticket-flow/SKILL.md:364`,
+`.claude/skills/ticket-flow/SKILL.md:366`, `.claude/skills/ticket-flow/SKILL.md:369`,
+`.claude/skills/po-ticket/SKILL.md:58`, `.claude/skills/po-ticket/SKILL.md:68`,
+`.claude/skills/refine-ticket/SKILL.md:31`, `.claude/skills/refine-ticket/SKILL.md:33`,
+`.claude/skills/refine-ticket/SKILL.md:64`, `.claude/skills/refine-ticket/SKILL.md:121`,
 `.claude/skills/ticket-flow/ticket.template.md:23`,
-`.claude/skills/ticket-flow/ticket.template.md:28`, `scripts/verify-skills.mjs:317`,
-`scripts/verify-skills.mjs:364`
+`.claude/skills/ticket-flow/ticket.template.md:28`, `scripts/verify-skills.mjs:356`,
+`scripts/verify-skills.mjs:403`
 
 #### Scenario: the skills of the repository
 
@@ -1605,13 +1609,13 @@ default branch deploys as a Preview, so the Preview environment variables must e
 serves as staging. The structural check SHALL hold the template's Branching model to give the line
 ``- **Production branch:** `production` ``.
 
-**Evidence:** `.claude/skills/process-intake/ticket-flow.template.md:124`,
-`.claude/skills/process-intake/ticket-flow.template.md:128`,
-`.claude/skills/process-intake/SKILL.md:110`, `.claude/skills/ticket-flow/SKILL.md:398`,
-`.claude/skills/release-ticket/SKILL.md:110`, `.claude/skills/release-ticket/SKILL.md:125`,
-`.claude/skills/dev-ticket/SKILL.md:50`, `.claude/skills/qa-ticket/SKILL.md:90`,
-`.claude/skills/ticket-flow/release.template.md:15`, `scripts/verify-skills.mjs:209`,
-`scripts/verify-skills.mjs:531`
+**Evidence:** `.claude/skills/process-intake/ticket-flow.template.md:140`,
+`.claude/skills/process-intake/ticket-flow.template.md:144`,
+`.claude/skills/process-intake/SKILL.md:130`, `.claude/skills/ticket-flow/SKILL.md:461`,
+`.claude/skills/release-ticket/SKILL.md:114`, `.claude/skills/release-ticket/SKILL.md:129`,
+`.claude/skills/dev-ticket/SKILL.md:53`, `.claude/skills/qa-ticket/SKILL.md:94`,
+`.claude/skills/ticket-flow/release.template.md:15`, `scripts/verify-skills.mjs:216`,
+`scripts/verify-skills.mjs:594`
 
 #### Scenario: the skills of the repository
 
@@ -1652,10 +1656,10 @@ layer, `.claude/skills/process-intake/ticket-flow.template.md`, SHALL state the 
 § Board adapter, and `process-intake` § Step 3 SHALL tell the team so. The structural check SHALL
 hold both sections to name `source of every open ticket`.
 
-**Evidence:** `.claude/skills/ticket-flow/SKILL.md:47`, `.claude/skills/ticket-flow/SKILL.md:50`,
+**Evidence:** `.claude/skills/ticket-flow/SKILL.md:50`, `.claude/skills/ticket-flow/SKILL.md:53`,
 `.claude/skills/process-intake/ticket-flow.template.md:11`,
-`.claude/skills/process-intake/SKILL.md:58`, `.claude/skills/process-intake/SKILL.md:60`,
-`scripts/verify-skills.mjs:252`, `scripts/verify-skills.mjs:402`, `scripts/verify-skills.mjs:552`
+`.claude/skills/process-intake/SKILL.md:60`, `.claude/skills/process-intake/SKILL.md:62`,
+`scripts/verify-skills.mjs:259`, `scripts/verify-skills.mjs:440`, `scripts/verify-skills.mjs:636`
 
 #### Scenario: the skills of the repository
 
@@ -1706,19 +1710,19 @@ catalog. The structural check SHALL hold `refine-ticket` to have § Record the c
 naming `§ Closed Ticket Catalog`, `one pull request per close or release` and
 `` `### Dropped tickets` ``, and `po-ticket` to name no `edits:`.
 
-**Evidence:** `.claude/skills/refine-ticket/SKILL.md:96`,
-`.claude/skills/refine-ticket/SKILL.md:268`, `.claude/skills/refine-ticket/SKILL.md:273`,
-`.claude/skills/refine-ticket/SKILL.md:275`, `.claude/skills/refine-ticket/SKILL.md:277`,
-`.claude/skills/refine-ticket/SKILL.md:279`, `.claude/skills/refine-ticket/SKILL.md:282`,
-`.claude/skills/refine-ticket/SKILL.md:285`, `.claude/skills/refine-ticket/SKILL.md:323`,
-`.claude/skills/po-ticket/SKILL.md:24`, `.claude/skills/po-ticket/SKILL.md:50`,
-`.claude/skills/po-ticket/SKILL.md:110`, `.claude/skills/po-ticket/SKILL.md:113`,
-`.claude/skills/po-ticket/SKILL.md:130`, `.claude/skills/ticket-flow/SKILL.md:50`,
-`.claude/skills/ticket-flow/SKILL.md:99`, `.claude/skills/ticket-flow/SKILL.md:103`,
-`.claude/skills/ticket-flow/SKILL.md:199`, `.claude/skills/ticket-flow/SKILL.md:200`,
-`.claude/skills/process-intake/ticket-flow.template.md:11`, `scripts/verify-skills.mjs:265`,
-`scripts/verify-skills.mjs:262`, `scripts/verify-skills.mjs:426`, `scripts/verify-skills.mjs:430`,
-`scripts/verify-skills.mjs:458`, `scripts/verify-skills.mjs:459`, `scripts/verify-skills.mjs:460`
+**Evidence:** `.claude/skills/refine-ticket/SKILL.md:105`,
+`.claude/skills/refine-ticket/SKILL.md:318`, `.claude/skills/refine-ticket/SKILL.md:323`,
+`.claude/skills/refine-ticket/SKILL.md:325`, `.claude/skills/refine-ticket/SKILL.md:327`,
+`.claude/skills/refine-ticket/SKILL.md:329`, `.claude/skills/refine-ticket/SKILL.md:332`,
+`.claude/skills/refine-ticket/SKILL.md:335`, `.claude/skills/refine-ticket/SKILL.md:376`,
+`.claude/skills/po-ticket/SKILL.md:23`, `.claude/skills/po-ticket/SKILL.md:49`,
+`.claude/skills/po-ticket/SKILL.md:113`, `.claude/skills/po-ticket/SKILL.md:116`,
+`.claude/skills/po-ticket/SKILL.md:133`, `.claude/skills/ticket-flow/SKILL.md:53`,
+`.claude/skills/ticket-flow/SKILL.md:102`, `.claude/skills/ticket-flow/SKILL.md:106`,
+`.claude/skills/ticket-flow/SKILL.md:237`, `.claude/skills/ticket-flow/SKILL.md:238`,
+`.claude/skills/process-intake/ticket-flow.template.md:11`, `scripts/verify-skills.mjs:305`,
+`scripts/verify-skills.mjs:302`, `scripts/verify-skills.mjs:504`, `scripts/verify-skills.mjs:506`,
+`scripts/verify-skills.mjs:515`, `scripts/verify-skills.mjs:520`, `scripts/verify-skills.mjs:516`
 
 #### Scenario: the skills of the repository
 
@@ -1909,18 +1913,18 @@ the queue. The structural check SHALL hold `refine-ticket` § Merge queue to sta
 architect brings it current itself and that each added row matches its board page in id, title,
 target version and closing pull request.
 
-**Evidence:** `.claude/skills/refine-ticket/SKILL.md:122`,
-`.claude/skills/refine-ticket/SKILL.md:135`, `.claude/skills/refine-ticket/SKILL.md:138`,
-`.claude/skills/refine-ticket/SKILL.md:148`, `.claude/skills/refine-ticket/SKILL.md:150`,
-`.claude/skills/refine-ticket/SKILL.md:155`, `.claude/skills/refine-ticket/SKILL.md:158`,
-`.claude/skills/refine-ticket/SKILL.md:159`, `.claude/skills/refine-ticket/SKILL.md:162`,
-`.claude/skills/refine-ticket/SKILL.md:171`, `.claude/skills/refine-ticket/SKILL.md:172`,
-`.claude/skills/refine-ticket/SKILL.md:176`, `.claude/skills/refine-ticket/SKILL.md:193`,
-`.claude/skills/refine-ticket/SKILL.md:200`, `.claude/skills/refine-ticket/SKILL.md:212`,
-`.claude/skills/refine-ticket/SKILL.md:214`, `.claude/skills/refine-ticket/SKILL.md:288`,
-`.claude/skills/ticket-flow/SKILL.md:160`, `.claude/skills/ticket-flow/SKILL.md:366`,
-`scripts/verify-skills.mjs:270`, `scripts/verify-skills.mjs:271`, `scripts/verify-skills.mjs:450`,
-`scripts/verify-skills.mjs:451`
+**Evidence:** `.claude/skills/refine-ticket/SKILL.md:140`,
+`.claude/skills/refine-ticket/SKILL.md:154`, `.claude/skills/refine-ticket/SKILL.md:157`,
+`.claude/skills/refine-ticket/SKILL.md:167`, `.claude/skills/refine-ticket/SKILL.md:169`,
+`.claude/skills/refine-ticket/SKILL.md:174`, `.claude/skills/refine-ticket/SKILL.md:177`,
+`.claude/skills/refine-ticket/SKILL.md:178`, `.claude/skills/refine-ticket/SKILL.md:181`,
+`.claude/skills/refine-ticket/SKILL.md:190`, `.claude/skills/refine-ticket/SKILL.md:191`,
+`.claude/skills/refine-ticket/SKILL.md:195`, `.claude/skills/refine-ticket/SKILL.md:212`,
+`.claude/skills/refine-ticket/SKILL.md:219`, `.claude/skills/refine-ticket/SKILL.md:231`,
+`.claude/skills/refine-ticket/SKILL.md:233`, `.claude/skills/refine-ticket/SKILL.md:338`,
+`.claude/skills/ticket-flow/SKILL.md:165`, `.claude/skills/ticket-flow/SKILL.md:430`,
+`scripts/verify-skills.mjs:310`, `scripts/verify-skills.mjs:311`, `scripts/verify-skills.mjs:528`,
+`scripts/verify-skills.mjs:529`
 
 #### Scenario: the skills of the repository
 
@@ -2318,17 +2322,17 @@ endings included, byte for byte; the renamed file SHALL pass `pnpm verify:harnes
 
 **Evidence:** `.agents/contracts/harness-config.schema.json:8`,
 `.agents/contracts/harness-config.schema.json:18`, `.agents/contracts/harness-config.schema.json:22`,
-`.agents/contracts/harness-config.schema.json:31`, `.agents/contracts/harness-config.schema.json:113`,
-`.agents/contracts/harness-config.schema.json:117`, `.agents/contracts/harness-config.schema.json:125`,
-`.agents/contracts/harness-config.schema.json:129`, `.agents/contracts/harness-config.schema.json:134`,
-`.agents/contracts/harness-config.schema.json:165`, `.agents/contracts/harness-config.schema.json:169`,
-`.agents/contracts/harness-config.schema.json:182`, `.agents/contracts/harness-config.schema.json:186`,
-`scripts/verify-harness-config.mjs:91`, `scripts/verify-harness-config.mjs:92`,
-`scripts/verify-harness-config.mjs:116`, `scripts/verify-harness-config.mjs:165`,
-`scripts/verify-harness-config.mjs:167`, `scripts/verify-harness-config.mjs:269`,
-`scripts/verify-harness-config.mjs:338`, `scripts/verify-harness-config.mjs:354`,
-`.agents/harness.config.json:4`, `.agents/harness.config.json:23`,
-`.claude/skills/process-intake/SKILL.md:123`, `scripts/init-project.mjs:256`,
+`.agents/contracts/harness-config.schema.json:31`, `.agents/contracts/harness-config.schema.json:142`,
+`.agents/contracts/harness-config.schema.json:146`, `.agents/contracts/harness-config.schema.json:154`,
+`.agents/contracts/harness-config.schema.json:158`, `.agents/contracts/harness-config.schema.json:163`,
+`.agents/contracts/harness-config.schema.json:194`, `.agents/contracts/harness-config.schema.json:198`,
+`.agents/contracts/harness-config.schema.json:211`, `.agents/contracts/harness-config.schema.json:215`,
+`scripts/verify-harness-config.mjs:92`, `scripts/verify-harness-config.mjs:93`,
+`scripts/verify-harness-config.mjs:123`, `scripts/verify-harness-config.mjs:174`,
+`scripts/verify-harness-config.mjs:176`, `scripts/verify-harness-config.mjs:278`,
+`scripts/verify-harness-config.mjs:347`, `scripts/verify-harness-config.mjs:363`,
+`.agents/harness.config.json:4`, `.agents/harness.config.json:33`,
+`.claude/skills/process-intake/SKILL.md:143`, `scripts/init-project.mjs:256`,
 `scripts/init-project.mjs:257`, `scripts/init-project.mjs:269`, `scripts/init-project.mjs:279`
 
 #### Scenario: the template's harness config
@@ -2549,7 +2553,7 @@ endings included, byte for byte; the renamed file SHALL pass `pnpm verify:harnes
 
 For a `gh` adapter, after the team confirms it, `process-intake` SHALL make each label exist once, `ticket:<state>` for every state and `type:<type>` for every type: it SHALL read the labels with `gh label list --json name,color,description`, run `gh label create <label>` for each one missing and `gh label edit <label>` for one whose colour or description differs, and SHALL never pass `--force`.
 
-**Evidence:** `.claude/skills/process-intake/SKILL.md:124`, `.claude/skills/process-intake/SKILL.md:125`, `.claude/skills/process-intake/SKILL.md:126`, `.claude/skills/process-intake/SKILL.md:127`, `.claude/skills/process-intake/SKILL.md:128`
+**Evidence:** `.claude/skills/process-intake/SKILL.md:144`, `.claude/skills/process-intake/SKILL.md:145`, `.claude/skills/process-intake/SKILL.md:148`, `.claude/skills/process-intake/SKILL.md:149`, `.claude/skills/process-intake/SKILL.md:150`
 
 #### Scenario: a label that exists with another colour
 
@@ -2638,7 +2642,7 @@ a hunk it touches against the lines it describes (`docs/code-standards.md` §1.2
 check on one that disagrees with its code or only restates it, naming its file and line, what it
 said and what the code does. The structural check SHALL hold `qa-ticket` § Step 3 to cite §1.2.
 
-**Evidence:** `.claude/skills/qa-ticket/SKILL.md:54`, `scripts/verify-skills.mjs:517`, `docs/code-standards.md:787`
+**Evidence:** `.claude/skills/qa-ticket/SKILL.md:57`, `scripts/verify-skills.mjs:580`, `docs/code-standards.md:819`
 
 #### Scenario: the checks step cites the comment rule
 
