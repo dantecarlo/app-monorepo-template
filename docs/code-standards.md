@@ -319,7 +319,7 @@ third-party library callbacks (TanStack `queryFn`, MSW handlers, etc.).
 
 ---
 
-## 6. Service + Adapter — Paired, One Line, Placed by Its Consumers
+## 6. Service + Adapter — Paired, One Line, One Service Layer
 
 Every `*.service.ts` must have a corresponding `*.adapter.ts`. Never call
 `fetch` directly in components or hooks — always through a service function.
@@ -340,22 +340,21 @@ I/O. A hook never calls it: it hands it to the query wrapper as the `adapter` op
 
 ---
 
-#### Services are folder-grouped per domain, placed by their consumers
+#### Services are folder-grouped per domain, in one service layer
 
-A domain sits where its consumers are:
-
-- under **`src/screens/<Screen>/services/<Domain>/`** when one screen alone uses it;
-- under **`src/services/<Domain>/`** when two or more blocks use it, or a block outside the
-  screens does.
-
-`verify:pairing` fails a domain of `src/services/` that one screen alone imports, with no
-allowlist. When a second block starts to use a screen's domain, the domain moves up.
+Every domain's service files live in a dedicated subfolder under **`src/services/`**, the one
+service layer, whoever its consumers are. A screen holds no `services/` folder at any depth:
+`verify:pairing` fails one, with no allowlist. The domain owns its shapes, the DTO its source
+returns and the view model its adapter makes, in its `<domain>.type.ts`, so no service imports a
+screen's `models/`. A read derived from a domain, such as a summary of its items, is a second
+service of that domain with its own adapter, not a domain of its own.
 
 ```
-src/screens/<Screen>/services/      # or src/services/
+src/services/
 └── <Domain>/                       # PascalCase domain folder
     ├── <domain>.service.ts         # one runner call per operation
     ├── <Domain>.adapter.ts         # ({ dto }) => view, pure
+    ├── <domain>.type.ts            # its DTO, its view model, its service params
     ├── <domain>.constant.ts        # its error descriptors and query keys
     ├── <domain>Source.helper.ts    # optional: the source a service names
     ├── index.ts                    # barrel: re-exports public API only
@@ -368,10 +367,9 @@ src/screens/<Screen>/services/      # or src/services/
 - Barrel (`index.ts`): exports service functions + adapter functions.
   Never exports constants or test utilities.
 - External consumers import from the barrel:
-  `import { ... } from '@/screens/ItemsDashboard/services/Items'`, or
-  `'@/services/<Domain>'` for a shared domain.
+  `import { ... } from '@/services/Items'`.
 - Internal files (service, adapter, tests) import siblings via the full
-  alias path: `@/screens/ItemsDashboard/services/Items/<file>` (no `../`).
+  alias path: `@/services/Items/<file>` (no `../`).
 - A domain's query keys live in its `<domain>.constant.ts`, built with `toQueryKey` from
   `@/lib/query/queryKey.helper`: segments of the app's `QueryKeySegmentEnum`, then one trailing
   params object, which `sanitizeQueryKey` always redacts.
@@ -828,10 +826,10 @@ This table exists so that difference is visible.
 | §3.1 Type placement         | lint          | `local/suffix-contract` on views and hooks                          |
 | §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention`                              |
 | §5 Single-object params     | **warn only** | `local/single-object-params` at `warn`; no `--max-warnings 0` (§20) |
-| §6 Service + adapter paired | script + test | `verify:pairing` (and `:test`): every domain folder of `src/services/` and `src/screens/*/services/` PascalCase, with its barrel, a service and each service's adapter |
-| §6 A domain placed by its consumers | script + test | `verify:pairing` (and `:test`): a domain of `src/services/` whose importers, its own files and the tests aside, all sit in one screen fails, with no allowlist; not an import not written `@/services/<Domain>`, a domain no source imports, or a screen's domain another screen uses |
+| §6 Service + adapter paired | script + test | `verify:pairing` (and `:test`): every domain folder of `src/services/` PascalCase, with its barrel, a service and each service's adapter |
+| §6 One service layer        | script + test | `verify:pairing` (and `:test`): a folder named `services` anywhere under `src/screens/` fails, with no allowlist; not a `*.service.ts` outside any `services` folder, or a service that imports a screen's files, which review reads |
 | §6 A service is one runner call | lint      | `local/service-calls-runner` on `apps/*/src/**/*.service.ts`: a `throw`, a `try`, an `AppError` or `Error` it builds, an `if` or `?:` whose test reads an `error`; not whether the descriptor it names is the right one, or a service outside the apps, which review reads |
-| §6 Adapter purity           | lint          | `local/pure-domain-adapter` on `src/services/**/*.adapter.ts` and `src/screens/*/services/**/*.adapter.ts` |
+| §6 Adapter purity           | lint          | `local/pure-domain-adapter` on `src/services/**/*.adapter.ts` |
 | §7 No magic values          | lint+script   | `no-magic-numbers` + `verify:maps` literal audit                    |
 | §8 Max 500 lines            | lint          | `max-lines`                                                         |
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |

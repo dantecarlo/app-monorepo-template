@@ -142,16 +142,17 @@ const DANGER_COLOR = '#ef4444'
 
 ## 6. Service + Adapter — Per-Domain Folder (Rule 6)
 
-A domain lives in a dedicated PascalCase folder placed by its consumers: under
-`src/screens/<Screen>/services/<Domain>/` when one screen alone uses it, under
-`src/services/<Domain>/` when two or more blocks do, or a block outside the screens
-(`verify:pairing` fails a `src/services/` domain that one screen alone imports).
+A domain lives in a dedicated PascalCase folder under `src/services/<Domain>/`, the one service
+layer, whoever uses it; a screen holds no `services/` folder (`verify:pairing` fails one). The
+domain owns its shapes, so no service imports a screen's `models/`, and a read derived from a
+domain is a second service of that domain (the Items summary sits beside the Items list).
 
 ```
-src/screens/ItemsDashboard/services/   # or src/services/
+src/services/
 └── Items/
     ├── items.service.ts       # one runner call per operation, returns raw DTOs
     ├── Items.adapter.ts       # pure ({ dto }) => view (no async, no I/O)
+    ├── items.type.ts          # its DTO, its view model, the service params
     ├── items.constant.ts      # error descriptor + query keys (+ domain constants)
     ├── itemsSource.helper.ts  # optional: the source a service names
     ├── index.ts               # barrel: exports service + adapter ONLY
@@ -162,10 +163,8 @@ src/screens/ItemsDashboard/services/   # or src/services/
 
 - The barrel (`index.ts`) exports service functions and adapter functions only.
   Never exports constants, types, or test utilities.
-- External consumers import from the barrel:
-  `import { ... } from '@/screens/ItemsDashboard/services/Items'`, or `'@/services/<Domain>'`
-  for a shared domain.
-- Internal files use full alias paths: `@/screens/ItemsDashboard/services/Items/<file>` (no `../`).
+- External consumers import from the barrel: `import { ... } from '@/services/Items'`.
+- Internal files use full alias paths: `@/services/Items/<file>` (no `../`).
 - Service and adapter are **always paired**. Never create one without the other.
 - A service is **one runner call**: `runQuery({ error, query })` for a source that answers
   `{ data, error }`, `runCall({ call })` for a port that resolves or rejects, both from
@@ -190,7 +189,7 @@ import { Item } from '../../domain/Item.type'
 // ✅ Alias imports
 import { IAuthGateway } from '@app/core'          // workspace package
 import { ItemCard } from '@/components/ui/ItemCard' // app-local alias
-import { getItems } from '@/screens/ItemsDashboard/services/Items' // domain barrel
+import { getItems } from '@/services/Items'     // domain barrel
 ```
 
 Available aliases:

@@ -2,9 +2,9 @@
 name: feature
 description: >
   Scaffold a complete coordinated slice across the template's real layers in dependency
-  order: domain types/ports in @app/core (when cross-app) → service folder placed by its
-  consumers, src/screens/<Name>/services/<Domain>/ or src/services/<Domain>/ (constant
-  with error descriptor + query keys, service as one runner call, adapter, barrel) → query
+  order: domain types/ports in @app/core (when cross-app) → service folder
+  src/services/<Domain>/, the one service layer (types, constant with error descriptor +
+  query keys, service as one runner call, adapter, barrel) → query
   hook (useAppQuery) → component block(s) → screen block → route registration. Enforces all
   template conventions (arrow-only, alias imports, per-domain service folders, I-prefix,
   no-semi). De-businessified end-to-end. After product-discovery, this is the first
@@ -20,8 +20,8 @@ description: >
 
 > Generates a complete coordinated feature in one pass across the template's layers.
 > The template has no `features/` fractal — a feature is a coordinated slice across
-> `src/screens/{Name}/services/<Domain>/` (or `src/services/<Domain>/` when two or more blocks
-> use the domain), `src/screens/{Name}/`, and `src/components/{Name}/`.
+> `src/services/<Domain>/` (the one service layer, whoever uses the domain),
+> `src/screens/{Name}/`, and `src/components/{Name}/`.
 >
 > Read `arch` before starting. If you haven't done product discovery, run the
 > `product-discovery` skill first to clarify scope before scaffolding.
@@ -43,9 +43,10 @@ description: >
 ## Generated Structure
 
 ```
-src/screens/<Name>/services/<Domain>/   # src/services/<Domain>/ when shared
+src/services/<Domain>/           # the one service layer, never under a screen
 ├── <domain>.service.ts          # one runner call per operation, returns raw DTOs
 ├── <Domain>.adapter.ts          # pure ({ dto }) => view
+├── <domain>.type.ts             # its DTO, its view model, the service params
 ├── <domain>.constant.ts         # error descriptor + query keys
 ├── <domain>Source.helper.ts     # the source a service names
 ├── index.ts                     # barrel: service + adapter ONLY
@@ -159,12 +160,12 @@ from `@app/core` and never throws, catches, builds an error or branches on `erro
 ```typescript
 import { runQuery } from '@app/core'
 
-import { {DOMAIN}_FETCH_ERROR } from '@/screens/{Name}/services/{Domain}/{domain}.constant'
+import { {DOMAIN}_FETCH_ERROR } from '@/services/{Domain}/{domain}.constant'
 import type {
   I{Domain}Dto,
   IGet{Domain}ListParams
-} from '@/screens/{Name}/services/{Domain}/{domain}.type'
-import { request{Domain}List } from '@/screens/{Name}/services/{Domain}/{domain}Source.helper'
+} from '@/services/{Domain}/{domain}.type'
+import { request{Domain}List } from '@/services/{Domain}/{domain}Source.helper'
 
 export const get{Domain}List = (
   params: IGet{Domain}ListParams
@@ -184,7 +185,7 @@ import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
 import type {
   I{Domain}Dto,
   I{Domain}ViewModel
-} from '@/screens/{Name}/services/{Domain}/{domain}.type'
+} from '@/services/{Domain}/{domain}.type'
 
 const formatDate = (iso: string): string =>
   new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
@@ -217,16 +218,16 @@ Nothing calls an adapter by hand: the hook hands it as the wrapper's `adapter` o
 export {
   adapt{Domain},
   adapt{Domain}s
-} from '@/screens/{Name}/services/{Domain}/{Domain}.adapter'
+} from '@/services/{Domain}/{Domain}.adapter'
 export {
   create{Domain},
   get{Domain}List
-} from '@/screens/{Name}/services/{Domain}/{domain}.service'
+} from '@/services/{Domain}/{domain}.service'
 ```
 
-Service + adapter exports only — never constants, types, or test utilities. A domain two or
-more blocks use sits in `src/services/<Domain>/` and is imported as `@/services/<Domain>`;
-`verify:pairing` fails a `src/services/` domain that one screen alone imports.
+Service + adapter exports only — never constants, types, or test utilities. Every domain sits
+in `src/services/<Domain>/` and is imported as `@/services/<Domain>`; `verify:pairing` fails a
+`services/` folder under a screen.
 
 ---
 
@@ -243,11 +244,11 @@ import {
   adapt{Domain}s,
   create{Domain},
   get{Domain}List
-} from '@/screens/{Name}/services/{Domain}'
+} from '@/services/{Domain}'
 import {
   {DOMAIN}_MUTATION_KEYS,
   {DOMAIN}_QUERY_KEYS
-} from '@/screens/{Name}/services/{Domain}/{domain}.constant'
+} from '@/services/{Domain}/{domain}.constant'
 
 import type { IUse{Name} } from '@/screens/{Name}/hooks/use{Name}.type' // its params type (code-standards § 3.1)
 
@@ -313,7 +314,7 @@ Reach for `ui/Text` before writing a text recipe a second screen will want.
 ### `{Name}Row.component.tsx`
 
 ```typescript
-import type { I{Domain}ViewModel } from '@/screens/{Name}/services/{Domain}/{domain}.type'
+import type { I{Domain}ViewModel } from '@/services/{Domain}/{domain}.type'
 import { {NAME}_ROW } from './{Name}Row.style'
 
 export interface I{Name}Row {

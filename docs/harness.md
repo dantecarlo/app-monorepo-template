@@ -1198,7 +1198,7 @@ was being broken with nothing to notice.
 | Rule                                 | Scope                          | Backs                                        |
 | ------------------------------------ | ------------------------------ | -------------------------------------------- |
 | `local/core-import-boundary`         | `packages/core/src/**`         | The domain layer imports nothing external    |
-| `local/pure-domain-adapter`          | `src/services/**/*.adapter.ts`, `src/screens/*/services/**/*.adapter.ts` | Rule 6 — an adapter is a sync DTO mapper |
+| `local/pure-domain-adapter`          | `src/services/**/*.adapter.ts` | Rule 6 — an adapter is a sync DTO mapper     |
 | `local/service-calls-runner`         | `apps/*/src/**/*.service.ts`   | Rule 6 — a service is one runner call; it throws, catches and builds no error |
 | `local/adapter-only-in-wrapper`      | hooks and views                | §14 — a service adapter is only a wrapper's `adapter` option |
 | `local/no-empty-id-fallback`         | `apps/*/src/**`                | §14 — an id not known yet stays undefined, never `''` |

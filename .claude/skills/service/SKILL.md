@@ -1,9 +1,9 @@
 ---
 name: service
 description: >
-  Generate the data layer for a domain: a PascalCase service folder placed by its
-  consumers (src/screens/<Screen>/services/<Domain>/ when one screen alone uses it,
-  src/services/<Domain>/ when two or more blocks do), a paired service + adapter, a
+  Generate the data layer for a domain: a PascalCase service folder under
+  src/services/<Domain>/, the one service layer whoever uses it, a paired service +
+  adapter, a <domain>.type.ts with its DTO and view model, a
   <domain>.constant.ts with its error descriptor and query keys, an optional
   <domain>Source.helper.ts, an index.ts barrel (service + adapter only), and the
   useAppQuery / useAppMutation hook. A service is ONE runQuery or runCall call of
@@ -46,27 +46,25 @@ source                         ← itemsSource.helper.ts, a supabase adapter or 
 ```
 Does a service for this domain already exist?
 ├── YES → add a new function to the existing service file
-└── NO  → create the domain folder where its consumers are:
-          ├── one screen alone uses it → src/screens/<Screen>/services/<Domain>/
-          └── two or more blocks use it, or a block outside the screens
-                                       → src/services/<Domain>/
+└── NO  → create the domain folder under src/services/<Domain>/, whoever uses it
 ```
 
-`verify:pairing` fails a `src/services/<Domain>/` that one screen alone imports; when a second
-block starts to use a screen's domain, the domain moves up.
+`src/services/` is the one service layer: `verify:pairing` fails a `services/` folder anywhere
+under `src/screens/`. A read derived from an existing domain, such as a summary of its items, is
+a second service of that domain with its own adapter, not a new domain.
 
 ---
 
 ## Generated Structure
 
 ```
-src/screens/<Screen>/services/    # or src/services/
+src/services/
 └── <Domain>/                     # PascalCase folder
     ├── <domain>.service.ts       # one runner call per operation, returns DTOs
     ├── <Domain>.adapter.ts       # pure ({ dto }) => view
     ├── <domain>.constant.ts      # error descriptor + query keys (+ domain constants)
     ├── <domain>Source.helper.ts  # optional: the source a service names
-    ├── <domain>.type.ts          # params of the service functions
+    ├── <domain>.type.ts          # its DTO, its view model, the service params
     ├── index.ts                  # barrel: service + adapter exports ONLY
     └── __tests__/                # each unit's test, named after it
         ├── <domain>.service.test.ts
@@ -144,7 +142,7 @@ them all.
 
 ---
 
-## Step 2 — Types (`<domain>.type.ts` or in the shared type file)
+## Step 2 — Types (`<domain>.type.ts`)
 
 ```typescript
 // Raw DTO — shape as it arrives from the API / DB (snake_case matching wire format)
@@ -168,7 +166,9 @@ export interface IGet{Domain}ListParams {
 }
 ```
 
-Place in `models/{Domain}.type.ts` if screen-local, or inside the service folder as `{domain}.type.ts`.
+The domain owns its shapes: they live in the service folder as `{domain}.type.ts`, never in a
+screen's `models/`, so no service imports a screen. A screen's `models/` keeps only its own view
+contracts (a hook's params and result), importing the view model from the domain.
 
 ---
 
@@ -281,8 +281,7 @@ export { get{Domain}List } from '@/services/{Domain}/{domain}.service'
 
 Barrel exports service functions and adapter functions **only**. Never export
 constants, types, or test utilities from the barrel: a hook imports the keys from
-`<domain>.constant`. Consumers import the barrel:
-`@/screens/<Screen>/services/<Domain>` or `@/services/<Domain>`.
+`<domain>.constant`. Consumers import the barrel: `@/services/<Domain>`.
 
 - **Register**: add the new `<Domain>` folder to `docs/maps/global-map.md` — `pnpm validate` (verify-maps check D) will fail if it's missing.
 

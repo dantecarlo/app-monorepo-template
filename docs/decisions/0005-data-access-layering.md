@@ -14,15 +14,19 @@ own failure, one of them a plain `Error` that reached the toast as a technical s
 query key lived in one central registry instead of with its domain, a hook reached the query
 client to refresh after a write, and `enabled: false` was the only way to hold a query whose id
 was not known yet, which is how the first project ended with 35 sites inventing `tenantId ?? ''`.
-Every service domain sat in `src/services/` although each had one screen consumer, and lib/query's
-public types imported TanStack Query.
+A service imported the types of the screen that used it, one service domain imported another, and
+lib/query's public types imported TanStack Query.
 
 The owner, 2026-12-03 (translated from Spanish): "first there is an abstraction layer… from there
 comes the layer of the query itself, then that query is sent in that get, together with an
 adapter… what I do not want is to add complexity", then "what would be best for the app now,
 architecturally correct, and not forgetting the fractal nature of the repo", and, for the
 template, "I approve it all, and also start the services work and the rest the Arquitecto has
-been advancing, so we leave a solid base".
+been advancing, so we leave a solid base". Checked against the target source structure, where
+`src/services/<Domain>/` is the one service layer and a service imports only lib and helpers, the
+owner approved, 2026-12-03 (translated from Spanish): "I approve it", for every domain back in
+`src/services/<Domain>/`, the domain owning its DTO and view-model types, and the summary as a
+second service of the Items domain.
 
 ## Decision
 
@@ -59,10 +63,11 @@ view → hook → useAppQuery / useAppMutation (lib/query) → service → runQu
    `AppQueryClientType` that only `lib/query/appQueryClient.adapter.ts` turns into TanStack's and
    back. `local/seam-type-vendor-free` refuses a package outside the registry's `core` category
    in any `apps/*/src/lib/**/*.type.ts`.
-8. **A domain sits with its consumers.** Under `src/screens/<Screen>/services/<Domain>/` when one
-   screen alone uses it, under `src/services/<Domain>/` when two or more blocks do, or a block
-   outside the screens. `verify:pairing` reads both roots with the same contract and fails a
-   domain of `src/services/` one screen alone imports, with no allowlist.
+8. **One service layer.** Every domain lives in `src/services/<Domain>/`, whoever its consumers
+   are, and owns its shapes: the DTO its source returns and the view model its adapter makes, in
+   its `<domain>.type.ts`, so no service imports a screen. A read derived from a domain is a
+   second service of that domain with its own adapter. `verify:pairing` fails a folder named
+   `services` anywhere under `src/screens/`, with no allowlist.
 
 ## Where the template differs from the first project
 
@@ -74,6 +79,7 @@ view → hook → useAppQuery / useAppMutation (lib/query) → service → runQu
 | A port that rejects | none | `runCall({ call })` | the auth gateway resolves or rejects |
 | Mutation adapter | none | `useAppMutation({ adapter })` | `local/adapter-only-in-wrapper` then holds for mutations too |
 | Query client type | TanStack's | opaque `AppQueryClientType` | a fresh template starts `local/seam-type-vendor-free` at `error` |
+| Placement | a domain one screen uses sits under that screen | every domain in `src/services/<Domain>/` | the target structure keeps one service layer, and a screen holds components, hooks and models only |
 
 ## Consequences
 
@@ -81,11 +87,11 @@ view → hook → useAppQuery / useAppMutation (lib/query) → service → runQu
   error, the adapter maps, and the hook hands all three to the wrapper. A failure always reaches
   the user as the catalog message its descriptor names.
 - Swapping TanStack Query rewrites `src/lib/query/` and nothing else; no caller imports its types.
-- A domain moves up to `src/services/` when a second block starts to use it, and the gate says
-  when one stayed up with a single screen.
-- The cost is one runner call per service and a move of every domain that has one screen; the
-  four lint rules and the gate make each layer's leak loud instead of silent.
+- A domain has one home, `src/services/<Domain>/`, so finding a service never depends on who
+  uses it, and the gate says when one is written under a screen.
+- The cost is one runner call per service and the domain's types moved out of the screen's
+  `models/`; the four lint rules and the gate make each layer's leak loud instead of silent.
 - Not covered: whether a descriptor names the right error, an adapter reached through another
-  name or path, an id named other than `id`, `Id` or `_id`, an import of a domain not written
-  `@/services/<Domain>`, and a vendor type a seam's hook hands out through an inferred return,
-  which review reads.
+  name or path, an id named other than `id`, `Id` or `_id`, a `*.service.ts` outside any
+  `services` folder, a service that imports a screen's files, and a vendor type a seam's hook
+  hands out through an inferred return, which review reads.

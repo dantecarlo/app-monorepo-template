@@ -32,16 +32,14 @@ apps/web/
     │
     ├── screens/<ScreenName>/      # one folder per screen — FRACTAL (same as mobile)
     │   ├── <ScreenName>.screen.tsx · .style.ts · components/ · hooks/ · models/ · index.ts
-    │   └── services/<Domain>/     # a domain ONLY this screen uses — service + adapter + barrel
-    │                              # (ItemsDashboard: Items, ItemsSummary; Login: Auth, sign-in
-    │                              # through IAuthGateway)
     │
     ├── components/                # SHARED UI — AuthProvider/, ThemeProvider/, ui/{Button,Text,Divider,Screen,…}
     │                              # templates/{ScreenTemplate,AuthTemplate,…}: what a screen renders at its root,
     │                              # each on its contract of @app/ui-contracts (screen-templates.md)
     │                              # ui/variants.helper.ts: the one tv the ui blocks build with
-    ├── services/<Domain>/         # SHARED services — a domain two or more blocks use (none in
-    │                              # the sample; verify:pairing fails one a single screen imports)
+    ├── services/<Domain>/         # THE service layer — every domain: service + adapter + types +
+    │                              # barrel (Items with its summary; Auth: sign-in through
+    │                              # IAuthGateway); verify:pairing fails a services/ under a screen
     ├── lib/                       # bot-protection, cache (applyCachePolicy, the one next/cache
     │                              # import), i18n (the translator over next-intl),
     │                              # image-delivery, observability, origin-guard,
@@ -94,7 +92,7 @@ export default LoginPage
   toast; the block that draws the data renders its `error` state through `AsyncBoundary`, as the
   dashboard's items list does with a Try again that refetches. A failed mutation is the toast, from its error's `messageKey`.
 - **Sign-in**: a valid login submit runs the `useSignIn` mutation, which calls the auth gateway
-  port through `src/screens/Login/services/Auth/` and replaces the route with `/`; a rejection is the mutation
+  port through `src/services/Auth/` and replaces the route with `/`; a rejection is the mutation
   toast, never a field error. The browser gateway is `src/lib/auth/authGateway.adapter.ts`,
   shared by the auth provider and the auth service: the gateway of the backend capability the
   project keeps, which that capability lists there in its region, or a no-op gateway whose
@@ -232,5 +230,5 @@ There is no `src/features/` folder; the sample code already follows the layout a
 | Items dashboard and its screen-local components      | `screens/ItemsDashboard/`                           |
 | Items summary (a part of the dashboard, fed by the route) | `screens/ItemsDashboard/components/ItemsSummary/` |
 | Login form                                           | `screens/Login/`                                    |
-| Items and items-summary data access                  | `screens/ItemsDashboard/services/Items/`, `screens/ItemsDashboard/services/ItemsSummary/` |
-| Sign-in through the auth gateway                     | `screens/Login/services/Auth/`, `screens/Login/hooks/` |
+| Items and items-summary data access                  | `src/services/Items/`                               |
+| Sign-in through the auth gateway                     | `src/services/Auth/`, `screens/Login/hooks/`        |

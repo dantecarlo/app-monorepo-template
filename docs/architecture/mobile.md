@@ -35,7 +35,6 @@ apps/mobile/
     │       ├── components/       # components used ONLY by this screen
     │       ├── hooks/            # hooks used ONLY by this screen
     │       ├── models/           # types/interfaces specific to this screen
-    │       ├── services/<Domain>/ # a domain ONLY this screen uses (ItemsDashboard: Items)
     │       └── index.ts          # barrel (public API of the screen)
     │
     ├── components/               # SHARED UI (used across ≥2 screens)
@@ -44,9 +43,10 @@ apps/mobile/
     │   ├── templates/            # ScreenTemplate, AuthTemplate, …: what a screen renders at its root,
     │   │                         # each on its contract of @app/ui-contracts (screen-templates.md)
     │   └── ui/                   # Button, Chip, GlassCard, AsyncBoundary, ErrorState, EmptyState, …
-    ├── services/                 # SHARED services — a domain two or more blocks use (none in
-    │   └── <Domain>/             # the sample)
+    ├── services/                 # THE service layer — every domain, whoever uses it
+    │   └── <Domain>/             # e.g. Items/
     │       ├── <domain>.service.ts · <Domain>.adapter.ts
+    │       ├── <domain>.type.ts                                   # its DTO, view model, params
     │       ├── <domain>.constant.ts                               # error descriptors, query keys
     │       └── index.ts          # barrel — consumers import from @/services/<Domain>
     ├── hooks/                    # SHARED hooks (used across screens, e.g. useSession)
@@ -81,15 +81,15 @@ When a screen needs something, ask **"is it used by more than this screen?"**
 | Component    | `screens/<S>/components/`      | `src/components/`                                        |
 | Hook         | `screens/<S>/hooks/`           | `src/hooks/`                                             |
 | Type / model | `screens/<S>/models/`          | `src/<domain>` types or `packages/core`                  |
-| Service      | `screens/<S>/services/<Domain>/` | `src/services/<Domain>/`                               |
+| Service      | — (never under a screen)       | **`src/services/<Domain>/`** (the one service layer)     |
 | Constants    | `screens/<S>/<S>.constant.ts`  | `src/constants/`                                         |
 
-**Services follow the same question**: a domain one screen alone uses lives in
-`screens/<S>/services/<Domain>/`, one two or more blocks use in `src/services/<Domain>/`, and
-`verify:pairing` fails a shared domain one screen alone imports. One folder per domain holds the
-service, its **adapter** (`({ dto }) => view`, pure), its constants (error descriptors, query
-keys) and a barrel `index.ts`. Consumers import from the barrel
-(`@/screens/ItemsDashboard/services/Items`). **Never `fetch` in a component** — data flows
+**Services are the one exception to the question**: every domain lives in
+`src/services/<Domain>/`, the one service layer, whoever uses it, and `verify:pairing` fails a
+`services/` folder under a screen. One folder per domain holds the service, its **adapter**
+(`({ dto }) => view`, pure), its types (the DTO and the view model it maps), its constants (error
+descriptors, query keys) and a barrel `index.ts`. Consumers import from the barrel
+(`@/services/Items`). **Never `fetch` in a component** — data flows
 `screen → hook → useAppQuery → service → runQuery | runCall → source`, the adapter handed to
 `useAppQuery` ([ADR 0005](../decisions/0005-data-access-layering.md)). Adapters are created
 **per service/shape**, not shared.
@@ -219,7 +219,7 @@ There is no `src/features/` folder; the sample code already follows the layout a
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Items dashboard and its five screen-local components (`ItemCard`, `StatsCard`, …) | `screens/ItemsDashboard/`                                  |
 | Login form                                                                        | `screens/Login/`                                           |
-| Items data access                                                                 | `screens/ItemsDashboard/services/Items/`                   |
+| Items data access                                                                 | `src/services/Items/`                                      |
 | Session state                                                                     | `src/hooks/useSession.hook.ts`, `src/stores/auth.store.ts` |
 
 ## What an optional capability adds

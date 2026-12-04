@@ -160,19 +160,17 @@ props.
 rg -n 'fetch\(' <BLOCK_ROOT> --glob '*.screen.tsx' --glob '*.component.tsx' --glob '*.hook.ts*'
 ```
 
-### Services folder-grouping audit (both roots)
+### Services folder-grouping audit (one service layer)
 
-A domain sits where its consumers are: `src/screens/<Screen>/services/<Domain>/` when one screen
-alone uses it, `src/services/<Domain>/` when two or more blocks do. Audit both roots with the
-same contract:
+Every domain sits in `src/services/<Domain>/`, the one service layer, whoever uses it:
 
-- Any `.service.ts` or `.adapter.ts` found directly under `src/services/` or
-  `src/screens/*/services/` (i.e. **not** inside a `<Domain>/` subfolder) →
-  **BLOCKER**: services must be grouped in a PascalCase domain folder.
-- Each `<Domain>/` folder of either root must contain an `index.ts` barrel.
-  Missing barrel → **BLOCKER**.
-- A `src/services/<Domain>/` that one screen alone imports → **BLOCKER**: it belongs under that
-  screen (`verify:pairing` fails it).
+- Any `.service.ts` or `.adapter.ts` found directly under `src/services/` (i.e. **not** inside a
+  `<Domain>/` subfolder) → **BLOCKER**: services must be grouped in a PascalCase domain folder.
+- Each `<Domain>/` folder must contain an `index.ts` barrel. Missing barrel → **BLOCKER**.
+- A folder named `services` anywhere under `src/screens/` → **BLOCKER**: the domain belongs in
+  `src/services/<Domain>/` (`verify:pairing` fails it).
+- A service that imports a screen's files (its `models/`, say) → **BLOCKER**: the domain owns
+  its DTO and view-model types in its `<domain>.type.ts`.
 - Each `*.service.ts` is one `runQuery` / `runCall` call; a `throw`, a `try`/`catch` or an
   `Error` built in a service → **BLOCKER** (`local/service-calls-runner`).
 - The barrel must re-export service functions and adapter functions only.
@@ -180,10 +178,13 @@ same contract:
 
 ```bash
 # Flag any service/adapter files at a flat services root (should be 0):
-fd -t f '\.(service|adapter)\.ts$' src/services src/screens/*/services --max-depth 1
+fd -t f '\.(service|adapter)\.ts$' src/services --max-depth 1
 
-# Check each Domain folder of both roots has an index.ts barrel:
-fd -t d . src/services src/screens/*/services --max-depth 1 | while read d; do
+# Flag any services folder under a screen (should be 0):
+fd -t d '^services$' src/screens
+
+# Check each Domain folder has an index.ts barrel:
+fd -t d . src/services --max-depth 1 | while read d; do
   [ -f "$d/index.ts" ] || echo "Missing barrel: $d"
 done
 ```

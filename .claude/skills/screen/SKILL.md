@@ -4,9 +4,9 @@ description: >
   Generate a screen (container) block that owns data fetching and loading/error/empty
   states, and renders a screen template it picks from the catalog first. Scaffolds
   {Name}.screen.tsx + index.ts (mandatory); optional {Name}.style.ts, components/,
-  hooks/, models/, services/ subfolders.
+  hooks/, models/ subfolders.
   Uses useAppQuery/useAppMutation from @/lib/query with the query keys of its
-  domain's constant; a domain only this screen uses lives in its services/ folder.
+  domain's constant; every domain lives in src/services/, never under the screen.
   Arrow-only, alias imports, named export. Handles Next.js app/ and Expo Router
   registration.
   USE WHEN: "create screen", "new screen [name]", "build the [name] page/screen",
@@ -76,10 +76,8 @@ src/screens/{Name}/
 │       └── index.ts
 ├── hooks/                   # optional — logic hooks (use*.hook.ts)
 │   └── use{Name}.hook.ts
-├── models/                  # optional — block-local *.type.ts
-│   └── {Name}.type.ts
-└── services/                # optional — the domains only this screen uses
-    └── {Domain}/            # {domain}.service.ts + {Domain}.adapter.ts + {domain}.constant.ts + index.ts
+└── models/                  # optional — block-local *.type.ts
+    └── {Name}.type.ts
 ```
 
 ---
@@ -101,11 +99,11 @@ export interface I{Name}ScreenData {
 
 ---
 
-## Step 2 — Query Keys (`services/{Domain}/{domain}.constant.ts`)
+## Step 2 — Query Keys (`src/services/{Domain}/{domain}.constant.ts`)
 
-The domain owns its keys, built with `toQueryKey` from `@/lib/query/queryKey.helper`. A domain
-only this screen uses sits in `src/screens/{Name}/services/{Domain}/`; one two or more blocks use
-sits in `src/services/{Domain}/` (`service` skill, `verify:pairing`).
+The domain owns its keys, built with `toQueryKey` from `@/lib/query/queryKey.helper`. Every
+domain sits in `src/services/{Domain}/`, the one service layer; a screen holds no `services/`
+folder (`service` skill, `verify:pairing`).
 
 ```typescript
 import { toQueryKey } from '@/lib/query/queryKey.helper'
@@ -149,8 +147,8 @@ import { EMPTY_{NAME}_ITEMS } from '@/screens/{Name}/{Name}.constant'
 import {
   adaptItems,
   getItems
-} from '@/screens/{Name}/services/Items'
-import { ITEMS_QUERY_KEYS } from '@/screens/{Name}/services/Items/items.constant'
+} from '@/services/Items'
+import { ITEMS_QUERY_KEYS } from '@/services/Items/items.constant'
 
 import type { IUse{Name} } from '@/screens/{Name}/hooks/use{Name}.type' // its params type (code-standards § 3.1)
 

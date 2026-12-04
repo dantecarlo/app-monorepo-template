@@ -171,20 +171,20 @@ the `@/*` alias. UI here is DOM / shadcn / Tailwind.
 | Divider (web)            | `apps/web/src/components/ui/Divider/Divider.component.tsx`                   | `.component.tsx`   | Horizontal rule in the divider colour, with an optional label between two halves |
 | Screen (web)             | `apps/web/src/components/ui/Screen/Screen.component.tsx`                     | `.component.tsx`   | The surface a screen renders on: full viewport height on the base background |
 | Image (web)              | `apps/web/src/components/ui/Image/Image.component.tsx`                       | `.component.tsx`   | An image at its size under its alternative text, eager when a priority; the only `next/image` import |
-| Items service | `apps/web/src/screens/ItemsDashboard/services/Items/items.service.ts` | `.service.ts` | getItems, getItem, fetchItems: each one runQuery naming its source and ITEMS_FETCH_ERROR (ItemsDashboard only) |
-| Items source | `apps/web/src/screens/ItemsDashboard/services/Items/itemsSource.helper.ts` | `.helper.ts` | answerItems, answerItem, requestItems: the sample in-memory list and its HTTP variant, each answering { data, error } |
-| Items adapter | `apps/web/src/screens/ItemsDashboard/services/Items/Items.adapter.ts` | `.adapter.ts` | adaptItem and adaptItems, ({ dto }) => IItemViewModel |
-| Items constants | `apps/web/src/screens/ItemsDashboard/services/Items/items.constant.ts` | `.constant.ts` | ITEMS_FETCH_ERROR, ITEMS_QUERY_KEYS, time units, mock tuning, API URL |
-| Items barrel | `apps/web/src/screens/ItemsDashboard/services/Items/index.ts` | `index.ts` | Public API barrel for the Items domain |
-| Cached summary service | `apps/web/src/screens/ItemsDashboard/services/ItemsSummary/itemsSummary.service.ts` | `.service.ts` | 'use cache' server read — applyCachePolicy({ life: CacheLifeEnum.MINUTES, tags: ['items-summary'] }) of lib/cache; adapts by hand, as no query wrapper runs on the server |
-| Summary adapter | `apps/web/src/screens/ItemsDashboard/services/ItemsSummary/ItemsSummary.adapter.ts` | `.adapter.ts` | adaptItemsSummary, ({ dto: IItemDto[] }) => IItemsSummaryViewModel counts |
-| Summary constants | `apps/web/src/screens/ItemsDashboard/services/ItemsSummary/itemsSummary.constant.ts` | `.constant.ts` | CACHE_LIFE_PROFILE, CACHE_TAG (no magic strings in service) |
-| Summary barrel | `apps/web/src/screens/ItemsDashboard/services/ItemsSummary/index.ts` | `index.ts` | Public API barrel for the ItemsSummary domain |
-| Auth service | `apps/web/src/screens/Login/services/Auth/auth.service.ts` | `.service.ts` | signInWithPassword: one runCall over the `IAuthGateway` port; a rejection becomes an `AppError` with a messageKey (Login only) |
-| Auth adapter | `apps/web/src/screens/Login/services/Auth/Auth.adapter.ts` | `.adapter.ts` | adaptSignedInUser, ({ dto }) => signed-in user: keeps the user id, drops the access token |
-| Auth constants | `apps/web/src/screens/Login/services/Auth/auth.constant.ts` | `.constant.ts` | AUTH_MUTATION_KEYS: the sign-in mutation key |
-| Auth types | `apps/web/src/screens/Login/services/Auth/auth.type.ts` | `.type.ts` | `ISignedInUser`, what a screen keeps of a sign-in |
-| Auth barrel | `apps/web/src/screens/Login/services/Auth/index.ts` | `index.ts` | Public API barrel for the Auth domain |
+| Items service | `apps/web/src/services/Items/items.service.ts` | `.service.ts` | getItems, getItem, fetchItems: each one runQuery naming its source and ITEMS_FETCH_ERROR |
+| Items source | `apps/web/src/services/Items/itemsSource.helper.ts` | `.helper.ts` | answerItems, answerItem, requestItems: the sample in-memory list and its HTTP variant, each answering { data, error } |
+| Items adapter | `apps/web/src/services/Items/Items.adapter.ts` | `.adapter.ts` | adaptItem and adaptItems, ({ dto }) => IItemViewModel |
+| Items types | `apps/web/src/services/Items/items.type.ts` | `.type.ts` | IItemDto, IItemAge, IItemViewModel and the service params: the domain owns its shapes, so no service imports a screen |
+| Items constants | `apps/web/src/services/Items/items.constant.ts` | `.constant.ts` | ITEMS_FETCH_ERROR, ITEMS_QUERY_KEYS, time units, mock tuning, API URL |
+| Items barrel | `apps/web/src/services/Items/index.ts` | `index.ts` | Public API barrel for the Items domain |
+| Cached summary service | `apps/web/src/services/Items/itemsSummary.service.ts` | `.service.ts` | The Items domain's second service, imported from its file and kept out of the barrel the client hooks import: a 'use cache' server read — applyCachePolicy({ life: CacheLifeEnum.MINUTES, tags: ['items-summary'] }) of lib/cache; adapts by hand, as no query wrapper runs on the server |
+| Summary adapter | `apps/web/src/services/Items/ItemsSummary.adapter.ts` | `.adapter.ts` | adaptItemsSummary, ({ dto: IItemDto[] }) => IItemsSummaryViewModel counts |
+| Summary constants | `apps/web/src/services/Items/itemsSummary.constant.ts` | `.constant.ts` | CACHE_LIFE_PROFILE, CACHE_TAG (no magic strings in service) |
+| Auth service | `apps/web/src/services/Auth/auth.service.ts` | `.service.ts` | signInWithPassword: one runCall over the `IAuthGateway` port; a rejection becomes an `AppError` with a messageKey |
+| Auth adapter | `apps/web/src/services/Auth/Auth.adapter.ts` | `.adapter.ts` | adaptSignedInUser, ({ dto }) => signed-in user: keeps the user id, drops the access token |
+| Auth constants | `apps/web/src/services/Auth/auth.constant.ts` | `.constant.ts` | AUTH_MUTATION_KEYS: the sign-in mutation key |
+| Auth types | `apps/web/src/services/Auth/auth.type.ts` | `.type.ts` | `ISignedInUser`, what a screen keeps of a sign-in |
+| Auth barrel | `apps/web/src/services/Auth/index.ts` | `index.ts` | Public API barrel for the Auth domain |
 | Layout classes           | `apps/web/src/helpers/layout.style.ts`                                       | `.style.ts`        | Shared positioning classes (content column, screen padding, section gap); no look, held by `local/style-positions-only`                                                                                                                                                                                                                                                                            |
 | Query key segments | `apps/web/src/lib/query/queryKeys.constant.ts` | `.constant.ts` | QueryKeySegmentEnum and STRUCTURAL_QUERY_KEY_SEGMENTS: the structural segments every domain key is built from; each domain owns its keys in its `<domain>.constant.ts` |
 | Observability root       | `apps/web/src/lib/observability/observability.adapter.ts`                    | `.adapter.ts`      | Composition root — one-line swap; DEFAULT binds `createPostHogObservability()`                                                                                                                                                                                                                                                                    |
@@ -302,11 +302,12 @@ Same shape as web, but UI is React Native / NativeWind. Imported via `@/*`.
 
 | Thing                         | Path                                                                            | Suffix           | What it holds                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Items service | `apps/mobile/src/screens/ItemsDashboard/services/Items/items.service.ts` | `.service.ts` | getItems, getItem: each one runQuery naming its source and ITEMS_FETCH_ERROR (ItemsDashboard only) |
-| Items source | `apps/mobile/src/screens/ItemsDashboard/services/Items/itemsSource.helper.ts` | `.helper.ts` | answerItems, answerItem: the sample in-memory list, each answering { data, error } |
-| Items adapter | `apps/mobile/src/screens/ItemsDashboard/services/Items/Items.adapter.ts` | `.adapter.ts` | adaptItem and adaptItems, ({ dto }) => IItemViewModel |
-| Items constants | `apps/mobile/src/screens/ItemsDashboard/services/Items/items.constant.ts` | `.constant.ts` | ITEMS_FETCH_ERROR, ITEMS_QUERY_KEYS, time units, mock tuning |
-| Items barrel | `apps/mobile/src/screens/ItemsDashboard/services/Items/index.ts` | `index.ts` | Public API barrel for the Items domain |
+| Items service | `apps/mobile/src/services/Items/items.service.ts` | `.service.ts` | getItems, getItem: each one runQuery naming its source and ITEMS_FETCH_ERROR |
+| Items source | `apps/mobile/src/services/Items/itemsSource.helper.ts` | `.helper.ts` | answerItems, answerItem: the sample in-memory list, each answering { data, error } |
+| Items adapter | `apps/mobile/src/services/Items/Items.adapter.ts` | `.adapter.ts` | adaptItem and adaptItems, ({ dto }) => IItemViewModel |
+| Items types | `apps/mobile/src/services/Items/items.type.ts` | `.type.ts` | IItemDto, IItemAge, IItemViewModel and the service params: the domain owns its shapes, so no service imports a screen |
+| Items constants | `apps/mobile/src/services/Items/items.constant.ts` | `.constant.ts` | ITEMS_FETCH_ERROR, ITEMS_QUERY_KEYS, time units, mock tuning |
+| Items barrel | `apps/mobile/src/services/Items/index.ts` | `index.ts` | Public API barrel for the Items domain |
 | Layout styles                 | `apps/mobile/src/helpers/layout.style.ts`                                       | `.style.ts`      | Shared positioning StyleSheet (content column, screen padding, section gap); no look, held by `local/style-positions-only` |
 | Query key segments | `apps/mobile/src/lib/query/queryKeys.constant.ts` | `.constant.ts` | QueryKeySegmentEnum and STRUCTURAL_QUERY_KEY_SEGMENTS: the structural segments every domain key is built from; each domain owns its keys in its `<domain>.constant.ts` |
 | Shared UI kit                 | `apps/mobile/src/components/ui`                                                 | `.component.tsx` | Reusable primitives (`Button`, `Chip`, `AsyncBoundary`, `Toast`, `Modal`, `ConfirmDialog`, `EmptyState`, `ErrorState`, `LoadingSkeleton`, `StatusBadge`, `Icon`, `IconButton`, `Avatar`, `SearchBar`, `SegmentedControl`, `Toggle`, `GlassCard`, `ScreenHeader`, `SettingRow`, `ListRow`, `NavBar`, `AuthCard`, `AuthField`, `SocialAuthButton`, `Text`, `Divider`, `Screen`, `ScreenScroll`, `ScreenList`, `ScreenFooter`, `StatusMessage`, `BulletList`, `Gradient`, `AccentGradient`, `StatusBar`); every look and every UI kit import of the app lives here (`local/ui-kit-boundary`), and a `react-native` primitive a block is named after (`Text`, `Modal`) is imported only by that block (`local/wrapped-import`) |
@@ -630,9 +631,9 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 1. **Pure value / logic / contract, no framework** → `packages/` (section 1).
 2. **Shared by 2+ screens, app-specific** → that app's `src/` root (sections 2–3).
 3. **Used by exactly one screen** → that screen's folder (per-screen template).
-4. **Data access** → `src/screens/<Screen>/services/<Domain>/` when one screen alone uses it,
-   `src/services/<Domain>/` when two or more blocks do (PascalCase folder), containing a
-   `.service.ts` of one runner call + paired `.adapter.ts` + `.constant.ts` (error descriptors,
-   query keys) + barrel `index.ts`. External consumers import from the barrel; never `fetch` in
-   a view.
+4. **Data access** → `src/services/<Domain>/`, the one service layer, whoever uses it
+   (PascalCase folder; never a `services/` under a screen), containing a `.service.ts` of one
+   runner call + paired `.adapter.ts` + `.type.ts` (its DTO and view model) + `.constant.ts`
+   (error descriptors, query keys) + barrel `index.ts`. External consumers import from the
+   barrel; never `fetch` in a view.
 5. **Magic value** → a `*.constant.ts` (or `*.style.ts` for styling), never inline.

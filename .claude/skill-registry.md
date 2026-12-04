@@ -54,7 +54,7 @@ Last updated: 2026-11-25
 
 ### feature
 
-- **Description**: Scaffold a complete coordinated slice across the template's real layers in dependency order: domain types/ports in @app/core (when cross-app) → service folder placed by its consumers, src/screens/<Name>/services/<Domain>/ or src/services/<Domain>/ (constant with error descriptor and query keys, service as one runner call, adapter, barrel) → query hook (useAppQuery) → component block(s) → screen block → route registration.
+- **Description**: Scaffold a complete coordinated slice across the template's real layers in dependency order: domain types/ports in @app/core (when cross-app) → service folder src/services/<Domain>/, the one service layer (types, constant with error descriptor and query keys, service as one runner call, adapter, barrel) → query hook (useAppQuery) → component block(s) → screen block → route registration.
 - **Triggers**: "scaffold feature", "create feature", "new feature [name]", "build the [name] feature end to end", "implement [name] from scratch"
 - **DO NOT USE**: shaping a raw product idea before any code (use `product-discovery`), or one layer alone: a component (use `component`), a screen (use `screen`) or a service (use `service`)
 - **Path**: `.claude/skills/feature/SKILL.md`
@@ -270,7 +270,7 @@ Last updated: 2026-11-25
 
 ### service
 
-- **Description**: Generate the data layer for a domain: PascalCase service folder placed by its consumers (src/screens/<Screen>/services/<Domain>/ for one screen, src/services/<Domain>/ for two or more blocks), paired service (one runQuery/runCall call) + adapter files, <domain>.constant.ts with its error descriptor and query keys, index.ts barrel (service + adapter only, never constants/tests), and useAppQuery / useAppMutation hook wrappers.
+- **Description**: Generate the data layer for a domain: PascalCase service folder under src/services/<Domain>/, the one service layer whoever uses it, paired service (one runQuery/runCall call) + adapter files, <domain>.constant.ts with its error descriptor and query keys, index.ts barrel (service + adapter only, never constants/tests), and useAppQuery / useAppMutation hook wrappers.
 - **Triggers**: "create service", "new service [name]", "add data fetching for [name]", "hook for [name] API", "add [name] mutation", "scaffold the data layer for [name]"
 - **DO NOT USE**: wrapping a third-party library behind a project API (use `lib`), the MSW mock of an endpoint (use `mock`), or a whole slice from domain types to route (use `feature`)
 - **Path**: `.claude/skills/service/SKILL.md`
