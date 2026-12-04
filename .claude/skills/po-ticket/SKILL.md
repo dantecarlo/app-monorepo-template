@@ -1,16 +1,15 @@
 ---
 name: po-ticket
 description: >
-  The PO role of the ticket flow: guards scope, turns a client requirement into a ticket in
-  Backlog with the client's words verbatim and the version it is aimed at, never without that
-  version, and tells the architect; answers scope questions; confirms every move of a target
-  version, and the first version of a technical ticket; decides every drop, superseded or
-  withdrawn, and records why on the ticket; keeps the scope and the board, and does no
-  repository work: the architect records each closed or dropped ticket in the general plan.
-  USE WHEN: "the client asked for", "new requirement", "create a ticket for", "the client
-  withdrew <id>", "<id> is superseded", "<id> question" about scope or a drop,
-  "<id> version change", "<id> closed", "<release-id> released", a PO session of the ticket flow
-  starts work.
+  The PO lead of the ticket flow: guards scope, turns a client's or the Marketing lead's
+  requirement into a ticket in Backlog, quoted verbatim, with its target version, and tells the
+  architect; answers scope questions; confirms every move of a target version, and the first
+  version of a technical ticket; decides every drop and records why on the ticket; keeps the
+  scope and the board, and does no repository work.
+  USE WHEN: "the client asked for", "new requirement", "create a ticket for",
+  "request: <the change>", "the client withdrew <id>", "<id> is superseded", "<id> question"
+  about scope or a drop, "<id> version change", "<id> closed", "<release-id> released", a PO
+  session of the ticket flow starts work.
   DO NOT USE: refining a ticket into specs and a plan (use `refine-ticket`), building it (use
   `dev-ticket`), or a change with no client behind it, which the architect files as a technical
   ticket (`refine-ticket`).
@@ -52,7 +51,9 @@ body `create` reads, and fill only the PO's part:
 
 - the title and the type (`feature`, `fix` or `chore`);
 - **Requirement**: the client's words verbatim and dated; translated faithfully and marked
-  `(translated from <language>)` when the client wrote in another language;
+  `(translated from <language>)` when the client wrote in another language. A Marketing lead's
+  `request: <the change>` is such a requirement, its client the Marketing lead: quote it
+  verbatim and dated the same way;
 - **Acceptance criteria**: one observable outcome per line, each one a thing QA can check;
 - **Target version**: the version the ticket is aimed at, the one the client expects it in. It
   is required: when nobody said, ask the client, and create nothing until the answer is in.
@@ -66,7 +67,8 @@ template has them.
 
 `create` the ticket in Backlog and `set version` to its target version. Then `read version`:
 it must show that version (under the GitHub Issues adapter, the issue's milestone) before you
-message the architect `<id> new`. No ticket leaves this step without one.
+message the architect `<id> new`, and the Marketing lead too when the ticket came from its
+`request: <the change>`. No ticket leaves this step without one.
 
 ---
 

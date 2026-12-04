@@ -98,11 +98,11 @@ The project layer maps its own state names onto these.
 | Changes requested | QA, with a comment, from In QA; or the architect, with a comment, from Ready to merge on a red CI or a conflict when it brings the branch current | Architect, then the architect tells the dev session: `<id> changes requested`; after its own move, the architect tells the dev session directly | `ticket:changes-requested` |
 | Ready to merge | QA: checks passed and § Ready to merge met; QA asks no one and merges nothing | Architect: `<id> ready to merge, PR #<n>`, and the architect queues it; for a hotfix into the production branch, `<id> ready to merge, hotfix` | `ticket:ready-to-merge` |
 | Done | Architect: merges it from its merge queue, on the owner's word or under the `low-risk` policy (rule 4); for a hotfix, CI/CD merges it into the production branch as its release's deploy step | QA and the dev session: `<id> merged`, sent by the architect; for a hotfix, CI/CD tells the architect, and the architect tells them | `ticket:done` |
-| Closed | Architect: after Done when the project declares no deploy target, or once the release that lists the ticket is Released | PO: `<id> closed`; the architect records it in the general plan's closed ticket catalog | `ticket:closed` |
+| Closed | Architect: after Done when the project declares no deploy target, or once the release that lists the ticket is Released | PO, and the Marketing lead when the layer names one: `<id> closed`; the architect records it in the general plan's closed ticket catalog | `ticket:closed` |
 | Dropped | Architect, on the PO's `<id> dropped`: a ticket closed without delivery, from any state from Backlog to Ready to merge while its pull request is unmerged (§ Dropped) | the ticket's dev and QA sessions, when it reached them: `<id> dropped`, sent by the architect; the architect records it in the catalog's dropped tickets | `ticket:dropped` |
 | Ready for prod | Architect: a release ticket whose tickets are Done, or a hotfix at Ready to merge, § Release stage met | the CI/CD session: `<release-id> ready for prod` | `ticket:ready-for-prod` |
 | In release | CI/CD, on the owner's word | none (it runs each deploy target the release touches, in order) | `ticket:in-release` |
-| Released | CI/CD, after checking production | Architect: `<release-id> released`; the architect closes the tickets it lists, records them in the general plan's closed ticket catalog, and tells the PO `<release-id> released` | `ticket:released` |
+| Released | CI/CD, after checking production | Architect: `<release-id> released`; the architect closes the tickets it lists, records them in the general plan's closed ticket catalog, and tells the PO, and the Marketing lead when the layer names one, `<release-id> released` | `ticket:released` |
 
 A failed deploy target sends the release ticket back to Refinement, with a comment. No other
 transition exists.
@@ -166,14 +166,15 @@ needs it, the branch. It carries no requirement, decision or file list: those li
 
 | Line | From, to |
 | --- | --- |
-| `<id> new` | PO to architect |
+| `request: <the change>` | Marketing lead to PO: a change the product needs, which the PO writes as a ticket; never to the architect |
+| `<id> new` | PO to architect, and to the Marketing lead when the ticket came from its request |
 | `<id> ready for dev` | architect to the dev session |
 | `<id> ready for QA, branch <b>` | dev to architect, then architect to the area's QA |
 | `<id> changes requested` | QA to architect, then architect to the dev session; or architect to the dev session, on a conflict or a red CI met while bringing the branch current |
 | `<id> ready to merge, PR #<n>` | QA to architect: Ready to merge into the default branch, for the merge queue |
 | `<id> ready to merge, hotfix` | QA to architect: a hotfix at Ready to merge into the production branch, left there for its release |
 | `<id> merged` | architect to the ticket's QA and dev sessions; for a hotfix, CI/CD to architect, then architect to them |
-| `<id> closed` | architect to PO |
+| `<id> closed` | architect to PO, and to the Marketing lead when the layer names one |
 | `<id> dropped` | PO to architect, the drop record on the ticket (§ Dropped); then architect to the ticket's dev and QA sessions, once it is in Dropped |
 | `<id> question` | any session to the owner of the answer: the PO for scope, the architect for the plan, the dev session for its build |
 | `<id> scope changed` | PO to architect |
@@ -183,7 +184,7 @@ needs it, the branch. It carries no requirement, decision or file list: those li
 | `<release-id> staging checked` | QA to architect |
 | `<release-id> ready for prod` | architect to the CI/CD session |
 | `<release-id> <target> failed` | CI/CD to architect |
-| `<release-id> released` | CI/CD to architect, then architect to PO |
+| `<release-id> released` | CI/CD to architect, then architect to PO, and to the Marketing lead when the layer names one |
 
 A question is asked on the ticket first (`comment`), then announced with its one line; the answer
 goes back into the ticket. A message reaches a session through whatever the runtime offers.
@@ -218,7 +219,7 @@ the owner opened or a session of another project.
 | Dev | The architect's worker. One or more sessions per area (App, Web, Backend): builds a ticket in its own worktree and branch, test first | `dev-ticket` |
 | QA | The architect's worker. One per area, Backend included: checks out the branch, runs the area's end-to-end checks with evidence, returns the ticket or brings it current once, to Ready to merge, and hands it to the architect, which brings it current from then on; merges nothing; checks a release on staging | `qa-ticket` |
 | CI/CD | The architect's worker. One session runs every deploy target, a hotfix's merge into the production branch included, and never decides whether to release: the owner's word does, per release and per irreversible step | `release-ticket` |
-| Marketing | Lead, optional: the project's marketing, one worker per piece; every change it needs in the product goes to the PO as a ticket, never straight to the architect | none: the project's own procedure |
+| Marketing | Lead, optional: the project's marketing, one worker per piece; every change it needs in the product goes to the PO as `request: <the change>`, which the PO writes as a ticket, never straight to the architect; the architect tells it what reached production | none: the project's own procedure |
 
 ---
 

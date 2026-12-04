@@ -93,8 +93,9 @@ Does it carry a target version (`read version`)?
 - `<id> ready to merge, PR #<n>` from QA → § Merge queue.
 - Once it is merged (§ Merge queue), or on `<id> merged` from the CI/CD session for a hotfix →
   message the ticket's QA and dev sessions `<id> merged`; with no deploy target in the project
-  layer, `move` it to Closed, message the PO `<id> closed`, and record it (§ Record the closed
-  tickets); otherwise it waits for its release (§ Group a release).
+  layer, `move` it to Closed, message the PO, and the Marketing lead when the layer names one,
+  `<id> closed`, and record it (§ Record the closed tickets); otherwise it waits for its release
+  (§ Group a release).
 - `<id> ready to merge, hotfix` from QA → the hotfix stays out of the merge queue and waits,
   unmerged, for a release ticket of its own (§ Group a release).
 - `<id> dropped` from the PO → § Drop a ticket.
@@ -326,8 +327,8 @@ merges it into the production branch the layer names as that release's deploy st
 5. On `<release-id> <target> failed`: `read` the comment, plan the fix as a ticket, and the
    release waits in Refinement until step 3 holds again.
 6. On `<release-id> released`: `move` every ticket it lists, and the release ticket, to Closed,
-   message the PO `<release-id> released`, and record the tickets it lists (§ Record the closed
-   tickets).
+   message the PO, and the Marketing lead when the layer names one, `<release-id> released`, and
+   record the tickets it lists (§ Record the closed tickets).
 
 ---
 

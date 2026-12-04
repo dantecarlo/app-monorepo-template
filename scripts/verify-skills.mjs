@@ -19,7 +19,8 @@
 //     `process-intake`, roles that name the three leads and say that no lead
 //     archives another, a Dropped section whose drop record names
 //     `Superseded by:`, messages that name the hotfix's line
-//     `<id> ready to merge, hotfix` and the drop's line `<id> dropped`, rules
+//     `<id> ready to merge, hotfix`, the drop's line `<id> dropped` and the
+//     Marketing lead's `request: <the change>` to the PO, rules
 //     that name
 //     both merge policies, an approval rule that names the architect's relay
 //     (rule 6), a ticket identity that names `branchTypes` and
@@ -260,6 +261,10 @@ const MODEL_SELECTION = 'docs/model-selection.md'
 // archive only their own workers, and none archives another (TICKET-40).
 const ROLES_HEADING = '## Roles'
 const NO_LEAD_ARCHIVES = 'No lead archives another lead'
+
+// Every change the Marketing lead needs in the product reaches the PO as this
+// line, never the architect (TICKET-41).
+const REQUEST_MESSAGE = 'request: <the change>'
 const BOARD_OPERATIONS_HEADING = '## Board operations'
 const BOARD_ADAPTER_HEADING = '## Board adapter'
 
@@ -430,6 +435,7 @@ export const SKILL_CONTRACTS = [
       { heading: RULES_HEADING, text: MESSAGE_COST },
       hotfixMention({ heading: MESSAGES_HEADING }),
       droppedMention({ heading: MESSAGES_HEADING }),
+      { heading: MESSAGES_HEADING, text: codeOf({ text: REQUEST_MESSAGE }) },
       ...policyMentions({ heading: RULES_HEADING }),
       ...policyReadMentions({ heading: RULES_HEADING }),
       { heading: RULES_HEADING, text: RELAY_RULE },
@@ -926,7 +932,8 @@ export const gate = defineGate({
     `${BOARD_SOURCE}, a pre-flight that names process-intake, roles that ` +
     `say ${NO_LEAD_ARCHIVES}, a Dropped ` +
     `section that names ${SUPERSEDED_BY}, messages that name ` +
-    `${HOTFIX_MESSAGE} and ${DROPPED_MESSAGE}, rules that name ` +
+    `${HOTFIX_MESSAGE}, ${DROPPED_MESSAGE} and the Marketing lead's ` +
+    `${REQUEST_MESSAGE}, rules that name ` +
     'both merge policies (manual and low-risk), an approval rule that ' +
     `names ${RELAY_RULE}, a ticket identity that ` +
     `names branchTypes and the ${IDENTITY_INFO} block, and its ticket and ` +
