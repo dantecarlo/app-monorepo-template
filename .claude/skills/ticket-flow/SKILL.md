@@ -16,12 +16,16 @@ description: >
 
 # Ticket flow — the contract every role reads first
 
+<!-- region sdd -->
+
 Several long-lived sessions work one product: a PO, an architect, dev and QA sessions per area,
 and a CI/CD session. The **ticket is the only carrier of context**: a message between sessions
 says which ticket moved and to which state, and every requirement, decision, file list, question
 and answer lives on the ticket. Each role's procedure is a skill of its own (§ Roles) that reads
 this one first and never restates it. The requirements behind it are the living spec
 harness/ticket-flow, in `openspec/specs/harness/ticket-flow/spec.md`.
+
+<!-- endregion sdd -->
 
 ---
 

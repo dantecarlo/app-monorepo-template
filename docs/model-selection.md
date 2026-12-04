@@ -12,6 +12,8 @@ want you to implement Certifipago's token optimization first, before anything el
 
 ## Agents — the tier each task family takes
 
+<!-- region e2e-playwright -->
+
 | Task family | Agent | Model tier | Why |
 | --- | --- | --- | --- |
 | Read-only exploration, mapping, evidence gathering | `Explore`, general-purpose | **haiku**; **sonnet** when the read must judge | a structural read, no architectural judgment |
@@ -22,6 +24,8 @@ want you to implement Certifipago's token optimization first, before anything el
 | One skill, created or improved | `skill-author` | **sonnet** | follows `new-skill` or `improve-skill` |
 | Adversarial validation and audits, one group per run | `validator` | **fable** | adversarial judgment across the binding docs; measured below |
 | Architecture, proposals, design decisions | the session | the session's model | judgment-heavy, a one-shot cost |
+
+<!-- endregion e2e-playwright -->
 
 `pnpm verify:agent-context` fails an agent of `.agents/agents/` that this table does not name,
 or whose definition declares another model than its row's first bold tier.

@@ -178,7 +178,9 @@ whose theme.extend.colors hold, in the dark theme's shape, each themed colour as
 themes share as its literal value, for an app's Tailwind config to load.
 
 <!-- region web-next -->
+
 The web app SHALL load no Tailwind JavaScript config: its CSS entry imports the generated theme.
+
 <!-- endregion web-next -->
 
 **Evidence:** `packages/tokens/scripts/generate.mjs:331-344`, `packages/tokens/scripts/generate.mjs:351`, `packages/tokens/tailwind-preset.cjs:22`, `packages/tokens/package.json:9`
@@ -205,12 +207,14 @@ The web app SHALL load no Tailwind JavaScript config: its CSS entry imports the 
 - **Test:** `packages/tokens/__tests__/tailwind-preset.test.ts` › "the preset writes every shared colour as a literal"
 
 <!-- region web-next -->
+
 #### Scenario: the web app loads no JavaScript config
 
 - **GIVEN** the web app's CSS entry
 - **WHEN** it is read
 - **THEN** it imports the generated theme, holds no `@config` and no `tailwind.config.cjs` exists
 - **Test:** `apps/web/src/app/__tests__/globals.test.ts` › "imports the generated theme and loads no JS config"
+
 <!-- endregion web-next -->
 
 ### Requirement: TOKENS-13 — The outputs carry the scales as CSS lengths
@@ -430,15 +434,19 @@ that is `duration`: Tailwind 4 builds `duration-*` from `--transition-duration-*
 - **Test:** `packages/tokens/src/__tests__/themeNames.constant.test.ts` › "leaves out a namespace whose variables make no utility, by its rule"
 
 <!-- region web-next -->
+
 #### Scenario: a listed name makes a utility
 
 - **GIVEN** the web app's Tailwind and the generated web theme
 - **WHEN** one utility of every name in `themeNames` is compiled, and `duration-shimmer`
 - **THEN** each listed name produces a rule and `duration-shimmer` produces none
 - **Test:** `apps/web/src/components/ui/__tests__/variants.helper.test.ts` › "lists only theme names the web's Tailwind turns into a utility"
+
 <!-- endregion web-next -->
 
 ## Open questions
+
+<!-- region template-maintainer -->
 
 - **Q1** — Closed on 2026-11-15 by `openspec/changes/archive/2026-11-14-style-pillar/`: the web
   app loaded the preset through a Tailwind JavaScript config and `@config`. Superseded the same day
@@ -448,3 +456,5 @@ that is `duration`: Tailwind 4 builds `duration-*` from `--transition-duration-*
   output is generated from the source, so the preset's shadows and font families are the source's
   (TOKENS-13, TOKENS-19), and `verify:theme-sync` regenerates and compares every output
   (TOKENS-15).
+
+<!-- endregion template-maintainer -->

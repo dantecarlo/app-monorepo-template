@@ -47,9 +47,13 @@ Never check a ticket in the dev session's worktree.
 
 ## Step 3 — Run the area's checks
 
+<!-- region e2e-playwright -->
+
 Run the end-to-end flows the test plan names with the project's own harness: `docs/e2e.md`
 (`pnpm test:e2e`) for the flows, `runtime-verify` for the running app. A backend area runs its
 queries and its tests.
+
+<!-- endregion e2e-playwright -->
 
 On every pull request, whatever its area, read each comment the diff adds or keeps in a hunk it
 touches against the lines it describes (`docs/code-standards.md` §1.2). A comment that disagrees

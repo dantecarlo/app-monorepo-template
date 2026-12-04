@@ -103,8 +103,18 @@ saved local environment to every session started from it
 ([Desktop docs](https://code.claude.com/docs/en/desktop#set-environment-variables-for-local-sessions)).
 Save three, one per area, each holding one variable:
 
+<!-- region web-next -->
+
 - `ATL_MCP_AREA=web`, for the sessions that work on `apps/web`;
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
 - `ATL_MCP_AREA=mobile`, for the sessions that work on `apps/mobile`;
+
+<!-- endregion mobile-expo -->
+
 - `ATL_MCP_AREA=none`, for the sessions that need no catalog server (the PO, the architect, a
   release).
 

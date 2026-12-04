@@ -1,8 +1,10 @@
 # Infrastructure standard — hosting & edge security
 
 > **Governs:** `packages/cloudflare`
+
 <!-- region web-next -->
 > **Governs:** `apps/web/src/lib/origin-guard`, `apps/web/src/lib/cache`, `apps/web/src/lib/bot-protection`, `apps/web/src/middleware.ts`
+
 <!-- endregion web-next -->
 > **Verified against the code:** 2026-12-03 at `f8318be5`
 
@@ -99,8 +101,12 @@ Set SSL/TLS mode to **Full (Strict)** — never "Flexible" (see gotchas below). 
 
 ### 8. Security headers in code
 
+<!-- region web-next -->
+
 Define all security headers in `apps/web/next.config.ts` (or `middleware.ts`) so they
 are versioned with the codebase, not only set in the Cloudflare dashboard:
+
+<!-- endregion web-next -->
 
 ```ts
 // next.config.ts
@@ -135,12 +141,15 @@ The two Cloudflare edge behaviours are wired the same way as the backend
 in `@app/core`, a **vendor adapter** in `packages/cloudflare`, and a per-app
 **composition root** where the one-line swap happens.
 
+<!-- region web-next -->
+
 | Concern        | Port (`@app/core`)   | Default adapter (`@app/cloudflare`)                             | Alternative (built-in, core)      | Composition root (`apps/web`)                     |
 | -------------- | -------------------- | --------------------------------------------------------------- | --------------------------------- | ------------------------------------------------- |
 | Bot protection | `IBotProtectionPort` | `createTurnstileBotProtection()`                                | `createPermissiveBotProtection()` | `src/lib/bot-protection/botProtection.adapter.ts` |
 | Origin lock    | `IOriginGuardPort`   | `createCloudflareOriginGuard()`                                 | `createPassthroughOriginGuard()`  | `src/lib/origin-guard/originGuard.adapter.ts`     |
 | Image delivery | `IImageDeliveryPort` | `createCloudflareImagesDelivery()` / `createR2SignedDelivery()` | `createPublicImageDelivery()`     | `src/lib/image-delivery/imageDelivery.adapter.ts` |
 
+<!-- endregion web-next -->
 > Full image cost/hotlink/scrape posture: see [images.md](images.md).
 
 `packages/cloudflare` is dependency-light: it imports only `@app/core`. The
@@ -149,9 +158,14 @@ header comparison — no Cloudflare SDK.
 
 ### Bot protection (Turnstile)
 
+<!-- region web-next -->
+
 - Server-side seam: `apps/web/src/app/api/turnstile/verify/route.ts` reads the
   submitted token and calls `botProtection.verifyToken({ token, remoteIp? })`,
   returning `400` on `{ success: false }`.
+
+<!-- endregion web-next -->
+
 - `verifyToken` maps the Cloudflare siteverify DTO into the neutral
   `IBotVerificationResult` — the Cloudflare DTO never leaks past the adapter.
 - **Graceful degrade:** with no `TURNSTILE_SECRET_KEY`, `verifyToken` resolves
@@ -159,9 +173,14 @@ header comparison — no Cloudflare SDK.
 
 ### Origin lock
 
+<!-- region web-next -->
+
 - `apps/web/src/middleware.ts` builds a framework-neutral header reader from
   `request.headers`, calls `originGuard.assertTrustedOrigin({ headers })`, and
   returns `403` when `trusted === false`.
+
+<!-- endregion web-next -->
+
 - The `matcher` excludes `_next/static`, `_next/image`, and asset routes so the
   lock never blocks static assets.
 - **Graceful degrade:** with no `CF_ORIGIN_SECRET`, the guard returns

@@ -1,8 +1,10 @@
 # harness/screen-templates — living spec
 
 > **Governs:** `docs/architecture/screen-templates.md`, `eslint-local-rules/screen-templates.detect.mjs`, `eslint-local-rules/data-state.detect.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generators`
+
 <!-- region screen-templates -->
 > **Governs:** `scripts/prune-boundary.screen-templates.test.mjs`
+
 <!-- endregion screen-templates -->
 > **ID prefix:** `TMPL`
 > **Derived from:** `docs/decisions/0004-screens-are-templates.md`, `docs/architecture/screen-templates.md`, `docs/code-standards.md`, `docs/manifest.md`, `AGENTS.md`
@@ -152,6 +154,7 @@ which adds the template with its contract in the same change.
   hold the skill's text.
 
 <!-- region screen-templates -->
+
 ### Requirement: TMPL-05 — The preset templates are a capability, pruned without leaving an import behind
 
 The manifest SHALL declare the capability `screen-templates`, on by default, owning the preset
@@ -167,6 +170,7 @@ capability is pruned no kept file imports a preset.
 - **WHEN** the prune-boundary test runs
 - **THEN** no kept file imports `InfoTemplate` or `StatusTemplate`
 - **Test:** `scripts/prune-boundary.screen-templates.test.mjs` › "no kept file imports a preset template once the capability is pruned"
+
 <!-- endregion screen-templates -->
 
 ### Requirement: TMPL-06 — A data state travels as one state and is always rendered

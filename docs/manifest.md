@@ -15,11 +15,14 @@ actions, reviewed in git, executed the same way every time.
 > human reviews it. The init command only executes what the manifest declares.
 > No model interprets anything at init time.
 
+<!-- region template-maintainer -->
 > **Status:** the manifest and its two gates are real and run in
 > `pnpm validate`. The executor that applies it at init, the `templates/`
 > folder that `copy` and `render` read from, and the preset CI matrix are
 > **planned** (phases P5–P7 of `docs/INIT_AND_HARNESS_PLAN.md`). Today
 > `pnpm init` only renames the template identity.
+
+<!-- endregion template-maintainer -->
 
 ---
 
@@ -124,13 +127,19 @@ backend capability in that capability's region, and serves a no-op gateway
 when none is left. A comment line outside every region keeps the list
 printed as it stands once its last entry goes.
 
+<!-- region sdd -->
+
 A living spec holds a capability's part the same way: the part's own
 `Governs` line in a region of the header, and its requirements in a region of
 the requirements (`openspec/README.md` § 2.2). The capability's prune drops
 them, and the prune of the unit's owner removes the whole spec, so a
 capability never needs a spec of its own.
 
+<!-- endregion sdd -->
+
 ### Maintainer material
+
+<!-- region template-maintainer -->
 
 The `template-maintainer` capability (group `maintainer`) owns the template's
 own plans and audits: `docs/GENERALIZATION_PLAN.md`,
@@ -140,12 +149,16 @@ OpenSpec changes, `openspec/changes/**`, and the list of downstream projects
 They name donor products and record how this template was built, so they must
 never ship.
 
+<!-- endregion template-maintainer -->
+
 - **No preset selects it**, so init always removes it from a derived project.
 - **The brand gate exempts it.** The planned `verify:generic` gate (blocker B3)
   scans what ships for product names; maintainer material never ships, so the
   gate skips the paths this capability claims.
 
 ### The SDD machinery
+
+<!-- region sdd -->
 
 The `sdd` capability (group `workflow`) owns what a derived project needs to
 run Spec-Driven Development: `openspec/README.md`, `openspec/config.yaml`,
@@ -160,21 +173,31 @@ unit it governs (`design-tokens`, `i18n`, `web-next`, `mobile-expo`,
 `openspec/specs/**`. An optional capability that adds a part to a unit owns a
 region of that unit's spec, never a spec of its own (§ Regions).
 
+<!-- endregion sdd -->
+
 ### The optional Sentry capability
 
 The `sentry` capability (group `observability`) owns every Sentry file, and no
 preset selects it: PostHog is the default observability provider, so `/init`
 prunes Sentry unless the project picks it (`docs/observability.md`).
 
+<!-- region sentry -->
+
 - It **claims** the web root files no other claim covers:
-  `apps/web/instrumentation.ts`, `apps/web/next-sentry.config.ts`, the three
-  `apps/web/sentry.*.config.ts` and `apps/web/__tests__/next-sentry.config.test.ts`,
+  apps/web/instrumentation.ts, apps/web/next-sentry.config.ts, the three
+  `apps/web/sentry.*.config.ts` and apps/web/__tests__/next-sentry.config.test.ts,
   and the suite that checks its prune, `scripts/prune-boundary.sentry.test.mjs`.
   `web-next` therefore claims its own root files by name instead of
   `apps/web/**`, and its `onAbsent` removes `apps/web/**`, which keeps what an
   absent `web-next` deletes.
+
+<!-- endregion sentry -->
+
 - It **removes** what sits inside the apps' `src/`, which `web-next` and
   `mobile-expo` own: both Sentry adapters, their tests and the SDK mock.
+
+<!-- region mobile-expo -->
+
 - It **drops** `@sentry/nextjs` and `@sentry/react-native` with `remove-dep`,
   which takes their registry entries too, and sets `expo.plugins` of
   `apps/mobile/app.json` to the list without `@sentry/react-native/expo` with
@@ -184,13 +207,32 @@ prunes Sentry unless the project picks it (`docs/observability.md`).
   `apps/mobile/vitest.config.ts`, the `@sentry/cli` entry of `allowBuilds` in
   `pnpm-workspace.yaml`, its rows of `docs/maps/global-map.md`, and its parts of
   `docs/observability.md`, both architecture docs and the core spec.
-- It **owns the Sentry part of each app's spec** as regions of
-  `openspec/specs/apps/web/spec.md` and `openspec/specs/apps/mobile/spec.md`:
+
+<!-- endregion mobile-expo -->
+
+- It **owns the Sentry part of each app's spec** as regions of the app's spec:
   the `Governs` line of the Sentry files in the header, the paragraph of the
-  Purpose, and every requirement whose tests or files the prune deletes (WEB-81
-  to WEB-84, MOBILE-80 to MOBILE-82). The `sentry` prune drops those regions;
-  an app's prune removes its whole spec, so a project that keeps Sentry and
-  drops an app loses that app's part and no claim is left behind.
+  Purpose, and every requirement whose tests or files the prune deletes. The
+  `sentry` prune drops those regions; an app's prune removes its whole spec, so
+  a project that keeps Sentry and drops an app loses that app's part and no
+  claim is left behind.
+
+<!-- region web-next -->
+
+
+  - The web spec is `openspec/specs/apps/web/spec.md`, and its Sentry
+    requirements are WEB-81 to WEB-84.
+
+<!-- endregion web-next -->
+
+
+<!-- region mobile-expo -->
+
+
+  - The mobile spec is `openspec/specs/apps/mobile/spec.md`, and its Sentry
+    requirements are MOBILE-80 to MOBILE-82.
+
+<!-- endregion mobile-expo -->
 
 ### The optional screen-templates capability
 
@@ -200,8 +242,13 @@ whether the project wants them, and prunes them on no
 (`docs/architecture/screen-templates.md`). The base `ScreenTemplate` and
 `AuthTemplate` stay in the core, since every screen renders one.
 
+<!-- region screen-templates -->
+
 - It **claims** only the suite that checks its prune,
   `scripts/prune-boundary.screen-templates.test.mjs`.
+
+<!-- endregion screen-templates -->
+
 - It **removes** what sits inside the apps' `src/`, which `web-next` and
   `mobile-expo` own: both presets, the About and update-wall demo screens, and
   their routes; and the presets' contracts in `packages/ui-contracts/src/templates/`.
@@ -219,6 +266,8 @@ reports nothing for it. An app's prune keeps every table and drops that app's
 column only once `pnpm docs:generate` runs: until then the check names each
 table as stale.
 
+<!-- region web-next -->
+
 `findPruneLeaks` of `packages/tooling/src/prune-boundary.mjs` judges what a
 prune leaves, and `packages/tooling/src/__tests__/prune-boundary.test.mjs`
 holds it on synthetic trees. With the capability's regions dropped, it lists a
@@ -231,6 +280,8 @@ registry the prune leaves that would fail `verify:dependency-seams`. A Next.js
 config cannot be pruned by deleting a file it imports, so
 `apps/web/next.config.ts` applies every `next-<capability>.config.ts` beside
 it and names none.
+
+<!-- endregion web-next -->
 
 ### Each prune's checks go with it
 
@@ -253,9 +304,13 @@ only inside a region of the suite's capability (§ Regions).
 | `i18n`         | no kept `package.json` declares the package whose entry it takes, beside the gaps below      |
 | `design-tokens`| no kept `package.json` declares the package whose entry it takes, beside the gaps below      |
 
+<!-- region template-maintainer -->
+
 A check that holds only in the template itself lives in a suite the
 `template-maintainer` capability claims, which `/init` always removes:
 `scripts/init-project.template.test.mjs` renames the template's own names.
+
+<!-- endregion template-maintainer -->
 
 ---
 
@@ -350,19 +405,51 @@ file another owner keeps. Each hole below needs a region, a rewrite or an
 injected adapter (blocker B4); a delete-only executor cannot close it.
 `prune-boundary` lists most of them for any capability.
 
+<!-- region supabase -->
+
 | Absent capability     | What breaks                                                                                                                                         |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `supabase`            | `eslint-local-rules/index.test.mjs` spells `@supabase/supabase-js` in two rule cases and reads `packages/supabase/package.json`; the web `useSignIn` hook test mocks `@/lib/supabase/client.adapter`; `AGENTS.md` keeps its Supabase workflow |
+
+<!-- endregion supabase -->
+
+<!-- region web-next -->
+
+| Absent capability     | What breaks                                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `i18n`                | the apps import `@app/i18n` throughout, `apps/web/next.config.ts` names its request config, and the apps keep the vendor i18n packages whose entries' seams it removes |
 | `cloudflare`          | `apps/web/next.config.ts`, the middleware and the Turnstile route import its adapters; its keys in `apps/web/.env.example` and the web spec's citations of its adapters stay |
 | `design-tokens`       | every app requires it; `scripts/verify-theme-sync.mjs` imports its generator, and the seam of the core `node:*` entry names `packages/tokens/scripts/**` |
 | `e2e-playwright`      | `scripts.smoke:mobile-web` and the CI `mobile-web` job still call Playwright                                                                        |
 | `web-next`            | `verify-security-static` still reads `apps/web`, and the global map's web rows go stale |
+
+<!-- endregion web-next -->
+
+<!-- region diagrams -->
+
+| Absent capability     | What breaks                                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `diagrams`            | The global map rows for `docs/diagrams/` and `build-diagrams` fail `verify:maps`                                                                    |
 | `sdd`                 | The global map rows for its gates and the skill fail `verify:maps`                                                                                  |
 | `english-artifacts`   | The global map rows for the gate fail `verify:maps`                                                                                                 |
+
+<!-- endregion diagrams -->
+
+<!-- region sdd -->
+
+| Absent capability     | What breaks                                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | any with a spec       | its spec under `openspec/specs/` goes, and its row in the `openspec/README.md` § 2.1 table stays                                                    |
+
+<!-- endregion sdd -->
+
+<!-- region template-maintainer -->
+
+| Absent capability     | What breaks                                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `template-maintainer` | Never selected, so always absent: the global map rows for the plans, `docs/audits/` and the downstream-projects list, and the plan citations in code-standards, go stale; `verify:skill-neutrality` then forbids nothing and says so |
+
+<!-- endregion template-maintainer -->
 
 `copy` and `render` read from `templates/`, which does not exist yet; no
 capability declares either verb today.

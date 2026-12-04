@@ -1,14 +1,28 @@
 # apps/web — living spec
 
 > **Governs:** `apps/web/src`, `apps/web/next.config.ts`
+
 <!-- region sentry -->
 > **Governs:** `apps/web/src/lib/observability/createSentryObservability.adapter.ts`, `apps/web/next-sentry.config.ts`, `apps/web/instrumentation.ts`, `apps/web/sentry.client.config.ts`, `apps/web/sentry.server.config.ts`, `apps/web/sentry.edge.config.ts`
+
 <!-- endregion sentry -->
+
 <!-- region supabase -->
 > **Governs:** `apps/web/src/lib/supabase`
+
 <!-- endregion supabase -->
 > **ID prefix:** `WEB`
-> **Derived from:** `docs/architecture/web.md`, `docs/architecture/shared.md`, `docs/infrastructure.md`, `docs/e2e.md`, `docs/code-standards.md`, `AGENTS.md`, `docs/observability.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
+> **Derived from:** `docs/architecture/web.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `AGENTS.md`, `docs/observability.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
+
+<!-- region cloudflare -->
+> **Derived from:** `docs/infrastructure.md`
+
+<!-- endregion cloudflare -->
+
+<!-- region e2e-playwright -->
+> **Derived from:** `docs/e2e.md`
+
+<!-- endregion e2e-playwright -->
 > **Verified against the code:** 2026-12-03 at `cb2cba91`
 
 ## Purpose
@@ -27,15 +41,19 @@ verdicts to packages/cloudflare, the Supabase clients and auth gateway to packag
 translation catalogs to packages/i18n, and the theme values to packages/tokens.
 
 <!-- region sentry -->
+
 The optional Sentry part of the web app, the error-monitoring provider of the `sentry`
 capability beside the PostHog default, sits in this region and in the one that closes the
 requirements: the adapter of the observability port, the Sentry runtime configs, the
 instrumentation hook that loads two of them, and the file that wraps the Next config (WEB-81
 to WEB-84). The `sentry` prune drops these regions and the one of the header, which names the
 files the part governs, and the `web-next` prune removes the whole spec.
+
 <!-- endregion sentry -->
 
 ## Requirements
+
+<!-- region e2e-playwright -->
 
 ### Requirement: WEB-01 — The home route composes the summary and the dashboard
 
@@ -67,6 +85,8 @@ load on the server and the part reads that promise with `use()` (WEB-93).
 - **WHEN** the root route renders
 - **THEN** the dashboard renders while the summary part waits inside its Suspense boundary
 - **Test:** Not covered — no test holds the summary's promise pending while the route renders.
+
+<!-- endregion e2e-playwright -->
 
 ### Requirement: WEB-02 — The items summary shows four counts
 
@@ -400,6 +420,8 @@ carries no DOM event.
 - **THEN** the default submit is prevented and the template's submit is called once
 - **Test:** `apps/web/src/components/templates/AuthTemplate/__tests__/useAuthTemplate.hook.test.ts` › "prevents the page reload and calls the submit"
 
+<!-- region supabase -->
+
 ### Requirement: WEB-13 — A valid login submit signs in through the auth gateway
 
 The web app SHALL, on a login submit that passes validation, clear the field errors and send the
@@ -468,6 +490,10 @@ id and not the access token.
 - **WHEN** it is adapted for the screen
 - **THEN** the result holds the user id and no access token
 - **Test:** `apps/web/src/services/Auth/__tests__/Auth.adapter.test.ts` › "keeps the user id and drops the access token"
+
+<!-- endregion supabase -->
+
+<!-- region i18n -->
 
 ### Requirement: WEB-14 — Server-rendered translations follow the locale cookie
 
@@ -590,6 +616,8 @@ it; the button shows the active locale.
 - **THEN** the client components show the Spanish messages and code after the first press, and the English ones again after the second
 - **Test:** `apps/web/src/app/__tests__/providers.test.tsx` › "switches the client components to the next language and back"
 
+<!-- endregion i18n -->
+
 ### Requirement: WEB-17 — The theme is resolved before first paint
 
 The web app SHALL set the html `data-theme` attribute before first paint from the `NEXT_THEME`
@@ -675,6 +703,7 @@ unsubscribe from those changes on unmount.
 - **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "calls unsubscribe on unmount"
 
 <!-- region supabase -->
+
 ### Requirement: WEB-20 — The auth gateway is a no-op without Supabase settings
 
 The web app SHALL serve, from the Supabase part of its auth gateway (WEB-86), the no-op gateway
@@ -758,6 +787,7 @@ store for reading and writing the session cookies.
 - **WHEN** the server client is created twice
 - **THEN** the factory runs twice
 - **Test:** `apps/web/src/lib/supabase/__tests__/server.adapter.test.ts` › "returns a fresh client instance per call"
+
 <!-- endregion supabase -->
 
 ### Requirement: WEB-23 — Queries and mutations share fixed retry and freshness defaults
@@ -919,6 +949,8 @@ given, with a retry button only when a retry or reset handler is given.
 - **Test:** `apps/web/src/components/ui/ErrorState/__tests__/ErrorState.component.test.tsx` › "calls resetErrorBoundary as fallback retry"
 - **Test:** `apps/web/src/components/ui/ErrorState/__tests__/ErrorState.component.test.tsx` › "does not render retry button when neither onRetry nor resetErrorBoundary given"
 
+<!-- region cloudflare -->
+
 ### Requirement: WEB-31 — The middleware rejects requests from an untrusted origin
 
 The web app SHALL answer 403 with an empty body to every request outside `_next/static`,
@@ -957,6 +989,8 @@ let it through otherwise.
 - **Test:** `apps/web/src/__tests__/middleware.test.ts` › "does not run for the paths the guard exempts"
 - **Test:** `apps/web/src/__tests__/middleware.test.ts` › "runs for a page route"
 
+<!-- endregion cloudflare -->
+
 ### Requirement: WEB-32 — The Turnstile route rejects an unreadable body
 
 The web app SHALL answer a POST to the Turnstile verify route whose body is not JSON with status
@@ -977,6 +1011,8 @@ The web app SHALL answer a POST to the Turnstile verify route whose body is not 
 - **WHEN** the route handles it
 - **THEN** it answers 400, success false and no-store
 - **Test:** `apps/web/src/app/api/turnstile/verify/__tests__/route.test.ts` › "POST returns 400 when the request body is not valid JSON"
+
+<!-- region cloudflare -->
 
 ### Requirement: WEB-33 — The Turnstile route answers with the verification verdict
 
@@ -1008,6 +1044,8 @@ true, both with `Cache-Control: no-store`.
 - **THEN** the route answers 200 with success true and no-store
 - **Test:** Not covered — no test posts a readable token to the route.
 
+<!-- endregion cloudflare -->
+
 ### Requirement: WEB-34 — Every response carries the security headers
 
 The web app SHALL send, on every path, `X-Frame-Options: SAMEORIGIN`,
@@ -1023,6 +1061,8 @@ The web app SHALL send, on every path, `X-Frame-Options: SAMEORIGIN`,
 - **WHEN** any path is requested
 - **THEN** the response carries the five security headers
 - **Test:** Not covered — no test reads response headers; `scripts/verify-security-static.mjs` only checks that `apps/web/next.config.ts` names four of the header keys.
+
+<!-- region cloudflare -->
 
 ### Requirement: WEB-35 — Image responses are cached for a year
 
@@ -1060,6 +1100,8 @@ which returns the requested path unchanged.
 - **THEN** the path is returned unchanged
 - **Test:** `apps/web/src/lib/image-delivery/__tests__/imageDelivery.adapter.test.ts` › "buildImageUrl returns the raw public path by default"
 
+<!-- endregion cloudflare -->
+
 ### Requirement: WEB-37 — The root providers show the toast viewport
 
 The web app SHALL mount the toast viewport inside the root providers, rendering every toast of the
@@ -1088,6 +1130,8 @@ the active language, that removes it, in a polite status region.
 - **WHEN** the viewport renders
 - **THEN** its dismiss button is named with the Spanish dismiss message
 - **Test:** `apps/web/src/components/ui/Toast/__tests__/Toast.component.test.tsx` › "labels the dismiss button in the active language"
+
+<!-- region i18n -->
 
 ### Requirement: WEB-38 — A render crash shows the error state and is reported once
 
@@ -1145,6 +1189,8 @@ renders.
 - **THEN** the port captures each error once
 - **Test:** `apps/web/src/lib/observability/__tests__/reportBoundaryError.helper.test.ts` › "captures an error once however often it is reported"
 - **Test:** `apps/web/src/lib/observability/__tests__/reportBoundaryError.helper.test.ts` › "captures each distinct error"
+
+<!-- endregion i18n -->
 
 ### Requirement: WEB-39 — A screen or section only positions
 
@@ -1254,6 +1300,8 @@ The web app SHALL import a UI kit, its headless primitives or its class helpers 
 - **THEN** nothing is reported
 - **Test:** `eslint-local-rules/index.test.mjs` › "import { tv } from 'tailwind-variants'\nimport * as Dialog from '@radix-ui/react-dialog'"
 
+<!-- region e2e-playwright -->
+
 ### Requirement: WEB-43 — The web theme is the generated CSS, with no JS config
 
 The web app SHALL read every token value from the generated `@app/tokens/theme.css`, which
@@ -1294,6 +1342,10 @@ variable the tokens name for it.
 - **Test:** Not covered — no committed test renders both themes; the verify report records a
   one-off Playwright comparison of computed styles and screenshots before and after the change,
   and `e2e/glass.e2e.ts` covers the dark glass card only
+
+<!-- endregion e2e-playwright -->
+
+<!-- region design-tokens -->
 
 ### Requirement: WEB-44 — The shared tv merges every token name
 
@@ -1365,6 +1417,8 @@ The web app SHALL build the variants of every `ui/` style file with the shared `
 - **Test:** Not covered — no committed test records every block's strings; the verify report
   records a one-off comparison before and after the change
 
+<!-- endregion design-tokens -->
+
 ### Requirement: WEB-45 — A query key keeps its dynamic values in a trailing params object
 
 The web app SHALL build every key of `QueryKeys` from `QueryKeySegmentEnum` values followed, when
@@ -1397,6 +1451,7 @@ that no string segment of a key is a value the user typed or the data supplied, 
 - **Test:** `apps/web/src/lib/query/__tests__/queryKeys.constant.test.ts` › "invalidates every items query through the items all key"
 
 <!-- region supabase -->
+
 ### Requirement: WEB-46 — The auth gateway names each sign-in failure
 
 The web app SHALL reject a sign-in through the browser's auth gateway with an `AppError` that
@@ -1436,6 +1491,7 @@ generic error (WEB-13).
 - **WHEN** a sign-in is attempted through the gateway
 - **THEN** it rejects with that same error
 - **Test:** `apps/web/src/lib/supabase/__tests__/authGateway.adapter.test.ts` › "passes any other sign-in rejection through"
+
 <!-- endregion supabase -->
 
 ### Requirement: WEB-47 — The busy labels come from the catalogs
@@ -1940,6 +1996,8 @@ mode, without a key and on the server, `getStatus` SHALL read `not-required`, an
 - **THEN** PostHog is opted in
 - **Test:** `apps/web/src/lib/observability/__tests__/consent.adapter.test.ts` › "binds the PostHog consent by default"
 
+<!-- region i18n -->
+
 ### Requirement: WEB-58 — A client block translates through the app's translator
 
 The web app SHALL give every client component one translator, `useAppTranslator()` of
@@ -2029,6 +2087,8 @@ through `renderWithIntl`, never next-intl.
 - **Test:** Not covered — no test of this app reads its imports; `local/dependency-seam` refuses
   such an import (harness/dependency-seams SEAM-03) and `pnpm verify:dependency-seams` fails an
   allowlist entry or a violation for it (SEAM-07), both inside `pnpm validate`
+
+<!-- endregion i18n -->
 
 ### Requirement: WEB-61 — The sampled screens keep their messages in both languages
 
@@ -2535,6 +2595,7 @@ included; every other file, tests included, reaches them through `@/lib/routing`
   allowlist entry or a violation for it (SEAM-07), both inside `pnpm validate`
 
 <!-- region supabase -->
+
 ### Requirement: WEB-80 — The Supabase clients are the opaque backend client
 
 The web app SHALL type the clients of `src/lib/supabase/` as the opaque `BackendClientType` of
@@ -2566,9 +2627,11 @@ client `getSupabaseClient` creates (WEB-20).
 - **THEN** the Supabase auth gateway is created over the same client the browser client adapter
   created and returns
 - **Test:** `apps/web/src/lib/supabase/__tests__/authGateway.adapter.test.ts` › "hands the gateway the very client the browser client adapter creates"
+
 <!-- endregion supabase -->
 
 <!-- region sentry -->
+
 ### Requirement: WEB-81 — The Sentry adapter scrubs PII and stays silent without a DSN
 
 The web app's Sentry adapter, the optional provider of the `sentry` capability, SHALL send
@@ -2651,6 +2714,7 @@ its SDK replaced at its module.
 - **WHEN** the port contract runs against it
 - **THEN** every case passes
 - **Test:** `apps/web/src/lib/observability/__tests__/createSentryObservability.adapter.test.ts` › "the observability port contract"
+
 <!-- endregion sentry -->
 
 ### Requirement: WEB-85 — An opt-in start with no recorded grant removes what PostHog stored
@@ -2710,7 +2774,11 @@ gateway whose session is none and whose sign-in rejects with the `NOT_CONFIGURED
 `auth.error.notConfigured` key. Every sign-in failure the app names SHALL have its `auth.error`
 message key in every catalog.
 
+<!-- region supabase -->
+
 **Evidence:** `apps/web/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/web/src/lib/auth/noopAuthGateway.helper.ts:10-44`, `apps/web/src/lib/auth/authGateway.constant.ts:2-22`, `apps/web/src/services/Auth/auth.service.ts:7`, `apps/web/src/app/AuthProviders.tsx:22`
+
+<!-- endregion supabase -->
 
 #### Scenario: no backend is kept
 
@@ -2728,12 +2796,14 @@ message key in every catalog.
 - **Test:** `apps/web/src/lib/auth/__tests__/authGateway.adapter.test.ts` › "serves a gateway with every method of the auth gateway port"
 
 <!-- region supabase -->
+
 #### Scenario: the Supabase gateway is listed
 
 - **GIVEN** the `supabase` capability, whose region lists the Supabase part's gateway
 - **WHEN** the gateway is requested
 - **THEN** it is the gateway `src/lib/supabase/authGateway.adapter.ts` serves
 - **Test:** `apps/web/src/lib/auth/__tests__/authGateway.adapter.test.ts` › "serves the gateway the supabase capability builds"
+
 <!-- endregion supabase -->
 
 #### Scenario: every failure has its message
@@ -2783,6 +2853,8 @@ other property and an event an earlier hook dropped.
 - **THEN** it stays dropped
 - **Test:** `apps/web/src/lib/posthog/__tests__/scrubCampaignParams.helper.test.ts` › "passes a dropped event through as dropped"
 
+<!-- region e2e-playwright -->
+
 ### Requirement: WEB-88 — An e2e build sends nothing to PostHog
 
 The web app SHALL hold no PostHog client in a build made with `NEXT_PUBLIC_E2E_BUILD` set to `1`,
@@ -2804,6 +2876,8 @@ whatever key it reads, so a local end-to-end run reaches no PostHog project. The
 - **WHEN** the client module loads in the browser
 - **THEN** PostHog is available
 - **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "a build with a key and no e2e marker holds a PostHog client"
+
+<!-- endregion e2e-playwright -->
 
 ### Requirement: WEB-89 — Product events leave through one analytics seam, allowlisted and scrubbed
 
@@ -2915,6 +2989,7 @@ floating footer leaving room under the content with no prop on `Content`.
 - **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
 
 <!-- region screen-templates -->
+
 ### Requirement: WEB-92 — The info and status presets are filled only by props
 
 `src/components/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
@@ -2947,6 +3022,7 @@ by a demo screen of the app.
 - **WHEN** the primary action is clicked
 - **THEN** its handler is called once, and no back or close control is rendered
 - **Test:** `apps/web/src/components/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
+
 <!-- endregion screen-templates -->
 
 ### Requirement: WEB-93 — A route renders one screen, and every screen renders a template
@@ -3023,6 +3099,8 @@ the app that draws data SHALL take one `state` and render it through `AsyncBound
 
 ## Open questions
 
+<!-- region cloudflare -->
+
 - **Q1** — `docs/infrastructure.md:109` and `docs/infrastructure.md:111` list `X-XSS-Protection`
   and a `Content-Security-Policy`, and `docs/infrastructure.md:92` puts HSTS at Cloudflare, but
   `apps/web/next.config.ts:14` sends neither of the first two and adds `Strict-Transport-Security`
@@ -3030,6 +3108,11 @@ the app that draws data SHALL take one `state` and render it through `AsyncBound
 - **Q2** — `docs/infrastructure.md:136` names the Cloudflare Images or R2 adapters as the default
   image delivery, but `apps/web/src/lib/image-delivery/imageDelivery.adapter.ts:4` defaults to the
   public delivery (WEB-36).
+
+<!-- endregion cloudflare -->
+
+<!-- region template-maintainer -->
+
 - **Q3** — Closed on 2026-11-16 by `openspec/changes/archive/2026-11-15-app-behaviour/`: a
   failed query queues no toast and the dashboard shows its error state (WEB-07, WEB-26).
 - **Q4** — Closed on 2026-11-14 by `openspec/changes/archive/2026-11-14-error-surfacing/`: the
@@ -3041,3 +3124,5 @@ the app that draws data SHALL take one `state` and render it through `AsyncBound
 - **Q6** — Closed on 2026-11-16 by `openspec/changes/archive/2026-11-15-i18n/`: client
   components render in the active locale, the document language follows it, and the language
   button switches back (WEB-15, WEB-16).
+
+<!-- endregion template-maintainer -->

@@ -1,11 +1,15 @@
 # Screen templates
 
 > **Governs:** `packages/ui-contracts/src`, `eslint-local-rules/screen-templates.detect.mjs`, `eslint-local-rules/data-state.detect.mjs`
+
 <!-- region web-next -->
 > **Governs:** `apps/web/src/components/templates`
+
 <!-- endregion web-next -->
+
 <!-- region mobile-expo -->
 > **Governs:** `apps/mobile/src/components/templates`
+
 <!-- endregion mobile-expo -->
 > **Verified against the code:** 2026-12-03 at `f8318be5`
 

@@ -199,6 +199,8 @@ Available aliases:
 - `@app/*` → workspace packages (`@app/core`, `@app/tokens`, etc.)
 - `#src/*` → `src/*` of the package that holds the file, for its own sources
 
+<!-- region template-maintainer -->
+
 **A package imports its own files through `#src/`.** Each package another
 workspace consumes by source (`core`, `cloudflare`, `i18n`, `supabase`,
 `tokens`) declares `"imports": { "#src/*": "./src/*.ts" }` in its
@@ -216,6 +218,8 @@ package: a file reaches another workspace by its `@app/*` name, never through a
 test pins each package's mapping into its own `src`. A package test reaches the unit it
 tests through `#src/` or `@/`: it runs inside its own package, where both
 resolve.
+
+<!-- endregion template-maintainer -->
 
 **One exception remains: an app barrel.** An `index.ts` under `apps/*/src` may
 re-export its block's files by `./` (`export { X } from './X.component'`). A
@@ -398,6 +402,9 @@ screen.getByRole('heading', { name: /item title/i })
 - Semantic queries only: `getByRole`, `getByText`, `getByLabelText`
 - No `data-testid`, no `container`, no `getByTestId`
 - One test file per component/hook
+
+<!-- region web-next -->
+
 - **A unit's test lives in the `__tests__/` of the unit's own folder and carries the unit's
   stem**: `X/Y.<suffix>.tsx` is tested by `X/__tests__/Y.<suffix>.test.tsx`. That holds in a
   block folder (`components/ui/ErrorState/__tests__/ErrorState.component.test.tsx`), a hook's
@@ -405,6 +412,9 @@ screen.getByRole('heading', { name: /item title/i })
   package's `src/` folders, and for a unit outside `src/`: `apps/web/next.config.ts` is tested by
   `apps/web/__tests__/next.config.test.ts`. An index file is a unit like any other. Owner
   decision 57 (2026-11-15) chose this over a test beside its unit.
+
+<!-- endregion web-next -->
+
 - An Expo Router route test is named after its route file as `<route>.route.test.tsx`, in the
   `__tests__/` of the route's folder: `src/app/_layout.tsx` is tested by
   `src/app/__tests__/layout.route.test.tsx`, `src/app/index.tsx` by
@@ -414,6 +424,9 @@ screen.getByRole('heading', { name: /item title/i })
   `../`; `@app/tooling`, plain `.mjs` with no alias, is the one workspace that uses `../`.
 - `src/test/` (setup, the test helper, MSW handlers and server, module mocks) and `__mocks__/`
   are shared test infrastructure, not unit tests, and no rule judges where they sit.
+
+<!-- region sdd -->
+
 - `pnpm verify:tests` fails a test beside its unit, one in a higher `__tests__/`, one whose stem
   names neither a unit of the folder that holds its `__tests__/` nor that folder (a folder is a
   unit, tested by a test named after it in its own `__tests__/`), and a `__tests__/` inside
@@ -421,6 +434,9 @@ screen.getByRole('heading', { name: /item title/i })
   test's relative imports and every citation of its old path in `openspec/specs/` and `docs/`;
   a project that adopts the rule runs it once. The Vitest configs read `src/**/__tests__/` and
   the workspace's root `__tests__/`.
+
+<!-- endregion sdd -->
+
 - Every Vitest suite runs shuffled. `@app/tooling/vitest-sequence` seeds the order of the tests
   inside each file from the commit, so a test that passes only after another one can fail on the
   next commit. A checkout with no commit fails to load the config unless `VITEST_SEQUENCE_SEED`
@@ -454,9 +470,13 @@ Run `pnpm lint:fix` to auto-correct before committing.
 
 ## 12. Component Folder Casing
 
+<!-- region web-next -->
+
 In `apps/web/src/components/` all subfolder names are **PascalCase**.
 Feature folders at the route level follow lowercase convention (e.g.
 `features/items`, `screens/Home`).
+
+<!-- endregion web-next -->
 
 ---
 
@@ -544,9 +564,13 @@ The deterministic subset is enforced by ESLint and is a **hard gate** (ERROR):
 | Captured `.map` / `.filter` / `.sort` / `.reduce` (not inline in JSX)   | `local/logic-in-view`                           | ERROR |
 | Client `async` view body / `.then` chain                                | `no-restricted-syntax` (NO_ASYNC_VIEW)          | ERROR |
 
+<!-- region web-next -->
+
 `apps/web` RSC async screens are an explicit allowlist
 (`RSC_ASYNC_SCREEN_OVERRIDE`) — they may be `async`, since RSC vs client is not
 distinguishable by file suffix. Every other rule above still applies to them.
+
+<!-- endregion web-next -->
 
 Whether a single `useState` is a trivial toggle, whether a one-statement handler
 hides business meaning, and whether a derivation is "trivial" are **not
@@ -607,10 +631,13 @@ The catalog key type is the shape of the English catalog, the catalog of the
 default and fallback language, and `resources` is typed by it: a catalog that
 lacks a key of the English one fails typecheck.
 
+<!-- region i18n -->
 > Status: **cross-locale key parity is enforced** by
 > `packages/i18n/src/locales/__tests__/resources.constant.test.ts` inside `pnpm validate`:
 > it compares every catalog of `resources` with every other and needs one per supported
 > language. Key **casing** and brace balance are not yet enforced. Tracked in §21.
+
+<!-- endregion i18n -->
 
 ---
 
@@ -742,16 +769,26 @@ reject is met in one adapter that hands the code a shape they accept.
 
 > **No allowlist files.** A `*-allowlist.json` freezes a backlog into a file
 > nobody reads and the ratchet stops moving. A rule either passes clean here, or
-> the code is fixed, or the rule does not land. See `docs/GENERALIZATION_PLAN.md`
-> decision 1.
+> the code is fixed, or the rule does not land.
+
+<!-- region template-maintainer -->
+> See `docs/GENERALIZATION_PLAN.md` decision 1.
+
+<!-- endregion template-maintainer -->
 >
-> **Three exceptions.** `scripts/verify-english.allow.json`, the allowlist of
+> **The exceptions.**
+
+<!-- region english-artifacts -->
+> `scripts/verify-english.allow.json`, the allowlist of
 > `verify:english` (§15), cannot hold a backlog: it holds one entry, the vendored
 > archify's `locales/es.json`, which archify reads at run time and which waits on
 > the owner (under the LAW "A check is never forced or skipped"), each entry
 > names its file, its line (the text or a pattern) and the reason the line keeps
 > that text, and the gate fails an entry that excuses no line, so a stale one
-> cannot stay. `eslint-style-positioning-allowlist.json`, read by the styling
+> cannot stay.
+
+<!-- endregion english-artifacts -->
+> `eslint-style-positioning-allowlist.json`, read by the styling
 > rules (§22), is held the same way: it ships empty, an entry names its file,
 > its rule and why the value cannot move, and `verify:allowlist-freshness` fails
 > an entry whose file no longer breaks its rule. The owner asked for it with
@@ -784,6 +821,8 @@ routed skill — it runs when someone routes to it, and not otherwise).
 An instruction is not a gate. Two rules written in the same voice, in the same
 file, hold very differently when one is backed by a hook and the other by prose.
 This table exists so that difference is visible.
+
+<!-- region template-maintainer -->
 
 | Rule                        | Method        | Mechanism                                                           |
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
@@ -867,6 +906,8 @@ when the mechanism lands **and passes clean with no exemption file**; the
 `verify:english`, styling and dependency-seam allowlists are the three
 exceptions, and §20 says how they stay honest.
 
+<!-- endregion template-maintainer -->
+
 ### What backs each LAW of `AGENTS.md`
 
 Moved from `AGENTS.md`, word for word; each LAW there keeps one line that points here.
@@ -903,6 +944,8 @@ The rule of the LAW of the same name in `AGENTS.md`, which quotes the owner's de
 2026-11-14 and 2026-11-15. Why a kit and each primitive have one wrapper, and what stays
 direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
 
+<!-- region design-tokens -->
+
 | Who                                                                   | Holds                                                                                                            |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | A block under `src/components/ui/`, or a screen's own `components/`  | Its look: colour, background, border, radius, typography, shadow, opacity, states and variants, in `*.style.ts` |
@@ -910,13 +953,21 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
 | `src/helpers/layout.style.ts`                                         | The positioning classes the screens share                                                                        |
 | `packages/tokens/src/tokens.constant.ts`                              | Every value: colours, scales, widths, glyph sizes, insets, fonts, shadows, motion; the generated outputs follow |
 
+<!-- endregion design-tokens -->
+
 - **A value is a token** (`bg-accent`, `max-w-content`, `px-pill-x`, `colors.accent`) **or a step of
   Tailwind's scale** (`px-2.75`, `duration-120`). Never a raw colour, a palette colour
   (`bg-white/…`) or an arbitrary value (`max-w-[28rem]`).
+
+<!-- region design-tokens -->
+
 - **A new value goes in the token source**, `packages/tokens/src/tokens.constant.ts`; then
   `pnpm --filter @app/tokens generate` writes the web theme, the NativeWind preset, the mobile
   theme variables and the theme names the shared `tv` registers. A generated file is never edited by hand (`verify:theme-sync`), and
-  `apps/web/src/app/globals.css` declares no value of its own.
+  apps/web/src/app/globals.css declares no value of its own.
+
+<!-- endregion design-tokens -->
+
 - **The kit sits behind `ui/`.** A UI kit, its primitives and its class helpers are imported by a
   `ui/` block only, so the look and the kit are one replaceable layer. Each primitive has one
   wrapper, and only its component file imports it (§23): `ui/Image` draws `next/image` on web,
@@ -938,6 +989,9 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   the variants a `tv` config takes, and each block's `__tests__/<Block>.constant.test.ts` compares
   its unions and tuples with it, so typecheck fails when they disagree.
 - **A different look** is a variant or a prop of a `ui/` block, never a class in the screen.
+
+<!-- region web-next -->
+
 - **A web `ui/` style file builds its variants with the shared `tv`**
   (`apps/web/src/components/ui/variants.helper.ts`), never the kit's own: the helper is the one
   seam of `tailwind-variants` and `tailwind-merge`, so `local/dependency-seam` refuses `tv` in any
@@ -949,6 +1003,8 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   the tailwind-merge theme key of its namespace, so a new token needs no code change. `ui/Text`
   alone keeps `{ twMerge: false }`, so a tone or a weight set beside a variant keeps both
   classes.
+
+<!-- endregion web-next -->
 
 ```ts
 // WRONG — a screen style holds a look
@@ -976,11 +1032,15 @@ export const LOGIN = { DIVIDER: 'my-6', FORM: 'flex flex-col gap-4' }
 
 ## 23. Every Library Behind Its Seam
 
+<!-- region template-maintainer -->
+
 Decisions 51, 52 and 58 of `docs/INIT_AND_HARNESS_PLAN.md`, recorded with the registry, the two
 rules, the gate and what stays out in `docs/decisions/0002-every-library-behind-an-adapter.md`.
 The owner, 2026-11-15 (translated
 from Spanish): "every package that is not core must be decoupled and have an adapter, in ui as a
 wrapper for example", and "Not only the UI libraries, but all the libraries themselves."
+
+<!-- endregion template-maintainer -->
 
 **Every package is registered** in `.agents/contracts/dependencies.json`, the one answer to "where
 may this be imported": one entry per package, or package subpath, that a `package.json` declares
@@ -1070,12 +1130,16 @@ the root when it may render, and `AppSafeAreaProvider` gives it the safe area. A
 through `applyTheme` of `src/lib/theme/colorScheme.adapter.ts`, by the theme config and by every
 test outside `lib/theme` that switches it.
 
+<!-- region supabase -->
+
 **A vendor client crosses no package boundary.** `@app/supabase` hands out its browser and server
 clients as `BackendClientType`, a branded type that names no Supabase type, and the auth gateway
 takes one; only `packages/supabase/src/backendClient.adapter.ts` turns it back into the SDK
 client, so an adapter that reads data over the client is a `packages/supabase/src/*.adapter.ts`.
 Each app's `src/lib/supabase/*.adapter.ts` is the one importer of `@app/supabase`: the client,
 typed `BackendClientType`, and the auth gateway its auth provider receives.
+
+<!-- endregion supabase -->
 
 **A migration freezes, then shrinks.** An import a migration has yet to move is listed, one entry
 per file and package, in `eslint-dependency-seam-allowlist.json`, as
@@ -1109,10 +1173,14 @@ review refuses a new import listed under a migration still open.
 
 ## 24. One Rule Set for Every App and Package
 
+<!-- region template-maintainer -->
+
 Decision 52 of `docs/INIT_AND_HARNESS_PLAN.md`. The owner, 2026-11-15 (translated from Spanish):
 "web and app have to be standardized, and any other project, that is, they have to always follow
 the same rules and centralize it if possible, because if later plain React is added for example it
 should follow the same rules".
+
+<!-- endregion template-maintainer -->
 
 **The rule sets live in `eslint.rules.mjs`; `eslint.config.mjs` only says where each applies.** A
 rule set more than one workspace shares applies by pattern, never by naming a workspace. What a
@@ -1138,8 +1206,19 @@ the file. The gates that walk the apps (`verify:allowlist-freshness`, `verify:ma
 **What stays scoped to one workspace**, because it is that workspace's own:
 
 - `packages/core/src`: `local/core-import-boundary`, the domain layer importing nothing external.
+
+<!-- region design-tokens -->
+
 - `packages/tokens/src`: literal values are allowed, since the tokens are their source.
+
+<!-- endregion design-tokens -->
+
+<!-- region supabase -->
+
 - `packages/supabase/src/types.ts`: ignored, since its generator owns its key order.
+
+<!-- endregion supabase -->
+
 - `packages/tooling`: the Node globals of its `.mjs` modules, shared with the root scripts.
 
 **A new app inherits every rule with no config change.** Add its folder under `apps/` with a
@@ -1171,12 +1250,16 @@ under `eslint-local-rules/` names an app.
 | `pnpm validate`     | Full gate: lint + typecheck + test + build |
 | `pnpm prepare`      | Initialize Husky hooks                     |
 
+<!-- region template-maintainer -->
+
 **Shared tooling lives in `@app/tooling`** (decision 46 of `docs/INIT_AND_HARNESS_PLAN.md`). A
 script more than one workspace imports, such as the Vitest base and sequence or the process-tree
 kill, is a module of `packages/tooling`, declared as a `workspace:*` devDependency and imported by
 name. A root `scripts/` file is a repository gate, and no workspace imports it. Turborepo hashes
 `@app/tooling` into the tasks of every workspace that declares it, and the root configs the tasks
 read are `globalDependencies` in `turbo.json`, so editing them invalidates the cached results.
+
+<!-- endregion template-maintainer -->
 
 Pre-commit hook runs `lint-staged` (ESLint + Prettier on staged `.ts/.tsx`).
 Commit-msg hook enforces conventional commits via commitlint.

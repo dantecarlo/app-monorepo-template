@@ -1,8 +1,10 @@
 # Template propagation playbook
 
 > **Governs:** `.claude/skills/propagate-from-template`, `template.manifest.json`
+
 <!-- region template-maintainer -->
 > **Governs:** `.agents/contracts/downstream-projects.json`
+
 <!-- endregion template-maintainer -->
 > **Verified against the code:** 2026-12-03 at `f8318be5`
 
@@ -159,7 +161,13 @@ rg "@app/" --type json -l
   `pnpm run init <slug>` / `scripts/init-project.mjs`; the scan above catches
   residuals)
 - `package.json` `name` fields in each workspace package
+
+<!-- region mobile-expo -->
+
 - `apps/mobile/app.json`: `slug`, `ios.bundleIdentifier`, `android.package`
+
+<!-- endregion mobile-expo -->
+
 - Env-var prefixes: verify `NEXT_PUBLIC_` and `EXPO_PUBLIC_` variables match
   the downstream project's naming conventions
 

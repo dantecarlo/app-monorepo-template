@@ -38,13 +38,36 @@ See `docs/memory.md` for the LOAD and CONTRIBUTE flow.
 
 ## Key docs
 
+<!-- region web-next -->
+
 | Doc                                    | Purpose                                                                 |
 | -------------------------------------- | ----------------------------------------------------------------------- |
 | `docs/code-standards.md`               | Binding code conventions — read before writing any code                 |
 | `docs/architecture/shared.md`          | Monorepo and cross-package sharing model                                |
 | `docs/architecture/web.md`             | Next.js App Router fractal structure                                    |
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
+| Doc                                    | Purpose                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------- |
 | `docs/architecture/mobile.md`          | Expo Router fractal structure                                           |
+
+<!-- endregion mobile-expo -->
+
+<!-- region cloudflare -->
+
+| Doc                                    | Purpose                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------- |
 | `docs/infrastructure.md`               | Hosting, edge security, origin-lock, cache rules                        |
+
+<!-- endregion cloudflare -->
+
+<!-- region e2e-playwright -->
+
+| Doc                                    | Purpose                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------- |
 | `docs/e2e.md`                          | End-to-end testing harness (Playwright via dlx)                         |
 | `docs/propagation.md`                  | How to sync template improvements into downstream projects              |
 | `docs/maps/global-map.md`              | Navigable index of every shared and global artifact                     |
@@ -59,6 +82,8 @@ See `docs/memory.md` for the LOAD and CONTRIBUTE flow.
 | `.agents/agents/e2e-author.agent.md`   | Writes or repairs one Playwright spec (neutral source)                   |
 | `.agents/agents/skill-author.agent.md` | Creates or improves one skill through its owning skill (neutral source)  |
 | `.claude/skills/validate-all/SKILL.md` | Full validation harness                                                 |
+
+<!-- endregion e2e-playwright -->
 
 ---
 
@@ -78,6 +103,8 @@ the e2e stage are in `docs/harness.md` § Layer 3.
 
 ## Spec-driven changes
 
+<!-- region sdd -->
+
 A change that adds, modifies or removes a requirement of a living spec, or creates
 a unit no spec describes yet, runs the SDD lifecycle: load the `sdd` skill and
 follow `openspec/README.md` (proposal, spec deltas, a design only for an
@@ -86,6 +113,8 @@ in one context, the main session or the `sdd-steward` agent, never one subagent
 per phase. A small change needs no spec; its commit and pull request are the
 record. Owner requests are
 quoted in English, translated and marked when written in another language.
+
+<!-- endregion sdd -->
 
 ---
 
@@ -137,8 +166,21 @@ under a different name has no import to detect.
 
 ### Styling lives in the components — LAW
 
-Applies to `apps/web` and `apps/mobile`, and to every app added later. The
-owner decided it on 2026-11-14 (translated from Spanish): "move everything to
+Applies to every app in the monorepo, and to every app added later.
+
+<!-- region web-next -->
+
+The web app is `apps/web`.
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
+The mobile app is `apps/mobile`.
+
+<!-- endregion mobile-expo -->
+
+The owner decided it on 2026-11-14 (translated from Spanish): "move everything to
 ui, that rule is a pillar. The screen or section files must contain only
 positioning, and the components are what must hold the other styles, but
 everything centralized in styles and the tokens." And, for the kit behind it,
@@ -156,11 +198,15 @@ StyleSheet entries and style props hold flex and grid, gap, order,
 alignment, position and inset, z-index, the size that places a block, and the
 space between blocks.
 
+<!-- region design-tokens -->
+
 **Every value comes from the tokens**: `packages/tokens`, through the Tailwind
 and NativeWind presets or the token constants, or a step of Tailwind's own
 scale. No raw colour, no Tailwind palette colour, no arbitrary value (`[…]`),
 no inline style object with a visual key. A value no token carries becomes a
 token in `packages/tokens`.
+
+<!-- endregion design-tokens -->
 
 **The look and the kit live in one replaceable layer.** Only a `ui/` block
 imports a UI kit, its primitives or its class helpers: shadcn's
@@ -169,10 +215,14 @@ imports a UI kit, its primitives or its class helpers: shadcn's
 screen-local components import the `ui/` blocks, so swapping the kit rewrites
 `ui/` and nothing else.
 
+<!-- region web-next -->
+
 **A different look is a change to the block**, as a variant or a prop of an
 existing `ui/` block, or a new block when none fits (the LAW above); never a
 class added in the screen. The document's own base, `html` and `body`, lives
 in the base styles of `apps/web/src/app/globals.css`.
+
+<!-- endregion web-next -->
 
 **What this forbids**: a colour, size, weight or radius in a screen's or a
 route's style; a hex or an arbitrary value in any style file; restyling a
@@ -223,12 +273,16 @@ written, and by review beyond it; what it reads and what it does not:
 Applies to every agent that touches this repository, and to every change,
 however small it looks. A one-line fix is still a change to a system.
 
+<!-- region sdd -->
+
 **Understand before editing.** Read the code around the change, its callers,
 its tests, and the docs that own the concern: `docs/code-standards.md` and its
 enforcement table (§21), `docs/architecture/`, the decision records in
 `docs/decisions/`, and the living spec of the unit in `openspec/specs/`. Look
 for an existing service, adapter, hook, component or screen before creating
 one, so it is reused rather than duplicated (`docs/code-standards.md` §0).
+
+<!-- endregion sdd -->
 
 **Fix the cause, at its altitude.** A change that makes one symptom go away
 while the mechanism behind it stands is not a fix; it is a second defect
@@ -284,6 +338,8 @@ A tool setting whose name merely starts with `force` and that overrides no
 refusal, such as Chromium's `--force-device-scale-factor`, is not a force
 option.
 
+<!-- region diagrams -->
+
 **The registered exceptions**: `taskkill /T /F` and `taskkill /F /PID …`
 in `scripts/agent-harness/reaper/**` and
 `packages/tooling/src/process-tree.mjs`. On Windows a taskkill without `/F`
@@ -295,6 +351,8 @@ archify's `preview.stop({ force: true })` in
 first asked the preview to stop; the owner registered it on 2026-11-26
 (translated from Spanish): "that archify thing goes into the exceptions".
 Only the owner registers another, here.
+
+<!-- endregion diagrams -->
 
 **Enforced by** the no-force hook in Claude Code, which fails closed, and by review beyond it;
 what it reads and what it does not: `docs/code-standards.md` §21 § What backs each LAW.
@@ -472,10 +530,36 @@ Every role loads `ticket-flow` first; with no docs/process/ticket-flow.md, run `
 | Styling         | Tailwind CSS 4 (web), NativeWind 4 (mobile)                                                                                                                    |
 | Language        | TypeScript 6, React 19.3                                                                                                                                       |
 | Runtime         | Node 24                                                                                                                                                        |
-| Shared packages | `packages/core` (domain), `packages/cloudflare`, `packages/i18n`, `packages/supabase`, `packages/tokens`, `packages/tooling` (shared test and process scripts) |
+| Shared packages | `packages/core` (domain), `packages/tooling` (shared test and process scripts), and the package of each capability listed below |
 | Database / Auth | Supabase Cloud (Postgres, Auth, RLS, Edge Functions)                                                                                                           |
 | Edge / Security | Cloudflare (DNS proxy, WAF, DDoS, Turnstile, CDN)                                                                                                              |
 | Hosting         | Vercel (Next.js)                                                                                                                                               |
+
+The package of each capability:
+
+<!-- region cloudflare -->
+
+- `packages/cloudflare`
+
+<!-- endregion cloudflare -->
+
+<!-- region i18n -->
+
+- `packages/i18n`
+
+<!-- endregion i18n -->
+
+<!-- region supabase -->
+
+- `packages/supabase`
+
+<!-- endregion supabase -->
+
+<!-- region design-tokens -->
+
+- `packages/tokens`
+
+<!-- endregion design-tokens -->
 
 ---
 
@@ -486,8 +570,19 @@ must never import framework or vendor SDKs. Infrastructure adapters
 (`*.adapter.ts`) implement port interfaces from the core and are the only layer
 that may import Supabase, Next.js, or other framework APIs.
 
-See `docs/architecture/shared.md`, `docs/architecture/web.md`, and
-`docs/architecture/mobile.md`.
+See `docs/architecture/shared.md`.
+
+<!-- region web-next -->
+
+The web app's layout: `docs/architecture/web.md`.
+
+<!-- endregion web-next -->
+
+<!-- region mobile-expo -->
+
+The mobile app's layout: `docs/architecture/mobile.md`.
+
+<!-- endregion mobile-expo -->
 
 ---
 
@@ -505,17 +600,31 @@ stack.
   `supabase` command.
 - Never print or paste the access token or DB password into chat or commits.
   Confirm a variable is loaded by its character count only.
+
+<!-- region supabase -->
+
 - A function `postgres` creates outside the `public` and `extensions` schemas is
   executable by its owner only (`0004_auth_helpers.sql` revokes PUBLIC's default
   EXECUTE). Grant EXECUTE to the roles that call it in the same migration, or the
   call fails at run time. See `packages/supabase/docs/database.md`.
 
+<!-- endregion supabase -->
+
 - Never put secrets in `NEXT_PUBLIC_` or `EXPO_PUBLIC_` namespaces. A root `.env` is read by
   neither framework.
 
+<!-- region supabase -->
+
 The `.env` of `packages/supabase` and how to apply migrations: `packages/supabase/docs/database.md`
-§ Working against the cloud project. Which env file each app reads, and what it holds:
-`docs/infrastructure.md` § Env layout.
+§ Working against the cloud project.
+
+<!-- endregion supabase -->
+
+<!-- region cloudflare -->
+
+Which env file each app reads, and what it holds: `docs/infrastructure.md` § Env layout.
+
+<!-- endregion cloudflare -->
 
 ---
 

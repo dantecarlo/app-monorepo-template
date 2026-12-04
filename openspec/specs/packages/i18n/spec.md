@@ -128,6 +128,8 @@ The i18n package SHALL write every interpolated value as a single-brace ICU argu
 - **THEN** the argument is written in single braces, in both catalogs
 - **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:595` records brace balance as not enforced
 
+<!-- region template-maintainer -->
+
 ### Requirement: I18N-09 — The translation key type is the default language's catalog shape
 
 The i18n package SHALL type a locale resource's translation as the shape of the English catalog,
@@ -142,6 +144,8 @@ resource, so that a catalog lacking a key of the English one fails the type chec
 - **WHEN** the package is type-checked
 - **THEN** the Spanish entry of resources is rejected for lacking it
 - **Test:** Not covered — a type, checked by `pnpm --filter @app/i18n typecheck`; the verify report of `openspec/changes/archive/2026-11-15-i18n/` records that run against a catalog missing one key
+
+<!-- endregion template-maintainer -->
 
 ### Requirement: I18N-10 — The entry point exposes the language contract
 
@@ -167,6 +171,7 @@ TranslationValuesType.
 - **Test:** `packages/i18n/src/__tests__/index.test.ts` › "the entry point exports no catalog shape, only the types above"
 
 <!-- region web-next -->
+
 ### Requirement: I18N-11 — The catalogs carry a message per sign-in failure
 
 The i18n package SHALL define, in every catalog, one message for each sign-in failure the web
@@ -181,6 +186,7 @@ auth.error.notConfigured and auth.error.rateLimited.
 - **WHEN** every catalog is searched for it
 - **THEN** each catalog holds a value for every key
 - **Test:** `apps/web/src/lib/auth/__tests__/authGateway.constant.test.ts` › "names a message every catalog holds for each sign-in failure"
+
 <!-- endregion web-next -->
 
 ### Requirement: I18N-12 — One translator type for both apps
@@ -220,6 +226,11 @@ TranslationValuesType, the arguments by name, each a string or a number.
 
 - **Q1** — `docs/code-standards.md:575` requires PascalCase namespace segments in catalog keys,
   but the catalogs use camelCase ones (`packages/i18n/src/locales/en.json:17`).
+
+<!-- region template-maintainer -->
+
 - **Q2** — Closed on 2026-11-16 by `openspec/changes/archive/2026-11-15-i18n/`: the key type
   comes from the English catalog, the catalog of the default language, and types every entry of
   resources (I18N-09).
+
+<!-- endregion template-maintainer -->

@@ -1,9 +1,12 @@
 # harness/dependency-seams — living spec
 
+<!-- region template-maintainer -->
 > **Governs:** `.agents/contracts/dependencies.json`, `eslint-dependency-seam-allowlist.json`, `eslint-local-rules/dependency-seam.detect.mjs`, `eslint-local-rules/wrapped-import.detect.mjs`, `scripts/dependency-seams.detect.mjs`, `scripts/eslint-config.detect.mjs`, `scripts/verify-dependency-seams.mjs`, `eslint.config.mjs`, `eslint.rules.mjs`
 > **ID prefix:** `SEAM`
 > **Derived from:** `docs/code-standards.md`, `docs/INIT_AND_HARNESS_PLAN.md`
 > **Verified against the code:** 2026-12-03 at `cb2cba91`
+
+<!-- endregion template-maintainer -->
 
 ## Purpose
 
@@ -97,6 +100,8 @@ builtin resolves to the registry's `node:*` entry.
 - **THEN** it is reported as outside the seam of the `node:*` entry
 - **Test:** `eslint-local-rules/dependency-seam.cases.mjs` › "a Node builtin outside its seam is refused"
 
+<!-- region web-next -->
+
 ### Requirement: SEAM-03 — A registered package passes only inside its seam
 
 `local/dependency-seam` SHALL accept an import of a core package in any file, and an import of
@@ -148,6 +153,8 @@ judged the same way unless the entry sets `types` to `anywhere`.
 - **THEN** the first is outside its seam while the registry names `@sentry/nextjs`, and
   unregistered once a `sentry` prune has taken its entry; the second is unregistered
 - **Test:** `eslint-local-rules/dependency-seam.cases.mjs` › "a vendor SDK the old import patterns refused is still refused"
+
+<!-- endregion web-next -->
 
 ### Requirement: SEAM-04 — Every way a file reaches a package is read
 
@@ -543,6 +550,8 @@ suffix; and `local/dependency-seam` at `error` to every JavaScript and TypeScrip
 - **THEN** none names a folder under `apps/`
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "no ESLint config or rule names an app"
 
+<!-- region design-tokens -->
+
 ### Requirement: SEAM-10 — What a workspace's framework forces follows what it declares
 
 The ESLint config SHALL read the `package.json` of every folder under `apps/` and `packages/`
@@ -644,6 +653,8 @@ the file.
 - **WHEN** the ESLint config is built for that tree
 - **THEN** it throws, naming apps/list/package.json
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "an app package.json that is not a JSON object fails the config load, naming it"
+
+<!-- endregion design-tokens -->
 
 ### Requirement: SEAM-11 — A react-native primitive a ui block is named after passes only inside that block
 
@@ -796,6 +807,7 @@ read.
 - **THEN** each of the five is reported as a reach of the whole module
 - **Test:** `eslint-local-rules/wrapped-import.cases.mjs` › "a reach of the whole module is refused"
 
+<!-- region mobile-expo -->
 
 ### Requirement: SEAM-14 — src/test is test infrastructure, and a test is judged by its path
 
@@ -821,6 +833,7 @@ by its own path, as the unit beside it is judged: a test under a block's folder 
 - **THEN** the import is reported
 - **Test:** `eslint-local-rules/wrapped-import.cases.mjs` › "a test outside the block is refused like the unit it tests"
 
+<!-- endregion mobile-expo -->
 
 ### Requirement: SEAM-15 — The wrapped-import rule applies to every app and package by pattern
 

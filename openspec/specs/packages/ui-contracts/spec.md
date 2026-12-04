@@ -52,6 +52,8 @@ fetching flags, whether its data is empty, and the empty and error details a scr
 - **THEN** it returns the `refreshing` state
 - **Test:** `packages/ui-contracts/src/__tests__/toDataState.helper.test.ts` › "maps a refetch with data to refreshing"
 
+<!-- region screen-templates -->
+
 ### Requirement: UIC-02 — Every template's props are declared once, for both apps
 
 `@app/ui-contracts` SHALL declare the props contract of every template and of each part of
@@ -67,3 +69,5 @@ adding only the props its own platform has.
 - **WHEN** `pnpm docs:generate --check` runs
 - **THEN** it names the template and fails
 - **Test:** `scripts/docs-generate.test.mjs` › "a template whose type file does not take its contract is named"
+
+<!-- endregion screen-templates -->

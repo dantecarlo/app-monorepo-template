@@ -36,11 +36,22 @@ require AI review:
   headers, origin-lock presence, scrubPII wired at Sentry) →
   `pnpm verify:security`
 - **Component-level a11y** → vitest-axe (in test suite)
+
+<!-- region e2e-playwright -->
+
 - **Page-level a11y** → `@axe-core/playwright` (`e2e/axe.e2e.ts`)
 - **Glass computed style** (backdrop-filter, colors, borders) →
   `e2e/glass.e2e.ts`
+
+<!-- endregion e2e-playwright -->
+
+<!-- region design-tokens -->
+
 - **Generated token outputs** (web theme, NativeWind preset, mobile theme variables equal their
   regeneration from `packages/tokens/src/tokens.constant.ts`) → `pnpm verify:theme-sync`
+
+<!-- endregion design-tokens -->
+
 - **Dead exports / unused imports** → `pnpm knip`
 - **Architecture map integrity + magic literals** → `pnpm verify:maps`
 
@@ -132,12 +143,16 @@ pnpm test:e2e
 Boots `next start` via Playwright `webServer` (requires a prior build).
 Key suites:
 
+<!-- region e2e-playwright -->
+
 - `e2e/glass.e2e.ts` — asserts glass-card computed style matches the
   locked recipe (backdrop-filter, background-color, border, box-shadow).
   Deterministic; replaces any AI "glass looks right" check.
 - `e2e/axe.e2e.ts` — `@axe-core/playwright` page-level a11y: zero
   violations across key pages with `color-contrast` + `aria-roles` rules.
 - `e2e/home.e2e.ts` and other integration suites.
+
+<!-- endregion e2e-playwright -->
 
 Visual regression (opt-in):
 

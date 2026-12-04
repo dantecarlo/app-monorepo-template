@@ -2,7 +2,12 @@
 
 > **Governs:** `.claude/skills/ticket-flow`, `.claude/skills/po-ticket`, `.claude/skills/refine-ticket`, `.claude/skills/dev-ticket`, `.claude/skills/qa-ticket`, `.claude/skills/release-ticket`, `.claude/skills/process-intake`, `.claude/skills/general-plan`, `scripts/verify-skills.mjs`, `scripts/verify-ticket-branch.mjs`, `.agents/contracts/harness-config.schema.json`
 > **ID prefix:** `TICKET`
-> **Derived from:** `openspec/changes/archive/2026-11-16-ticket-flow/source-spec.md`, `docs/harness.md`
+> **Derived from:** `docs/harness.md`
+
+<!-- region template-maintainer -->
+> **Derived from:** `openspec/changes/archive/2026-11-16-ticket-flow/source-spec.md`
+
+<!-- endregion template-maintainer -->
 > **Verified against the code:** 2026-12-02 at `2fe509c0`
 
 ## Purpose
@@ -2631,6 +2636,8 @@ to name the architect's relay.
 - **THEN** it reports one finding
 - **Test:** `scripts/verify-skills.test.mjs` › "a ticket-flow whose roles name no model selection is refused"
 
+<!-- region e2e-playwright -->
+
 ### Requirement: TICKET-38 — QA reads every comment of a pull request against its code
 
 `qa-ticket` SHALL read, on every pull request it checks, each comment the diff adds or keeps in
@@ -2662,3 +2669,5 @@ said and what the code does. The structural check SHALL hold `qa-ticket` § Step
   said and what the code does
 - **Test:** Not covered — a QA session's reading of a diff has no runner; the structural check
   holds only that the step asks for it.
+
+<!-- endregion e2e-playwright -->

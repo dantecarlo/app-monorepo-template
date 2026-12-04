@@ -70,13 +70,24 @@ Types/contracts scoped to this screen's view (ViewModels, prop shapes).
 List the GLOBAL things this screen consumes — verify each is in the
 [global map](global-map.md).
 
+<!-- region design-tokens -->
+
 | Dependency  | Source (global)                                         | Used for                |
 | ----------- | ------------------------------------------------------- | ----------------------- |
 | `<service>` | `apps/<app>/src/services/<Domain>/` (service + adapter) | `<data access>`         |
 | `<store>`   | `apps/<app>/src/stores/<name>.store.ts`                 | `<shared state>`        |
 | `<ui kit>`  | `apps/web/src/components/ui/<Comp>`                     | `<reused primitive>`    |
 | `<tokens>`  | `packages/tokens/src/tokens.constant.ts`                | `<design values>`       |
+
+<!-- endregion design-tokens -->
+
+<!-- region i18n -->
+
+| Dependency  | Source (global)                                         | Used for                |
+| ----------- | ------------------------------------------------------- | ----------------------- |
 | `<i18n>`    | `packages/i18n/src/locales/es.json`                     | `<user-facing strings>` |
+
+<!-- endregion i18n -->
 
 ## Data flow
 

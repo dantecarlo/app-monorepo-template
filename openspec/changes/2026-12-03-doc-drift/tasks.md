@@ -15,7 +15,7 @@ commit leaves the gate red for a reason this change introduced.
 - [x] T9 — re-verification after the last code change: each doc whose governed files this change moved is re-read against them, and its `Verified against the code` line moves to the commit that holds the gates · Requirements: none · Commit: 5ab9d92
 - [x] T10 — DOCDRIFT-09 and the revision of DOCDRIFT-06 and DOCDRIFT-07 in the delta, the proposal's part 6 and the owner's words · Requirements: none · Commit: dd49913
 - [x] T11 — a citation in a `SKILL.md` resolves from the root or from the skill's own folder, the vendored exclusion removed; the adaptation note of `archify` names upstream's files as upstream's, and `.claude/skills-lock.json` follows its new text · Requirements: DOCDRIFT-07 · Commit: b4ffb82
-- [ ] T12 — the inventories write one block per owner, each inside its owner's region, with the markers in the docs · Requirements: DOCDRIFT-06 · Commit: —
+- [x] T12 — the inventories write one block per owner, each inside its owner's region, with the markers in the docs · Requirements: DOCDRIFT-06 · Commit: 51a0e91
 - [ ] T13 — every passage of a doc in scope that cites a capability's files sits in that capability's region, split where a sentence cites two owners · Requirements: DOCDRIFT-09 · Commit: —
 - [ ] T14 — `scripts/prune-boundary.docs.test.mjs`: each capability pruned in turn, the cited paths and the inventory blocks of what remains checked · Requirements: DOCDRIFT-09 · Commit: —
 

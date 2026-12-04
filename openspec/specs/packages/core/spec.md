@@ -667,10 +667,12 @@ graph, not a tree. A serializer with no depth limit writes a shared copy once pe
 reaches it, so a sink that serializes the result needs a depth limit of its own.
 
 <!-- region sentry -->
+
 The Sentry configs of both apps leave `normalizeDepth` at Sentry's default of 3, and Sentry
 (`prepareEvent` in `@sentry/core` 10.61.0 for apps/web and 10.75.2 for apps/mobile) normalizes
 the data of every breadcrumb and the `user`, `contexts` and `extra` of an event to that depth
 before `beforeSend` runs, which covers every place the apps put a scrubbed value.
+
 <!-- endregion sentry -->
 
 **Evidence:** `packages/core/src/utils/scrubPII.helper.ts:77-101`,
@@ -810,12 +812,14 @@ The core package SHALL declare the consent port, `IConsentPort`, whose `grant`, 
 - **Test:** `packages/core/src/ports/consent/__tests__/consentStatus.type.test.ts` › "names the four consent statuses"
 
 <!-- region web-next -->
+
 #### Scenario: an app implements the port
 
 - **GIVEN** the web app's consent composition root, typed as `IConsentPort`
 - **WHEN** consent is granted through it
 - **THEN** its provider receives the grant
 - **Test:** `apps/web/src/lib/observability/__tests__/consent.adapter.test.ts` › "binds the PostHog consent by default"
+
 <!-- endregion web-next -->
 
 ### Requirement: CORE-28 — The key-value storage port

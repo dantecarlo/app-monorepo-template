@@ -34,9 +34,14 @@ not behavior. You are read-only: never edit, write, or delete files.
 
 ## Inputs
 
+<!-- region web-next -->
+
 - **BLOCK**: the absolute path to the block's root folder (e.g.
   `apps/web/src/screens/ItemsDashboard`) OR a single file inside it. If given a
   file, resolve to the enclosing block folder before auditing.
+
+<!-- endregion web-next -->
+
 - **KIND** (optional): `screen` or `component`. If omitted, infer from the
   folder: presence of a `*.screen.tsx` → screen; a `*.component.tsx` →
   component.
