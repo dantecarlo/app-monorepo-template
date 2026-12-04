@@ -49,7 +49,7 @@
 | PO | <session name> | all |
 | Architect | <session name> | all |
 | Dev | <session name, one row per session> | <App, Web or Backend> |
-| QA | <session name, one per dev area> | <the area it checks> |
+| QA | <a new session per ticket, or one queue for an area whose checks hold an exclusive resource> | <the area it checks> |
 | CI/CD | <session name> | every deploy target |
 | Independent area | <session name, such as Marketing> | <its own tickets> |
 

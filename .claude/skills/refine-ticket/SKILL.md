@@ -82,7 +82,10 @@ Does it carry a target version (`read version`)?
 
 ## Step 6 — Dispatch every later state
 
-- `<id> ready for QA, branch <b>` from dev → the same line to the area's QA session.
+- `<id> ready for QA, branch <b>` from dev → the same line to a new QA session of the area, at
+  once, so several tickets of one area are checked in parallel; in an area whose checks hold an
+  exclusive resource the project layer names, to that area's one QA queue instead, where it waits
+  until the ticket ahead is judged (`ticket-flow` § Roles). Never to the session that built it.
 - `<id> changes requested` from QA → the same line to the dev session.
 - `<id> current <sha>` from a dev session → § Merge queue, step 6: the turn is released and the
   pull request is taken from step 2 once its gate passes on that head.

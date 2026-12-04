@@ -62,8 +62,9 @@ only what the document did not answer:
   without delivery, apart from Closed. A core state the team has no name for keeps the core
   name; a board state with no core state is asked about, and maps onto one; the core never gains
   a state.
-- **Roles and sessions** — which session fills each role, per area; one QA session per dev area;
-  and each role's model, effort and lifetime, offering the defaults of
+- **Roles and sessions** — which session fills each role, per area; whether an area's QA runs in
+  parallel, a QA session per ticket, or is one queue because its checks hold an exclusive
+  resource; and each role's model, effort and lifetime, offering the defaults of
   `docs/model-selection.md` § Sessions.
 - **Approvals** — who approves the specs and where, and whether pushing a branch or opening a
   pull request needs the owner's word first. Say that merges into the default branch are

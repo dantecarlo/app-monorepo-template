@@ -1,7 +1,7 @@
 ---
 name: qa-ticket
 description: >
-  The QA role of the ticket flow, one session per area: checks out a ticket's branch in a
+  The QA role of the ticket flow, for one area: checks out a ticket's branch in a
   detached worktree, runs the area's end-to-end checks with the project's own harness, posts the
   evidence as a pull request comment, then returns the ticket as Changes requested or brings the
   branch current once, makes it Ready to merge and hands it to the architect, who keeps the merge

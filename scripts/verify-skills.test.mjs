@@ -147,6 +147,9 @@ const BACK_FROM_READY = 'Ready to merge → Changes requested'
 const LEADS = 'No lead archives another lead'
 const LEADS_NAMED = `It names ${LEADS}.`
 const MARKETING_ROW = '| Marketing |'
+// QA runs in parallel, one session per ticket, except in an area whose checks
+// hold an exclusive resource, whose QA is one queue.
+const QA_QUEUE_NAMED = 'It names whose QA is one queue.'
 // Every change the Marketing lead needs in the product reaches the PO as
 // this line, never the architect.
 const REQUEST_NAMED = 'It names `request: <the change>`.'
@@ -1321,6 +1324,18 @@ export const CASES = [
     }),
     expected: 1,
     name: 'a ticket-flow whose roles table has no Marketing row is refused'
+  },
+  {
+    context: skills({
+      edits: {
+        [SKILL({ folder: CONTRACT })]: replace({
+          from: QA_QUEUE_NAMED,
+          to: NAMES_NOTHING
+        })
+      }
+    }),
+    expected: 1,
+    name: 'a ticket-flow whose roles do not let QA run in parallel is refused'
   },
   {
     context: skills({

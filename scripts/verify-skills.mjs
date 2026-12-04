@@ -16,8 +16,9 @@
 //   - `ticket-flow`: its sections, a row for every state (Dropped among
 //     them), role and board operation, board operations that name the board
 //     the source of every open ticket, a pre-flight that names
-//     `process-intake`, roles that name the three leads and say that no lead
-//     archives another, a Dropped section whose drop record names
+//     `process-intake`, roles that name the three leads, say that no lead
+//     archives another and let QA run in parallel except in an area whose
+//     QA is one queue, a Dropped section whose drop record names
 //     `Superseded by:`, messages that name the hotfix's line
 //     `<id> ready to merge, hotfix`, the drop's line `<id> dropped`, the
 //     Marketing lead's `request: <the change>` to the PO and the five lines
@@ -265,6 +266,10 @@ const MODEL_SELECTION = 'docs/model-selection.md'
 const ROLES_HEADING = '## Roles'
 const NO_LEAD_ARCHIVES = 'No lead archives another lead'
 
+// QA runs in parallel, one session per ticket, except in an area whose checks
+// hold an exclusive resource the project layer names (TICKET-46).
+const QA_ONE_QUEUE = 'whose QA is one queue'
+
 // Every change the Marketing lead needs in the product reaches the PO as this
 // line, never the architect (TICKET-41).
 const REQUEST_MESSAGE = 'request: <the change>'
@@ -449,6 +454,7 @@ export const SKILL_CONTRACTS = [
       { heading: DROPPED_HEADING, text: SUPERSEDED_BY },
       { heading: ROLES_HEADING, text: MODEL_SELECTION },
       { heading: ROLES_HEADING, text: NO_LEAD_ARCHIVES },
+      { heading: ROLES_HEADING, text: QA_ONE_QUEUE },
       { heading: RULES_HEADING, text: MESSAGE_COST },
       hotfixMention({ heading: MESSAGES_HEADING }),
       droppedMention({ heading: MESSAGES_HEADING }),
@@ -969,7 +975,8 @@ export const gate = defineGate({
     'ticket-flow has its sections, a row for every state (Dropped among ' +
     'them), role and board operation, board operations that name the board the ' +
     `${BOARD_SOURCE}, a pre-flight that names process-intake, roles that ` +
-    `say ${NO_LEAD_ARCHIVES}, a Dropped ` +
+    `say ${NO_LEAD_ARCHIVES} and let QA run in parallel except in an area ` +
+    `${QA_ONE_QUEUE}, a Dropped ` +
     `section that names ${SUPERSEDED_BY}, messages that name ` +
     `${HOTFIX_MESSAGE}, ${DROPPED_MESSAGE}, the Marketing lead's ` +
     `${REQUEST_MESSAGE} and the turn lines ${TURN_MESSAGES.join(', ')}, ` +
