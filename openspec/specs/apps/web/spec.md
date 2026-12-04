@@ -1588,7 +1588,7 @@ US ingestion host. Without a key, and on the server, it SHALL never load the SDK
 observability call is a no-op and no request leaves the app; and a build without a key, or in
 `opt-in` mode, SHALL ship no `posthog-js` in the client chunks a page loads at start.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:4-19`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:23`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:38-39`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:55-80`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:88-111`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:4-19`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:31`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:46-47`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:80-112`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:120-146`
 
 #### Scenario: no key
 
@@ -1825,7 +1825,7 @@ when it names one, initialising PostHog in `granted` mode with the options it ha
 setting existed. It SHALL throw a configuration error that names the variable and the accepted
 values when, with a key set, the value names anything else, on the server too.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:32-43`, `apps/web/src/lib/posthog/resolveConsentMode.helper.ts:15-26`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:30-32`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:32-43`, `apps/web/src/lib/posthog/resolveConsentMode.helper.ts:15-26`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:38-40`
 
 #### Scenario: no setting
 
@@ -1868,7 +1868,7 @@ so it captures and stores nothing until it is opted in. In `memory` mode it SHAL
 PostHog with `persistence: 'memory'`, so it captures but keeps no cookie, local storage or session
 storage. Each mode adds nothing else to the `granted` options.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:48-55`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:64-76`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:102-111`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:48-55`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:89-108`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:136-146`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
 
 #### Scenario: `opt-in` before a grant
 
@@ -2145,7 +2145,7 @@ own, so a held call that throws drops only itself and the start still resolves t
 drop them all if it fails to load; and drop it while no load has started: without a key, on the
 server, in `opt-in` mode before a grant and after a revoke.
 
-**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:29-73`, `apps/web/src/lib/posthog/deferredClient.helper.ts:18-96`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:46-47`, `apps/web/src/lib/posthog/posthogClient.constant.ts:59`
+**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:29-73`, `apps/web/src/lib/posthog/deferredClient.helper.ts:18-96`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:54-55`, `apps/web/src/lib/posthog/posthogClient.constant.ts:59`
 
 #### Scenario: the SDK loading
 
@@ -2868,7 +2868,7 @@ apply to a key under its own name and under the `$initial_` and `$session_entry_
 posthog-js writes, on the event's properties, `$set` and `$set_once`, and it SHALL keep every
 other property and an event an earlier hook dropped.
 
-**Evidence:** `apps/web/src/lib/posthog/scrubCampaignParams.helper.ts:18-73`, `apps/web/src/lib/posthog/scrubCampaignParams.constant.ts:1-50`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:71`
+**Evidence:** `apps/web/src/lib/posthog/scrubCampaignParams.helper.ts:18-73`, `apps/web/src/lib/posthog/scrubCampaignParams.constant.ts:1-50`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:96`
 
 #### Scenario: a label-shaped campaign
 
@@ -2906,7 +2906,7 @@ The web app SHALL hold no PostHog client in a build made with `NEXT_PUBLIC_E2E_B
 whatever key it reads, so a local end-to-end run reaches no PostHog project. The root script
 `build:e2e` SHALL make that build, and the end-to-end guide SHALL build with it.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:38-39`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:88-97`, `package.json:20`, `docs/e2e.md:29`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:46-47`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:120-129`, `package.json:20`, `docs/e2e.md:29`
 
 #### Scenario: an e2e build with a key
 
@@ -3180,11 +3180,11 @@ storage.
 
 <!-- region cloudflare -->
 
-- **Q1** — `docs/infrastructure.md:121` and `docs/infrastructure.md:123` list `X-XSS-Protection`
-  and a `Content-Security-Policy`, and `docs/infrastructure.md:100` puts HSTS at Cloudflare, but
+- **Q1** — `docs/infrastructure.md:133` and `docs/infrastructure.md:135` list `X-XSS-Protection`
+  and a `Content-Security-Policy`, and `docs/infrastructure.md:112` puts HSTS at Cloudflare, but
   `apps/web/next.config.ts:14` sends neither of the first two and adds `Strict-Transport-Security`
   itself (WEB-34).
-- **Q2** — `docs/infrastructure.md:150` names the Cloudflare Images or R2 adapters as the default
+- **Q2** — `docs/infrastructure.md:170` names the Cloudflare Images or R2 adapters as the default
   image delivery, but `apps/web/src/lib/image-delivery/imageDelivery.adapter.ts:4` defaults to the
   public delivery (WEB-36).
 

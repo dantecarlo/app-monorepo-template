@@ -939,6 +939,6 @@ a value of another type, so a pre-built object or a cast cannot carry one past t
 
 ## Open questions
 
-- **Q4** — `docs/code-standards.md:678` has services throw an `AppError` with a `messageKey`, a
+- **Q4** — `docs/code-standards.md:733` has services throw an `AppError` with a `messageKey`, a
   `code` and an optional `cause`, but `packages/core/src/errors/AppError.helper.ts:4` makes
   `messageKey` optional too. See CORE-01.

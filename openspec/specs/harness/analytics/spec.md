@@ -22,7 +22,7 @@ origin, the enforcement ladder, privacy, volume, adding an event and querying. I
 product, and it SHALL list every event of the closed union of `packages/core` with when it fires
 and what it carries, so an event added to the union without its line fails a test.
 
-**Evidence:** `docs/analytics.md:144`, `scripts/analytics-standard.test.mjs:22`
+**Evidence:** `docs/analytics.md:148`, `scripts/analytics-standard.test.mjs:22`
 
 #### Scenario: the template's events
 

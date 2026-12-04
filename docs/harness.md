@@ -500,7 +500,21 @@ the pre-commit hook on staged files.
 | `verify:maps`         | The global map resolves and covers every domain and screen of every app, and no stray magic literals; `--root <dir>` runs it over another tree |
 | `verify:pairing`      | A service has its adapter and vice versa                                                  |
 | `verify:structure`    | Screen and component folders satisfy the block contract                                   |
+
+<!-- endregion sdd -->
+
+<!-- region web-next -->
+
+| Gate                  | Proves                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:security`     | The static security posture holds (`docs/code-standards.md` §18.1); #46 judges every route handler under `apps/web/src/app` and prints how many it judged of the server routes it found. `verify:security:test` plants each refusal of #46 |
+
+<!-- endregion web-next -->
+
+<!-- region sdd -->
+
+| Gate                  | Proves                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:theme-sync`   | Every generated token output (the web `theme.css`, the NativeWind preset, the mobile `themeVars`, the `themeNames` the shared `tv` registers) equals its regeneration from `tokens.constant.ts`; `verify:theme-sync:test` plants a hand edit in each and an un-regenerated source change |
 | `verify:mcp-docs`     | The generated block of `docs/mcp.md` is what `pnpm mcp:docs` wrote and lists every server, package and capability of `.agents/contracts/mcp-servers.json` plus `.mcp.json`, with each server's exact pin and its launcher command `node scripts/mcp/launch.mjs <name>`; offline, and it refuses `npx`, a missing or inexact version, a missing area or one other than `web` or `mobile`, an entry that is not a `.js`, `.mjs` or `.cjs` file, server args that are not a list of words, catalog args other than the launcher with the entry's own name, and a `.mcp.json` server named like a catalog server, or running the launcher, that does not run it with one catalog name first or gives it an argument after the name that is not a string. `verify:mcp-docs:test` plants each drift; `mcp:docs:test` drives the updater with an injected registry; `mcp:launch:test` runs the launcher as a process: the area gate, an unknown word of `ATL_MCP_AREA` named on stderr, the pinned entry imported in the launcher's own process with its argv, the catalog's server args then the ones after the name, and exit 1 for an unknown name or an entry that is not installed |
 | `verify:updaters`    | Every entry of `.agents/contracts/updaters.json` declares exactly its eight keys, a kebab-case id no other entry has, `pnpm <script>` commands of root scripts, a `runsIn` of `ci` and `local`, and `proposal: true` when its `writes` holds a rule file by the write guard's own `ruleFor`, or a wildcard (3i). `verify:updaters:test` plants each refusal under the real policy and under synthetic ones; `updaters:run:test` drives the runner against fake `git`, `gh` and shell |

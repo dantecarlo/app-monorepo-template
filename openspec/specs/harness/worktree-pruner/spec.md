@@ -541,7 +541,7 @@ removes nothing.`, remove and move nothing and exit 0. A dry run SHALL take no l
 plan whoever holds it. A run started from inside a prune (`PRUNE_WORKTREES_RUNNING` set) still
 exits before the lock.
 
-**Evidence:** `scripts/prune-worktrees.mjs:860-912`, `scripts/prune-worktrees.mjs:1063-1072`, `scripts/agent-harness/reaper/lock.mjs:152-170`
+**Evidence:** `scripts/prune-worktrees.mjs:860-912`, `scripts/prune-worktrees.mjs:1063-1072`, `scripts/agent-harness/reaper/lock.mjs:192-210`
 
 #### Scenario: another prune holds the lock
 
@@ -687,7 +687,7 @@ leaves one on disk writes none, and a dry run writes none. `pnpm worktrees:prune
 SHALL run the pruner with `--finish-orphans`. `.husky/post-merge` runs the pruner as before, with
 `--quiet` alone.
 
-**Evidence:** `scripts/prune-worktrees.mjs:146-148`, `scripts/prune-worktrees.mjs:898-912`, `scripts/prune-worktrees.mjs:1030-1062`, `scripts/prune-worktrees.detect.mjs:33-39`, `scripts/prune-worktrees.detect.mjs:205-224`, `scripts/prune-worktrees.detect.mjs:546-557`, `package.json:112`
+**Evidence:** `scripts/prune-worktrees.mjs:146-148`, `scripts/prune-worktrees.mjs:898-912`, `scripts/prune-worktrees.mjs:1030-1062`, `scripts/prune-worktrees.detect.mjs:33-39`, `scripts/prune-worktrees.detect.mjs:205-224`, `scripts/prune-worktrees.detect.mjs:546-557`, `package.json:113`
 
 #### Scenario: the option
 

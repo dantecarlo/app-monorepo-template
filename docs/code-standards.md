@@ -710,14 +710,23 @@ Static, binding, checked on every `pnpm validate` run by
 - **No secret in a public namespace** — no `.env.example` declares a
   `NEXT_PUBLIC_` or `EXPO_PUBLIC_` key whose name holds `_SECRET`,
   `SECRET_KEY` or `_PASSWORD` _(#39)_.
+
+<!-- region web-next -->
+
 - **Origin lock** — `apps/web/src/middleware.ts` wires
   `originGuard.assertTrustedOrigin` and returns 403 on an untrusted request
   _(#40)_.
 - **Security headers versioned in code** — `apps/web/next.config.ts` names
   `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and
   `Permissions-Policy` _(#41)_.
+
+<!-- endregion web-next -->
+
 - **Sentry scrubs PII** — while `@sentry/nextjs` is a web dependency, the
   client and server Sentry configs call `scrubPII` in `beforeSend` _(#42)_.
+
+<!-- region web-next -->
+
 - **Every route handler declares its cache** — every `route.ts` under
   `apps/web/src/app` exports `dynamic = 'force-dynamic'`, sets a
   `Cache-Control: no-store` header, or exports `dynamic = 'force-static'`.
@@ -726,6 +735,8 @@ Static, binding, checked on every `pnpm validate` run by
   imports inside the app. A server route outside `src/app` (a root `app/`, a
   `pages/api`) fails, and so does an app with no route handler; the gate
   prints how many server routes it judged of how many it found _(#46)_.
+
+<!-- endregion web-next -->
 
 ---
 
@@ -889,7 +900,21 @@ This table exists so that difference is visible.
 | §17 Loading, empty and error states | lint | `local/data-state-contract`, under `apps/*/src/components/` and `apps/*/src/screens/`: an interface or object type with two or more of `isLoading`, `isError` and `isEmpty`, and a component whose props declare a `DataStateType` it hands to no element; not a props type declared outside the app and `@app/ui-contracts`, nor a state handed to a hook or a call, nor whether the fallback a block passes fits it, which review reads |
 | §17 The rest of the per-feature DoD | review | — |
 | §18 Validation gate         | script        | the gate registry `.agents/contracts/gates.json`, run in order by `pnpm validate` (`scripts/validate.mjs`), and `pnpm validate:test` |
+
+<!-- endregion template-maintainer -->
+
+<!-- region web-next -->
+
+| Rule                        | Method        | Mechanism                                                           |
+| --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §18.1 Every route handler declares its cache | script + test | `verify:security` #46 (`scripts/route-cache.detect.mjs`): every route handler under `apps/web/src/app` declares `dynamic = 'force-dynamic'`, a `Cache-Control` / `no-store` header, or `dynamic = 'force-static'`; `force-static` is refused where a method takes a parameter, is exported in a shape the check cannot read, or `next/headers` is reached through the value imports inside the app; a server route outside `src/app`, and an app with no route handler, fail; its cases in `verify:security:test`; not request state reached through a workspace package, whether every response of a route carries its `no-store`, a response an intermediary caches despite the headers, or a next app other than `apps/web` |
+
+<!-- endregion web-next -->
+
+<!-- region template-maintainer -->
+
+| Rule                        | Method        | Mechanism                                                           |
+| --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §19 Error surfacing         | **none yet**  | needs an `error-contract` verify script                             |
 | §20 Severity ratchet        | **none yet**  | needs `--max-warnings 0` + `reportUnusedDisableDirectives`          |
 | §21 This table              | review        | —                                                                   |

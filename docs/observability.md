@@ -310,6 +310,8 @@ none keeps `granted`, the behaviour PostHog had before the setting existed.
 | `opt-in`            | nothing until a grant | nothing until a grant; after it, what `granted` keeps and the grant record; after a revoke, nothing          |
 | `memory`            | from the start        | nothing: each page load on web, and each launch on mobile, gets a new anonymous id                           |
 
+<!-- region web-next -->
+
 **What the web SDK stores, in every mode.** `posthog-js` persists to local
 storage (`persistence: 'localStorage'`), never to a cookie: a cookie reaches
 every subdomain of the site, the backend and any proxy among them. When the
@@ -327,6 +329,8 @@ reads a personal value from a URL lists the parameter there. Every load that
 starts the client first expires the `ph_<key>_posthog` cookie an earlier
 version left, on the host and on every parent domain of it; the app's own
 cookies stay.
+
+<!-- endregion web-next -->
 
 Each mode adds only these options to the `granted` ones, named as the installed
 SDK types name them:
