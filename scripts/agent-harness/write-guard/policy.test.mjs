@@ -19,9 +19,11 @@ import { fileURLToPath } from 'node:url'
 import { withScratchTree } from '../../gate/scratch.mjs'
 import { gitFreeEnv } from '../../git-free-env.mjs'
 import { globToRegExp } from '../../manifest.mjs'
+import { lockedRuleFor } from './approvals.mjs'
 import {
   actorFor,
   AGENT_CONTEXT_FILE,
+  APPROVAL_RULE,
   assertPolicy,
   GIT_RULE,
   heldFoldersOf,
@@ -161,7 +163,9 @@ for (const relative of [
   '.agents/agents/validator.agent.md',
   '.claude/agents/validator.md',
   '.husky/pre-commit',
-  '.github/workflows/ci.yml'
+  '.github/workflows/ci.yml',
+  'openspec/changes/2026-12-05-lint/approval.json',
+  'openspec/changes/archive/2026-12-05-lint/approval.json'
 ]) {
   test(`the committed policy makes ${relative} a rule file`, () => {
     assert.notEqual(ruleFor({ policy, relative }), undefined)
@@ -230,10 +234,79 @@ test('every module the no-force hook loads is a rule file', () => {
   )
 })
 
+// Everything the guard reads, loads or is wired by would let an approval
+// switch it off, so no approval covers any of it (approvals.mjs).
+test('the real policy marks every file of the guard as one no approval covers', () => {
+  const guardFiles = [
+    ...modulesLoadedBy({
+      entry: 'scripts/agent-harness/write-guard/claude-hook.mjs'
+    }),
+    ...modulesLoadedBy({
+      entry: 'scripts/agent-harness/no-force/claude-hook.mjs'
+    }),
+    POLICY_FILE,
+    AGENT_CONTEXT_FILE,
+    '.agents/hooks.json',
+    '.claude/settings.json',
+    '.claude/settings.local.json',
+    'openspec/changes/2026-12-05-lint/approval.json',
+    '.git/config'
+  ]
+  assert.deepEqual(
+    guardFiles.filter(
+      (relative) => lockedRuleFor({ policy, relative }) === undefined
+    ),
+    []
+  )
+  assert.deepEqual(
+    policy.ruleFiles
+      .filter(({ glob }) => glob.startsWith('~/'))
+      .filter(({ approvable }) => approvable !== false)
+      .map(({ glob }) => glob),
+    []
+  )
+})
+
+test('the real policy leaves the rule files of the work approvable', () => {
+  for (const relative of [
+    'eslint.config.mjs',
+    'eslint-local-rules/rules/style-positions-only.mjs',
+    '.agents/contracts/dependencies.json',
+    '.claude/skills/sdd/SKILL.md',
+    'AGENTS.md',
+    'template.manifest.json'
+  ]) {
+    assert.equal(lockedRuleFor({ policy, relative }), undefined, relative)
+  }
+})
+
 test('a rule names the glob that matched and what it guards', () => {
   assert.deepEqual(
     ruleFor({ policy: POLICY, relative: 'docs/x-allowlist.json' }),
     { glob: '**/*allowlist*.json', what: 'an allowlist' }
+  )
+})
+
+test('an approval record is a rule file whatever the policy lists', () => {
+  assert.deepEqual(
+    ruleFor({
+      policy: { ruleFiles: [{ glob: 'AGENTS.md', what: 'x' }] },
+      relative: 'openspec/changes/2026-12-05-lint/approval.json'
+    }),
+    { glob: APPROVAL_RULE.glob, what: APPROVAL_RULE.what }
+  )
+})
+
+test('assertPolicy accepts an approvable of true or false', () => {
+  assert.doesNotThrow(() =>
+    assertPolicy({
+      policy: {
+        ruleFiles: [
+          { approvable: false, glob: 'a', what: 'x' },
+          { approvable: true, glob: 'b', what: 'y' }
+        ]
+      }
+    })
   )
 })
 
@@ -243,6 +316,10 @@ for (const [name, broken] of [
   ['a policy with an empty ruleFiles', { ruleFiles: [] }],
   ['a rule with no glob', { ruleFiles: [{ what: 'x' }] }],
   ['a rule with no what', { ruleFiles: [{ glob: 'x' }] }],
+  [
+    'a rule whose approvable is no boolean',
+    { ruleFiles: [{ approvable: 'no', glob: 'x', what: 'y' }] }
+  ],
   ['an unreadable policy', new Error('does not parse')]
 ]) {
   test(`assertPolicy refuses ${name}`, () => {
