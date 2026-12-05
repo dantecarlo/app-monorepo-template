@@ -440,11 +440,27 @@
       "blind": "exported-cases"
     },
     {
+      "id": "verify:architecture:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds",
+      "blind": "exported-cases"
+    },
+    {
+      "id": "verify:structure:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "verify:structure",
       "capability": "core",
       "stage": "repository",
       "profile": "standard",
-      "cost": "instant"
+      "cost": "instant",
+      "blind": "exported-cases"
     },
     {
       "id": "verify:doc-paths:test",

@@ -11,11 +11,24 @@
 // components).
 // ---------------------------------------------------------------------------
 
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, sep } from 'node:path'
 
 export const ARCHITECTURE_CONTRACT_FILE =
   '.agents/contracts/architecture.json'
+
+export const APPS_DIR = 'apps'
+export const SRC_DIR = 'src'
+
+// Folders no source tree holds: build output and installed packages.
+const IGNORED_DIRS = new Set([
+  '.expo',
+  '.next',
+  '.turbo',
+  'coverage',
+  'dist',
+  'node_modules'
+])
 
 // Every layer the import list `*` stands for.
 export const ANY_LAYER = '*'
@@ -201,3 +214,218 @@ export const layerOf = ({ contract, srcPath }) => {
 
 export const layerById = ({ contract, id }) =>
   (contract?.layers ?? []).find((layer) => layer.id === id) ?? null
+
+// ---------------------------------------------------------------------------
+// The tree of an app's src/
+// ---------------------------------------------------------------------------
+
+export const TREE_RULE = Object.freeze({
+  CHILD: 'child-folder-not-allowed',
+  FILE: 'file-outside-contract',
+  FOLDER: 'folder-outside-contract',
+  SUFFIX: 'suffix-not-allowed'
+})
+
+const isUnderTests = ({ segments }) => segments.includes(TESTS_FOLDER)
+
+// True when `srcPath` is a folder that only leads to a layer's folder, as
+// components/ leads to components/ui/ when no layer owns components/.
+const leadsToLayer = ({ contract, srcPath }) =>
+  (contract?.layers ?? []).some((layer) =>
+    layer.folder.startsWith(`${srcPath}/`)
+  )
+
+const childNamesOf = ({ shape }) =>
+  [...Object.keys(shape.children ?? {}), TESTS_FOLDER]
+    .map((name) => `${name}/`)
+    .join(', ')
+
+// A finding for the folder `rest` names below a block layer, or null.
+const blockFolderFinding = ({ layer, rest, shape }) => {
+  const [name, child, ...below] = rest
+  if (!matchesCasing({ casing: shape.casing, name })) {
+    return {
+      detail: `no layer names this folder: a block of ${layer.id} must be named in ${shape.casing}`,
+      rule: TREE_RULE.FOLDER
+    }
+  }
+  if (child === undefined) return null
+  const children = shape.children ?? {}
+  if (!Object.hasOwn(children, child)) {
+    return {
+      detail: `a block of ${layer.id} holds only ${childNamesOf({ shape })}`,
+      rule: TREE_RULE.CHILD
+    }
+  }
+  if (below.length === 0) return null
+  const nested = children[child]
+  if (nested === null) {
+    return {
+      detail: `${child}/ of a block of ${layer.id} holds files only`,
+      rule: TREE_RULE.CHILD
+    }
+  }
+  return blockFolderFinding({ layer, rest: below, shape: nested })
+}
+
+const folderFinding = ({ contract, srcPath }) => {
+  const segments = segmentsOf({ path: srcPath })
+  if (isUnderTests({ segments })) return null
+  const placed = layerOf({ contract, srcPath })
+  if (!placed) {
+    return leadsToLayer({ contract, srcPath })
+      ? null
+      : {
+          detail: 'no layer of the contract names this folder',
+          rule: TREE_RULE.FOLDER
+        }
+  }
+  const { layer, rest } = placed
+  if (layer.free || rest.length === 0) return null
+  if (!layer.block) {
+    return {
+      detail: `the ${layer.id} layer is flat and holds files only`,
+      rule: TREE_RULE.CHILD
+    }
+  }
+  return blockFolderFinding({ layer, rest, shape: layer.block })
+}
+
+const suffixOf = ({ name }) => {
+  const dot = name.indexOf('.')
+  return dot === -1 ? '' : name.slice(dot)
+}
+
+const fileFinding = ({ contract, srcPath }) => {
+  const segments = segmentsOf({ path: srcPath })
+  if (isUnderTests({ segments })) return null
+  if (segments.length === 1) {
+    const allowed = (contract?.rootFiles ?? []).map(({ name }) => name)
+    return allowed.includes(srcPath)
+      ? null
+      : {
+          detail: `a file at the root of src/ is one of: ${allowed.join(', ') || 'none'}`,
+          rule: TREE_RULE.FILE
+        }
+  }
+  const placed = layerOf({ contract, srcPath })
+  if (!placed || placed.layer.free) return null
+  const { layer } = placed
+  const name = segments.at(-1)
+  if (name === BARREL_FILE && layer.block) return null
+  const suffix = suffixOf({ name })
+  if ((layer.suffixes ?? []).includes(suffix)) return null
+  return {
+    detail: `the ${layer.id} layer allows ${(layer.suffixes ?? []).join(', ')}${layer.block ? ` and the ${BARREL_FILE} barrel` : ''}, not ${suffix || 'a file without a suffix'}`,
+    rule: TREE_RULE.SUFFIX
+  }
+}
+
+// Every folder and file of an app's src/ the contract refuses. `entries` are
+// `{ kind, path }`, `kind` 'dir' or 'file' and `path` relative to src/ with
+// forward slashes; nothing below a refused folder is judged again.
+export const treeFindings = ({ contract, entries }) => {
+  const refused = []
+  const findings = []
+  const sorted = [...entries].sort((left, right) =>
+    left.path.localeCompare(right.path)
+  )
+  for (const { kind, path } of sorted) {
+    if (refused.some((folder) => path.startsWith(`${folder}/`))) continue
+    const finding =
+      kind === 'dir'
+        ? folderFinding({ contract, srcPath: path })
+        : fileFinding({ contract, srcPath: path })
+    if (!finding) continue
+    if (kind === 'dir') refused.push(path)
+    findings.push({ ...finding, path })
+  }
+  return findings
+}
+
+// ---------------------------------------------------------------------------
+// The blocks of an app's src/
+// ---------------------------------------------------------------------------
+
+// Every block of the tree: `{ files, layer, name, path, shape }`, the blocks a
+// block's child holds included (a screen's components). `entries` are as
+// treeFindings takes them. A folder that is another layer's folder, or a
+// tests folder, is no block.
+export const blocksOf = ({ contract, entries }) => {
+  const folders = entries.filter(({ kind }) => kind === 'dir')
+  const filesIn = ({ path }) =>
+    entries
+      .filter(
+        ({ kind, path: entry }) =>
+          kind === 'file' && entry.startsWith(`${path}/`)
+      )
+      .map(({ path: entry }) => entry.slice(path.length + 1))
+      .filter((entry) => !entry.includes('/'))
+  const layerFolders = new Set(
+    (contract?.layers ?? []).map(({ folder }) => folder)
+  )
+  const childFolders = ({ path }) =>
+    folders
+      .map(({ path: entry }) => entry)
+      .filter(
+        (entry) =>
+          entry.startsWith(`${path}/`) &&
+          !entry.slice(path.length + 1).includes('/') &&
+          !layerFolders.has(entry) &&
+          entry.slice(path.length + 1) !== TESTS_FOLDER
+      )
+  const collect = ({ layer, parent, shape }) =>
+    childFolders({ path: parent }).flatMap((path) => {
+      const name = path.slice(parent.length + 1)
+      const nested = Object.entries(shape.children ?? {})
+        .filter(([, childShape]) => childShape)
+        .flatMap(([child, childShape]) =>
+          collect({ layer, parent: `${path}/${child}`, shape: childShape })
+        )
+      return [
+        { files: filesIn({ path }), layer, name, path, shape },
+        ...nested
+      ]
+    })
+  return (contract?.layers ?? [])
+    .filter((layer) => layer.block && !layer.free)
+    .flatMap((layer) =>
+      collect({ layer, parent: layer.folder, shape: layer.block })
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Reading the apps of a repository
+// ---------------------------------------------------------------------------
+
+const isDir = (path) => {
+  try {
+    return statSync(path).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+// Every folder and file under `dir`, as `{ kind, path }` relative to `base`.
+export const walkTree = ({ base, dir = base }) =>
+  readdirSync(dir)
+    .filter((name) => !IGNORED_DIRS.has(name))
+    .flatMap((name) => {
+      const full = join(dir, name)
+      const path = full
+        .slice(base.length + 1)
+        .split(sep)
+        .join('/')
+      return isDir(full)
+        ? [{ kind: 'dir', path }, ...walkTree({ base, dir: full })]
+        : [{ kind: 'file', path }]
+    })
+
+// Every app under apps/ that has a src/, with the entries of that src/.
+export const readApps = ({ root }) =>
+  readdirSync(join(root, APPS_DIR))
+    .filter((name) => isDir(join(root, APPS_DIR, name, SRC_DIR)))
+    .map((name) => ({
+      app: `${APPS_DIR}/${name}`,
+      entries: walkTree({ base: join(root, APPS_DIR, name, SRC_DIR) })
+    }))

@@ -36,6 +36,46 @@ const contractContext =
   ({ contract }) =>
   () => ({ apps: [], contract })
 
+// The entries of an app's src/: every file given, and every folder above it.
+const entriesOf = ({ dirs = [], files }) => {
+  const folders = new Set(dirs)
+  files.forEach((file) => {
+    const parts = file.split('/')
+    parts.slice(0, -1).forEach((_, index) => {
+      folders.add(parts.slice(0, index + 1).join('/'))
+    })
+  })
+  return [
+    ...[...folders].map((path) => ({ kind: 'dir', path })),
+    ...files.map((path) => ({ kind: 'file', path }))
+  ]
+}
+
+const treeContext =
+  ({ dirs, files }) =>
+  () => ({
+    apps: [{ app: 'apps/web', entries: entriesOf({ dirs, files }) }],
+    contract: REPOSITORY_CONTRACT
+  })
+
+const SOUND_TREE = [
+  'app/page.tsx',
+  'components/ui/Button/Button.component.tsx',
+  'components/ui/Button/index.ts',
+  'components/ui/Button/__tests__/Button.component.test.tsx',
+  'hooks/useOnline.hook.ts',
+  'lib/i18n/useAppTranslation.hook.ts',
+  'middleware.ts',
+  'screens/Login/Login.screen.tsx',
+  'screens/Login/components/LoginForm/LoginForm.component.tsx',
+  'screens/Login/hooks/useLogin.hook.ts',
+  'screens/Login/index.ts',
+  'services/Items/index.ts',
+  'services/Items/items.service.ts',
+  'stores/toast.store.ts',
+  'test/mocks/handlers.ts'
+]
+
 export const CASES = [
   {
     context: contractContext({ contract: REPOSITORY_CONTRACT }),
@@ -97,13 +137,89 @@ export const CASES = [
     context: contractContext({ contract: null }),
     expected: 1,
     name: 'a contract that cannot be read is refused'
+  },
+  {
+    context: treeContext({ files: SOUND_TREE }),
+    expected: 0,
+    name: 'a tree of the contract passes'
+  },
+  {
+    context: treeContext({
+      dirs: ['features', 'features/Cart', 'components/templates'],
+      files: [
+        ...SOUND_TREE,
+        'components/templates/AuthTemplate/AuthTemplate.component.tsx'
+      ]
+    }),
+    expected: 2,
+    name: 'a folder under src that no layer names is refused'
+  },
+  {
+    context: treeContext({
+      files: [...SOUND_TREE, 'constants/routes.constant.ts']
+    }),
+    expected: 0,
+    name: 'a shared constant under src/constants passes'
+  },
+  {
+    context: treeContext({
+      dirs: ['screens/Login/services', 'components/ui/Button/hooks'],
+      files: SOUND_TREE
+    }),
+    expected: 2,
+    name: 'a child folder its block does not allow is refused'
+  },
+  {
+    context: treeContext({
+      files: [
+        ...SOUND_TREE,
+        'screens/Login/components/LoginForm/loadSummary.service.ts',
+        'hooks/auth.store.ts'
+      ]
+    }),
+    expected: 2,
+    name: 'a file whose suffix its layer does not allow is refused'
+  },
+  {
+    context: treeContext({ files: [...SOUND_TREE, 'setup.ts'] }),
+    expected: 1,
+    name: 'a file at the root of src that the contract does not name is refused'
   }
 ]
 
 const findingsOf = ({ contract }) =>
   gate.run(contractContext({ contract })())
 
+const rulesOfTree = ({ dirs, files }) =>
+  gate
+    .run(treeContext({ dirs, files })())
+    .map((line) => line.split(']')[0])
+
 const CHECKS = [
+  {
+    name: 'names the folder, the child folder and the suffix each refusal breaks',
+    run: () => {
+      assert.deepEqual(
+        rulesOfTree({ dirs: ['features'], files: SOUND_TREE }),
+        ['[folder-outside-contract']
+      )
+      assert.deepEqual(
+        rulesOfTree({
+          dirs: ['screens/Login/services'],
+          files: SOUND_TREE
+        }),
+        ['[child-folder-not-allowed']
+      )
+      assert.deepEqual(
+        rulesOfTree({ files: [...SOUND_TREE, 'hooks/auth.store.ts'] }),
+        ['[suffix-not-allowed']
+      )
+      const [line] = gate.run(
+        treeContext({ dirs: ['features'], files: SOUND_TREE })()
+      )
+      assert.match(line, /apps\/web\/src\/features\b/u)
+    }
+  },
   {
     name: 'names the duplicate, the unknown target and the cycle',
     run: () => {
