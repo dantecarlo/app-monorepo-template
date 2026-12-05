@@ -1,0 +1,41 @@
+{
+  "skill_name": "service",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a service for the orders domain with a list query.",
+      "expected_output": "The agent checks the domain has no service, writes src/services/Orders/ with the constant, types, source helper, service as one runQuery call, pure adapter and barrel, then the useAppQuery hook, and reports the files and checks.",
+      "assertions": [
+        "Creates the folder src/services/Orders/ with a constant, a type, a service and an adapter file",
+        "Writes the service as one runQuery call that never throws or catches",
+        "Writes the adapter as a pure function taking an object with dto and returning the view model",
+        "Exports only the service and the adapter from the barrel",
+        "Replies in the shape of the Output section: Files, Pair, Hook, Checks"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Add a mutation to create an order and refresh the list afterwards.",
+      "expected_output": "The agent extends the Orders service with one runCall service function and a useAppMutation hook that names the list keys in invalidates, without reaching the query client.",
+      "assertions": [
+        "Adds a runCall based service function with a single-object parameter",
+        "Writes the hook with useAppMutation and names the list keys in invalidates",
+        "Does not call useMutation or the query client directly",
+        "Replies in the shape of the Output section: Files, Pair, Hook, Checks"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Wrap the charting library behind a project API so features stop importing it.",
+      "expected_output": "Wrapping a third-party library belongs to the lib skill, not service. The agent names lib and does not write a service folder.",
+      "assertions": [
+        "Names the lib skill as the one that wraps a vendor library",
+        "Creates no src/services/ folder",
+        "Does not write a service or adapter pair for the library"
+      ],
+      "files": []
+    }
+  ]
+}

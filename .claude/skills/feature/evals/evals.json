@@ -1,0 +1,42 @@
+{
+  "skill_name": "feature",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Scaffold a Todo feature end to end for the web app: list screen, service, and route.",
+      "expected_output": "The agent reads arch, writes the service folder, hook, component block and screen in dependency order, registers the route and the map entries, runs the After Scaffold checks and replies in the Output section shape.",
+      "assertions": [
+        "Creates the service folder under src/services/ with a constant, type, service, adapter and barrel",
+        "Writes the query hook with useAppQuery before the component and the screen",
+        "Registers the route and adds the service folder and the screen folder to docs/maps/global-map.md",
+        "Runs pnpm typecheck and pnpm lint:fix and reports each exit code",
+        "Replies in the shape of the Output section: Files, Registered, Checks, Left"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Implement a Notes feature from scratch on mobile, including the screen and its data.",
+      "expected_output": "The agent scaffolds the whole slice in order for the mobile app: types, service and adapter, hook, row component, screen and route registration, with loading, empty and error states.",
+      "assertions": [
+        "Writes files in the order types, constant, service, adapter, barrel, hook, component, screen",
+        "Pairs the service with an adapter file and puts no fetch in a component",
+        "Implements the loading, empty and error states of the screen",
+        "Uses arrow functions and alias imports only, no function keyword",
+        "Replies in the shape of the Output section: Files, Registered, Checks, Left"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "I have a vague idea for a marketplace app, help me figure out the scope and MVP before any code.",
+      "expected_output": "Shaping a raw product idea belongs to product-discovery, not feature. The agent names that skill and scaffolds nothing.",
+      "assertions": [
+        "Names the product-discovery skill as the one that handles the request",
+        "Writes no service, hook, component or screen files",
+        "Does not run the feature scaffold steps"
+      ],
+      "files": []
+    }
+  ]
+}

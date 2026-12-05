@@ -1,19 +1,11 @@
 ---
 name: service
-description: >
-  Generate the data layer for a domain: a PascalCase service folder under
-  src/services/<Domain>/, the one service layer whoever uses it, a paired service +
-  adapter, a <domain>.type.ts with its DTO and view model, a
-  <domain>.constant.ts with its error descriptor and query keys, an optional
-  <domain>Source.helper.ts, an index.ts barrel (service + adapter only), and the
-  useAppQuery / useAppMutation hook. A service is ONE runQuery or runCall call of
-  @app/core and never throws or catches; the adapter is pure ({ dto }) => view,
-  handed to the wrapper's adapter option. Supabase only via adapter (provider-behind-ports).
-  USE WHEN: "create service", "new service [name]", "add data fetching for [name]",
-  "hook for [name] API", "add [name] mutation", "scaffold the data layer for [name]".
-  DO NOT USE: wrapping a third-party library behind a project API (use `lib`), the MSW
-  mock of an endpoint (use `mock`), or a whole slice from domain types to route (use
-  `feature`).
+description: >-
+  USE WHEN: "create service", "add data fetching for [name]", "hook for [name] API", "add [name]
+  mutation", "scaffold the data layer for [name]". Generates the data layer of a domain: a paired
+  service and adapter, its types and constants, a barrel and the useAppQuery or useAppMutation
+  hook. DO NOT USE: wrapping a third-party library behind a project API (use `lib`), the MSW mock
+  of an endpoint (use `mock`), or a whole slice from domain types to route (use `feature`).
 ---
 
 # Create Service
@@ -376,3 +368,14 @@ A test of a hook or a screen that runs queries renders it inside `createQueryWra
 | Export service + adapter only from barrel     | Export constants or tests from the barrel  |
 | Write key segments from `QueryKeySegmentEnum` | Wrap a live key in `sanitizeQueryKey`      |
 | Set a `'use cache'` service's life and tags with `applyCachePolicy({ life: CacheLifeEnum.MINUTES, tags })` of `@/lib/cache` (web), and mock `@/lib/cache` in its test | Call `cacheLife` or `cacheTag` of `next/cache` |
+
+## Output
+
+```text
+Files: the service folder written (constant, type, source helper if any, service, adapter, barrel, hook)
+Pair: the service and its adapter, and the one runner call the service makes
+Hook: the useAppQuery or useAppMutation hook and the keys it reads or invalidates
+Checks: each command run with its exit code
+```
+
+The reply names the files of the data layer, confirms the service and adapter pair and states which checks ran.

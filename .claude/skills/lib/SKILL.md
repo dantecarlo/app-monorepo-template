@@ -1,15 +1,11 @@
 ---
 name: lib
-description: >
-  Wrap a third-party library behind a project-internal API: register the package and its seam
-  in .agents/contracts/dependencies.json, write the src/lib/{name}/ wrapper, the vendor adapter
-  behind a port, or the components/ui block that owns it, under the project's own types, move
-  every caller onto it, and mock the project module in tests, never the vendor. The one
-  procedure of ADR 0002; never adds an allowlist entry. Arrow-only, alias imports.
-  USE WHEN: "wrap library", "create lib for [vendor]", "abstract [library]",
-  "add [name] lib", "create a wrapper for [package]", "hide [vendor] behind a port".
-  DO NOT USE: the service and adapter pair of a data domain (use `service`), or the MSW
-  mock of an endpoint (use `mock`).
+description: >-
+  USE WHEN: "wrap library", "create lib for [vendor]", "abstract [library]", "create a wrapper for
+  [package]", "hide [vendor] behind a port". Puts a third-party library behind a project-internal
+  API: registers its seam, writes the wrapper or port adapter, moves every caller onto it and
+  mocks the project module in tests. DO NOT USE: the service and adapter pair of a data domain
+  (use `service`), or the MSW mock of an endpoint (use `mock`).
 ---
 
 # Lib — wrap a library behind its seam
@@ -443,3 +439,14 @@ Each is the shape for its kind of library; `docs/code-standards.md` §23 states 
 4. **A second wrapper.** A package with a seam already has one: extend it (pre-flight step 2).
 5. **Wrapping a core package.** `react`, `next`, `react-native`, `expo` and `expo-router` are
    imported directly; only the subpaths and names the registry narrows go through a wrapper.
+
+## Output
+
+```text
+Registered: the package and its seam entry in the dependencies contract
+Wrapper: the files written and the project types the API exposes
+Callers: each caller moved onto the project module, and any import left because it cannot move yet
+Checks: each After Lib command with its exit code, and the allowlist unchanged
+```
+
+The reply states the seam chosen, the files written, the callers moved and the checks with their results; an import that cannot move is named, never allowlisted.

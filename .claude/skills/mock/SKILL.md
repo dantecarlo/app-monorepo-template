@@ -1,14 +1,10 @@
 ---
 name: mock
-description: >
-  Create an MSW v2 handler and corresponding mock data file for an HTTP endpoint.
-  Three-step process: typed mock data as DTOs (never ViewModels, no real PII,
-  reinforce scrubPII/PII_KEYS posture) → URL constant → handler registration in
-  src/test/mocks/. Arrow-only handlers where applicable, alias imports.
-  USE WHEN: "create MSW handler", "mock API endpoint", "add mock for [endpoint]",
-  "MSW handler for [domain]", "new mock data for [resource]", "add test fixture for [name]".
-  DO NOT USE: writing the tests that use the mock (use `test`), or the real service and
-  adapter of the endpoint (use `service`).
+description: >-
+  USE WHEN: "create MSW handler", "mock API endpoint", "add mock for [endpoint]", "new mock data
+  for [resource]", "add test fixture for [name]". Creates the typed DTO mock data, the URL
+  constant and the MSW v2 handler of an HTTP endpoint. DO NOT USE: writing the tests that use the
+  mock (use `test`), or the real service and adapter of the endpoint (use `service`).
 ---
 
 # Create MSW Mock
@@ -174,3 +170,14 @@ MSW v2 automatically restores default handlers after each test when
 | Realistic-looking but obviously fake data     | Real names, emails, tokens, or PII             |
 | Fake values for fields in `PII_KEYS`          | Copy real sensitive values into test fixtures  |
 | One mock data file per domain                 | One giant mock file for all domains            |
+
+## Output
+
+```text
+Mock data: the file written, typed as DTOs with fake values
+URL: the constant added
+Handler: the handler registered in the central handlers array
+Overrides: how a single test overrides it with the server
+```
+
+The reply names the three files touched in order and states that the data holds no real personal values.

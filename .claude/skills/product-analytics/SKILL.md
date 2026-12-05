@@ -1,13 +1,11 @@
 ---
 name: product-analytics
 description: >-
-  Instruments a product event through the analytics port under the standard of
-  docs/analytics.md, and reviews instrumentation against it. USE WHEN: "track
-  this", "add an analytics event", "send an event when X", "instrument this
-  screen", "review the analytics of X", "is this event free of personal data?".
-  DO NOT USE: errors, logs or breadcrumbs (the observability port,
-  docs/observability.md); consent or the PostHog client itself (use `modify` on
-  src/lib/posthog); a new service or query hook (use `service`).
+  USE WHEN: "track this", "add an analytics event", "send an event when X", "review the analytics
+  of X", "is this event free of personal data?". Instruments a product event through the analytics
+  port under the standard of docs/analytics.md, and reviews instrumentation against it. DO NOT
+  USE: errors, logs or breadcrumbs (the observability port, docs/observability.md), consent or the
+  PostHog client itself (use `modify`), a new service or query hook (use `service`).
 ---
 
 # Product analytics — apply the standard to an event
