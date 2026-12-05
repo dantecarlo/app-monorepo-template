@@ -1,17 +1,11 @@
 ---
 name: component
-description: >
-  Generate a presentational React component block. Mandatory first step:
-  decompose the target into PARTS and extract cross-cutting/recurring parts
-  as reusable wrappers (checking components/ui first) BEFORE writing any file.
-  Then scaffold: I{Name} interface in {Name}.type.ts, Tailwind constants in
-  {Name}.style.ts, optional useName.hook.ts, arrow-const named export in
-  {Name}.component.tsx, and index.ts barrel. Arrow-only, no-semi, alias imports,
-  no inline Tailwind, no default export, aria-label on icon-only elements.
-  USE WHEN: "create component", "new component [name]", "generate component",
-  "add a [name] component", "build the [name] UI block".
-  DO NOT USE: screens or data-fetching containers (use `screen`), or changing a
-  component that already exists (use `modify`).
+description: >-
+  USE WHEN: "create component", "new component [name]", "generate component", "add a [name]
+  component". Scaffolds a presentational component block after decomposing it into parts and
+  reusing the wrappers of components/ui: type, style, optional hook, component and barrel. DO NOT
+  USE: screens or data-fetching containers (use `screen`), or changing a component that already
+  exists (use `modify`).
 ---
 
 # Create Component

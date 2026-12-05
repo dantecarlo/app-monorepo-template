@@ -1,16 +1,11 @@
 ---
 name: arch
-description: >
-  Foundational architecture reference and navigational map for the template
-  monorepo. Encodes the fractal layer contract, file-naming suffixes, TypeScript
-  naming conventions, import policy, Tailwind-in-constants pattern, service+adapter
-  pairing, TanStack Query wrappers, Zustand state, and the agnostic domain layer
-  (@app/core ports, errors, PII scrubbing).
-  USE WHEN: "what's the architecture?", "what are the conventions?",
-  "how should I name this?", "what layer does X belong to?", any coding task,
-  "show me the folder structure", "what are the rules?".
-  DO NOT USE: auditing the structure of one built block (use `fractal-verify`), or
-  drawing the architecture as a diagram (use `archify`).
+description: >-
+  USE WHEN: "what's the architecture?", "how should I name this?", "what layer does X belong to?",
+  "show me the folder structure", "what are the rules?". Foundational reference and map of the
+  monorepo: the fractal layer contract, file suffixes, naming, import policy, service and adapter
+  pairing and the agnostic domain layer. DO NOT USE: auditing the structure of one built block
+  (use `fractal-verify`), or a rule-by-rule quality audit (use `quality`).
 ---
 
 # Architecture Reference

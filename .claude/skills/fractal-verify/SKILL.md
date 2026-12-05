@@ -1,19 +1,11 @@
 ---
 name: fractal-verify
-description: >
-  Audit a single built block (screen or component) against the fractal /
-  clean architecture contract: folder structure, constants-not-inline,
-  logic-in-hook, service+adapter pairing, no fetch in components,
-  tests-per-unit, naming + suffix conventions, and alias imports.
-  Returns severity-tagged findings (BLOCKER / WARNING / INFO) and a
-  PASS / FAIL verdict for the block. Read-only — never edits files.
-  USE WHEN: "verify this screen", "check the component architecture",
-  "is this block fractal-compliant", "audit the fractal structure of [X]",
-  validating a freshly scaffolded screen/component before commit, or as the
-  G-fractal group inside the validate-all harness.
-  DO NOT USE: a rule-by-rule quality audit of a scope (use `quality`), a staged diff
-  before a commit (use `pre-commit`), or a done verdict over a whole change (use
-  `validate-all`).
+description: >-
+  USE WHEN: "verify this screen", "check the component architecture", "is this block
+  fractal-compliant", "audit the fractal structure of [X]". Audits one built screen or component
+  against the fractal contract and returns severity-tagged findings with a PASS or FAIL verdict,
+  read-only. DO NOT USE: a rule-by-rule quality audit of a scope (use `quality`), a staged diff
+  before a commit (use `pre-commit`), or a done verdict over a whole change (use `validate-all`).
 license: Apache-2.0
 metadata:
   author: gentleman-programming

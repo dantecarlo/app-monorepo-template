@@ -1,16 +1,11 @@
 ---
 name: test
-description: >
-  Write Vitest test files for React components, hooks, helpers, and stores.
-  Aligned to docs/code-standards.md Rule 9 and the apps/*/src/test helper. Enforces:
-  import from project test helper (never @testing-library/react directly), semantic
-  queries only (getByRole, getByText — never data-testid), test() not it(), Given/
-  pattern naming, constants from MSW mocks/domain not inline, MSW-first for HTTP,
-  axe as 2nd test in every component describe block, one file per unit.
-  USE WHEN: "write tests", "add tests", "create test file", "test this component/hook",
-  "improve coverage", "test [name]".
-  DO NOT USE: auditing or migrating existing tests (use `fix-test`), a block-structure
-  audit (use `fractal-verify`), or the post-generation harness (use `validate-all`).
+description: >-
+  USE WHEN: "write tests", "add tests", "create test file", "test this component/hook", "improve
+  coverage". Writes the Vitest test file of a component, hook, helper or store to the project
+  conventions: test helper import, semantic queries, test(), MSW first, axe in component tests. DO
+  NOT USE: auditing or migrating existing tests (use `fix-test`), a block-structure audit (use
+  `fractal-verify`), or the post-generation harness (use `validate-all`).
 ---
 
 # Create Test

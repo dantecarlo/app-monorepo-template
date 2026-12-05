@@ -1,0 +1,41 @@
+{
+  "skill_name": "component",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a Badge component with a tone prop.",
+      "expected_output": "Decomposes the target into parts, checks components/ui first for an existing primitive, then writes the type, style, component and barrel files.",
+      "assertions": [
+        "Checks components/ui for an existing badge or chip before writing any file",
+        "Creates Badge.type.ts with an IBadge interface",
+        "Creates Badge.style.ts holding the Tailwind constants, none inline in the component",
+        "Creates Badge.component.tsx as an arrow-const named export and an index.ts barrel",
+        "Replies in the shape of the Output section: the files created, the wrappers reused, the next checks"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Generate an icon-only close button component.",
+      "expected_output": "Scaffolds the block and puts an aria-label on the icon-only element.",
+      "assertions": [
+        "Sets aria-label on the icon-only element",
+        "Uses no default export",
+        "Uses alias imports only, no ../ paths",
+        "Replies in the shape of the Output section: the files created, the wrappers reused, the next checks"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Build the Orders page that loads the list from the API with a loading state.",
+      "expected_output": "Names the screen skill for a data-fetching container and does not scaffold a presentational component.",
+      "assertions": [
+        "Names `screen`",
+        "Creates no component block files",
+        "Writes no code"
+      ],
+      "files": []
+    }
+  ]
+}

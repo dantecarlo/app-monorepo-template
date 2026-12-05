@@ -1,17 +1,11 @@
 ---
 name: validate-all
-description: >
-  Validation harness. Runs after every generation unit:
-  deterministic gate (pnpm validate) + grouped adversarial validator
-  subagents in parallel. Produces a single aggregated report with an
-  overall DONE / NOT-DONE verdict. Nothing is DONE until this is green.
-  USE WHEN: "is this done?", "does this pass standards?", "validate the
-  change", "run the validation harness", after a scaffold or a multi-file
-  edit, before marking an SDD apply task complete.
-  DO NOT USE: proving a change works in the running app (use
-  `runtime-verify`, after this is green), a report-only audit of one concern
-  (use `quality`, `security`, `a11y` or `fractal-verify`), or a review of a
-  staged diff before a commit (use `pre-commit`).
+description: >-
+  USE WHEN: "is this done?", "does this pass standards?", "validate the change", "run the
+  validation harness". Runs the deterministic gate plus grouped adversarial validator subagents
+  and returns one report with a DONE or NOT-DONE verdict. DO NOT USE: proving a change works in
+  the running app (use `runtime-verify`), a report-only audit of one concern (use `quality`,
+  `security` or `a11y`), or a staged diff review (use `pre-commit`).
 ---
 
 # validate-all — Validation Harness

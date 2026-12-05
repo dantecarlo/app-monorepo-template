@@ -1,0 +1,41 @@
+{
+  "skill_name": "screen",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a screen for the orders list.",
+      "expected_output": "Picks a screen template from the catalog first, then scaffolds the screen, hook, barrel and route, with the query keys in the service constant.",
+      "assertions": [
+        "Picks a template from the catalog before writing any file",
+        "Creates Orders.screen.tsx and index.ts",
+        "Creates the hook that calls useAppQuery with the query keys of the domain constant",
+        "Registers the route in the app router",
+        "Replies in the shape of the Output section: the files created, the template used, the next checks"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Scaffold the settings route with a mutation to save the form.",
+      "expected_output": "Scaffolds the container with useAppMutation and the loading, error and empty states handled through the template.",
+      "assertions": [
+        "Uses useAppMutation from @/lib/query",
+        "Handles the loading, error and empty states",
+        "Puts no domain folder under the screen folder",
+        "Replies in the shape of the Output section: the files created, the template used, the next checks"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Create a presentational Avatar block.",
+      "expected_output": "Names the component skill for presentational blocks and does not scaffold a screen.",
+      "assertions": [
+        "Names `component`",
+        "Creates no .screen.tsx file",
+        "Registers no route"
+      ],
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "skill_name": "fractal-verify",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Verify this screen: apps/web/src/components/Orders.",
+      "expected_output": "Loads the binding docs, checks the block against the structure, constants, hook, pairing, tests and naming steps, and returns only the structured report with a verdict.",
+      "assertions": [
+        "Reads docs/code-standards.md before any analysis",
+        "Replies in the shape of the Output section: Scope, Findings by BLOCKER, WARNING, INFO, Verdict",
+        "Each finding cites file:line and a rule reference",
+        "Verdict is FAIL when any BLOCKER exists, else PASS",
+        "Edits no file"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Is this freshly scaffolded component fractal-compliant?",
+      "expected_output": "Audits the component block read-only and reports findings for a missing test or an inline Tailwind class if present.",
+      "assertions": [
+        "Checks the folder shape of the block",
+        "Checks that no Tailwind class string is inline in the component",
+        "Checks that a test exists for the unit",
+        "Replies in the shape of the Output section: Scope, Findings, Verdict",
+        "Writes no prose outside the report"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Do a rule-by-rule quality audit of src/lib and cite every rule number.",
+      "expected_output": "Names the quality skill as the rule-by-rule audit and does not produce a fractal block report.",
+      "assertions": [
+        "Names `quality`",
+        "Does not produce a fractal-verify Report",
+        "Edits no file"
+      ],
+      "files": []
+    }
+  ]
+}
