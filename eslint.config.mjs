@@ -31,6 +31,7 @@ import {
   DTS_FILE_OVERRIDE,
   HOOK_FILE_OVERRIDE,
   LOGIC_IN_HOOK_OVERRIDE,
+  NO_DYNAMIC_INNER_HTML_OVERRIDE,
   REACT_RULES,
   RSC_ASYNC_SCREEN_OVERRIDE,
   PURE_DOMAIN_ADAPTER_OVERRIDE,
@@ -377,6 +378,9 @@ export const createConfig = ({
     wrappedImportOverride({ workspaceRoot }),
     // Every track call's literal property keys, over the apps' source.
     ANALYTICS_PROPERTY_OVERRIDE,
+    // Every dangerouslySetInnerHTML built from literals and constants only,
+    // over apps/* and packages/* by pattern.
+    NO_DYNAMIC_INNER_HTML_OVERRIDE,
     screenTemplatesOverride({ workspaceRoot }),
     DTS_FILE_OVERRIDE,
 

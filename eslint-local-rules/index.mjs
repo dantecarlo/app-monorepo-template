@@ -26,6 +26,7 @@ import {
   isSnakeCaseKey,
   trackPropertyKeys
 } from './analytics-property.detect.mjs'
+import { innerHtmlValueOf, isConstantValue } from './inner-html.detect.mjs'
 import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
 import { SRC_ALIAS, toSrcAlias } from './package-src-alias.detect.mjs'
 import { collectTopLevelViolations } from './suffix-contract.detect.mjs'
@@ -1145,6 +1146,42 @@ const analyticsPropertyShape = {
 }
 
 // ---------------------------------------------------------------------------
+// Rule: no-dynamic-inner-html
+// React writes the __html of dangerouslySetInnerHTML into the page as markup,
+// unescaped, so its value is built only from literals and constants, never
+// from a prop, state, a request or a call (./inner-html.detect.mjs). It
+// judges a JSX attribute and a key of an object literal, the props of
+// createElement among them, and holds no exception list.
+// ---------------------------------------------------------------------------
+
+const noDynamicInnerHtml = {
+  create(context) {
+    const sourceCode = context.sourceCode ?? context.getSourceCode()
+    const judge = (node) => {
+      const found = innerHtmlValueOf({ node })
+      if (!found) return
+      const constant =
+        found.value !== null &&
+        isConstantValue({ node: found.value, sourceCode })
+      if (!constant) context.report({ messageId: 'dynamicInnerHtml', node })
+    }
+    return { JSXAttribute: judge, Property: judge }
+  },
+  meta: {
+    docs: {
+      description:
+        'Require the value of dangerouslySetInnerHTML to be built only from literals and constants.'
+    },
+    messages: {
+      dynamicInnerHtml:
+        'dangerouslySetInnerHTML writes its __html into the page as markup, unescaped: build it only from literals and constants (an ALL_CAPS constant, an enum member, a const of those), never from a prop, state, a request or a call. Render dynamic text as children instead (docs/code-standards.md § 21).'
+    },
+    schema: [],
+    type: 'problem'
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Rules: screen-imports-templates and template-imports-ui (decision 0004)
 // A screen renders a template and reaches no ui block; a template reaches
 // nothing but ui blocks, its own files and the layout it positions with
@@ -1314,6 +1351,7 @@ const plugin = {
     'screen-imports-templates': screenImportsTemplates,
     'logic-in-view': logicInView,
     'no-analytics-pii-property': noAnalyticsPiiProperty,
+    'no-dynamic-inner-html': noDynamicInnerHtml,
     'no-inline-tailwind-classname': noInlineTailwindClassname,
     'no-justifying-comment': noJustifyingComment,
     'no-non-ascii-identifier': noNonAsciiIdentifier,
