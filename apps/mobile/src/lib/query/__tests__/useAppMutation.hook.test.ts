@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import React from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
 import {
   createQueryWrapper,
   createTestQueryClient
@@ -26,18 +26,18 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
 
 import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 
-const makeWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: { mutations: { retry: false } }
-  })
-  const Wrapper = ({ children }: { children: React.ReactNode }) =>
-    React.createElement(
-      QueryClientProvider,
-      { client: queryClient },
-      children
-    )
-  return Wrapper
-}
+const SAVE_KEY = toQueryKey({
+  segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.DETAIL]
+})
+const ITEMS_KEY = toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] })
+const ITEMS_LIST_KEY = toQueryKey({
+  params: { limit: 1, search: '' },
+  segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.LIST]
+})
+const OTHER_KEY = toQueryKey({
+  params: { id: 'other' },
+  segments: [QueryKeySegmentEnum.DETAIL]
+})
 
 describe('useAppMutation', () => {
   beforeEach(() => {
@@ -47,14 +47,15 @@ describe('useAppMutation', () => {
   test('shows a success toast when successMessage is provided', async () => {
     const { result } = renderHook(
       () =>
-        useAppMutation<string, void>({
-          mutationOptions: { mutationFn: async () => 'ok' },
+        useAppMutation({
+          key: SAVE_KEY,
+          mutation: async () => 'ok',
           successMessage: 'Saved!'
         }),
-      { wrapper: makeWrapper() }
+      { wrapper: createQueryWrapper() }
     )
 
-    act(() => result.current.mutate())
+    act(() => result.current.mutate(undefined))
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(mockAddToast).toHaveBeenCalledWith(
@@ -65,18 +66,17 @@ describe('useAppMutation', () => {
   test('shows an error toast with the override message on failure', async () => {
     const { result } = renderHook(
       () =>
-        useAppMutation<string, void>({
+        useAppMutation({
           errorMessage: 'Save failed',
-          mutationOptions: {
-            mutationFn: async () => {
-              throw new Error('boom')
-            }
+          key: SAVE_KEY,
+          mutation: async (): Promise<string> => {
+            throw new Error('boom')
           }
         }),
-      { wrapper: makeWrapper() }
+      { wrapper: createQueryWrapper() }
     )
 
-    act(() => result.current.mutate())
+    act(() => result.current.mutate(undefined))
 
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(mockAddToast).toHaveBeenCalledWith(
@@ -88,13 +88,15 @@ describe('useAppMutation', () => {
     const onSuccess = vi.fn()
     const { result } = renderHook(
       () =>
-        useAppMutation<string, void>({
-          mutationOptions: { mutationFn: async () => 'ok', onSuccess }
+        useAppMutation({
+          key: SAVE_KEY,
+          mutation: async () => 'ok',
+          onSuccess
         }),
-      { wrapper: makeWrapper() }
+      { wrapper: createQueryWrapper() }
     )
 
-    act(() => result.current.mutate())
+    act(() => result.current.mutate(undefined))
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(onSuccess).toHaveBeenCalledTimes(1)
@@ -102,14 +104,11 @@ describe('useAppMutation', () => {
 
   test("returns only the fields of the app's own mutation result", async () => {
     const { result } = renderHook(
-      () =>
-        useAppMutation<string, void>({
-          mutationOptions: { mutationFn: async () => 'ok' }
-        }),
-      { wrapper: makeWrapper() }
+      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
+      { wrapper: createQueryWrapper() }
     )
 
-    act(() => result.current.mutate())
+    act(() => result.current.mutate(undefined))
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(Object.keys(result.current).sort()).toEqual([
@@ -132,23 +131,22 @@ describe('useAppMutation', () => {
     })
   })
 
-  test("hands the caller's callbacks one object with the outcome and the variables", async () => {
+  test("hands the caller's callbacks one object with the outcome and the params", async () => {
     const onError = vi.fn()
     const onSuccess = vi.fn()
     const failure = new Error('boom')
     const { result } = renderHook(
       () =>
-        useAppMutation<string, { fail: boolean }>({
-          mutationOptions: {
-            mutationFn: async ({ fail }) => {
-              if (fail) throw failure
-              return 'ok'
-            },
-            onError,
-            onSuccess
-          }
+        useAppMutation({
+          key: SAVE_KEY,
+          mutation: async ({ fail }: { fail: boolean }) => {
+            if (fail) throw failure
+            return 'ok'
+          },
+          onError,
+          onSuccess
         }),
-      { wrapper: makeWrapper() }
+      { wrapper: createQueryWrapper() }
     )
 
     act(() => result.current.mutate({ fail: false }))
@@ -157,30 +155,57 @@ describe('useAppMutation', () => {
     await waitFor(() => expect(onError).toHaveBeenCalledOnce())
 
     expect(onSuccess).toHaveBeenCalledWith({
-      data: 'ok',
-      variables: { fail: false }
+      params: { fail: false },
+      result: 'ok'
     })
     expect(onError).toHaveBeenCalledWith({
       error: failure,
-      variables: { fail: true }
+      params: { fail: true }
+    })
+  })
+
+  test('hands the caller what its adapter makes of the result', async () => {
+    const onSuccess = vi.fn()
+    const { result } = renderHook(
+      () =>
+        useAppMutation({
+          adapter: ({
+            dto
+          }: {
+            dto: { secret: string; userId: string }
+          }) => ({
+            userId: dto.userId
+          }),
+          key: SAVE_KEY,
+          mutation: async () => ({ secret: 'token', userId: 'usr_1' }),
+          onSuccess
+        }),
+      { wrapper: createQueryWrapper() }
+    )
+
+    act(() => result.current.mutate(undefined))
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual({ userId: 'usr_1' })
+    expect(onSuccess).toHaveBeenCalledWith({
+      params: undefined,
+      result: { userId: 'usr_1' }
     })
   })
 })
 
 describe('useAppMutation options and result', () => {
-  test("runs the caller's onMutate with the variables first, and onSettled with the outcome", async () => {
+  test("runs the caller's onMutate with the params first, and onSettled with the outcome", async () => {
     const onMutate = vi.fn()
     const onSettled = vi.fn()
     const failure = new Error('boom')
-    const mutationFn = vi.fn(async ({ fail }: { fail: boolean }) => {
+    const mutation = vi.fn(async ({ fail }: { fail: boolean }) => {
       if (fail) throw failure
       return 'ok'
     })
     const { result } = renderHook(
       () =>
-        useAppMutation<string, { fail: boolean }>({
-          mutationOptions: { mutationFn, onMutate, onSettled }
-        }),
+        useAppMutation({ key: SAVE_KEY, mutation, onMutate, onSettled }),
       { wrapper: createQueryWrapper() }
     )
 
@@ -190,54 +215,43 @@ describe('useAppMutation options and result', () => {
     await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(2))
 
     expect(onMutate).toHaveBeenNthCalledWith(1, {
-      variables: { fail: false }
+      params: { fail: false }
     })
-    expect(onMutate).toHaveBeenNthCalledWith(2, {
-      variables: { fail: true }
-    })
+    expect(onMutate).toHaveBeenNthCalledWith(2, { params: { fail: true } })
     expect(onMutate.mock.invocationCallOrder[0]).toBeLessThan(
-      mutationFn.mock.invocationCallOrder[0] ?? 0
+      mutation.mock.invocationCallOrder[0] ?? 0
     )
     expect(onSettled).toHaveBeenNthCalledWith(1, {
-      data: 'ok',
       error: null,
-      variables: { fail: false }
+      params: { fail: false },
+      result: 'ok'
     })
     expect(onSettled).toHaveBeenNthCalledWith(2, {
-      data: undefined,
       error: failure,
-      variables: { fail: true }
+      params: { fail: true },
+      result: undefined
     })
   })
 
-  test('caches the mutation under its mutationKey', async () => {
+  test('caches the mutation under its key', async () => {
     const client = createTestQueryClient()
     const { result } = renderHook(
-      () =>
-        useAppMutation<string, void>({
-          mutationOptions: {
-            mutationFn: async () => 'ok',
-            mutationKey: ['items', 'save']
-          }
-        }),
+      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
       { wrapper: createQueryWrapper({ client }) }
     )
 
-    act(() => result.current.mutate())
+    act(() => result.current.mutate(undefined))
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
     expect(
-      client.getMutationCache().find({ mutationKey: ['items', 'save'] })
+      client.getMutationCache().find({ mutationKey: SAVE_KEY })
     ).toBeDefined()
   })
 
   test('runs the onSettled of one mutate call once that call settles', async () => {
     const onSettled = vi.fn()
     const { result } = renderHook(
-      () =>
-        useAppMutation<string, void>({
-          mutationOptions: { mutationFn: async () => 'ok' }
-        }),
+      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
       { wrapper: createQueryWrapper() }
     )
 
@@ -249,13 +263,10 @@ describe('useAppMutation options and result', () => {
 
   test('reset clears the outcome of the last run', async () => {
     const { result } = renderHook(
-      () =>
-        useAppMutation<string, void>({
-          mutationOptions: { mutationFn: async () => 'ok' }
-        }),
+      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
       { wrapper: createQueryWrapper() }
     )
-    act(() => result.current.mutate())
+    act(() => result.current.mutate(undefined))
     await waitFor(() => expect(result.current.data).toBe('ok'))
 
     act(() => result.current.reset())
@@ -267,10 +278,7 @@ describe('useAppMutation options and result', () => {
 
   test('keeps the same result object across a rerender while its fields are unchanged', () => {
     const { rerender, result } = renderHook(
-      () =>
-        useAppMutation<string, void>({
-          mutationOptions: { mutationFn: async () => 'ok' }
-        }),
+      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
       { wrapper: createQueryWrapper() }
     )
     const first = result.current
@@ -278,5 +286,34 @@ describe('useAppMutation options and result', () => {
     rerender()
 
     expect(result.current).toBe(first)
+  })
+
+  test('refreshes every key it invalidates once it succeeds, and none on failure', async () => {
+    const client = createTestQueryClient()
+    client.setQueryData(ITEMS_LIST_KEY, ['item'])
+    client.setQueryData(OTHER_KEY, 'other')
+    const isStale = ({ key }: { key: readonly unknown[] }) =>
+      client.getQueryCache().find({ queryKey: key })?.state.isInvalidated
+    const { result } = renderHook(
+      () =>
+        useAppMutation({
+          invalidates: [ITEMS_KEY],
+          key: SAVE_KEY,
+          mutation: async ({ fail }: { fail: boolean }) => {
+            if (fail) throw new Error('refused')
+            return 'ok'
+          }
+        }),
+      { wrapper: createQueryWrapper({ client }) }
+    )
+
+    act(() => result.current.mutate({ fail: true }))
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(isStale({ key: ITEMS_LIST_KEY })).toBe(false)
+
+    act(() => result.current.mutate({ fail: false }))
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(isStale({ key: ITEMS_LIST_KEY })).toBe(true)
+    expect(isStale({ key: OTHER_KEY })).toBe(false)
   })
 })

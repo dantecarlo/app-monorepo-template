@@ -1,4 +1,4 @@
-import type { IItemsSummaryViewModel } from '@/services/ItemsSummary/itemsSummary.type'
+import type { IItemsSummaryViewModel } from '@/services/Items/itemsSummary.type'
 
 // The view model of the summary, re-exported from the service layer so the
 // block imports it from its own type file.

@@ -138,6 +138,9 @@
       "welcomeBack": "Bienvenido de nuevo"
     },
     "emptyState": "No hay elementos",
+    "error": {
+      "fetch": "No se pudieron cargar los elementos. Por favor, inténtalo de nuevo."
+    },
     "errorState": "Error al cargar elementos",
     "status": {
       "active": "activo",

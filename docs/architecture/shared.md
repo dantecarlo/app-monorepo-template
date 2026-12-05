@@ -1,7 +1,7 @@
 # Monorepo architecture — shared foundation (general)
 
 > **Governs:** `.agents/contracts/dependencies.json`, `packages/core/src`, `pnpm-workspace.yaml`, `turbo.json`
-> **Verified against the code:** 2026-12-03 at `cbade1c2`
+> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
 
 > The cross-platform doc. Per-platform detail: [mobile.md](mobile.md) (Expo) and
 > [web.md](web.md) (Next.js). Binding code rules: [../code-standards.md](../code-standards.md).
@@ -30,11 +30,14 @@ Same shape at every level: **shared lives at the root of `src/`** (`components`,
 screen**, not by feature: take a view, build its screen, and for each thing it needs apply:
 
 > **"Used by more than this screen?"** → yes = shared (`src/…`), no = screen-local
-> (`src/screens/<S>/…`). **Services are transversal by default** — each domain lives in
-> `src/services/<Domain>/` (PascalCase), with its **adapter**, a barrel `index.ts`, and
-> optional constants. External consumers import from the barrel; internal files use the
-> full alias path. **Never `fetch` in a component.** Data flows
-> `screen → hook → service → adapter`.
+> (`src/screens/<S>/…`). **Services are the one exception: one service layer** — every domain
+> lives in `src/services/<Domain>/` (PascalCase), whoever uses it, with its **adapter**, a
+> barrel `index.ts`, its types (DTO, view model) and its constants (error descriptors, query
+> keys); `verify:pairing` fails a `services/` folder under a screen. External consumers import
+> from the barrel; internal files use the full alias path. **Never `fetch` in a component.**
+> Data flows
+> `screen → hook → useAppQuery → service → runQuery | runCall → source`, the adapter handed to
+> `useAppQuery` ([ADR 0006](../decisions/0006-data-access-layering.md)).
 
 ## 3. Shared vs per-app — the sharing model ("intermediate")
 

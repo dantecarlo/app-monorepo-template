@@ -497,8 +497,8 @@ each flag that replaced a field) and what it does not cover.
 The template's `pnpm validate` SHALL run `pnpm verify:ticket-branch:test` and never
 `pnpm verify:ticket-branch`, as the template's own branches carry no ticket id.
 
-**Evidence:** `package.json:68`, `.agents/contracts/gates.json:565`, `package.json:103`,
-`.agents/contracts/gates.json:612`
+**Evidence:** `package.json:68`, `.agents/contracts/gates.json:573`, `package.json:104`,
+`.agents/contracts/gates.json:620`
 
 #### Scenario: the steps validate runs
 
@@ -2683,7 +2683,7 @@ a hunk it touches against the lines it describes (`docs/code-standards.md` §1.2
 check on one that disagrees with its code or only restates it, naming its file and line, what it
 said and what the code does. The structural check SHALL hold `qa-ticket` § Step 3 to cite §1.2.
 
-**Evidence:** `.claude/skills/qa-ticket/SKILL.md:61`, `scripts/verify-skills.mjs:596`, `docs/code-standards.md:875`
+**Evidence:** `.claude/skills/qa-ticket/SKILL.md:61`, `scripts/verify-skills.mjs:596`, `docs/code-standards.md:906`
 
 #### Scenario: the checks step cites the comment rule
 

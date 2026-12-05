@@ -2,8 +2,8 @@
 
 > **Governs:** `packages/core/src`
 > **ID prefix:** `CORE`
-> **Derived from:** `AGENTS.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `docs/maps/global-map.md`
-> **Verified against the code:** 2026-12-03 at `35c5eff9`
+> **Derived from:** `AGENTS.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `docs/maps/global-map.md`, `docs/decisions/0006-data-access-layering.md`
+> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
 
 ## Purpose
 
@@ -735,7 +735,7 @@ The core package SHALL reach the host console only through `hostConsole`, which 
 The core package SHALL import, in its production files, nothing from outside itself: no
 package, no `@/` alias, no `#` key but `#src/`, and no `node:` builtin.
 
-**Evidence:** `eslint-local-rules/index.mjs:524-551`, `eslint.config.mjs:302-304`,
+**Evidence:** `eslint-local-rules/index.mjs:534-561`, `eslint.config.mjs:303-305`,
 `packages/core/package.json:12-14`
 
 #### Scenario: a framework import
@@ -802,7 +802,7 @@ The core package SHALL declare the consent port, `IConsentPort`, whose `grant`, 
 `getStatus` each return a promise, and `ConsentStatusEnum` with the statuses `granted`,
 `denied`, `pending` and `not-required`, both exported from its barrel and free of any vendor.
 
-**Evidence:** `packages/core/src/ports/consent/IConsentPort.type.ts:5-9`, `packages/core/src/ports/consent/consentStatus.type.ts:3-11`, `packages/core/src/index.ts:46-48`
+**Evidence:** `packages/core/src/ports/consent/IConsentPort.type.ts:5-9`, `packages/core/src/ports/consent/consentStatus.type.ts:3-11`, `packages/core/src/index.ts:55-57`
 
 #### Scenario: the statuses
 
@@ -829,7 +829,7 @@ The core package SHALL declare the key-value storage port, `IKeyValueStoragePort
 `createMemoryKeyValueStorage`, a vendor-free implementation that holds its values in memory,
 each storage apart from every other, both exported from its barrel.
 
-**Evidence:** `packages/core/src/ports/storage/IKeyValueStoragePort.type.ts:1-16`, `packages/core/src/ports/storage/createMemoryKeyValueStorage.helper.ts:11-26`, `packages/core/src/index.ts:77-82`
+**Evidence:** `packages/core/src/ports/storage/IKeyValueStoragePort.type.ts:1-16`, `packages/core/src/ports/storage/createMemoryKeyValueStorage.helper.ts:11-26`, `packages/core/src/index.ts:86-91`
 
 #### Scenario: a value and a missing key
 
@@ -937,8 +937,98 @@ a value of another type, so a pre-built object or a cast cannot carry one past t
 - **THEN** the key and the value are dropped, and an entry that is not an object becomes an empty one
 - **Test:** `packages/core/src/ports/analytics/__tests__/pickPropertiesByShape.helper.test.ts` › "filters each entry of a list to its item shape"
 
+### Requirement: CORE-31 — One runner turns an answer into its data or an AppError
+
+The core package SHALL export `runQuery({ query, error })`, which calls `query`, a function that
+starts the source's work, awaits its answer `{ data, error }`, and returns its `data` when the
+answer's `error` is `null` or `undefined`;
+otherwise it SHALL throw an `AppError`: the one `error` describes, built from its `code` and
+`messageKey` with the answer's error as its `cause`, or the one `error` returns when it is a
+classifier `({ error }) => AppError` called with the answer's error. When the query rejects, or
+`query` throws before it answers, it SHALL throw the `AppError` `buildServiceError` makes of it,
+so an `AppError` passes through unchanged.
+
+**Evidence:** `packages/core/src/errors/runQuery.helper.ts:9-35`, `packages/core/src/errors/runQuery.type.ts:26-30`, `packages/core/src/errors/runCall.helper.ts:11-19`, `packages/core/src/index.ts:7`
+
+#### Scenario: an answer with no error
+
+- **GIVEN** an answer whose `error` is `null` and whose `data` holds one row
+- **WHEN** `runQuery` runs it with a descriptor
+- **THEN** it resolves to that data
+- **Test:** `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "returns the data of an answer with no error"
+
+#### Scenario: an answer with no error and no rows
+
+- **GIVEN** an answer whose `error` and `data` are both `null`
+- **WHEN** `runQuery` runs it
+- **THEN** it resolves to `null`
+- **Test:** `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "returns null data from an answer with no error and no rows"
+
+#### Scenario: an answer with an error and a descriptor
+
+- **GIVEN** an answer whose `error` is a vendor error, and a descriptor `{ code, messageKey }`
+- **WHEN** `runQuery` runs it
+- **THEN** it rejects with an `AppError` holding that code and key, the vendor error as its cause
+- **Test:** `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws the descriptor's AppError with the answer's error as cause"
+
+#### Scenario: an answer with an error and a classifier
+
+- **GIVEN** an answer whose `error` is a unique violation, and a classifier that returns a
+  duplicate `AppError` for that code
+- **WHEN** `runQuery` runs it
+- **THEN** it rejects with the classifier's `AppError`
+- **Test:** `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws the AppError a classifier picks for the answer's error"
+
+#### Scenario: a query that rejects
+
+- **GIVEN** a query whose promise rejects with a plain error, and another whose promise rejects
+  with an `AppError`
+- **WHEN** `runQuery` runs each
+- **THEN** the first rejects with an `UNKNOWN` `AppError` whose cause is the plain error, and the
+  second with the same `AppError`
+- **Test:** `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws what buildServiceError makes of a query that rejects"
+
+#### Scenario: a query that throws before it answers
+
+- **GIVEN** a query function that throws a plain error before it returns a promise
+- **WHEN** `runQuery` runs it
+- **THEN** it rejects with an `UNKNOWN` `AppError` whose cause is the plain error
+- **Test:** `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws what buildServiceError makes of a query that throws before it answers"
+
+### Requirement: CORE-32 — A port call runs through runCall
+
+The core package SHALL export `runCall({ call })`, which calls `call`, a function that starts a
+port's call, and resolves to the value its promise resolves to; when that promise rejects, or
+`call` throws before it returns one, it SHALL throw the `AppError` `buildServiceError` makes of
+it, so an `AppError` the port names passes through unchanged.
+
+**Evidence:** `packages/core/src/errors/runCall.helper.ts:11-19`, `packages/core/src/errors/runQuery.type.ts:32-38`, `packages/core/src/index.ts:6`
+
+#### Scenario: a call that resolves
+
+- **GIVEN** a port call that resolves to a session
+- **WHEN** `runCall` runs it
+- **THEN** it resolves to that session
+- **Test:** `packages/core/src/errors/__tests__/runCall.helper.test.ts` › "resolves to what the call resolves to"
+
+#### Scenario: a call that rejects
+
+- **GIVEN** a port call that rejects with a plain error, and another that rejects with an
+  `AppError`
+- **WHEN** `runCall` runs each
+- **THEN** the first rejects with an `UNKNOWN` `AppError` whose cause is the plain error, and the
+  second with the same `AppError`
+- **Test:** `packages/core/src/errors/__tests__/runCall.helper.test.ts` › "throws what buildServiceError makes of a call that rejects"
+
+#### Scenario: a call that throws before it returns
+
+- **GIVEN** a port call function that throws a plain error before it returns a promise
+- **WHEN** `runCall` runs it
+- **THEN** it rejects with an `UNKNOWN` `AppError` whose cause is the plain error
+- **Test:** `packages/core/src/errors/__tests__/runCall.helper.test.ts` › "throws what buildServiceError makes of a call that throws before it returns"
+
 ## Open questions
 
-- **Q4** — `docs/code-standards.md:733` has services throw an `AppError` with a `messageKey`, a
+- **Q4** — `docs/code-standards.md:761` has services throw an `AppError` with a `messageKey`, a
   `code` and an optional `cause`, but `packages/core/src/errors/AppError.helper.ts:4` makes
   `messageKey` optional too. See CORE-01.

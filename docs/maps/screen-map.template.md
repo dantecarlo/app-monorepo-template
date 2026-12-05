@@ -93,13 +93,14 @@ List the GLOBAL things this screen consumes — verify each is in the
 
 ```
 <ScreenName>.screen.tsx
-   └─ use<Thing>.hook.ts        # view logic + query
-        └─ services/<Domain>/<domain>.service.ts   # data access (transversal)
-             └─ services/<Domain>/<Domain>.adapter.ts  # DTO → ViewModel
+   └─ use<Thing>.hook.ts        # useAppQuery({ key, query, adapter })
+        ├─ services/<Domain>/<domain>.service.ts   # one runQuery | runCall over its source
+        └─ services/<Domain>/<Domain>.adapter.ts   # ({ dto }) => view, run by the wrapper
 ```
 
-> Invariant: **screen → hook → service → adapter**. Never `fetch` in the screen
-> or a component; never put business logic in a view.
+> Invariant: **screen → hook → useAppQuery → service → runner → source**, the adapter handed
+> to the wrapper. Never `fetch` in the screen or a component; never put business logic in a
+> view.
 
 ## Checklist (definition of done for this screen)
 

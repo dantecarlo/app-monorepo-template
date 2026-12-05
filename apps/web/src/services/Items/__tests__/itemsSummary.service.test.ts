@@ -57,8 +57,8 @@ vi.mock('@/services/Items/items.service', () => ({
 }))
 
 import { CacheLifeEnum } from '@/lib/cache'
-import { CACHE_TAG } from '@/services/ItemsSummary/itemsSummary.constant'
-import { getItemsSummary } from '@/services/ItemsSummary/itemsSummary.service'
+import { CACHE_TAG } from '@/services/Items/itemsSummary.constant'
+import { getItemsSummary } from '@/services/Items/itemsSummary.service'
 
 describe('getItemsSummary', () => {
   beforeEach(() => {

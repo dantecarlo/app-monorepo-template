@@ -306,7 +306,7 @@ and `report:doc-drift` as steps of `.agents/contracts/gates.json`, the path chec
 `core` capability and the report by `sdd`, whose scripts it imports, so a doc behind its code, a cited path that is gone and a stale generated block each
 stop the gate.
 
-**Evidence:** `.agents/contracts/gates.json:224-237`, `.agents/contracts/gates.json:457-471`
+**Evidence:** `.agents/contracts/gates.json:224-237`, `.agents/contracts/gates.json:465-479`
 
 #### Scenario: the registry of this repository
 

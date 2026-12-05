@@ -1,14 +1,14 @@
 # harness/dependency-seams — living spec
 
-> **Governs:** `.agents/contracts/dependencies.json`, `eslint-dependency-seam-allowlist.json`, `eslint-local-rules/dependency-seam.detect.mjs`, `eslint-local-rules/wrapped-import.detect.mjs`, `scripts/dependency-seams.detect.mjs`, `scripts/eslint-config.detect.mjs`, `scripts/verify-dependency-seams.mjs`, `eslint.config.mjs`, `eslint.rules.mjs`
+> **Governs:** `.agents/contracts/dependencies.json`, `eslint-dependency-seam-allowlist.json`, `eslint-local-rules/dependency-seam.detect.mjs`, `eslint-local-rules/wrapped-import.detect.mjs`, `eslint-local-rules/data-access.detect.mjs`, `scripts/dependency-seams.detect.mjs`, `scripts/eslint-config.detect.mjs`, `scripts/verify-dependency-seams.mjs`, `eslint.config.mjs`, `eslint.rules.mjs`
 > **ID prefix:** `SEAM`
-> **Derived from:** `docs/code-standards.md`
+> **Derived from:** `docs/code-standards.md`, `docs/decisions/0006-data-access-layering.md`
 
 <!-- region template-maintainer -->
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-05 at `adf9ba78`
+> **Verified against the code:** 2026-12-04 at `ff524ef5`
 
 ## Purpose
 
@@ -86,7 +86,7 @@ builtin resolves to the registry's `node:*` entry.
 **Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:67`,
 `eslint-local-rules/dependency-seam.detect.mjs:141-148`,
 `eslint-local-rules/dependency-seam.detect.mjs:190-193`,
-`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:944-973`
+`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:954-983`
 
 #### Scenario: a package nobody registered
 
@@ -483,8 +483,8 @@ suffix; and `local/dependency-seam` at `error` to every JavaScript and TypeScrip
 `apps/*/**` and `packages/*/**`; each block registering the plugins it needs, so an app added under
 `apps/` is judged by every shared rule with no config change.
 
-**Evidence:** `eslint.config.mjs:261-270`, `eslint.config.mjs:313-316`, `eslint.config.mjs:355-375`,
-`eslint.config.mjs:384`, `eslint.rules.mjs:336-344`, `eslint.rules.mjs:745-753`, `eslint.rules.mjs:677-684`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
+**Evidence:** `eslint.config.mjs:262-271`, `eslint.config.mjs:314-317`, `eslint.config.mjs:356-376`,
+`eslint.config.mjs:387`, `eslint.rules.mjs:336-344`, `eslint.rules.mjs:787-795`, `eslint.rules.mjs:677-684`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
 `eslint-local-rules/ui-kit.detect.mjs:63-66`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
 
 #### Scenario: the base rules
@@ -570,9 +570,9 @@ the file.
 
 **Evidence:** `scripts/eslint-config.detect.mjs:51-60`, `scripts/eslint-config.detect.mjs:68-92`,
 `scripts/eslint-config.detect.mjs:96-106`, `scripts/eslint-config.detect.mjs:116-143`,
-`eslint.config.mjs:145-156`, `eslint.config.mjs:162-179`, `eslint.config.mjs:184-210`,
-`eslint.config.mjs:221-236`, `eslint.config.mjs:243`, `eslint.config.mjs:275-278`,
-`eslint.config.mjs:323-325`, `eslint.config.mjs:362`
+`eslint.config.mjs:146-157`, `eslint.config.mjs:163-180`, `eslint.config.mjs:185-211`,
+`eslint.config.mjs:222-237`, `eslint.config.mjs:244`, `eslint.config.mjs:276-279`,
+`eslint.config.mjs:324-326`, `eslint.config.mjs:363`
 
 #### Scenario: an app that declares next
 
@@ -844,7 +844,7 @@ and `packages/*` by pattern, with the workspace root the config is built for, so
 under `apps/` is judged by its own `src/components/ui/` folders and its own `src/lib/routing/`
 with no change to the config; a file outside `apps/*` and `packages/*` SHALL NOT be judged.
 
-**Evidence:** `eslint.rules.mjs:727-734`, `eslint.config.mjs:378`, `eslint-local-rules/index.mjs:1010-1018`, `eslint-local-rules/index.mjs:1026-1030`
+**Evidence:** `eslint.rules.mjs:769-776`, `eslint.config.mjs:381`, `eslint-local-rules/index.mjs:1020-1028`, `eslint-local-rules/index.mjs:1036-1040`
 
 #### Scenario: a new app
 
@@ -910,3 +910,22 @@ removing it; while the allowlist cannot be read, it SHALL call no migration stal
 - **WHEN** `pnpm verify:dependency-seams` runs
 - **THEN** it fails once, naming the allowlist, and calls no migration stale
 - **Test:** `scripts/verify-dependency-seams.test.mjs` › "no migration is called stale while the allowlist cannot be read"
+### Requirement: SEAM-17 — A lib seam's public type names no vendor
+
+The harness SHALL refuse, through `local/seam-type-vendor-free` at `error` with no allowlist, an
+import, a re-export or an `import()` type of a package whose category in
+`.agents/contracts/dependencies.json` is not `core`, in a non-test `apps/*/src/lib/**/*.type.ts`,
+so the vendor a seam wraps stays behind its hook, helper and adapter files and a caller never
+learns the vendor's shapes; a `core` package, the seam's own types, and the seam's other files
+SHALL pass.
+
+**Evidence:** `eslint-local-rules/data-access.detect.mjs:148-159`, `eslint-local-rules/index.mjs:1492-1526`, `eslint.rules.mjs:721-725`
+
+#### Scenario: a vendor type in a seam's public type
+
+- **GIVEN** the public type of one app's lib/query seam importing or re-exporting a type of
+  `@tanstack/react-query`, and a lib type of the other app importing `posthog-js`
+- **WHEN** ESLint runs
+- **THEN** each is reported, and `react`, the seam's own types, the seam's hook and a test pass
+- **Test:** `eslint-local-rules/data-access.cases.mjs` › "seam-type-vendor-free refuses a vendor import in a seam's public type"
+

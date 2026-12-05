@@ -1,23 +1,18 @@
 import {
-  buildServiceError,
   type IAuthSession,
-  type ISignInWithPasswordParams
+  type ISignInWithPasswordParams,
+  runCall
 } from '@app/core'
 
 import { getAuthGateway } from '@/lib/auth/authGateway.adapter'
 
 /**
  * Signs in with an email and a password through the auth gateway port.
- * Returns the gateway's session; a rejection becomes an AppError whose
- * messageKey the mutation toast resolves, never a field error.
+ * Resolves to the gateway's session; a rejection becomes the AppError
+ * buildServiceError makes of it, whose messageKey the mutation toast
+ * resolves, never a field error.
  */
-export const signInWithPassword = async ({
-  email,
-  password
-}: ISignInWithPasswordParams): Promise<IAuthSession> => {
-  try {
-    return await getAuthGateway().signIn({ email, password })
-  } catch (error) {
-    throw buildServiceError({ error })
-  }
-}
+export const signInWithPassword = (
+  credentials: ISignInWithPasswordParams
+): Promise<IAuthSession> =>
+  runCall({ call: () => getAuthGateway().signIn(credentials) })

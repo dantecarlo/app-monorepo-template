@@ -724,7 +724,7 @@ leaves one on disk writes none, and a dry run writes none. `pnpm worktrees:prune
 SHALL run the pruner with `--finish-orphans`. `.husky/post-merge` runs the pruner as before, with
 `--quiet` alone.
 
-**Evidence:** `scripts/prune-worktrees.mjs:146-148`, `scripts/prune-worktrees.mjs:898-912`, `scripts/prune-worktrees.mjs:1030-1062`, `scripts/prune-worktrees.detect.mjs:33-39`, `scripts/prune-worktrees.detect.mjs:205-224`, `scripts/prune-worktrees.detect.mjs:546-557`, `package.json:122`
+**Evidence:** `scripts/prune-worktrees.mjs:146-148`, `scripts/prune-worktrees.mjs:898-912`, `scripts/prune-worktrees.mjs:1030-1062`, `scripts/prune-worktrees.detect.mjs:33-39`, `scripts/prune-worktrees.detect.mjs:205-224`, `scripts/prune-worktrees.detect.mjs:546-557`, `package.json:123`
 
 #### Scenario: the option
 

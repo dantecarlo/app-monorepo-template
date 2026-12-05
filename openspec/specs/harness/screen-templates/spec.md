@@ -63,7 +63,7 @@ component it can find (a function, `memo` or `forwardRef` of one, `export { X }`
 template element or `null`; or renders an element that is not a template's, its own
 `components/`, `Suspense` or a fragment.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:248-257`, `eslint-local-rules/screen-templates.detect.mjs:374-435`, `eslint-local-rules/index.mjs:1222-1255`, `eslint.rules.mjs:745-753`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:248-257`, `eslint-local-rules/screen-templates.detect.mjs:374-435`, `eslint-local-rules/index.mjs:1232-1265`, `eslint.rules.mjs:787-795`
 
 #### Scenario: a screen that reaches ui directly
 
@@ -115,7 +115,7 @@ but `@/components/ui/*`, its own template's files, another template through its 
 `@app/ui-contracts`, the tokens, the layout constants, `View`, `StyleSheet` or `Platform` of
 `react-native`, or a type.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:45-61`, `eslint-local-rules/screen-templates.detect.mjs:142-163`, `eslint-local-rules/index.mjs:1257-1285`, `eslint.rules.mjs:745-753`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:45-61`, `eslint-local-rules/screen-templates.detect.mjs:142-163`, `eslint-local-rules/index.mjs:1267-1295`, `eslint.rules.mjs:787-795`
 
 #### Scenario: a template that reads data
 
@@ -151,7 +151,7 @@ The `screen` skill SHALL walk the catalog's decision tree and name the template 
 renders before it writes a file, and send a screen no template fits to the `component` skill,
 which adds the template with its contract in the same change.
 
-**Evidence:** `.claude/skills/screen/SKILL.md:27-48`, `.claude/skills/component/SKILL.md:74-93`
+**Evidence:** `.claude/skills/screen/SKILL.md:28-49`, `.claude/skills/component/SKILL.md:74-93`
 
 #### Scenario: a new screen
 
@@ -170,7 +170,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:505-555`, `template.manifest.json:768-815`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:506-556`, `template.manifest.json:769-816`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
@@ -189,7 +189,7 @@ capability is pruned no kept file imports a preset.
 that prop to no element, neither `AsyncBoundary` nor the block that renders it there.
 `ui/AsyncBoundary` is the renderer, so it draws the state instead of handing it on.
 
-**Evidence:** `eslint-local-rules/data-state.detect.mjs:318-336`, `eslint-local-rules/data-state.detect.mjs:427-462`, `eslint-local-rules/index.mjs:1305-1341`, `eslint.rules.mjs:745-753`
+**Evidence:** `eslint-local-rules/data-state.detect.mjs:318-336`, `eslint-local-rules/data-state.detect.mjs:427-462`, `eslint-local-rules/index.mjs:1315-1351`, `eslint.rules.mjs:787-795`
 
 #### Scenario: loading and error flags
 
@@ -237,7 +237,7 @@ fail, as a step of the gate, naming every stale block. How a generator names sev
 and the generators that list the skills, the agents and the gate steps, are DOCDRIFT-05 and
 DOCDRIFT-06 (harness/doc-drift).
 
-**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:478-483`
+**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:486-491`
 
 #### Scenario: hand text around a table
 

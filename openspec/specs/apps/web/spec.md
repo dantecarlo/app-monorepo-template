@@ -12,7 +12,7 @@
 
 <!-- endregion supabase -->
 > **ID prefix:** `WEB`
-> **Derived from:** `docs/architecture/web.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `AGENTS.md`, `docs/observability.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`
+> **Derived from:** `docs/architecture/web.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `AGENTS.md`, `docs/observability.md`, `docs/manifest.md`, `docs/decisions/0001-pluggable-providers.md`, `docs/decisions/0006-data-access-layering.md`
 
 <!-- region cloudflare -->
 > **Derived from:** `docs/infrastructure.md`
@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-03 at `4b8ada41`
+> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
 
 ## Purpose
 
@@ -61,7 +61,7 @@ The web app SHALL render, at the root route, the client items dashboard screen a
 the items summary inside a Suspense boundary as its `summary` part; the route starts the summary's
 load on the server and the part reads that promise with `use()` (WEB-93).
 
-**Evidence:** `apps/web/src/app/page.tsx:7-15`, `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:35`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-13`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/loadItemsSummary.service.ts:12-13`
+**Evidence:** `apps/web/src/app/page.tsx:7-15`, `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:35`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-13`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/loadItemsSummary.service.ts:14-15`
 
 #### Scenario: the dashboard parts render
 
@@ -94,14 +94,14 @@ The web app SHALL load, on the server, the total, active, draft and archived ite
 from the items service, and SHALL render them in a summary card labelled with the `items.summary`
 translation keys.
 
-**Evidence:** `apps/web/src/services/ItemsSummary/itemsSummary.service.ts:24-30`, `apps/web/src/services/ItemsSummary/ItemsSummary.adapter.ts:8-15`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-48`
+**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:24-30`, `apps/web/src/services/Items/ItemsSummary.adapter.ts:9-16`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-48`
 
 #### Scenario: the counts follow the item statuses
 
 - **GIVEN** the items service returns one active, one archived and one draft item
 - **WHEN** the summary service runs
 - **THEN** it returns a total of 3 and a count of 1 for each status
-- **Test:** `apps/web/src/services/ItemsSummary/__tests__/itemsSummary.service.test.ts` › "returns summary counts that reflect the mocked item list"
+- **Test:** `apps/web/src/services/Items/__tests__/itemsSummary.service.test.ts` › "returns summary counts that reflect the mocked item list"
 
 #### Scenario: the loader forwards the summary
 
@@ -123,7 +123,7 @@ The web app SHALL cache the items summary result across requests with the `minut
 profile under the `items-summary` cache tag, which `getItemsSummary` sets once per run through
 `applyCachePolicy` of `src/lib/cache/` (WEB-74).
 
-**Evidence:** `apps/web/src/services/ItemsSummary/itemsSummary.service.ts:1`, `apps/web/src/services/ItemsSummary/itemsSummary.service.ts:26`, `apps/web/src/services/ItemsSummary/itemsSummary.constant.ts:7`, `apps/web/src/services/ItemsSummary/itemsSummary.constant.ts:11`, `apps/web/next.config.ts:35`
+**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:1`, `apps/web/src/services/Items/itemsSummary.service.ts:26`, `apps/web/src/services/Items/itemsSummary.constant.ts:7`, `apps/web/src/services/Items/itemsSummary.constant.ts:11`, `apps/web/next.config.ts:35`
 
 #### Scenario: a second request reuses the cached summary
 
@@ -139,7 +139,7 @@ profile under the `items-summary` cache tag, which `getItemsSummary` sets once p
 - **GIVEN** `@/lib/cache` with `applyCachePolicy` replaced by a spy
 - **WHEN** the items summary is computed
 - **THEN** the policy it receives, once, is the `minutes` profile and the `items-summary` tag
-- **Test:** `apps/web/src/services/ItemsSummary/__tests__/itemsSummary.service.test.ts` › "sets the minutes life profile and the items-summary tag once"
+- **Test:** `apps/web/src/services/Items/__tests__/itemsSummary.service.test.ts` › "sets the minutes life profile and the items-summary tag once"
 
 ### Requirement: WEB-04 — The dashboard shows placeholders while items load
 
@@ -169,7 +169,7 @@ in place of the stats card's counts, each through `AsyncBoundary` (WEB-94).
 The web app SHALL, once the items load, render one item card per item, the result count in the
 list header, the total item count and the count of items whose status is active.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:56-62`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:35-43`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:78-80`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:51-57`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:35-43`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:78-80`
 
 #### Scenario: the item cards appear
 
@@ -216,7 +216,7 @@ runs the items query again, show no result count in the list header, show on the
 own `items.dashboard.statsUnavailable` line in place of its counts (no total, no active count,
 neither of their labels, and no second error state), and queue no toast.
 
-**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:45-55`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:35-43`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:31-39`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:64-77`, `apps/web/src/lib/query/useAppQuery.hook.ts:22-56`
+**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:45-55`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:35-43`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:31-39`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:59-72`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-74`
 
 #### Scenario: the items service rejects
 
@@ -263,10 +263,10 @@ neither of their labels, and no second error state), and queue no toast.
 ### Requirement: WEB-08 — The dashboard search re-queries the items
 
 The web app SHALL re-run the items query with the typed search text and the item limit, 50 by
-default, under the query key `QueryKeys.items.list({ search, limit })`, which holds both, so two
-limits never share a cache entry.
+default, under the query key `ITEMS_QUERY_KEYS.list({ search, limit })` of the Items domain,
+which holds both, so two limits never share a cache entry.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:34-54`, `apps/web/src/lib/query/queryKeys.constant.ts:44-49`, `apps/web/src/lib/query/queryKeys.type.ts:9-12`, `apps/web/src/services/Items/items.service.ts:96-116`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:45-49`, `apps/web/src/services/Items/items.constant.ts:90-94`, `apps/web/src/services/Items/itemsSource.helper.ts:107-117`
 
 #### Scenario: a search term is typed
 
@@ -279,7 +279,7 @@ limits never share a cache entry.
 
 - **GIVEN** two dashboard hooks under one query client, with limits of 1 and 2
 - **WHEN** both settle
-- **THEN** each lists the items its own limit fetched, the items service is called once per limit, and the client holds one items list query per limit, keyed by `QueryKeys.items.list({ search, limit })`
+- **THEN** each lists the items its own limit fetched, the items service is called once per limit, and the client holds one items list query per limit, keyed by `ITEMS_QUERY_KEYS.list({ search, limit })`
 - **Test:** `apps/web/src/screens/ItemsDashboard/hooks/__tests__/useItems.hook.test.ts` › "keeps one cache entry per limit, each with its own items"
 
 #### Scenario: the search box is labelled
@@ -289,12 +289,12 @@ limits never share a cache entry.
 - **THEN** it shows a search box named by the `items.dashboard.searchLabel` message
 - **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "renders the search bar"
 
-#### Scenario: the sample service filters the items
+#### Scenario: the sample source filters the items
 
-- **GIVEN** the in-memory sample items service
-- **WHEN** it is asked for a search term
-- **THEN** it keeps the items whose title, description or category contains the term, ignoring case, up to the limit
-- **Test:** Not covered — the hook and screen tests mock `getItems`, and `apps/web/src/services/Items/__tests__/items.service.test.ts` covers only the HTTP variant `fetchItems`.
+- **GIVEN** the in-memory sample items source
+- **WHEN** it is asked for a search term and a limit
+- **THEN** it answers the items whose title, description or category contains the term, ignoring case, up to the limit
+- **Test:** `apps/web/src/services/Items/__tests__/itemsSource.helper.test.ts` › "answers the items whose title, description or category holds the search, up to the limit"
 
 ### Requirement: WEB-09 — Each item card shows the item and its author
 
@@ -305,7 +305,7 @@ item's age unit and the `items.status` message of its status, in the active lang
 adapter SHALL describe the age as a unit and a count: just now under one minute, then whole
 minutes, hours or days.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:18-51`, `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:43`, `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:46`, `apps/web/src/services/Items/Items.adapter.ts:17-23`, `apps/web/src/services/Items/Items.adapter.ts:27-45`, `apps/web/src/services/Items/Items.adapter.ts:51-61`, `apps/web/src/services/Items/items.constant.ts:12-17`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:18-51`, `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:43`, `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:46`, `apps/web/src/services/Items/Items.adapter.ts:18-24`, `apps/web/src/services/Items/Items.adapter.ts:28-46`, `apps/web/src/services/Items/Items.adapter.ts:52-64`, `apps/web/src/services/Items/items.constant.ts:18-23`
 
 #### Scenario: the card content
 
@@ -349,7 +349,7 @@ The web app SHALL render the dashboard's bottom navigation as a landmark labelle
 `items.dashboard.nav.ariaLabel` message, with home, items, search and settings tabs, marking the
 active tab as selected, home by default.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/components/DashboardNav/DashboardNav.component.tsx:17-46`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.constant.ts:9`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:38`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/components/DashboardNav/DashboardNav.component.tsx:17-46`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.constant.ts:9`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:37`
 
 #### Scenario: the navigation renders its tabs
 
@@ -432,7 +432,7 @@ and when it rejects it SHALL queue an error toast with the message resolved from
 no field error and leave the route unchanged. The sign-in result the screen keeps holds the user
 id and not the access token.
 
-**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:44`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:58`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:33-45`, `apps/web/src/services/Auth/auth.service.ts:19-21`, `apps/web/src/services/Auth/Auth.adapter.ts:10`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:60`, `apps/web/src/lib/auth/authGateway.adapter.ts:22-23`
+**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:44`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:58`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:28-47`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `apps/web/src/services/Auth/Auth.adapter.ts:11`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:55-64`, `apps/web/src/lib/auth/authGateway.adapter.ts:22-23`
 
 #### Scenario: the gateway accepts the credentials
 
@@ -795,7 +795,7 @@ store for reading and writing the session cookies.
 The web app SHALL create its query client with a 30-second stale time and one retry for queries,
 and no retry for mutations.
 
-**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:11`, `apps/web/src/lib/query/createQueryClient.helper.ts:23-33`, `apps/web/src/app/providers.tsx:20-27`
+**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:12`, `apps/web/src/lib/query/createQueryClient.helper.ts:25-35`, `apps/web/src/app/providers.tsx:20-27`
 
 #### Scenario: the defaults of a new client
 
@@ -813,7 +813,7 @@ cache error handlers, to the observability port, passing the query key through
 `sanitizeQueryKey` from packages/core with the values of `QueryKeySegmentEnum` as its structural
 segments, so the trailing params object of a key (WEB-45) is always redacted, whatever it holds.
 
-**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:42-50`, `apps/web/src/lib/query/queryKeys.constant.ts:37-49`, `apps/web/src/lib/observability/toCaptureError.helper.ts:7-11`, `apps/web/src/app/providers.tsx:20-27`
+**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:36-53`
 
 #### Scenario: a query fails
 
@@ -824,14 +824,14 @@ segments, so the trailing params object of a key (WEB-45) is always redacted, wh
 
 #### Scenario: a query keyed by a search text
 
-- **GIVEN** a query keyed by `QueryKeys.items.list({ limit, search: 'alice' })`
+- **GIVEN** a query keyed by `ITEMS_QUERY_KEYS.list({ limit, search: 'alice' })`
 - **WHEN** it fails
 - **THEN** the capture sink receives the key `['items', 'list', '[redacted]']`
 - **Test:** `apps/web/src/lib/query/__tests__/createQueryClient.helper.test.ts` › "redacts the search text of an items list key on query failure"
 
 #### Scenario: a typed value equal to a registered word
 
-- **GIVEN** a query keyed by `QueryKeys.items.list({ limit, search: 'list' })`
+- **GIVEN** a query keyed by `ITEMS_QUERY_KEYS.list({ limit, search: 'list' })`
 - **WHEN** it fails
 - **THEN** the capture sink receives the key `['items', 'list', '[redacted]']`
 - **Test:** `apps/web/src/lib/query/__tests__/createQueryClient.helper.test.ts` › "redacts a list search that equals a registered segment on query failure"
@@ -893,7 +893,7 @@ The web app SHALL queue each failed mutation as an error toast with the resolved
 mutation's success message as a success toast, in the toast store, which drops each toast after 4
 seconds; a failed query SHALL queue no toast, however many components observe it.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:36-56`, `apps/web/src/lib/query/useAppMutation.hook.ts:61`, `apps/web/src/lib/query/useAppMutation.hook.ts:68`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:18-30`, `apps/web/src/stores/toast.store.ts:36-49`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:39-73`, `apps/web/src/lib/query/useAppMutation.hook.ts:64`, `apps/web/src/lib/query/useAppMutation.hook.ts:76`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:13-29`, `apps/web/src/stores/toast.store.ts:36-49`
 
 #### Scenario: a query fails
 
@@ -1198,7 +1198,7 @@ The web app SHALL keep the look of a screen, a route entry and a container outsi
 blocks in a component block (`src/components/ui/`, or a screen's own `components/`): their class
 strings and style props carry only layout, spacing, size, position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:689`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
 
 #### Scenario: a screen style carries a colour
 
@@ -1284,7 +1284,7 @@ The web app SHALL import a UI kit, its headless primitives or its class helpers 
 `class-variance-authority`, Radix, `tailwind-variants`, a future `@mui/*`) only from a block under
 `src/components/ui/`, so a kit is swapped by rewriting that folder alone.
 
-**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:873`
+**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:883`
 
 #### Scenario: a screen imports a kit primitive
 
@@ -1421,34 +1421,46 @@ The web app SHALL build the variants of every `ui/` style file with the shared `
 
 ### Requirement: WEB-45 — A query key keeps its dynamic values in a trailing params object
 
-The web app SHALL build every key of `QueryKeys` from `QueryKeySegmentEnum` values followed, when
-the key carries a dynamic value, by one trailing params object that holds every such value, so
-that no string segment of a key is a value the user typed or the data supplied, and a feature's
-`all` key is a prefix of each of its keys.
+The web app SHALL build every query and mutation key with `toQueryKey` of
+`apps/web/src/lib/query/queryKey.helper.ts`, from `QueryKeySegmentEnum` values followed, when the
+key carries a dynamic value, by one trailing params object that holds every such value, so that
+no string segment of a key is a value the user typed or the data supplied. A domain SHALL own its
+keys in its `<domain>.constant.ts`, beside its service, and its `all` key SHALL be a prefix of
+each of its keys.
 
-**Evidence:** `apps/web/src/lib/query/queryKeys.constant.ts:25`, `apps/web/src/lib/query/queryKeys.constant.ts:36`, `apps/web/src/lib/query/queryKeys.constant.ts:37-42`, `apps/web/src/lib/query/queryKeys.constant.ts:44-49`, `apps/web/src/lib/query/queryKeys.type.ts:9-12`
+**Evidence:** `apps/web/src/lib/query/queryKey.helper.ts:12-24`, `apps/web/src/lib/query/queryKeys.constant.ts:14-24`, `apps/web/src/services/Items/items.constant.ts:82-95`, `apps/web/src/services/Auth/auth.constant.ts:5-9`
 
-#### Scenario: every factory is walked
+#### Scenario: a key is built
 
-- **GIVEN** every entry of `QueryKeys`, each factory called with a probe argument of its own type
-- **WHEN** the string segments of the keys they return are read
-- **THEN** every factory has a probe, and each string segment is a value of `QueryKeySegmentEnum`
-- **Test:** `apps/web/src/lib/query/__tests__/queryKeys.constant.test.ts` › "builds every string segment of every key factory from QueryKeySegmentEnum"
+- **GIVEN** segments and a params object, and segments alone
+- **WHEN** `toQueryKey` builds each
+- **THEN** the first is the segments followed by the params object, the second the segments alone, each element keeping its type
+- **Test:** `apps/web/src/lib/query/__tests__/queryKey.helper.test.ts` › "builds the segments followed by one params object"
+- **Test:** `apps/web/src/lib/query/__tests__/queryKey.helper.test.ts` › "a key with no params is its segments alone"
+- **Test:** `apps/web/src/lib/query/__tests__/queryKey.helper.test.ts` › "keeps the type of each element"
+
+#### Scenario: every key of a domain is walked
+
+- **GIVEN** every key of `ITEMS_QUERY_KEYS` and `AUTH_MUTATION_KEYS`
+- **WHEN** their string segments are read
+- **THEN** each is a value of `QueryKeySegmentEnum`
+- **Test:** `apps/web/src/services/Items/__tests__/items.constant.test.ts` › "builds every items key from QueryKeySegmentEnum segments"
+- **Test:** `apps/web/src/services/Auth/__tests__/auth.constant.test.ts` › "builds the sign-in mutation key from QueryKeySegmentEnum segments"
 
 #### Scenario: the list search and limit and the detail id
 
 - **GIVEN** a list search, a list limit and an item id
 - **WHEN** the list and detail keys are built
-- **THEN** they are `['items', 'list', { limit, search }]` and `['items', 'detail', { id }]`, and a list key with no search, or an empty one, holds the empty search beside its limit
-- **Test:** `apps/web/src/lib/query/__tests__/queryKeys.constant.test.ts` › "puts the list search and limit and the detail id in a trailing params object"
-- **Test:** `apps/web/src/lib/query/__tests__/queryKeys.constant.test.ts` › "keeps the limit in the list key when no search is given"
+- **THEN** they are `['items', 'list', { limit, search }]` and `['items', 'detail', { id }]`, and a list key with no search holds the empty search beside its limit
+- **Test:** `apps/web/src/services/Items/__tests__/items.constant.test.ts` › "puts the list search and limit and the detail id in a trailing params object"
+- **Test:** `apps/web/src/services/Items/__tests__/items.constant.test.ts` › "keeps the limit in the list key when no search is given"
 
 #### Scenario: the items prefix is invalidated
 
 - **GIVEN** a cached list query and a cached detail query of the items
-- **WHEN** the query client invalidates `QueryKeys.items.all`
+- **WHEN** the query client invalidates `ITEMS_QUERY_KEYS.all`
 - **THEN** both queries are invalidated
-- **Test:** `apps/web/src/lib/query/__tests__/queryKeys.constant.test.ts` › "invalidates every items query through the items all key"
+- **Test:** `apps/web/src/services/Items/__tests__/items.constant.test.ts` › "invalidates every items query through the items all key"
 
 <!-- region supabase -->
 
@@ -1462,7 +1474,7 @@ its `auth.error` message key; and `NETWORK_ERROR` with `helper.error.network` wh
 be reached. Any other rejection SHALL pass through unchanged, and the auth service makes it the
 generic error (WEB-13).
 
-**Evidence:** `apps/web/src/lib/supabase/authGateway.adapter.ts:23-67`, `apps/web/src/lib/supabase/authGateway.adapter.ts:69-71`, `apps/web/src/lib/auth/noopAuthGateway.helper.ts:10-44`, `apps/web/src/lib/auth/authGateway.constant.ts:6-22`, `apps/web/src/lib/supabase/authGateway.constant.ts:4-5`, `apps/web/src/lib/supabase/authGateway.constant.ts:11-23`, `apps/web/src/services/Auth/auth.service.ts:19`
+**Evidence:** `apps/web/src/lib/supabase/authGateway.adapter.ts:23-67`, `apps/web/src/lib/supabase/authGateway.adapter.ts:69-71`, `apps/web/src/lib/auth/noopAuthGateway.helper.ts:10-44`, `apps/web/src/lib/auth/authGateway.constant.ts:6-22`, `apps/web/src/lib/supabase/authGateway.constant.ts:4-5`, `apps/web/src/lib/supabase/authGateway.constant.ts:11-23`, `apps/web/src/services/Auth/auth.service.ts:18`, `packages/core/src/errors/runCall.helper.ts:16`
 
 #### Scenario: the Supabase settings are missing
 
@@ -2118,7 +2130,7 @@ and with the values, that the record in `apps/web/src/test/__tests__/intl.helper
 for each language, taken at `571d25b`, and each of those messages SHALL show the copy its
 language's catalog holds.
 
-**Evidence:** `apps/web/src/test/__tests__/intl.helper.test.tsx:138-183`, `apps/web/src/test/__tests__/intl.helper.test.tsx:185-281`, `apps/web/src/test/intl.helper.tsx:77-86`
+**Evidence:** `apps/web/src/test/__tests__/intl.helper.test.tsx:138-181`, `apps/web/src/test/__tests__/intl.helper.test.tsx:183-279`, `apps/web/src/test/intl.helper.tsx:77-86`
 
 #### Scenario: the messages behind the text
 
@@ -2187,19 +2199,22 @@ server, in `opt-in` mode before a grant and after a revoke.
 ### Requirement: WEB-63 — The query hooks take and return the app's own types
 
 The web app SHALL give every query and mutation one API of its own in `apps/web/src/lib/query/`:
-`useAppQuery` takes `IAppQueryOptions`, a `queryKey`, a `queryFn`, an optional `adapter` and the
-optional `enabled`, `staleTime`, `retry`, `networkMode` (`online`, `always` or `offlineFirst`) and
-`keepPreviousData`, each forwarded to the query, and returns `IAppQueryResult`, only `data`,
-`error`, `isError`, `isFetching` (a fetch in flight: the first load, or a reload over the data shown),
-`isLoading`, `isSuccess` and `refetch`; `useAppMutation` takes
-`IAppMutationOptions`, a `mutationFn` and the optional `mutationKey`, `gcTime` and `onMutate`,
-`onSuccess`, `onError` and `onSettled` callbacks, each called with one object holding the variables
-and the data or the error, and returns `IAppMutationResult`, only `data`, `error`, `isError`,
-`isPending`, `isSuccess`, `mutate` and `reset`. An option left out SHALL keep the query client's
-default, each hook SHALL return the same result object while none of its fields changed, and no type
-of TanStack Query is part of either.
+`useAppQuery` takes `IAppQueryParams`, a `key`, a `query` that is a function or `undefined`
+(WEB-95), an optional `adapter` called as `adapter({ dto })` whose result the cache keeps and the
+view reads, and the optional `staleTime`, `retry`, `networkMode` (`online`, `always` or
+`offlineFirst`) and `keepPreviousData`, each forwarded to the query, and returns
+`IAppQueryResult`, only `data`, `error`, `isError`, `isFetching` (a fetch in flight: the first
+load, or a reload over the data shown), `isLoading`, `isSuccess` and `refetch`; `useAppMutation`
+takes `IAppMutationParams`, a `key`, a `mutation` and the optional `invalidates` (WEB-96), `gcTime`,
+an `adapter` called as `adapter({ dto })` whose result the cache keeps and the callbacks receive,
+and `onMutate`, `onSuccess`, `onError` and `onSettled` callbacks, each called with one object
+holding the `params` and the `result` or the `error`, and returns `IAppMutationResult`, only
+`data`, `error`, `isError`, `isPending`, `isSuccess`, `mutate` and `reset`. The generics SHALL be
+inferred from the arguments, an option left out SHALL keep the query client's default, each hook
+SHALL return the same result object while none of its fields changed, and no type of TanStack
+Query is part of either, nor of any public type of `apps/web/src/lib/query/` (SEAM-17).
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:22-70`, `apps/web/src/lib/query/useAppMutation.hook.ts:23-79`, `apps/web/src/lib/query/useAppQuery.type.ts:14-49`, `apps/web/src/lib/query/useAppMutation.type.ts:32-77`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:23-57`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-74`, `apps/web/src/lib/query/useAppMutation.type.ts:36-78`, `apps/web/src/lib/query/useAppMutation.hook.ts:26-87`
 
 #### Scenario: a query's result
 
@@ -2208,24 +2223,31 @@ of TanStack Query is part of either.
 - **THEN** its result holds exactly the fields of `IAppQueryResult`, the data among them
 - **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "returns only the fields of the app's own query result"
 
-#### Scenario: a held query
+#### Scenario: an adapter maps the DTO
 
-- **GIVEN** a query with `enabled: false`
-- **WHEN** it mounts and every pending timer runs
-- **THEN** its `queryFn` never runs, and it holds no data and is not loading
-- **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "never runs the queryFn while enabled is false"
+- **GIVEN** a query whose DTO is a list of rows, and an adapter to their count
+- **WHEN** it settles
+- **THEN** the view reads the count, and the adapter received `{ dto }`
+- **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "hands the view what its adapter makes of the DTO"
+
+#### Scenario: an adapter whose input is not the query's output
+
+- **GIVEN** an adapter whose `dto` type differs from the query's result
+- **WHEN** the call is type-checked
+- **THEN** it does not compile
+- **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "refuses at compile time an adapter whose input is not the query's output"
 
 #### Scenario: a retried query
 
-- **GIVEN** a query with `retry: 1`, on a client that retries none, whose `queryFn` fails once
+- **GIVEN** a query with `retry: 1`, on a client that retries none, whose source fails once
 - **WHEN** it settles
 - **THEN** it ran twice and holds the second run's data
-- **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "retries a failed queryFn as many times as retry says"
+- **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "retries a failed query as many times as retry says"
 
 #### Scenario: the previous data while a new key loads
 
 - **GIVEN** a query with `keepPreviousData` that loaded one key
-- **WHEN** it moves to a key whose `queryFn` has not resolved
+- **WHEN** it moves to a key whose query has not resolved
 - **THEN** it still holds the first key's data and is not loading
 - **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "keeps the previous key's data while the next key loads, with keepPreviousData"
 
@@ -2262,36 +2284,44 @@ of TanStack Query is part of either.
 - **GIVEN** a mutation with an `onSuccess` and an `onError` callback, run once to success and
   once to failure
 - **WHEN** each run settles
-- **THEN** `onSuccess` receives one object with the data and the variables, and `onError` one
-  object with the error and the variables
-- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "hands the caller's callbacks one object with the outcome and the variables"
+- **THEN** `onSuccess` receives one object with the result and the params, and `onError` one
+  object with the error and the params
+- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "hands the caller's callbacks one object with the outcome and the params"
+
+#### Scenario: a mutation's adapter
+
+- **GIVEN** a mutation whose service resolves to a DTO with a secret, and an adapter that keeps
+  only the user id
+- **WHEN** it succeeds
+- **THEN** the result and the `onSuccess` callback hold only what the adapter made
+- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "hands the caller what its adapter makes of the result"
 
 #### Scenario: the library's argument lists
 
 - **GIVEN** the callbacks `toMutationCallbacks` builds from callbacks that each take one object
 - **WHEN** TanStack Query calls them with its own argument lists, and an `onMutate` was left out
-- **THEN** each callback receives one object holding the error, the data and the variables it was handed, and the built callbacks hold no `onMutate`
-- **Test:** `apps/web/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onError the error and the variables TanStack Query passes as arguments"
-- **Test:** `apps/web/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onMutate the variables TanStack Query passes as an argument"
+- **THEN** each callback receives one object holding the error, the result and the params it was handed, and the built callbacks hold no `onMutate`
+- **Test:** `apps/web/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onError the error and the params TanStack Query passes as arguments"
+- **Test:** `apps/web/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onMutate the params TanStack Query passes as an argument"
 - **Test:** `apps/web/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "leaves onMutate out when none is given, so the client default stays"
-- **Test:** `apps/web/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onSettled the data, the error and the variables TanStack Query passes as arguments"
-- **Test:** `apps/web/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onSuccess the data and the variables TanStack Query passes as arguments"
+- **Test:** `apps/web/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onSettled the result, the error and the params TanStack Query passes as arguments"
+- **Test:** `apps/web/src/lib/query/__tests__/mutationCallbacks.adapter.test.ts` › "hands onSuccess the result and the params TanStack Query passes as arguments"
 
 #### Scenario: before the mutation and once it settles
 
 - **GIVEN** a mutation with an `onMutate` and an `onSettled` callback, run once to success and
   once to failure
 - **WHEN** each run settles
-- **THEN** `onMutate` received the variables before `mutationFn` ran, and `onSettled` the data,
-  the error and the variables of each run
-- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "runs the caller's onMutate with the variables first, and onSettled with the outcome"
+- **THEN** `onMutate` received the params before the mutation ran, and `onSettled` the result,
+  the error and the params of each run
+- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "runs the caller's onMutate with the params first, and onSettled with the outcome"
 
 #### Scenario: the mutation key
 
-- **GIVEN** a mutation with a `mutationKey`
+- **GIVEN** a mutation with a `key`
 - **WHEN** it runs
 - **THEN** the mutation cache holds it under that key
-- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "caches the mutation under its mutationKey"
+- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "caches the mutation under its key"
 
 #### Scenario: the callbacks of one call
 
@@ -2314,16 +2344,16 @@ of TanStack Query is part of either.
 - **THEN** it reads the same result object
 - **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "keeps the same result object across a rerender while its fields are unchanged"
 
-### Requirement: WEB-64 — The app provides its query client, invalidates by key prefix and tells a keyed mutation runs
+### Requirement: WEB-64 — The app provides its query client and tells a keyed mutation runs
 
 The web app SHALL give a tree the query client `createQueryClient` builds through `AppQueryProvider`
-of `apps/web/src/lib/query/`, SHALL give every hook `useInvalidateAppQuery`, whose function marks
-every query whose key starts with the `queryKey` it is handed stale, and no other, and runs the
-observed ones again, and SHALL give every hook `useIsAppMutating`, true while a mutation whose
-`mutationKey` equals the one it is handed runs, and false for a mutation under a longer key and once
-that mutation settled.
+of `apps/web/src/lib/query/`, as the opaque `AppQueryClientType` that only
+`apps/web/src/lib/query/appQueryClient.adapter.ts` turns into TanStack's client and back, and
+SHALL give every hook `useIsAppMutating`, true while a mutation whose key equals the one it is
+handed runs, and false for a mutation under a longer key and once that mutation settled. A hook
+SHALL refresh data after a write only through the `invalidates` of its mutation (WEB-96).
 
-**Evidence:** `apps/web/src/lib/query/AppQueryProvider.component.tsx:12-17`, `apps/web/src/lib/query/useInvalidateAppQuery.hook.ts:13-20`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-14`, `apps/web/src/lib/query/createQueryClient.helper.ts:20-23`, `apps/web/src/app/providers.tsx:49-52`
+**Evidence:** `apps/web/src/lib/query/AppQueryProvider.component.tsx:13-19`, `apps/web/src/lib/query/appQueryClient.type.ts:10-12`, `apps/web/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-12`
 
 #### Scenario: the provider
 
@@ -2332,23 +2362,16 @@ that mutation settled.
 - **THEN** the query's data is cached in that client
 - **Test:** `apps/web/src/lib/query/__tests__/AppQueryProvider.component.test.tsx` › "gives its tree the query client it is handed"
 
-#### Scenario: a prefix is invalidated
+#### Scenario: the opaque client
 
-- **GIVEN** a cached items list, a cached item detail and a query of another key
-- **WHEN** the function of `useInvalidateAppQuery` is called with `QueryKeys.items.all`
-- **THEN** both items queries are stale and the other is not
-- **Test:** `apps/web/src/lib/query/__tests__/useInvalidateAppQuery.hook.test.ts` › "marks every query under a key prefix stale and no other"
-
-#### Scenario: an observed query is invalidated
-
-- **GIVEN** a component observing the items list
-- **WHEN** the items prefix is invalidated
-- **THEN** the list's query runs again and the component reads its new data
-- **Test:** `apps/web/src/lib/query/__tests__/useInvalidateAppQuery.hook.test.ts` › "runs an observed query under the prefix again"
+- **GIVEN** a TanStack client wrapped as the app's client
+- **WHEN** it is unwrapped
+- **THEN** it is the same client
+- **Test:** `apps/web/src/lib/query/__tests__/appQueryClient.adapter.test.ts` › "hands back the client it wrapped"
 
 #### Scenario: a running keyed mutation
 
-- **GIVEN** a mutation under the key `['items', 'save']` whose `mutationFn` has not resolved
+- **GIVEN** a mutation under the key `['items', 'detail']` whose mutation has not resolved
 - **WHEN** `useIsAppMutating` reads that key and its prefix `['items']`, and then the mutation
   resolves
 - **THEN** it is true for the exact key and false for the prefix while it runs, and false for
@@ -2529,7 +2552,7 @@ while Next's router is the same. An `href` is an `AppRouteType`, a path the type
 `next.config.ts` check. The sign-in mutation replaces the route and the language switcher
 refreshes it through this router (WEB-13, WEB-16).
 
-**Evidence:** `apps/web/src/lib/routing/useAppRouter.hook.ts:13-24`, `apps/web/src/lib/routing/appRouter.type.ts:8-18`, `apps/web/src/lib/routing/index.ts:1-2`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:32`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:38`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:26`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:37`, `apps/web/src/test/routing.helper.ts:21-30`
+**Evidence:** `apps/web/src/lib/routing/useAppRouter.hook.ts:13-24`, `apps/web/src/lib/routing/appRouter.type.ts:8-18`, `apps/web/src/lib/routing/index.ts:1-2`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:32`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:38`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:26`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:35`, `apps/web/src/test/routing.helper.ts:21-30`
 
 #### Scenario: a navigation reaches Next's router
 
@@ -3142,6 +3165,141 @@ the app that draws data SHALL take one `state` and render it through `AsyncBound
 - **THEN** its title and search box are shown with the error under them
 - **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/__tests__/ItemsListCard.component.test.tsx` › "keeps its title and search while its data state is an error"
 
+### Requirement: WEB-95 — A query whose input is unknown does not run
+
+The web app SHALL hold a query passed to `useAppQuery` as `query: undefined`: its source is not
+called, the result holds no data and is not loading, and its `refetch` runs nothing; once the
+query is a function, it SHALL run with the input the function closes over. No source file of the
+app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
+`?? ''` or `|| ''`, so a query never runs with an invented id.
+
+**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:35`, `apps/web/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1456-1480`, `eslint.rules.mjs:715-720`
+
+#### Scenario: a query passed as undefined
+
+- **GIVEN** a query passed as `undefined`
+- **WHEN** it mounts and every pending timer runs
+- **THEN** no source is called, and the result holds no data and is not loading
+- **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "never runs a query passed as undefined"
+
+#### Scenario: the input arrives
+
+- **GIVEN** a hook whose query is `undefined` until an id is known
+- **WHEN** the id is set
+- **THEN** the source is called once, with that id, and the result holds its data
+- **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "runs the query once it is defined, with the input it closes over"
+
+#### Scenario: a refetch before the input arrives
+
+- **GIVEN** a query passed as `undefined`
+- **WHEN** its `refetch` is called
+- **THEN** it resolves and no source is called
+- **Test:** `apps/web/src/lib/query/__tests__/useAppQuery.hook.test.ts` › "refetch of a query passed as undefined runs nothing"
+
+#### Scenario: an empty string in place of an id
+
+- **GIVEN** a source file that writes `tenantId ?? ''`, `item.author_id || ''` or `id ?? ''`
+- **WHEN** ESLint runs
+- **THEN** `local/no-empty-id-fallback` reports each, and `name ?? ''` passes
+- **Test:** `eslint-local-rules/data-access.cases.mjs` › "no-empty-id-fallback refuses an empty string in place of an id"
+
+### Requirement: WEB-96 — A mutation refreshes the keys it names once it succeeds
+
+The web app SHALL, when a mutation made through `useAppMutation` succeeds, invalidate every key
+its `invalidates` lists, a key matching each cached query it is a prefix of, before the caller's
+`onSuccess` runs; a mutation that fails SHALL invalidate none.
+
+**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:69-80`
+
+#### Scenario: a mutation succeeds and then one fails
+
+- **GIVEN** a cached items list, a cached query of another key, and a mutation that invalidates
+  the items key
+- **WHEN** it succeeds, and later a run of it fails
+- **THEN** after the success the items list is stale and the other query is not, and the failure
+  leaves both as they were
+- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "refreshes every key it invalidates once it succeeds, and none on failure"
+
+### Requirement: WEB-97 — A service is one runner call and throws only an AppError
+
+The web app SHALL build every `*.service.ts` read or write as a call of `runQuery` or `runCall`
+of packages/core (CORE-31, CORE-32), or of another service, naming its error; no `*.service.ts`
+SHALL hold a `throw`, a `try`, a `new AppError`, a `new Error`, an `Error()` call or an
+`if (error)` branch. A failed items request SHALL reject with the `ITEMS_FETCH_FAILED`
+`AppError` of message key `items.error.fetch`.
+
+<!-- region i18n -->
+
+Both catalogs SHALL hold the `items.error.fetch` message:
+`packages/i18n/src/locales/en.json:142`, `packages/i18n/src/locales/es.json:142`.
+
+<!-- endregion i18n -->
+
+**Evidence:** `apps/web/src/services/Items/items.service.ts:19-30`, `apps/web/src/services/Items/items.constant.ts:34-37`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1362-1402`, `eslint.rules.mjs:699-704`
+
+#### Scenario: the items endpoint fails
+
+- **GIVEN** the items endpoint answering 500
+- **WHEN** `fetchItems` runs
+- **THEN** it rejects with an `AppError` of code `ITEMS_FETCH_FAILED` and key `items.error.fetch`
+- **Test:** `apps/web/src/services/Items/__tests__/items.service.test.ts` › "rejects with the items fetch AppError when the endpoint fails"
+
+#### Scenario: the auth gateway throws before it returns
+
+- **GIVEN** an auth gateway whose `signIn` throws a plain error before it returns a promise
+- **WHEN** `signInWithPassword` runs
+- **THEN** it rejects with an `AppError` of key `helper.error.generic` whose cause is that error
+- **Test:** `apps/web/src/services/Auth/__tests__/auth.service.test.ts` › "rejects with an AppError when the gateway throws before it returns"
+
+#### Scenario: an error a service builds itself
+
+- **GIVEN** a `*.service.ts` of either app that throws, catches, builds an `AppError` or an
+  `Error`, or branches on `error`
+- **WHEN** ESLint runs
+- **THEN** `local/service-calls-runner` reports each, and a one-line `runQuery` call passes
+- **Test:** `eslint-local-rules/data-access.cases.mjs` › "service-calls-runner refuses an error a service builds itself"
+
+### Requirement: WEB-98 — Every service domain sits in the one service layer
+
+The web app SHALL keep every service domain in `apps/web/src/services/<Domain>/`, PascalCase,
+with a barrel `index.ts`, every service paired with its adapter, and the DTO and view-model types
+it maps in its own `*.type.ts`, so no service imports a screen; no folder under
+`apps/web/src/screens/` SHALL be named `services`. In a hook or a view, an adapter name
+(`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
+property of a lib/query wrapper.
+
+**Evidence:** `apps/web/src/services/Items/index.ts`, `apps/web/src/services/Auth/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1413-1446`, `eslint.rules.mjs:705-714`
+
+#### Scenario: a services folder under a screen
+
+- **GIVEN** a `services/` folder under `src/screens/<Screen>/`
+- **WHEN** `verify:pairing` runs
+- **THEN** it fails, naming the folder
+- **Test:** `scripts/verify-pairing.test.mjs` › "fails a services folder under a screen"
+
+#### Scenario: a paired domain
+
+- **GIVEN** a domain under `src/services/` with its barrel, a service and its adapter
+- **WHEN** `verify:pairing` runs
+- **THEN** it passes
+- **Test:** `scripts/verify-pairing.test.mjs` › "a domain with its barrel, service and adapter passes"
+
+#### Scenario: a service with no adapter
+
+- **GIVEN** a domain under `src/services/` with a service and no adapter
+- **WHEN** `verify:pairing` runs
+- **THEN** it fails, naming the service
+- **Test:** `scripts/verify-pairing.test.mjs` › "a service with no adapter fails"
+
+#### Scenario: an adapter called by hand
+
+- **GIVEN** a hook that calls `adaptItems(dtos)` imported from a services module
+- **WHEN** ESLint runs
+- **THEN** `local/adapter-only-in-wrapper` reports it, and `adapter: adaptItems` passes
+- **Test:** `eslint-local-rules/data-access.cases.mjs` › "adapter-only-in-wrapper refuses an adapter a hook calls by hand"
+
+## Open questions
+
 ### Requirement: WEB-99 — PostHog on web keeps nothing in a cookie
 
 The web app SHALL initialise PostHog with `persistence: 'localStorage'`, or `'memory'` when a
@@ -3175,8 +3333,6 @@ storage.
 - **WHEN** the client module loads in the browser in `granted` mode
 - **THEN** the PostHog cookie is gone and the app's cookie stays
 - **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "expires the PostHog cookies an earlier version left, and keeps the app's own cookies"
-
-## Open questions
 
 <!-- region cloudflare -->
 

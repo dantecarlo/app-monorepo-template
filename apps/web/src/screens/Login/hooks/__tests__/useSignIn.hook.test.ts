@@ -4,6 +4,7 @@ import React from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { fromAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import { createQueryClient } from '@/lib/query/createQueryClient.helper'
 import { useToastStore } from '@/stores/toast.store'
 import { createQueryWrapper } from '@/test/query.helper'
@@ -47,7 +48,9 @@ const SESSION: IAuthSession = {
 
 const renderSignIn = () => {
   const onCaptureError = vi.fn()
-  const queryClient = createQueryClient({ onCaptureError })
+  const queryClient = fromAppQueryClient({
+    client: createQueryClient({ onCaptureError })
+  })
   const QueryWrapper = createQueryWrapper({ client: queryClient })
   const Wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryWrapper, {

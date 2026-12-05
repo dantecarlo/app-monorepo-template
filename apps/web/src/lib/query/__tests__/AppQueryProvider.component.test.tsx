@@ -1,12 +1,18 @@
 import { describe, expect, test } from 'vitest'
 
+import { toAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import { AppQueryProvider } from '@/lib/query/AppQueryProvider.component'
 import type { IAppQueryProviderProps } from '@/lib/query/AppQueryProvider.type'
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
 import { useAppQuery } from '@/lib/query/useAppQuery.hook'
 import { createTestQueryClient } from '@/test/query.helper'
 import { renderHook, waitFor } from '@/test/test.helper'
 
-const PROVIDED_KEY = ['provided']
+const PROVIDED_KEY = toQueryKey({
+  params: { name: 'provided' },
+  segments: [QueryKeySegmentEnum.ITEMS]
+})
 const PROVIDED_DATA = 7
 
 describe('AppQueryProvider', () => {
@@ -15,16 +21,16 @@ describe('AppQueryProvider', () => {
     const Wrapper = ({
       children
     }: Pick<IAppQueryProviderProps, 'children'>) => (
-      <AppQueryProvider client={client}>{children}</AppQueryProvider>
+      <AppQueryProvider client={toAppQueryClient({ client })}>
+        {children}
+      </AppQueryProvider>
     )
 
     const { result } = renderHook(
       () =>
-        useAppQuery<number>({
-          queryOptions: {
-            queryFn: async () => PROVIDED_DATA,
-            queryKey: PROVIDED_KEY
-          }
+        useAppQuery({
+          key: PROVIDED_KEY,
+          query: async () => PROVIDED_DATA
         }),
       { wrapper: Wrapper }
     )
