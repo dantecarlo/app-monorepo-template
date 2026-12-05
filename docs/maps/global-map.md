@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-05 at `fb007304`
+> **Verified against the code:** 2026-12-05 at `196be8a2`
 
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
