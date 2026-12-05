@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-04 at `8278e5a2`
+> **Verified against the code:** 2026-12-05 at `fb007304`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -202,6 +202,7 @@ pipe: `pnpm validate | tail` reports the exit status of `tail`, which is always 
 fails on a spec behind its code), the doc gates (`verify:doc-paths`, and
 `report:doc-drift`, which fails on a doc behind its code), `pnpm verify:english`, `pnpm verify:instruction-entry`,
 `pnpm verify:unicode-safety`, `pnpm verify:workflow-pins`,
+`pnpm verify:workflow-hardening`,
 `pnpm verify:skill-frontmatter`, `pnpm verify:skill-neutrality`,
 `pnpm verify:router-coverage`, `pnpm codex-budget:test` and `pnpm verify:maps`.
 All must pass.
@@ -356,6 +357,8 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `verify:ci-blocking` | repository | standard | instant |
 | `verify:workflow-pins:test` | repository | standard | seconds |
 | `verify:workflow-pins` | repository | standard | instant |
+| `verify:workflow-hardening:test` | repository | standard | seconds |
+| `verify:workflow-hardening` | repository | standard | instant |
 | `verify:skill-frontmatter:test` | repository | standard | seconds |
 | `verify:skill-frontmatter` | repository | standard | instant |
 | `verify:skill-neutrality:test` | repository | standard | seconds |
@@ -544,6 +547,10 @@ the pre-commit hook on staged files.
 | `verify:skill-frontmatter` | Every `.claude/skills/*/SKILL.md` has a frontmatter that parses, a `name` that is its folder, and a description of at most 1,024 characters once parsed (the line break a `>` block keeps counted) that holds `USE WHEN:` and `DO NOT USE:`; a skill `.claude/skills-lock.json` lists (archify) is vendored and gets the parse, name and length checks only. `verify:skill-frontmatter:test` plants each refusal, both quoting styles and both block styles |
 
 <!-- endregion i18n -->
+
+| Gate                  | Proves                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `verify:workflow-hardening` | Every workflow under `.github/workflows/` (`.yml` or `.yaml`) pins every `uses:` to a full commit SHA, through the gate of `verify:workflow-pins`; declares a top-level `permissions:` that grants no write scope, and a `permissions:` on every job, a reusable-workflow caller included, each a block of scopes at `read`, `write` or `none`, or `{}`, never `read-all` or `write-all`; in a `pull_request_target` workflow, checks out no pull request head, by the `ref` or `repository` of `actions/checkout` (the head's SHA, ref, fork, merge SHA or a `refs/pull/` ref) or by a `run:` script that runs `gh pr checkout` or fetches a pull ref; and writes no `${{ github.event.* }}` or `${{ github.head_ref }}` inside a `run:` script, every event field counted as its sender's text, so a value reaches a script only through `env:`. The workflow is read by its block structure (`scripts/workflow-yaml.detect.mjs`): a `run: \|` script is text, a flow collection is read even over lines, and a line that is no key, list item, block scalar or flow collection is refused. Not seen: whether a scope is one the job needs, an untrusted value reaching a script through an output, `inputs.*`, an `eval` or `actions/github-script`, a `workflow_run` or `issue_comment` workflow that checks out a pull request, YAML anchors, and composite actions. `verify:workflow-hardening:test` plants each refusal, each spelling of the triggers and of a head checkout, and runs the gate over a scratch tree and the repository |
 
 <!-- region template-maintainer -->
 
@@ -1430,6 +1437,17 @@ Every action a workflow runs is pinned to a full commit SHA, the tag it was
 resolved from kept as a comment, and `verify:workflow-pins` fails one that is
 not.
 
+The token a workflow runs with gets no scope by default: `ci.yml` sets
+`permissions: {}` at the top and `contents: read`, the only scope
+`actions/checkout` needs, on each of its nine jobs; the cache of
+`actions/setup-node` and `actions/upload-artifact` use the Actions runtime token,
+not `GITHUB_TOKEN`. A value of the event reaches a `run:` script only through `env:`,
+read as a shell variable, as `commitlint` reads its base and head SHAs.
+`verify:workflow-hardening` fails a workflow or a job that declares no
+permissions, a write scope granted to every job, a `pull_request_target`
+workflow that checks out the pull request's head, and an event value written
+inside a script (3c).
+
 ---
 
 ## The local ESLint rules
@@ -1452,6 +1470,7 @@ was being broken with nothing to notice.
 | `local/style-token-values`           | every style file and view of every app | §22 — every value is a token        |
 | `local/ui-kit-boundary`              | every app, outside `components/ui` | §22 — only `ui/` imports a UI kit        |
 | `local/dependency-seam`              | `apps/*/**` and `packages/*/**`, by pattern | §23 — every package registered, imported only inside its seam |
+| `local/no-dynamic-inner-html`        | `apps/*/**` and `packages/*/**`, by pattern | §21 — a `dangerouslySetInnerHTML` built only from literals and constants |
 
 <!-- region design-tokens -->
 
