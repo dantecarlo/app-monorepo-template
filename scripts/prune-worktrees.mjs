@@ -85,15 +85,16 @@
 // ---------------------------------------------------------------------------
 
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   copyFileSync,
   existsSync,
   lstatSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
-  statSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -113,6 +114,7 @@ import {
   DIVERGED,
   failureLine,
   fetchSecondsFrom,
+  heldDetail,
   hiddenOf,
   holdsRegistered,
   installCommandOf,
@@ -120,13 +122,18 @@ import {
   installSecondsFrom,
   isSkillRegistry,
   LABEL,
+  LEFTOVERS_NAME,
+  leftoversUnreadableLine,
+  leftoversWriteLine,
   listDetail,
   LOCAL_CHANGES,
   localChangesOf,
   LOCKFILE,
   NESTED_RUN_VARIABLE,
+  notRebuilt,
   optionsFrom,
   parseBranchNames,
+  parseLeftovers,
   parseUpstreams,
   parseWorktrees,
   REASON,
@@ -478,12 +485,15 @@ const isRegistered = ({ listRegistered, root, worktree }) => {
 // stays. A directory that stays is reported on the removal, by its path. The
 // branch goes only while its tip is still `worktree.sha`, the commit it was
 // judged at, and its configuration with it, as `git branch -D` would; a
-// branch that moved since keeps the commits it gained. `fs`, `wait` reach
+// branch that moved since keeps the commits it gained. A directory that stays
+// is recorded (`recordLeftover`) so a later run finishes it, and a record that
+// cannot be written is said through `note`. `fs`, `wait` reach
 // `removeLeftover`; `listRegistered` reads the registered worktrees.
 export const removeWorktree = ({
   announce = nothing,
   fs,
   listRegistered = readRegistered,
+  note = nothing,
   root,
   wait,
   worktree
@@ -510,10 +520,74 @@ export const removeWorktree = ({
     }
   }
   const leftover = removeLeftover({ fs, path: worktree.path, wait })
+  if (leftover) recordLeftover({ note, root, worktree })
   const branchKept = deleteBranch({ root, worktree })
   return branchKept
     ? { ...worktree, detail: branchKept, kept: null, leftover }
     : { ...worktree, kept: null, leftover }
+}
+
+// The leftover record file of the repository at `root`.
+const leftoversPathOf = ({ root }) =>
+  join(commonDirOf({ root }), LEFTOVERS_NAME)
+
+// The records of the leftover record file at `path` ({ records }), none
+// when it does not exist, or why it cannot be read ({ problem }).
+const readLeftovers = ({ path }) => {
+  if (!existsSync(path)) return { records: [] }
+  try {
+    return parseLeftovers({ text: readFileSync(path, 'utf8') })
+  } catch (error) {
+    return { problem: error.message }
+  }
+}
+
+const writeLeftovers = ({ path, records }) =>
+  writeFileSync(path, `${JSON.stringify(records, null, 2)}\n`)
+
+// Appends to the leftover record file the folder of `worktree`, which its
+// removal left on disk: its real path, the branch and the tip it was judged
+// at, and the time. A file that cannot be read is left as it is, and a record
+// that cannot be written is said through `note`; neither fails the removal.
+const recordLeftover = ({ note, root, worktree }) => {
+  const folder = forwardPath({
+    path: realOf({ path: worktree.path }) ?? worktree.path
+  })
+  const path = forwardPath({ path: leftoversPathOf({ root }) })
+  try {
+    const read = readLeftovers({ path })
+    if (read.problem) throw new Error(read.problem)
+    writeLeftovers({
+      path,
+      records: [
+        ...read.records,
+        {
+          branch: worktree.branch,
+          path: folder,
+          sha: worktree.sha,
+          time: new Date().toISOString()
+        }
+      ]
+    })
+  } catch (error) {
+    note({ line: leftoversWriteLine({ error: error.message, folder, path }) })
+  }
+}
+
+// Drops from the leftover record file at `path` every record whose folder is
+// gone, a folder this run finished included, rewriting it only when one goes.
+// A file that cannot be read is left as it is (the run said so when it read
+// it), and one that cannot be written is said through `note`.
+const dropGoneLeftovers = ({ note, path }) => {
+  const read = readLeftovers({ path })
+  if (read.problem) return
+  const records = read.records.filter((record) => existsSync(record.path))
+  if (records.length === read.records.length) return
+  try {
+    writeLeftovers({ path, records })
+  } catch (error) {
+    note({ line: leftoversWriteLine({ error: error.message, path }) })
+  }
 }
 
 // Deletes `worktree.branch` only while its tip is still `worktree.sha`, and
@@ -557,33 +631,124 @@ const realOf = ({ path }) => {
   }
 }
 
-// The most entries `holdsGit` reads in one folder before it gives up.
+// The most entries `walkOrphan` reads in one folder before it gives up.
 const MAX_ENTRIES = 500_000
 
-// Whether the folder at `path` holds a `.git`, a file or a folder, at any
-// depth: true or false, or null when a folder cannot be read or the folder
-// holds more than MAX_ENTRIES entries, so that a folder it could not
-// look through is kept. A link is never followed, so the walk stays inside
-// the folder.
-const holdsGit = ({ path }) => {
-  const pending = [path]
+// One walk of the folder at `path`, links never followed: whether it holds a
+// `.git`, a file or a folder, at any depth (`git`); the newest modification
+// time of the folder and of every entry inside it, in milliseconds
+// (`newest`); and every entry that is no folder, or is an empty one (`files`,
+// each by its path below the folder, an empty folder ending in `/`, and
+// whether it is a regular file), with the children of `.atl/` (`atl`). Null
+// when a folder or an entry cannot be read, or the folder holds more than
+// `limit` entries, so that a folder it could not look through is kept. A walk
+// that meets a `.git` ends there with `git` true.
+export const walkOrphan = ({ limit = MAX_ENTRIES, path }) => {
+  const found = { atl: [], files: [], git: false, newest: 0 }
+  const pending = [{ directory: path, relative: '' }]
   let seen = 0
+  try {
+    found.newest = lstatSync(path).mtimeMs
+  } catch {
+    return null
+  }
   while (pending.length > 0) {
-    const directory = pending.pop()
+    const { directory, relative } = pending.pop()
     let entries
     try {
       entries = readdirSync(directory, { withFileTypes: true })
     } catch {
       return null
     }
+    if (entries.length === 0 && relative !== '') {
+      found.files.push({ path: `${relative}/`, regular: false })
+    }
     for (const entry of entries) {
       seen += 1
-      if (seen > MAX_ENTRIES) return null
-      if (entry.name === '.git') return true
-      if (entry.isDirectory()) pending.push(join(directory, entry.name))
+      if (seen > limit) return null
+      if (entry.name === '.git') return { ...found, git: true }
+      const child = join(directory, entry.name)
+      const below = relative === '' ? entry.name : `${relative}/${entry.name}`
+      try {
+        found.newest = Math.max(found.newest, lstatSync(child).mtimeMs)
+      } catch {
+        return null
+      }
+      if (relative === AGENT_TOOLING_DIR.replace(/\/$/u, '')) {
+        found.atl.push({ file: entry.isFile(), name: entry.name })
+      }
+      if (entry.isDirectory()) {
+        pending.push({ directory: child, relative: below })
+      } else {
+        found.files.push({ path: below, regular: entry.isFile() })
+      }
     }
   }
-  return false
+  return found
+}
+
+// The hex length of an object id in a repository that hashes with SHA-256;
+// every other one hashes with SHA-1.
+const SHA256_HEX_LENGTH = 64
+const CRLF = '\r\n'
+const LF = '\n'
+// The encoding that maps each byte to one character and back unchanged.
+const BYTES = 'latin1'
+
+// git's id of `bytes` stored as a blob, in the hash of the object id
+// `object` it is compared with.
+const blobId = ({ bytes, object }) =>
+  createHash(object.length === SHA256_HEX_LENGTH ? 'sha256' : 'sha1')
+    .update(`blob ${bytes.length}\0`)
+    .update(bytes)
+    .digest('hex')
+
+// Whether `bytes` are the blob `object`, as they are or with each CRLF read
+// as LF, the line endings a checkout that converts them writes.
+const sameBlob = ({ bytes, object }) => {
+  if (blobId({ bytes, object }) === object) return true
+  const text = bytes.toString(BYTES)
+  if (!text.includes(CRLF)) return false
+  const stored = Buffer.from(text.replaceAll(CRLF, LF), BYTES)
+  return blobId({ bytes: stored, object }) === object
+}
+
+// The object id of each file the commit `sha` holds, by its path, from one
+// `git ls-tree` in `root`.
+const tipBlobs = ({ root, sha }) =>
+  new Map(
+    git({
+      args: ['ls-tree', '-r', '-z', '--full-tree', sha],
+      cwd: root,
+      trim: false
+    })
+      .split('\0')
+      .filter(Boolean)
+      .map((entry) => {
+        const tab = entry.indexOf('\t')
+        return [entry.slice(tab + 1), entry.slice(0, tab).split(' ').at(-1)]
+      })
+  )
+
+// The paths of `files`, files of the orphan folder at `folder` that are no
+// output (`notRebuilt`), that nothing writes again: one that is no regular
+// file, a link included, one at a path the tip `sha` does not hold, and one
+// whose bytes are not the tip's blob at that path (`sameBlob`). Null when git
+// cannot list the tip or a file cannot be read.
+const foreignFiles = ({ files, folder, root, sha }) => {
+  if (files.length === 0) return []
+  try {
+    const tip = tipBlobs({ root, sha })
+    return files
+      .filter(({ path, regular }) => {
+        const object = tip.get(path)
+        if (!regular || object === undefined) return true
+        return !sameBlob({ bytes: readFileSync(join(folder, path)), object })
+      })
+      .map(({ path }) => path)
+  } catch {
+    return null
+  }
 }
 
 // Each of `paths` by its real path; one that cannot be read, a registered
@@ -591,12 +756,13 @@ const holdsGit = ({ path }) => {
 const realPaths = ({ paths }) =>
   paths.map((path) => realOf({ path }) ?? path)
 
-// The reason an orphan folder is kept at its delete, from the registered
-// worktrees read again then (`listRegistered`): git cannot read the list or
-// the folder cannot be read; a registered worktree sits inside the folder; or
-// the folder became a worktree, registered at its own path, or holds a
-// `.git` at any depth, as `git worktree add` into an empty folder makes
-// it. Null for none.
+// Why an orphan folder is kept at its delete (`{ kept, detail }`), from the
+// registered worktrees read again then (`listRegistered`) and a second walk:
+// git cannot read the list or the folder cannot be read; a registered
+// worktree sits inside the folder; the folder became a worktree, registered at
+// its own path, or holds a `.git` at any depth, as `git worktree add` into
+// an empty folder makes it; or it holds a file nothing writes again
+// (`foreignFiles`, against the tip it was judged at). Null for none.
 const recheckOrphan = ({ listRegistered, orphan, root }) => {
   const registered = (() => {
     try {
@@ -606,25 +772,38 @@ const recheckOrphan = ({ listRegistered, orphan, root }) => {
     }
   })()
   const folder = realOf({ path: orphan.path })
-  if (registered === null || folder === null) return REASON.UNREADABLE
+  if (registered === null || folder === null) {
+    return { kept: REASON.UNREADABLE }
+  }
   const reals = realPaths({ paths: registered })
   if (holdsRegistered({ path: folder, registered: reals })) {
-    return REASON.HOLDS_WORKTREE
+    return { kept: REASON.HOLDS_WORKTREE }
   }
   const own = samePath({ path: folder })
   if (reals.some((other) => samePath({ path: other }) === own)) {
-    return REASON.ORPHAN_BECAME_WORKTREE
+    return { kept: REASON.ORPHAN_BECAME_WORKTREE }
   }
-  const nested = holdsGit({ path: folder })
-  if (nested === null) return REASON.UNREADABLE
-  return nested ? REASON.ORPHAN_BECAME_WORKTREE : null
+  const walked = walkOrphan({ path: folder })
+  if (walked === null) return { kept: REASON.UNREADABLE }
+  if (walked.git) return { kept: REASON.ORPHAN_BECAME_WORKTREE }
+  const held = foreignFiles({
+    files: notRebuilt({ atl: walked.atl, files: walked.files }),
+    folder,
+    root,
+    sha: orphan.sha
+  })
+  if (held === null) return { kept: REASON.UNREADABLE }
+  return held.length > 0
+    ? { detail: heldDetail({ paths: held }), kept: REASON.ORPHAN_HOLDS_FILES }
+    : null
 }
 
 // Finishes one orphan folder after `announce` received its `removingLine`: a
 // folder `recheckOrphan` keeps is kept with nothing deleted; otherwise the
 // folder is removed as a leftover (`removeLeftover`, with `fs` and `wait`),
-// then its branch, only once the folder is gone, at the tip it was judged at.
-// A folder that stays is named on the removal, its branch kept.
+// then its branch, only once the folder is gone, at the tip it was judged at;
+// a recorded folder's branch went with its worktree, so none is deleted. A
+// folder that stays is named on the removal, its branch kept.
 export const finishOrphan = ({
   announce = nothing,
   fs,
@@ -634,13 +813,15 @@ export const finishOrphan = ({
   wait
 }) => {
   const kept = recheckOrphan({ listRegistered, orphan, root })
-  if (kept) return { ...orphan, kept }
+  if (kept) return { ...orphan, ...kept }
   announce({ line: removingLine({ worktree: orphan }) })
   const leftover = removeLeftover({ fs, path: orphan.path, wait })
   if (leftover) {
     return { ...orphan, detail: FOLDER_STAYS, kept: null, leftover }
   }
-  const branchKept = deleteBranch({ root, worktree: orphan })
+  const branchKept = orphan.recorded
+    ? undefined
+    : deleteBranch({ root, worktree: orphan })
   return branchKept
     ? { ...orphan, detail: branchKept, kept: null }
     : { ...orphan, kept: null }
@@ -651,9 +832,11 @@ export const finishOrphan = ({
 // one that gained a change in the meantime, an ignored file nothing writes
 // again included, is kept with that reason, and the rest is removed as
 // `removeWorktree` removes it.
-export const removeIfStillClean = ({ announce, root, worktree }) => {
+export const removeIfStillClean = ({ announce, note, root, worktree }) => {
   const again = contentReason({ worktree })
-  return again.kept ? again : removeWorktree({ announce, root, worktree })
+  return again.kept
+    ? again
+    : removeWorktree({ announce, note, root, worktree })
 }
 
 // Every tracked path with a local change in `root`, staged or not, a
@@ -863,7 +1046,8 @@ const pruneWorktrees = async ({
   dryRun,
   env,
   fetchSeconds,
-  finishOrphans
+  finishOrphans,
+  note = nothing
 }) => {
   const current = samePath({
     path: git({ args: ['rev-parse', '--show-toplevel'], cwd })
@@ -880,6 +1064,7 @@ const pruneWorktrees = async ({
     env,
     fetchSeconds,
     finishOrphans,
+    note,
     root,
     worktrees
   }
@@ -940,11 +1125,13 @@ const unreadableOrphan = ({ path }) => ({
   path: forwardPath({ path })
 })
 
-// Every orphan folder under the worktree root, judged by `decideOrphan`; one
-// it could finish is kept as waiting for a first manual run unless
-// `finishing` is set.
+// Every orphan folder under the worktree root, judged by `decideOrphan`, a
+// folder one of `leftovers` records by that record; one it could finish is
+// kept as waiting for a first manual run unless `finishing` is set.
 const judgeOrphans = ({
+  defaultBranch,
   finishing,
+  leftovers,
   merged,
   registrations,
   root,
@@ -953,6 +1140,9 @@ const judgeOrphans = ({
 }) => {
   const checkedOut = new Set(worktrees.map(({ branch }) => branch))
   const registered = realPaths({ paths: [...registrations] })
+  const recordAt = new Map(
+    leftovers.map((record) => [samePath({ path: record.path }), record])
+  )
   return readOrphanPaths({
     registrations: new Set(registered.map((path) => samePath({ path }))),
     worktreeRoot: worktreeRootOf({ main: root })
@@ -961,11 +1151,15 @@ const judgeOrphans = ({
       realOf({ path }) === null
         ? unreadableOrphan({ path })
         : decideOrphan({
-            ageMs: Date.now() - statSync(path).mtimeMs,
             checkedOut,
-            holdsGit: () => holdsGit({ path }),
+            defaultBranch: defaultBranch.branch,
+            foreign: ({ files, sha }) =>
+              foreignFiles({ files, folder: path, root, sha }),
+            inspect: () => walkOrphan({ path }),
             merged,
+            now: Date.now(),
             path: forwardPath({ path }),
+            recorded: recordAt.get(samePath({ path })),
             registered,
             upstreams
           })
@@ -984,6 +1178,7 @@ const pruneUnderLock = async ({
   env,
   fetchSeconds,
   finishOrphans,
+  note,
   root,
   worktrees
 }) => {
@@ -1014,8 +1209,20 @@ const pruneUnderLock = async ({
   }))
   // Judged before any removal, as every other decision is.
   const marker = markerPathOf({ root })
+  const leftoversPath = forwardPath({ path: leftoversPathOf({ root }) })
+  const leftovers = readLeftovers({ path: leftoversPath })
+  if (leftovers.problem) {
+    note({
+      line: leftoversUnreadableLine({
+        path: leftoversPath,
+        problem: leftovers.problem
+      })
+    })
+  }
   const orphans = judgeOrphans({
+    defaultBranch,
     finishing: finishOrphans || existsSync(marker),
+    leftovers: leftovers.records ?? [],
     merged,
     registrations: readRegistered({ root }),
     root,
@@ -1030,7 +1237,7 @@ const pruneUnderLock = async ({
       results.push(
         dryRun || one.kept
           ? one
-          : removeIfStillClean({ announce, root, worktree: one })
+          : removeIfStillClean({ announce, note, root, worktree: one })
       )
     )
     if (dryRun) results.push(...orphans)
@@ -1049,6 +1256,7 @@ const pruneUnderLock = async ({
       one.kept ? one : finishOrphan({ announce, orphan: one, root })
     )
     results.push(...finished)
+    dropGoneLeftovers({ note, path: leftoversPath })
     if (!finishOrphans || !orphansFinished({ orphans: finished })) {
       return { install, main, results }
     }
@@ -1089,7 +1297,8 @@ const main = async () => {
       dryRun,
       env: process.env,
       fetchSeconds,
-      finishOrphans
+      finishOrphans,
+      note: ({ line }) => console.log(line)
     })
     const lines = outcome.busy
       ? [busyLine(outcome)]
