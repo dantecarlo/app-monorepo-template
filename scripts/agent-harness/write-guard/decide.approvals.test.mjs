@@ -233,3 +233,64 @@ test('git restoring a listed rule file and PowerShell writing one are not asked'
     'ask'
   )
 })
+
+// -- what the ask says about approvals -------------------------------------------
+const RECORD_OF_CHANGE = /openspec\/changes\/<change>\/approval\.json/
+
+test('Given an approval that lists a file of the guard, when the main session writes it, then the guard asks and says no approval can cover it', () => {
+  const { decision, reason } = verdictOf({
+    files: listing({ ruleFiles: ['.agents/hooks.json'] }),
+    filePath: '.agents/hooks.json'
+  })
+  assert.equal(decision, 'ask')
+  assert.match(reason, /No approval can cover it/)
+  assert.match(reason, /`\.agents\/hooks\.json` \(the hook source/)
+  assert.doesNotMatch(reason, RECORD_OF_CHANGE)
+})
+
+test('an ask with no approval names the record that would cover the file', () => {
+  const { reason } = verdictOf({ files: {}, filePath: 'AGENTS.md' })
+  assert.match(
+    reason,
+    /No open approval of the checkout c:\/work\/repo lists `AGENTS\.md`/
+  )
+  assert.match(reason, RECORD_OF_CHANGE)
+  assert.match(reason, /owner's yes/)
+  assert.match(reason, /pnpm write-guard:approval <path>/)
+  assert.match(reason, /Approve only if the owner asked/)
+})
+
+test('an ask beside an open approval names it and says it does not list the file', () => {
+  const { reason } = verdictOf({ filePath: 'AGENTS.md' })
+  assert.match(
+    reason,
+    /lists `AGENTS\.md` \(open: openspec\/changes\/2026-12-05-lint\/approval\.json\)/
+  )
+})
+
+test('an ask beside a malformed approval says why it grants nothing', () => {
+  const { reason } = verdictOf({
+    files: changeFiles({ record: 'not json' }),
+    filePath: 'eslint.config.mjs'
+  })
+  assert.match(
+    reason,
+    /openspec\/changes\/2026-12-05-lint\/approval\.json grants nothing: it is not JSON/
+  )
+})
+
+test('an ask about a folder written whole, or a command naming a rule file, says how approvals bear on it', () => {
+  const folder = verdictOf({
+    command: 'rm -r eslint-local-rules',
+    files: {
+      ...listing({ ruleFiles: ['eslint-local-rules/**'] }),
+      [`${ROOT}/eslint-local-rules/no-x.mjs`]: 'export default {}'
+    }
+  })
+  assert.match(
+    folder.reason,
+    /No approval can cover it: the call writes a folder/
+  )
+  const named = verdictOf({ command: 'frobnicate AGENTS.md' })
+  assert.match(named.reason, RECORD_OF_CHANGE)
+})
