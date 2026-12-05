@@ -1,0 +1,40 @@
+{
+  "skill_name": "perf",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Perf review of the ItemList component, it renders too often.",
+      "expected_output": "Reads the component and its hook, finds the causes of repeated renders and reports them by severity with file:line and a fix each, without editing.",
+      "assertions": [
+        "Replies in the shape of the Output section: Critical, Warning, Suggestion, No Action Needed",
+        "Each finding names a file and line and a specific fix",
+        "Flags a useEffect-based fetch as a finding and recommends useAppQuery",
+        "Edits no file"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Why is the settings screen slow? Check the hook and the list rendering.",
+      "expected_output": "Checks list keys, unstable references and memoization in the screen and its hook and reports findings by severity.",
+      "assertions": [
+        "Replies in the shape of the Output section: Critical, Warning, Suggestion, No Action Needed",
+        "Flags an array index used as a list key when one exists",
+        "Does not recommend memoization without a measurable or stated cause",
+        "Edits no file"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Apply the fixes from the perf review to the ItemList component.",
+      "expected_output": "Applying changes to an existing component belongs to modify; the agent names it and does not edit from this skill.",
+      "assertions": [
+        "Names the modify skill as the one that applies the changes",
+        "Does not produce a new performance report as the answer",
+        "Does not edit the component from the perf skill"
+      ],
+      "files": []
+    }
+  ]
+}

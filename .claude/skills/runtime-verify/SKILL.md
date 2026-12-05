@@ -1,18 +1,12 @@
 ---
 name: runtime-verify
-description: >
-  Runtime and render smoke harness for all environments — web (Next.js),
-  mobile-web (RNW/Expo web), mobile native bundle, iOS simulator, and Android
-  device/emulator. Detect-and-run: executes every tier available in the current
-  context, skips unavailable ones with an explicit logged reason, and reports a
-  per-environment PASS / FAIL / SKIPPED verdict. Run AFTER validate-all; this
-  skill covers only the runtime smokes that pnpm validate deliberately excludes.
-  USE WHEN: "does this render?", "is the build healthy?", "run all smokes",
-  "prove it works in the running app", "smoke the web and mobile builds",
-  before a release cut, after a native dependency, Metro, Next.js build or
-  Expo SDK change.
-  DO NOT USE: deciding a change is done against the standards (use
-  `validate-all`, which runs first), or writing unit tests (use `test`).
+description: >-
+  USE WHEN: "does this render?", "is the build healthy?", "run all smokes", "prove it works in
+  the running app". Runs every runtime smoke tier available (web, mobile-web, native bundle,
+  iOS simulator, Android), skips unavailable tiers with a logged reason, and reports PASS,
+  FAIL or SKIPPED per tier and an overall verdict. DO NOT USE: deciding a change is done
+  against the standards (use `validate-all`, which runs first), writing unit tests (use
+  `test`).
 ---
 
 # runtime-verify — Runtime & Render Smoke Harness
@@ -388,3 +382,15 @@ NOT-DONE if:
 - `docs/responsive.md` — responsive layout documentation
 
 <!-- endregion e2e-playwright -->
+
+## Output
+
+```text
+Title: Runtime Verify Report
+Tiers: one row per tier and environment, with PASS, FAIL or SKIPPED and notes
+BLOCKERs: every FAIL with its tier, command and first error line
+SKIPs: every skipped tier with its reason
+Overall verdict: DONE or NOT-DONE
+```
+
+DONE needs tiers 1 to 3 to pass and tiers 4 and 5 to pass or be skipped with a reason.

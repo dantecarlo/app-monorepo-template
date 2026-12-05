@@ -1,0 +1,40 @@
+{
+  "skill_name": "quality",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Audit this folder for code quality: apps/web/src/components/ui",
+      "expected_output": "Audits the given scope against the 13 rules, reports a summary table and per-rule violations with file:line and the docs/code-standards.md rule number, fixes nothing.",
+      "assertions": [
+        "Replies in the shape of the Output section: title with scope, summary table of the 13 rules, violations per rule, recommendations",
+        "Every violation line names a file and a line number",
+        "Cites the docs/code-standards.md rule number of each failing rule",
+        "Edits no file"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Check quality of apps/web/src/services/Items, and flag the function keyword and any relative imports.",
+      "expected_output": "Runs the arrow-only and alias-import checks over the scope and reports their violations; the other rules are reported too.",
+      "assertions": [
+        "Replies in the shape of the Output section: summary, violations, recommendations",
+        "Reports rule 1 (arrow only) violations as file:line lines",
+        "Reports rule 2 (alias imports) violations as file:line lines",
+        "Recommends the replacement for each violation without applying it"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Run the full validation harness and tell me if this change is done.",
+      "expected_output": "That is the post-generation harness; the agent names validate-all and does not run the 13-rule audit as the verdict.",
+      "assertions": [
+        "Names the validate-all skill as the one that decides done",
+        "Does not produce a 13-rule quality report as the done verdict",
+        "Does not edit any file"
+      ],
+      "files": []
+    }
+  ]
+}

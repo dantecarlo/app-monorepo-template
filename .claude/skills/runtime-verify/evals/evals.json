@@ -1,0 +1,40 @@
+{
+  "skill_name": "runtime-verify",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Run all smokes, I changed a native dependency.",
+      "expected_output": "Detects which tiers are available, runs them, and reports a per-tier result with the overall verdict.",
+      "assertions": [
+        "Replies in the shape of the Output section: tiers, BLOCKERs, SKIPs, overall verdict",
+        "Gives every tier a PASS, FAIL or SKIPPED result",
+        "States a reason for each SKIPPED tier",
+        "Ends with an overall verdict of DONE or NOT-DONE"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Does this render? Prove the web build works in the running app.",
+      "expected_output": "Runs the web tier against a built app and reports its result, quoting the first error line on a failure.",
+      "assertions": [
+        "Replies in the shape of the Output section: tiers, BLOCKERs, SKIPs, overall verdict",
+        "Runs the web smoke command and reports its exit result",
+        "Quotes the first error line of any failing tier",
+        "Does not report a tier as PASS without having run it"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Does this change pass the code standards? Is it done?",
+      "expected_output": "Judging a change against the standards is validate-all's; the agent names it and does not run the runtime smokes as that verdict.",
+      "assertions": [
+        "Names the validate-all skill as the one that decides done against the standards",
+        "Does not run the runtime smoke tiers for this request",
+        "Does not edit any file"
+      ],
+      "files": []
+    }
+  ]
+}

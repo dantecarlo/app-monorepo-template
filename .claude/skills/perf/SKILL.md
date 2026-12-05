@@ -1,13 +1,10 @@
 ---
 name: perf
-description: >
-  React performance review for a component or hook: unnecessary re-renders, missing or
-  misused memoization, unstable references, async anti-patterns (prefer useAppQuery over
-  useEffect-fetch), bundle cost, list keys, lazy initialization. Arrow-only, no-semi
-  snippets. Report-only with severity ratings.
-  USE WHEN: "perf review", "performance review", "check re-renders", "optimize component",
-  "component renders too often", "why is [X] slow", "audit performance of [name]".
-  DO NOT USE: an accessibility or security audit (use `a11y` or `security`), or applying
+description: >-
+  USE WHEN: "perf review", "check re-renders", "why is [X] slow", "audit performance of
+  [name]". Reviews a React component or hook for unnecessary re-renders, memoization misuse,
+  async anti-patterns, bundle cost and list keys, and reports findings by severity without
+  fixing. DO NOT USE: an accessibility or security audit (use `a11y` or `security`), applying
   the fixes it reports (use `modify`).
 ---
 
@@ -275,3 +272,15 @@ const result = items.reduce<IItem[]>((acc, item) => {
 | Lazy-load routes and heavy features               | Eagerly import everything at the top level    |
 | Stable entity IDs as list keys                    | Array index as key                            |
 | Measure with React DevTools Profiler              | Optimize by intuition alone                   |
+
+## Output
+
+```text
+Title: Performance Review, with the component or file
+Critical: measurable impact, each as [CRITICAL] file:line, the issue and a fix
+Warning: likely impact under load, each as [WARNING] file:line, the issue and a fix
+Suggestion: minor or speculative, each as [SUGGESTION] file:line and an option
+No Action Needed: observations left as they are, with the reason
+```
+
+Report only; the fixes are applied by another skill.

@@ -1,17 +1,12 @@
 ---
 name: a11y
-description: >
-  WCAG 2.1 AA accessibility audit for a component, screen, or scope. Four categories:
-  semantic HTML and ARIA, keyboard navigation, visual and content, interactive element
-  labeling. Focus-ring examples use token-driven UI (var(--color-...) / @app/tokens)
-  instead of hardcoded colors. Report-only: severity-tagged findings with WCAG reference
-  and fix guidance. Run vitest-axe for automated checks first (~30%), then manual walk
-  through all 4 categories. This skill is consumed by validate-all's G-a11y-design-dod group.
-  USE WHEN: "a11y audit", "accessibility review", "check accessibility for [X]",
-  "WCAG compliance", "screen reader support", "is [component] accessible?".
-  DO NOT USE: applying the fixes it reports (use `modify`), a performance or security
-  review (use `perf` or `security`), or a done verdict over a whole change (use
-  `validate-all`).
+description: >-
+  USE WHEN: "a11y audit", "accessibility review", "check accessibility for [X]", "WCAG
+  compliance". Audits a component, screen or scope against WCAG 2.1 AA in four categories
+  (semantics and ARIA, keyboard, visual and content, labeling) and reports severity-tagged
+  findings with the WCAG reference and a fix, without applying it. DO NOT USE: applying the
+  fixes it reports (use `modify`), a performance or security review (use `perf` or
+  `security`), a done verdict (use `validate-all`).
 ---
 
 # Accessibility Review (WCAG 2.1 AA)
@@ -261,3 +256,15 @@ Mark the icon `aria-hidden="true"` so screen readers don't announce it separatel
 - Form labels: ✅
 - ...
 ```
+
+## Output
+
+```text
+Title: Accessibility Audit, with the scope
+Critical: WCAG AA failures, each as [CRITICAL] file:line, the issue, the WCAG criterion and a fix
+Serious: impacts many users, each as [SERIOUS] file:line, the issue and a fix
+Moderate: impacts some users or assistive tech, each as [MODERATE] file:line, the issue and a fix
+Passed: the checks that held, one line each
+```
+
+Report only. It is the report shape the accessibility group of `validate-all` reads, whose validator reports findings by severity and a PASS or FAIL verdict.

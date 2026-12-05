@@ -1,18 +1,11 @@
 ---
 name: security
-description: >
-  Security audit repositioned to the template posture: provider-behind-ports +
-  RLS-in-adapter + scrubPII/PII_KEYS. Checks edge/CDN/deployment security (origin-lock
-  header, security headers versioned in code, cache-safety for HTML/RSC/API/Set-Cookie,
-  bot/CAPTCHA on abuse-prone forms, rate limiting on auth, TLS Full Strict + HSTS, CDN
-  gotchas, static-asset split) PLUS template-specific: backend access via @app/core ports
-  only, Row-Level-Security enforced in the *.adapter.ts/service layer, PII scrubbed via
-  scrubPII/PII_KEYS before logging/query keys. Report-only, severity-grouped. Does NOT fix.
-  This skill feeds validate-all's G-security group.
-  USE WHEN: "audit security", "check edge security", "security review", "check origin lock",
-  "security headers", "rate limiting", "cache safety", "check CSP", "PII exposure".
-  DO NOT USE: an accessibility or performance review (use `a11y` or `perf`), or a done
-  verdict over a whole change (use `validate-all`).
+description: >-
+  USE WHEN: "audit security", "security review", "check origin lock", "security headers", "PII
+  exposure". Audits the edge and deployment posture and the template checks (backend via
+  ports, row-level security in adapters, PII scrubbing), reports findings by severity with a
+  PASS or FAIL per check, and fixes nothing. DO NOT USE: an accessibility or performance
+  review (use `a11y` or `perf`), a done verdict over a whole change (use `validate-all`).
 ---
 
 # Security Audit
@@ -255,3 +248,14 @@ developers know where to put new asset types.
 
 {List with one-line confirmation of where the implementation was found}
 ```
+
+## Output
+
+```text
+Title: Security Audit, with the scope
+Summary: one row per check T1 to T3 and 1 to 8, with PASS, FAIL or N/A and its severity
+Findings: BLOCKER and CRITICAL first, then WARNING and SUGGESTION, each with the check name, file:line, the issue and the fix
+Passed checks: one line each saying where the implementation was found
+```
+
+Report only. It is the report shape the security group of `validate-all` reads, whose validator reports findings by severity and a PASS or FAIL verdict.

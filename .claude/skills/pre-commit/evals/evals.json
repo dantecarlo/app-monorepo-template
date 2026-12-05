@@ -1,0 +1,41 @@
+{
+  "skill_name": "pre-commit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review before commit: audit my staged changes.",
+      "expected_output": "Collects the staged diff, checks each active dimension and returns findings by severity with file:line and a verdict.",
+      "assertions": [
+        "Replies in the shape of the Output section: Blockers, Warnings, Info, Verdict",
+        "Collects the staged diff, or the working tree when nothing is staged",
+        "Each finding names a file and line",
+        "Ends with a verdict of BLOCKER, WARNING or PASS",
+        "Does not run git commit"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Check my diff before I commit: I added a service and a new button.",
+      "expected_output": "Checks the service has its paired adapter and the button has an accessible label, and reports any gap as a finding.",
+      "assertions": [
+        "Replies in the shape of the Output section: Blockers, Warnings, Info, Verdict",
+        "Checks that the new service has a paired adapter",
+        "Flags an icon-only button without aria-label",
+        "Does not run git commit"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "I finished the feature, run the whole validation harness and give a DONE verdict.",
+      "expected_output": "The comprehensive post-generation harness is validate-all; the agent names it and does not substitute the staged-diff review.",
+      "assertions": [
+        "Names the validate-all skill as the one for the full harness",
+        "Does not return a pre-commit verdict as the done verdict",
+        "Does not edit any file"
+      ],
+      "files": []
+    }
+  ]
+}

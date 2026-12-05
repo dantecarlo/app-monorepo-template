@@ -1,15 +1,11 @@
 ---
 name: fix-test
-description: >
-  Migrate or repair an existing test file to current template conventions: mock-audit
-  flow (vi.mock vs MSW), fix wrong import source (@testing-library/react → project
-  test helper at @/test/test.helper), remove data-testid, migrate inline constants,
-  fix describe-level destructuring, remove redundant clearAllMocks, add missing axe,
-  merge multi-file-per-domain, migrate it() to test(). Reports findings before
-  making changes. Aligned to docs/code-standards.md Rule 9.
-  USE WHEN: "fix test", "migrate test", "update test to current patterns",
-  "test uses wrong pattern", "repair test file", "test is broken after refactor".
-  DO NOT USE: writing tests for a unit that has none yet (use `test`).
+description: >-
+  USE WHEN: "fix test", "migrate test", "update test to current patterns", "test is broken
+  after refactor". Audits one existing test file against the test conventions, reports its
+  findings first, then fixes them in one pass (import source, data-testid, constants, mocks,
+  axe, it() to test()). DO NOT USE: writing tests for a unit that has none yet (use `test`),
+  changing the source the test covers (use `modify`).
 ---
 
 # Fix Test
@@ -225,3 +221,14 @@ test('given API error, shows error state', () => { ... })
 - [ ] All uses of `it()` replaced with `test()`
 - [ ] Snapshot updated if component changed: `pnpm test -- --update-snapshots {Name}`
 - [ ] All tests pass: `pnpm test`
+
+## Output
+
+```text
+Findings: reported first, one line per issue of the 8, each with the file and line
+Fixes: what was changed in one pass, per issue
+Checklist: the post-fix checklist, each item marked
+Result: the outcome of the test run
+```
+
+Findings come before any edit; the checklist is the one in the Post-Fix Checklist section.
