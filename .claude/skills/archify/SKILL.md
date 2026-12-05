@@ -1,6 +1,12 @@
 ---
 name: archify
-description: "Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. Accept requirements or Mermaid; inspect repository evidence for code-backed diagrams. Use when visualizing systems, API calls, pipelines, schemas, histories, timings, or everyday steps, parts, relationships and states. Also turn an answer into a one-page explainer, with the conclusion first, structured panels, native diagrams and charts, when the user asks for a page, an explainer or an answer to share (做成一页, 用页面讲), or proactively when the user's rules opt in with an [archify explainer: ...] line. Not for dashboards."
+description: >-
+  USE WHEN: "draw the architecture", "diagram this workflow", "sequence diagram of the API
+  calls", "ERD of the schema", "visualize the pipeline", "turn this Mermaid into a diagram",
+  "make a one-page explainer". Creates validated architecture, workflow, sequence, data-flow,
+  state, ERD, class, tree, timeline and waterfall diagrams, or a one-page explainer, as
+  standalone HTML with themes and image, SVG and WebM export. DO NOT USE: dashboards, or the
+  architecture's rules in words (use `arch`).
 license: MIT
 metadata:
   version: "3.2"

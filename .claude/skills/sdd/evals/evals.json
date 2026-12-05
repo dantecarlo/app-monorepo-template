@@ -45,7 +45,7 @@
         "Edits only openspec/specs/packages/core/spec.md",
         "Every Test title it keeps is found in its file by rg -F",
         "Writes no requirement from a document the code contradicts; records it as an open question",
-        "Replies with the Mode, Commits, Requirements, Not covered, Gates and Next lines"
+        "Replies in the shape of the Output section: the Mode, Commits, Requirements, Not covered, Gates and Next lines"
       ],
       "files": []
     },

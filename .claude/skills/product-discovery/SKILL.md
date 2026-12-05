@@ -1,16 +1,11 @@
 ---
 name: product-discovery
-description: >
-  Turn a raw product/app idea into a buildable plan BEFORE architecture or code:
-  product thinking, locked decisions, scope/MVP, monetization, screens, the full
-  screens↔services↔data↔components decomposition into one general map, plus a
-  launch-readiness checklist (what it takes to ship).
-  USE WHEN: "structure a product idea", "PRD", "MVP scope", "user flows",
-  "monetization/economy", "screen inventory", "components map", "services map",
-  "data model", "db schema", "decompose the product into software", "general map",
-  "launch readiness", "what do we need to launch", "go-to-market checklist".
-  DO NOT USE: a single feature, pure architecture/code tasks, or trivial changes
-  (use feature/component/service skills for those).
+description: >-
+  USE WHEN: "structure a product idea", "PRD", "MVP scope", "user flows", "screen inventory",
+  "services map", "data model", "decompose the product into software", "launch readiness".
+  Turns a raw product idea into a buildable plan before any code: scope and MVP, screens,
+  services, data and components in one map, and a launch checklist. DO NOT USE: one feature
+  (use `feature`), or the status of a project that has code (use `general-plan`).
 license: Apache-2.0
 metadata:
   author: gentleman-programming
