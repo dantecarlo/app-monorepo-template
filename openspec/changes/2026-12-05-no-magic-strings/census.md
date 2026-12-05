@@ -106,3 +106,57 @@ homes in `*.constant.ts` ("aliases derived from a const stay in the declaring `*
 `packages/core/src/ports/origin-guard/originGuardReason.type.ts` and
 `packages/cloudflare/src/signedImageUrl.type.ts`. Their 28 literals are counted under
 `object-value`, `i18n-key-untyped` and `env-var-or-caps-key` above.
+
+## The family census: numbers, colours, copy and catalog keys
+
+> **Measured:** 2026-12-05 at `294fd620` (the source of `8a40a88b`, unchanged), by
+> `node openspec/changes/2026-12-05-no-magic-strings/census-family.mjs`, over the same 812 files.
+
+### Numbers the unified policy refuses: 40
+
+`no-magic-numbers` passes each of these today. By context:
+
+| Context | Count | Where |
+| ------- | ----- | ----- |
+| A number in a JSX expression container | 25 | `ui/` icons and modals of the web (`size={28}`, `strokeWidth={1.5}`), mobile `ui/` rows (`numberOfLines={1}`), and the Items list card of the web |
+| A `const` initializer outside a constant file | 12 | query stale time (2), toast duration (2), HTTP statuses of the web middleware, the turnstile route and `mapSupabaseError.adapter.ts` (5), `packages/tooling` timeouts and shard sizes (3) |
+| An object value | 3 | `opacity: 0.7` in three mobile `ui/` blocks |
+
+The `no-restricted-syntax` selector meant to refuse a number in a JSX expression container
+matches none of the 25: its `[value=/^[0-9]+$/]` attribute tests string values only. A lint of
+`<X size={28} n={1}>{3}</X>` with that selector alone reports nothing.
+
+### Raw colours outside `packages/tokens/src`: 8
+
+The four Google glyph colours, in `GoogleGlyph.constant.ts` of each app's `SocialAuthButton`.
+Check (C) of `verify:maps` exempts constant files, and `local/style-token-values` reads only views
+and style files.
+
+### User-facing copy: 0
+
+Certifipago's `local/no-ui-literal` (`f45e7fe78`), ported to the TypeScript AST over its own scope,
+refuses nothing in the template. Outside that scope, two copy-named constants hold developer
+messages, not copy (`AUTH_NOT_CONFIGURED_MESSAGE` and `SUPABASE_NOT_CONFIGURED_MESSAGE` of the web auth gateways), which is why the
+rule keeps Certifipago's scope.
+
+### Catalog keys: 102 leaves under 8 roots
+
+| Root | Leaves | Owner hierarchy |
+| ---- | ------ | --------------- |
+| `about` | 13 | outside |
+| `app` | 1 | outside |
+| `auth` | 22 | outside |
+| `common` | 7 | outside |
+| `components` | 14 | outside |
+| `helper` | 6 | inside |
+| `items` | 36 | outside |
+| `update` | 3 | outside |
+
+- 96 leaves hang from no owning block; their targets are in `design.md` Decision 3.
+- 6 leaves are used nowhere: `common.error`, `common.retry`, `common.save`, `items.emptyState`,
+  `items.errorState`, `items.title`. A template literal's leading text counts as a use of every
+  key it prefixes, so `items.age.*`, `items.status.*` and `components.errorState.byCode.*` are used.
+- 0 segments break the casing of LIT-17 as the catalog stands; the current §15.1 asks PascalCase
+  namespaces, which no namespace follows (open question Q1 of packages/i18n).
+- The blocks a node may name: 4 screens (About, ItemsDashboard, Login, UpdateWall), 54
+  components, 2 domains (Auth, Items).

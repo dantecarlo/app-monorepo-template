@@ -2,9 +2,11 @@
 
 > **Change:** `2026-12-05-no-magic-strings`
 
-The five `*.type.ts` files of the core that declare a runtime `const` object move it, with the
-alias derived from it, into a sibling `*.constant.ts`, as code-standards §3.1 states and
-harness/magic-strings (MAGIC-01) requires:
+Five `*.type.ts` files of the core declare a runtime `const` object, which harness/literals
+refuses in a type file (LIT-01). Each object moves into a sibling `*.constant.ts`, as
+code-standards §3.1 states. The type derived from it goes where §3.1 places it when the apply
+runs: today the declaring `*.constant.ts`; under the type-placement ruling harness/lint-rules
+brings from Certifipago, the `*.type.ts`, reading the object with `import type`:
 
 - `errors/serviceError.type.ts`;
 - `ports/analytics/analyticsEvent.type.ts`;
@@ -12,9 +14,10 @@ harness/magic-strings (MAGIC-01) requires:
 - `ports/observability/observabilityLevel.type.ts`;
 - `ports/origin-guard/originGuardReason.type.ts`.
 
-The barrel exports the same names, so no behaviour changes. Two requirements cite a test named
-after a type file that becomes a constant file; the test follows its unit, its titles unchanged.
-The other requirements whose evidence moves, CORE-07 and CORE-14, are re-verified at archive.
+The barrel exports the same names, so no behaviour changes. A test of an object's values follows
+the object into a `*.constant.test.ts`, its title unchanged; a test of a type stays with the type.
+Two requirements cite a moved value test. The other requirements whose evidence moves, CORE-07
+and CORE-14, are re-verified at archive.
 
 ## MODIFIED Requirements
 
@@ -25,7 +28,8 @@ The core package SHALL declare the consent port, `IConsentPort`, whose `grant`, 
 `denied`, `pending` and `not-required`, both exported from its barrel and free of any vendor.
 
 **Evidence:** written at apply time, when the code exists: `IConsentPort.type.ts`, the
-`consentStatus.constant.ts` that receives `ConsentStatusEnum`, and the barrel.
+`consentStatus.constant.ts` that receives `ConsentStatusEnum`, the file §3.1 homes
+`ConsentStatusType` in, and the barrel.
 
 #### Scenario: the statuses
 
@@ -54,15 +58,15 @@ name outside the union does not compile. The template's union SHALL hold `contro
 nothing. With no control id list, `TControlId` is `never` and `control_pressed` does not compile.
 
 **Evidence:** written at apply time, when the code exists: the `analyticsEvent.constant.ts` that
-receives `AnalyticsEventEnum` and `AnalyticsEventType`, `IAnalyticsPort.type.ts` and
-`createNoopAnalytics.helper.ts`.
+receives `AnalyticsEventEnum`, the file §3.1 homes `AnalyticsEventType` in,
+`IAnalyticsPort.type.ts` and `createNoopAnalytics.helper.ts`.
 
 #### Scenario: an event outside the closed list
 
 - **GIVEN** a `track` call whose event is a string the union does not hold
 - **WHEN** the core package type-checks
 - **THEN** the call is a type error
-- **Test:** `packages/core/src/ports/analytics/__tests__/analyticsEvent.constant.test.ts` › "an event outside the closed list does not compile"
+- **Test:** `packages/core/src/ports/analytics/__tests__/analyticsEvent.type.test.ts` › "an event outside the closed list does not compile"
 
 #### Scenario: every name is snake_case
 
