@@ -128,8 +128,8 @@ description: >-            # folded block: a plain value cannot hold ": "
 
 - `name`: bare kebab-case — `arch`, `component`, `fix-test`. `pnpm verify:skill-frontmatter`
   fails a frontmatter that does not parse or a `name` that is not the folder
-- `description`, at most 500 characters once parsed, in this order (decision 29 of
-  `docs/INIT_AND_HARNESS_PLAN.md`):
+- `description`, at most 500 characters once parsed, in this order (the bar
+  `scripts/verify-skill-completeness.mjs` holds):
   1. `USE WHEN:` and the user's own phrases, each double-quoted, with no full stop and space
      inside a phrase: the description leads with the words a user types
   2. one sentence saying what the skill does: the generated skill lists show it as the summary
