@@ -27,7 +27,7 @@ description: >
 
 ## Step 0 — Pick the template (before writing any file)
 
-In an app with `src/components/templates/`, a screen renders a template at its root, its JSX
+In an app with `src/templates/`, a screen renders a template at its root, its JSX
 made only of template elements, its own `components/`, `Suspense` and fragments, and imports
 nothing else from `@/components/` (`local/screen-imports-templates`, decision 0004). Open
 `docs/architecture/screen-templates.md` and walk its decision tree, then **name the template** in
@@ -230,7 +230,7 @@ imports no UI kit (`local/ui-kit-boundary`).
 ```typescript
 'use client' // web only — remove for mobile
 
-import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
+import * as ScreenTemplate from '@/templates/ScreenTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { {Component} } from '@/screens/{Name}/components/{Component}'
 import { use{Name} } from '@/screens/{Name}/hooks/use{Name}.hook'

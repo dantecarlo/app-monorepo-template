@@ -713,7 +713,7 @@ gateway of its root layout returns (MOBILE-83) with the status authenticated or 
 and keep both in step with every later auth state change until unmount.
 
 
-**Evidence:** `apps/mobile/src/components/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:41`
+**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:41`
 
 #### Scenario: before the gateway answers
 
@@ -727,7 +727,7 @@ and keep both in step with every later auth state change until unmount.
 - **GIVEN** an auth gateway
 - **WHEN** the auth provider renders with it
 - **THEN** the bootstrap runs with that gateway
-- **Test:** `apps/mobile/src/components/AuthProvider/__tests__/AuthProvider.component.test.tsx` › "calls getSession on mount via bootstrap"
+- **Test:** `apps/mobile/src/providers/AuthProvider/__tests__/AuthProvider.provider.test.tsx` › "calls getSession on mount via bootstrap"
 
 #### Scenario: a stored session exists
 
@@ -803,7 +803,7 @@ The mobile app's web export SHALL render the root route in a centred column at m
 with no horizontal overflow and every interactive control that is not fixed or sticky inside the
 viewport, at 390, 768, 1280 and 1920 px wide.
 
-**Evidence:** `apps/mobile/src/helpers/layout.style.ts:12-16`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplate.style.ts:10-18`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:18-26`, `apps/mobile/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:24-45`
+**Evidence:** `apps/mobile/src/helpers/layout.style.ts:12-16`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplate.style.ts:10-18`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:18-26`, `apps/mobile/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:24-45`
 
 #### Scenario: the four viewport widths
 
@@ -886,22 +886,22 @@ the theme background and a retry control that re-renders the route, and reportin
 caught to the observability port once, through `reportBoundaryError` under
 `src/lib/observability/`, however often it renders.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:22`, `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx:14`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/mobile/src/components/ui/Screen/Screen.component.tsx:25`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:22`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:14`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/mobile/src/components/ui/Screen/Screen.component.tsx:25`
 
 #### Scenario: a route crashes while rendering
 
 - **GIVEN** a route throws while rendering
 - **WHEN** the root error boundary renders and its retry control is pressed
 - **THEN** the generic error title and message are shown in an alert, and the route is re-rendered once
-- **Test:** `apps/mobile/src/components/RootErrorBoundary/__tests__/RootErrorBoundary.component.test.tsx` › "renders the generic error state for a render crash"
-- **Test:** `apps/mobile/src/components/RootErrorBoundary/__tests__/RootErrorBoundary.component.test.tsx` › "calls retry when the retry control is pressed"
+- **Test:** `apps/mobile/src/providers/RootErrorBoundary/__tests__/RootErrorBoundary.provider.test.tsx` › "renders the generic error state for a render crash"
+- **Test:** `apps/mobile/src/providers/RootErrorBoundary/__tests__/RootErrorBoundary.provider.test.tsx` › "calls retry when the retry control is pressed"
 
 #### Scenario: the crash is reported
 
 - **GIVEN** the root error boundary holding a caught error
 - **WHEN** it renders, and renders again with the same error
 - **THEN** the observability port captures that error once, with the boundary source
-- **Test:** `apps/mobile/src/components/RootErrorBoundary/__tests__/RootErrorBoundary.component.test.tsx` › "reports the crash to observability once"
+- **Test:** `apps/mobile/src/providers/RootErrorBoundary/__tests__/RootErrorBoundary.provider.test.tsx` › "reports the crash to observability once"
 
 #### Scenario: the report helper
 
@@ -925,7 +925,7 @@ component blocks in a component block (`src/components/ui/`, or a screen's own `
 their NativeWind classes, StyleSheet entries and style slots carry only layout, spacing, size,
 position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx:10`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
 
 #### Scenario: a screen StyleSheet entry carries a colour
 
@@ -2019,14 +2019,14 @@ SHALL give every hook `useIsAppMutating`, true while a mutation whose key equals
 handed runs, and false for a mutation under a longer key and once that mutation settled. A hook
 SHALL refresh data after a write only through the `invalidates` of its mutation (MOBILE-91).
 
-**Evidence:** `apps/mobile/src/lib/query/AppQueryProvider.component.tsx:11-17`, `apps/mobile/src/lib/query/appQueryClient.type.ts:10-12`, `apps/mobile/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/mobile/src/lib/query/useIsAppMutating.hook.ts:9-10`
+**Evidence:** `apps/mobile/src/lib/query/AppQueryProvider.provider.tsx:11-17`, `apps/mobile/src/lib/query/appQueryClient.type.ts:10-12`, `apps/mobile/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/mobile/src/lib/query/useIsAppMutating.hook.ts:9-10`
 
 #### Scenario: the provider
 
 - **GIVEN** `AppQueryProvider` handed a query client
 - **WHEN** a hook inside it runs a query through `useAppQuery`
 - **THEN** the query's data is cached in that client
-- **Test:** `apps/mobile/src/lib/query/__tests__/AppQueryProvider.component.test.tsx` › "gives its tree the query client it is handed"
+- **Test:** `apps/mobile/src/lib/query/__tests__/AppQueryProvider.provider.test.tsx` › "gives its tree the query client it is handed"
 
 #### Scenario: the opaque client
 
@@ -2235,13 +2235,13 @@ The mobile app SHALL hold the native splash screen when the root layout loads, t
 `holdSplashScreen` of `src/lib/bootstrap/splashScreen.adapter.ts`, load its fonts and hide the
 splash through `useAppBootstrap` of `src/lib/bootstrap/useAppBootstrap.hook.ts` (MOBILE-02), and
 give its tree the device's safe area through `AppSafeAreaProvider` of
-`src/lib/bootstrap/AppSafeAreaProvider.component.tsx`. Only `splashScreen.adapter.ts` SHALL import
+`src/lib/bootstrap/AppSafeAreaProvider.provider.tsx`. Only `splashScreen.adapter.ts` SHALL import
 `expo-splash-screen`, only `useAppBootstrap.constant.ts`, which names the faces, and
 `useAppBootstrap.hook.ts`, which loads them, the `@expo-google-fonts` packages, and only
-`AppSafeAreaProvider.component.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
+`AppSafeAreaProvider.provider.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
 root layout imports project modules only and its test mocks project modules, never a vendor.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:39`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.component.tsx:11-15`, `.agents/contracts/dependencies.json:157-163`, `.agents/contracts/dependencies.json:164-172`, `.agents/contracts/dependencies.json:173-182`, `.agents/contracts/dependencies.json:245-254`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:39`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:157-163`, `.agents/contracts/dependencies.json:164-172`, `.agents/contracts/dependencies.json:173-182`, `.agents/contracts/dependencies.json:245-254`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: the splash screen is held, then hidden
 
@@ -2263,7 +2263,7 @@ root layout imports project modules only and its test mocks project modules, nev
 - **GIVEN** a tree
 - **WHEN** `AppSafeAreaProvider` renders around it
 - **THEN** the tree renders inside the device's safe-area provider
-- **Test:** `apps/mobile/src/lib/bootstrap/__tests__/AppSafeAreaProvider.component.test.tsx` › "renders its tree inside the device's safe-area provider"
+- **Test:** `apps/mobile/src/lib/bootstrap/__tests__/AppSafeAreaProvider.provider.test.tsx` › "renders its tree inside the device's safe-area provider"
 
 #### Scenario: the root layout or its test reaches a vendor
 
@@ -2416,7 +2416,7 @@ use `expo-router`'s layout components and types directly. The app calls no hook 
 `src/lib/routing/` holds no module: the root layout renders `Stack`, and the root error boundary
 is typed by `ErrorBoundaryProps`.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:5`, `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx:1`, `.agents/contracts/dependencies.json:36`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:5`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:1`, `.agents/contracts/dependencies.json:36`
 
 #### Scenario: the root layout uses expo-router directly
 
@@ -2648,47 +2648,47 @@ or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
 ### Requirement: MOBILE-86 — One base template positions a screen
 
-`src/components/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
+`src/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
 `Content`, `List` and `Footer`, each positioning the `ui/` blocks of MOBILE-85 with no look of its
 own: `Header` elevates once the content scrolls, `Content` is a `scroll` or `static` region,
 `List` renders `ScreenList` with its data state, and `Footer` is `docked` or `floating`, a
 floating footer leaving room under the content with no prop on `Content`.
 
-**Evidence:** `apps/mobile/src/components/templates/ScreenTemplate/index.ts:1-12`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:10-34`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:11-23`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:5-26`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-34`
+**Evidence:** `apps/mobile/src/templates/ScreenTemplate/index.ts:1-12`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:10-34`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:11-23`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:5-26`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-34`
 
 #### Scenario: a screen with a header and content
 
 - **GIVEN** a `Root` with a `Header` titled "Items" and a `Content` holding a paragraph
 - **WHEN** it renders
 - **THEN** the heading "Items" and the paragraph are shown
-- **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
+- **Test:** `apps/mobile/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
 
 #### Scenario: a floating footer clears the content
 
 - **GIVEN** a `Root` with a `Content` and a `Footer` whose `variant` is `floating`
 - **WHEN** it renders
 - **THEN** the content leaves room at its bottom for the footer
-- **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
+- **Test:** `apps/mobile/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
 
 #### Scenario: a list part in error
 
 - **GIVEN** a `List` with a header and an `error` data state with an `onRetry`
 - **WHEN** it renders and the retry is pressed
 - **THEN** the header and the error are shown, and `onRetry` is called once
-- **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
+- **Test:** `apps/mobile/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
 
 <!-- region screen-templates -->
 
 ### Requirement: MOBILE-87 — The info and status presets are filled only by props
 
-`src/components/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
-footer with a meta line and a primary action) and `src/components/templates/StatusTemplate` (a
+`src/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
+footer with a meta line and a primary action) and `src/templates/StatusTemplate` (a
 `tone` of `success`, `info` or `wall`, a heading, a message, an illustration slot, a primary
 and an optional secondary action in a docked footer) SHALL be built on `ScreenTemplate`, take
 their props from `@app/ui-contracts`, render only what their props carry, and each be rendered
 by a demo screen of the app.
 
-**Evidence:** `apps/mobile/src/components/templates/InfoTemplate/InfoTemplate.component.tsx:8-42`, `apps/mobile/src/components/templates/StatusTemplate/StatusTemplate.component.tsx:12-52`, `apps/mobile/src/screens/About/About.screen.tsx:4-17`, `apps/mobile/src/screens/UpdateWall/UpdateWall.screen.tsx:7-19`
+**Evidence:** `apps/mobile/src/templates/InfoTemplate/InfoTemplate.component.tsx:8-42`, `apps/mobile/src/templates/StatusTemplate/StatusTemplate.component.tsx:12-52`, `apps/mobile/src/screens/About/About.screen.tsx:4-17`, `apps/mobile/src/screens/UpdateWall/UpdateWall.screen.tsx:7-19`
 
 #### Scenario: an info screen from props
 
@@ -2696,28 +2696,28 @@ by a demo screen of the app.
   and "1.2.3", and a bullets section
 - **WHEN** it renders
 - **THEN** the hero, the section heading, the label, the value and each bullet are shown
-- **Test:** `apps/mobile/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
+- **Test:** `apps/mobile/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
 
 #### Scenario: an info link
 
 - **GIVEN** an `InfoTemplate` with a links section holding "Privacy"
 - **WHEN** the link is pressed
 - **THEN** its handler is called once
-- **Test:** `apps/mobile/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
+- **Test:** `apps/mobile/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
 
 #### Scenario: a wall with its action
 
 - **GIVEN** a `StatusTemplate` with `tone` `wall`, a heading, a message and a primary action
 - **WHEN** the primary action is pressed
 - **THEN** its handler is called once, and no back or close control is rendered
-- **Test:** `apps/mobile/src/components/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
+- **Test:** `apps/mobile/src/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
 
 <!-- endregion screen-templates -->
 
 ### Requirement: MOBILE-88 — A route renders one screen, and every screen renders a template
 
 Every route entry under `src/app/` SHALL render exactly one screen, and every
-`src/screens/**/*.screen.tsx` SHALL render a template of `src/components/templates/` at its root,
+`src/screens/**/*.screen.tsx` SHALL render a template of `src/templates/` at its root,
 its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
 
 **Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `eslint-local-rules/screen-templates.detect.mjs:374-435`

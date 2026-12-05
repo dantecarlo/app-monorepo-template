@@ -57,7 +57,7 @@ contract fails `pnpm docs:generate --check`.
 ### Requirement: TMPL-02 — A screen renders only templates
 
 `local/screen-imports-templates` SHALL report, at `error`, in an app that has a
-`src/components/templates/` folder, a `*.screen.tsx` under `src/screens/` that: exports no
+`src/templates/` folder, a `*.screen.tsx` under `src/screens/` that: exports no
 component it can find (a function, `memo` or `forwardRef` of one, `export { X }` or
 `export default X`); imports from `@/components/` anything but a template; returns anything but a
 template element or `null`; or renders an element that is not a template's, its own
@@ -102,7 +102,7 @@ template element or `null`; or renders an element that is not a template's, its 
 
 #### Scenario: an app with no templates folder
 
-- **GIVEN** an app with no `src/components/templates/` folder and a screen that imports `ui/`
+- **GIVEN** an app with no `src/templates/` folder and a screen that imports `ui/`
 - **WHEN** the rule runs
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "an app without templates is not judged"
@@ -110,7 +110,7 @@ template element or `null`; or renders an element that is not a template's, its 
 ### Requirement: TMPL-03 — A template imports only ui
 
 `local/template-imports-ui` SHALL report, at `error`, a file anywhere under
-`src/components/templates/`, a template's `hooks/` and `models/` included, that imports anything
+`src/templates/`, a template's `hooks/` and `models/` included, that imports anything
 but `@/components/ui/*`, its own template's files, another template through its barrel, `react`,
 `@app/ui-contracts`, the tokens, the layout constants, `View`, `StyleSheet` or `Platform` of
 `react-native`, or a type.
@@ -133,7 +133,7 @@ but `@/components/ui/*`, its own template's files, another template through its 
 
 #### Scenario: a preset on the base template
 
-- **GIVEN** an `InfoTemplate` that imports `@/components/templates/ScreenTemplate`
+- **GIVEN** an `InfoTemplate` that imports `@/templates/ScreenTemplate`
 - **WHEN** the rule runs
 - **THEN** it reports nothing, while an import of `ScreenTemplate/ScreenTemplate.style` is still reported
 - **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a preset that builds on the base template through its barrel passes"

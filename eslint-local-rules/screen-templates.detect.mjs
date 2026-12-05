@@ -4,18 +4,20 @@
 //
 // Shared by the ESLint rules local/screen-imports-templates and
 // local/template-imports-ui (./index.mjs) and their suite
-// (./screen-templates.cases.mjs). Both judge an app only once it has a
-// `src/components/templates/` folder, read from disk per app, so a project
-// with no templates is not judged at all.
+// (./screen-templates.cases.mjs). Both judge an app only once it has the
+// folder of the templates layer of .agents/contracts/architecture.json,
+// `src/templates/`, read from disk per app, so a project with no templates
+// is not judged at all.
 //
 //   - A screen, `src/screens/**/*.screen.tsx`, exports a component: a
 //     function, `memo` or `forwardRef` of one, through its declaration,
 //     `export { X }` or `export default X`. It imports nothing from
-//     `@/components/` but templates; every return of that component is an
+//     `@/components/`, where no template lives; every return of that
+//     component is an
 //     element of a template it imports (or `null`); and every element it
 //     renders, render props included, is a template's, one of the screen's
 //     own `components/`, `Suspense` or a fragment.
-//   - A file anywhere under `src/components/templates/<Name>/`, its `hooks/`
+//   - A file anywhere under `src/templates/<Name>/`, its `hooks/`
 //     and `models/` included, imports only: `@/components/ui/*`; its own
 //     template's files; another template through its barrel, as a preset
 //     builds on the base; `react`; its contract, from `@app/ui-contracts`;
@@ -28,6 +30,9 @@
 
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { layerById, readArchitecture } from './architecture.detect.mjs'
 
 export const TEMPLATE_FINDING = Object.freeze({
   SCREEN_ELEMENT: 'screenElement',
@@ -37,18 +42,41 @@ export const TEMPLATE_FINDING = Object.freeze({
   TEMPLATE_IMPORT: 'templateImport'
 })
 
-const TEMPLATES_FOLDER = 'src/components/templates'
+// The folder of the templates layer, read from this repository's layer
+// contract; a contract with no templates layer fails the load.
+const TEMPLATES_LAYER = 'templates'
+const TEMPLATES_LAYER_FOLDER = layerById({
+  contract: readArchitecture({
+    root: fileURLToPath(new URL('..', import.meta.url))
+  }),
+  id: TEMPLATES_LAYER
+})?.folder
+if (!TEMPLATES_LAYER_FOLDER) {
+  throw new Error(
+    'screen-templates: .agents/contracts/architecture.json names no templates layer'
+  )
+}
+const escapeRegExp = (text) =>
+  text.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')
+const TEMPLATES_PATTERN = escapeRegExp(TEMPLATES_LAYER_FOLDER)
+
+const TEMPLATES_FOLDER = `src/${TEMPLATES_LAYER_FOLDER}`
 const MISSING_DIRECTORY = 'ENOENT'
 const APP_RE = /^(?<app>apps\/[^/]+)\/src\//u
 const SCREEN_RE =
   /^(?!.*\/__tests__\/)apps\/[^/]+\/src\/(?<folder>screens(?:\/.+)?)\/[^/]+\.screen\.tsx$/u
-const TEMPLATE_FILE_RE =
-  /^apps\/[^/]+\/src\/components\/templates\/(?<template>[^/]+)\/(?!(?:.*\/)?__tests__\/).+\.tsx?$/u
+const TEMPLATE_FILE_RE = new RegExp(
+  String.raw`^apps\/[^/]+\/src\/${TEMPLATES_PATTERN}\/(?<template>[^/]+)\/(?!(?:.*\/)?__tests__\/).+\.tsx?$`,
+  'u'
+)
 const UI_SOURCE_RE = /^@\/components\/ui(?:\/|$)/u
 const COMPONENTS_SOURCE_RE = /^@\/components(?:\/|$)/u
-const TEMPLATES_PREFIX = '@/components/templates/'
+const TEMPLATES_PREFIX = `@/${TEMPLATES_LAYER_FOLDER}/`
 // Another template, by its barrel only: never one of its files.
-const TEMPLATE_BARREL_RE = /^@\/components\/templates\/[^/]+$/u
+const TEMPLATE_BARREL_RE = new RegExp(
+  String.raw`^@\/${TEMPLATES_PATTERN}\/[^/]+$`,
+  'u'
+)
 
 // What a template may import besides ui blocks and its own files.
 const TEMPLATE_SOURCES = new Set([
@@ -373,10 +401,8 @@ const isNull = (node) => node?.type === 'Literal' && node.value === null
 // not a template element, and each element a screen may not render.
 export const collectScreenViolations = ({ path, program }) => {
   const componentImports = importsOf({ program })
-    .filter(
-      (statement) =>
-        COMPONENTS_SOURCE_RE.test(statement.source.value) &&
-        !String(statement.source.value).startsWith(TEMPLATES_PREFIX)
+    .filter((statement) =>
+      COMPONENTS_SOURCE_RE.test(statement.source.value)
     )
     .map((statement) => ({
       kind: TEMPLATE_FINDING.SCREEN_IMPORTS_COMPONENT,

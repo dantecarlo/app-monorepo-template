@@ -134,7 +134,7 @@ already exist as `Chip`. Query CodeGraph when the repository is indexed, and
 sweep by suffix when it is not (`docs/code-standards.md` §0). If the primitive
 is there, render it.
 
-**Once an app has `src/components/templates/`, the look-up has two levels**
+**Once an app has `src/templates/`, the look-up has two levels**
 (decision 0004, the owner's approval of 2026-12-03): a screen looks in
 `templates/` and renders a template at its root, its JSX made only of template
 elements, its own `components/`, `Suspense` and fragments, and imports nothing

@@ -2,7 +2,7 @@ import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component'
 import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
 import type { IItemViewModel } from '@/services/Items/items.type'

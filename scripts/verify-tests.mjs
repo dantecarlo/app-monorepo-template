@@ -85,9 +85,11 @@ const IGNORED_DIRS = new Set([
 ])
 
 // Suffixes of the app units that MUST have a test. Longest first, so
-// `.component.tsx` is not read as a generic `.tsx`.
+// `.component.tsx` is not read as a generic `.tsx`. A provider's entry is a
+// view, tracked as a component is (harness/architecture ARCH-06).
 const TRACKED_SUFFIXES = [
   '.component.tsx',
+  '.provider.tsx',
   '.adapter.ts',
   '.helper.ts',
   '.service.ts',

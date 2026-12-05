@@ -3,12 +3,12 @@
 > **Governs:** `packages/ui-contracts/src`, `eslint-local-rules/screen-templates.detect.mjs`, `eslint-local-rules/data-state.detect.mjs`
 
 <!-- region web-next -->
-> **Governs:** `apps/web/src/components/templates`
+> **Governs:** `apps/web/src/templates`
 
 <!-- endregion web-next -->
 
 <!-- region mobile-expo -->
-> **Governs:** `apps/mobile/src/components/templates`
+> **Governs:** `apps/mobile/src/templates`
 
 <!-- endregion mobile-expo -->
 > **Verified against the code:** 2026-12-03 at `2f0141bd`
@@ -25,7 +25,7 @@ by hand.
 | Level      | Lives in                    | Imports or renders                                                                                                                                                 | Holds by                         |
 | ---------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
 | Screen     | `src/screens/<Name>/`       | imports templates, its own `components/`, `hooks/` and `models/`, the app's `lib/`; renders template elements, its own components, `Suspense` and fragments        | `local/screen-imports-templates` |
-| Template   | `src/components/templates/` | `ui/` blocks, its own files, another template's barrel, `react`, `@app/ui-contracts`, `View`, `StyleSheet` and `Platform`, the layout constants, the tokens, types | `local/template-imports-ui`      |
+| Template   | `src/templates/` | `ui/` blocks, its own files, another template's barrel, `react`, `@app/ui-contracts`, `View`, `StyleSheet` and `Platform`, the layout constants, the tokens, types | `local/template-imports-ui`      |
 | Data state | the block that draws data   | one `state: DataStateType`, built by `toDataState` and rendered by `ui/AsyncBoundary`, never `isLoading`, `isError` and `isEmpty` side by side                     | `local/data-state-contract`      |
 
 A template renders only what its props carry: no query, store, translator or

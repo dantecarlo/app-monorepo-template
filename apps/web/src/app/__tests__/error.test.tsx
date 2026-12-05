@@ -10,7 +10,7 @@ vi.mock('@/lib/observability/observability.adapter', () => ({
 }))
 
 import RouteError from '@/app/error'
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { BOUNDARY_ERROR_SOURCE } from '@/lib/observability/observability.constant'
 import { fireEvent, render, screen } from '@/test/test.helper'
 

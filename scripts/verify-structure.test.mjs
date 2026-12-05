@@ -1,0 +1,177 @@
+// ---------------------------------------------------------------------------
+// The companion of verify-structure: drives the block contract
+// (harness/architecture ARCH-03) from synthetic trees, the repository's own
+// apps and a contract whose layers moved, including the cases that must NOT
+// fire.
+//
+// CASES are exported, so scripts/validate.test.mjs re-runs them against the
+// blinded gate, where they must fail.
+// ---------------------------------------------------------------------------
+
+import assert from 'node:assert/strict'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import {
+  readApps,
+  readArchitecture
+} from '../eslint-local-rules/architecture.detect.mjs'
+import { registerCases } from './gate/cases.mjs'
+import { gate } from './verify-structure.mjs'
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+const CONTRACT = readArchitecture({ root: REPO_ROOT })
+
+// The entries of an app's src/: every file given, and every folder above it.
+const entriesOf = ({ dirs = [], files }) => {
+  const folders = new Set(dirs)
+  files.forEach((file) => {
+    const parts = file.split('/')
+    parts.slice(0, -1).forEach((_, index) => {
+      folders.add(parts.slice(0, index + 1).join('/'))
+    })
+  })
+  return [
+    ...[...folders].map((path) => ({ kind: 'dir', path })),
+    ...files.map((path) => ({ kind: 'file', path }))
+  ]
+}
+
+const treeContext =
+  ({ contract = CONTRACT, dirs, files }) =>
+  () => ({
+    apps: [{ app: 'apps/web', entries: entriesOf({ dirs, files }) }],
+    contract
+  })
+
+const SOUND_TREE = [
+  'components/Toast/Toast.component.tsx',
+  'components/Toast/index.ts',
+  'components/ui/Button/Button.component.tsx',
+  'components/ui/Button/index.ts',
+  'lib/query/useAppQuery.hook.ts',
+  'providers/AuthProvider/AuthProvider.provider.tsx',
+  'providers/AuthProvider/index.ts',
+  'screens/Login/Login.screen.tsx',
+  'screens/Login/components/LoginForm/LoginForm.component.tsx',
+  'screens/Login/components/LoginForm/index.ts',
+  'screens/Login/index.ts',
+  'services/Items/index.ts',
+  'templates/AuthTemplate/AuthTemplate.component.tsx',
+  'templates/AuthTemplate/index.ts'
+]
+
+const without = ({ files, removed }) =>
+  files.filter((file) => !removed.includes(file))
+
+// The repository's contract with its templates layer in another folder.
+const MOVED_TEMPLATES = {
+  ...CONTRACT,
+  layers: CONTRACT.layers.map((layer) =>
+    layer.id === 'templates' ? { ...layer, folder: 'layouts' } : layer
+  )
+}
+
+export const CASES = [
+  {
+    context: () => ({
+      apps: readApps({ root: REPO_ROOT }),
+      contract: CONTRACT
+    }),
+    expected: 0,
+    name: 'the blocks of this repository have their entries and barrels'
+  },
+  {
+    context: treeContext({ files: SOUND_TREE }),
+    expected: 0,
+    name: 'blocks with their entries and barrels pass'
+  },
+  {
+    context: treeContext({
+      files: without({
+        files: SOUND_TREE,
+        removed: [
+          'components/ui/Button/index.ts',
+          'components/Toast/Toast.component.tsx'
+        ]
+      })
+    }),
+    expected: 2,
+    name: 'a block without its entry or its barrel is refused'
+  },
+  {
+    context: treeContext({
+      files: [
+        ...without({
+          files: SOUND_TREE,
+          removed: ['providers/AuthProvider/AuthProvider.provider.tsx']
+        }),
+        'providers/AuthProvider/AuthProvider.component.tsx'
+      ]
+    }),
+    expected: 1,
+    name: 'a provider block without its provider entry is refused'
+  },
+  {
+    context: treeContext({
+      files: [
+        ...SOUND_TREE,
+        'screens/login/login.screen.tsx',
+        'screens/login/index.ts'
+      ]
+    }),
+    expected: 1,
+    name: 'a block whose folder breaks its casing is refused'
+  },
+  {
+    context: treeContext({
+      contract: MOVED_TEMPLATES,
+      files: [
+        ...SOUND_TREE,
+        'layouts/InfoTemplate/InfoTemplate.component.tsx'
+      ]
+    }),
+    expected: 1,
+    name: 'the block layers come from the contract'
+  }
+]
+
+const CHECKS = [
+  {
+    name: 'names the block and the entry it expects',
+    run: () => {
+      const [line] = gate.run(
+        treeContext({
+          files: [
+            ...without({
+              files: SOUND_TREE,
+              removed: ['providers/AuthProvider/AuthProvider.provider.tsx']
+            }),
+            'providers/AuthProvider/AuthProvider.component.tsx'
+          ]
+        })()
+      )
+      assert.match(
+        line,
+        /^\[block-entry-missing\] apps\/web\/src\/providers\/AuthProvider /u
+      )
+      assert.match(line, /AuthProvider\.provider\.tsx/u)
+    }
+  },
+  {
+    name: 'a lib folder needs no barrel, and a service domain needs one',
+    run: () => {
+      const rules = gate
+        .run(
+          treeContext({
+            files: [...SOUND_TREE, 'services/Auth/auth.service.ts']
+          })()
+        )
+        .map((line) => line.split(']')[0])
+      assert.deepEqual(rules, ['[block-barrel-missing'])
+    }
+  }
+]
+
+registerCases({ cases: CASES, checks: CHECKS, gate, meta: import.meta })

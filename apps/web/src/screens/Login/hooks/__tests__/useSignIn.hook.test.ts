@@ -3,7 +3,7 @@ import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
 import React from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { fromAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import { createQueryClient } from '@/lib/query/createQueryClient.helper'
 import { useToastStore } from '@/stores/toast.store'

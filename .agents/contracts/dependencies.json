@@ -22,10 +22,10 @@
       "category": "ui",
       "owner": "core",
       "seam": [
-        "apps/*/src/components/templates/**",
         "apps/*/src/components/ui/**",
         "apps/*/src/lib/query/**",
-        "apps/*/src/screens/**"
+        "apps/*/src/screens/**",
+        "apps/*/src/templates/**"
       ],
       "note": "The props contract of every template and the data state (decision 0004): templates and ui blocks implement them, screen hooks build a state with toDataState, and lib/query hands it the query flags."
     },
@@ -248,7 +248,7 @@
       "owner": "mobile-expo",
       "seam": [
         "apps/mobile/src/components/ui/Screen/Screen.component.tsx",
-        "apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.component.tsx"
+        "apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx"
       ],
       "note": "The root's provider is AppSafeAreaProvider of lib/bootstrap, and ui/Screen is the one block that reads its insets: a full-screen layout is a template on Screen, never a ui block of its own (decision 0004)."
     },

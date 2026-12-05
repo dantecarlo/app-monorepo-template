@@ -29,7 +29,11 @@ import { registerAnalyticsPropertyCases } from './analytics-property.cases.mjs'
 import { registerDataAccessCases } from './data-access.cases.mjs'
 import { registerDataStateCases } from './data-state.cases.mjs'
 import { registerDependencySeamCases } from './dependency-seam.cases.mjs'
-import { registerEslintConfigCases } from './eslint-config.cases.mjs'
+import {
+  lintFixtureMessages,
+  registerEslintConfigCases
+} from './eslint-config.cases.mjs'
+import { registerLayerImportsCases } from './layer-imports.cases.mjs'
 import localRules from './index.mjs'
 import { toSrcAlias } from './package-src-alias.detect.mjs'
 import {
@@ -544,10 +548,29 @@ ruleTester.run(
       sourceFile({
         path: 'apps/web/src/components/ui/Chip/Chip.constant.ts'
       }),
-      sourceFile({ path: 'apps/web/src/components/ui/Chip/index.ts' })
+      sourceFile({ path: 'apps/web/src/components/ui/Chip/index.ts' }),
+      {
+        ...sourceFile({
+          path: 'apps/web/src/providers/AuthProvider/AuthProvider.provider.tsx'
+        }),
+        name: 'a provider file passes the suffix rule'
+      }
     ]
   }
 )
+
+// A provider's entry is a view (harness/architecture ARCH-06): linted through
+// the config eslint.config.mjs builds, a fixture provider that declares an
+// interface and calls useEffect is reported as a component would be.
+test('a provider file is judged as a view', async () => {
+  const [{ messages }] = await lintFixtureMessages({
+    paths: ['apps/fixture/src/providers/Session/Session.provider.tsx']
+  })
+  assert.deepEqual(
+    [...new Set(messages.map(({ ruleId }) => ruleId))].sort(),
+    ['local/suffix-contract', 'no-restricted-syntax']
+  )
+})
 
 // ---------------------------------------------------------------------------
 // The styling pillar (AGENTS.md § Styling lives in the components). The
@@ -824,7 +847,7 @@ describe('style pillar scope', () => {
       [
         STYLE_FILE,
         'apps/web/src/app/layout.tsx',
-        'apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx',
+        'apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx',
         'apps/web/src/helpers/layout.style.ts',
         'apps/web/src/components/ui/Button/Button.style.ts',
         'apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.style.ts',
@@ -942,7 +965,7 @@ viewTester.run('ui-kit-boundary', rules['ui-kit-boundary'], {
     reports({
       app: 'web',
       code: "export { default as Button } from '@mui/material/Button'",
-      file: 'components/AuthProvider/AuthProvider.component.tsx',
+      file: 'providers/AuthProvider/AuthProvider.provider.tsx',
       messageIds: ['kitOutsideUi']
     }),
     reports({
@@ -1007,6 +1030,7 @@ registerDependencySeamCases()
 // primitives a ui block is named after, and the expo-router hooks.
 registerWrappedImportCases()
 registerScreenTemplatesCases()
+registerLayerImportsCases()
 
 // A data state travels as one state and is always drawn (code-standards §17).
 registerDataStateCases()

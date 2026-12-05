@@ -78,6 +78,28 @@ const CASES = {
   invalid: [
     refused({
       code: [
+        'export interface IInfoTemplateProps {',
+        '  isEmpty: boolean',
+        '  isLoading: boolean',
+        '}'
+      ].join('\n'),
+      kinds: [FLAGS],
+      name: 'a template under src/templates with loading and empty flags is refused',
+      path: `${WEB}/templates/InfoTemplate/InfoTemplate.type.ts`
+    }),
+    refused({
+      code: [
+        'export interface ISessionValue {',
+        '  isError: boolean',
+        '  isLoading: boolean',
+        '}'
+      ].join('\n'),
+      kinds: [FLAGS],
+      name: 'a provider under src/providers with loading and error flags is refused',
+      path: `${MOBILE}/providers/AuthProvider/AuthProvider.type.ts`
+    }),
+    refused({
+      code: [
         'export interface IItemsCardProps {',
         '  isError: boolean',
         '  isLoading: boolean',

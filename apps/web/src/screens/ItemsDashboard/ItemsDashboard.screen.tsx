@@ -2,7 +2,6 @@
 
 import { ScreenFooterVariantEnum } from '@app/ui-contracts'
 
-import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { DashboardHeader } from '@/screens/ItemsDashboard/components/DashboardHeader'
 import { DashboardNav } from '@/screens/ItemsDashboard/components/DashboardNav'
@@ -11,6 +10,7 @@ import { StatsCard } from '@/screens/ItemsDashboard/components/StatsCard'
 import { ViewAllButton } from '@/screens/ItemsDashboard/components/ViewAllButton'
 import { useItems } from '@/screens/ItemsDashboard/hooks/useItems.hook'
 import type { IItemsDashboardScreenProps } from '@/screens/ItemsDashboard/models/ItemsDashboard.type'
+import * as ScreenTemplate from '@/templates/ScreenTemplate'
 
 export const ItemsDashboardScreen = ({
   summary

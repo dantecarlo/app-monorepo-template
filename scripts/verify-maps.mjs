@@ -82,6 +82,7 @@ const LITERAL_EXEMPT_SUFFIXES = ['.constant.ts', '.style.ts']
 const SCANNED_SUFFIXES = [
   '.component.tsx',
   '.screen.tsx',
+  '.provider.tsx',
   '.hook.ts',
   '.service.ts',
   '.adapter.ts',

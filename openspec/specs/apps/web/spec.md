@@ -373,7 +373,7 @@ The web app SHALL render, at the login route, the login screen on the auth templ
 and language controls, the logo and app name, the `auth.login` title and subtitle, labelled email
 and password fields, a submit button and a Google sign-in button.
 
-**Evidence:** `apps/web/src/app/login/page.tsx:3`, `apps/web/src/components/templates/AuthTemplate/AuthTemplate.component.tsx:40-106`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:28-38`, `apps/web/src/screens/Login/Login.screen.tsx:22-63`
+**Evidence:** `apps/web/src/app/login/page.tsx:3`, `apps/web/src/templates/AuthTemplate/AuthTemplate.component.tsx:40-106`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:28-38`, `apps/web/src/screens/Login/Login.screen.tsx:22-63`
 
 #### Scenario: the login screen renders
 
@@ -397,7 +397,7 @@ password is shorter than 8 characters, and show the `auth.login.errors.email` or
 form in place, the browser never reloading the page, and hand the screen's hook a submit that
 carries no DOM event.
 
-**Evidence:** `apps/web/src/screens/Login/Login.constant.ts:6-21`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:18-32`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:54-59`, `apps/web/src/components/templates/AuthTemplate/useAuthTemplate.hook.ts:13-23`
+**Evidence:** `apps/web/src/screens/Login/Login.constant.ts:6-21`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:18-32`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:54-59`, `apps/web/src/templates/AuthTemplate/useAuthTemplate.hook.ts:13-23`
 
 #### Scenario: empty fields are submitted
 
@@ -418,7 +418,7 @@ carries no DOM event.
 - **GIVEN** the sign-in template's form hook
 - **WHEN** the form is submitted
 - **THEN** the default submit is prevented and the template's submit is called once
-- **Test:** `apps/web/src/components/templates/AuthTemplate/__tests__/useAuthTemplate.hook.test.ts` › "prevents the page reload and calls the submit"
+- **Test:** `apps/web/src/templates/AuthTemplate/__tests__/useAuthTemplate.hook.test.ts` › "prevents the page reload and calls the submit"
 
 <!-- region supabase -->
 
@@ -624,7 +624,7 @@ The web app SHALL set the html `data-theme` attribute before first paint from th
 cookie when it holds light or dark, else from the `prefers-color-scheme` media query, and adopt
 that painted value into the theme store on mount.
 
-**Evidence:** `apps/web/src/lib/theme/noFlashTheme.constant.ts:17-25`, `apps/web/src/app/layout.tsx:76-78`, `apps/web/src/components/ThemeProvider/useThemeBootstrap.hook.ts:14-23`
+**Evidence:** `apps/web/src/lib/theme/noFlashTheme.constant.ts:17-25`, `apps/web/src/app/layout.tsx:76-78`, `apps/web/src/providers/ThemeProvider/useThemeBootstrap.hook.ts:14-23`
 
 #### Scenario: the head script paints the theme
 
@@ -638,15 +638,15 @@ that painted value into the theme store on mount.
 - **GIVEN** the html element painted with the light theme
 - **WHEN** the theme provider mounts
 - **THEN** the theme store holds the light theme
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/ThemeProvider.component.test.tsx` › "adopts the painted theme attribute into the store on mount"
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "adopts the theme already painted on the document element"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/ThemeProvider.provider.test.tsx` › "adopts the painted theme attribute into the store on mount"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "adopts the theme already painted on the document element"
 
 #### Scenario: an unknown painted value
 
 - **GIVEN** the html element painted with a value that is not a theme
 - **WHEN** the theme bootstrap runs
 - **THEN** the theme store keeps its value
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "leaves the store untouched when the painted value is not a theme"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "leaves the store untouched when the painted value is not a theme"
 
 ### Requirement: WEB-18 — Changing the theme repaints and persists it
 
@@ -654,15 +654,15 @@ The web app SHALL, when the theme changes, set the html `data-theme` attribute, 
 `NEXT_THEME` cookie for one year on the root path with SameSite Lax and update the theme store,
 without a reload; the theme switch is on for the light theme.
 
-**Evidence:** `apps/web/src/components/ThemeProvider/useTheme.hook.ts:28-35`, `apps/web/src/lib/theme/theme.constant.ts:5-8`, `apps/web/src/components/ui/ThemeToggle/useThemeToggle.hook.ts:15-22`
+**Evidence:** `apps/web/src/providers/ThemeProvider/useTheme.hook.ts:28-35`, `apps/web/src/lib/theme/theme.constant.ts:5-8`, `apps/web/src/components/ui/ThemeToggle/useThemeToggle.hook.ts:15-22`
 
 #### Scenario: the light theme is chosen
 
 - **GIVEN** the dark theme is active
 - **WHEN** the theme is set to light
 - **THEN** the html element carries the light theme, the store holds it and the cookie names it
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme flips the data-theme attribute on the document element"
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme persists the choice to the NEXT_THEME cookie"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme flips the data-theme attribute on the document element"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme persists the choice to the NEXT_THEME cookie"
 
 #### Scenario: the theme switch is flipped on
 
@@ -678,29 +678,29 @@ The web app SHALL set the auth status to loading on mount, then to authenticated
 unauthenticated from the auth gateway's current session and from every auth state change, and
 unsubscribe from those changes on unmount.
 
-**Evidence:** `apps/web/src/components/AuthProvider/useAuthBootstrap.hook.ts:8-33`, `apps/web/src/app/providers.tsx:50`
+**Evidence:** `apps/web/src/providers/AuthProvider/useAuthBootstrap.hook.ts:8-33`, `apps/web/src/app/providers.tsx:50`
 
 #### Scenario: the gateway holds a session
 
 - **GIVEN** a gateway whose current session exists
 - **WHEN** the auth bootstrap runs
 - **THEN** the store holds that session with the authenticated status
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to authenticated after getSession resolves with a session"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to authenticated after getSession resolves with a session"
 
 #### Scenario: the gateway holds no session
 
 - **GIVEN** a gateway whose current session is empty
 - **WHEN** the auth bootstrap runs
 - **THEN** the status is unauthenticated
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to unauthenticated when getSession resolves with null"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to unauthenticated when getSession resolves with null"
 
 #### Scenario: the subscription lifecycle
 
 - **GIVEN** the auth provider mounted with a gateway
 - **WHEN** it mounts and later unmounts
 - **THEN** it subscribes to auth state changes once and unsubscribes once
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "subscribes to auth state changes"
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "calls unsubscribe on unmount"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "subscribes to auth state changes"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "calls unsubscribe on unmount"
 
 <!-- region supabase -->
 
@@ -1198,7 +1198,7 @@ The web app SHALL keep the look of a screen, a route entry and a container outsi
 blocks in a component block (`src/components/ui/`, or a screen's own `components/`): their class
 strings and style props carry only layout, spacing, size, position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
 
 #### Scenario: a screen style carries a colour
 
@@ -1248,7 +1248,7 @@ The web app SHALL render text in a screen through the `Text` block, whose varian
 set its typography and colour, a labelled rule through the `Divider` block, and a screen's
 surface through the `Screen` block, which fills the viewport and paints the base background.
 
-**Evidence:** `apps/web/src/components/ui/Text/Text.style.ts:10`, `apps/web/src/components/ui/Text/Text.component.tsx:4`, `apps/web/src/components/ui/Divider/Divider.component.tsx:4`, `apps/web/src/components/ui/Screen/Screen.component.tsx:4-12`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplate.component.tsx:11-13`
+**Evidence:** `apps/web/src/components/ui/Text/Text.style.ts:10`, `apps/web/src/components/ui/Text/Text.component.tsx:4`, `apps/web/src/components/ui/Divider/Divider.component.tsx:4`, `apps/web/src/components/ui/Screen/Screen.component.tsx:4-12`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.component.tsx:11-13`
 
 #### Scenario: a text variant renders
 
@@ -2039,7 +2039,7 @@ with its ICU values filled, `has` tells a key that catalog holds from a string i
 `locale` is the active supported language. `AppI18nProvider` gives its children the locale and the
 catalog it is handed, formatting in the UTC time zone.
 
-**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.component.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/i18n/locale.helper.ts:23-28`
+**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.provider.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/i18n/locale.helper.ts:23-28`
 
 #### Scenario: a message with a value
 
@@ -2067,7 +2067,7 @@ catalog it is handed, formatting in the UTC time zone.
 - **GIVEN** `AppI18nProvider` given a locale and its catalog
 - **WHEN** a block inside it renders a message
 - **THEN** the block shows that catalog's message
-- **Test:** `apps/web/src/lib/i18n/__tests__/AppI18nProvider.component.test.tsx` › "gives its children the locale and the catalog it is given"
+- **Test:** `apps/web/src/lib/i18n/__tests__/AppI18nProvider.provider.test.tsx` › "gives its children the locale and the catalog it is given"
 
 ### Requirement: WEB-59 — A server component translates through the same shape
 
@@ -2353,14 +2353,14 @@ SHALL give every hook `useIsAppMutating`, true while a mutation whose key equals
 handed runs, and false for a mutation under a longer key and once that mutation settled. A hook
 SHALL refresh data after a write only through the `invalidates` of its mutation (WEB-96).
 
-**Evidence:** `apps/web/src/lib/query/AppQueryProvider.component.tsx:13-19`, `apps/web/src/lib/query/appQueryClient.type.ts:10-12`, `apps/web/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-12`
+**Evidence:** `apps/web/src/lib/query/AppQueryProvider.provider.tsx:13-19`, `apps/web/src/lib/query/appQueryClient.type.ts:10-12`, `apps/web/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-12`
 
 #### Scenario: the provider
 
 - **GIVEN** `AppQueryProvider` handed a query client
 - **WHEN** a hook inside it runs a query through `useAppQuery`
 - **THEN** the query's data is cached in that client
-- **Test:** `apps/web/src/lib/query/__tests__/AppQueryProvider.component.test.tsx` › "gives its tree the query client it is handed"
+- **Test:** `apps/web/src/lib/query/__tests__/AppQueryProvider.provider.test.tsx` › "gives its tree the query client it is handed"
 
 #### Scenario: the opaque client
 
@@ -3026,48 +3026,48 @@ or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
 ### Requirement: WEB-91 — One base template positions a screen
 
-`src/components/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
+`src/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
 `Content`, `List` and `Footer`, each positioning the `ui/` blocks of WEB-90 with no look of its
 own: `Header` elevates once the window scrolls, `Content` takes the `scroll` or `static` variant
 of its contract and renders one `main` for both, the window being the web's one scroll host,
 `List` renders `ScreenList` with its data state, and `Footer` is `docked` or `floating`, a
 floating footer leaving room under the content with no prop on `Content`.
 
-**Evidence:** `apps/web/src/components/templates/ScreenTemplate/index.ts:1-12`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:10-33`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:6-10`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:8-22`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-24`
+**Evidence:** `apps/web/src/templates/ScreenTemplate/index.ts:1-12`, `apps/web/src/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:10-33`, `apps/web/src/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:6-10`, `apps/web/src/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:8-22`, `apps/web/src/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-24`
 
 #### Scenario: a screen with a header and content
 
 - **GIVEN** a `Root` with a `Header` titled "Items" and a `Content` holding a paragraph
 - **WHEN** it renders
 - **THEN** the heading "Items" and the paragraph are shown
-- **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
+- **Test:** `apps/web/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
 
 #### Scenario: a floating footer clears the content
 
 - **GIVEN** a `Root` with a `Content` and a `Footer` whose `variant` is `floating`
 - **WHEN** it renders
 - **THEN** the content leaves room at its bottom for the footer
-- **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
+- **Test:** `apps/web/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
 
 #### Scenario: a list part in error
 
 - **GIVEN** a `List` with a header and an `error` data state with an `onRetry`
 - **WHEN** it renders and the retry is clicked
 - **THEN** the header and the error are shown, and `onRetry` is called once
-- **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
+- **Test:** `apps/web/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
 
 <!-- region screen-templates -->
 
 ### Requirement: WEB-92 — The info and status presets are filled only by props
 
-`src/components/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
-footer with a meta line and a primary action) and `src/components/templates/StatusTemplate` (a
+`src/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
+footer with a meta line and a primary action) and `src/templates/StatusTemplate` (a
 `tone` of `success`, `info` or `wall`, a heading, a message, an illustration slot, a primary
 and an optional secondary action in a docked footer) SHALL be built on `ScreenTemplate`, take
 their props from `@app/ui-contracts`, render only what their props carry, and each be rendered
 by a demo screen of the app.
 
-**Evidence:** `apps/web/src/components/templates/InfoTemplate/InfoTemplate.component.tsx:10-44`, `apps/web/src/components/templates/StatusTemplate/StatusTemplate.component.tsx:12-48`, `apps/web/src/screens/About/About.screen.tsx:6-19`, `apps/web/src/screens/UpdateWall/UpdateWall.screen.tsx:9-21`
+**Evidence:** `apps/web/src/templates/InfoTemplate/InfoTemplate.component.tsx:10-44`, `apps/web/src/templates/StatusTemplate/StatusTemplate.component.tsx:12-48`, `apps/web/src/screens/About/About.screen.tsx:6-19`, `apps/web/src/screens/UpdateWall/UpdateWall.screen.tsx:9-21`
 
 #### Scenario: an info screen from props
 
@@ -3075,28 +3075,28 @@ by a demo screen of the app.
   and "1.2.3", and a bullets section
 - **WHEN** it renders
 - **THEN** the hero, the section heading, the label, the value and each bullet are shown
-- **Test:** `apps/web/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
+- **Test:** `apps/web/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
 
 #### Scenario: an info link
 
 - **GIVEN** an `InfoTemplate` with a links section holding "Privacy"
 - **WHEN** the link is clicked
 - **THEN** its handler is called once
-- **Test:** `apps/web/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
+- **Test:** `apps/web/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
 
 #### Scenario: a wall with its action
 
 - **GIVEN** a `StatusTemplate` with `tone` `wall`, a heading, a message and a primary action
 - **WHEN** the primary action is clicked
 - **THEN** its handler is called once, and no back or close control is rendered
-- **Test:** `apps/web/src/components/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
+- **Test:** `apps/web/src/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
 
 <!-- endregion screen-templates -->
 
 ### Requirement: WEB-93 — A route renders one screen, and every screen renders a template
 
 Every route entry under `src/app/` SHALL render exactly one screen, and every
-`src/screens/**/*.screen.tsx` SHALL render a template of `src/components/templates/` at its root,
+`src/screens/**/*.screen.tsx` SHALL render a template of `src/templates/` at its root,
 its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
 
 **Evidence:** `apps/web/src/app/page.tsx:7-15`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:374-435`

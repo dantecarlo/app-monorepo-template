@@ -58,7 +58,7 @@ fetching flags, whether its data is empty, and the empty and error details a scr
 
 `@app/ui-contracts` SHALL declare the props contract of every template and of each part of
 `ScreenTemplate`, with no import of a framework but React's types, and the type file of every
-template under `apps/*/src/components/templates/` SHALL take its props from that contract,
+template under `apps/*/src/templates/` SHALL take its props from that contract,
 adding only the props its own platform has.
 
 **Evidence:** `packages/ui-contracts/src/index.ts:1-40`, `packages/ui-contracts/src/templates/screenTemplate.type.ts:1-42`, `scripts/docs-generators/screen-templates.mjs:189-203`

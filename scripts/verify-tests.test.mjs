@@ -57,6 +57,11 @@ const COMPONENT = 'apps/web/src/components/ui/Chip/Chip.component.tsx'
 const COMPONENT_OWN =
   'apps/web/src/components/ui/Chip/__tests__/Chip.component.test.tsx'
 
+const PROVIDER =
+  'apps/web/src/providers/AuthProvider/AuthProvider.provider.tsx'
+const PROVIDER_OWN =
+  'apps/web/src/providers/AuthProvider/__tests__/AuthProvider.provider.test.tsx'
+
 const MOBILE_COMPONENT =
   'apps/mobile/src/components/ui/Chip/Chip.component.tsx'
 const MOBILE_HOOK = 'apps/mobile/src/hooks/useSession.hook.ts'
@@ -112,6 +117,16 @@ export const CASES = [
     context: walk({ files: [HELPER, HELPER_BESIDE] }),
     expected: 1,
     name: 'a test beside its unit is misplaced'
+  },
+  {
+    context: walk({ files: [PROVIDER] }),
+    expected: 1,
+    name: 'a provider with no test is reported missing'
+  },
+  {
+    context: walk({ files: [PROVIDER, PROVIDER_OWN] }),
+    expected: 0,
+    name: 'a provider with its test passes'
   },
   {
     context: walk({ files: [HELPER, HELPER_HIGHER] }),

@@ -7,9 +7,9 @@ import localFont from 'next/font/local'
 import { Suspense } from 'react'
 
 import { LocaleProviders } from '@/app/LocaleProviders'
-import { ThemeProvider } from '@/components/ThemeProvider'
 import { NO_FLASH_LOCALE_SCRIPT } from '@/i18n/noFlashLocale.constant'
 import { NO_FLASH_THEME_SCRIPT } from '@/lib/theme/noFlashTheme.constant'
+import { ThemeProvider } from '@/providers/ThemeProvider'
 
 // Self-hosted, so the build never fetches a font. The files in ./fonts are the
 // Latin variable woff2 files Google Fonts serves, one per family with its OFL
