@@ -18,6 +18,8 @@ import {
 } from './claude-projection.mjs'
 import {
   CLAUDE_SETTINGS,
+  CODEX_HOOKS,
+  OPENCODE_PLUGINS_DIRECTORY,
   renderHooksProjection
 } from './hooks-projection.mjs'
 
@@ -29,11 +31,13 @@ const OWNED_DIRECTORIES = [
   { directory: CLAUDE_AGENTS_DIRECTORY, extension: '.md' },
   { directory: '.opencode/agents', extension: '.md' },
   { directory: '.codex/agents', extension: '.toml' },
-  { directory: '.github/agents', extension: '.md' }
+  { directory: '.github/agents', extension: '.md' },
+  { directory: OPENCODE_PLUGINS_DIRECTORY, extension: '.js' }
 ]
 const SINGLE_FILE_OUTPUTS = [
   'opencode.json',
   '.codex/config.toml',
+  CODEX_HOOKS,
   CLAUDE_SETTINGS
 ]
 
