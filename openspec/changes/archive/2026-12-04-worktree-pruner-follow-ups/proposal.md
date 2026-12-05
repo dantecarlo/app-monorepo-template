@@ -1,6 +1,6 @@
 # Proposal: the worktree pruner finishes only orphan folders it can show are safe to delete
 
-> **Status:** open
+> **Status:** archived — 2026-12-04
 
 ## Why
 

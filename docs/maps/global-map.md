@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-04 at `b8fad74a`
+> **Verified against the code:** 2026-12-04 at `6d40bcd1`
 
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
@@ -736,9 +736,9 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Gate budget tests       | `scripts/gate-budget.test.mjs` | Synthetic process tables and scratch configs for each verdict and refusal, and the template's own budget (`pnpm gate:budget:test`) |
 | Gate helpers            | `scripts/gate/gate.mjs`, `scripts/gate/cases.mjs`, `scripts/gate/scratch.mjs`                                                                                                             | `defineGate`, `reportGate`, `blindGate`, the companion-test contract and `withScratchTree`    |
 | Hook-safe git env       | `scripts/git-free-env.mjs`                                                                                                                                                                | Drops every `GIT_*` variable before a script runs git (`pnpm git-free-env:test`)              |
-| Worktree pruner         | `scripts/prune-worktrees.mjs`, `.husky/post-merge` | Removes merged worktrees nothing in them would be lost from, then fast-forwards the main checkout and installs when that changes `pnpm-lock.yaml` (`pnpm worktrees:prune`, run by `post-merge`) |
+| Worktree pruner         | `scripts/prune-worktrees.mjs`, `.husky/post-merge` | Removes merged worktrees nothing in them would be lost from, records a folder a removal left, then fast-forwards the main checkout, installs when that changes `pnpm-lock.yaml`, and finishes the orphan folders under the worktree root with `--finish-orphans` or its marker (`pnpm worktrees:prune`, run by `post-merge`) |
 | Worktree pruner detector | `scripts/prune-worktrees.detect.mjs` | Pure reading of what git printed and every decision and line behind `worktrees:prune` |
-| Worktree pruner tests   | `scripts/prune-worktrees.test.mjs` | Every reason to keep a worktree, the fast-forward and its refusals, the install after one that changes the lockfile, and the real `post-merge` over scratch repositories (`pnpm worktrees:prune:test`) |
+| Worktree pruner tests   | `scripts/prune-worktrees.test.mjs` | Every reason to keep a worktree, the fast-forward and its refusals, the install after one that changes the lockfile, the orphan folders and the leftover record, and the real `post-merge` over scratch repositories (`pnpm worktrees:prune:test`) |
 | Windows CI coverage     | `scripts/ci-windows.test.mjs` | Every test case that skips on POSIX because it means something only on Windows is run by a step of CI's `windows-process-trees` job (`pnpm ci-windows:test`) |
 
 <!-- endregion template-maintainer -->
