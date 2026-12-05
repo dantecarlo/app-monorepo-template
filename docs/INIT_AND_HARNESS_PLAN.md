@@ -1,7 +1,7 @@
 # Generic template, `/init` and a centralized harness — plan
 
 > **Governs:** `scripts/init-project.mjs`, `template.manifest.json`, `.agents/harness.config.json`
-> **Verified against the code:** 2026-12-04 at `ff524ef5`
+> **Verified against the code:** 2026-12-05 at `7f89a6db`
 
 The template becomes fully generic and is configured head to toe by one `/init`
 interview. The interview writes only data (an answers file); a deterministic
@@ -299,7 +299,7 @@ F.8 work units, in order:
 | #   | Step                                                                                                                                                                                                                               | Who      | Waits on | Done when                                                                       |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | ------------------------------------------------------------------------------- |
 | 4.1 | Gate registry; review verdict; merge gate; the merge-policy setting (decision 38)                                                                                                                                                  | Template | Stage 3  | registry lists every gate; verdict and merge hooks refuse what they cannot read |
-| 4.2 | Architecture contract and `verify:architecture`; skill completeness; project facts                                                                                                                                                 | Template | 4.1      | contract per app and package; gates green                                       |
+| 4.2 | Architecture contract and `verify:architecture`; skill completeness (done: `verify:skill-completeness`, change 2026-12-05-skill-completeness); project facts                                                                                                                                                 | Template | 4.1      | contract per app and package; gates green                                       |
 | 4.3 | `verify:workflow-hardening`; `no-dynamic-inner-html`; `no-unbounded-network` with `verify:scope-coverage` (and the group-wildcard fix of Certifipago #788); `verify:docs-freshness` over `openspec/`; a `format:check` that checks | Template | 4.1      | each gate has a companion test and a rule-enforcement row                       |
 
 ### Stage 5 — skills (T4: PS) and flows (T5: PF)
@@ -413,7 +413,7 @@ master after these merges.
 | Agent write guard: Bash writes, continuations, scopes (T7, decision 34)                                              | #753                | the guard and its suite                                                                                                                                                     | T2 (P2)                          | open   |
 | Flow gates and hook-safe test helpers (T8, decision 33)                                                              | #752                | `gitFreeEnv`, `withHookGitDir`; the flow gates                                                                                                                              | T2, T5 (PF)                      | open   |
 | Merge-result gate, client-side (T9)                                                                                  | #739                | the merge gate in the gate registry                                                                                                                                         | T3 (P3)                          | open   |
-| Skill completeness gate (T10, decision 29)                                                                           | #748                | the gate and the per-skill bar                                                                                                                                              | T3, T4                           | open   |
+| Skill completeness gate (T10, decision 29)                                                                           | #748                | the gate and the per-skill bar                                                                                                                                              | T3, T4                           | closed by `2026-12-05-skill-completeness`: the gate, the bar over every skill and the prune suite |
 | LAWs in `AGENTS.md`, Codex project-doc budget (T11, decisions 12 and 39)                                             | #756                | the router carries the LAWs; the budget setting and its test                                                                                                                | T2 (P1–P2)                       | closed by `2026-11-14-agents-router`, without the styling LAW (F26) |
 | Architecture contract and gate (T14, decision 32)                                                                    | #749                | the contract per app and package; `verify:architecture`                                                                                                                     | T3 (P3–P4)                       | open   |
 | Knowledge skills routed from the build step (T16, decision 30)                                                       | #758                | the routed table in the generated router                                                                                                                                    | T4 (PS), T5                      | open   |
@@ -1141,11 +1141,11 @@ repeats.
 
 | Area        | Rule                                                                                                                          |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Frontmatter | Description of 1,024 characters or fewer, key use case first; USE WHEN and DO NOT USE                                         |
+| Frontmatter | Description of 500 characters or fewer: `USE WHEN:` and the user's quoted words first, then what it does, then `DO NOT USE:` naming an installed sibling (decision 29, `verify:skill-completeness`) |
 | Body        | "Map first" pointer to the docs or gate it relies on; a "Project facts" table of contract keys; the procedure; `validated_by` |
 | Values      | No counts, dates, product names or absolute paths (decision 21); every reference resolves; 500 lines or fewer                 |
 | Examples    | Every code example passes the repo's own lint and type rules                                                                  |
-| Evals       | Should-trigger and should-not-trigger prompts per skill; an output eval for the core pack; product-neutral content            |
+| Evals       | `evals/evals.json` of three cases or more, each a prompt, an expected output and assertions, one naming the template, an Output section or a `templates/` file (decision 29); should-trigger and should-not-trigger prompts; product-neutral content |
 | Routing     | Pack, phase, ring, and a router row or an unrouted reason in `skill-phases.json`                                              |
 | Vendored    | Upstream text untouched; adaptations in an overlay or a contract (decision 22)                                                |
 

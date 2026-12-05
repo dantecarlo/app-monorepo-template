@@ -1,7 +1,7 @@
 # Capability manifest — the deterministic init contract
 
 > **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/manifest-owners.mjs`, `scripts/init-project.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest-coverage.mjs`
-> **Verified against the code:** 2026-12-04 at `ff524ef5`
+> **Verified against the code:** 2026-12-05 at `7f89a6db`
 
 `template.manifest.json` is the single answer to two questions:
 
@@ -331,10 +331,14 @@ no longer declares: no check is skipped by capability. Each suite first proves
 the manifest gives it to its capability alone. A kept living spec cites a suite
 only inside a region of the suite's capability (§ Regions).
 
-One suite belongs to the core, so no prune deletes it:
-`scripts/prune-boundary.docs.test.mjs` prunes each capability the manifest still
-declares, and each preset's unchosen capabilities, every one together with
-`template-maintainer`, and over what remains checks that every cited path
+Two suites belong to the core, so no prune deletes them. Both read the
+selections `/init` offers from `scripts/prune-boundary.selections.mjs`: each
+capability the manifest still declares pruned alone, and each preset's unchosen
+capabilities together, every one with `template-maintainer`.
+`scripts/prune-boundary.skills.test.mjs` holds every skill that remains to
+`verify:skill-completeness`, so no core skill names, after `DO NOT USE:`, a
+skill the prune removed (SKILL-09). `scripts/prune-boundary.docs.test.mjs`
+checks, over what remains, that every cited path
 exists, that every kept living spec has the format `verify:specs` reads with its
 `Governs`, `ID prefix` and `Verified against the code` lines, that every kept doc
 keeps its anchor, and that every generator runs with no finding, so that

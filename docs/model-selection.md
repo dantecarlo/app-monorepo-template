@@ -1,7 +1,7 @@
 # Model selection — which model, effort and lifetime each piece of work gets
 
 > **Governs:** `.agents/agents`, `scripts/agent-harness/adapters.mjs`, `.claude/skills/ticket-flow/SKILL.md`
-> **Verified against the code:** 2026-12-04 at `ce821c86`
+> **Verified against the code:** 2026-12-05 at `7f89a6db`
 
 Most of an agent's cost is reading, not writing. In the first derived project, the week of
 2026-11-25 reached 99% of the weekly plan: 61% of the cost was re-reading long contexts (480k
