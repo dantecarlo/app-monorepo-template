@@ -11,7 +11,9 @@
 // path against the folder the command runs in, the way paths.mjs reads a
 // target, so a link or a short name to a rule file is one too; a piece it
 // cannot read, an option and one holding an unset variable are skipped. A
-// folder that holds rule files counts, the root excepted.
+// folder that holds rule files counts, the root excepted. A rule file an
+// open approval of its checkout covers (approvals.mjs) counts as none; a
+// pattern the guard cannot expand is never covered.
 //
 // Past MAX_MENTIONS distinct pieces the text is too long to read this way,
 // and the caller asks: the cap keeps the hook inside its timeout.
@@ -19,7 +21,7 @@
 
 import { expandGlob, GLOB_MODE, hasGlob, patternRule } from './globs.mjs'
 import { cachedClassify, isDeadline } from './paths.mjs'
-import { ruleOf } from './target.mjs'
+import { uncoveredRuleOf } from './target.mjs'
 
 export const MAX_MENTIONS = 256
 
@@ -47,8 +49,9 @@ const NUL = String.fromCharCode(0)
 const BACKSLASH = String.fromCharCode(92)
 
 const literalRule = ({ cwd, host, piece, policy }) =>
-  ruleOf({
+  uncoveredRuleOf({
     holds: true,
+    host,
     policy,
     where: cachedClassify({ cwd, host, text: piece })
   })

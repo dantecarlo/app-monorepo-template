@@ -1,0 +1,17 @@
+# Tasks: write-guard-approvals
+
+Each task is built test first. The guard's suites run with
+`node --test scripts/agent-harness/write-guard/*.test.mjs`; the full `pnpm validate` runs in CI.
+
+- [ ] T1 — `approvals.mjs`: read the approvals of one checkout (open changes only, proposal open, `change` its own folder), validate a record, and say whether a checkout-relative rule path is covered and, when not, why; the host reads files and folders lazily, once per call; `policy.mjs` validates the `approvable` flag and holds the approval records' rule beside `.git`, and a path is locked when any entry it matches says `"approvable": false` · Requirements: GUARD-05, GUARD-06, GUARD-07, GUARD-08 · Commit: —
+- [ ] T2 — the policy file: `"approvable": false` on the guard's own entries and a `.agents/contracts/write-guard.json` entry ahead of `.agents/contracts/**`; the real-policy case · Requirements: GUARD-05 · Commit: —
+- [ ] T3 — `target.mjs` and `decide.mjs`: a covered rule file is judged as any other repository path, under every checkout that holds it; read-only and surface agents unchanged; `mentions.mjs` asks only for an uncovered rule path; `decide.approvals.test.mjs` · Requirements: GUARD-01, GUARD-02, GUARD-03, GUARD-04, GUARD-05, GUARD-06, GUARD-10 · Commit: —
+- [ ] T4 — `reasons.mjs`: the ask names the approval that would cover the file, the open approvals that do not list it, the records that grant nothing and why, or that no approval can cover it · Requirements: GUARD-09 · Commit: —
+- [ ] T5 — `approval-check.mjs` and `pnpm write-guard:approval <path>`, with its test · Requirements: GUARD-11 · Commit: —
+- [ ] T6 — how agents apply it: `openspec/templates/approval.json`, the `## Rule files` section of `openspec/templates/proposal.md`, the `sdd` skill (propose lists the rule files; the record is written only on the owner's yes; what to do when the build needs an unlisted file), `openspec/README.md`, `docs/harness.md` § 3f and the guard's § 21 row of `docs/code-standards.md`, and the manifest and global-map rows of the new files · Requirements: none · Commit: —
+- [ ] T7 — verify report and archive: the delta written as `openspec/specs/harness/write-guard/spec.md` with its evidence, its row in `openspec/README.md` § 2.1 and its manifest line · Requirements: none · Commit: —
+
+<!--
+A task names every requirement it satisfies. When it is done, tick it and write the short sha of
+the commit that holds it.
+-->

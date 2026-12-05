@@ -1,6 +1,11 @@
 {
-  "$comment": "The write guard's policy, read by scripts/agent-harness/write-guard/ and enforced, today, by the Claude Code hook generated from .agents/hooks.json into .claude/settings.json. A rule file is a path, relative to the root of any checkout that holds it, that a glob of ruleFiles matches: ** crosses folders, * stays inside one, letter case is ignored (the glob reader of scripts/manifest.mjs). A glob that starts ~/ is read against the path relative to the user's home folder instead. A .git file or folder below a checkout root is a rule path too, set in the engine, not here. Before a rule file is edited the guard asks the human, and it refuses a read-only agent (writes: false in .agents/agent-context.json), because the LAW 'A rule is not edited to fit the work' (AGENTS.md) lets a rule change only when the owner asks for that change. The list is F66's base list plus every file that could switch the guard off quietly, and .agents/harness.config.json, whose delivery.mergePolicy: low-risk grants an agent merge authority. No environment variable switches the guard off: Claude Code's own disableAllHooks: true, in the git-ignored .claude/settings.local.json, is the one way out. See docs/harness.md section 3f.",
+  "$comment": "The write guard's policy, read by scripts/agent-harness/write-guard/ and enforced, today, by the Claude Code hook generated from .agents/hooks.json into .claude/settings.json. A rule file is a path, relative to the root of any checkout that holds it, that a glob of ruleFiles matches: ** crosses folders, * stays inside one, letter case is ignored (the glob reader of scripts/manifest.mjs). A glob that starts ~/ is read against the path relative to the user's home folder instead. A .git file or folder below a checkout root, and an approval record (openspec/changes/**/approval.json), are rule paths too, set in the engine, not here. Before a rule file is edited the guard asks the human, and it refuses a read-only agent (writes: false in .agents/agent-context.json), because the LAW 'A rule is not edited to fit the work' (AGENTS.md) lets a rule change only when the owner asks for that change. An open SDD change the owner approved may list rule files in its approval.json; the guard then skips asking about them, except a file any entry it matches marks approvable: false: everything the guard reads, loads or is wired by. The list is F66's base list plus every file that could switch the guard off quietly, and .agents/harness.config.json, whose delivery.mergePolicy: low-risk grants an agent merge authority. No environment variable switches the guard off: Claude Code's own disableAllHooks: true, in the git-ignored .claude/settings.local.json, is the one way out. See docs/harness.md section 3f.",
   "ruleFiles": [
+    {
+      "approvable": false,
+      "glob": ".agents/contracts/write-guard.json",
+      "what": "the policy of the write guard"
+    },
     { "glob": "eslint.config.mjs", "what": "the lint config" },
     { "glob": "eslint.rules.mjs", "what": "the lint config" },
     { "glob": "eslint-local-rules/**", "what": "a local lint rule" },
@@ -18,10 +23,12 @@
       "what": "the file-ownership manifest"
     },
     {
+      "approvable": false,
       "glob": ".claude/settings*.json",
       "what": "the hook wiring of the write guard"
     },
     {
+      "approvable": false,
       "glob": ".agents/agent-context.json",
       "what": "the agent list of the write guard"
     },
@@ -34,14 +41,17 @@
       "what": "an agent Claude Code runs: renaming one drops its policing"
     },
     {
+      "approvable": false,
       "glob": "~/.claude/settings.json",
       "what": "the user-level settings, where disableAllHooks switches every hook off"
     },
     {
+      "approvable": false,
       "glob": "~/.claude/settings.local.json",
       "what": "the user-level local settings, where disableAllHooks switches every hook off"
     },
     {
+      "approvable": false,
       "glob": ".agents/hooks.json",
       "what": "the hook source of the write guard"
     },
@@ -50,18 +60,22 @@
       "what": "the harness settings, whose delivery.mergePolicy: low-risk lets an agent merge without asking"
     },
     {
+      "approvable": false,
       "glob": "scripts/agent-harness/write-guard/**",
       "what": "the code of the write guard"
     },
     {
+      "approvable": false,
       "glob": "scripts/agent-harness/no-force/**",
       "what": "the code of the no-force hook, which holds the LAW that a check is never forced or skipped"
     },
     {
+      "approvable": false,
       "glob": "scripts/manifest.mjs",
       "what": "the glob reader of the write guard"
     },
     {
+      "approvable": false,
       "glob": "scripts/manifest-owners.mjs",
       "what": "a module the write guard loads"
     },
