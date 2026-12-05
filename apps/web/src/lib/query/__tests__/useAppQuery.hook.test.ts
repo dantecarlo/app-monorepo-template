@@ -113,6 +113,37 @@ describe('useAppQuery', () => {
     expectTypeOf(result.current.data).toEqualTypeOf<number | undefined>()
   })
 
+  test('is loading while its query is pending, and not once it resolves', async () => {
+    const settled: { resolve: (rows: typeof ROWS) => void } = {
+      resolve: () => undefined
+    }
+    const pending = new Promise<typeof ROWS>((resolve) => {
+      settled.resolve = resolve
+    })
+    const { result } = renderHook(
+      () =>
+        useAppQuery({
+          key: keyOf({ name: 'pending' }),
+          query: () => pending
+        }),
+      { wrapper: createQueryWrapper() }
+    )
+
+    await waitFor(() => expect(result.current.isLoading).toBe(true))
+    expect(result.current).toMatchObject({
+      data: undefined,
+      isFetching: true,
+      isSuccess: false
+    })
+
+    await act(async () => {
+      settled.resolve(ROWS)
+    })
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(result.current.data).toEqual(ROWS)
+  })
+
   test("refuses at compile time an adapter whose input is not the query's output", () => {
     type RowsAdapterSlotType = NonNullable<
       IAppQueryParams<typeof ROWS, number>['adapter']

@@ -66,6 +66,34 @@ describe('useItems', () => {
     )
   })
 
+  test('exposes the loading status while the items are pending', async () => {
+    const settled: { resolve: (dtos: IItemDto[]) => void } = {
+      resolve: () => undefined
+    }
+    mockGetItems.mockReturnValue(
+      new Promise<IItemDto[]>((resolve) => {
+        settled.resolve = resolve
+      })
+    )
+
+    const { result } = renderHook(() => useItems({ limit: 10 }), {
+      wrapper: createQueryWrapper()
+    })
+
+    await waitFor(() =>
+      expect(result.current.itemsState.status).toBe(DataStatusEnum.LOADING)
+    )
+    expect(result.current.statsState.status).toBe(DataStatusEnum.LOADING)
+
+    await act(async () => {
+      settled.resolve([ITEM_DTO])
+    })
+
+    await waitFor(() =>
+      expect(result.current.itemsState.status).toBe(DataStatusEnum.READY)
+    )
+  })
+
   test('keeps one cache entry per limit, each with its own items', async () => {
     const dtos = [ITEM_DTO, { ...ITEM_DTO, id: 'item_002' }]
     mockGetItems.mockImplementation(async ({ limit }: { limit: number }) =>

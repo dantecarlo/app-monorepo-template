@@ -5,7 +5,8 @@ import { ITEMS_FETCH_ERROR } from '@/services/Items/items.constant'
 
 // The real in-memory source answers every test but one, which makes it
 // answer an error the way a database client does.
-const { mockAnswerItems } = vi.hoisted(() => ({
+const { mockAnswerItem, mockAnswerItems } = vi.hoisted(() => ({
+  mockAnswerItem: vi.fn(),
   mockAnswerItems: vi.fn()
 }))
 
@@ -15,7 +16,12 @@ vi.mock('@/services/Items/itemsSource.helper', async (importActual) => {
       typeof import('@/services/Items/itemsSource.helper')
     >()
   mockAnswerItems.mockImplementation(actual.answerItems)
-  return { ...actual, answerItems: mockAnswerItems }
+  mockAnswerItem.mockImplementation(actual.answerItem)
+  return {
+    ...actual,
+    answerItem: mockAnswerItem,
+    answerItems: mockAnswerItems
+  }
 })
 
 import { getItem, getItems } from '@/services/Items/items.service'
@@ -78,6 +84,23 @@ describe('items.service (mock backend)', () => {
     })
 
     const rejection = await getItems({}).catch((error: unknown) => error)
+
+    expect(rejection).toBeInstanceOf(AppError)
+    expect(rejection).toMatchObject({
+      ...ITEMS_FETCH_ERROR,
+      cause: SOURCE_ERROR
+    })
+  })
+
+  test('getItem rejects with the items fetch AppError when the source answers an error', async () => {
+    mockAnswerItem.mockResolvedValueOnce({
+      data: null,
+      error: SOURCE_ERROR
+    })
+
+    const rejection = await getItem({ itemId: 'item_001' }).catch(
+      (error: unknown) => error
+    )
 
     expect(rejection).toBeInstanceOf(AppError)
     expect(rejection).toMatchObject({

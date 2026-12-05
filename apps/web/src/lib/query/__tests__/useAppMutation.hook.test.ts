@@ -261,6 +261,36 @@ describe('useAppMutation options and result', () => {
     expect(result.current.isSuccess).toBe(true)
   })
 
+  test('is pending while a mutation is in flight, and not once it settles', async () => {
+    const settled: { resolve: (value: string) => void } = {
+      resolve: () => undefined
+    }
+    const { result } = renderHook(
+      () =>
+        useAppMutation({
+          key: SAVE_KEY,
+          mutation: () =>
+            new Promise<string>((resolve) => {
+              settled.resolve = resolve
+            })
+        }),
+      { wrapper: createQueryWrapper() }
+    )
+    expect(result.current.isPending).toBe(false)
+
+    act(() => result.current.mutate(undefined))
+
+    await waitFor(() => expect(result.current.isPending).toBe(true))
+    expect(result.current.isSuccess).toBe(false)
+
+    await act(async () => {
+      settled.resolve('ok')
+    })
+
+    await waitFor(() => expect(result.current.isPending).toBe(false))
+    expect(result.current.data).toBe('ok')
+  })
+
   test('reset clears the outcome of the last run', async () => {
     const { result } = renderHook(
       () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
