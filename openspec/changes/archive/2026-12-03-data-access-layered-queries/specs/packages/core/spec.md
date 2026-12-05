@@ -6,13 +6,14 @@
 
 ### Requirement: CORE-31 — One runner turns an answer into its data or an AppError
 
-The core package SHALL export `runQuery({ query, error })`, which awaits `query`, an answer
-`{ data, error }`, and returns its `data` when the answer's `error` is `null` or `undefined`;
+The core package SHALL export `runQuery({ query, error })`, which calls `query`, a function that
+starts the source's work, awaits its answer `{ data, error }`, and returns its `data` when the
+answer's `error` is `null` or `undefined`;
 otherwise it SHALL throw an `AppError`: the one `error` describes, built from its `code` and
 `messageKey` with the answer's error as its `cause`, or the one `error` returns when it is a
-classifier `({ error }) => AppError` called with the answer's error. When `query` itself rejects,
-it SHALL throw the `AppError` `buildServiceError` makes of the rejection, so an `AppError` passes
-through unchanged.
+classifier `({ error }) => AppError` called with the answer's error. When the query rejects, or
+`query` throws before it answers, it SHALL throw the `AppError` `buildServiceError` makes of it,
+so an `AppError` passes through unchanged.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -47,18 +48,26 @@ through unchanged.
 
 #### Scenario: a query that rejects
 
-- **GIVEN** a query promise that rejects with a plain error, and another that rejects with an
-  `AppError`
+- **GIVEN** a query whose promise rejects with a plain error, and another whose promise rejects
+  with an `AppError`
 - **WHEN** `runQuery` runs each
 - **THEN** the first rejects with an `UNKNOWN` `AppError` whose cause is the plain error, and the
   second with the same `AppError`
 - **Test:** `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws what buildServiceError makes of a query that rejects"
 
+#### Scenario: a query that throws before it answers
+
+- **GIVEN** a query function that throws a plain error before it returns a promise
+- **WHEN** `runQuery` runs it
+- **THEN** it rejects with an `UNKNOWN` `AppError` whose cause is the plain error
+- **Test:** `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws what buildServiceError makes of a query that throws before it answers"
+
 ### Requirement: CORE-32 — A port call runs through runCall
 
-The core package SHALL export `runCall({ call })`, which awaits `call`, a promise a port returns,
-and resolves to its value; when `call` rejects it SHALL throw the `AppError` `buildServiceError`
-makes of the rejection, so an `AppError` the port names passes through unchanged.
+The core package SHALL export `runCall({ call })`, which calls `call`, a function that starts a
+port's call, and resolves to the value its promise resolves to; when that promise rejects, or
+`call` throws before it returns one, it SHALL throw the `AppError` `buildServiceError` makes of
+it, so an `AppError` the port names passes through unchanged.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -77,3 +86,10 @@ makes of the rejection, so an `AppError` the port names passes through unchanged
 - **THEN** the first rejects with an `UNKNOWN` `AppError` whose cause is the plain error, and the
   second with the same `AppError`
 - **Test:** `packages/core/src/errors/__tests__/runCall.helper.test.ts` › "throws what buildServiceError makes of a call that rejects"
+
+#### Scenario: a call that throws before it returns
+
+- **GIVEN** a port call function that throws a plain error before it returns a promise
+- **WHEN** `runCall` runs it
+- **THEN** it rejects with an `UNKNOWN` `AppError` whose cause is the plain error
+- **Test:** `packages/core/src/errors/__tests__/runCall.helper.test.ts` › "throws what buildServiceError makes of a call that throws before it returns"

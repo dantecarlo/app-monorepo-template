@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-04 at `ff524ef5`
+> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
 
 ## Purpose
 
@@ -3243,6 +3243,13 @@ Both catalogs SHALL hold the `items.error.fetch` message:
 - **WHEN** `fetchItems` runs
 - **THEN** it rejects with an `AppError` of code `ITEMS_FETCH_FAILED` and key `items.error.fetch`
 - **Test:** `apps/web/src/services/Items/__tests__/items.service.test.ts` › "rejects with the items fetch AppError when the endpoint fails"
+
+#### Scenario: the auth gateway throws before it returns
+
+- **GIVEN** an auth gateway whose `signIn` throws a plain error before it returns a promise
+- **WHEN** `signInWithPassword` runs
+- **THEN** it rejects with an `AppError` of key `helper.error.generic` whose cause is that error
+- **Test:** `apps/web/src/services/Auth/__tests__/auth.service.test.ts` › "rejects with an AppError when the gateway throws before it returns"
 
 #### Scenario: an error a service builds itself
 

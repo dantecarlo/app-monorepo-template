@@ -82,6 +82,13 @@ Both catalogs SHALL hold the `items.error.fetch` message.
 - **THEN** it rejects with an `AppError` of code `ITEMS_FETCH_FAILED` and key `items.error.fetch`
 - **Test:** `apps/web/src/services/Items/__tests__/items.service.test.ts` › "rejects with the items fetch AppError when the endpoint fails"
 
+#### Scenario: the auth gateway throws before it returns
+
+- **GIVEN** an auth gateway whose `signIn` throws a plain error before it returns a promise
+- **WHEN** `signInWithPassword` runs
+- **THEN** it rejects with an `AppError` of key `helper.error.generic` whose cause is that error
+- **Test:** `apps/web/src/services/Auth/__tests__/auth.service.test.ts` › "rejects with an AppError when the gateway throws before it returns"
+
 #### Scenario: an error a service builds itself
 
 - **GIVEN** a `*.service.ts` of either app that throws, catches, builds an `AppError` or an

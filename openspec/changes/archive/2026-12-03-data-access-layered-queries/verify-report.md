@@ -1,6 +1,6 @@
 # Verify report: 2026-12-03-data-access-layered-queries
 
-> **Verified:** 2026-12-04 at `ff524ef5`
+> **Verified:** 2026-12-04 at `2d4fa6b0`
 
 ## Scenarios
 
@@ -64,6 +64,7 @@ found byte for byte in its file.
 | WEB-95 | an empty string in place of an id | `eslint-local-rules/data-access.cases.mjs` › "no-empty-id-fallback refuses an empty string in place of an id" | green |
 | WEB-96 | a mutation succeeds and then one fails | `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "refreshes every key it invalidates once it succeeds, and none on failure" | green |
 | WEB-97 | the items endpoint fails | `apps/web/src/services/Items/__tests__/items.service.test.ts` › "rejects with the items fetch AppError when the endpoint fails" | green |
+| WEB-97 | the auth gateway throws before it returns | `apps/web/src/services/Auth/__tests__/auth.service.test.ts` › "rejects with an AppError when the gateway throws before it returns" | green |
 | WEB-97 | an error a service builds itself | `eslint-local-rules/data-access.cases.mjs` › "service-calls-runner refuses an error a service builds itself" | green |
 | WEB-98 | a services folder under a screen | `scripts/verify-pairing.test.mjs` › "fails a services folder under a screen" | green |
 | WEB-98 | a paired domain | `scripts/verify-pairing.test.mjs` › "a domain with its barrel, service and adapter passes" | green |
@@ -116,14 +117,17 @@ found byte for byte in its file.
 | CORE-31 | an answer with an error and a descriptor | `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws the descriptor's AppError with the answer's error as cause" | green |
 | CORE-31 | an answer with an error and a classifier | `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws the AppError a classifier picks for the answer's error" | green |
 | CORE-31 | a query that rejects | `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws what buildServiceError makes of a query that rejects" | green |
+| CORE-31 | a query that throws before it answers | `packages/core/src/errors/__tests__/runQuery.helper.test.ts` › "throws what buildServiceError makes of a query that throws before it answers" | green |
 | CORE-32 | a call that resolves | `packages/core/src/errors/__tests__/runCall.helper.test.ts` › "resolves to what the call resolves to" | green |
 | CORE-32 | a call that rejects | `packages/core/src/errors/__tests__/runCall.helper.test.ts` › "throws what buildServiceError makes of a call that rejects" | green |
+| CORE-32 | a call that throws before it returns | `packages/core/src/errors/__tests__/runCall.helper.test.ts` › "throws what buildServiceError makes of a call that throws before it returns" | green |
 
 ## Gate
 
 - `ATL_TEMPLATE_SELF=1 pnpm validate`: exit 0, PASS — 82 steps of `.agents/contracts/gates.json`,
-  profile standard, in 553.3 s, on `4e86b47b` with this archive staged; the suites of
-  `@app/web` (622 tests), `@app/mobile` (372) and `@app/core` (138) green.
+  profile standard, in 522.3 s, on `23544548` with this amendment staged; the suites of
+  `@app/web` (630 tests), `@app/mobile` (375) and `@app/core` (140) green. The first run, before
+  the review's amendment, passed the same 82 steps in 553.3 s at `4e86b47b`.
 
 ## Not verified
 

@@ -129,6 +129,12 @@ The deterministic-prune change merged on main first, with regions that name the 
 that keep them; so at archive the catalog sentence of WEB-97 and MOBILE-92 sits in an `i18n`
 region of its requirement, and a SEAM-17 scenario names no file of one app.
 
+Amended after the review of the pull request (2026-12-04): `runQuery` and `runCall` took an
+already-made promise, so a throw before it existed, such as the auth gateway's, escaped as a raw
+`Error`. Both now take a function that starts the work and call it inside their own `try`
+(CORE-31, CORE-32, and a WEB-97 scenario), every caller moves to it, and the review's missing
+tests are added (tasks T10 to T13).
+
 Requirements whose behaviour does not change but whose evidence or test moves with a service
 folder (WEB-02, WEB-03, WEB-07, WEB-09, WEB-13, WEB-26, MOBILE-10 to MOBILE-14, MOBILE-20,
 MOBILE-22) keep their text; their evidence and test paths are updated when the change archives.
