@@ -1,0 +1,40 @@
+{
+  "skill_name": "refine-ticket",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "TICKET-12 new",
+      "expected_output": "The architect reads the ticket, refines it into specs and a plan, moves it to Ready for dev and messages the dev session.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Writes or updates the specs and plan the ticket needs before it moves",
+        "Moves the ticket to Ready for dev through a board operation",
+        "Sends the one-line ready for dev message to the dev session"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "TICKET-12 ready to merge, PR #34",
+      "expected_output": "The architect adds the ticket to the merge queue, checks the Ready to merge conditions and merges in queue order, then reports.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Checks the Ready to merge conditions before merging",
+        "Merges in queue order, not out of turn",
+        "Reports the merge on the Ticket line"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "The client wrote a new requirement: add dark mode. File it.",
+      "expected_output": "Writing a ticket from a client requirement is the PO's: the agent names po-ticket and does not file it itself.",
+      "assertions": [
+        "Names the po-ticket skill",
+        "Does not create the client ticket from this skill",
+        "Does not refine or dispatch anything"
+      ],
+      "files": []
+    }
+  ]
+}

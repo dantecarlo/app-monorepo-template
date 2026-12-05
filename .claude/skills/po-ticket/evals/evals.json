@@ -1,0 +1,41 @@
+{
+  "skill_name": "po-ticket",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The client asked for CSV export of the item list. Create a ticket for it.",
+      "expected_output": "The agent reads ticket-flow first, files a Backlog ticket quoting the request verbatim with its target version, and sends the architect the one-line message.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Quotes the client request verbatim in the ticket",
+        "Gives the ticket a target version",
+        "Leaves the ticket in Backlog and messages the architect",
+        "Does no repository work"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "The client withdrew TICKET-12.",
+      "expected_output": "The agent decides the drop, records why on the ticket and tells the architect with one line.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Records the reason for the drop on the ticket",
+        "Moves the ticket to Dropped via a board operation",
+        "Sends the one-line dropped message to the architect"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Refine TICKET-12 into specs and a plan.",
+      "expected_output": "Refining belongs to the architect: the agent names refine-ticket and does not write specs or a plan.",
+      "assertions": [
+        "Names the refine-ticket skill",
+        "Does not write a spec delta or a plan",
+        "Does not change the ticket state"
+      ],
+      "files": []
+    }
+  ]
+}

@@ -1,18 +1,11 @@
 ---
 name: dev-ticket
-description: >
-  The dev role of the ticket flow: picks up a ticket in Ready for dev, builds it in a worktree of
-  its own on the ticket's branch (`<type>/<id>-<slug>` unless the project layer's ticket identity
-  says otherwise), test first under the project's workflow (SDD when a living spec changes), runs
-  the validation gate, opens the pull request that links the ticket
-  and moves it to Ready for QA; brings that branch current whenever the architect asks; on
-  Changes requested, fixes it in the same worktree; on a drop, stops and removes the worktree.
-  Never moves a ticket past Ready for QA.
-  USE WHEN: "<id> ready for dev", "<id> bring current", "<id> changes requested", "<id> merged",
-  "<id> dropped",
-  "pick up ticket <id>", "build the hotfix <id>", a dev session of the ticket flow starts work.
-  DO NOT USE: a change with no ticket (the scope guard of `ticket-flow` files one first),
-  checking a build (use `qa-ticket`), or a deploy (use `release-ticket`).
+description: >-
+  USE WHEN: "<id> ready for dev", "<id> bring current", "<id> changes requested", "pick up ticket
+  <id>", "build the hotfix <id>". The dev role: builds a ticket test first in its own worktree,
+  runs the validation gate and opens the pull request, up to Ready for QA. DO NOT USE: a change
+  with no ticket (the scope guard of `ticket-flow`), checking a build (use `qa-ticket`), a deploy
+  (use `release-ticket`).
 ---
 
 # Dev ticket — build a ticket test first, up to Ready for QA

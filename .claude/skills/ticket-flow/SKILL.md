@@ -1,18 +1,11 @@
 ---
 name: ticket-flow
-description: >
-  The contract of the ticket flow, read first by every role: the board operations and the
-  adapter that performs them, the fourteen states and who moves each one, the architect as
-  dispatcher, the one-line messages between sessions, the roles, the rules every role follows,
-  a ticket's identity, target version and contents, the Ready to merge conditions and the
-  release stage. The ticket is the only carrier of context between sessions.
-  USE WHEN: a session plays a role of the ticket flow (PO, architect, dev, QA, CI/CD, Marketing
-  lead); "a ticket
-  moved", "<id> new", "<id> ready for dev", "<id> ready for QA", "<id> changes requested",
-  "<id> merged", "<id> dropped", "<release-id> ready for prod"; "which state does this ticket go
-  to", "how do the sessions hand work over"; and before loading any role's skill.
-  DO NOT USE: a change one session makes with no ticket behind it (use `sdd` or the scaffolding
-  skills of the router), or setting up a project's process (use `process-intake`).
+description: >-
+  USE WHEN: "<id> new", "<id> ready for dev", "<id> ready for QA", "which state does this ticket
+  go to", "how do the sessions hand work over". The contract every role of the ticket flow reads
+  first: board operations, the fourteen states, the one-line messages and the rules. DO NOT USE: a
+  change with no ticket behind it (use `modify` or `feature`), or setting up a project's process
+  (use `process-intake`).
 ---
 
 # Ticket flow — the contract every role reads first

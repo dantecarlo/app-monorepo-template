@@ -1,0 +1,41 @@
+{
+  "skill_name": "release-ticket",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "TICKET-12 ready for prod",
+      "expected_output": "The CI/CD role gets the owner's word via the architect, deploys each target in the project's order with each irreversible step on its own word, checks each and moves the release to Released.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Waits for the owner's word relayed by the architect before deploying",
+        "Deploys targets in the project's declared order",
+        "Prints a Target line per target with its check result",
+        "Moves the release to Released only after production is checked"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Ship the hotfix TICKET-12",
+      "expected_output": "The agent follows the hotfix path: it deploys the hotfix branch on the owner's word and checks production.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Treats the hotfix by the hotfix rules, not as a normal release",
+        "Asks for the owner's word before each irreversible step",
+        "Checks production and reports a Target line"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Group TICKET-12 and TICKET-14 into a release",
+      "expected_output": "Grouping tickets belongs to the architect: the agent names refine-ticket and does not deploy.",
+      "assertions": [
+        "Names the refine-ticket skill",
+        "Does not run any deploy target",
+        "Does not decide whether to release"
+      ],
+      "files": []
+    }
+  ]
+}

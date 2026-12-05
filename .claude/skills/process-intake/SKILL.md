@@ -1,18 +1,11 @@
 ---
 name: process-intake
-description: >
-  Writes a project's layer of the ticket flow, docs/process/ticket-flow.md, from the team's own
-  process document, or from the core defaults the team confirms: the board adapter and its
-  command or tool call per operation, the state names mapped onto the core, the roles and the
-  sessions that fill them, the approvals, the merge policy, the ticket identity, the branch check
-  in CI, the deploy targets, the turns and sessions with the gate budget, and the branching
-  model. A standalone skill until `/init` calls it.
-  USE WHEN: "set up the ticket flow", "our process is in Notion", "our process is in Confluence
-  or Jira", "map our board", "which session plays which role", "add a deploy target", "change our
-  branching", or a ticket skill stopped because docs/process/ticket-flow.md is missing or names
-  no board adapter.
-  DO NOT USE: moving a ticket (use the role's skill, after `ticket-flow`), or changing the core
-  states and rules, which belong to `ticket-flow` and which projects never fork.
+description: >-
+  USE WHEN: "set up the ticket flow", "our process is in Notion", "map our board", "which session
+  plays which role", "add a deploy target", "change our branching". Writes the project's layer of
+  the ticket flow, docs/process/ticket-flow.md, from the team's process or the confirmed core
+  defaults. DO NOT USE: moving a ticket (use `ticket-flow`, then the role's skill), changing the
+  core states and rules (they belong to `ticket-flow`).
 ---
 
 # Process intake — the project's layer of the ticket flow

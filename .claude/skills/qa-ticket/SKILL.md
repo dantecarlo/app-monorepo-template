@@ -1,18 +1,11 @@
 ---
 name: qa-ticket
-description: >
-  The QA role of the ticket flow, for one area: checks out a ticket's branch in a
-  detached worktree, runs the area's end-to-end checks with the project's own harness, posts the
-  evidence as a pull request comment, then returns the ticket as Changes requested or brings the
-  branch current once, makes it Ready to merge and hands it to the architect, who keeps the merge
-  queue, has the dev session bring it current from then on and merges; never asks the owner to
-  merge and never merges, a hotfix included, which waits at Ready to merge for its release;
-  checks a release batch on staging.
-  USE WHEN: "<id> ready for QA, branch <b>", "check ticket <id>", "<id> merged", "<id> dropped",
-  "<release-id> check on staging", a QA session of the ticket flow starts work.
-  DO NOT USE: a ticket this session built (rule 5 of `ticket-flow`), merging a pull request (the
-  architect's `refine-ticket` § Merge queue), building a fix (use `dev-ticket`), or a deploy to
-  production (use `release-ticket`).
+description: >-
+  USE WHEN: "<id> ready for QA, branch <b>", "check ticket <id>", "<release-id> check on staging".
+  The QA role: checks a ticket's branch in a detached worktree, posts the evidence on the pull
+  request, then returns it as Changes requested or makes it Ready to merge. DO NOT USE: merging a
+  pull request (use `refine-ticket`), building a fix (use `dev-ticket`), a deploy to production
+  (use `release-ticket`).
 ---
 
 # QA ticket — check a ticket with evidence, then return it or bring it to Ready to merge

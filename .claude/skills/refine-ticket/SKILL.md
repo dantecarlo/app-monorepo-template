@@ -1,18 +1,11 @@
 ---
 name: refine-ticket
-description: >
-  The architect lead of the ticket flow: refines a ticket into specs and a plan, dispatches
-  every state, keeps the merge queue, grants the turns on heavy gates, starts and archives its
-  sessions, closes, drops and files tickets, records each closed or dropped ticket in the plan's
-  catalog, and groups Done tickets or a hotfix into a release.
-  USE WHEN: "<id> new", "<id> ready for QA, branch <b>", "<id> changes requested",
-  "<id> gate turn?", "<id> current <sha>", "<id> ready to merge, PR #<n>",
-  "<id> ready to merge, hotfix", "<id> merged", "<id> dropped", "<id> question",
-  "<id> version set", "merge <id>", "what waits to merge", "<release-id> staging checked",
-  "<release-id> released", "<release-id> <target> failed", "group a release", "record the closed tickets", "file a
-  technical ticket", an architect session of the ticket flow starts work.
-  DO NOT USE: writing a ticket from a client's request (use `po-ticket`), building it (use
-  `dev-ticket`), or a deploy (use `release-ticket`).
+description: >-
+  USE WHEN: "<id> new", "<id> ready for QA, branch <b>", "<id> ready to merge, PR #<n>", "merge
+  <id>", "group a release". The architect lead: refines a ticket into specs and a plan, dispatches
+  every state, keeps the merge queue and groups Done tickets into a release. DO NOT USE: writing a
+  ticket from a client's request (use `po-ticket`), building it (use `dev-ticket`), a deploy (use
+  `release-ticket`).
 ---
 
 # Refine ticket — the architect: specs, plan, reservations, the merge queue and every dispatch

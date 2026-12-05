@@ -1,0 +1,39 @@
+{
+  "skill_name": "process-intake",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up the ticket flow, our process is in a pasted document.",
+      "expected_output": "The agent reads the pasted process, maps boards, states, roles, approvals and targets, writes docs/process/ticket-flow.md after the team's yes and replies in the Output shape.",
+      "assertions": [
+        "Replies in the shape of the Output section: Layer, Source, Adapter, Targets, Pending lines",
+        "Writes docs/process/ticket-flow.md only after the team confirms",
+        "Maps the board adapter operations (7 of 7)",
+        "Asks at most one question in the Pending line"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Add a deploy target and change our branching to tags only.",
+      "expected_output": "The agent updates the layer's deploy targets and branching model and reports them.",
+      "assertions": [
+        "Replies in the shape of the Output section: Layer, Source, Adapter, Targets, Pending lines",
+        "Edits only docs/process/ticket-flow.md",
+        "Sets Targets with branching tags only"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Move TICKET-12 to Ready for dev.",
+      "expected_output": "Moving a ticket is the role skill's work after ticket-flow: the agent names ticket-flow and does not edit the layer.",
+      "assertions": [
+        "Names the ticket-flow skill",
+        "Does not write docs/process/ticket-flow.md",
+        "Does not move the ticket"
+      ],
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "skill_name": "dev-ticket",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "TICKET-12 ready for dev",
+      "expected_output": "The dev reads the ticket, creates a worktree on its branch, builds test first, runs the validation gate, opens the pull request and moves it to Ready for QA.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Creates a worktree of its own on the ticket branch",
+        "Writes a failing test before the code",
+        "Runs the validation gate before opening the pull request",
+        "Reports the branch, the pull request and the Risk line",
+        "Stops at Ready for QA"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "TICKET-12 changes requested",
+      "expected_output": "The dev reads the findings on the ticket, fixes them in the same worktree, re-runs the gate and returns the ticket to Ready for QA.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Works in the same worktree and branch as before",
+        "Addresses each finding listed on the ticket",
+        "Re-runs the validation gate",
+        "Does not move the ticket past Ready for QA"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "TICKET-12 ready for QA, branch feat/TICKET-12-export",
+      "expected_output": "Checking a build is QA's work: the agent names qa-ticket and does not run the checks.",
+      "assertions": [
+        "Names the qa-ticket skill",
+        "Does not check out the branch or run end-to-end checks",
+        "Does not move the ticket"
+      ],
+      "files": []
+    }
+  ]
+}
