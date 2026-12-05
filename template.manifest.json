@@ -178,8 +178,11 @@
     "scripts/verify-unicode-safety.test.mjs",
     "scripts/verify-updaters.mjs",
     "scripts/verify-updaters.test.mjs",
+    "scripts/verify-workflow-hardening.mjs",
+    "scripts/verify-workflow-hardening.test.mjs",
     "scripts/verify-workflow-pins.mjs",
     "scripts/verify-workflow-pins.test.mjs",
+    "scripts/workflow-yaml.detect.mjs",
     "template.manifest.json",
     "tsconfig.base.json",
     "turbo.json"
