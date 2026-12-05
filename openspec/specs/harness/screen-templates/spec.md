@@ -8,7 +8,7 @@
 <!-- endregion screen-templates -->
 > **ID prefix:** `TMPL`
 > **Derived from:** `docs/decisions/0004-screens-are-templates.md`, `docs/architecture/screen-templates.md`, `docs/code-standards.md`, `docs/manifest.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-04 at `4eb1e537`
+> **Verified against the code:** 2026-12-05 at `8763cad6`
 
 ## Purpose
 
@@ -170,7 +170,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:503-553`, `template.manifest.json:766-813`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:505-555`, `template.manifest.json:768-815`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
