@@ -162,6 +162,8 @@
     "scripts/verify-router-coverage.test.mjs",
     "scripts/verify-security-static.mjs",
     "scripts/verify-security-static.test.mjs",
+    "scripts/verify-skill-completeness.mjs",
+    "scripts/verify-skill-completeness.test.mjs",
     "scripts/verify-skill-frontmatter.mjs",
     "scripts/verify-skill-frontmatter.test.mjs",
     "scripts/verify-skill-neutrality.mjs",
