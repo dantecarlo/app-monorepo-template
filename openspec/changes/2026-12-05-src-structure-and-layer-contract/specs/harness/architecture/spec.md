@@ -3,10 +3,12 @@
 > **Change:** `2026-12-05-src-structure-and-layer-contract`
 
 A new living spec. At archive it is written from `openspec/templates/spec.md` with the ID prefix
-`ARCH`, governing `.agents/contracts/layers.json`, the rule `local/layer-imports` and its detector
-and cases under `eslint-local-rules/`, `scripts/verify-structure.mjs` and its test, and the
-`layers` generator under `scripts/docs-generators/`; its `Derived from` line names ADR 0007 (the
-layer contract), `docs/architecture/shared.md`, `docs/code-standards.md` and `AGENTS.md`. The
+`ARCH`, governing `.agents/contracts/architecture.json` and its reader, the rule
+`local/layer-imports` and its detector and cases under `eslint-local-rules/`,
+`scripts/verify-architecture.mjs`, `scripts/verify-structure.mjs` and their tests, and the
+`layers` generator under `scripts/docs-generators/`; its `Derived from` line names decision 32 of
+`docs/INIT_AND_HARNESS_PLAN.md`, ADR 0007 (the layer contract), `docs/architecture/shared.md`,
+`docs/code-standards.md` and `AGENTS.md`. The
 `layers` generator is one entry of the registry that harness/doc-drift states as DOCDRIFT-05, so
 the two specs govern `scripts/docs-generators` together, as harness/screen-templates already does.
 
@@ -15,11 +17,11 @@ the two specs govern `scripts/docs-generators` together, as harness/screen-templ
 ### Requirement: ARCH-01 — One contract names the layers of every app's `src/`
 
 The harness SHALL hold the layers of every app's `src/` in one contract,
-`.agents/contracts/layers.json`, from which every check of this unit reads them: per layer its id,
+`.agents/contracts/architecture.json`, from which every check of this unit reads them: per layer its id,
 its folder under `src/`, one line of what it holds, the shape of its blocks (the entry file, the
 barrel, the folder casing, the child folders and the file suffixes it allows), the layers it may
 import, how far it may import its own layer, and what no rule reads, for review; and
-`verify:structure` SHALL refuse a contract that names a layer twice, names an import target that
+`verify:architecture` SHALL refuse a contract that names a layer twice, names an import target that
 is no layer, or whose layers import each other in a cycle.
 
 **Evidence:** written at apply time, when the code exists.
@@ -27,30 +29,77 @@ is no layer, or whose layers import each other in a cycle.
 #### Scenario: the contract of this repository
 
 - **GIVEN** the repository's contract
-- **WHEN** `verify:structure` reads it
+- **WHEN** `verify:architecture` reads it
 - **THEN** it accepts it: every layer named once, every import target a layer, no cycle
-- **Test:** `scripts/verify-structure.test.mjs` › "the layer contract of this repository is well formed"
+- **Test:** `scripts/verify-architecture.test.mjs` › "the layer contract of this repository is well formed"
 
 #### Scenario: a layer named twice, or an unknown target
 
 - **GIVEN** a contract naming the `ui` layer twice, and another whose `hooks` row imports a layer
   `features` it does not name
-- **WHEN** `verify:structure` reads each
+- **WHEN** `verify:architecture` reads each
 - **THEN** it names the duplicate and the unknown target, and exits 1
-- **Test:** `scripts/verify-structure.test.mjs` › "a contract that names a layer twice or imports an unknown layer is refused"
+- **Test:** `scripts/verify-architecture.test.mjs` › "a contract that names a layer twice or imports an unknown layer is refused"
 
 #### Scenario: a cycle between layers
 
 - **GIVEN** a contract whose `lib` row imports `stores` while `stores` imports `lib`
-- **WHEN** `verify:structure` reads it
+- **WHEN** `verify:architecture` reads it
 - **THEN** it names the cycle and exits 1
-- **Test:** `scripts/verify-structure.test.mjs` › "a contract whose layers import each other in a cycle is refused"
+- **Test:** `scripts/verify-architecture.test.mjs` › "a contract whose layers import each other in a cycle is refused"
 
-### Requirement: ARCH-02 — Every folder under an app's `src/` belongs to a layer
+### Requirement: ARCH-02 — Every folder and file under an app's `src/` belongs to a layer
 
-`verify:structure` SHALL refuse, in every app under `apps/`, a folder under `src/` that is neither
-a layer of the contract, a block of a layer that holds blocks, a child folder its block's layer
-allows, nor a `__tests__/` folder; the folders under `src/app/` and `src/test/` are free.
+`verify:architecture` SHALL refuse, in every app under `apps/`, a folder under `src/` that is
+neither a layer of the contract, a block of a layer that holds blocks, a child folder its block's
+layer allows, nor a `__tests__/` folder, and a source file whose suffix its layer does not allow,
+such as a `*.service.ts` under `src/screens/`; the folders and files under `src/app/` and
+`src/test/` are free, since a route or a mock takes its framework's file name.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: the apps of this repository
+
+- **GIVEN** `apps/web` and `apps/mobile`
+- **WHEN** `verify:architecture` runs
+- **THEN** it reports nothing and exits 0
+- **Test:** `scripts/verify-architecture.test.mjs` › "the apps of this repository match the layer contract"
+
+#### Scenario: a folder no layer names
+
+- **GIVEN** an app with `src/features/` and with `src/components/templates/`
+- **WHEN** `verify:architecture` runs
+- **THEN** it names both folders and exits 1
+- **Test:** `scripts/verify-architecture.test.mjs` › "a folder under src that no layer names is refused"
+
+#### Scenario: the global constants
+
+- **GIVEN** an app with `src/constants/routes.constant.ts`
+- **WHEN** `verify:architecture` runs
+- **THEN** it reports nothing
+- **Test:** `scripts/verify-architecture.test.mjs` › "a shared constant under src/constants passes"
+
+#### Scenario: a child folder its block does not allow
+
+- **GIVEN** a screen with a `services/` folder, and a ui block with a `hooks/` folder
+- **WHEN** `verify:architecture` runs
+- **THEN** it names both folders and exits 1
+- **Test:** `scripts/verify-architecture.test.mjs` › "a child folder its block does not allow is refused"
+
+#### Scenario: a suffix the layer does not allow
+
+- **GIVEN** a `loadSummary.service.ts` in a screen's component, and an `auth.store.ts` in `hooks/`
+- **WHEN** `verify:architecture` runs
+- **THEN** it names both files and exits 1
+- **Test:** `scripts/verify-architecture.test.mjs` › "a file whose suffix its layer does not allow is refused"
+
+### Requirement: ARCH-03 — Every block has its layer's entry, barrel and casing
+
+`verify:structure` SHALL read from the contract which layers hold blocks, the entry file each
+names (`<Name>.screen.tsx` for a screen; `<Name>.component.tsx` for a template, a ui block, a
+container and a screen's own component; `<Name>.provider.tsx` for a provider) and the casing of
+its block folders, keeping no list of its own, and SHALL refuse a block without its entry or its
+`index.ts` barrel, and a block folder whose name breaks its layer's casing.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -59,32 +108,7 @@ allows, nor a `__tests__/` folder; the folders under `src/app/` and `src/test/` 
 - **GIVEN** `apps/web` and `apps/mobile`
 - **WHEN** `verify:structure` runs
 - **THEN** it reports nothing and exits 0
-- **Test:** `scripts/verify-structure.test.mjs` › "the apps of this repository match the layer contract"
-
-#### Scenario: a folder no layer names
-
-- **GIVEN** an app with `src/features/` and with `src/components/templates/`
-- **WHEN** `verify:structure` runs
-- **THEN** it names both folders and exits 1
-- **Test:** `scripts/verify-structure.test.mjs` › "a folder under src that no layer names is refused"
-
-#### Scenario: a child folder its block does not allow
-
-- **GIVEN** a screen with a `services/` folder, and a ui block with a `hooks/` folder
-- **WHEN** `verify:structure` runs
-- **THEN** it names both folders and exits 1
-- **Test:** `scripts/verify-structure.test.mjs` › "a child folder its block does not allow is refused"
-
-### Requirement: ARCH-03 — Every block has its layer's entry, barrel and casing, and only the suffixes its layer allows
-
-`verify:structure` SHALL refuse a block without the entry file its layer names
-(`<Name>.screen.tsx` for a screen; `<Name>.component.tsx` for a template, a ui block, a container
-and a screen's own component; `<Name>.provider.tsx` for a provider) or without its `index.ts`
-barrel, a block folder whose name breaks its layer's casing, and a source file outside `src/app/`
-and `src/test/` whose suffix its layer does not allow, such as a `*.service.ts` under
-`src/screens/`.
-
-**Evidence:** written at apply time, when the code exists.
+- **Test:** `scripts/verify-structure.test.mjs` › "the blocks of this repository have their entries and barrels"
 
 #### Scenario: a block without its entry or barrel
 
@@ -100,12 +124,13 @@ and `src/test/` whose suffix its layer does not allow, such as a `*.service.ts` 
 - **THEN** it names the block and the entry it expects, and exits 1
 - **Test:** `scripts/verify-structure.test.mjs` › "a provider block without its provider entry is refused"
 
-#### Scenario: a suffix the layer does not allow
+#### Scenario: a block layer the contract adds
 
-- **GIVEN** a `loadSummary.service.ts` in a screen's component, and an `auth.store.ts` in `hooks/`
-- **WHEN** `verify:structure` runs
-- **THEN** it names both files and exits 1
-- **Test:** `scripts/verify-structure.test.mjs` › "a file whose suffix its layer does not allow is refused"
+- **GIVEN** a contract whose `templates` layer moves to another folder, and a template block there
+  with no barrel
+- **WHEN** `verify:structure` runs on that contract
+- **THEN** it names the block, read from the contract's folder
+- **Test:** `scripts/verify-structure.test.mjs` › "the block layers come from the contract"
 
 ### Requirement: ARCH-04 — A file imports only the layers its layer may import
 
@@ -217,7 +242,8 @@ tree, one line per layer with what it holds, between its markers in `docs/archit
 `docs/architecture/mobile.md` and `.claude/skills/arch/SKILL.md`, and the import matrix, one row
 per layer with the layers it may import and its own-layer scope, between its markers in
 `docs/architecture/shared.md` and `.claude/skills/arch/SKILL.md`, so `pnpm docs:generate --check`
-fails while one of them differs from the contract.
+and `verify:architecture`, which runs that generator over the architecture docs, each fail while
+one of them differs from the contract.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -235,11 +261,19 @@ fails while one of them differs from the contract.
 - **THEN** it names the tree and the matrix blocks as stale and fails
 - **Test:** `scripts/docs-generate.test.mjs` › "a layer added to the contract leaves the layer tree stale"
 
+#### Scenario: the architecture gate reads the docs
+
+- **GIVEN** a fixture whose `docs/architecture/web.md` holds a layer tree that differs from its
+  contract
+- **WHEN** `verify:architecture` runs
+- **THEN** it names the stale block and exits 1
+- **Test:** `scripts/verify-architecture.test.mjs` › "an architecture doc whose layer tree differs from the contract is refused"
+
 ### Requirement: ARCH-08 — The skills that place code read the contract
 
 The `arch`, `fractal-verify`, `component`, `screen` and `modify` skills SHALL name
-`.agents/contracts/layers.json` as the source of a new file's layer, folder and allowed imports,
-which `verify:structure:test` checks of each.
+`.agents/contracts/architecture.json` as the source of a new file's layer, folder and allowed imports,
+which `verify:architecture:test` checks of each.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -248,7 +282,7 @@ which `verify:structure:test` checks of each.
 - **GIVEN** the five skills
 - **WHEN** the structure suite runs
 - **THEN** each cites the contract, and a skill that does not is named
-- **Test:** `scripts/verify-structure.test.mjs` › "the skills that place code cite the layer contract"
+- **Test:** `scripts/verify-architecture.test.mjs` › "the skills that place code cite the layer contract"
 
 #### Scenario: a layer list restated by hand
 
@@ -278,10 +312,10 @@ holds domain knowledge a container should add, and whether a provider holds only
 
 ### Requirement: ARCH-10 — The checks of this unit are steps of the gate
 
-`pnpm validate` SHALL run `verify:structure:test` and `verify:structure` as steps of
-`.agents/contracts/gates.json`, owned by the `core` capability, and `local/layer-imports` inside
-`pnpm lint`, so a folder outside the contract, a block without its entry and an import against
-the matrix each stop the gate.
+`pnpm validate` SHALL run `verify:architecture:test`, `verify:architecture`,
+`verify:structure:test` and `verify:structure` as steps of `.agents/contracts/gates.json`, owned
+by the `core` capability, and `local/layer-imports` inside `pnpm lint`, so a folder outside the
+contract, a block without its entry and an import against the matrix each stop the gate.
 
 **Evidence:** written at apply time, when the code exists.
 

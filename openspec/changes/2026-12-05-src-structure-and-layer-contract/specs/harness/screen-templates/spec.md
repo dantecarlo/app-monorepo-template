@@ -7,7 +7,7 @@
 ### Requirement: TMPL-02 — A screen renders only templates
 
 `local/screen-imports-templates` SHALL report, at `error`, in an app that has a `src/templates/`
-folder, the folder of the templates layer of `.agents/contracts/layers.json`, a `*.screen.tsx`
+folder, the folder of the templates layer of `.agents/contracts/architecture.json`, a `*.screen.tsx`
 under `src/screens/` that: exports no component it can find (a function, `memo` or `forwardRef`
 of one, `export { X }` or `export default X`); imports anything from `@/components/`, where no
 template lives; returns anything but a template element or `null`; or renders an element that is

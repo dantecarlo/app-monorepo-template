@@ -32,13 +32,25 @@ The owner's words, verbatim:
 
 The decision the owner approved that day, as the template's main session relayed it to this
 session on 2026-12-05: the target tree below in both apps, not Atomic Design but fractal, each
-thing in its place; one contract, `.agents/contracts/layers.json`, read by a new lint rule
-`local/layer-imports` at `error`, by `verify:structure`, by the generated doc trees, by the `arch`,
-`fractal-verify`, `component`, `screen` and `modify` skills and by a new validator group
-G-architecture of `validate-all`; every rule ending in a lint rule or a gate, or in review with a
-written reason; decision 0004 and the screen-templates part of the LAW "Look in `ui/` before
-creating a component" kept true through the move, with the lint rules that name
+thing in its place; one contract, `.agents/contracts/architecture.json`, read by a new lint rule
+`local/layer-imports` at `error`, by `verify:architecture` and `verify:structure`, by the generated
+doc trees, by the `arch`, `fractal-verify`, `component`, `screen` and `modify` skills and by a new
+validator group G-architecture of `validate-all`; every rule ending in a lint rule or a gate, or in
+review with a written reason; decision 0004 and the screen-templates part of the LAW "Look in
+`ui/` before creating a component" kept true through the move, with the lint rules that name
 `src/components/templates/` updated in the same change.
+
+The owner's answers to this proposal, 2026-12-05 (translated from Spanish), as the template's main
+session relayed them:
+
+- Q1: "yes".
+- Q2: "no, because there has to be a global one, and if the local one does not use the global one,
+  one is created for it".
+- Q3: "Q3 approved".
+- The names: decision 32 of `docs/INIT_AND_HARNESS_PLAN.md`, the owner's, fixes
+  `.agents/contracts/architecture.json` as the one layer list and the gate `verify:architecture`
+  holding the tree and the architecture docs to it, with the structure gate reading its vocabulary
+  from that file; Certifipago ships those names (#749), so this change uses them.
 
 ## What changes
 
@@ -58,6 +70,7 @@ creating a component" kept true through the move, with the lint rules that name
    ├── stores/               app state slices, each through createAppStore
    ├── lib/<name>/           one wrapper per vendor or framework concern; its vendor provider stays here
    ├── validation/           zod schemas two or more screens share
+   ├── constants/            constants two or more screens share; created with the first one
    ├── helpers/              pure helpers and layout.style.ts
    └── test/                 setup, test helpers, MSW and native-module mocks
    ```
@@ -65,10 +78,15 @@ creating a component" kept true through the move, with the lint rules that name
    The web app keeps `src/middleware.ts`, where Next.js loads it. The moves: `components/templates/*`
    to `templates/` (both apps); `components/AuthProvider` (both), `components/ThemeProvider` (web)
    and `components/RootErrorBoundary` (mobile) to `providers/`, each entry renamed
-   `<Name>.provider.tsx`; web `src/i18n/*` into `src/lib/i18n/`, its request config loaded by the
-   new path from `apps/web/next.config.ts`. Every test moves with its unit.
+   `<Name>.provider.tsx`; the vendor providers that stay in `lib/` (`AppI18nProvider`,
+   `AppQueryProvider` and, on mobile, `AppSafeAreaProvider`) renamed `*.provider.tsx` in place
+   (Q1); web `src/i18n/*` into `src/lib/i18n/`, its request config loaded by the new path from
+   `apps/web/next.config.ts`. Every test moves with its unit. `src/constants/` holds a constant
+   two or more screens use and is created with the first one (Q2): a constant one screen uses
+   stays in `screens/<S>/<S>.constant.ts`, the decision rule of `docs/architecture/mobile.md` § 3,
+   which `docs/architecture/web.md` gains.
 
-2. **The layer contract, `.agents/contracts/layers.json`**: per layer its id, its folder, one line
+2. **The layer contract, `.agents/contracts/architecture.json`**: per layer its id, its folder, one line
    of what it holds, its block shape (entry file, barrel, folder casing, the child folders and the
    file suffixes it allows), the layers it may import, how far it may import its own layer, and
    what no rule reads, for review. It is the one layer list; every reader below takes it from
@@ -79,18 +97,19 @@ creating a component" kept true through the move, with the lint rules that name
 
    | Layer        | Folder                  | May import                                                                                   | Its own layer                         |
    | ------------ | ----------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- |
-   | `app`        | `app/`                  | screens, providers, containers, ui, hooks, services, stores, lib, validation, helpers        | any route file                        |
-   | `screens`    | `screens/<Screen>/`     | templates, containers, ui, hooks, services, stores, lib, validation, helpers                 | its own screen only                   |
-   | `providers`  | `providers/<Name>/`     | ui, hooks, services, stores, lib, helpers                                                    | its own provider only                 |
-   | `containers` | `components/<Name>/`    | ui, hooks, services, stores, lib, validation, helpers                                        | any container                         |
+   | `app`        | `app/`                  | screens, providers, containers, ui, hooks, services, stores, lib, validation, helpers, constants | any route file                    |
+   | `screens`    | `screens/<Screen>/`     | templates, containers, ui, hooks, services, stores, lib, validation, helpers, constants      | its own screen only                   |
+   | `providers`  | `providers/<Name>/`     | ui, hooks, services, stores, lib, helpers, constants                                         | its own provider only                 |
+   | `containers` | `components/<Name>/`    | ui, hooks, services, stores, lib, validation, helpers, constants                             | any container                         |
    | `templates`  | `templates/<Name>/`     | ui, helpers                                                                                  | another template by its barrel        |
-   | `ui`         | `components/ui/<Block>/`| lib, helpers                                                                                 | any ui block                          |
-   | `hooks`      | `hooks/`                | services, stores, lib, validation, helpers                                                   | any hook                              |
-   | `services`   | `services/<Domain>/`    | lib, helpers                                                                                 | its own domain only                   |
-   | `stores`     | `stores/`               | lib, helpers                                                                                 | none                                  |
-   | `lib`        | `lib/<name>/`           | helpers                                                                                      | any lib folder                        |
-   | `validation` | `validation/`           | helpers                                                                                      | any                                   |
-   | `helpers`    | `helpers/`              | nothing                                                                                      | any                                   |
+   | `ui`         | `components/ui/<Block>/`| lib, helpers, constants                                                                      | any ui block                          |
+   | `hooks`      | `hooks/`                | services, stores, lib, validation, helpers, constants                                        | any hook                              |
+   | `services`   | `services/<Domain>/`    | lib, helpers, constants                                                                      | its own domain only                   |
+   | `stores`     | `stores/`               | lib, helpers, constants                                                                      | none                                  |
+   | `lib`        | `lib/<name>/`           | helpers, constants                                                                           | any lib folder                        |
+   | `validation` | `validation/`           | helpers, constants                                                                           | any                                   |
+   | `helpers`    | `helpers/`              | constants                                                                                    | any                                   |
+   | `constants`  | `constants/`            | nothing                                                                                      | any                                   |
    | `test`       | `test/`                 | every layer                                                                                  | any                                   |
 
    `src/middleware.ts` may import lib and helpers. A screen file is further held to templates by
@@ -103,10 +122,14 @@ creating a component" kept true through the move, with the lint rules that name
    import, an `import()` and a type-only import alike, against the row of the importing file's
    layer and its own-layer scope.
 
-5. **`verify:structure` reads the contract** and becomes the one structure gate: it refuses a
-   folder under `src/` no layer names, a block without its entry or barrel or with the wrong
-   casing, a child folder its block does not allow, and a file whose suffix its layer does not
-   allow. Its new companion `verify:structure:test` is a step of the gate.
+5. **`verify:architecture` holds the tree and the architecture docs to the contract** (decision
+   32): it refuses a contract with a duplicate layer, an unknown import target or a cycle, a folder
+   under `src/` no layer names, a child folder its block does not allow, a file whose suffix its
+   layer does not allow, and an architecture doc whose generated tree or matrix differs from the
+   contract. **`verify:structure` reads its vocabulary from the contract**: the layers that hold
+   blocks, each block's entry, barrel and casing, instead of its own constants. Both scripts gain
+   a test, `verify:architecture:test` and `verify:structure:test`, and the four are steps of the
+   gate.
 
 6. **The suffix `.provider.tsx`**, the entry of a providers block, judged as a view the way
    `.component.tsx` is: the suffix list, `local/suffix-contract`, `local/logic-in-view`, the fetch
@@ -115,7 +138,7 @@ creating a component" kept true through the move, with the lint rules that name
 7. **The generated docs**: a `layers` generator in `scripts/docs-generators/` writes, from the
    contract alone, the `src/` tree into `docs/architecture/web.md`, `docs/architecture/mobile.md`
    and the `arch` skill, and the import matrix into `docs/architecture/shared.md` and the `arch`
-   skill; `docs:generate:check` fails a stale one.
+   skill; `docs:generate:check` and `verify:architecture` fail a stale one.
 
 8. **The skills**: `arch`, `fractal-verify`, `component`, `screen` and `modify` cite the contract as
    where a new file's layer, folder and imports come from; `validate-all` and the `validator`
@@ -133,16 +156,20 @@ creating a component" kept true through the move, with the lint rules that name
 Each is the session's, taken inside what the owner approved; the owner's review of this commit
 confirms or changes it.
 
-- **D1 — Not a second gate.** Decision 32 of `docs/INIT_AND_HARNESS_PLAN.md` names an
-  architecture contract (a file never created) and a `verify:architecture` run in pre-commit; the
-  owner's decision of 2026-12-03 names `.agents/contracts/layers.json` and `verify:structure`. The newer
-  words win: `verify:structure` reads the contract and no `verify:architecture` is added; the plan's
-  decision 32 and stage 4.2 row are updated to say so.
-- **D2 — The matrix above**, a directed graph with no cycle that `verify:structure` refuses to
+- **D1 — Decision 32's names, one job per gate** (amended with the owner's answers). The contract
+  is `.agents/contracts/architecture.json` and `verify:architecture` holds the tree and the
+  architecture docs to it: the contract's own shape, every folder and file under `src/`, and the
+  generated blocks of the architecture docs, which it checks through the `layers` generator that
+  `docs:generate` also runs, so the docs have one writer. `verify:structure` keeps its one job, the
+  entry, barrel and casing of each block, and reads which layers hold blocks and their entries from
+  the contract instead of its own constants. Decision 32's pre-commit run over the staged index is
+  stage 4.2's next change (Q3); until it lands the pre-push gate and CI run both.
+- **D2 — The matrix above**, a directed graph with no cycle that `verify:architecture` refuses to
   accept with one. Rationale per row: a route is the composition root, so it may bind stores and
-  services; a service imports only lib and helpers (the owner, 2026-12-03); a ui block knows only
-  the kit, its sibling blocks and the vendor seams of `lib/` (copy, theme, routing), never app
-  state.
+  services; a service imports only lib and helpers (the owner, 2026-12-03), and the global
+  constants (Q2); a ui block knows only the kit, its sibling blocks and the vendor seams of `lib/`
+  (copy, theme, routing), never app state; `constants` is the leaf, so every layer may read a
+  shared constant and a constant reads nothing.
 - **D3 — What the rule judges.** Every `@/` specifier, type-only ones included: a type couples two
   layers as a value does. A file under `__tests__/` is not judged, as the screen-template rules do
   not judge one: a test mocks what its unit reaches, transitively included. Package imports stay
@@ -154,13 +181,18 @@ confirms or changes it.
 - **D5 — The block shapes.** Entries: `<Name>.screen.tsx` (screens), `<Name>.component.tsx`
   (templates, ui blocks, containers and a screen's own components), `<Name>.provider.tsx`
   (providers), `index.ts` and the service and adapter pair (services, `verify:pairing`). A barrel
-  `index.ts` in every block. PascalCase block folders, kebab-case `lib/<name>/`. Child folders:
+  `index.ts` in every block. PascalCase block folders, kebab-case `lib/<name>/`, whose files may
+  include a vendor provider's `*.provider.tsx` (Q1). `constants/` is flat, its files
+  `*.constant.ts`. Child folders:
   a screen's `components/`, `hooks/`, `models/`; a template's `hooks/`, `models/`; none elsewhere
   but `__tests__/`; `app/` and `test/` are free. Suffixes per layer, `app/` and `test/` aside,
   since a route or a mock takes its framework's file name.
 - **D6 — Every provider in `providers/` takes `.provider.tsx`**, `RootErrorBoundary` included: it
   is Expo Router's root error fallback rather than a context provider, but the owner placed it
-  among the providers and a layer has one entry suffix. The vendor providers of `lib/` are Q1.
+  among the providers and a layer has one entry suffix. The vendor providers of `lib/`
+  (`AppI18nProvider`, `AppQueryProvider`, mobile `AppSafeAreaProvider`) take it too, in place
+  (Q1): one suffix per kind of file (`docs/code-standards.md` § 3), so the view rules and the test
+  pairing read one name for every provider.
 - **D7 — The five measured breaks and their fixes**, each built test first:
   1. `ui/Toast` imports `@/stores/toast.store` (both apps): `ui/Toast` renders the toasts and the
      dismiss it is given, and a container `components/Toast/` reads the store and renders it;
@@ -202,24 +234,24 @@ confirms or changes it.
 
   | Rule | Backed by | Not covered, and why |
   | ---- | --------- | -------------------- |
-  | Every folder under `src/` is a layer, a block or a child its block allows | `verify:structure` | a loose file at a layer's root: its suffix is still checked |
+  | Every folder under `src/` is a layer, a block or a child its block allows | `verify:architecture` | a loose file at a layer's root: its suffix is still checked |
   | A block has its entry, its barrel and its casing | `verify:structure`; `check-file` casing on ui, templates and providers | — |
-  | A file's suffix is one its layer allows | `verify:structure` | `app/` and `test/`, named by their frameworks |
+  | A file's suffix is one its layer allows | `verify:architecture` | `app/` and `test/`, named by their frameworks |
   | A file imports only its row of the matrix | `local/layer-imports` | a specifier built at run time; tests (D3) |
   | A block reaches its own layer only as far as allowed | `local/layer-imports` | — |
   | A screen renders a template; a template composes ui | `local/screen-imports-templates`, `local/template-imports-ui` | as TMPL-02 and TMPL-03 say |
   | A provider is a view with its test | `check-file`, the view overrides, `verify:tests` | — |
-  | The contract has no duplicate layer, unknown target or cycle | `verify:structure` | — |
-  | The docs show the contract | `docs:generate:check` | the prose around the blocks |
-  | The placing skills cite the contract | `verify:structure:test` | a layer list restated by hand: review, since no check tells a restated list from a quoted example |
+  | The contract has no duplicate layer, unknown target or cycle | `verify:architecture` | — |
+  | The docs show the contract | `verify:architecture`, `docs:generate:check` | the prose around the blocks |
+  | The placing skills cite the contract | `verify:architecture:test` | a layer list restated by hand: review, since no check tells a restated list from a quoted example |
   | Shared at the root only when more than one screen uses it | review, G-architecture | no check knows the next consumer: a shared unit with one consumer may be waiting for its second |
   | A ui block holds no domain; a container adds it; a provider holds only root wiring | the matrix in part; the rest review, G-architecture | needs the intent of the code |
 
 ## Out of scope
 
 - **The rest of stage 4.2** (a contract per package, skill completeness, project facts) and
-  decision 32's pre-commit run over the staged index: each its own change (Q3). The pre-push gate
-  and CI run `verify:structure` meanwhile.
+  decision 32's pre-commit run over the staged index: each its own change, in that order (Q3).
+  The pre-push gate and CI run `verify:architecture` and `verify:structure` meanwhile.
 - **Barrel-only imports across layers**: today's code imports a block's files by path in both
   apps, and the owner's decision does not ask for barrels.
 - **Reading the `ui/` folder constant of `local/wrapped-import`, `local/ui-kit-boundary` and
@@ -230,17 +262,17 @@ confirms or changes it.
 
 ## Open questions
 
-- **Q1** — The vendor providers that stay in `lib/` (`AppI18nProvider`, `AppQueryProvider` and,
-  on mobile, `AppSafeAreaProvider`, today `*.component.tsx`): rename them `*.provider.tsx` too?
-  Recommended: yes, one suffix per kind of file (`docs/code-standards.md` § 3), so the view rules
-  and the test pairing read one name for every provider. Without an answer they keep
-  `.component.tsx`.
-- **Q2** — `src/constants/`, which `docs/architecture/mobile.md` says is "created on first use",
-  is not in the target tree, so `verify:structure` would refuse it. Recommended: drop it; a shared
-  constant lives with its owner (a domain's in `services/<Domain>/`, a block's in its block, a
-  layout value in `helpers/layout.style.ts`, anything else in `helpers/`).
-- **Q3** — Leave the rest of stage 4.2 (a contract per package, skill completeness, project facts,
-  the pre-commit run) to their own changes after this one? Recommended: yes.
+None open. The owner answered all three on 2026-12-05 (quoted under Why):
+
+- **Q1 — closed: yes.** The vendor providers that stay in `lib/` (`AppI18nProvider`,
+  `AppQueryProvider` and, on mobile, `AppSafeAreaProvider`) are renamed `*.provider.tsx` (D6).
+- **Q2 — closed: keep `src/constants/`** as the global level of both apps' tree, under the decision
+  rule of `docs/architecture/mobile.md` § 3: a constant one screen uses lives in
+  `screens/<S>/<S>.constant.ts`; one two or more screens use lives in `src/constants/`, created
+  with the first shared constant. The contract names it, `verify:architecture` accepts it, and
+  `docs/architecture/web.md` gains the rule.
+- **Q3 — closed: yes.** The rest of stage 4.2 is separate later changes, in this order: the package
+  contract with decision 32's pre-commit run, then skill completeness, then project facts.
 
 ## Affected specs
 
