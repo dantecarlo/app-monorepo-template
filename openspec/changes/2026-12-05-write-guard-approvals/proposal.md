@@ -22,6 +22,14 @@ The owner's words, verbatim:
 - 2026-12-05 (translated from Spanish), the standing rule on every rule: each ships with how
   agents apply it, so the ask's reason names the approval that would cover the file, the `sdd`
   skill says when and how to write the record, and a one-file check of a record is documented.
+- 2026-12-05 08:08 (translated from Spanish): "Give this priority 0".
+
+**The approval.** The owner's "Yes" of 2026-12-05 08:06, relayed by the template main session,
+approved this design as briefed, the parts below; the main session relayed that it stands as the
+approval of this proposal. The refinements this proposal makes inside that design, each with its
+reason in `design.md`, only narrow what an approval grants: a record names its own change and
+grants only while that change's proposal is open, a covered file is still held to an agent's
+surface, and the files no approval covers include everything the guard reads or loads.
 
 ## What changes
 
@@ -77,16 +85,12 @@ every write below still asks the owner; the list documents the scope, as the rec
 - **A folder copied or moved whole into a change folder** carrying an `approval.json` is not read
   as writing one, the same gap the guard has today for any rule glob with a wildcard before its
   file name (`**/*allowlist*.json`). The record still needs its own folder's name and an open
-  proposal to grant. Q1 asks whether to close it.
+  proposal to grant. Closing it would make every folder under `openspec/changes/` hold an
+  approval, so the archive step's `git mv` of every SDD change would ask the owner once; the
+  approved design does not close it.
 - **A gate over approval records.** A malformed record fails safe (it grants nothing), so
   `verify:specs` does not read `approval.json`; the one-file check is the tool.
 - **Runtimes other than Claude Code**, which run no adapter of the guard yet.
-
-## Open questions
-
-- **Q1** — Closing the folder-copy gap would make every folder under `openspec/changes/` count as
-  holding an approval, so the archive step's `git mv` of every SDD change would ask the owner
-  once. The proposal leaves the gap open, documented; say if you want it closed at that cost.
 
 ## Affected specs
 
