@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-04 at `0161633b`
+> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
 
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
@@ -230,7 +230,7 @@ the `@/*` alias. UI here is DOM / shadcn / Tailwind.
 | Cached summary service | `apps/web/src/services/Items/itemsSummary.service.ts` | `.service.ts` | The Items domain's second service, imported from its file and kept out of the barrel the client hooks import: a 'use cache' server read — applyCachePolicy({ life: CacheLifeEnum.MINUTES, tags: ['items-summary'] }) of lib/cache; adapts by hand, as no query wrapper runs on the server |
 | Summary adapter | `apps/web/src/services/Items/ItemsSummary.adapter.ts` | `.adapter.ts` | adaptItemsSummary, ({ dto: IItemDto[] }) => IItemsSummaryViewModel counts |
 | Summary constants | `apps/web/src/services/Items/itemsSummary.constant.ts` | `.constant.ts` | CACHE_LIFE_PROFILE, CACHE_TAG (no magic strings in service) |
-| Auth service | `apps/web/src/services/Auth/auth.service.ts` | `.service.ts` | signInWithPassword: one runCall over the `IAuthGateway` port; a rejection becomes an `AppError` with a messageKey |
+| Auth service | `apps/web/src/services/Auth/auth.service.ts` | `.service.ts` | signInWithPassword: one runCall over the `IAuthGateway` port; a rejection, or a throw before the call returns, becomes an `AppError` with a messageKey |
 | Auth adapter | `apps/web/src/services/Auth/Auth.adapter.ts` | `.adapter.ts` | adaptSignedInUser, ({ dto }) => signed-in user: keeps the user id, drops the access token |
 | Auth constants | `apps/web/src/services/Auth/auth.constant.ts` | `.constant.ts` | AUTH_MUTATION_KEYS: the sign-in mutation key |
 | Auth types | `apps/web/src/services/Auth/auth.type.ts` | `.type.ts` | `ISignedInUser`, what a screen keeps of a sign-in |
