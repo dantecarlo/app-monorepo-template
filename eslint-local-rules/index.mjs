@@ -64,6 +64,13 @@ import {
   dataStateAppOf
 } from './data-state.detect.mjs'
 import {
+  appSrcOf,
+  importFinding,
+  isJudgedSource,
+  LAYER_FINDING,
+  readArchitecture
+} from './architecture.detect.mjs'
+import {
   appOf,
   collectScreenViolations,
   collectTemplateViolations,
@@ -1488,6 +1495,77 @@ const seamTypeVendorFree = {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Rule: layer-imports (harness/architecture ARCH-04 and ARCH-05; ADR 0007)
+// Every `@/` specifier of a source file under an app's src/ reaches only the
+// layers its layer's row of the layer contract lists, and its own layer only
+// as far as the row's own scope allows (./architecture.detect.mjs). The
+// contract is read from the workspace root the config passes (the repository
+// by default), once per lint run; a file under __tests__/ is not judged.
+// ---------------------------------------------------------------------------
+
+const ARCHITECTURE_READS = new Map()
+
+const architectureAt = ({ root }) => {
+  if (!ARCHITECTURE_READS.has(root)) {
+    ARCHITECTURE_READS.set(root, readArchitecture({ root }))
+  }
+  return ARCHITECTURE_READS.get(root)
+}
+
+const layerImports = {
+  create(context) {
+    const path = toRepoPath({
+      filename: context.filename ?? context.getFilename(),
+      root: SEAM_ROOT
+    })
+    const placed = path ? appSrcOf({ path }) : null
+    if (!placed || !isJudgedSource({ srcPath: placed.srcPath })) return {}
+    const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
+    const contract = architectureAt({ root: workspaceRoot })
+    const judge = (source) => {
+      if (source?.type !== 'Literal' || typeof source.value !== 'string') {
+        return
+      }
+      const finding = importFinding({
+        contract,
+        specifier: source.value,
+        srcPath: placed.srcPath
+      })
+      if (!finding) return
+      context.report({
+        data: { from: finding.from, source: source.value, to: finding.to },
+        messageId: finding.kind,
+        node: source
+      })
+    }
+    return {
+      ExportAllDeclaration: (node) => judge(node.source),
+      ExportNamedDeclaration: (node) => judge(node.source),
+      ImportDeclaration: (node) => judge(node.source),
+      ImportExpression: (node) => judge(node.source),
+      TSImportType: (node) =>
+        judge(node.argument?.literal ?? node.argument)
+    }
+  },
+  meta: {
+    docs: {
+      description:
+        'A source file of an app imports through @/ only the layers its row of .agents/contracts/architecture.json lists, and its own layer only as far as the row allows.'
+    },
+    messages: {
+      [LAYER_FINDING.LAYER]:
+        "'{{source}}' is the {{to}} layer, which the {{from}} layer may not import (.agents/contracts/architecture.json): move the code to a layer its row lists, or hand it in as a prop or an argument from a layer that may import it.",
+      [LAYER_FINDING.OWN]:
+        "'{{source}}' reaches another block of the {{from}} layer, which its row of .agents/contracts/architecture.json does not allow: move what both use to a shared layer, or combine them one layer up.",
+      [LAYER_FINDING.UNKNOWN]:
+        "'{{source}}' reaches a folder no layer of .agents/contracts/architecture.json names: move the code into the layer it belongs to."
+    },
+    schema: WORKSPACE_ROOT_SCHEMA,
+    type: 'problem'
+  }
+}
+
 const plugin = {
   meta: { name: 'local', version: '1.0.0' },
   rules: {
@@ -1496,6 +1574,7 @@ const plugin = {
     'core-import-boundary': coreImportBoundary,
     'data-state-contract': dataStateContract,
     'dependency-seam': dependencySeam,
+    'layer-imports': layerImports,
     'pure-domain-adapter': pureDomainAdapter,
     'screen-imports-templates': screenImportsTemplates,
     'seam-type-vendor-free': seamTypeVendorFree,

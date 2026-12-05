@@ -30,6 +30,7 @@ import { registerDataAccessCases } from './data-access.cases.mjs'
 import { registerDataStateCases } from './data-state.cases.mjs'
 import { registerDependencySeamCases } from './dependency-seam.cases.mjs'
 import { registerEslintConfigCases } from './eslint-config.cases.mjs'
+import { registerLayerImportsCases } from './layer-imports.cases.mjs'
 import localRules from './index.mjs'
 import { toSrcAlias } from './package-src-alias.detect.mjs'
 import {
@@ -1007,6 +1008,7 @@ registerDependencySeamCases()
 // primitives a ui block is named after, and the expo-router hooks.
 registerWrappedImportCases()
 registerScreenTemplatesCases()
+registerLayerImportsCases()
 
 // A data state travels as one state and is always drawn (code-standards §17).
 registerDataStateCases()

@@ -429,3 +429,79 @@ export const readApps = ({ root }) =>
       app: `${APPS_DIR}/${name}`,
       entries: walkTree({ base: join(root, APPS_DIR, name, SRC_DIR) })
     }))
+
+// ---------------------------------------------------------------------------
+// The import matrix (local/layer-imports)
+// ---------------------------------------------------------------------------
+
+export const LAYER_FINDING = Object.freeze({
+  LAYER: 'layerImport',
+  OWN: 'ownLayerImport',
+  UNKNOWN: 'unknownLayerImport'
+})
+
+const ALIAS_PREFIX = '@/'
+
+// `{ app, srcPath }` of a repository path under an app's src/, or null.
+const APP_SRC_RE = /^(?<app>apps\/[^/]+)\/src\/(?<srcPath>.+)$/u
+
+export const appSrcOf = ({ path }) => {
+  const groups = APP_SRC_RE.exec(path)?.groups
+  return groups ? { app: groups.app, srcPath: groups.srcPath } : null
+}
+
+// A file of a unit's tests is not judged: a test mocks what its unit
+// reaches, transitively included (ADR 0007).
+export const isJudgedSource = ({ srcPath }) =>
+  !segmentsOf({ path: srcPath }).includes(TESTS_FOLDER)
+
+// The layer a src/ path imports as: a layer, or a root file of rootFiles.
+const importerOf = ({ contract, srcPath }) => {
+  const placed = layerOf({ contract, srcPath })
+  if (placed) return placed
+  const root = (contract?.rootFiles ?? []).find(
+    ({ name }) => name === srcPath
+  )
+  return root
+    ? {
+        block: null,
+        layer: {
+          id: root.name,
+          imports: root.imports,
+          own: OWN_SCOPE.ANY
+        },
+        rest: []
+      }
+    : null
+}
+
+// `{ kind, from, to }` when the file at `srcPath` may not import
+// `specifier`, else null. Only `@/` specifiers are judged: a package is
+// local/dependency-seam's, and a relative import is refused by the alias rule.
+export const importFinding = ({ contract, specifier, srcPath }) => {
+  if (!specifier.startsWith(ALIAS_PREFIX)) return null
+  const importer = importerOf({ contract, srcPath })
+  if (!importer) return null
+  const { layer: from } = importer
+  const target = layerOf({
+    contract,
+    srcPath: specifier.slice(ALIAS_PREFIX.length)
+  })
+  const allowed = from.imports ?? []
+  if (!target) {
+    return allowed.includes(ANY_LAYER)
+      ? null
+      : { from: from.id, kind: LAYER_FINDING.UNKNOWN, to: null }
+  }
+  const { layer: to } = target
+  if (to.id !== from.id) {
+    return allowed.includes(ANY_LAYER) || allowed.includes(to.id)
+      ? null
+      : { from: from.id, kind: LAYER_FINDING.LAYER, to: to.id }
+  }
+  if (from.own === OWN_SCOPE.ANY) return null
+  if (from.own === OWN_SCOPE.BLOCK && target.block === importer.block) {
+    return null
+  }
+  return { from: from.id, kind: LAYER_FINDING.OWN, to: to.id }
+}
