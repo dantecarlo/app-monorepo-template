@@ -84,7 +84,8 @@ const NO_TESTID_SELECTORS = [
 // ---------------------------------------------------------------------------
 // fetch-in-views ban (code-standards Rule 6: "Never call fetch directly in
 // components or hooks — always through a service function"). Applied to
-// *.screen.tsx / *.component.tsx / *.hook.ts via NO_FETCH_IN_VIEW_OVERRIDE.
+// *.screen.tsx / *.component.tsx / *.provider.tsx / *.hook.ts via
+// NO_FETCH_IN_VIEW_OVERRIDE.
 // Covers both bare `fetch(...)` and member `*.fetch(...)` (e.g. window.fetch).
 // ---------------------------------------------------------------------------
 const NO_FETCH_SELECTORS = [
@@ -303,10 +304,11 @@ const FILENAME_MATCH_GLOB = '**/src/**/!(index).{ts,tsx}'
 // is false, so only the final extension is removed), so the suffix glob is
 // matched against e.g. `useItems.hook` / `X.screen` — NO trailing `.{ts,tsx}`.
 const FILENAME_SUFFIX_GLOB =
-  '*.{component,screen,style,hook,service,adapter,type,store,constant,helper,config,schema,spec,test}'
+  '*.{component,screen,provider,style,hook,service,adapter,type,store,constant,helper,config,schema,spec,test}'
 
 const FILENAME_NAMING_MESSAGE =
   'Source files must use a fractal suffix: .component.tsx / .screen.tsx / ' +
+  '.provider.tsx / ' +
   '.style.ts / .hook.ts / .service.ts / .adapter.ts / .type.ts / ' +
   '.store.ts / .constant.ts / .helper.ts / .config.ts / .schema.ts / ' +
   '.test.{ts,tsx} — or be an index.ts barrel (code-standards Rule 4).'
@@ -480,7 +482,7 @@ const LOGIC_IN_HOOK_SELECTOR_SET = [
 ]
 
 export const LOGIC_IN_HOOK_OVERRIDE = {
-  files: ['**/*.screen.tsx', '**/*.component.tsx'],
+  files: ['**/*.screen.tsx', '**/*.component.tsx', '**/*.provider.tsx'],
   rules: {
     // 2+ useState / branching handlers / captured .map/.filter/.sort/.reduce
     // derivations are logic, not render — ERROR.
@@ -596,7 +598,7 @@ export const TEST_INFRA_OVERRIDE = {
 
 export const TW4_NAMED_WIDTH_OVERRIDE = {
   files: ['**/*.tsx', '**/*.style.ts', '**/*.style.tsx'],
-  ignores: ['**/*.component.tsx', '**/*.screen.tsx'],
+  ignores: ['**/*.component.tsx', '**/*.screen.tsx', '**/*.provider.tsx'],
   rules: {
     // Re-spread the test-id ban alongside the TW4 width guard — this block
     // redeclares no-restricted-syntax, which replaces (not merges) the base.
@@ -636,7 +638,12 @@ export const DTS_FILE_OVERRIDE = {
 // their siblings first, so it enters with no exemption file.
 // ---------------------------------------------------------------------------
 export const SUFFIX_CONTRACT_OVERRIDE = {
-  files: ['**/*.component.tsx', '**/*.screen.tsx', '**/*.hook.ts'],
+  files: [
+    '**/*.component.tsx',
+    '**/*.screen.tsx',
+    '**/*.provider.tsx',
+    '**/*.hook.ts'
+  ],
   rules: { 'local/suffix-contract': 'error' }
 }
 
@@ -706,6 +713,7 @@ export const DATA_ACCESS_OVERRIDES = [
     files: [
       'apps/*/src/**/*.hook.ts',
       'apps/*/src/**/*.component.tsx',
+      'apps/*/src/**/*.provider.tsx',
       'apps/*/src/**/*.screen.tsx'
     ],
     ignores: APP_TESTS,
