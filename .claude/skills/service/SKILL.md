@@ -221,17 +221,20 @@ import { request{Domain}List } from '@/services/{Domain}/{domain}Source.helper'
 export const get{Domain}List = (
   params: IGet{Domain}ListParams
 ): Promise<I{Domain}Dto[]> =>
-  runQuery({ error: {DOMAIN}_FETCH_ERROR, query: request{Domain}List(params) })
+  runQuery({ error: {DOMAIN}_FETCH_ERROR, query: () => request{Domain}List(params) })
 
 // A port that resolves or rejects: runCall
 export const signInWithPassword = (
   credentials: ISignInWithPasswordParams
 ): Promise<IAuthSession> =>
-  runCall({ call: getAuthGateway().signIn(credentials) })
+  runCall({ call: () => getAuthGateway().signIn(credentials) })
 ```
 
 Rules:
 - Arrow const, single-object params, ONE runner call per function
+- Hand the runner a function that starts the work (`query: () => …`, `call: () => …`), never
+  its promise: the runner calls it inside its own `try`, so a throw before the first answer
+  still becomes an `AppError`
 - Returns raw DTOs, never a ViewModel or a formatted string; no transformation here
 - Never throws, catches, builds an `AppError` or an `Error`, or branches on `error`:
   `local/service-calls-runner` holds it. `runQuery` throws the `AppError` the descriptor

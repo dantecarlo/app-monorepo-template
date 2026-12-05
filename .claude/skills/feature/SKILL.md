@@ -170,10 +170,11 @@ import { request{Domain}List } from '@/services/{Domain}/{domain}Source.helper'
 export const get{Domain}List = (
   params: IGet{Domain}ListParams
 ): Promise<I{Domain}Dto[]> =>
-  runQuery({ error: {DOMAIN}_FETCH_ERROR, query: request{Domain}List(params) })
+  runQuery({ error: {DOMAIN}_FETCH_ERROR, query: () => request{Domain}List(params) })
 ```
 
-A port that resolves or rejects uses `runCall({ call })` instead. Write the source and the
+A port that resolves or rejects uses `runCall({ call: () => … })` instead. Each runner takes a
+function that starts the work, never its promise, so a throw before it answers is caught too. Write the source and the
 `create{Domain}` service the same way; `service` § Step 3 has the source's code.
 
 ---

@@ -177,7 +177,8 @@ src/services/
 - Service and adapter are **always paired**. Never create one without the other.
 - A service is **one runner call**: `runQuery({ error, query })` for a source that answers
   `{ data, error }`, `runCall({ call })` for a port that resolves or rejects, both from
-  `@app/core`. It never throws, catches, builds an error or branches on `error`
+  `@app/core`, each handed a function that starts the work (`query: () => answerItems(params)`),
+  never its promise, so a throw before the first answer becomes an `AppError` too. It never throws, catches, builds an error or branches on `error`
   (`local/service-calls-runner`). Its error descriptor, `{ code, messageKey } as const satisfies
   RunQueryErrorDescriptorType`, lives in `<domain>.constant.ts`.
 - The adapter is pure and a hook hands it to the wrapper as the `adapter` option; nothing calls

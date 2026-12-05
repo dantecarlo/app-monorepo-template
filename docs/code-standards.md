@@ -335,11 +335,13 @@ A service is **one runner call** (`docs/decisions/0006-data-access-layering.md`)
 `runQuery` from `@app/core` for a source that answers `{ data, error }`, `runCall` for a port
 that resolves or rejects. It names its source and its error descriptor; the runner returns the
 data or throws the `AppError` they make. A service throws, catches, builds an error and branches
-on one nowhere.
+on one nowhere. It hands the runner a function that starts the work, never its promise: the
+runner calls it inside its own `try`, so a throw before the first answer becomes the `AppError`
+too.
 
 ```ts
 export const getItems = (params: IGetItemsParams): Promise<IItemDto[]> =>
-  runQuery({ error: ITEMS_FETCH_ERROR, query: answerItems(params) })
+  runQuery({ error: ITEMS_FETCH_ERROR, query: () => answerItems(params) })
 ```
 
 The adapter maps one DTO to one view model, `({ dto }) => view`, and is pure: no async, no

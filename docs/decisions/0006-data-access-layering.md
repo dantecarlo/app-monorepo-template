@@ -39,13 +39,16 @@ view → hook → useAppQuery / useAppMutation (lib/query) → service → runQu
                          └── adapter ({ dto }) => view, passed as the `adapter` option
 ```
 
-1. **The runners live in `packages/core/src/errors/`.** `runQuery({ query, error })` awaits an
-   answer `{ data, error }` and returns its data, or throws the `AppError` its `error` names: a
-   descriptor `{ code, messageKey }` or a classifier `({ error }) => AppError`, with the source's
-   error as the cause; a query that rejects becomes the `AppError` `buildServiceError` makes of
-   it. `runCall({ call })` runs a port call that resolves or rejects and turns a rejection into
-   that same `AppError`. They know nothing but `AppError`, so a project that prunes Supabase keeps
-   them.
+1. **The runners live in `packages/core/src/errors/`.** `runQuery({ query, error })` calls
+   `query`, awaits its answer `{ data, error }` and returns its data, or throws the `AppError`
+   its `error` names: a descriptor `{ code, messageKey }` or a classifier
+   `({ error }) => AppError`, with the source's error as the cause; a query that rejects becomes
+   the `AppError` `buildServiceError` makes of it. `runCall({ call })` calls `call`, a port call
+   that resolves or rejects, and turns a rejection into that same `AppError`. Each takes a
+   function that starts the work, never its promise, and calls it inside its own `try`: a throw
+   before the first answer, such as a gateway that cannot be built, becomes an `AppError` too
+   instead of escaping raw. They know nothing but `AppError`, so a project that prunes Supabase
+   keeps them.
 2. **A service is one runner call** that names its source and its error descriptor. It throws,
    catches, builds an error and branches on one nowhere. `local/service-calls-runner` holds it.
 3. **An adapter is `({ dto }) => view`**, pure, and a hook or a view references it only as the
