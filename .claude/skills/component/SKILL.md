@@ -74,13 +74,13 @@ OR recurring (appears 2+ times here or will appear elsewhere)?
 ### 0b'. A template is a component too
 
 A layout a screen renders at its root (decision 0004) is a template:
-`apps/*/src/components/templates/<Name>Template/`. The `screen` skill sends it here when no row
+`apps/*/src/templates/<Name>Template/`. The `screen` skill sends it here when no row
 of the decision tree of `docs/architecture/screen-templates.md` fits, or when a second screen repeats a layout built
 on `ScreenTemplate`.
 
 - It composes `ui/` blocks only: every file of it, its `hooks/` and `models/` included, imports
   `@/components/ui/*`, its own files, another template by its barrel
-  (`@/components/templates/ScreenTemplate`), `react`, its contract from `@app/ui-contracts`,
+  (`@/templates/ScreenTemplate`), `react`, its contract from `@app/ui-contracts`,
   `View`, `StyleSheet` and `Platform`, the layout constants, the tokens and types; nothing else
   (`local/template-imports-ui`). A host primitive it needs (a scroll, a list, the keyboard) is a
   `ui/` block first.

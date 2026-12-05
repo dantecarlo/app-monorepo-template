@@ -1,5 +1,5 @@
-import { InfoTemplate } from '@/components/templates/InfoTemplate'
 import { useAbout } from '@/screens/About/hooks/useAbout.hook'
+import { InfoTemplate } from '@/templates/InfoTemplate'
 
 export const AboutScreen = () => {
   const about = useAbout()

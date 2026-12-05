@@ -1166,8 +1166,8 @@ const analyticsPropertyShape = {
 // A screen renders a template and reaches no ui block; a template reaches
 // nothing but ui blocks, its own files and the layout it positions with
 // (./screen-templates.detect.mjs). Each judges an app only once it has a
-// src/components/templates/ folder, read from the workspace root the config
-// passes (the repository by default), once per app per lint run.
+// src/templates/ folder, the templates layer's, read from the workspace root
+// the config passes (the repository by default), once per app per lint run.
 // ---------------------------------------------------------------------------
 
 const TEMPLATES_READERS = new Map()
@@ -1217,17 +1217,17 @@ const screenImportsTemplates = {
   meta: {
     docs: {
       description:
-        'A screen exports a component that renders a template of components/templates, its own components, Suspense and fragments, and imports no other block of components/.'
+        'A screen exports a component that renders a template of templates/, its own components, Suspense and fragments, and imports nothing from components/.'
     },
     messages: {
       screenElement:
         "A screen renders only a template's elements, its own components/, Suspense and fragments, never '{{source}}': move it into a component of the screen, or into the template (docs/architecture/screen-templates.md).",
       screenImportsComponent:
-        "A screen imports from @/components only templates, never '{{source}}': render the template that composes it, or add the block to a template (docs/architecture/screen-templates.md).",
+        "A screen imports nothing from @/components, where no template lives, never '{{source}}': render the template that composes it, or add the block to a template (docs/architecture/screen-templates.md).",
       screenWithoutComponent:
         'A screen file exports its component: a function, memo or forwardRef of one, through its declaration, export { X } or export default X.',
       screenWithoutTemplate:
-        'A screen renders a template of @/components/templates at its root: walk the decision tree of docs/architecture/screen-templates.md to pick one.'
+        'A screen renders a template of @/templates at its root: walk the decision tree of docs/architecture/screen-templates.md to pick one.'
     },
     schema: WORKSPACE_ROOT_SCHEMA,
     type: 'problem'

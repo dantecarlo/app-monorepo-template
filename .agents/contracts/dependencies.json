@@ -22,10 +22,10 @@
       "category": "ui",
       "owner": "core",
       "seam": [
-        "apps/*/src/components/templates/**",
         "apps/*/src/components/ui/**",
         "apps/*/src/lib/query/**",
-        "apps/*/src/screens/**"
+        "apps/*/src/screens/**",
+        "apps/*/src/templates/**"
       ],
       "note": "The props contract of every template and the data state (decision 0004): templates and ui blocks implement them, screen hooks build a state with toDataState, and lib/query hands it the query flags."
     },

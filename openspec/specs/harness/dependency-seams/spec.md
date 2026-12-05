@@ -477,7 +477,7 @@ pair.
 
 The ESLint config SHALL apply every rule set more than one workspace shares by pattern, never by
 naming a workspace: the base rules and the filename suffix rules to every TypeScript file of
-`apps/*/**` and `packages/*/**`; the casing of `src/components/ui/` and `src/components/templates/` folders, the styling
+`apps/*/**` and `packages/*/**`; the casing of `src/components/ui/` and `src/templates/` folders, the styling
 pillar and the screen-template rules to every app; the fractal, logic-in-hook, suffix-contract and test overrides to every file of their
 suffix; and `local/dependency-seam` at `error` to every JavaScript and TypeScript file of
 `apps/*/**` and `packages/*/**`; each block registering the plugins it needs, so an app added under

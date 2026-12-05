@@ -158,7 +158,7 @@ test('a table whose markers are gone is skipped', () => {
 const FIXTURE_ROOT = mkdtempSync(join(tmpdir(), 'docs-generate-'))
 after(() => rmSync(FIXTURE_ROOT, { recursive: true }))
 
-const TEMPLATES = 'apps/web/src/components/templates'
+const TEMPLATES = 'apps/web/src/templates'
 const CONTRACT = 'packages/ui-contracts/src/index.ts'
 
 const writeFixture = ({ path, text }) => {
@@ -182,7 +182,7 @@ const FIXTURE = {
   [CONTRACT]:
     'export interface ICardTemplateContract {\n  title: string\n}\n',
   [`${TEMPLATES}/BareTemplate/index.ts`]:
-    "export { BareTemplate } from '@/components/templates/BareTemplate/BareTemplate.component'\n",
+    "export { BareTemplate } from '@/templates/BareTemplate/BareTemplate.component'\n",
   [`${TEMPLATES}/BareTemplate/BareTemplate.component.ts`]: [
     'export interface IBareTemplateProps {',
     '  title: string',
@@ -191,7 +191,7 @@ const FIXTURE = {
     ''
   ].join('\n'),
   [`${TEMPLATES}/CardTemplate/index.ts`]:
-    "export { CardTemplate } from '@/components/templates/CardTemplate/CardTemplate.component'\n",
+    "export { CardTemplate } from '@/templates/CardTemplate/CardTemplate.component'\n",
   [`${TEMPLATES}/CardTemplate/CardTemplate.component.ts`]: [
     "import type { ICardTemplateContract } from '@app/ui-contracts'",
     'export const CardTemplate = ({ title }: ICardTemplateContract): string => title',
@@ -445,13 +445,19 @@ test('the inventories write one block per owner of their entries', () => {
     },
     prefix: 'docs-generate-owners-',
     use: ({ root }) => {
-      assert.deepEqual([...skillsGenerator.generate({ root }).blocks.keys()], [
-        'skills/core',
-        'skills/extra'
-      ])
+      assert.deepEqual(
+        [...skillsGenerator.generate({ root }).blocks.keys()],
+        ['skills/core', 'skills/extra']
+      )
       const generators = [skillsGenerator]
-      assert.deepEqual(runGenerators({ check: false, generators, root }), [])
-      const written = readFileSync(join(root, 'docs/maps/global-map.md'), 'utf8')
+      assert.deepEqual(
+        runGenerators({ check: false, generators, root }),
+        []
+      )
+      const written = readFileSync(
+        join(root, 'docs/maps/global-map.md'),
+        'utf8'
+      )
       assert.ok(written.includes('| `one` |'))
       assert.ok(written.includes('| `two` |'))
       rmSync(join(root, '.claude/skills/two'), { recursive: true })

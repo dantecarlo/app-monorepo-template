@@ -803,7 +803,7 @@ The mobile app's web export SHALL render the root route in a centred column at m
 with no horizontal overflow and every interactive control that is not fixed or sticky inside the
 viewport, at 390, 768, 1280 and 1920 px wide.
 
-**Evidence:** `apps/mobile/src/helpers/layout.style.ts:12-16`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplate.style.ts:10-18`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:18-26`, `apps/mobile/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:24-45`
+**Evidence:** `apps/mobile/src/helpers/layout.style.ts:12-16`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplate.style.ts:10-18`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:18-26`, `apps/mobile/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:24-45`
 
 #### Scenario: the four viewport widths
 
@@ -2648,47 +2648,47 @@ or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
 ### Requirement: MOBILE-86 — One base template positions a screen
 
-`src/components/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
+`src/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
 `Content`, `List` and `Footer`, each positioning the `ui/` blocks of MOBILE-85 with no look of its
 own: `Header` elevates once the content scrolls, `Content` is a `scroll` or `static` region,
 `List` renders `ScreenList` with its data state, and `Footer` is `docked` or `floating`, a
 floating footer leaving room under the content with no prop on `Content`.
 
-**Evidence:** `apps/mobile/src/components/templates/ScreenTemplate/index.ts:1-12`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:10-34`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:11-23`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:5-26`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-34`
+**Evidence:** `apps/mobile/src/templates/ScreenTemplate/index.ts:1-12`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:10-34`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:11-23`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:5-26`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-34`
 
 #### Scenario: a screen with a header and content
 
 - **GIVEN** a `Root` with a `Header` titled "Items" and a `Content` holding a paragraph
 - **WHEN** it renders
 - **THEN** the heading "Items" and the paragraph are shown
-- **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
+- **Test:** `apps/mobile/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
 
 #### Scenario: a floating footer clears the content
 
 - **GIVEN** a `Root` with a `Content` and a `Footer` whose `variant` is `floating`
 - **WHEN** it renders
 - **THEN** the content leaves room at its bottom for the footer
-- **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
+- **Test:** `apps/mobile/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
 
 #### Scenario: a list part in error
 
 - **GIVEN** a `List` with a header and an `error` data state with an `onRetry`
 - **WHEN** it renders and the retry is pressed
 - **THEN** the header and the error are shown, and `onRetry` is called once
-- **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
+- **Test:** `apps/mobile/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
 
 <!-- region screen-templates -->
 
 ### Requirement: MOBILE-87 — The info and status presets are filled only by props
 
-`src/components/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
-footer with a meta line and a primary action) and `src/components/templates/StatusTemplate` (a
+`src/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
+footer with a meta line and a primary action) and `src/templates/StatusTemplate` (a
 `tone` of `success`, `info` or `wall`, a heading, a message, an illustration slot, a primary
 and an optional secondary action in a docked footer) SHALL be built on `ScreenTemplate`, take
 their props from `@app/ui-contracts`, render only what their props carry, and each be rendered
 by a demo screen of the app.
 
-**Evidence:** `apps/mobile/src/components/templates/InfoTemplate/InfoTemplate.component.tsx:8-42`, `apps/mobile/src/components/templates/StatusTemplate/StatusTemplate.component.tsx:12-52`, `apps/mobile/src/screens/About/About.screen.tsx:4-17`, `apps/mobile/src/screens/UpdateWall/UpdateWall.screen.tsx:7-19`
+**Evidence:** `apps/mobile/src/templates/InfoTemplate/InfoTemplate.component.tsx:8-42`, `apps/mobile/src/templates/StatusTemplate/StatusTemplate.component.tsx:12-52`, `apps/mobile/src/screens/About/About.screen.tsx:4-17`, `apps/mobile/src/screens/UpdateWall/UpdateWall.screen.tsx:7-19`
 
 #### Scenario: an info screen from props
 
@@ -2696,28 +2696,28 @@ by a demo screen of the app.
   and "1.2.3", and a bullets section
 - **WHEN** it renders
 - **THEN** the hero, the section heading, the label, the value and each bullet are shown
-- **Test:** `apps/mobile/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
+- **Test:** `apps/mobile/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
 
 #### Scenario: an info link
 
 - **GIVEN** an `InfoTemplate` with a links section holding "Privacy"
 - **WHEN** the link is pressed
 - **THEN** its handler is called once
-- **Test:** `apps/mobile/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
+- **Test:** `apps/mobile/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
 
 #### Scenario: a wall with its action
 
 - **GIVEN** a `StatusTemplate` with `tone` `wall`, a heading, a message and a primary action
 - **WHEN** the primary action is pressed
 - **THEN** its handler is called once, and no back or close control is rendered
-- **Test:** `apps/mobile/src/components/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
+- **Test:** `apps/mobile/src/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
 
 <!-- endregion screen-templates -->
 
 ### Requirement: MOBILE-88 — A route renders one screen, and every screen renders a template
 
 Every route entry under `src/app/` SHALL render exactly one screen, and every
-`src/screens/**/*.screen.tsx` SHALL render a template of `src/components/templates/` at its root,
+`src/screens/**/*.screen.tsx` SHALL render a template of `src/templates/` at its root,
 its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
 
 **Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `eslint-local-rules/screen-templates.detect.mjs:374-435`

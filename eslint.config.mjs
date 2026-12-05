@@ -308,7 +308,7 @@ export const createConfig = ({
     },
 
     // -----------------------------------------------------------------------
-    // Every app: the casing of its components/ui and components/templates blocks.
+    // Every app: the casing of its components/ui, providers and templates blocks.
     // -----------------------------------------------------------------------
     {
       files: [APP_SOURCES],

@@ -57,7 +57,7 @@ import { collectSpecFindings } from './specs.detect.mjs'
 const ALWAYS_PRUNED = 'template-maintainer'
 const GATES_FILE = '.agents/contracts/gates.json'
 const MANIFEST_FILE = 'template.manifest.json'
-const TEMPLATES_FOLDER = 'src/components/templates/'
+const TEMPLATES_FOLDER = 'src/templates/'
 const LIVING_SPEC = /^openspec\/specs\/.+\/spec\.md$/u
 const SKILL_OR_AGENT =
   /^(?:\.claude\/skills\/[^/]+\/SKILL\.md|\.agents\/agents\/[^/]+\.agent\.md)$/u

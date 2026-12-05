@@ -328,9 +328,9 @@ export const FILENAME_RULES = {
   ]
 }
 
-// PascalCase on the block folders inside an app's components/ui and
-// components/templates (shadcn keeps ui/ itself lowercase by convention, and
-// templates/ follows it; this matches their CONTENTS only). A
+// PascalCase on the block folders inside an app's components/ui, templates
+// and providers (shadcn keeps ui/ itself lowercase by convention, and the
+// layer folders follow it; this matches their CONTENTS only). A
 // block's __tests__/ folder keeps its own name. check-file matches the glob
 // anywhere in the folder path (`contains`) and checks every part a wildcard
 // captures, so the glob starts at src/ and names no app: the app folder would
@@ -339,8 +339,9 @@ export const UI_FOLDER_CASING_RULES = {
   'check-file/folder-naming-convention': [
     'error',
     {
-      'src/components/templates/**/!(__tests__)/': 'PASCAL_CASE',
-      'src/components/ui/**/!(__tests__)/': 'PASCAL_CASE'
+      'src/components/ui/**/!(__tests__)/': 'PASCAL_CASE',
+      'src/providers/**/!(__tests__)/': 'PASCAL_CASE',
+      'src/templates/**/!(__tests__)/': 'PASCAL_CASE'
     }
   ]
 }
@@ -772,9 +773,9 @@ export const wrappedImportOverride = ({ workspaceRoot }) => ({
 // imports no other block, a template imports only ui blocks, its own files
 // and the layout; and a data state travels as one state that is always drawn.
 // Wired by pattern over every app; the template rules read whether an app has
-// src/components/templates/ under `workspaceRoot`, so an app with no
-// templates is not judged, and the data-state rule reads the props types of
-// the app and of @app/ui-contracts there.
+// src/templates/, the templates layer's folder, under `workspaceRoot`, so an
+// app with no templates is not judged, and the data-state rule reads the
+// props types of the app and of @app/ui-contracts there.
 // ---------------------------------------------------------------------------
 export const screenTemplatesOverride = ({ workspaceRoot }) => ({
   files: ['apps/*/src/**/*.{ts,tsx}'],

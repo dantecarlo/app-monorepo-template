@@ -1,11 +1,11 @@
 import { ScreenFooterVariantEnum } from '@app/ui-contracts'
 
-import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
 import { DashboardHeader } from '@/screens/ItemsDashboard/components/DashboardHeader'
 import { DashboardNav } from '@/screens/ItemsDashboard/components/DashboardNav'
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard'
 import { StatsCard } from '@/screens/ItemsDashboard/components/StatsCard'
 import { useItems } from '@/screens/ItemsDashboard/hooks/useItems.hook'
+import * as ScreenTemplate from '@/templates/ScreenTemplate'
 
 export const ItemsDashboardScreen = () => {
   const {
