@@ -34,6 +34,9 @@ The owner's words, verbatim:
   completeness among it, runs as its own change after that one; the main session relayed the
   approval and started this change the same day, with decision 29's 500-character limit as the
   request.
+- 2026-12-05 (translated from Spanish): "I approve it", answering "Do you approve #111 with both
+  recommendations (Q1 and Q2)?", relayed by the main session. That approves this proposal and
+  decides Q1 and Q2 as recommended (§ Open questions).
 
 ## What changes
 
@@ -124,13 +127,15 @@ The owner's words, verbatim:
   check is never forced or skipped" forbids; **an overlay outside the vendored files now**
   (`.agents/skill-overlays/archify/`) cannot change what the runtime lists without the overlay
   projection stage 5.1 builds, so the gate would pass on a description no runtime reads.
+  **Decided 2026-12-05 by the owner: as recommended.**
 - **Q2 — The Output sections of the seven skills #108 edits.** Recommended: **add them after #108
-  merges**, in a task that first merges `origin/main` into this branch (T9), with the gate step
-  registered after it, so `pnpm validate` is never red on this branch and the bodies never
+  merges**, in a task that first merges `origin/main` into this branch (T8), with the gate step
+  registered after it (T9), so `pnpm validate` is never red on this branch and the bodies never
   conflict. The alternatives: a `templates/` file now, which merges cleanly but which no line of
   the skill points to, so the agent that loads it never reads it; or an Output section appended
   now, which the constraint on those seven files rules out. If #108 has not merged when every
-  other task is done, this change waits at T9 and says so.
+  other task is done, this change waits at T8 and says so. **Decided 2026-12-05 by the owner: as
+  recommended.**
 
 ## Affected specs
 

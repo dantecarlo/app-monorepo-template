@@ -203,8 +203,9 @@ that does not parse, and each of those rules a file breaks, naming the case.
 
 ### Requirement: SKILL-07 — Every skill has a template its evals assert
 
-Every skill SHALL have a template, a file under its `templates/` folder or a `## Output` heading in
-its `SKILL.md`, and at least one assertion of its evals SHALL name it: the path
+Every skill SHALL have a template, a file under its `templates/` folder or an Output section in
+its `SKILL.md`, a level-two heading outside a code fence whose first word is `Output` (`## Output`,
+`## Output Format`), and at least one assertion of its evals SHALL name it: the path
 `templates/<file>` of one of its template files, or the words `Output section` for its Output
 heading. `verify:skill-completeness` SHALL report a skill with no template, and a skill whose
 assertions name none.
