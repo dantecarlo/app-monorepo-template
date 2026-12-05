@@ -5,7 +5,7 @@ import {
 } from '@app/i18n'
 import type { ReactElement } from 'react'
 
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import type { AppMessagesType } from '@/lib/i18n/AppI18nProvider.type'
 import { render } from '@/test/test.helper'
 

@@ -2,7 +2,7 @@ import type { IAuthGateway, IAuthSession } from '@app/core'
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { useAuthBootstrap } from '@/components/AuthProvider/useAuthBootstrap.hook'
+import { useAuthBootstrap } from '@/providers/AuthProvider/useAuthBootstrap.hook'
 import { useAuthStore } from '@/stores/auth.store'
 
 const mockSession: IAuthSession = {

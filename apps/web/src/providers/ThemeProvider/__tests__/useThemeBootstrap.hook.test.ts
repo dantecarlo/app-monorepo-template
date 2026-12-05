@@ -1,8 +1,8 @@
 import { ThemeEnum } from '@app/tokens'
 import { beforeEach, describe, expect, test } from 'vitest'
 
-import { useThemeBootstrap } from '@/components/ThemeProvider/useThemeBootstrap.hook'
 import { THEME_ATTRIBUTE } from '@/lib/theme/theme.constant'
+import { useThemeBootstrap } from '@/providers/ThemeProvider/useThemeBootstrap.hook'
 import { useThemeStore } from '@/stores/theme.store'
 import { renderHook } from '@/test/test.helper'
 

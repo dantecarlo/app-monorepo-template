@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 import { toAppQueryClient } from '@/lib/query/appQueryClient.adapter'
-import { AppQueryProvider } from '@/lib/query/AppQueryProvider.component'
+import { AppQueryProvider } from '@/lib/query/AppQueryProvider.provider'
 
 /**
  * A query client for one test: no query or mutation retries, so a failure

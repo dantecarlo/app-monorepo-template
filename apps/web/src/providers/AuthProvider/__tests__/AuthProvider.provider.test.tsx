@@ -2,7 +2,7 @@ import type { IAuthGateway } from '@app/core'
 import { render } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 
-import { AuthProvider } from '@/components/AuthProvider/AuthProvider.component'
+import { AuthProvider } from '@/providers/AuthProvider/AuthProvider.provider'
 import { useAuthStore } from '@/stores/auth.store'
 
 const makeGateway = (): IAuthGateway => ({

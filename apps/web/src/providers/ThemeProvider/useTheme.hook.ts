@@ -3,12 +3,12 @@
 import { type ThemeEnumType } from '@app/tokens'
 import { useCallback } from 'react'
 
-import type { IUseThemeResult } from '@/components/ThemeProvider/ThemeProvider.type'
 import {
   THEME_ATTRIBUTE,
   THEME_COOKIE_MAX_AGE_SECONDS,
   THEME_COOKIE_NAME
 } from '@/lib/theme/theme.constant'
+import type { IUseThemeResult } from '@/providers/ThemeProvider/ThemeProvider.type'
 import {
   selectSetTheme,
   selectTheme,

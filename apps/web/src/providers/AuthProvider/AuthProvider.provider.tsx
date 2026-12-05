@@ -2,8 +2,8 @@
 
 import type { JSX } from 'react'
 
-import type { IAuthProviderProps } from '@/components/AuthProvider/AuthProvider.type'
-import { useAuthBootstrap } from '@/components/AuthProvider/useAuthBootstrap.hook'
+import type { IAuthProviderProps } from '@/providers/AuthProvider/AuthProvider.type'
+import { useAuthBootstrap } from '@/providers/AuthProvider/useAuthBootstrap.hook'
 
 export const AuthProvider = ({
   children,

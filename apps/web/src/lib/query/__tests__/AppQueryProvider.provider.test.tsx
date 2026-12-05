@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { toAppQueryClient } from '@/lib/query/appQueryClient.adapter'
-import { AppQueryProvider } from '@/lib/query/AppQueryProvider.component'
+import { AppQueryProvider } from '@/lib/query/AppQueryProvider.provider'
 import type { IAppQueryProviderProps } from '@/lib/query/AppQueryProvider.type'
 import { toQueryKey } from '@/lib/query/queryKey.helper'
 import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'

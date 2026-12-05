@@ -713,7 +713,7 @@ gateway of its root layout returns (MOBILE-83) with the status authenticated or 
 and keep both in step with every later auth state change until unmount.
 
 
-**Evidence:** `apps/mobile/src/components/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:41`
+**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:41`
 
 #### Scenario: before the gateway answers
 
@@ -727,7 +727,7 @@ and keep both in step with every later auth state change until unmount.
 - **GIVEN** an auth gateway
 - **WHEN** the auth provider renders with it
 - **THEN** the bootstrap runs with that gateway
-- **Test:** `apps/mobile/src/components/AuthProvider/__tests__/AuthProvider.component.test.tsx` › "calls getSession on mount via bootstrap"
+- **Test:** `apps/mobile/src/providers/AuthProvider/__tests__/AuthProvider.provider.test.tsx` › "calls getSession on mount via bootstrap"
 
 #### Scenario: a stored session exists
 
@@ -886,22 +886,22 @@ the theme background and a retry control that re-renders the route, and reportin
 caught to the observability port once, through `reportBoundaryError` under
 `src/lib/observability/`, however often it renders.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:22`, `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx:14`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/mobile/src/components/ui/Screen/Screen.component.tsx:25`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:22`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:14`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/mobile/src/components/ui/Screen/Screen.component.tsx:25`
 
 #### Scenario: a route crashes while rendering
 
 - **GIVEN** a route throws while rendering
 - **WHEN** the root error boundary renders and its retry control is pressed
 - **THEN** the generic error title and message are shown in an alert, and the route is re-rendered once
-- **Test:** `apps/mobile/src/components/RootErrorBoundary/__tests__/RootErrorBoundary.component.test.tsx` › "renders the generic error state for a render crash"
-- **Test:** `apps/mobile/src/components/RootErrorBoundary/__tests__/RootErrorBoundary.component.test.tsx` › "calls retry when the retry control is pressed"
+- **Test:** `apps/mobile/src/providers/RootErrorBoundary/__tests__/RootErrorBoundary.provider.test.tsx` › "renders the generic error state for a render crash"
+- **Test:** `apps/mobile/src/providers/RootErrorBoundary/__tests__/RootErrorBoundary.provider.test.tsx` › "calls retry when the retry control is pressed"
 
 #### Scenario: the crash is reported
 
 - **GIVEN** the root error boundary holding a caught error
 - **WHEN** it renders, and renders again with the same error
 - **THEN** the observability port captures that error once, with the boundary source
-- **Test:** `apps/mobile/src/components/RootErrorBoundary/__tests__/RootErrorBoundary.component.test.tsx` › "reports the crash to observability once"
+- **Test:** `apps/mobile/src/providers/RootErrorBoundary/__tests__/RootErrorBoundary.provider.test.tsx` › "reports the crash to observability once"
 
 #### Scenario: the report helper
 
@@ -925,7 +925,7 @@ component blocks in a component block (`src/components/ui/`, or a screen's own `
 their NativeWind classes, StyleSheet entries and style slots carry only layout, spacing, size,
 position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx:10`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
 
 #### Scenario: a screen StyleSheet entry carries a colour
 
@@ -2019,14 +2019,14 @@ SHALL give every hook `useIsAppMutating`, true while a mutation whose key equals
 handed runs, and false for a mutation under a longer key and once that mutation settled. A hook
 SHALL refresh data after a write only through the `invalidates` of its mutation (MOBILE-91).
 
-**Evidence:** `apps/mobile/src/lib/query/AppQueryProvider.component.tsx:11-17`, `apps/mobile/src/lib/query/appQueryClient.type.ts:10-12`, `apps/mobile/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/mobile/src/lib/query/useIsAppMutating.hook.ts:9-10`
+**Evidence:** `apps/mobile/src/lib/query/AppQueryProvider.provider.tsx:11-17`, `apps/mobile/src/lib/query/appQueryClient.type.ts:10-12`, `apps/mobile/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/mobile/src/lib/query/useIsAppMutating.hook.ts:9-10`
 
 #### Scenario: the provider
 
 - **GIVEN** `AppQueryProvider` handed a query client
 - **WHEN** a hook inside it runs a query through `useAppQuery`
 - **THEN** the query's data is cached in that client
-- **Test:** `apps/mobile/src/lib/query/__tests__/AppQueryProvider.component.test.tsx` › "gives its tree the query client it is handed"
+- **Test:** `apps/mobile/src/lib/query/__tests__/AppQueryProvider.provider.test.tsx` › "gives its tree the query client it is handed"
 
 #### Scenario: the opaque client
 
@@ -2235,13 +2235,13 @@ The mobile app SHALL hold the native splash screen when the root layout loads, t
 `holdSplashScreen` of `src/lib/bootstrap/splashScreen.adapter.ts`, load its fonts and hide the
 splash through `useAppBootstrap` of `src/lib/bootstrap/useAppBootstrap.hook.ts` (MOBILE-02), and
 give its tree the device's safe area through `AppSafeAreaProvider` of
-`src/lib/bootstrap/AppSafeAreaProvider.component.tsx`. Only `splashScreen.adapter.ts` SHALL import
+`src/lib/bootstrap/AppSafeAreaProvider.provider.tsx`. Only `splashScreen.adapter.ts` SHALL import
 `expo-splash-screen`, only `useAppBootstrap.constant.ts`, which names the faces, and
 `useAppBootstrap.hook.ts`, which loads them, the `@expo-google-fonts` packages, and only
-`AppSafeAreaProvider.component.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
+`AppSafeAreaProvider.provider.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
 root layout imports project modules only and its test mocks project modules, never a vendor.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:39`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.component.tsx:11-15`, `.agents/contracts/dependencies.json:157-163`, `.agents/contracts/dependencies.json:164-172`, `.agents/contracts/dependencies.json:173-182`, `.agents/contracts/dependencies.json:245-254`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:39`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:157-163`, `.agents/contracts/dependencies.json:164-172`, `.agents/contracts/dependencies.json:173-182`, `.agents/contracts/dependencies.json:245-254`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: the splash screen is held, then hidden
 
@@ -2263,7 +2263,7 @@ root layout imports project modules only and its test mocks project modules, nev
 - **GIVEN** a tree
 - **WHEN** `AppSafeAreaProvider` renders around it
 - **THEN** the tree renders inside the device's safe-area provider
-- **Test:** `apps/mobile/src/lib/bootstrap/__tests__/AppSafeAreaProvider.component.test.tsx` › "renders its tree inside the device's safe-area provider"
+- **Test:** `apps/mobile/src/lib/bootstrap/__tests__/AppSafeAreaProvider.provider.test.tsx` › "renders its tree inside the device's safe-area provider"
 
 #### Scenario: the root layout or its test reaches a vendor
 
@@ -2416,7 +2416,7 @@ use `expo-router`'s layout components and types directly. The app calls no hook 
 `src/lib/routing/` holds no module: the root layout renders `Stack`, and the root error boundary
 is typed by `ErrorBoundaryProps`.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:5`, `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx:1`, `.agents/contracts/dependencies.json:36`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:5`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:1`, `.agents/contracts/dependencies.json:36`
 
 #### Scenario: the root layout uses expo-router directly
 

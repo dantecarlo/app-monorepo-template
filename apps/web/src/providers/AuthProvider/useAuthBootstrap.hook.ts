@@ -1,6 +1,8 @@
+'use client'
+
 import { useEffect } from 'react'
 
-import type { IUseAuthBootstrapParams } from '@/components/AuthProvider/AuthProvider.type'
+import type { IUseAuthBootstrapParams } from '@/providers/AuthProvider/AuthProvider.type'
 import { useAuthStore } from '@/stores/auth.store'
 
 export const useAuthBootstrap = ({

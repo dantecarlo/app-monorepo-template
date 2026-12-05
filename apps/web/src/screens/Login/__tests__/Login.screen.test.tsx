@@ -2,7 +2,7 @@ import { AppError, type IAuthSession } from '@app/core'
 import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { withCopy } from '@/test/intl.helper'
 import { createQueryWrapper } from '@/test/query.helper'
 
@@ -21,7 +21,7 @@ vi.mock('@/lib/auth/authGateway.adapter', () => ({
   getAuthGateway: () => ({ signIn: mockSignIn })
 }))
 
-vi.mock('@/components/ThemeProvider/useTheme.hook', () => ({
+vi.mock('@/providers/ThemeProvider/useTheme.hook', () => ({
   useTheme: () => ({ setTheme: vi.fn(), theme: 'dark' })
 }))
 

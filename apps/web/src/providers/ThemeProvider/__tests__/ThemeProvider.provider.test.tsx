@@ -2,8 +2,8 @@ import { ThemeEnum } from '@app/tokens'
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, test } from 'vitest'
 
-import { ThemeProvider } from '@/components/ThemeProvider/ThemeProvider.component'
 import { THEME_ATTRIBUTE } from '@/lib/theme/theme.constant'
+import { ThemeProvider } from '@/providers/ThemeProvider/ThemeProvider.provider'
 import { useThemeStore } from '@/stores/theme.store'
 
 describe('ThemeProvider', () => {

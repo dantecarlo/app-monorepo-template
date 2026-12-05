@@ -33,7 +33,7 @@ vi.mock('@/lib/auth/authGateway.adapter', () => ({
 }))
 
 import RootLayout, { ErrorBoundary } from '@/app/_layout'
-import { RootErrorBoundary } from '@/components/RootErrorBoundary'
+import { RootErrorBoundary } from '@/providers/RootErrorBoundary'
 
 describe('RootLayout', () => {
   afterEach(() => {

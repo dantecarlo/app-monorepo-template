@@ -1,7 +1,7 @@
 import { LanguageEnum, resources } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { render, screen } from '@/test/test.helper'
 

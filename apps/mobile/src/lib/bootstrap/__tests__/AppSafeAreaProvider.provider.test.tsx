@@ -15,7 +15,7 @@ vi.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: mockSafeAreaProvider
 }))
 
-import { AppSafeAreaProvider } from '@/lib/bootstrap/AppSafeAreaProvider.component'
+import { AppSafeAreaProvider } from '@/lib/bootstrap/AppSafeAreaProvider.provider'
 
 describe('AppSafeAreaProvider', () => {
   test("renders its tree inside the device's safe-area provider", () => {

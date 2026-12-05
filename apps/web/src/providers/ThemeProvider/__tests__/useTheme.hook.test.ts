@@ -1,11 +1,11 @@
 import { ThemeEnum } from '@app/tokens'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
-import { useTheme } from '@/components/ThemeProvider/useTheme.hook'
 import {
   THEME_ATTRIBUTE,
   THEME_COOKIE_NAME
 } from '@/lib/theme/theme.constant'
+import { useTheme } from '@/providers/ThemeProvider/useTheme.hook'
 import { useThemeStore } from '@/stores/theme.store'
 import { act, renderHook } from '@/test/test.helper'
 

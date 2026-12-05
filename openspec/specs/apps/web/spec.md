@@ -624,7 +624,7 @@ The web app SHALL set the html `data-theme` attribute before first paint from th
 cookie when it holds light or dark, else from the `prefers-color-scheme` media query, and adopt
 that painted value into the theme store on mount.
 
-**Evidence:** `apps/web/src/lib/theme/noFlashTheme.constant.ts:17-25`, `apps/web/src/app/layout.tsx:76-78`, `apps/web/src/components/ThemeProvider/useThemeBootstrap.hook.ts:14-23`
+**Evidence:** `apps/web/src/lib/theme/noFlashTheme.constant.ts:17-25`, `apps/web/src/app/layout.tsx:76-78`, `apps/web/src/providers/ThemeProvider/useThemeBootstrap.hook.ts:14-23`
 
 #### Scenario: the head script paints the theme
 
@@ -638,15 +638,15 @@ that painted value into the theme store on mount.
 - **GIVEN** the html element painted with the light theme
 - **WHEN** the theme provider mounts
 - **THEN** the theme store holds the light theme
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/ThemeProvider.component.test.tsx` › "adopts the painted theme attribute into the store on mount"
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "adopts the theme already painted on the document element"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/ThemeProvider.provider.test.tsx` › "adopts the painted theme attribute into the store on mount"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "adopts the theme already painted on the document element"
 
 #### Scenario: an unknown painted value
 
 - **GIVEN** the html element painted with a value that is not a theme
 - **WHEN** the theme bootstrap runs
 - **THEN** the theme store keeps its value
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "leaves the store untouched when the painted value is not a theme"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "leaves the store untouched when the painted value is not a theme"
 
 ### Requirement: WEB-18 — Changing the theme repaints and persists it
 
@@ -654,15 +654,15 @@ The web app SHALL, when the theme changes, set the html `data-theme` attribute, 
 `NEXT_THEME` cookie for one year on the root path with SameSite Lax and update the theme store,
 without a reload; the theme switch is on for the light theme.
 
-**Evidence:** `apps/web/src/components/ThemeProvider/useTheme.hook.ts:28-35`, `apps/web/src/lib/theme/theme.constant.ts:5-8`, `apps/web/src/components/ui/ThemeToggle/useThemeToggle.hook.ts:15-22`
+**Evidence:** `apps/web/src/providers/ThemeProvider/useTheme.hook.ts:28-35`, `apps/web/src/lib/theme/theme.constant.ts:5-8`, `apps/web/src/components/ui/ThemeToggle/useThemeToggle.hook.ts:15-22`
 
 #### Scenario: the light theme is chosen
 
 - **GIVEN** the dark theme is active
 - **WHEN** the theme is set to light
 - **THEN** the html element carries the light theme, the store holds it and the cookie names it
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme flips the data-theme attribute on the document element"
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme persists the choice to the NEXT_THEME cookie"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme flips the data-theme attribute on the document element"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme persists the choice to the NEXT_THEME cookie"
 
 #### Scenario: the theme switch is flipped on
 
@@ -678,29 +678,29 @@ The web app SHALL set the auth status to loading on mount, then to authenticated
 unauthenticated from the auth gateway's current session and from every auth state change, and
 unsubscribe from those changes on unmount.
 
-**Evidence:** `apps/web/src/components/AuthProvider/useAuthBootstrap.hook.ts:8-33`, `apps/web/src/app/providers.tsx:50`
+**Evidence:** `apps/web/src/providers/AuthProvider/useAuthBootstrap.hook.ts:8-33`, `apps/web/src/app/providers.tsx:50`
 
 #### Scenario: the gateway holds a session
 
 - **GIVEN** a gateway whose current session exists
 - **WHEN** the auth bootstrap runs
 - **THEN** the store holds that session with the authenticated status
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to authenticated after getSession resolves with a session"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to authenticated after getSession resolves with a session"
 
 #### Scenario: the gateway holds no session
 
 - **GIVEN** a gateway whose current session is empty
 - **WHEN** the auth bootstrap runs
 - **THEN** the status is unauthenticated
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to unauthenticated when getSession resolves with null"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to unauthenticated when getSession resolves with null"
 
 #### Scenario: the subscription lifecycle
 
 - **GIVEN** the auth provider mounted with a gateway
 - **WHEN** it mounts and later unmounts
 - **THEN** it subscribes to auth state changes once and unsubscribes once
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "subscribes to auth state changes"
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "calls unsubscribe on unmount"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "subscribes to auth state changes"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "calls unsubscribe on unmount"
 
 <!-- region supabase -->
 
@@ -2039,7 +2039,7 @@ with its ICU values filled, `has` tells a key that catalog holds from a string i
 `locale` is the active supported language. `AppI18nProvider` gives its children the locale and the
 catalog it is handed, formatting in the UTC time zone.
 
-**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.component.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/i18n/locale.helper.ts:23-28`
+**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.provider.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/i18n/locale.helper.ts:23-28`
 
 #### Scenario: a message with a value
 
@@ -2067,7 +2067,7 @@ catalog it is handed, formatting in the UTC time zone.
 - **GIVEN** `AppI18nProvider` given a locale and its catalog
 - **WHEN** a block inside it renders a message
 - **THEN** the block shows that catalog's message
-- **Test:** `apps/web/src/lib/i18n/__tests__/AppI18nProvider.component.test.tsx` › "gives its children the locale and the catalog it is given"
+- **Test:** `apps/web/src/lib/i18n/__tests__/AppI18nProvider.provider.test.tsx` › "gives its children the locale and the catalog it is given"
 
 ### Requirement: WEB-59 — A server component translates through the same shape
 
@@ -2353,14 +2353,14 @@ SHALL give every hook `useIsAppMutating`, true while a mutation whose key equals
 handed runs, and false for a mutation under a longer key and once that mutation settled. A hook
 SHALL refresh data after a write only through the `invalidates` of its mutation (WEB-96).
 
-**Evidence:** `apps/web/src/lib/query/AppQueryProvider.component.tsx:13-19`, `apps/web/src/lib/query/appQueryClient.type.ts:10-12`, `apps/web/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-12`
+**Evidence:** `apps/web/src/lib/query/AppQueryProvider.provider.tsx:13-19`, `apps/web/src/lib/query/appQueryClient.type.ts:10-12`, `apps/web/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-12`
 
 #### Scenario: the provider
 
 - **GIVEN** `AppQueryProvider` handed a query client
 - **WHEN** a hook inside it runs a query through `useAppQuery`
 - **THEN** the query's data is cached in that client
-- **Test:** `apps/web/src/lib/query/__tests__/AppQueryProvider.component.test.tsx` › "gives its tree the query client it is handed"
+- **Test:** `apps/web/src/lib/query/__tests__/AppQueryProvider.provider.test.tsx` › "gives its tree the query client it is handed"
 
 #### Scenario: the opaque client
 

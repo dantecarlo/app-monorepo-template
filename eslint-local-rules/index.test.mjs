@@ -847,7 +847,7 @@ describe('style pillar scope', () => {
       [
         STYLE_FILE,
         'apps/web/src/app/layout.tsx',
-        'apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx',
+        'apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx',
         'apps/web/src/helpers/layout.style.ts',
         'apps/web/src/components/ui/Button/Button.style.ts',
         'apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.style.ts',
@@ -965,7 +965,7 @@ viewTester.run('ui-kit-boundary', rules['ui-kit-boundary'], {
     reports({
       app: 'web',
       code: "export { default as Button } from '@mui/material/Button'",
-      file: 'components/AuthProvider/AuthProvider.component.tsx',
+      file: 'providers/AuthProvider/AuthProvider.provider.tsx',
       messageIds: ['kitOutsideUi']
     }),
     reports({

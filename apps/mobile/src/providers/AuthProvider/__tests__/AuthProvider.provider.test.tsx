@@ -1,12 +1,12 @@
 import type { IAuthGateway } from '@app/core'
 import { describe, expect, test, vi } from 'vitest'
 
-vi.mock('@/components/AuthProvider/useAuthBootstrap.hook', () => ({
+vi.mock('@/providers/AuthProvider/useAuthBootstrap.hook', () => ({
   useAuthBootstrap: vi.fn()
 }))
 
-import { AuthProvider } from '@/components/AuthProvider/AuthProvider.component'
-import { useAuthBootstrap } from '@/components/AuthProvider/useAuthBootstrap.hook'
+import { AuthProvider } from '@/providers/AuthProvider/AuthProvider.provider'
+import { useAuthBootstrap } from '@/providers/AuthProvider/useAuthBootstrap.hook'
 
 const makeGateway = (): IAuthGateway => ({
   getSession: vi.fn().mockResolvedValue(null),

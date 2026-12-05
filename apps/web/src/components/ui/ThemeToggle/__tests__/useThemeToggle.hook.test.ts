@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from 'vitest'
 const setTheme = vi.fn()
 let currentTheme: string = ThemeEnum.DARK
 
-vi.mock('@/components/ThemeProvider/useTheme.hook', () => ({
+vi.mock('@/providers/ThemeProvider/useTheme.hook', () => ({
   useTheme: () => ({ setTheme, theme: currentTheme })
 }))
 

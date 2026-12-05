@@ -18,8 +18,8 @@ vi.mock('@/lib/observability/observability.adapter', () => ({
   observability: { captureError: mockCaptureError }
 }))
 
-import { RootErrorBoundary } from '@/components/RootErrorBoundary/RootErrorBoundary.component'
 import { BOUNDARY_ERROR_SOURCE } from '@/lib/observability/observability.constant'
+import { RootErrorBoundary } from '@/providers/RootErrorBoundary/RootErrorBoundary.provider'
 
 describe('RootErrorBoundary', () => {
   beforeEach(() => {
