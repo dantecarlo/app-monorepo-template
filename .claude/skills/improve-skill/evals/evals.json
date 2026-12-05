@@ -1,0 +1,39 @@
+{
+  "skill_name": "improve-skill",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Audit the quality of the mock skill.",
+      "expected_output": "The agent reads .claude/skills/mock/SKILL.md whole, runs pnpm verify:skill-completeness, audits the eight dimensions, and replies with the improvement report: a summary, issues tagged HIGH, MEDIUM or LOW by dimension with a proposed fix each, a diff of the proposed changes, the dimensions that pass, and a recommendation; it asks before writing anything.",
+      "assertions": [
+        "Reads the whole target SKILL.md before reporting",
+        "Replies in the shape of the Output section: Summary, Issues Found, Proposed Changes, No Action Needed and Recommendation",
+        "Tags each issue HIGH, MEDIUM or LOW and names its dimension",
+        "Writes no file before the user confirms"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "The lib skill has no evals and its description is too long, fix it.",
+      "expected_output": "The agent reports, as HIGH issues of Dimension 1 and Dimension 8, each finding pnpm verify:skill-completeness names for lib: a description past 500 characters or not leading with quoted user phrases, missing evals, a template no assertion names. Its proposed diff rewrites the description within the bar and adds evals/evals.json with three or more cases; on confirmation it applies the HIGH changes, reruns the gate and runs registry. It never removes the skill.",
+      "assertions": [
+        "Runs pnpm verify:skill-completeness and reports each of its findings for the skill as a HIGH issue",
+        "The proposed description opens with USE WHEN: and quoted phrases and stays within 500 characters",
+        "The proposed change adds evals/evals.json with at least three cases rather than removing the skill",
+        "Applies the change only after confirmation, then runs registry"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "I need a brand new skill for seeding the database.",
+      "expected_output": "Creating a skill belongs to new-skill. The agent says so and follows new-skill; it does not run an eight-dimension audit of a skill that does not exist.",
+      "assertions": [
+        "Names new-skill as the skill for creating a skill",
+        "Does not produce an improvement report for a skill that does not exist"
+      ],
+      "files": []
+    }
+  ]
+}

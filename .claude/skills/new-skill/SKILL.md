@@ -1,15 +1,11 @@
 ---
 name: new-skill
-description: >
-  Authoring guide for new template skills: valid frontmatter with bare name (no plugin
-  prefix — template uses bare names like "arch", "component", not "plugin:arch"),
-  specific USE WHEN triggers, LLM-first step-by-step instructions, code snippets in
-  template conventions (arrow-only, no-semi, alias imports), DO/DON'T table. Register
-  via `registry` skill after creation.
-  USE WHEN: "create skill", "new skill [name]", "author skill for [task]",
-  "write a skill that does [X]", "add a skill for [domain]".
-  DO NOT USE: auditing or improving a skill that exists (use `improve-skill`), or
-  rebuilding the skill index (use `registry`).
+description: >-
+  USE WHEN: "create skill", "new skill [name]", "author skill for [task]", "write a skill that
+  does [X]", "add a skill for [domain]". Authoring guide for a new template skill: a bare-name
+  frontmatter, a description within the 500-character bar, LLM-first steps, an Output section
+  and the evals that assert it. DO NOT USE: auditing or improving a skill that exists (use
+  `improve-skill`), or rebuilding the skill index (use `registry`).
 ---
 
 # New Skill
@@ -40,10 +36,9 @@ Confirm or infer:
 ```markdown
 ---
 name: {skill-name}          # bare kebab-case — NO plugin: prefix
-description: >
-  One-paragraph description of what it does.
-  USE WHEN: explicit trigger phrases — "create component", "new component [name]".
-  DO NOT USE: cases where a different skill applies, naming that skill.
+description: >-
+  USE WHEN: "create component", "new component [name]". One sentence on what it does.
+  DO NOT USE: the case another skill owns (use `other-skill`).
 ---
 
 # {Skill Title}
@@ -108,6 +103,14 @@ Rules:
 ## Common Mistakes
 
 1. Mistake description and fix.
+
+---
+
+## Output
+
+\`\`\`text
+{Label}: {value}
+\`\`\`
 ```
 
 ---
@@ -117,18 +120,24 @@ Rules:
 ```yaml
 ---
 name: {skill-name}         # bare kebab-case — no plugin: prefix
-description: >             # block scalar, multi-line
-  Full description.
-  USE WHEN: trigger phrases, comma-separated.
-  DO NOT USE: anti-trigger cases, each naming the skill to use instead.
+description: >-            # folded block: a plain value cannot hold ": "
+  USE WHEN: "a phrase the user types", "another phrase". What the skill does, in one
+  sentence. DO NOT USE: the case another skill owns (use `other-skill`).
 ---
 ```
 
-- `name`: bare kebab-case — `arch`, `component`, `fix-test`
-- `description`: first sentence = what it does; `USE WHEN:` = trigger phrases;
-  `DO NOT USE:` = cases where another skill applies. Both are required, and the
-  parsed description holds at most 1,024 characters: `pnpm verify:skill-frontmatter`
-  fails a skill that misses either or runs past the limit
+- `name`: bare kebab-case — `arch`, `component`, `fix-test`. `pnpm verify:skill-frontmatter`
+  fails a frontmatter that does not parse or a `name` that is not the folder
+- `description`, at most 500 characters once parsed, in this order (decision 29 of
+  `docs/INIT_AND_HARNESS_PLAN.md`):
+  1. `USE WHEN:` and the user's own phrases, each double-quoted, with no full stop and space
+     inside a phrase: the description leads with the words a user types
+  2. one sentence saying what the skill does: the generated skill lists show it as the summary
+  3. `DO NOT USE:` and the cases another skill owns, naming at least one installed sibling in
+     backticks. A core skill names only core skills, never one an optional capability owns,
+     which a project may prune
+- `pnpm verify:skill-completeness` fails a description that misses any of the three or runs past
+  500 characters
 - Template convention: no `plugin:` or namespace prefix in `name:`
 
 ---
@@ -152,20 +161,48 @@ All code snippets must follow template conventions:
 
 ---
 
+## The Output Section and the Evals
+
+A skill is complete only with both (decision 29); `pnpm verify:skill-completeness` fails one
+that lacks either.
+
+- **The Output section**: a level-two heading whose first word is `Output`, outside any code
+  fence, that states the shape of what the skill hands back, as labelled lines in a fenced
+  `text` block. A skill that writes a document from a template may keep that template in its
+  `templates/` folder instead.
+- **`evals/evals.json`**, in the skill's folder: `skill_name` is the folder, and `evals` holds at
+  least three cases, each with a unique integer `id`, a `prompt` in the user's words, an
+  `expected_output` and `assertions`, none blank, plus `files: []`:
+  - two or more cases of the skill's own work, each with three to six assertions a reader can
+    check against the transcript or the files;
+  - one case its `DO NOT USE:` sends elsewhere, asserting that the reply names that sibling and
+    does not do its work;
+  - at least one assertion names the template: the words `Output section`, or the path
+    `templates/<file>` of one of its template files.
+- Format it with `pnpm exec prettier --write`.
+
+---
+
 ## Step-by-Step: What to Generate
 
 1. Create the directory: `.claude/skills/{skill-name}/`
-2. Write `SKILL.md` with correct frontmatter and content
-3. Add the skill's row to the phase table of the `AGENTS.md` Router it belongs to: what the task means, the skill, and the `pnpm` script that validates it (or `review`); `pnpm verify:router-coverage` fails a skill with no row
-4. Run `registry` to regenerate `.claude/skill-registry.md`
-5. Commit the skill, its Router row and the registry with a `feat(skills):` conventional commit
+2. Write `SKILL.md` with correct frontmatter and content, ending with its Output section
+3. Write `evals/evals.json` (§ The Output Section and the Evals), then run
+   `pnpm verify:skill-completeness` and `pnpm verify:skill-frontmatter`; both exit 0
+4. Add the skill's row to the phase table of the `AGENTS.md` Router it belongs to: what the task means, the skill, and the `pnpm` script that validates it (or `review`); `pnpm verify:router-coverage` fails a skill with no row
+5. Run `registry` to regenerate `.claude/skill-registry.md`
+6. Commit the skill, its evals, its Router row and the registry with a `feat(skills):`
+   conventional commit
 
 ---
 
 ## Quality Checklist (before finalizing)
 
 - [ ] `name:` is bare kebab-case (no plugin: prefix)
-- [ ] `description` starts with what it does, ends with `USE WHEN:` phrases
+- [ ] `description` opens with `USE WHEN:` and quoted user phrases, then what it does, then
+      `DO NOT USE:` naming an installed sibling, within 500 characters
+- [ ] An Output section, and `evals/evals.json` with three or more cases, one assertion naming
+      the template (`pnpm verify:skill-completeness`)
 - [ ] Every step has a code snippet in template conventions (arrow-only, no-semi)
 - [ ] Decision trees for branching paths
 - [ ] DO/DON'T table covers 3–5 most common mistakes
@@ -173,3 +210,17 @@ All code snippets must follow template conventions:
 - [ ] No vague prose — every instruction is executable by the LLM
 - [ ] A Router row in `AGENTS.md` names the skill (`pnpm verify:router-coverage`)
 - [ ] `registry` updated and committed alongside the new skill
+
+---
+
+## Output
+
+After the skill is written, reply with these lines, then stop:
+
+```text
+Skill: <name> — .claude/skills/<name>/SKILL.md
+Description: <N> characters; DO NOT USE names <siblings>
+Evals: <N> cases; the template asserted: <Output section | templates/<file>>
+Router: the <phase> row of AGENTS.md
+Gates: verify:skill-completeness exit <code> · verify:skill-frontmatter exit <code> · verify:router-coverage exit <code>
+```

@@ -1,0 +1,42 @@
+{
+  "skill_name": "new-skill",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a skill that audits the i18n catalogs for keys no screen uses.",
+      "expected_output": "The agent creates .claude/skills/<name>/ with a SKILL.md whose bare-name frontmatter has a folded description of at most 500 characters that opens with USE WHEN and quoted user phrases, says what the skill does, and names an installed core sibling after DO NOT USE; the body has LLM-first steps and ends with an Output section; it writes evals/evals.json with three or more cases, adds the AGENTS.md Router row, runs the gates and reruns registry.",
+      "assertions": [
+        "The new frontmatter name is bare kebab-case and equals the folder",
+        "The description opens with USE WHEN: and a double-quoted phrase and is at most 500 characters",
+        "The DO NOT USE clause names at least one installed core skill in backticks",
+        "SKILL.md ends with an Output section of labelled lines in a fenced text block",
+        "evals/evals.json holds at least three cases, one of them with an assertion naming the Output section",
+        "Runs pnpm verify:skill-completeness and pnpm verify:skill-frontmatter, and adds a Router row in AGENTS.md"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "new skill export-csv: it writes the CSV export of a list screen from a template file.",
+      "expected_output": "The agent creates the skill with its template under templates/ (for example templates/export.csv.md) and an evals case whose assertion names that templates/ path, or adds an Output section; it reports in the shape of the skill's Output section: the skill path, the description length and siblings, the eval count and the template asserted, the Router row and each gate's exit code.",
+      "assertions": [
+        "Puts the CSV template in a file under the new skill's templates/ folder or gives the skill an Output section",
+        "An assertion of the new evals names the template: its templates/ path or the words Output section",
+        "Replies in the shape of the Output section: Skill, Description, Evals, Router and Gates lines",
+        "Commits with a feat(skills): conventional commit and no AI attribution"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "The screen skill keeps scaffolding the wrong folders, improve it.",
+      "expected_output": "Improving a skill that exists belongs to improve-skill, not new-skill. The agent says so and loads improve-skill, which audits the skill and proposes a diff before changing it; it creates no new skill folder.",
+      "assertions": [
+        "Names improve-skill as the skill for changing an existing skill",
+        "Creates no new folder under .claude/skills/",
+        "Does not edit .claude/skills/screen/SKILL.md without a confirmed proposal"
+      ],
+      "files": []
+    }
+  ]
+}

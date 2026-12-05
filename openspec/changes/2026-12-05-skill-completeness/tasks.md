@@ -8,7 +8,7 @@ gate reports none of them: a description within the bar, `evals/evals.json` of a
 cases (two in its own work, one that hands off to the sibling its DO NOT USE names), and an Output
 section where it has none. A core skill names only core siblings.
 
-- [ ] T1 — `scripts/verify-skill-completeness.mjs` and `scripts/verify-skill-completeness.test.mjs`, its cases exported and each seen red first; the gate reuses the frontmatter reader of `scripts/verify-skill-frontmatter.mjs` and `summaryOf` of `scripts/docs-generators/inventories.mjs`, and reads no lock · Requirements: SKILL-01, SKILL-03, SKILL-04, SKILL-05, SKILL-06, SKILL-07, SKILL-08 · Commit: —
+- [x] T1 — `scripts/verify-skill-completeness.mjs` and `scripts/verify-skill-completeness.test.mjs`, its cases exported and each seen red first; the gate reuses the frontmatter reader of `scripts/verify-skill-frontmatter.mjs` and `summaryOf` of `scripts/docs-generators/inventories.mjs`, and reads no lock · Requirements: SKILL-01, SKILL-03, SKILL-04, SKILL-05, SKILL-06, SKILL-07, SKILL-08 · Commit: b253569a
 - [ ] T2 — The harness skills: `new-skill` writes the bar and runs the gate, `improve-skill` audits it; `registry` and `propagate-from-template` completed · Requirements: SKILL-10 · Commit: —
 - [ ] T3 — The understand and define skills: `sdd` (an assertion names its Output section), `general-plan`, `product-discovery`, and the vendored `archify` per Q1, its description and evals recorded in `.claude/skills-lock.json` and `scripts/archify-vendor.test.mjs` green · Requirements: SKILL-08 · Commit: —
 - [ ] T4 — The scaffold and build skills: `feature`, `service`, `store`, `lib`, `mock`, `product-analytics` · Requirements: none · Commit: —

@@ -1,15 +1,11 @@
 ---
 name: improve-skill
-description: >
-  8-dimension skill audit and tracked-change proposal, confirm before overwrite. Audits:
-  frontmatter validity (bare name — no plugin prefix, flag as drift if namespaced),
-  trigger clarity, instruction completeness, code patterns, DO/DON'T table, actionable
-  checklists, staleness, eval coverage. Shows a diff of proposed changes. Re-index via
-  `registry` after edits.
-  USE WHEN: "improve skill", "upgrade skill", "audit skill quality",
-  "skill is not working well", "update [skill] instructions", "fix [skill]".
-  DO NOT USE: creating a new skill (use `new-skill`), or rebuilding the skill index (use
-  `registry`).
+description: >-
+  USE WHEN: "improve skill", "upgrade skill", "audit skill quality", "skill is not working
+  well", "update [skill] instructions", "fix [skill]". Audits a skill on eight dimensions, its
+  completeness under decision 29 among them, and proposes a diff it applies only on
+  confirmation. DO NOT USE: creating a new skill (use `new-skill`), or rebuilding the skill
+  index (use `registry`).
 ---
 
 # Improve Skill
@@ -24,7 +20,8 @@ description: >
 
 1. Read the target `SKILL.md` completely.
 2. Check if the skill references other skills — read those too.
-3. Note: no `evals/` directory is required in the template (optional).
+3. Run `pnpm verify:skill-completeness`: every finding it names for the skill is a HIGH issue
+   of Dimension 1 or Dimension 8.
 
 ---
 
@@ -45,8 +42,10 @@ Issues to flag:
 - Missing `name` or `description`
 - `name` is plugin-namespaced (e.g. `plugin:skill`) → flag as drift; bare name is correct
 - `USE WHEN:` missing or vague (`"any coding task"` is too broad)
-- `DO NOT USE:` missing, or naming no sibling skill to use instead (a skill without
-  it, or with a description past 1,024 characters, fails `pnpm verify:skill-frontmatter`)
+- A description that misses decision 29's bar, which `pnpm verify:skill-completeness` fails:
+  past 500 characters once parsed; not opening with `USE WHEN:` and the user's phrases, each
+  double-quoted; no sentence after them saying what the skill does; no `DO NOT USE:` naming
+  an installed sibling in backticks, or a core skill naming one an optional capability owns
 
 ---
 
@@ -117,15 +116,23 @@ Check for:
 
 ---
 
-### Dimension 8 — Eval Coverage (Optional)
+### Dimension 8 — Evals and the Template
 
-If an `evals/` directory exists next to the SKILL.md, verify the eval cases
-still reflect the current skill instructions. If none exist, suggest 1–2 minimal
-input/expected output pairs that would catch regressions.
+Every skill has both (decision 29; `pnpm verify:skill-completeness` fails one that lacks
+either):
+
+- an Output section, or a file under its `templates/`, giving the shape of what it hands back;
+- `evals/evals.json` with three or more cases, each with a prompt, an expected output and
+  assertions: cases of its own work, one its `DO NOT USE:` sends elsewhere, and an assertion
+  that names the template (`Output section`, or `templates/<file>`).
+
+Check that every case still matches the current instructions and that the assertions are
+checkable; a missing part is a HIGH issue, and the proposed change writes it, never removes the
+skill.
 
 ---
 
-## Improvement Report Format
+## Output — the Improvement Report
 
 ```markdown
 # Skill Audit — {skill-name}

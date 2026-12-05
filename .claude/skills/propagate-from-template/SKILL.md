@@ -1,14 +1,12 @@
 ---
 name: propagate-from-template
-description: >
-  Selective diff-based sync of improvements from app-monorepo-template into a
-  downstream project. Classifies changes as safe/major/locked, applies scripts
-  and gates first, fixes drift, adapts namespaces, preserves domain code, and
-  commits with a traceable conventional commit.
-  USE WHEN: user says "sync from template", "pull template changes",
-  "propagate template updates", or "update from upstream template".
-  DO NOT USE: in app-monorepo-template itself, which is the upstream, or to rename a
-  project freshly made from it (run `pnpm run init <slug>`).
+description: >-
+  USE WHEN: "sync from template", "pull template changes", "propagate template updates",
+  "update from upstream template". Syncs improvements from app-monorepo-template into a
+  downstream project by selective diff: classifies each change safe, major or locked, applies
+  scripts and gates first, fixes drift and commits per category. DO NOT USE:
+  in the template itself, the upstream; renaming a fresh copy (run `pnpm run init <slug>`); or
+  judging the synced project done (use `validate-all`).
 ---
 
 # propagate-from-template
@@ -231,3 +229,18 @@ git status --short
 
 Should return empty. If not, either commit or discard the residual changes
 before reporting done.
+
+---
+
+## Output
+
+When the tree is clean, reply with these lines, then stop:
+
+```text
+Template: app-monorepo-template at <short sha> · Project: <name>
+Categories: <category> — <safe | major | locked>, one per line
+Commits: <short sha> chore(template-sync): <topic>, one per category
+Drift: <what fix-drift found and fixed, or none>
+Gates: pnpm check:identity exit <code> · pnpm validate exit <code>
+Left out: <each major or locked change not applied, and why, or none>
+```

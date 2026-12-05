@@ -1,12 +1,9 @@
 ---
 name: registry
-description: >
-  Skill-index generator scanning .claude/skills/ for SKILL.md files. Extracts bare
-  skill name, USE WHEN trigger phrases, and path. Writes .claude/skill-registry.md
-  (the template's first registry) with confirm-before-write. Uses bat/rg/fd — not
-  cat/grep/find. Bare names only — no plugin-namespaced prefixes.
-  USE WHEN: "build skill registry", "index skills", "list all skills",
-  "what skills are available", "update skill registry", "regenerate registry".
+description: >-
+  USE WHEN: "build skill registry", "index skills", "list all skills", "what skills are
+  available", "update skill registry", "regenerate registry". Scans .claude/skills/ and writes
+  .claude/skill-registry.md, each skill's name, summary, triggers and path, on confirmation.
   DO NOT USE: creating a skill (use `new-skill`), or auditing or improving one (use
   `improve-skill`).
 ---
@@ -35,8 +32,10 @@ description: >
 ```
 For each directory in .claude/skills/:
   1. Read SKILL.md frontmatter with bat
-  2. Extract: name (first value after 'name:'), first line of description before "USE WHEN:"
-  3. Extract: USE WHEN trigger phrases
+  2. Extract: name (first value after 'name:'), and the summary: the first sentence after
+     the USE WHEN clause, which ends at the clause's first full stop (a description opens
+     with "USE WHEN:"), or for an older one the first sentence before "USE WHEN:"
+  3. Extract: USE WHEN trigger phrases, and the DO NOT USE clause
   4. Record: relative path to SKILL.md
 
 Sort alphabetically by skill name.
@@ -92,6 +91,7 @@ Last updated: {ISO date}
 
 - **Description**: Foundational architecture reference and navigational map for the template monorepo.
 - **Triggers**: "what's the architecture?", "what are the conventions?", "how should I name this?"
+- **DO NOT USE**: auditing the structure of one built block (use `fractal-verify`)
 - **Path**: `.claude/skills/arch/SKILL.md`
 
 ---
