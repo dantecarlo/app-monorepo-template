@@ -2,7 +2,7 @@ import type { IDataStateError } from '@app/ui-contracts'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { QueryKeys } from '@/lib/query/queryKeys.constant'
+import { ITEMS_QUERY_KEYS } from '@/services/Items/items.constant'
 import { MOCK_ITEM_DTOS } from '@/test/mocks/items.mock'
 import {
   createQueryWrapper,
@@ -13,7 +13,7 @@ import { act, renderHook, waitFor } from '@/test/test.helper'
 // ---------------------------------------------------------------------------
 // Hoisted mock refs.
 //
-// The hook's queryFn calls the in-memory getItems collaborator directly, so we
+// The hook's query calls the in-memory getItems collaborator directly, so we
 // mock that module (not HTTP — MSW would not intercept an in-memory function).
 // We mock only getItems; adaptItems is kept real so adapter logic runs.
 // ---------------------------------------------------------------------------
@@ -134,13 +134,13 @@ describe('useItems', () => {
     expect(mockGetItems).toHaveBeenCalledWith({ limit: 2, search: '' })
     const keys = queryClient
       .getQueryCache()
-      .findAll({ queryKey: QueryKeys.items.all })
+      .findAll({ queryKey: ITEMS_QUERY_KEYS.all })
       .map(({ queryKey }) => queryKey)
     expect(keys).toHaveLength(2)
     expect(keys).toEqual(
       expect.arrayContaining([
-        QueryKeys.items.list({ limit: 1, search: '' }),
-        QueryKeys.items.list({ limit: 2, search: '' })
+        ITEMS_QUERY_KEYS.list({ limit: 1, search: '' }),
+        ITEMS_QUERY_KEYS.list({ limit: 2, search: '' })
       ])
     )
   })

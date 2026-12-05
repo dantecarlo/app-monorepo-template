@@ -8,30 +8,32 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   })
 }))
 
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
 import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 import { useIsAppMutating } from '@/lib/query/useIsAppMutating.hook'
 import { createQueryWrapper } from '@/test/query.helper'
 import { act, renderHook, waitFor } from '@/test/test.helper'
 
-const SAVE_KEY = ['items', 'save']
+const SAVE_KEY = toQueryKey({
+  segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.DETAIL]
+})
 // A prefix of the key: an exact match does not count it.
-const ITEMS_KEY = ['items']
+const ITEMS_KEY = toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] })
 
 describe('useIsAppMutating', () => {
   test('is true while a mutation of exactly that key runs, and false once it settles', async () => {
     let finish: (value: string) => void = () => undefined
     const { result } = renderHook(
       () => ({
-        exact: useIsAppMutating({ mutationKey: SAVE_KEY }),
-        prefix: useIsAppMutating({ mutationKey: ITEMS_KEY }),
-        save: useAppMutation<string, void>({
-          mutationOptions: {
-            mutationFn: () =>
-              new Promise<string>((resolve) => {
-                finish = resolve
-              }),
-            mutationKey: SAVE_KEY
-          }
+        exact: useIsAppMutating({ key: SAVE_KEY }),
+        prefix: useIsAppMutating({ key: ITEMS_KEY }),
+        save: useAppMutation({
+          key: SAVE_KEY,
+          mutation: () =>
+            new Promise<string>((resolve) => {
+              finish = resolve
+            })
         })
       }),
       { wrapper: createQueryWrapper() }
@@ -39,7 +41,7 @@ describe('useIsAppMutating', () => {
 
     expect(result.current.exact).toBe(false)
 
-    act(() => result.current.save.mutate())
+    act(() => result.current.save.mutate(undefined))
 
     await waitFor(() => expect(result.current.exact).toBe(true))
     expect(result.current.prefix).toBe(false)

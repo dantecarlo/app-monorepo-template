@@ -317,7 +317,7 @@ import type { ICachePolicy } from '@/lib/cache/cachePolicy.type'
 
 <!-- region web-next -->
 
-A caller, `apps/web/src/services/ItemsSummary/itemsSummary.service.ts:1-3` and `:24-30`:
+A caller, `apps/web/src/services/Items/itemsSummary.service.ts:1-3` and `:24-30`:
 
 <!-- endregion web-next -->
 
@@ -333,14 +333,14 @@ export const getItemsSummary =
     applyCachePolicy({ life: CACHE_LIFE_PROFILE, tags: [CACHE_TAG] })
 
     const dtos = await getItems({})
-    return adaptItemsSummary(dtos)
+    return adaptItemsSummary({ dto: dtos })
   }
 ```
 
 <!-- region web-next -->
 
 The caller's test mocks the project module, never `next/cache`,
-`apps/web/src/services/ItemsSummary/__tests__/itemsSummary.service.test.ts:8-15` and `:76-84`:
+`apps/web/src/services/Items/__tests__/itemsSummary.service.test.ts:8-15` and `:76-84`:
 
 <!-- endregion web-next -->
 

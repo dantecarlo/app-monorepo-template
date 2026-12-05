@@ -3,7 +3,6 @@
 import { toDataState } from '@app/ui-contracts'
 import { useMemo, useState } from 'react'
 
-import { QueryKeys } from '@/lib/query/queryKeys.constant'
 import { useAppQuery } from '@/lib/query/useAppQuery.hook'
 import {
   ACTIVE_STATUS,
@@ -12,17 +11,17 @@ import {
   EMPTY_ITEMS
 } from '@/screens/ItemsDashboard/hooks/useItems.constant'
 import type {
-  IItemViewModel,
   IUseItemsParams,
   IUseItemsResult
 } from '@/screens/ItemsDashboard/models/Item.type'
 import { adaptItems, getItems } from '@/services/Items'
+import { ITEMS_QUERY_KEYS } from '@/services/Items/items.constant'
 
 /**
  * Owns all item-list data + derivation for the dashboard screen.
  *
  * Data-call chain:
- *   useItems → useAppQuery → items.service → Items.adapter → IItemViewModel[]
+ *   useItems → useAppQuery → items.service, then Items.adapter → IItemViewModel[]
  *
  * The query settles into two data states (decision 0004): the list's, which
  * is empty when no item matches and, on a failure, an error whose retry runs
@@ -43,14 +42,10 @@ export const useItems = ({
     isFetching,
     isLoading,
     refetch
-  } = useAppQuery<IItemViewModel[]>({
-    queryOptions: {
-      queryFn: async () => {
-        const dtos = await getItems({ limit, search })
-        return adaptItems(dtos)
-      },
-      queryKey: QueryKeys.items.list({ limit, search })
-    }
+  } = useAppQuery({
+    adapter: adaptItems,
+    key: ITEMS_QUERY_KEYS.list({ limit, search }),
+    query: () => getItems({ limit, search })
   })
 
   const { activeCount, totalCount } = useMemo(

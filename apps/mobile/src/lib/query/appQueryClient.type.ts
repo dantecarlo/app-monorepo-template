@@ -1,10 +1,12 @@
-import type { QueryClient } from '@tanstack/react-query'
+declare const APP_QUERY_CLIENT_BRAND: unique symbol
 
 /**
- * The query cache of one React tree: createQueryClient builds it and
- * AppQueryProvider hands it to the tree. It is TanStack's QueryClient under
- * a project name, so its methods stay reachable: that code outside lib/query
- * only passes it on, and only lib/query and the tests that read the cache
- * call it, is a convention review holds, not a rule a gate enforces.
+ * The query cache of one React tree, as it leaves lib/query: opaque, so code
+ * that holds one names no type of the query library and cannot reach it
+ * through it. createQueryClient builds it, AppQueryProvider hands it to the
+ * tree, and only appQueryClient.adapter.ts turns it into the library's
+ * client and back.
  */
-export type AppQueryClientType = QueryClient
+export type AppQueryClientType = {
+  readonly [APP_QUERY_CLIENT_BRAND]: typeof APP_QUERY_CLIENT_BRAND
+}

@@ -107,11 +107,11 @@ useEffect(() => {
 }, [])
 
 // ✅ TanStack Query handles all of the above
-const { data: items } = useAppQuery({ queryOptions: { ... } })
+const { data: items } = useAppQuery({ adapter, key, query })
 ```
 
-Use `useAppQuery` from `@/lib/query` — it wraps `useQuery` with error toasts
-and project-level defaults.
+Use `useAppQuery` from `@/lib/query` — it wraps `useQuery` with the project-level
+defaults and the app's own option and result types.
 
 ---
 

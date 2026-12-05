@@ -1,3 +1,9 @@
+import type { RunQueryErrorDescriptorType } from '@app/core'
+
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import type { IItemDto } from '@/services/Items/items.type'
+
 // ---------------------------------------------------------------------------
 // Time units — used by the relative-time adapter.
 // ---------------------------------------------------------------------------
@@ -17,12 +23,21 @@ export enum ItemAgeUnitEnum {
 }
 
 // ---------------------------------------------------------------------------
-// Mock service tuning — replace with real API/Supabase calls.
+// In-memory source tuning — replace the source with a real backend.
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_ITEMS_LIMIT = 50
 export const ITEM_FETCH_DELAY_MS = 100
 export const LIST_FETCH_DELAY_MS = 250
+
+// The AppError a failed items read becomes, and its catalog message.
+export const ITEMS_FETCH_ERROR = {
+  code: 'ITEMS_FETCH_FAILED',
+  messageKey: 'items.error.fetch'
+} as const satisfies RunQueryErrorDescriptorType
+
+// The data of an answer that holds no items: a failed request's.
+export const NO_ITEMS: IItemDto[] = []
 
 // ---------------------------------------------------------------------------
 // HTTP endpoints — used by the fetch-based service variant. Centralized here
@@ -49,3 +64,32 @@ export const MOCK_HOURS_AGO = {
   TWO: 2,
   TWO_DAYS: 48
 } as const
+
+// ---------------------------------------------------------------------------
+// Query keys — the items domain owns them, built from the registered
+// segments of lib/query, each dynamic value in one trailing params object.
+// ---------------------------------------------------------------------------
+
+export interface IItemsListKeyParams {
+  limit: number
+  search?: string
+}
+
+export interface IItemsDetailKeyParams {
+  id: string
+}
+
+export const ITEMS_QUERY_KEYS = {
+  all: toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] }),
+  detail: ({ id }: IItemsDetailKeyParams) =>
+    toQueryKey({
+      params: { id },
+      segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.DETAIL]
+    }),
+  // An absent search is the empty one: the items service reads both alike.
+  list: ({ limit, search = '' }: IItemsListKeyParams) =>
+    toQueryKey({
+      params: { limit, search },
+      segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.LIST]
+    })
+}

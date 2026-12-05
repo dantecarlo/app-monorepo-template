@@ -3,6 +3,15 @@ export { AppError } from '#src/errors/AppError.helper'
 export type { IBuildServiceErrorParams } from '#src/errors/buildServiceError.helper'
 export { buildServiceError } from '#src/errors/buildServiceError.helper'
 export type { IServiceErrorMapper } from '#src/errors/IServiceErrorMapper.type'
+export { runCall } from '#src/errors/runCall.helper'
+export { runQuery } from '#src/errors/runQuery.helper'
+export type {
+  IQueryAnswer,
+  IRunCallParams,
+  IRunQueryParams,
+  RunQueryErrorClassifierType,
+  RunQueryErrorDescriptorType
+} from '#src/errors/runQuery.type'
 export type { ServiceErrorCodeType } from '#src/errors/serviceError.type'
 export {
   SERVICE_ERROR_MESSAGE_KEY_BY_CODE,
