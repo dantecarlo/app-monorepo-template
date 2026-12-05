@@ -1,21 +1,12 @@
 ---
 name: general-plan
-description: >
-  Produce or refresh a project's single source-of-truth planning document at
-  docs/GENERAL_PLAN.md — a handoff-grade snapshot that lets any owner or fresh
-  agent grok the product, trust the baseline, and pick up mid-stream. Captures
-  vision and scope, stack and architecture, what is DONE (with evidence, and
-  REAL vs MOCK services), the prioritized PENDING backlog (effort, BLOCKING
-  markers), what is NEEDED FROM THE OWNER, a gated path to launch, conventions
-  and risks, all from the project's REAL current state (code, migrations,
-  commits), never from feel.
-  USE WHEN: "general plan", "GENERAL_PLAN.md", "project plan doc", "status of the
-  project", "what's done / what's pending", "where does the project stand",
-  "refresh the plan", "handoff doc", "what do we need from the owner", "path to
-  launch", "build plan".
-  DO NOT USE: structuring a brand-new idea with no code yet (use
-  product-discovery), a single feature spec, or pure architecture/code
-  tasks.
+description: >-
+  USE WHEN: "general plan", "GENERAL_PLAN.md", "status of the project", "what's done / what's
+  pending", "where does the project stand", "refresh the plan", "handoff doc", "what do we need
+  from the owner", "path to launch". Writes or refreshes docs/GENERAL_PLAN.md from the
+  project's real state: what is done with evidence, what is pending, what only the owner can
+  unblock, and the gated path to launch. DO NOT USE: a new idea with no code yet (use
+  `product-discovery`), or one feature (use `feature`).
 license: Apache-2.0
 metadata:
   author: gentleman-programming
@@ -231,3 +222,16 @@ Run in order. Reading code is the point — do not write the doc from memory.
   inline guidance comments.
 - `validate-general-plan.mjs` — zero-dep structural validator.
 - `validate-general-plan.test.mjs` — its tests, run by `pnpm verify:skills:test`.
+
+## Output
+
+Once the validator exits 0, reply with these lines, then stop:
+
+```text
+Plan: docs/GENERAL_PLAN.md — <written | refreshed>, last_updated <date>
+Baseline: <the validation command> <GREEN | RED>, <N> tests
+Built: <area> <built>/<total>, one line per area, REAL or MOCK per service
+Pending: <N> rows, <N> BLOCKING — or, with a ticket flow, the board
+Owner: <N> asks across the four NEEDS FROM OWNER subsections
+Validator: validate-general-plan.mjs exit <code>
+```

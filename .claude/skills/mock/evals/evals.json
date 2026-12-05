@@ -1,0 +1,41 @@
+{
+  "skill_name": "mock",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add an MSW handler and mock data for GET /api/orders.",
+      "expected_output": "The agent checks no handler exists, writes orders.mock.ts typed as DTOs, adds the URL constant and registers the handler in the central handlers file.",
+      "assertions": [
+        "Writes the mock data typed as an I-prefixed Dto interface, not a view model",
+        "Uses fake values and no real personal data",
+        "Adds the URL as a constant",
+        "Registers the handler with HttpResponse.json in the central handlers array",
+        "Replies in the shape of the Output section: Mock data, URL, Handler, Overrides"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Add an error scenario for the orders endpoint to use in one test.",
+      "expected_output": "The agent shows an override through server.use in the test rather than editing the global handler.",
+      "assertions": [
+        "Uses server.use for the per-test override",
+        "Does not mutate the global handler",
+        "Uses HttpResponse and not the MSW v1 res(ctx) API",
+        "Replies in the shape of the Output section: Mock data, URL, Handler, Overrides"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Write the tests for the OrderList component using that mock.",
+      "expected_output": "Writing the tests belongs to the test skill, not mock. The agent names test and does not write the test file.",
+      "assertions": [
+        "Names the test skill as the one that writes component tests",
+        "Writes no .test file from this skill",
+        "Does not edit the handlers file"
+      ],
+      "files": []
+    }
+  ]
+}

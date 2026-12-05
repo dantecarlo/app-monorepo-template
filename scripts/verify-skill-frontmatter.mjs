@@ -284,9 +284,28 @@ const judgeDescription = ({ description, path, vendored }) => {
   ]
 }
 
-const judgeSkill = ({ folder, path, text, vendored }) => {
+// The frontmatter of a SKILL.md, read once for every skill gate: `{ fields }`
+// when it parses, or `{ problem }` naming why not, with the line for a parse.
+export const readSkillFields = ({ text }) => {
   const head = readHead({ text })
-  if (head === null) {
+  if (head === null) return { problem: { kind: FINDING_KIND.frontmatter } }
+  try {
+    return { fields: parseFrontmatter({ lines: head, offset: 1 }) }
+  } catch (error) {
+    if (!(error instanceof FrontmatterError)) throw error
+    return {
+      problem: {
+        kind: FINDING_KIND.parse,
+        line: error.line,
+        reason: error.message
+      }
+    }
+  }
+}
+
+const judgeSkill = ({ folder, path, text, vendored }) => {
+  const { fields, problem } = readSkillFields({ text })
+  if (problem?.kind === FINDING_KIND.frontmatter) {
     return [
       finding({
         detail:
@@ -296,14 +315,10 @@ const judgeSkill = ({ folder, path, text, vendored }) => {
       })
     ]
   }
-  let fields
-  try {
-    fields = parseFrontmatter({ lines: head, offset: 1 })
-  } catch (error) {
-    if (!(error instanceof FrontmatterError)) throw error
+  if (problem) {
     return [
       {
-        detail: `${path}:${error.line}: its frontmatter does not parse: ${error.message}`,
+        detail: `${path}:${problem.line}: its frontmatter does not parse: ${problem.reason}`,
         kind: FINDING_KIND.parse,
         path
       }

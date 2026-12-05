@@ -1,0 +1,40 @@
+{
+  "skill_name": "general-plan",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Where does the project stand? Write the general plan.",
+      "expected_output": "With no docs/GENERAL_PLAN.md yet, the agent copies general-plan.template.md to docs/GENERAL_PLAN.md, runs the validation gate for the baseline, reads the versions from package.json with a Source per row, inventories migrations, services (REAL or MOCK, after opening each adapter), components and screens, counts Built-% per area, derives PENDING from the gap with sizes and BLOCKING marks, sorts the owner asks into the four NEEDS FROM OWNER subsections, runs validate-general-plan.mjs until it exits 0, and replies with the Output section's lines.",
+      "assertions": [
+        "Writes docs/GENERAL_PLAN.md from general-plan.template.md, not a new file name",
+        "Runs the project's validation gate and records GREEN or RED with a test count",
+        "Marks every service REAL or MOCK after opening its adapter",
+        "Runs node .claude/skills/general-plan/validate-general-plan.mjs docs/GENERAL_PLAN.md and it exits 0",
+        "Replies in the shape of the Output section: Plan, Baseline, Built, Pending, Owner and Validator lines"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Refresh the plan, we use the ticket flow now.",
+      "expected_output": "The agent refreshes docs/GENERAL_PLAN.md in place, keeping the owner-authored vision, bumps last_updated, and, because docs/process/ticket-flow.md exists, keeps PENDING as the one line that points at the board and records only closed or dropped tickets in the Closed Ticket Catalog; it copies no open ticket into the plan and leaves the validator green.",
+      "assertions": [
+        "Edits docs/GENERAL_PLAN.md in place and bumps last_updated to today",
+        "PENDING points at the board instead of listing open tickets",
+        "Lists no open ticket, state or target version in the plan",
+        "The validator exits 0 with the Closed Ticket Catalog present"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "I have an idea for a pet-sitting marketplace app, help me scope the MVP.",
+      "expected_output": "A raw idea with no code yet belongs to product-discovery, which structures the product before any plan of a built project. The agent names product-discovery and writes no docs/GENERAL_PLAN.md.",
+      "assertions": [
+        "Names product-discovery as the skill for a new idea with no code",
+        "Does not create docs/GENERAL_PLAN.md"
+      ],
+      "files": []
+    }
+  ]
+}

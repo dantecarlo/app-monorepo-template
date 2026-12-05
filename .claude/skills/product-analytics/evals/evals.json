@@ -1,0 +1,41 @@
+{
+  "skill_name": "product-analytics",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Track when a user submits the checkout form.",
+      "expected_output": "The agent reads docs/analytics.md, picks the tier and a name from the closed list, adds the enum entry and its property shape, calls analytics.track through the port, adds the Events row and runs the proofs.",
+      "assertions": [
+        "Adds an entry to AnalyticsEventEnum and to ANALYTICS_EVENT_PROPERTIES in one change",
+        "Calls analytics.track with no personal value in properties",
+        "Adds the row of the event to docs/analytics.md under Events",
+        "Runs pnpm analytics-standard:test and reports its exit code",
+        "Replies in the shape of the Output section: the diff, then one line per proof command with its exit code"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Review the analytics of the settings screen.",
+      "expected_output": "The agent reviews the instrumentation against the standard and replies with the review block grouped by severity.",
+      "assertions": [
+        "Cites a docs/analytics.md section for each finding",
+        "Groups findings under BLOCKER, WARNING and SUGGESTION",
+        "Ends with Verdict PASS or FAIL and a Not covered line",
+        "Replies in the shape of the Output section: Product analytics review, severities, Verdict, Not covered"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Log this error and add a breadcrumb when the upload fails.",
+      "expected_output": "Errors and breadcrumbs belong to the observability port, not analytics. The agent says so; for a new service it names service.",
+      "assertions": [
+        "States that errors and breadcrumbs belong to the observability port",
+        "Does not add an analytics event",
+        "Does not edit AnalyticsEventEnum"
+      ],
+      "files": []
+    }
+  ]
+}

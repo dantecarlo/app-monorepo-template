@@ -36,8 +36,10 @@ first (`docs/harness.md` § 3f).
 
 ## Step 2 — Check
 
-Run `pnpm verify:router-coverage`, `pnpm verify:skill-frontmatter` and
-`pnpm verify:skill-neutrality`. A failing check is fixed in the skill, never in the check
+Run `pnpm verify:router-coverage`, `pnpm verify:skill-frontmatter`,
+`pnpm verify:skill-completeness` and `pnpm verify:skill-neutrality`: the last but one holds the
+description, the evals and the template every skill owes. A failing check is fixed in the skill,
+never in the check
 (AGENTS.md § A rule is not edited to fit the work).
 
 ## Step 3 — Report

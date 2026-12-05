@@ -1,16 +1,11 @@
 ---
 name: pre-commit
-description: >
-  Semantic staged-diff audit beyond lint/tsc: BLOCKER/WARNING/INFO verdict over
-  service+adapter pairing, sync-prop-to-state useEffect, inline components, naming
-  (I-prefix, arrow-only, suffixes), magic values, aria-label, && with numbers in JSX,
-  test conventions, silent prop drop, JSX prop spreading. Uses bat/rg for diff collection.
-  `pre-commit` is the lighter pre-commit-time gate; `validate-all` is the comprehensive
-  post-generation harness.
+description: >-
   USE WHEN: "pre-commit review", "audit staged changes", "check my diff before commit",
-  "validate changes", "review before commit", "check staged files".
-  DO NOT USE: the post-generation full harness (use `validate-all`), or a single-block
-  structural audit (use `fractal-verify`).
+  "review before commit". Reviews the staged diff for what lint and types cannot decide
+  (pairing, React anti-patterns, naming, magic values, labels, test conventions) and returns
+  BLOCKER, WARNING and INFO findings with a verdict. DO NOT USE: the post-generation full
+  harness (use `validate-all`), a single-block structural audit (use `fractal-verify`).
 ---
 
 # Pre-Commit Review
@@ -184,3 +179,15 @@ This skill handles what the hook cannot:
 - React anti-patterns (sync-prop-to-state, inline components)
 - Accessibility labeling (aria-label on icon-only elements)
 - Test convention compliance (axe, vi.mock audit, `test()` not `it()`)
+
+## Output
+
+```text
+Title: Pre-commit review, with the number of files reviewed
+Blockers: must fix before commit, each as [BLOCKER] file:line, the issue and a fix, with a count
+Warnings: should fix, each as [WARNING] file:line, the issue and a fix, with a count
+Info: notes, each as [INFO], with a count
+Verdict: BLOCKER, WARNING or PASS, with the count behind it
+```
+
+Report only; nothing is committed or edited.

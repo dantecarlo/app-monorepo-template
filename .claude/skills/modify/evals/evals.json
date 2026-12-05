@@ -1,0 +1,41 @@
+{
+  "skill_name": "modify",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a disabled prop to the Button component.",
+      "expected_output": "Runs the pre-flight reads of component, hook, type, test and styles, adds the prop to the interface, the variant to the styles and updates the test, then runs the post checklist.",
+      "assertions": [
+        "Reads the component, its hook, type, test and style files before editing",
+        "Adds the prop to the I-prefixed interface",
+        "Adds the visual variant in the .style.ts file, not inline",
+        "Updates the test file for the change",
+        "Replies in the shape of the Output section: the files changed, the checks run, what else reads the component"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Refactor the Card component, it has four boolean props now.",
+      "expected_output": "Applies the variant refactor at the fourth boolean and runs typecheck, lint:fix and test.",
+      "assertions": [
+        "Replaces the booleans with a variant prop",
+        "Runs pnpm typecheck",
+        "Runs pnpm lint:fix and the tests",
+        "Replies in the shape of the Output section: the files changed, the checks run, what else reads the component"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "The Orders test file uses data-testid, repair it.",
+      "expected_output": "Names the fix-test skill for a test repair and does not edit the test.",
+      "assertions": [
+        "Names `fix-test`",
+        "Does not edit the test file",
+        "Does not modify the component"
+      ],
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "skill_name": "store",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a Zustand store for the cart, shared by the header and the checkout screen.",
+      "expected_output": "The agent confirms the state is cross-feature, writes src/stores/cart.store.ts through createAppStore with ICartState, named selectors and actions, and reports it in the Output shape.",
+      "assertions": [
+        "Creates src/stores/cart.store.ts through createAppStore and never imports zustand",
+        "Declares the ICartState interface and exports selectCartItems style named selectors",
+        "Gives actions with more than one argument a single-object parameter",
+        "Uses arrow functions only",
+        "Replies in the shape of the Output section: File, State, Selectors, Persist"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Add global state for the theme preference and keep it between launches.",
+      "expected_output": "The agent writes a persisted store with a storage key and partialize listing only the preference, and says so in the reply.",
+      "assertions": [
+        "Uses the persist option of createAppStore with a storage key",
+        "Persists only the theme field through partialize",
+        "Does not persist ephemeral UI state",
+        "Replies in the shape of the Output section: File, State, Selectors, Persist"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Put the list of fetched products in a store so every screen can read it.",
+      "expected_output": "Server data belongs in the query cache, so the agent declines a store and names service (useAppQuery) as the right place; it writes no store file.",
+      "assertions": [
+        "Names the service skill and useAppQuery for server data",
+        "Writes no file under src/stores/",
+        "Explains that async data lives in the query cache"
+      ],
+      "files": []
+    }
+  ]
+}

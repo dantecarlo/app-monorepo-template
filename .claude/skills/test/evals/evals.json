@@ -1,0 +1,41 @@
+{
+  "skill_name": "test",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write tests for the Badge component.",
+      "expected_output": "Writes one test file in the block's own folder that imports the project test helper, uses semantic queries and test(), with an axe test second.",
+      "assertions": [
+        "Imports from the project test helper at @/test/test.helper, not @testing-library/react",
+        "Uses test(), never it()",
+        "Uses getByRole or getByText, no data-testid",
+        "Has an axe test as the second test of the describe block",
+        "Replies in the shape of the Output section: the test file created, the scenarios covered, the command to run it"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Add tests for the useOrders hook that calls the API.",
+      "expected_output": "Writes a hook test with MSW handling the HTTP and constants taken from the mocks, not inline.",
+      "assertions": [
+        "Uses MSW to handle the HTTP request, not vi.mock of the service",
+        "Takes constants from the MSW mocks or domain, none inline",
+        "Creates one test file for the unit",
+        "Replies in the shape of the Output section: the test file created, the scenarios covered, the command to run it"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "This old test uses it() and data-testid, migrate it to the current pattern.",
+      "expected_output": "Names the fix-test skill for migrating an existing test and does not write a new test file.",
+      "assertions": [
+        "Names `fix-test`",
+        "Does not create a new test file",
+        "Does not edit the migrated test"
+      ],
+      "files": []
+    }
+  ]
+}

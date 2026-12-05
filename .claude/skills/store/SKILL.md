@@ -1,15 +1,11 @@
 ---
 name: store
-description: >
-  Generate a typed store slice in src/stores/{name}.store.ts through createAppStore of
-  src/lib/store, with state interface I{Name}State, named selector functions
-  select{Name}{Field}, actions, and an optional persist. Arrow-only selectors,
-  single-object action params where >1 arg. Replaces Context + useReducer for cross-feature
-  state; TanStack Query, behind lib/query, for server/async state.
-  USE WHEN: "create store", "new Zustand store", "add global state for [name]",
-  "replace context with store", "add [name] slice", "cross-feature state for [name]".
-  DO NOT USE: server or async data, which belongs in the query cache through
-  `useAppQuery` (use `service`).
+description: >-
+  USE WHEN: "create store", "new Zustand store", "add global state for [name]", "replace context
+  with store", "cross-feature state for [name]". Generates a typed store slice through
+  createAppStore, with its state interface, named selectors, actions and an optional persist. DO
+  NOT USE: server or async data, which belongs in the query cache (use `service`), or wrapping a
+  vendor library (use `lib`).
 ---
 
 # Create Store
@@ -224,3 +220,14 @@ const session = useAuthStore((s) => ({ session: s.session, status: s.status }))
 | Single-object params when action takes >1 argument  | Positional arguments in actions: `add(item, index)`        |
 | Arrow const for selectors                           | `function` keyword anywhere in the store file               |
 | Reset on logout / route change where appropriate    | Leave stale state across sessions or users                  |
+
+## Output
+
+```text
+File: the store file written, with its hook name use{Name}Store
+State: the I{Name}State interface and its actions
+Selectors: the named select{Name}{Field} functions exported
+Persist: none, or the storage key and the partialize list
+```
+
+The reply names the store file, its state, actions and selectors, and says whether it persists.

@@ -1,0 +1,41 @@
+{
+  "skill_name": "fix-test",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Fix this test: apps/web/src/components/ui/Button/__tests__/Button.component.test.tsx uses it() and data-testid.",
+      "expected_output": "Reads the source and the test, reports the findings first, then replaces it() with test(), removes getByTestId and data-testid, and runs the test.",
+      "assertions": [
+        "Replies in the shape of the Output section: findings, fixes, checklist, result",
+        "Reports the findings before editing the test file",
+        "Replaces every it() with test()",
+        "Removes getByTestId queries and data-testid attributes",
+        "Runs the tests of that file and states the result"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Migrate this test to the current patterns, it imports from @testing-library/react.",
+      "expected_output": "Changes the import to the project test helper, audits vi.mock against MSW, checks for the axe test and reports the checklist.",
+      "assertions": [
+        "Replies in the shape of the Output section: findings, fixes, checklist, result",
+        "Imports render helpers from the project test helper, not @testing-library/react",
+        "Audits each vi.mock and keeps only the justified ones",
+        "Adds an axe test when a component render test lacks one"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "This component has no test yet, write one.",
+      "expected_output": "Writing tests for a unit with none belongs to the test skill; the agent names it and does not migrate anything.",
+      "assertions": [
+        "Names the test skill as the one that writes new tests",
+        "Does not run the fix-test migration flow",
+        "Does not edit any existing test file"
+      ],
+      "files": []
+    }
+  ]
+}

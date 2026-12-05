@@ -1,0 +1,41 @@
+{
+  "skill_name": "qa-ticket",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "TICKET-12 ready for QA, branch feat/TICKET-12-export",
+      "expected_output": "QA checks out the branch in a detached worktree, runs the area's end-to-end checks, posts the evidence as a pull request comment and returns or advances the ticket.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Uses a detached worktree for the branch",
+        "Runs the area's end-to-end checks with the project harness",
+        "Posts the evidence as a pull request comment and links it",
+        "Moves the ticket to Changes requested or Ready to merge, never merges"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "RELEASE-3 check on staging",
+      "expected_output": "QA checks the release batch on staging and reports the result on the release ticket.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Checks each ticket of the batch on staging",
+        "Reports the result on the release ticket",
+        "Does not deploy to production"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "TICKET-12 ready for dev, build it",
+      "expected_output": "Building is the dev's work: the agent names dev-ticket and does not write the fix.",
+      "assertions": [
+        "Names the dev-ticket skill",
+        "Does not write or edit application code",
+        "Does not move the ticket"
+      ],
+      "files": []
+    }
+  ]
+}

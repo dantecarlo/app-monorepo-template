@@ -1,19 +1,11 @@
 ---
 name: feature
-description: >
-  Scaffold a complete coordinated slice across the template's real layers in dependency
-  order: domain types/ports in @app/core (when cross-app) → service folder
-  src/services/<Domain>/, the one service layer (types, constant with error descriptor +
-  query keys, service as one runner call, adapter, barrel) → query
-  hook (useAppQuery) → component block(s) → screen block → route registration. Enforces all
-  template conventions (arrow-only, alias imports, per-domain service folders, I-prefix,
-  no-semi). De-businessified end-to-end. After product-discovery, this is the first
-  implementation scaffold.
-  USE WHEN: "scaffold feature", "create feature", "new feature [name]",
-  "build the [name] feature end to end", "implement [name] from scratch".
-  DO NOT USE: shaping a raw product idea before any code (use `product-discovery`), or
-  one layer alone: a component (use `component`), a screen (use `screen`) or a service
-  (use `service`).
+description: >-
+  USE WHEN: "scaffold feature", "new feature [name]", "build the [name] feature end to end",
+  "implement [name] from scratch". Scaffolds one coordinated slice in dependency order: domain
+  types, service folder, query hook, component blocks, screen and route. DO NOT USE: shaping a raw
+  product idea before any code (use `product-discovery`), or one layer alone: a component (use
+  `component`), a screen (use `screen`) or a service (use `service`).
 ---
 
 # Feature Scaffold
@@ -406,3 +398,14 @@ export default {Name}Route
 - [ ] Write tests with the `test` skill
 - [ ] Verify loading, empty, and error states are implemented
 - [ ] Run `pnpm validate` — full gate
+
+## Output
+
+```text
+Files: the layers written, in order (types, constant, service, adapter, barrel, hook, component, screen, route)
+Registered: the route and the map entries for the service folder and the screen folder
+Checks: each command run with its exit code (typecheck, lint:fix, validate)
+Left: what the owner still does (tests through the test skill, states to verify)
+```
+
+The reply lists what the slice wrote layer by layer and the After Scaffold checks with their results, and names what is left open.

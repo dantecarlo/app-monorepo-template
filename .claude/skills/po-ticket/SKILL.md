@@ -1,18 +1,10 @@
 ---
 name: po-ticket
-description: >
-  The PO lead of the ticket flow: guards scope, turns a client's or another lead's
-  requirement into a ticket in Backlog, quoted verbatim, with its target version, and tells the
-  architect; answers scope questions; confirms every move of a target version, and the first
-  version of a technical ticket; decides every drop and records why on the ticket; keeps the
-  scope and the board, and does no repository work.
-  USE WHEN: "the client asked for", "new requirement", "create a ticket for",
-  "request: <the change>", "the client withdrew <id>", "<id> is superseded", "<id> question"
-  about scope or a drop, "<id> version change", "<id> closed", "<release-id> released", a PO
-  session of the ticket flow starts work.
-  DO NOT USE: refining a ticket into specs and a plan (use `refine-ticket`), building it (use
-  `dev-ticket`), or a change with no client behind it, which the architect files as a technical
-  ticket (`refine-ticket`).
+description: >-
+  USE WHEN: "the client asked for", "new requirement", "create a ticket for", "<id> version
+  change", "the client withdrew <id>". The PO lead: turns a requirement into a Backlog ticket
+  quoted verbatim with its target version, guards scope and decides drops. DO NOT USE: refining a
+  ticket into specs and a plan (use `refine-ticket`), building it (use `dev-ticket`).
 ---
 
 # PO ticket — a client requirement becomes a ticket; the scope and the board stay the PO's

@@ -1,0 +1,40 @@
+{
+  "skill_name": "ticket-flow",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "TICKET-12 ready for dev",
+      "expected_output": "The agent reads ticket-flow, finds the ticket in Ready for dev, names the role that moves it next (dev) and the one-line message to send, and replies with the reply block.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Names the state the ticket moves from and to, in the Ticket line",
+        "Lists each board operation it ran in the Board line",
+        "Sends one line to the session that acts next, in the Message line"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Which state does TICKET-12 go to after QA passes, and who moves it?",
+      "expected_output": "The agent reads the states table of ticket-flow and answers Ready to merge, moved by QA, then handed to the architect, citing the rule rather than inventing one.",
+      "assertions": [
+        "Replies in the shape of the Output section: Ticket, Board, Message, Pending lines",
+        "Names Ready to merge as the next state",
+        "Names QA as the role that moves it and the architect as the one it is handed to",
+        "Does not merge or move the ticket past what the table allows"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Add a retry to the upload helper, no ticket exists for it.",
+      "expected_output": "A change with no ticket is not the ticket flow: the agent does not move a board and points to the scope guard and to modify for the edit.",
+      "assertions": [
+        "Names the modify skill (or feature) as the one that handles the change",
+        "Does not create or move a ticket on the board",
+        "Does not edit the helper from this skill"
+      ],
+      "files": []
+    }
+  ]
+}

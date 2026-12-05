@@ -2,9 +2,10 @@
 // The docs a prune leaves (DOCDRIFT-09), checked on this repository for every
 // selection /init offers: each capability the manifest declares pruned alone,
 // and each preset's unchosen capabilities pruned together, every one with
-// template-maintainer, which /init always prunes (docs/manifest.md). What
-// remains, each file read for the selection with the rule of the manifest
-// engine (MANIFEST-04), passes four checks: every cited path exists, every
+// template-maintainer, which /init always prunes (docs/manifest.md), as
+// scripts/prune-boundary.selections.mjs spells them. What remains, each file
+// read for the selection with the rule of the manifest engine (MANIFEST-04),
+// passes four checks: every cited path exists, every
 // kept living spec has the format verify:specs reads and its header lines,
 // every kept doc in scope keeps its anchor, and every generator runs over it
 // with no finding, so that `pnpm docs:generate` there leaves
@@ -42,19 +43,21 @@ import {
 } from './docs-generators/screen-templates.mjs'
 import { pruneRegistry } from './gate/registry.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
-import { dropRegions, selectText } from './manifest.mjs'
+import { dropRegions } from './manifest.mjs'
 import {
-  listRepositoryFiles,
   ownersOf,
-  prunedFilesOf,
-  readRepositoryFile,
   REPO_ROOT,
   REPOSITORY_MANIFEST
 } from './prune-boundary.repository.mjs'
+import {
+  afterPrune,
+  rawText,
+  SELECTIONS,
+  unchosenWith
+} from './prune-boundary.selections.mjs'
 import { readSpecAnchor } from './spec-drift.detect.mjs'
 import { collectSpecFindings } from './specs.detect.mjs'
 
-const ALWAYS_PRUNED = 'template-maintainer'
 const GATES_FILE = '.agents/contracts/gates.json'
 const MANIFEST_FILE = 'template.manifest.json'
 const TEMPLATES_FOLDER = 'src/components/templates/'
@@ -69,61 +72,6 @@ const NO_VERIFIED_COMMIT =
   'no "> **Verified against the code:**" line naming its commit'
 const NO_ANCHOR =
   'no "Verified against the code" commit or no governed path'
-
-const DECLARED = REPOSITORY_MANIFEST.capabilities.map(({ id }) => id)
-const ALL_FILES = listRepositoryFiles()
-
-// ---------------------------------------------------------------------------
-// The selections /init offers
-// ---------------------------------------------------------------------------
-
-// The capabilities one selection prunes: those given and, when the manifest
-// declares it, template-maintainer.
-const unchosenWith = ({ ids }) =>
-  DECLARED.includes(ALWAYS_PRUNED)
-    ? [...new Set([...ids, ALWAYS_PRUNED])]
-    : ids
-
-const SELECTIONS = [
-  ...DECLARED.filter((id) => id !== ALWAYS_PRUNED).map((id) => ({
-    name: `${id} alone`,
-    unchosen: unchosenWith({ ids: [id] })
-  })),
-  ...REPOSITORY_MANIFEST.presets.map(({ capabilities, id }) => ({
-    name: `preset ${id}`,
-    unchosen: unchosenWith({
-      ids: DECLARED.filter((declared) => !capabilities.includes(declared))
-    })
-  }))
-]
-
-const rawTexts = new Map()
-const rawText = ({ path }) => {
-  if (!rawTexts.has(path)) {
-    rawTexts.set(path, readRepositoryFile({ path }))
-  }
-  return rawTexts.get(path)
-}
-
-const prunedFiles = new Map()
-const prunedBy = ({ capabilityId }) => {
-  if (!prunedFiles.has(capabilityId)) {
-    prunedFiles.set(capabilityId, prunedFilesOf({ capabilityId }))
-  }
-  return prunedFiles.get(capabilityId)
-}
-
-// What the prune of `unchosen` leaves: the capabilities chosen, the paths
-// kept, and the text of each read for that selection.
-const afterPrune = ({ unchosen }) => {
-  const pruned = new Set(
-    unchosen.flatMap((capabilityId) => prunedBy({ capabilityId }))
-  )
-  const chosen = DECLARED.filter((id) => !unchosen.includes(id))
-  const kept = ALL_FILES.filter((path) => !pruned.has(path))
-  const read = (path) => selectText({ chosen, text: rawText({ path }) })
-  return { chosen, kept, read }
-}
 
 // ---------------------------------------------------------------------------
 // The four checks, each a function of what remains

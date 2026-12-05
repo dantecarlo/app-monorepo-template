@@ -1,0 +1,41 @@
+{
+  "skill_name": "validate-all",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Is this done? I scaffolded the Orders feature.",
+      "expected_output": "Runs pnpm validate first, then the grouped validator subagents in parallel, and aggregates one report with a verdict.",
+      "assertions": [
+        "Runs pnpm validate before any validator subagent",
+        "Launches the validator subagents for the groups in parallel",
+        "Replies in the shape of the Output section: Gate result, Group verdicts table, BLOCKERs, WARNINGs, INFO, Overall verdict",
+        "Overall verdict is NOT-DONE when pnpm validate fails or any BLOCKER exists",
+        "Edits no file"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Validate the change before I mark the task complete.",
+      "expected_output": "Runs the gate and scales the review to the change size, reporting a single verdict.",
+      "assertions": [
+        "Runs pnpm validate",
+        "Reports the verdict as DONE or NOT-DONE",
+        "Replies in the shape of the Output section: Gate result, Group verdicts table, Overall verdict",
+        "Lists every BLOCKER with file:line, rule and fix"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Does the checkout page actually render in the running app?",
+      "expected_output": "Names the runtime-verify skill for the running app and does not run the validator groups.",
+      "assertions": [
+        "Names `runtime-verify`",
+        "Does not launch the validator subagents",
+        "Does not produce a DONE or NOT-DONE verdict"
+      ],
+      "files": []
+    }
+  ]
+}

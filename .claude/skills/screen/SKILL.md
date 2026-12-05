@@ -1,18 +1,10 @@
 ---
 name: screen
-description: >
-  Generate a screen (container) block that owns data fetching and loading/error/empty
-  states, and renders a screen template it picks from the catalog first. Scaffolds
-  {Name}.screen.tsx + index.ts (mandatory); optional {Name}.style.ts, components/,
-  hooks/, models/ subfolders.
-  Uses useAppQuery/useAppMutation from @/lib/query with the query keys of its
-  domain's constant; every domain lives in src/services/, never under the screen.
-  Arrow-only, alias imports, named export. Handles Next.js app/ and Expo Router
-  registration.
-  USE WHEN: "create screen", "new screen [name]", "build the [name] page/screen",
-  "scaffold the [name] route", "generate container for [name]".
-  DO NOT USE: presentational components (use `component`), or changing a screen that
-  already exists (use `modify`).
+description: >-
+  USE WHEN: "create screen", "new screen [name]", "build the [name] page", "scaffold the [name]
+  route". Scaffolds a screen container that picks a template, owns data fetching and its loading,
+  error and empty states, and registers the route. DO NOT USE: presentational components (use
+  `component`), or changing a screen that already exists (use `modify`).
 ---
 
 # Create Screen

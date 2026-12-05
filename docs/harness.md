@@ -218,7 +218,8 @@ pipe: `pnpm validate | tail` reports the exit status of `tail`, which is always 
 fails on a spec behind its code), the doc gates (`verify:doc-paths`, and
 `report:doc-drift`, which fails on a doc behind its code), `pnpm verify:english`, `pnpm verify:instruction-entry`,
 `pnpm verify:unicode-safety`, `pnpm verify:workflow-pins`,
-`pnpm verify:skill-frontmatter`, `pnpm verify:skill-neutrality`,
+`pnpm verify:skill-frontmatter`, `pnpm verify:skill-completeness`,
+`pnpm verify:skill-neutrality`,
 `pnpm verify:router-coverage`, `pnpm codex-budget:test` and `pnpm verify:maps`.
 All must pass.
 It runs the steps of the gate registry `.agents/contracts/gates.json` in order
@@ -558,9 +559,13 @@ the pre-commit hook on staged files.
 | `verify:unicode-safety` | No tracked text file holds a zero-width character (U+200B to U+200D, U+2060, U+FEFF), a direction embedding, override or isolate (U+202A to U+202E, U+2066 to U+2069), a tag character (U+E0000 to U+E007F) or an invisible filler (U+115F, U+1160, U+3164, U+FFA0); the emoji joiner U+200D is allowed under `packages/i18n/src/locales/`, a file holding a NUL byte is skipped as binary, and a finding names the file, the line, the column and the code point. `verify:unicode-safety:test` plants each code point and runs the gate over a scratch repository |
 | `verify:workflow-pins` | Every `uses:` of every workflow under `.github/workflows/` (`.yml` or `.yaml`), a step and a reusable workflow alike, is pinned to a full 40-character commit SHA, the tag it was resolved from kept as a comment; a local action (`./`) and a Docker image (`docker://`) are exempt; a line inside any block scalar (`\|` or `>`, a `run:` script and a folded `name:` alike) is not judged, a comment never opens one, and a quoted `"uses":` key is judged. `verify:workflow-pins:test` plants a tag, a branch, a short SHA and a missing ref |
 | `verify:ci-blocking` | No workflow under `.github/workflows/` and no fenced yaml or yml block of a doc under `docs/` carries a `continue-on-error` key, a job's or a step's, whose value is anything but `false`: the check it marks runs and is skipped (the LAW "A check is never forced or skipped"); a line inside a block scalar is text |
-| `verify:skill-frontmatter` | Every `.claude/skills/*/SKILL.md` has a frontmatter that parses, a `name` that is its folder, and a description of at most 1,024 characters once parsed (the line break a `>` block keeps counted) that holds `USE WHEN:` and `DO NOT USE:`; a skill `.claude/skills-lock.json` lists (archify) is vendored and gets the parse, name and length checks only. `verify:skill-frontmatter:test` plants each refusal, both quoting styles and both block styles |
+| `verify:skill-frontmatter` | Every `.claude/skills/*/SKILL.md` has a frontmatter that parses and a `name` that is its folder, a vendored skill included. Everything else a description owes is `verify:skill-completeness`'s, so each rule has one owner. `verify:skill-frontmatter:test` plants each refusal, both quoting styles and both block styles |
 
 <!-- endregion i18n -->
+
+| Gate                  | Proves                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `verify:skill-completeness` | Every folder under `.claude/skills/` holds a `SKILL.md` whose description is at most 500 characters once parsed, opens with `USE WHEN:` and a double-quoted phrase followed by the sentence the generated skill lists show as its summary, and names after `DO NOT USE:` at least one installed sibling skill in backticks; an `evals/evals.json` whose `skill_name` is the folder, with at least three cases, each with a unique integer `id`, a `prompt`, an `expected_output` and assertions, none blank; and a template, a file under `templates/` or an Output section, that an assertion names. A vendored skill is held alike, its edits recorded in `.claude/skills-lock.json` (decision 29 of the init plan, the owner's). `verify:skill-completeness:test` plants each refusal and runs the gate over a scratch tree, and `scripts/prune-boundary.skills.test.mjs` holds what every `/init` selection leaves to it |
 
 <!-- region template-maintainer -->
 

@@ -1,0 +1,38 @@
+{
+  "skill_name": "archify",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Draw the architecture of the auth flow in this repo, from the login screen to the database.",
+      "expected_output": "The agent reads references/repository-authoring.md, traces the behaviour in the code, writes a candidate under a new .archify/<type>-<slug>-<timestamp>/ folder, validates and renders it with bin/archify.mjs until the checks pass, and replies with one clickable link to the HTML and one or two sentences of takeaway, without recapping commands or repair rounds.",
+      "assertions": [
+        "Traces the flow in the repository's code rather than inventing components",
+        "Renders a standalone HTML diagram through bin/archify.mjs and its checks pass",
+        "Replies in the shape of the Output section: a descriptive Markdown link to the HTML first, then at most two sentences",
+        "Does not recap commands, hashes or repair rounds"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Add a sequence diagram of the checkout API calls to the docs, checked in.",
+      "expected_output": "For a checked-in diagram, the agent writes the spec under docs/diagrams/ as the repository section says, runs pnpm docs:diagrams to render it with the project tokens, and pnpm docs:diagrams:check passes; it replies with the link and states that the durations are illustrative if they are not measured.",
+      "assertions": [
+        "Writes the diagram spec under docs/diagrams/, not under .archify/",
+        "Runs pnpm docs:diagrams and pnpm docs:diagrams:check exits 0",
+        "States in the reply anything that changes how to read it, such as illustrative values, as the Output section asks"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Which layer should a new payments adapter live in, and how do I name it?",
+      "expected_output": "The architecture's rules in words, layers and naming, belong to arch. The agent names arch and draws no diagram.",
+      "assertions": [
+        "Names arch as the skill for the architecture's rules",
+        "Creates no .archify folder and no HTML"
+      ],
+      "files": []
+    }
+  ]
+}

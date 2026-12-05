@@ -6,9 +6,9 @@
       "source": "tt-a1i/archify",
       "sourceType": "github",
       "skillPath": "archify/SKILL.md",
-      "computedHash": "9b265a02afa6bfecde7b1aa11cf420158f2a3ebd6114e079d1528b2d689a50e0",
+      "computedHash": "9a6c607689a0c9bb9a407e012ee124eb6c0172bda3d456c272f6a1077354d9b1",
       "upstreamHash": "93434ad579983f4cff639c2b7230c311e0785cc48a25b66b1498e1802be7de91",
-      "localHash": "9b265a02afa6bfecde7b1aa11cf420158f2a3ebd6114e079d1528b2d689a50e0",
+      "localHash": "9a6c607689a0c9bb9a407e012ee124eb6c0172bda3d456c272f6a1077354d9b1",
       "adaptedAtVendor": true,
       "commit": "208acba",
       "commitDate": "2026-10-18",
@@ -34,7 +34,8 @@
         "renderers/shared/text-fit.mjs: adds nodeLabelRailReserve, availableNodeLabelWidth, fittedNodeLabelFontSize and requiredNodeLabelBoxWidth, a symmetric rail reserve of 2 x (SEMANTIC_SIGIL_FOOTPRINT 17 + 4) = 42px, or 2 x 24 = 48px with a brand mark (the stricter, never summed); existing exports are unchanged, so the other renderers behave as upstream",
         "renderers/architecture/render-architecture.mjs: the label font size comes from fittedNodeLabelFontSize, and validation replaces the brand-only brandTopRailProblem with architecture/component-label-sigil-rail, which rejects any label (branded or not) that cannot clear the rail at the 8px legible minimum and names the box width needed. Three upstream examples (web-app, production-deployment, brand-aware-delivery) now render some labels smaller; all five architecture examples still validate at showcase",
         "The renderer adaptations above are one recorded patch over 208acba (see patches): it names every patched file with its sha256 at the pinned commit and after the patch, and fileHashes holds the patched values. computedHash and localHash cover SKILL.md only",
-        "explainer/check.mjs: the scratch folder the native-diagram check makes with mkdtempSync is removed by fs.rmSync(directory, { recursive: true }), where upstream passed force: true. The folder is the check's own and exists when it is removed, so force hid nothing but a failure to remove it, which the LAW \"A check is never forced or skipped\" (AGENTS.md) wants seen. The file is part of the run-time path: scripts/check-render-output.mjs and bin/visual-check.mjs import it, `deliver` (run by pnpm docs:diagrams) runs check-render-output.mjs, and `doctor` requires it. A second recorded patch (explainer-check-plain-removal)"
+        "explainer/check.mjs: the scratch folder the native-diagram check makes with mkdtempSync is removed by fs.rmSync(directory, { recursive: true }), where upstream passed force: true. The folder is the check's own and exists when it is removed, so force hid nothing but a failure to remove it, which the LAW \"A check is never forced or skipped\" (AGENTS.md) wants seen. The file is part of the run-time path: scripts/check-render-output.mjs and bin/visual-check.mjs import it, `deliver` (run by pnpm docs:diagrams) runs check-render-output.mjs, and `doctor` requires it. A second recorded patch (explainer-check-plain-removal)",
+        "SKILL.md: the frontmatter description rewritten to decision 29 of docs/INIT_AND_HARNESS_PLAN.md, as a folded block of at most 500 characters that opens with USE WHEN: and the user's phrases, says what the skill does, and names `arch` after DO NOT USE; the upstream text, 740 characters with no USE WHEN: or DO NOT USE:, failed verify:skill-completeness. The owner chose this recorded adaptation over leaving the skill to stage 5.1 or to an overlay no runtime reads (Q1 of the change 2026-12-05-skill-completeness, 2026-12-05). The two Chinese trigger phrases and the mention of the opt-in explainer line leave the description only; the explainer mode and its opt-in are unchanged"
       ],
       "trimmed": [
         "test/ and every other path outside upstream archify/ — the upstream repository, not the skill package",
@@ -53,7 +54,7 @@
       "lintExcludedBecause": "Vendored text is pinned to an upstream commit. Reformatting it would make every future update a conflict.",
       "fileHashes": {
         "LICENSE": "b799ab081703e7821ae5096d2c1abdf14bbdc75e8ea1c4045998c36ed6db9706",
-        "SKILL.md": "9b265a02afa6bfecde7b1aa11cf420158f2a3ebd6114e079d1528b2d689a50e0",
+        "SKILL.md": "9a6c607689a0c9bb9a407e012ee124eb6c0172bda3d456c272f6a1077354d9b1",
         "THIRD_PARTY_NOTICES.md": "ae6f236bd0aef72bad196099aa8687cccff6e01cc3a60e6c32bbad688266f678",
         "assets/JetBrainsMono-OFL.txt": "c1ab7c666206842a02b35b30770dac0d7a10156ed401c9defc3f02a754d89e90",
         "assets/template.html": "4fe243de7448f83d2123e987db5ec2539b662480a6e3ce3c90deb9e0c9ad11ef",
@@ -260,6 +261,9 @@
           "measuredWith": "scripts/archify-vendor.test.mjs, which refuses an rmSync with force: true in the file and pins both hashes",
           "upstreamReport": "pending: not yet filed with tt-a1i/archify"
         }
+      ],
+      "localAdditions": [
+        "evals/evals.json — three eval cases, two of the skill's own work asserting its Output section and one its DO NOT USE sends to `arch`, required by decision 29 and judged by verify:skill-completeness; upstream has no evals, so the file is the repository's own and no hash of fileHashes covers it (Q1 of the change 2026-12-05-skill-completeness)"
       ]
     }
   }

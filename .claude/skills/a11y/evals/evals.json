@@ -1,0 +1,40 @@
+{
+  "skill_name": "a11y",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Accessibility review of the LoginForm component.",
+      "expected_output": "Runs the automated axe check first, then walks the four categories and reports severity-tagged findings with WCAG criteria and fixes.",
+      "assertions": [
+        "Replies in the shape of the Output section: Critical, Serious, Moderate, Passed",
+        "Each Critical finding cites a WCAG criterion and a file:line",
+        "Flags an icon-only button without aria-label as a finding when one exists",
+        "Edits no file"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Is the Modal component accessible? Check keyboard and focus.",
+      "expected_output": "Checks focus order, focus trapping and the visible focus indicator of the modal and reports findings by severity.",
+      "assertions": [
+        "Replies in the shape of the Output section: Critical, Serious, Moderate, Passed",
+        "Checks that focus is trapped only inside the modal",
+        "Checks that a visible focus indicator exists",
+        "Edits no file"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Fix the accessibility problems you found in LoginForm.",
+      "expected_output": "Applying fixes to an existing component belongs to modify; the agent names it and does not edit from the audit skill.",
+      "assertions": [
+        "Names the modify skill as the one that applies the fixes",
+        "Does not edit the component from the a11y skill",
+        "Does not produce a new audit report as the answer"
+      ],
+      "files": []
+    }
+  ]
+}

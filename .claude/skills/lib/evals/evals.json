@@ -1,0 +1,41 @@
+{
+  "skill_name": "lib",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Wrap the date-fns package behind our own API so features stop importing it.",
+      "expected_output": "The agent reads the registry entry, registers the package and its seam, writes src/lib/dates with project types, moves every caller, mocks the project module in tests and runs the After Lib checks.",
+      "assertions": [
+        "Adds the package and its seam to .agents/contracts/dependencies.json",
+        "Writes the wrapper under src/lib/ with project-owned types and no vendor type in a public type",
+        "Moves every caller onto the project module",
+        "Adds no entry to eslint-dependency-seam-allowlist.json",
+        "Replies in the shape of the Output section: Registered, Wrapper, Callers, Checks"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Hide the error-tracking vendor behind a port so nothing imports its SDK.",
+      "expected_output": "The agent picks the port seam from the decision tree: a port in @app/core and a vendor adapter, then moves callers and runs the checks.",
+      "assertions": [
+        "Defines a port in @app/core and puts the vendor import only in an adapter file",
+        "Registers the seam in the dependencies contract",
+        "Mocks the project module, not the vendor, in tests",
+        "Replies in the shape of the Output section: Registered, Wrapper, Callers, Checks"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Create the MSW handler for the GET /orders endpoint.",
+      "expected_output": "Mocking an endpoint belongs to the mock skill, not lib. The agent names mock and does not touch the dependencies registry.",
+      "assertions": [
+        "Names the mock skill as the one that writes the MSW handler",
+        "Does not edit .agents/contracts/dependencies.json",
+        "Does not create a wrapper under src/lib/"
+      ],
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "skill_name": "arch",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "How should I name the constants and the file for a price formatter in a component folder?",
+      "expected_output": "Reads the naming and suffix sections, answers with the exact suffixes and naming rules and the layer the file belongs to, writes no code.",
+      "assertions": [
+        "Names the file suffix that applies (.style.ts or .constant.ts or .hook.ts)",
+        "Names the constant naming rule: ALL_CAPS_PURPOSE",
+        "Names the layer the file belongs to",
+        "Replies in the shape of the Output section: the rule, the layer, the example",
+        "Writes no code files"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Show me the folder structure of apps/web and tell me what layer a service belongs to.",
+      "expected_output": "Hands back the directory layout and the layer contract in short form, citing the section of the skill.",
+      "assertions": [
+        "Shows the directory layout of apps/web src",
+        "States that a service is paired with an adapter",
+        "Cites a rule number from docs/code-standards.md",
+        "Replies in the shape of the Output section: the answer, the rule, where it lives"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Audit the structure of the Orders screen block and give me a PASS or FAIL.",
+      "expected_output": "Names the fractal-verify skill as the one that audits a built block and does not run the audit itself.",
+      "assertions": [
+        "Names `fractal-verify`",
+        "Does not produce a BLOCKER, WARNING or INFO list",
+        "Does not edit any file"
+      ],
+      "files": []
+    }
+  ]
+}

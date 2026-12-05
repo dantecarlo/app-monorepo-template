@@ -1,15 +1,11 @@
 ---
 name: modify
-description: >
-  Safe edit flow for an existing component or screen: pre-flight read sequence
-  (component, hook, type, test, styles), wrapper-detection flow, modification types
-  (add prop to I{Name}, add logic to hook not view, add Tailwind variant in styles,
-  forwardRef, variant refactor at 4th boolean), post checklist runs pnpm typecheck/
-  lint:fix/test. Arrow-only snippets, I-prefix interfaces, no-semi, alias imports.
-  USE WHEN: "modify component", "update component", "add prop to [name]",
-  "refactor [component]", "change [component] behavior", "edit existing [name]".
-  DO NOT USE: creating a new component or screen (use `component` or `screen`), or
-  repairing a test file (use `fix-test`).
+description: >-
+  USE WHEN: "modify component", "update component", "add prop to [name]", "refactor [component]",
+  "change [component] behavior". Safe edit flow for an existing component or screen: pre-flight
+  reads, wrapper detection, the right modification type, then a post checklist. DO NOT USE:
+  creating a new component or screen (use `component` or `screen`), or repairing a test file (use
+  `fix-test`).
 ---
 
 # Modify Component

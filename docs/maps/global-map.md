@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-05 at `33247691`
+> **Verified against the code:** 2026-12-05 at `7f89a6db`
 
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
@@ -696,10 +696,17 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Workflow pins tests     | `scripts/verify-workflow-pins.test.mjs` | A tag, a branch, a short SHA, a missing ref and each exemption, plus a run over a scratch tree (`pnpm verify:workflow-pins:test`) |
 | CI blocking gate        | `scripts/verify-ci-blocking.mjs` | No workflow job or step, and no fenced yaml block of a doc under `docs/`, carries `continue-on-error` other than `false` (`pnpm verify:ci-blocking`) |
 | CI blocking tests       | `scripts/verify-ci-blocking.test.mjs` | A job, a step, an expression, a quoted key and a doc block refused; `false`, prose, another fence and a run script pass; a run over a scratch tree and the repository (`pnpm verify:ci-blocking:test`) |
-| Skill frontmatter gate  | `scripts/verify-skill-frontmatter.mjs` | Every skill's frontmatter parses, its name is its folder, its description fits 1,024 characters and holds `USE WHEN:` and `DO NOT USE:`; vendored skills checked for parse, name and length (`pnpm verify:skill-frontmatter`) |
+| Skill frontmatter gate  | `scripts/verify-skill-frontmatter.mjs` | Every skill's frontmatter parses and its name is its folder, a vendored skill included; the rest of a description is the completeness gate's (`pnpm verify:skill-frontmatter`) |
 | Skill frontmatter tests | `scripts/verify-skill-frontmatter.test.mjs` | Synthetic skills for each refusal and each value style, plus runs over a scratch tree (`pnpm verify:skill-frontmatter:test`) |
 
 <!-- endregion english-artifacts -->
+
+| Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Skill completeness gate | `scripts/verify-skill-completeness.mjs` | Every skill holds a description of at most 500 characters led by `USE WHEN:` and a quoted phrase, then its summary, naming an installed sibling after `DO NOT USE:`; an `evals/evals.json` of three cases or more; and a template an assertion names; vendored skills alike (`pnpm verify:skill-completeness`) |
+| Skill completeness tests | `scripts/verify-skill-completeness.test.mjs` | Synthetic skills for each refusal, plus runs over a scratch tree and over the repository (`pnpm verify:skill-completeness:test`) |
+| Skills prune suite      | `scripts/prune-boundary.skills.test.mjs` | Prunes every selection `/init` offers and holds each skill that remains to the completeness gate; a core skill naming a pruned sibling is caught (`pnpm prune-boundary:test`) |
+| Prune selections        | `scripts/prune-boundary.selections.mjs` | The selections `/init` offers, each capability alone and each preset, with `template-maintainer`, and what the prune of each leaves; read by the docs and skills prune suites |
 
 <!-- region template-maintainer -->
 
@@ -829,39 +836,39 @@ per `SKILL.md` and per `.agent.md`, so the list cannot name a skill that is gone
 
 | Skill | Source | What it is |
 | --- | --- | --- |
-| `a11y` | `.claude/skills/a11y/SKILL.md` | WCAG 2.1 AA accessibility audit for a component, screen, or scope. |
-| `arch` | `.claude/skills/arch/SKILL.md` | Foundational architecture reference and navigational map for the template monorepo. |
-| `component` | `.claude/skills/component/SKILL.md` | Generate a presentational React component block. |
-| `dev-ticket` | `.claude/skills/dev-ticket/SKILL.md` | The dev role of the ticket flow: picks up a ticket in Ready for dev, builds it in a worktree of its own on the ticket's branch (`<type>/<id>-<slug>` unless the project layer's ticket identity says otherwise), test first under the project's workflow (SDD when a living spec changes), runs the validation gate, opens the pull request that links the ticket and moves it to Ready for QA; brings that branch current whenever the architect asks; on Changes requested, fixes it in the same worktree; on a drop, stops and removes the worktree. |
-| `feature` | `.claude/skills/feature/SKILL.md` | Scaffold a complete coordinated slice across the template's real layers in dependency order: domain types/ports in @app/core (when cross-app) → service folder src/services/<Domain>/, the one service layer (types, constant with error descriptor + query keys, service as one runner call, adapter, barrel) → query hook (useAppQuery) → component block(s) → screen block → route registration. |
-| `fix-test` | `.claude/skills/fix-test/SKILL.md` | Migrate or repair an existing test file to current template conventions: mock-audit flow (vi.mock vs MSW), fix wrong import source (@testing-library/react → project test helper at @/test/test.helper), remove data-testid, migrate inline constants, fix describe-level destructuring, remove redundant clearAllMocks, add missing axe, merge multi-file-per-domain, migrate it() to test(). |
-| `fractal-verify` | `.claude/skills/fractal-verify/SKILL.md` | Audit a single built block (screen or component) against the fractal / clean architecture contract: folder structure, constants-not-inline, logic-in-hook, service+adapter pairing, no fetch in components, tests-per-unit, naming + suffix conventions, and alias imports. |
-| `general-plan` | `.claude/skills/general-plan/SKILL.md` | Produce or refresh a project's single source-of-truth planning document at docs/GENERAL_PLAN.md — a handoff-grade snapshot that lets any owner or fresh agent grok the product, trust the baseline, and pick up mid-stream. |
-| `improve-skill` | `.claude/skills/improve-skill/SKILL.md` | 8-dimension skill audit and tracked-change proposal, confirm before overwrite. |
-| `lib` | `.claude/skills/lib/SKILL.md` | Wrap a third-party library behind a project-internal API: register the package and its seam in .agents/contracts/dependencies.json, write the src/lib/{name}/ wrapper, the vendor adapter behind a port, or the components/ui block that owns it, under the project's own types, move every caller onto it, and mock the project module in tests, never the vendor. |
-| `mock` | `.claude/skills/mock/SKILL.md` | Create an MSW v2 handler and corresponding mock data file for an HTTP endpoint. |
-| `modify` | `.claude/skills/modify/SKILL.md` | Safe edit flow for an existing component or screen: pre-flight read sequence (component, hook, type, test, styles), wrapper-detection flow, modification types (add prop to I{Name}, add logic to hook not view, add Tailwind variant in styles, forwardRef, variant refactor at 4th boolean), post checklist runs pnpm typecheck/ lint:fix/test. |
-| `new-skill` | `.claude/skills/new-skill/SKILL.md` | Authoring guide for new template skills: valid frontmatter with bare name (no plugin prefix — template uses bare names like "arch", "component", not "plugin:arch"), specific USE WHEN triggers, LLM-first step-by-step instructions, code snippets in template conventions (arrow-only, no-semi, alias imports), DO/DON'T table. |
-| `perf` | `.claude/skills/perf/SKILL.md` | React performance review for a component or hook: unnecessary re-renders, missing or misused memoization, unstable references, async anti-patterns (prefer useAppQuery over useEffect-fetch), bundle cost, list keys, lazy initialization. |
-| `po-ticket` | `.claude/skills/po-ticket/SKILL.md` | The PO lead of the ticket flow: guards scope, turns a client's or another lead's requirement into a ticket in Backlog, quoted verbatim, with its target version, and tells the architect; answers scope questions; confirms every move of a target version, and the first version of a technical ticket; decides every drop and records why on the ticket; keeps the scope and the board, and does no repository work. |
-| `pre-commit` | `.claude/skills/pre-commit/SKILL.md` | Semantic staged-diff audit beyond lint/tsc: BLOCKER/WARNING/INFO verdict over service+adapter pairing, sync-prop-to-state useEffect, inline components, naming (I-prefix, arrow-only, suffixes), magic values, aria-label, && with numbers in JSX, test conventions, silent prop drop, JSX prop spreading. |
-| `process-intake` | `.claude/skills/process-intake/SKILL.md` | Writes a project's layer of the ticket flow, docs/process/ticket-flow.md, from the team's own process document, or from the core defaults the team confirms: the board adapter and its command or tool call per operation, the state names mapped onto the core, the roles and the sessions that fill them, the approvals, the merge policy, the ticket identity, the branch check in CI, the deploy targets, the turns and sessions with the gate budget, and the branching model. |
+| `a11y` | `.claude/skills/a11y/SKILL.md` | Audits a component, screen or scope against WCAG 2.1 AA in four categories (semantics and ARIA, keyboard, visual and content, labeling) and reports severity-tagged findings with the WCAG reference and a fix, without applying it. |
+| `arch` | `.claude/skills/arch/SKILL.md` | Foundational reference and map of the monorepo: the fractal layer contract, file suffixes, naming, import policy, service and adapter pairing and the agnostic domain layer. |
+| `component` | `.claude/skills/component/SKILL.md` | Scaffolds a presentational component block after decomposing it into parts and reusing the wrappers of components/ui: type, style, optional hook, component and barrel. |
+| `dev-ticket` | `.claude/skills/dev-ticket/SKILL.md` | The dev role: builds a ticket test first in its own worktree, runs the validation gate and opens the pull request, up to Ready for QA. |
+| `feature` | `.claude/skills/feature/SKILL.md` | Scaffolds one coordinated slice in dependency order: domain types, service folder, query hook, component blocks, screen and route. |
+| `fix-test` | `.claude/skills/fix-test/SKILL.md` | Audits one existing test file against the test conventions, reports its findings first, then fixes them in one pass (import source, data-testid, constants, mocks, axe, it() to test()). |
+| `fractal-verify` | `.claude/skills/fractal-verify/SKILL.md` | Audits one built screen or component against the fractal contract and returns severity-tagged findings with a PASS or FAIL verdict, read-only. |
+| `general-plan` | `.claude/skills/general-plan/SKILL.md` | Writes or refreshes docs/GENERAL_PLAN.md from the project's real state: what is done with evidence, what is pending, what only the owner can unblock, and the gated path to launch. |
+| `improve-skill` | `.claude/skills/improve-skill/SKILL.md` | Audits a skill on eight dimensions, its completeness under decision 29 among them, and proposes a diff it applies only on confirmation. |
+| `lib` | `.claude/skills/lib/SKILL.md` | Puts a third-party library behind a project-internal API: registers its seam, writes the wrapper or port adapter, moves every caller onto it and mocks the project module in tests. |
+| `mock` | `.claude/skills/mock/SKILL.md` | Creates the typed DTO mock data, the URL constant and the MSW v2 handler of an HTTP endpoint. |
+| `modify` | `.claude/skills/modify/SKILL.md` | Safe edit flow for an existing component or screen: pre-flight reads, wrapper detection, the right modification type, then a post checklist. |
+| `new-skill` | `.claude/skills/new-skill/SKILL.md` | Authoring guide for a new template skill: a bare-name frontmatter, a description within the 500-character bar, LLM-first steps, an Output section and the evals that assert it. |
+| `perf` | `.claude/skills/perf/SKILL.md` | Reviews a React component or hook for unnecessary re-renders, memoization misuse, async anti-patterns, bundle cost and list keys, and reports findings by severity without fixing. |
+| `po-ticket` | `.claude/skills/po-ticket/SKILL.md` | The PO lead: turns a requirement into a Backlog ticket quoted verbatim with its target version, guards scope and decides drops. |
+| `pre-commit` | `.claude/skills/pre-commit/SKILL.md` | Reviews the staged diff for what lint and types cannot decide (pairing, React anti-patterns, naming, magic values, labels, test conventions) and returns BLOCKER, WARNING and INFO findings with a verdict. |
+| `process-intake` | `.claude/skills/process-intake/SKILL.md` | Writes the project's layer of the ticket flow, docs/process/ticket-flow.md, from the team's process or the confirmed core defaults. |
 | `product-analytics` | `.claude/skills/product-analytics/SKILL.md` | Instruments a product event through the analytics port under the standard of docs/analytics.md, and reviews instrumentation against it. |
-| `product-discovery` | `.claude/skills/product-discovery/SKILL.md` | Turn a raw product/app idea into a buildable plan BEFORE architecture or code: product thinking, locked decisions, scope/MVP, monetization, screens, the full screens↔services↔data↔components decomposition into one general map, plus a launch-readiness checklist (what it takes to ship). |
-| `propagate-from-template` | `.claude/skills/propagate-from-template/SKILL.md` | Selective diff-based sync of improvements from app-monorepo-template into a downstream project. |
-| `qa-ticket` | `.claude/skills/qa-ticket/SKILL.md` | The QA role of the ticket flow, for one area: checks out a ticket's branch in a detached worktree, runs the area's end-to-end checks with the project's own harness, posts the evidence as a pull request comment, then returns the ticket as Changes requested or brings the branch current once, makes it Ready to merge and hands it to the architect, who keeps the merge queue, has the dev session bring it current from then on and merges; never asks the owner to merge and never merges, a hotfix included, which waits at Ready to merge for its release; checks a release batch on staging. |
-| `quality` | `.claude/skills/quality/SKILL.md` | Code-quality audit (report-only) mapped to docs/code-standards.md rule numbers. |
-| `refine-ticket` | `.claude/skills/refine-ticket/SKILL.md` | The architect lead of the ticket flow: refines a ticket into specs and a plan, dispatches every state, keeps the merge queue, grants the turns on heavy gates, starts and archives its sessions, closes, drops and files tickets, records each closed or dropped ticket in the plan's catalog, and groups Done tickets or a hotfix into a release. |
-| `registry` | `.claude/skills/registry/SKILL.md` | Skill-index generator scanning .claude/skills/ for SKILL.md files. |
-| `release-ticket` | `.claude/skills/release-ticket/SKILL.md` | The CI/CD role of the ticket flow: takes a release ticket in Ready for prod, gets the owner's word through the architect's relay, runs every deploy target the release touches in the project's order (each irreversible step on its own word), checks each one, rolls a failed one back as it declares, checks production and moves the release to Released. |
-| `runtime-verify` | `.claude/skills/runtime-verify/SKILL.md` | Runtime and render smoke harness for all environments — web (Next.js), mobile-web (RNW/Expo web), mobile native bundle, iOS simulator, and Android device/emulator. |
-| `screen` | `.claude/skills/screen/SKILL.md` | Generate a screen (container) block that owns data fetching and loading/error/empty states, and renders a screen template it picks from the catalog first. |
-| `security` | `.claude/skills/security/SKILL.md` | Security audit repositioned to the template posture: provider-behind-ports + RLS-in-adapter + scrubPII/PII_KEYS. |
-| `service` | `.claude/skills/service/SKILL.md` | Generate the data layer for a domain: a PascalCase service folder under src/services/<Domain>/, the one service layer whoever uses it, a paired service + adapter, a <domain>.type.ts with its DTO and view model, a <domain>.constant.ts with its error descriptor and query keys, an optional <domain>Source.helper.ts, an index.ts barrel (service + adapter only), and the useAppQuery / useAppMutation hook. |
-| `store` | `.claude/skills/store/SKILL.md` | Generate a typed store slice in src/stores/{name}.store.ts through createAppStore of src/lib/store, with state interface I{Name}State, named selector functions select{Name}{Field}, actions, and an optional persist. |
-| `test` | `.claude/skills/test/SKILL.md` | Write Vitest test files for React components, hooks, helpers, and stores. |
-| `ticket-flow` | `.claude/skills/ticket-flow/SKILL.md` | The contract of the ticket flow, read first by every role: the board operations and the adapter that performs them, the fourteen states and who moves each one, the architect as dispatcher, the one-line messages between sessions, the roles, the rules every role follows, a ticket's identity, target version and contents, the Ready to merge conditions and the release stage. |
-| `validate-all` | `.claude/skills/validate-all/SKILL.md` | Validation harness. |
+| `product-discovery` | `.claude/skills/product-discovery/SKILL.md` | Turns a raw product idea into a buildable plan before any code: scope and MVP, screens, services, data and components in one map, and a launch checklist. |
+| `propagate-from-template` | `.claude/skills/propagate-from-template/SKILL.md` | Syncs improvements from app-monorepo-template into a downstream project by selective diff: classifies each change safe, major or locked, applies scripts and gates first, fixes drift and commits per category. |
+| `qa-ticket` | `.claude/skills/qa-ticket/SKILL.md` | The QA role: checks a ticket's branch in a detached worktree, posts the evidence on the pull request, then returns it as Changes requested or makes it Ready to merge. |
+| `quality` | `.claude/skills/quality/SKILL.md` | Audits a file or directory against the 13 rules of docs/code-standards.md and reports each violation with its rule number and file:line, without fixing. |
+| `refine-ticket` | `.claude/skills/refine-ticket/SKILL.md` | The architect lead: refines a ticket into specs and a plan, dispatches every state, keeps the merge queue and groups Done tickets into a release. |
+| `registry` | `.claude/skills/registry/SKILL.md` | Scans .claude/skills/ and writes .claude/skill-registry.md, each skill's name, summary, triggers and path, on confirmation. |
+| `release-ticket` | `.claude/skills/release-ticket/SKILL.md` | The CI/CD role: deploys a release target by target on the owner's word, checks each, rolls back as declared and moves the release to Released. |
+| `runtime-verify` | `.claude/skills/runtime-verify/SKILL.md` | Runs every runtime smoke tier available (web, mobile-web, native bundle, iOS simulator, Android), skips unavailable tiers with a logged reason, and reports PASS, FAIL or SKIPPED per tier and an overall verdict. |
+| `screen` | `.claude/skills/screen/SKILL.md` | Scaffolds a screen container that picks a template, owns data fetching and its loading, error and empty states, and registers the route. |
+| `security` | `.claude/skills/security/SKILL.md` | Audits the edge and deployment posture and the template checks (backend via ports, row-level security in adapters, PII scrubbing), reports findings by severity with a PASS or FAIL per check, and fixes nothing. |
+| `service` | `.claude/skills/service/SKILL.md` | Generates the data layer of a domain: a paired service and adapter, its types and constants, a barrel and the useAppQuery or useAppMutation hook. |
+| `store` | `.claude/skills/store/SKILL.md` | Generates a typed store slice through createAppStore, with its state interface, named selectors, actions and an optional persist. |
+| `test` | `.claude/skills/test/SKILL.md` | Writes the Vitest test file of a component, hook, helper or store to the project conventions: test helper import, semantic queries, test(), MSW first, axe in component tests. |
+| `ticket-flow` | `.claude/skills/ticket-flow/SKILL.md` | The contract every role of the ticket flow reads first: board operations, the fourteen states, the one-line messages and the rules. |
+| `validate-all` | `.claude/skills/validate-all/SKILL.md` | Runs the deterministic gate plus grouped adversarial validator subagents and returns one report with a DONE or NOT-DONE verdict. |
 
 <!-- /generated:skills/core -->
 
@@ -871,7 +878,7 @@ per `SKILL.md` and per `.agent.md`, so the list cannot name a skill that is gone
 
 | Skill | Source | What it is |
 | --- | --- | --- |
-| `archify` | `.claude/skills/archify/SKILL.md` | Create validated architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline, and waterfall diagrams as explorable standalone HTML with dark/light themes, motion and image/SVG/WebM export. |
+| `archify` | `.claude/skills/archify/SKILL.md` | Creates validated architecture, workflow, sequence, data-flow, state, ERD, class, tree, timeline and waterfall diagrams, or a one-page explainer, as standalone HTML with themes and image, SVG and WebM export. |
 
 <!-- /generated:skills/diagrams -->
 

@@ -1,0 +1,38 @@
+{
+  "skill_name": "registry",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "What skills are available in this repo?",
+      "expected_output": "The agent scans .claude/skills/ for SKILL.md files, reads each frontmatter, and prints the console table of the Output section: each skill's bare name, its USE WHEN phrases and its path, sorted by name, with the count and the date. It writes no file unless asked and confirmed.",
+      "assertions": [
+        "Lists every folder under .claude/skills/ that holds a SKILL.md, sorted by name",
+        "Replies in the shape of the Output section's console table: Skill, Trigger and Path columns and the indexed count",
+        "Writes no file without confirmation"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Regenerate the skill registry, I changed several skill descriptions.",
+      "expected_output": "The agent scans the skills, takes each summary from the first sentence after the USE WHEN clause, its triggers and its DO NOT USE clause, compares against the existing .claude/skill-registry.md, shows what changed, and on confirmation writes the file in the written-file shape of the Output section with today's date; it flags a skill with vague or missing triggers for improve-skill.",
+      "assertions": [
+        "Takes each Description from the sentence after the USE WHEN clause, not from the quoted phrases",
+        "Asks before overwriting .claude/skill-registry.md",
+        "The written file follows the Output section: a heading per skill with Description, Triggers, DO NOT USE and Path",
+        "Names improve-skill for any skill whose triggers are missing or vague"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Add a skill that wraps the date library.",
+      "expected_output": "Creating a skill belongs to new-skill (and wrapping a library itself to lib). The agent says so; registry only indexes skills that exist and writes no new skill.",
+      "assertions": [
+        "Names new-skill as the skill for creating a skill",
+        "Creates no folder under .claude/skills/"
+      ],
+      "files": []
+    }
+  ]
+}

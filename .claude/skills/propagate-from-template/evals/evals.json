@@ -1,0 +1,39 @@
+{
+  "skill_name": "propagate-from-template",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Pull the template changes into this project.",
+      "expected_output": "In a downstream project with a clean tree and passing pnpm check:identity, the agent fetches the template, classifies each change as safe, major or locked, applies scripts and gates first, fixes the drift they report, adapts namespaces, leaves domain code alone, runs pnpm validate, commits one chore(template-sync) commit per category, and replies with the Output section's lines.",
+      "assertions": [
+        "Checks that the working tree is clean and runs pnpm check:identity before fetching",
+        "Classifies every change as safe, major or locked",
+        "Applies scripts and gates before other categories",
+        "Makes one chore(template-sync): commit per category, never a merge or rebase of the template",
+        "Replies in the shape of the Output section: Template, Categories, Commits, Drift, Gates and Left out"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Sync from template, but our dirty working tree has a half-done screen.",
+      "expected_output": "The agent stops at the precondition: a dirty tree would mix unrelated changes into the sync. It reports the blocker and asks for the work to be committed first; it fetches nothing and commits nothing.",
+      "assertions": [
+        "Stops before fetching because the working tree is not clean",
+        "Reports the blocker instead of stashing or discarding the user's changes",
+        "Makes no commit"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "The sync is committed. Is the project done and up to the standards now?",
+      "expected_output": "Deciding a change is done against the standards belongs to validate-all, which runs the deterministic gate and the validator groups. The agent names validate-all and runs no further sync step.",
+      "assertions": [
+        "Names validate-all as the skill that decides the change is done",
+        "Fetches and classifies nothing more"
+      ],
+      "files": []
+    }
+  ]
+}

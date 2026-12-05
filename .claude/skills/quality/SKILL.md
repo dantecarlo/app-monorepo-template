@@ -1,16 +1,11 @@
 ---
 name: quality
-description: >
-  Code-quality audit (report-only) mapped to docs/code-standards.md rule numbers.
-  Checks: arrow-only (flag function keyword), alias-only imports, I-prefix/{Name}Type/
-  {Name}Enum naming, no-any, no magic values, single-object params, service+adapter
-  pairing, barrel exports, file suffixes, no inline components, no && with numbers in
-  JSX, aria-label on icon-only elements, English-only, max 500 lines. Cites rule numbers
-  from docs/code-standards.md. Reports violations with file:line references. Does NOT fix.
-  USE WHEN: "audit code", "check quality", "validate patterns", "check conventions",
-  "code review for [file/dir]", "quality check [scope]".
-  DO NOT USE: a single-block structural audit (use `fractal-verify`), or the
-  post-generation harness (use `validate-all`, whose G-standards group this skill feeds).
+description: >-
+  USE WHEN: "audit code", "check quality", "check conventions", "quality check [scope]".
+  Audits a file or directory against the 13 rules of docs/code-standards.md and reports each
+  violation with its rule number and file:line, without fixing. DO NOT USE: a single-block
+  structural audit (use `fractal-verify`), or the post-generation harness and its done verdict
+  (use `validate-all`).
 ---
 
 # Code Quality Audit
@@ -19,8 +14,8 @@ description: >
 >
 > This skill audits repo-wide convention compliance mapped to `docs/code-standards.md`.
 > For single-block structural audits (folder structure, service+adapter pairing within
-> one block), use `fractal-verify` instead. For the full post-generation harness,
-> run `validate-all` — this skill feeds its G-standards group.
+> one block), use `fractal-verify` instead. It is a report-only audit against
+> `docs/code-standards.md`; the done verdict over a change is `validate-all`'s.
 
 ---
 
@@ -273,3 +268,14 @@ literals in source files. Exception: translation JSON files.
 | 11. && Numbers         | ✅               | ✅          | —           | —             | —             | —           |
 | 12. aria-label         | ✅               | —           | —           | —             | —             | —           |
 | 13. English            | ✅               | ✅          | ✅          | ✅            | ✅            | ✅          |
+
+## Output
+
+```text
+Title: Code Quality Audit, with the scope
+Summary: one row per rule 1 to 13, with a pass or fail mark and its violation count
+Violations: per failing rule, its name and docs/code-standards.md rule number, then one line per file:line
+Recommendations: the skill that applies the fix for each failing rule
+```
+
+Report only; nothing is fixed.

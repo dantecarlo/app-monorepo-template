@@ -1,0 +1,39 @@
+{
+  "skill_name": "product-discovery",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to build an app where neighbours lend each other tools. Structure the product idea.",
+      "expected_output": "The agent asks one question at a time, waits for each answer, and writes the phase documents from assets/templates.md as decisions land, starting with PRD.md and its locked decisions; it gives every service and component a stable short code, marks what exists and what is to build, and writes no code or architecture.",
+      "assertions": [
+        "Asks one question, then waits for the answer before writing",
+        "Writes PRD.md first and records locked decisions there",
+        "Writes no application code and no architecture files",
+        "Reports which items are decided and which are still open, as the Output section says"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "The PRD is done. Decompose the product into software and tell me what we need to launch.",
+      "expected_output": "The agent writes SCREENS.md, SERVICES.md, DATA-MODEL.md, DB-SCHEMA.md, COMPONENTS.md and MAP.md, mapping each screen to its services, each service to its tables and each part to a component, then LAUNCH.md with the legal, payments, analytics and support requirements; it replies in the shape of the Output section: the docs set, cross-linked, with decided versus open items.",
+      "assertions": [
+        "Writes the decomposition documents and MAP.md, cross-linked",
+        "Maps every service to the tables it owns",
+        "Writes LAUNCH.md with legal, payments, analytics and support items",
+        "Replies in the shape of the Output section: the docs set with decided and open items"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Build the borrowing request feature end to end.",
+      "expected_output": "Building one feature end to end belongs to feature, which scaffolds the slice from domain types to route. The agent names feature and writes no discovery documents for it.",
+      "assertions": [
+        "Names feature as the skill that builds one feature",
+        "Writes no PRD or map documents for this request"
+      ],
+      "files": []
+    }
+  ]
+}

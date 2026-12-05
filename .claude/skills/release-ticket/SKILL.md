@@ -1,17 +1,11 @@
 ---
 name: release-ticket
-description: >
-  The CI/CD role of the ticket flow: takes a release ticket in Ready for prod, gets the owner's
-  word through the architect's relay, runs every deploy target the release touches in the project's order (each irreversible
-  step on its own word), checks each one, rolls a failed one back as it declares, checks
-  production and moves the release to Released. Holds the deploy target kinds, the default
-  branching with a production branch the layer names (`production` by default) and its
-  tags-only alternative, the migration rules and the hotfix. Never decides whether to release.
+description: >-
   USE WHEN: "<release-id> ready for prod", "deploy the release", "ship to production", "ship the
-  hotfix", "which branch deploys what", a CI/CD session of the ticket flow starts work.
-  DO NOT USE: grouping tickets into a release (the architect's `refine-ticket`), checking a batch
-  on staging (`qa-ticket`), or a project whose layer declares no deploy target (run
-  `process-intake`).
+  hotfix", "which branch deploys what". The CI/CD role: deploys a release target by target on the
+  owner's word, checks each, rolls back as declared and moves the release to Released. DO NOT USE:
+  grouping tickets into a release (use `refine-ticket`), checking a batch on staging (use
+  `qa-ticket`), a project with no deploy target (use `process-intake`).
 ---
 
 # Release ticket — the CI/CD role: deploy a release target by target, on the owner's word

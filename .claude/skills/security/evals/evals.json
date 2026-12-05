@@ -1,0 +1,40 @@
+{
+  "skill_name": "security",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Security review of the whole project.",
+      "expected_output": "Runs the template checks first, then the edge checks, and reports a summary table, severity-ordered findings with file:line, and the passed checks.",
+      "assertions": [
+        "Replies in the shape of the Output section: summary table, findings by severity, passed checks",
+        "Runs the template checks T1 to T3 before the edge checks 1 to 8",
+        "Every finding names a file and line or says it was not found in the repo",
+        "Edits no file"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Check origin lock and security headers for apps/web.",
+      "expected_output": "Reads the middleware and header configuration of apps/web and reports the origin-lock and headers checks as PASS, FAIL or N/A with evidence.",
+      "assertions": [
+        "Replies in the shape of the Output section: summary, findings, passed checks",
+        "Reports the origin-lock check with a status and the file where it was found or its absence",
+        "Reports the security-headers check with a status",
+        "Never prints a secret value"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Is this change done? Give me a DONE or NOT-DONE verdict.",
+      "expected_output": "A done verdict over a whole change is validate-all's; the agent names it and does not issue one from the security audit.",
+      "assertions": [
+        "Names the validate-all skill as the one that issues the verdict",
+        "Does not issue a DONE or NOT-DONE verdict itself",
+        "Does not edit any file"
+      ],
+      "files": []
+    }
+  ]
+}
