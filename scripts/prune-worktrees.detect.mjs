@@ -182,12 +182,14 @@ export const REASON = {
   ORPHAN_AMBIGUOUS: 'several local branches end in its name',
   ORPHAN_BECAME_WORKTREE: 'it became a worktree after it was judged',
   ORPHAN_CHECKED_OUT: 'its branch is checked out in a registered worktree',
+  ORPHAN_DEFAULT_BRANCH: 'its branch is the default branch, which is never deleted',
+  ORPHAN_HOLDS_FILES: 'it holds files nothing writes again',
   ORPHAN_HOLDS_GIT: 'it holds a git repository or worktree',
   ORPHAN_MANUAL: `orphan folders wait for a first manual run with ${OPTION.FINISH_ORPHANS}`,
   ORPHAN_NOT_MERGED: 'its branch is not in the default branch',
   ORPHAN_NO_BRANCH: 'no local branch ends in its name',
   ORPHAN_YOUNG:
-    'it was written in the last 10 minutes, as a worktree being added is',
+    'something in it was written in the last 10 minutes, as a worktree being added is',
   REMOVE_FAILED: 'git could not remove it',
   TRACKS_DEFAULT: 'its branch tracks the default branch',
   UNREADABLE: 'git could not read it',
@@ -359,6 +361,19 @@ export const isSkillRegistry = ({ items }) =>
   items.length > 0 &&
   items.every(({ file, name }) => file && SKILL_REGISTRY_FILES.has(name))
 
+// The files of an orphan folder's walk (`files`, each by its path below the
+// folder) that are no install or build output, by the rule a worktree's
+// ignored paths follow, and no part of an `.atl/` holding only the skill
+// registry (`atl`, its children): what only the branch's tip may still hold.
+export const notRebuilt = ({ atl, files }) => {
+  const registry = isSkillRegistry({ items: atl })
+  return files.filter(
+    ({ path }) =>
+      !isRebuilt({ entry: path }) &&
+      !(registry && path.startsWith(AGENT_TOOLING_DIR))
+  )
+}
+
 // Every tracked file a `git ls-files -v -z` listing marks assume-unchanged
 // or skip-worktree: `git status` and `git worktree remove` skip both, so an
 // edit to one is invisible to them and lost with the worktree.
@@ -368,9 +383,9 @@ export const hiddenOf = ({ listing }) =>
     .filter((entry) => HIDDEN_TAG.test(entry))
     .map((entry) => entry.replace(HIDDEN_TAG, ''))
 
-export const listDetail = ({ entries }) => {
-  const listed = entries.slice(0, LISTED_IGNORED).join(', ')
-  const more = entries.length - LISTED_IGNORED
+export const listDetail = ({ entries, limit = LISTED_IGNORED }) => {
+  const listed = entries.slice(0, limit).join(', ')
+  const more = entries.length - limit
   return more > 0 ? `${listed} and ${more} more` : listed
 }
 
@@ -583,6 +598,55 @@ export const reportLines = ({
 export const ORPHAN_GRACE_MS = 600_000
 const NO_BRANCH = 'no branch'
 const SEVERAL_BRANCHES = 'several branches'
+// How many of the files nothing writes again an orphan folder's line names.
+const ORPHAN_LISTED_FILES = 5
+
+// The record, in the repository's common git directory, of the folders a
+// removal left on disk: a list of { branch, path, sha, time }, each a string
+// that is not empty, `path` the folder's real path in forward slashes.
+export const LEFTOVERS_NAME = 'prune-leftovers.json'
+const LEFTOVER_FIELDS = ['branch', 'path', 'sha', 'time']
+const NOT_LEFTOVERS =
+  'it is not a list of records with a branch, a path, a sha and a time'
+
+const isLeftover = (record) =>
+  typeof record === 'object' &&
+  record !== null &&
+  LEFTOVER_FIELDS.every(
+    (field) => typeof record[field] === 'string' && record[field] !== ''
+  )
+
+// The records of a leftover record file's `text` ({ records }), or why it
+// cannot be read ({ problem }).
+export const parseLeftovers = ({ text }) => {
+  let records
+  try {
+    records = JSON.parse(text)
+  } catch (error) {
+    return { problem: error.message }
+  }
+  return Array.isArray(records) && records.every(isLeftover)
+    ? { records }
+    : { problem: NOT_LEFTOVERS }
+}
+
+// The line a run prints for a leftover record file at `path` it cannot read.
+export const leftoversUnreadableLine = ({ path, problem }) =>
+  `${LABEL}: the leftover record ${path} cannot be read, so no folder is finished from it: ${problem}`
+
+// The line a run prints when it cannot write the leftover record file at
+// `path` (`error`, the reason), for the folder at `folder` when it was
+// recording one.
+export const leftoversWriteLine = ({ error, folder, path }) =>
+  folder
+    ? `${LABEL}: the folder ${folder} a removal left could not be recorded in ${path}: ${error}`
+    : `${LABEL}: the leftover record ${path} could not be written: ${error}`
+
+// The detail of an orphan folder kept for the files nothing writes again it
+// holds (`paths`): the first ORPHAN_LISTED_FILES in order, and a count of the
+// rest.
+export const heldDetail = ({ paths }) =>
+  listDetail({ entries: paths.toSorted(), limit: ORPHAN_LISTED_FILES })
 
 // Whether one of `registered`, registered worktree paths in any spelling,
 // sits inside the folder at `path`.
@@ -596,27 +660,39 @@ export const holdsRegistered = ({ path, registered }) => {
 // The decision for one orphan folder: finishable (`kept: null`) when exactly
 // one local branch's last path segment is the folder's name, no registered
 // worktree sits inside the folder, the folder holds no `.git` at
-// any depth (`holdsGit`, read only when it comes to that: true, false, or
-// null when it could not be read), that branch is checked out in no
-// registered worktree, its tip is reachable from the default branch and the
-// folder was last written more than ORPHAN_GRACE_MS ago; otherwise kept with
-// the reason. `path` is the folder in forward slashes, `registered` the
+// any depth (`inspect`, read only when it comes to that: the folder's walk,
+// or null when it could not be read), that branch is checked out in no
+// registered worktree, is not the default branch (`defaultBranch`, its name),
+// its tip is reachable from the default branch, the newest write inside the
+// folder (`inspect().newest`) is more than ORPHAN_GRACE_MS before `now`, and
+// every file of the walk that is no output (`notRebuilt`) is one the tip holds
+// (`foreign`, given those files and the tip: the paths of the ones it does
+// not hold, or null when they could not be compared); otherwise kept with the
+// reason. `path` is the folder in forward slashes, `registered` the
 // registered worktree paths and `upstreams` every local branch with its tip.
-// The tip is the one the branch is deleted at.
+// The tip is the one the branch is deleted at. A folder a removal left
+// (`recorded`, its record) is judged by the record's branch and tip instead,
+// whatever its name, and is marked `recorded`; that tip was in the default
+// branch when the record was written, and its branch is already deleted.
 export const decideOrphan = ({
-  ageMs,
   checkedOut,
-  holdsGit = () => false,
+  defaultBranch,
+  foreign = ({ files }) => files.map(({ path: file }) => file),
+  inspect = () => ({ atl: [], files: [], git: false, newest: 0 }),
   merged,
+  now = Date.now(),
   path,
+  recorded,
   registered,
   upstreams
 }) => {
   const orphan = { orphan: true, path }
   const name = path.split('/').at(-1)
-  const matches = [...upstreams.keys()].filter(
-    (branch) => branch.split('/').at(-1) === name
-  )
+  const matches = recorded
+    ? [recorded.branch]
+    : [...upstreams.keys()].filter(
+        (branch) => branch.split('/').at(-1) === name
+      )
   if (matches.length === 0) {
     return { ...orphan, branch: NO_BRANCH, kept: REASON.ORPHAN_NO_BRANCH }
   }
@@ -629,18 +705,39 @@ export const decideOrphan = ({
     }
   }
   const [branch] = matches
-  const judged = { ...orphan, branch, sha: upstreams.get(branch).sha }
+  const judged = recorded
+    ? { ...orphan, branch, recorded: true, sha: recorded.sha }
+    : { ...orphan, branch, sha: upstreams.get(branch).sha }
   if (holdsRegistered({ path, registered })) {
     return { ...judged, kept: REASON.HOLDS_WORKTREE }
   }
-  const nested = holdsGit()
-  if (nested === null) return { ...judged, kept: REASON.UNREADABLE }
-  if (nested) return { ...judged, kept: REASON.ORPHAN_HOLDS_GIT }
+  const walked = inspect()
+  if (walked === null) return { ...judged, kept: REASON.UNREADABLE }
+  if (walked.git) return { ...judged, kept: REASON.ORPHAN_HOLDS_GIT }
+  if (branch === defaultBranch) {
+    return { ...judged, kept: REASON.ORPHAN_DEFAULT_BRANCH }
+  }
   if (checkedOut.has(branch)) {
     return { ...judged, kept: REASON.ORPHAN_CHECKED_OUT }
   }
-  if (!merged.has(branch)) return { ...judged, kept: REASON.ORPHAN_NOT_MERGED }
-  if (ageMs <= ORPHAN_GRACE_MS) return { ...judged, kept: REASON.ORPHAN_YOUNG }
+  if (!recorded && !merged.has(branch)) {
+    return { ...judged, kept: REASON.ORPHAN_NOT_MERGED }
+  }
+  if (now - walked.newest <= ORPHAN_GRACE_MS) {
+    return { ...judged, kept: REASON.ORPHAN_YOUNG }
+  }
+  const held = foreign({
+    files: notRebuilt({ atl: walked.atl, files: walked.files }),
+    sha: judged.sha
+  })
+  if (held === null) return { ...judged, kept: REASON.UNREADABLE }
+  if (held.length > 0) {
+    return {
+      ...judged,
+      detail: heldDetail({ paths: held }),
+      kept: REASON.ORPHAN_HOLDS_FILES
+    }
+  }
   return { ...judged, kept: null }
 }
 
