@@ -1,23 +1,41 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { createQueryClient } from '@/lib/query/createQueryClient.helper'
+import { fromAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import {
-  QueryKeys,
-  QueryKeySegmentEnum
-} from '@/lib/query/queryKeys.constant'
+  createQueryClient,
+  type ICreateQueryClientParams
+} from '@/lib/query/createQueryClient.helper'
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
 
 // The limit every items list key below is built with.
 const LIST_LIMIT = 50
 
+// The TanStack client under the app's opaque one, so a test reads its cache.
+const clientOf = (params?: ICreateQueryClientParams) =>
+  fromAppQueryClient({ client: createQueryClient(params) })
+
+const listKeyOf = ({ search }: { search: string }) =>
+  toQueryKey({
+    params: { limit: LIST_LIMIT, search },
+    segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.LIST]
+  })
+
+const detailKeyOf = ({ id }: { id: string }) =>
+  toQueryKey({
+    params: { id },
+    segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.DETAIL]
+  })
+
 describe('createQueryClient', () => {
   test('returns a QueryClient instance', () => {
-    const client = createQueryClient()
+    const client = clientOf()
     expect(client).toBeDefined()
     expect(typeof client.fetchQuery).toBe('function')
   })
 
   test('applies 30s stale time by default', () => {
-    const client = createQueryClient()
+    const client = clientOf()
     const EXPECTED_STALE_MS = 30_000
     expect(client.getDefaultOptions().queries?.staleTime).toBe(
       EXPECTED_STALE_MS
@@ -25,18 +43,18 @@ describe('createQueryClient', () => {
   })
 
   test('applies retry: 1 for queries', () => {
-    const client = createQueryClient()
+    const client = clientOf()
     expect(client.getDefaultOptions().queries?.retry).toBe(1)
   })
 
   test('applies retry: 0 for mutations', () => {
-    const client = createQueryClient()
+    const client = clientOf()
     expect(client.getDefaultOptions().mutations?.retry).toBe(0)
   })
 
   test('calls onCaptureError with sanitized queryKey on query failure', async () => {
     const spy = vi.fn()
-    const client = createQueryClient({ onCaptureError: spy })
+    const client = clientOf({ onCaptureError: spy })
     const error = new Error('query boom')
 
     await client
@@ -61,7 +79,7 @@ describe('createQueryClient', () => {
 
   test('redacts the search text of an items list key on query failure', async () => {
     const spy = vi.fn()
-    const client = createQueryClient({ onCaptureError: spy })
+    const client = clientOf({ onCaptureError: spy })
     const error = new Error('search boom')
 
     await client
@@ -69,10 +87,7 @@ describe('createQueryClient', () => {
         queryFn: async () => {
           throw error
         },
-        queryKey: QueryKeys.items.list({
-          limit: LIST_LIMIT,
-          search: 'alice'
-        }),
+        queryKey: listKeyOf({ search: 'alice' }),
         retry: false
       })
       .catch(() => undefined)
@@ -88,7 +103,7 @@ describe('createQueryClient', () => {
 
   test('redacts a list search that equals a registered segment on query failure', async () => {
     const spy = vi.fn()
-    const client = createQueryClient({ onCaptureError: spy })
+    const client = clientOf({ onCaptureError: spy })
     const error = new Error('typed word boom')
 
     await client
@@ -96,10 +111,7 @@ describe('createQueryClient', () => {
         queryFn: async () => {
           throw error
         },
-        queryKey: QueryKeys.items.list({
-          limit: LIST_LIMIT,
-          search: QueryKeySegmentEnum.LIST
-        }),
+        queryKey: listKeyOf({ search: QueryKeySegmentEnum.LIST }),
         retry: false
       })
       .catch(() => undefined)
@@ -116,7 +128,7 @@ describe('createQueryClient', () => {
 
   test('calls onCaptureError with mutationCache source on mutation failure', async () => {
     const spy = vi.fn()
-    const client = createQueryClient({ onCaptureError: spy })
+    const client = clientOf({ onCaptureError: spy })
     const error = new Error('mutation boom')
 
     await client
@@ -137,7 +149,7 @@ describe('createQueryClient', () => {
   })
 
   test('works without an onCaptureError param (default no-op)', async () => {
-    const client = createQueryClient()
+    const client = clientOf()
 
     await expect(
       client.fetchQuery({
@@ -153,32 +165,29 @@ describe('createQueryClient', () => {
   test.each([
     {
       factory: 'detail',
-      queryKey: QueryKeys.items.detail('list'),
+      queryKey: detailKeyOf({ id: 'list' }),
       value: 'list'
     },
     {
       factory: 'detail',
-      queryKey: QueryKeys.items.detail('items'),
+      queryKey: detailKeyOf({ id: 'items' }),
       value: 'items'
     },
     {
       factory: 'list',
-      queryKey: QueryKeys.items.list({
-        limit: LIST_LIMIT,
-        search: 'detail'
-      }),
+      queryKey: listKeyOf({ search: 'detail' }),
       value: 'detail'
     },
     {
       factory: 'detail',
-      queryKey: QueryKeys.items.detail('a@b.co'),
+      queryKey: detailKeyOf({ id: 'a@b.co' }),
       value: 'a@b.co'
     }
   ])(
     'redacts the value of $factory($value) on query failure, whatever it spells',
     async ({ queryKey }) => {
       const spy = vi.fn()
-      const client = createQueryClient({ onCaptureError: spy })
+      const client = clientOf({ onCaptureError: spy })
 
       await client
         .fetchQuery({

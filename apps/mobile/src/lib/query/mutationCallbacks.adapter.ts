@@ -1,31 +1,29 @@
-import type {
-  IMutationCallbacks,
-  MutationCallbacksType
-} from '@/lib/query/mutationCallbacks.type'
+import type { MutationOptions } from '@tanstack/react-query'
+
+import type { IMutationCallbacks } from '@/lib/query/mutationCallbacks.type'
 
 /**
  * The callbacks of a mutation as TanStack Query calls them, built from ones
- * that each take a single object. The library calls onError(error,
- * variables), onMutate(variables), onSettled(data, error, variables) and
- * onSuccess(data, variables), each with its own arguments after those: this
- * is the one place that meets that signature, reading each argument list as
- * one tuple. An onMutate left out stays out.
+ * that each take a single object. The library calls onError(error, params),
+ * onMutate(params), onSettled(result, error, params) and onSuccess(result,
+ * params), each with its own arguments after those: this is the one place
+ * that meets that signature, reading each argument list as one tuple. An
+ * onMutate left out stays out.
  */
-export const toMutationCallbacks = <TData, TError, TVariables>({
+export const toMutationCallbacks = <TParams, TResult>({
   onError,
   onMutate,
   onSettled,
   onSuccess
-}: IMutationCallbacks<TData, TError, TVariables>): MutationCallbacksType<
-  TData,
-  TError,
-  TVariables
+}: IMutationCallbacks<TParams, TResult>): Pick<
+  MutationOptions<TResult, Error, TParams>,
+  'onError' | 'onMutate' | 'onSettled' | 'onSuccess'
 > => ({
-  onError: (...[error, variables]) => onError({ error, variables }),
+  onError: (...[error, params]) => onError({ error, params }),
   ...(onMutate
-    ? { onMutate: (variables: TVariables) => onMutate({ variables }) }
+    ? { onMutate: (params: TParams) => onMutate({ params }) }
     : {}),
-  onSettled: (...[data, error, variables]) =>
-    onSettled({ data, error, variables }),
-  onSuccess: (...[data, variables]) => onSuccess({ data, variables })
+  onSettled: (...[result, error, params]) =>
+    onSettled({ error, params, result }),
+  onSuccess: (...[result, params]) => onSuccess({ params, result })
 })

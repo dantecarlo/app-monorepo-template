@@ -6,7 +6,7 @@
 > **Governs:** `packages/tokens/src`, `packages/tokens/scripts`
 
 <!-- endregion design-tokens -->
-> **Verified against the code:** 2026-12-03 at `cbade1c2`
+> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
 
 > Same **fractal screen-centric** philosophy as [mobile.md](mobile.md); the difference is the
 > **routing layer** (Next App Router + RSC instead of Expo Router) and the **UI stack**
@@ -45,8 +45,9 @@ apps/web/
     │                              # templates/{ScreenTemplate,AuthTemplate,…}: what a screen renders at its root,
     │                              # each on its contract of @app/ui-contracts (screen-templates.md)
     │                              # ui/variants.helper.ts: the one tv the ui blocks build with
-    ├── services/<Domain>/         # SHARED transversal services — service + adapter + barrel
-    │                              # (Items, ItemsSummary, Auth: sign-in through IAuthGateway)
+    ├── services/<Domain>/         # THE service layer — every domain: service + adapter + types +
+    │                              # barrel (Items with its summary; Auth: sign-in through
+    │                              # IAuthGateway); verify:pairing fails a services/ under a screen
     ├── lib/                       # bot-protection, cache (applyCachePolicy, the one next/cache
     │                              # import), i18n (the translator over next-intl),
     │                              # image-delivery, observability, origin-guard,
@@ -118,10 +119,15 @@ an unreachable Supabase as the network error.
 
 <!-- endregion supabase -->
 
-- **Queries and stores behind their seams**: a hook queries through `useAppQuery` and
-  `useAppMutation` of `src/lib/query/`, which take and return the app's own types, invalidates
-  with `useInvalidateAppQuery`, and the providers render `AppQueryProvider`; only `src/lib/query/`
-  imports TanStack Query. Every store under `src/stores/` is created through `createAppStore` of
+- **Queries and stores behind their seams**: a hook queries through
+  `useAppQuery({ key, query, adapter })` and `useAppMutation({ key, mutation, adapter,
+  invalidates })` of `src/lib/query/`, which take and return the app's own types: a query that
+  cannot run yet is `query: undefined`, and a mutation refreshes the keys it `invalidates`. Each
+  service is one `runQuery` or `runCall` of `@app/core`, and each domain builds its keys with
+  `toQueryKey` in its `<domain>.constant.ts`
+  ([ADR 0006](../decisions/0006-data-access-layering.md)). The providers render
+  `AppQueryProvider`, which takes the opaque `AppQueryClientType`; only `src/lib/query/` imports
+  TanStack Query. Every store under `src/stores/` is created through `createAppStore` of
   `src/lib/store/createAppStore.helper.ts`, the one file that imports zustand. A test that runs
   queries renders through `createQueryWrapper` of `src/test/query.helper.tsx`.
 - **Navigation and the cache behind their seams**: a client block navigates through
@@ -131,9 +137,10 @@ an unreachable Supabase as the network error.
   `src/test/routing.helper.ts`. A function under `'use cache'`, such as `getItemsSummary`, sets
   its life profile (`CacheLifeEnum`) and tags through `applyCachePolicy({ life, tags })` of
   `src/lib/cache/`, the one file that imports `next/cache`; its test mocks `@/lib/cache`.
-- **Query keys**: `src/lib/query/queryKeys.constant.ts` builds every key from
-  `QueryKeySegmentEnum` and puts its dynamic values in one trailing params object
-  (`['items', 'list', { limit, search }]`), which the error report always redacts. A key holds
+- **Query keys**: each domain builds its keys with `toQueryKey` of
+  `src/lib/query/queryKey.helper.ts`, from the `QueryKeySegmentEnum` words of
+  `src/lib/query/queryKeys.constant.ts`, and puts their dynamic values in one trailing params
+  object (`['items', 'list', { limit, search }]`), which the error report always redacts. A key holds
   every value its query reads, so two items lists of different limits never share a cache entry.
 - **Route segments**: organize by logical area (e.g. `/dashboard`, `/profile`, `/settings`) with
   server layouts. `src/middleware.ts` only enforces the origin lock today; it gates no route.
@@ -241,5 +248,5 @@ There is no `src/features/` folder; the sample code already follows the layout a
 | Items dashboard and its screen-local components      | `screens/ItemsDashboard/`                           |
 | Items summary (a part of the dashboard, fed by the route) | `screens/ItemsDashboard/components/ItemsSummary/` |
 | Login form                                           | `screens/Login/`                                    |
-| Items and items-summary data access                  | `src/services/Items/`, `src/services/ItemsSummary/` |
+| Items and items-summary data access                  | `src/services/Items/`                               |
 | Sign-in through the auth gateway                     | `src/services/Auth/`, `screens/Login/hooks/`        |

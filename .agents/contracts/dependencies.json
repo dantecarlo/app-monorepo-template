@@ -132,7 +132,7 @@
       "category": "infra",
       "owner": "core",
       "seam": ["apps/*/src/lib/query/**"],
-      "note": "Behind useAppQuery, useAppMutation, useInvalidateAppQuery and AppQueryProvider, whose option and result types are the project's own; tests render through createQueryWrapper of src/test/query.helper.tsx. The seam stays the folder: the tests of the key factories reach the client too."
+      "note": "Behind useAppQuery, useAppMutation, useIsAppMutating and AppQueryProvider, whose params and result types are the project's own, and the opaque AppQueryClientType that only appQueryClient.adapter.ts unwraps; local/seam-type-vendor-free keeps every lib type free of it. Tests render through createQueryWrapper of src/test/query.helper.tsx. The seam stays the folder: its own tests reach the client too."
     },
     {
       "name": "zustand",

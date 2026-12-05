@@ -3,9 +3,8 @@ import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
-import { AppQueryProvider } from '@/lib/query/AppQueryProvider.component'
 import { withCopy } from '@/test/intl.helper'
-import { createTestQueryClient } from '@/test/query.helper'
+import { createQueryWrapper } from '@/test/query.helper'
 
 const { mockReplace, mockSignIn } = vi.hoisted(() => ({
   mockReplace: vi.fn(),
@@ -80,14 +79,16 @@ const messages = {
   }
 }
 
-const renderLogin = () =>
-  render(
-    <AppQueryProvider client={createTestQueryClient()}>
+const renderLogin = () => {
+  const QueryWrapper = createQueryWrapper()
+  return render(
+    <QueryWrapper>
       <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
         <LoginScreen />
       </AppI18nProvider>
-    </AppQueryProvider>
+    </QueryWrapper>
   )
+}
 
 const submitCredentials = () => {
   fireEvent.change(screen.getByLabelText('Email'), {

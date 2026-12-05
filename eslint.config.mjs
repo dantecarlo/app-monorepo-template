@@ -27,6 +27,7 @@ import {
   BASE_RULES,
   FILENAME_RULES,
   CONSTANT_FILE_OVERRIDE,
+  DATA_ACCESS_OVERRIDES,
   DEPENDENCY_SEAM_OVERRIDE,
   DTS_FILE_OVERRIDE,
   HOOK_FILE_OVERRIDE,
@@ -372,6 +373,8 @@ export const createConfig = ({
     TESTING_LIBRARY_ALLOWED_OVERRIDE,
     // Every package inside its seam, over apps/* and packages/* by pattern.
     DEPENDENCY_SEAM_OVERRIDE,
+    // The data access layers: services, adapters, ids and seam types.
+    ...DATA_ACCESS_OVERRIDES,
     // Every name a wrapper owns inside that wrapper, judged by the ui blocks
     // of the workspace this config is built for.
     wrappedImportOverride({ workspaceRoot }),

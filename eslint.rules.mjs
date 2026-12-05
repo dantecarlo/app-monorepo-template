@@ -684,6 +684,48 @@ export const DEPENDENCY_SEAM_OVERRIDE = {
 }
 
 // ---------------------------------------------------------------------------
+// The data access layers (code-standards §6, §14 and §19; change
+// 2026-12-03-data-access-layered-queries), each at error with no allowlist:
+// a service is one runner call that names its error; a hook or a view hands
+// a service adapter only to a lib/query wrapper's adapter option; no empty
+// string stands in for an id not known yet; and a lib seam's public type
+// imports no vendor. The tests of each scope stay out: a test builds the
+// failures and calls the adapters it proves. local/seam-type-vendor-free
+// reads its own scope from the file's path, as local/dependency-seam does.
+// ---------------------------------------------------------------------------
+const APP_TESTS = ['apps/*/src/**/__tests__/**', 'apps/*/src/test/**']
+
+export const DATA_ACCESS_OVERRIDES = [
+  {
+    files: ['apps/*/src/**/*.service.ts'],
+    ignores: APP_TESTS,
+    plugins: { local: localRules },
+    rules: { 'local/service-calls-runner': 'error' }
+  },
+  {
+    files: [
+      'apps/*/src/**/*.hook.ts',
+      'apps/*/src/**/*.component.tsx',
+      'apps/*/src/**/*.screen.tsx'
+    ],
+    ignores: APP_TESTS,
+    plugins: { local: localRules },
+    rules: { 'local/adapter-only-in-wrapper': 'error' }
+  },
+  {
+    files: ['apps/*/src/**/*.{ts,tsx}'],
+    ignores: APP_TESTS,
+    plugins: { local: localRules },
+    rules: { 'local/no-empty-id-fallback': 'error' }
+  },
+  {
+    files: ['apps/*/src/lib/**/*.type.ts'],
+    plugins: { local: localRules },
+    rules: { 'local/seam-type-vendor-free': 'error' }
+  }
+]
+
+// ---------------------------------------------------------------------------
 // The names a wrapper owns (code-standards §22 and §23; decision 58). A
 // react-native primitive a components/ui block is named after passes only
 // under that block's folder, an expo-router hook or its router object only

@@ -1,7 +1,7 @@
 # Mobile architecture — Expo (fractal, screen-centric)
 
 > **Governs:** `apps/mobile/src/lib`, `apps/mobile/src/services`, `apps/mobile/src/stores`, `apps/mobile/src/components/ui`
-> **Verified against the code:** 2026-12-03 at `2f0141bd`
+> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
 
 > Companion docs: [shared.md](shared.md) (monorepo + what's shared vs per-app) and
 > [web.md](web.md) (Next.js). Binding code rules: [../code-standards.md](../code-standards.md).
@@ -46,10 +46,11 @@ apps/mobile/
     │   ├── templates/            # ScreenTemplate, AuthTemplate, …: what a screen renders at its root,
     │   │                         # each on its contract of @app/ui-contracts (screen-templates.md)
     │   └── ui/                   # Button, Chip, GlassCard, AsyncBoundary, ErrorState, EmptyState, …
-    ├── services/                 # SHARED, transversal services — one folder per domain
+    ├── services/                 # THE service layer — every domain, whoever uses it
     │   └── <Domain>/             # e.g. Items/
     │       ├── <domain>.service.ts · <Domain>.adapter.ts
-    │       ├── <domain>.constant.ts                               # optional
+    │       ├── <domain>.type.ts                                   # its DTO, view model, params
+    │       ├── <domain>.constant.ts                               # error descriptors, query keys
     │       └── index.ts          # barrel — consumers import from @/services/<Domain>
     ├── hooks/                    # SHARED hooks (used across screens, e.g. useSession)
     ├── stores/                   # state slices (auth, toast, ui) through createAppStore — shared
@@ -83,14 +84,18 @@ When a screen needs something, ask **"is it used by more than this screen?"**
 | Component    | `screens/<S>/components/`      | `src/components/`                                        |
 | Hook         | `screens/<S>/hooks/`           | `src/hooks/`                                             |
 | Type / model | `screens/<S>/models/`          | `src/<domain>` types or `packages/core`                  |
-| Service      | (rare) `screens/<S>/services/` | **`src/services/<Domain>/`** (the default — transversal) |
+| Service      | — (never under a screen)       | **`src/services/<Domain>/`** (the one service layer)     |
 | Constants    | `screens/<S>/<S>.constant.ts`  | `src/constants/`                                         |
 
-**Services are transversal by default** → almost always `src/services/<Domain>/`, one folder per
-domain holding the service, its **adapter** (DTO → ViewModel, pure), optional constants and a
-barrel `index.ts`. Consumers import from the barrel (`@/services/Items`). **Never `fetch` in a
-component** — data flows `screen → hook → service → adapter`. Adapters are created **per
-service/shape**, not shared.
+**Services are the one exception to the question**: every domain lives in
+`src/services/<Domain>/`, the one service layer, whoever uses it, and `verify:pairing` fails a
+`services/` folder under a screen. One folder per domain holds the service, its **adapter**
+(`({ dto }) => view`, pure), its types (the DTO and the view model it maps), its constants (error
+descriptors, query keys) and a barrel `index.ts`. Consumers import from the barrel
+(`@/services/Items`). **Never `fetch` in a component** — data flows
+`screen → hook → useAppQuery → service → runQuery | runCall → source`, the adapter handed to
+`useAppQuery` ([ADR 0006](../decisions/0006-data-access-layering.md)). Adapters are created
+**per service/shape**, not shared.
 
 ## 4. Routing
 
@@ -140,9 +145,12 @@ closer. A failed query adds no toast: the block that draws the data takes one `s
 ([code-standards § 19](../code-standards.md)). A query key holds its dynamic values in one trailing
 params object (`['items', 'list', { limit, search }]`), which the error report always redacts. A
 key holds every value its query reads, so two items lists of different limits never share a cache
-entry. A hook queries through `useAppQuery` and `useAppMutation` of `src/lib/query/`, which take
-and return the app's own types, and invalidates with `useInvalidateAppQuery`; the root layout
-renders `AppQueryProvider`, and only `src/lib/query/` imports TanStack Query. Every store under
+entry. A hook queries through `useAppQuery({ key, query, adapter })` and
+`useAppMutation({ key, mutation, adapter, invalidates })` of `src/lib/query/`, which take and
+return the app's own types: a query that cannot run yet is `query: undefined`, and a mutation
+refreshes the keys it `invalidates`. Each domain builds its keys with `toQueryKey` in its
+`<domain>.constant.ts`; the root layout renders `AppQueryProvider`, which takes the opaque
+`AppQueryClientType`, and only `src/lib/query/` imports TanStack Query. Every store under
 `src/stores/` is created through `createAppStore` of `src/lib/store/createAppStore.helper.ts`, the
 one file that imports zustand, and a persisted store keeps its fields on the device through
 `keyValueStorage` of `src/lib/storage/`, as the theme and language choices do; only that adapter
@@ -216,7 +224,7 @@ There is no `src/features/` folder; the sample code already follows the layout a
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Items dashboard and its five screen-local components (`ItemCard`, `StatsCard`, …) | `screens/ItemsDashboard/`                                  |
 | Login form                                                                        | `screens/Login/`                                           |
-| Items data access                                                                 | `src/services/Items/` (transversal)                        |
+| Items data access                                                                 | `src/services/Items/`                                      |
 | Session state                                                                     | `src/hooks/useSession.hook.ts`, `src/stores/auth.store.ts` |
 
 ## What an optional capability adds

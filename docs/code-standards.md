@@ -1,7 +1,7 @@
 # Code Standards
 
 > **Governs:** `eslint.rules.mjs`, `eslint.config.mjs`, `eslint-local-rules`, `.agents/contracts`, `scripts/verify-structure.mjs`, `scripts/verify-pairing.mjs`, `scripts/verify-tests.mjs`
-> **Verified against the code:** 2026-12-04 at `b8fad74a`
+> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
 
 > **BINDING.** These rules apply to every change across the monorepo and must be
 > forwarded to every subagent prompt. "Preferred" does not exist here — violations
@@ -245,6 +245,7 @@ package barrel has no exception: it re-exports through `#src/`.
 | Hook           | `useName.hook.ts`    | `useItems.hook.ts`       |
 | Service        | `name.service.ts`    | `items.service.ts`       |
 | Adapter        | `Name.adapter.ts`    | `Items.adapter.ts`       |
+| Helper         | `name.helper.ts`     | `itemsSource.helper.ts`  |
 | Type/Interface | `Name.type.ts`       | `Item.type.ts`           |
 | Constant       | `Name.constant.ts`   | `queryKeys.constant.ts`  |
 | Style          | `Name.style.ts`      | `ItemCard.style.ts`      |
@@ -325,31 +326,48 @@ third-party library callbacks (TanStack `queryFn`, MSW handlers, etc.).
 
 ---
 
-## 6. Service + Adapter — Always Paired
+## 6. Service + Adapter — Paired, One Line, One Service Layer
 
 Every `*.service.ts` must have a corresponding `*.adapter.ts`. Never call
 `fetch` directly in components or hooks — always through a service function.
 
+A service is **one runner call** (`docs/decisions/0006-data-access-layering.md`):
+`runQuery` from `@app/core` for a source that answers `{ data, error }`, `runCall` for a port
+that resolves or rejects. It names its source and its error descriptor; the runner returns the
+data or throws the `AppError` they make. A service throws, catches, builds an error and branches
+on one nowhere. It hands the runner a function that starts the work, never its promise: the
+runner calls it inside its own `try`, so a throw before the first answer becomes the `AppError`
+too.
+
+```ts
+export const getItems = (params: IGetItemsParams): Promise<IItemDto[]> =>
+  runQuery({ error: ITEMS_FETCH_ERROR, query: () => answerItems(params) })
 ```
-features/items/services/
-├── items.service.ts      # fetch logic, generic <T>
-└── Items.adapter.ts      # pure transformation → domain shape
-```
+
+The adapter maps one DTO to one view model, `({ dto }) => view`, and is pure: no async, no
+I/O. A hook never calls it: it hands it to the query wrapper as the `adapter` option (§14).
 
 ---
 
-#### Services are folder-grouped per domain
+#### Services are folder-grouped per domain, in one service layer
 
-Each domain's service files live in a dedicated subfolder under `src/services/`:
+Every domain's service files live in a dedicated subfolder under **`src/services/`**, the one
+service layer, whoever its consumers are. A screen holds no `services/` folder at any depth:
+`verify:pairing` fails one, with no allowlist. The domain owns its shapes, the DTO its source
+returns and the view model its adapter makes, in its `<domain>.type.ts`, so no service imports a
+screen's `models/`. A read derived from a domain, such as a summary of its items, is a second
+service of that domain with its own adapter, not a domain of its own.
 
 ```
 src/services/
-└── <Domain>/               # PascalCase domain folder
-    ├── <domain>.service.ts
-    ├── <Domain>.adapter.ts
-    ├── <domain>.constant.ts    # optional
-    ├── index.ts                # barrel: re-exports public API only
-    └── __tests__/              # each unit's test, named after it (§ 9)
+└── <Domain>/                       # PascalCase domain folder
+    ├── <domain>.service.ts         # one runner call per operation
+    ├── <Domain>.adapter.ts         # ({ dto }) => view, pure
+    ├── <domain>.type.ts            # its DTO, its view model, its service params
+    ├── <domain>.constant.ts        # its error descriptors and query keys
+    ├── <domain>Source.helper.ts    # optional: the source a service names
+    ├── index.ts                    # barrel: re-exports public API only
+    └── __tests__/                  # each unit's test, named after it (§ 9)
         ├── <domain>.service.test.ts
         └── <Domain>.adapter.test.ts
 ```
@@ -361,6 +379,9 @@ src/services/
   `import { ... } from '@/services/Items'`.
 - Internal files (service, adapter, tests) import siblings via the full
   alias path: `@/services/Items/<file>` (no `../`).
+- A domain's query keys live in its `<domain>.constant.ts`, built with `toQueryKey` from
+  `@/lib/query/queryKey.helper`: segments of the app's `QueryKeySegmentEnum`, then one trailing
+  params object, which `sanitizeQueryKey` always redacts.
 - Mirrors the same per-domain grouping used by screens and components.
 
 ---
@@ -506,13 +527,20 @@ checked in review. Align a table by hand when you edit it.
 ## 14. Data Flow
 
 ```
-Component → Hook → Service → Adapter
+View → Hook → useAppQuery / useAppMutation → Service → runQuery | runCall → Source
+                    └── adapter ({ dto }) => view, the wrapper's `adapter` option
 ```
 
-- Components render and dispatch — no data fetching
-- Hooks coordinate queries/mutations via services
-- Services own `fetch` + generic `<T>` shape
-- Adapters are pure functions — no side effects, no I/O
+- Views render and dispatch — no data fetching
+- Hooks call `useAppQuery({ key, query, adapter })` and
+  `useAppMutation({ key, mutation, adapter, invalidates })` from `src/lib/query/`, never
+  TanStack Query, whose types stay behind the seam's own (`AppQueryClientType`)
+- A query that cannot run yet, an id not known, is `query: undefined`, which the wrapper holds
+  with `skipToken`; never an id faked as `''`
+- Services are one runner call (§6); the source owns the request
+- Adapters are pure functions — no side effects, no I/O — and only the wrapper calls them
+- A mutation names the keys it `invalidates`; the wrapper refreshes them before its success
+  toast
 
 ---
 
@@ -745,8 +773,10 @@ Static, binding, checked on every `pnpm validate` run by
 Errors flow through **one** path. Screens and hooks must not bypass it.
 
 - **Typed errors only.** Services throw an `AppError` (`@app/core`) carrying
-  `messageKey` (i18n) + `code` + optional `cause`. User-facing copy lives in the
-  `messageKey` — **never hardcoded** in a hook or a screen.
+  `messageKey` (i18n) + `code` + optional `cause`, and only through a runner (§6):
+  `runQuery` throws the one its descriptor names, `runCall` the one `buildServiceError`
+  classifies. User-facing copy lives in the `messageKey` — **never hardcoded** in a hook or a
+  screen.
 - **Centralized resolution.** One resolver owns the precedence:
   explicit override → `AppError.messageKey` via i18n → `error.message` →
   generic fallback.
@@ -777,7 +807,8 @@ Errors flow through **one** path. Screens and hooks must not bypass it.
 > queues the toast, and the error boundaries report a crash once through
 > `reportBoundaryError` in `src/lib/observability/`. A query key holds its
 > dynamic values in a trailing params object, which `sanitizeQueryKey` always
-> redacts. The **mechanical** contract check is not yet here. Tracked in §21.
+> redacts. A service throws only through a runner (`local/service-calls-runner`); the
+> **mechanical** check of the rest of the contract is not yet here. Tracked in §21.
 
 ---
 
@@ -878,8 +909,10 @@ This table exists so that difference is visible.
 | §3.1 Type placement         | lint          | `local/suffix-contract` on views and hooks                          |
 | §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention`                              |
 | §5 Single-object params     | **warn only** | `local/single-object-params` at `warn`; no `--max-warnings 0` (§20) |
-| §6 Service + adapter paired | script        | `verify:pairing`                                                    |
-| §6 Adapter purity           | lint          | `local/pure-domain-adapter` on `src/services/**/*.adapter.ts`       |
+| §6 Service + adapter paired | script + test | `verify:pairing` (and `:test`): every domain folder of `src/services/` PascalCase, with its barrel, a service and each service's adapter |
+| §6 One service layer        | script + test | `verify:pairing` (and `:test`): a folder named `services` anywhere under `src/screens/` fails, with no allowlist; not a `*.service.ts` outside any `services` folder, or a service that imports a screen's files, which review reads |
+| §6 A service is one runner call | lint      | `local/service-calls-runner` on `apps/*/src/**/*.service.ts`: a `throw`, a `try`, an `AppError` or `Error` it builds, an `if` or `?:` whose test reads an `error`; not whether the descriptor it names is the right one, or a service outside the apps, which review reads |
+| §6 Adapter purity           | lint          | `local/pure-domain-adapter` on `src/services/**/*.adapter.ts` |
 | §7 No magic values          | lint+script   | `no-magic-numbers` + `verify:maps` literal audit                    |
 | §8 Max 500 lines            | lint          | `max-lines`                                                         |
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |
@@ -888,6 +921,8 @@ This table exists so that difference is visible.
 | §12 Component folder casing | script+lint   | `verify:structure`; `check-file/folder-naming-convention` on every app's `src/components/ui/` |
 | §13 Prettier                | **partial**   | `prettier/prettier` on workspace TS/TSX; `format:check` has no task |
 | §14 Data flow               | review        | —                                                                   |
+| §14 An adapter only through the wrapper | lint | `local/adapter-only-in-wrapper` on hooks, components and screens: an `adapt*` a module of a `services` folder exports, referenced anywhere but as the value of an `adapter` option; not an adapter reached another way, nor a server read, which adapts by hand because no wrapper runs on the server |
+| §14 No id faked as empty    | lint          | `local/no-empty-id-fallback` on `apps/*/src/**`: `?? ''`, `\|\| ''` or an empty template after a name ending in `id`, `Id` or `_id`; not an id under another name, or another stand-in such as `'none'` |
 | §14a Logic in hooks         | lint          | `local/logic-in-view` + `local/single-use-state`                    |
 | Core import boundary        | lint          | `local/core-import-boundary` on `packages/core/src/**`              |
 | Product events: a closed vocabulary | types + test | `IAnalyticsPort` takes an event of `AnalyticsEventEnum` with the properties `ANALYTICS_EVENT_PROPERTIES` declares, proven by type tests through `@app/tooling/type-errors`; `pickTrackedProperties` drops the rest at run time; `analytics-standard:test` holds `docs/analytics.md` to the list |
@@ -916,6 +951,7 @@ This table exists so that difference is visible.
 | Rule                        | Method        | Mechanism                                                           |
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §19 Error surfacing         | **none yet**  | needs an `error-contract` verify script                             |
+| §19 A service throws only through a runner | lint | `local/service-calls-runner` (§6 row above)              |
 | §20 Severity ratchet        | **none yet**  | needs `--max-warnings 0` + `reportUnusedDisableDirectives`          |
 | §21 This table              | review        | —                                                                   |
 | File ownership / init prune | script        | `verify:manifest` + `verify:manifest:coverage`                      |
@@ -947,6 +983,7 @@ This table exists so that difference is visible.
 | Token outputs generated     | script        | `verify:theme-sync` (and `:test`): each equals its regeneration     |
 | §23 Packages in their seams | lint+script   | `local/dependency-seam`: every import, re-export, `import()`, `require()`, `import()` type and `vi.mock` of a package, type-only ones included, only inside its seam, and an unregistered package nowhere; `verify:dependency-seams` the same for the configs ESLint ignores; not a specifier that is not a literal, a triple-slash reference, `declare module`, CSS or JSON, or a vendor type a wrapper re-exports |
 | §23 Every package registered | script       | `verify:dependency-seams`: every `package.json` dependency registered, no stale or malformed entry, every seam glob matching a file, the allowlist holding only the imports that still break the rule, each under a migration the registry declares open, and no open migration that no entry names; not a subpath entry no file imports any longer, a new allowlist entry for a new import under a migration still open, or whether a seam is the right one, which review reads |
+| §23 A seam's public type is vendor-free | lint | `local/seam-type-vendor-free` on `apps/*/src/lib/**/*.type.ts`: an import or `import()` type of a package outside the `core` category of `.agents/contracts/dependencies.json`; not a vendor type a seam's hook or helper hands out through an inferred return, which review reads |
 | §23 The names a wrapper owns | lint         | `local/wrapped-import`: the `expo-router` hooks and `router`, only under `src/lib/routing/`; not a subpath of `react-native` or `expo-router`, a `vi.importActual` or an `import()` type, whose names it does not read, or a `ui/` block added while an editor's ESLint server runs |
 | §24 One rule set, every app | test          | the fixture apps of `eslint-local-rules/__fixtures__/apps/` (`verify:lint-rules:test`) |
 
@@ -1163,10 +1200,12 @@ import { applyCachePolicy, CacheLifeEnum } from '@/lib/cache'
 ```
 
 **A wrapper owns its types.** `useAppQuery` and `useAppMutation` take and return the app's own
-`IAppQueryOptions`, `IAppQueryResult`, `IAppMutationOptions` and `IAppMutationResult`, never the
+`IAppQueryParams`, `IAppQueryResult`, `IAppMutationParams` and `IAppMutationResult`, never the
 library's, so a caller that reads them survives a swap of the library; an option a caller leaves
 out keeps the client's default, and each hook returns the same result while no field changed.
-`AppQueryProvider` gives a tree its client, `useInvalidateAppQuery` invalidates a `QueryKeys` prefix
+`local/seam-type-vendor-free` keeps every public type of a seam free of the library: the client is
+the opaque `AppQueryClientType`, which only `appQueryClient.adapter.ts` unwraps.
+`AppQueryProvider` gives a tree its client, a mutation refreshes the keys it `invalidates`,
 and `useIsAppMutating` tells whether a keyed mutation runs; a test of a hook or
 a screen that queries renders through `createQueryWrapper` of `src/test/query.helper.tsx`. A store
 is `createAppStore({ initializer: ({ get, set }) => …, persist? })`, read through a named selector

@@ -5,7 +5,7 @@ import {
   createThemedStyles,
   createThemedValues
 } from '@/lib/theme/createThemedStyles.helper'
-import type { IItemViewModel } from '@/screens/ItemsDashboard/models/Item.type'
+import type { IItemViewModel } from '@/services/Items/items.type'
 
 // ---------------------------------------------------------------------------
 // Raw values
