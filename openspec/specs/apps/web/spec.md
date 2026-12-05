@@ -1284,7 +1284,7 @@ The web app SHALL import a UI kit, its headless primitives or its class helpers 
 `class-variance-authority`, Radix, `tailwind-variants`, a future `@mui/*`) only from a block under
 `src/components/ui/`, so a kit is swapped by rewriting that folder alone.
 
-**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:872`
+**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:873`
 
 #### Scenario: a screen imports a kit primitive
 
