@@ -14,8 +14,8 @@ description: >-
 >
 > This skill audits repo-wide convention compliance mapped to `docs/code-standards.md`.
 > For single-block structural audits (folder structure, service+adapter pairing within
-> one block), use `fractal-verify` instead. For the full post-generation harness,
-> run `validate-all` — this skill feeds its G-standards group.
+> one block), use `fractal-verify` instead. It is a report-only audit against
+> `docs/code-standards.md`; the done verdict over a change is `validate-all`'s.
 
 ---
 
