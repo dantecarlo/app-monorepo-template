@@ -51,7 +51,7 @@
 ## Gate
 
 - `node --test scripts/prune-worktrees.test.mjs`: exit 0, 143 pass, 2026-12-04, at `1f3a076e`.
-- `pnpm validate`: pending, run in the gate turn before the push; its result is in the pull request.
+- `ATL_TEMPLATE_SELF=1 pnpm validate`: exit 0, 81 of 81 steps, profile standard, 528.1 s, 2026-12-04, at `aae34bb8` (main merged in).
 
 ## Not verified
 
