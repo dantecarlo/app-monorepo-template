@@ -36,8 +36,11 @@ surface, and the files no approval covers include everything the guard reads or 
 1. **The approval record.** An open change folder may hold `approval.json`: who approved
    (`approvedBy`), the day (`date`), the owner's words (`words`), the change it belongs to
    (`change`, its own folder's name) and `ruleFiles`, exact checkout-relative paths or narrow
-   globs. The record is itself a rule file of `.agents/contracts/write-guard.json`, so writing
-   or widening it asks the owner once, and that prompt is the one approval.
+   globs. The record is itself a rule file, so writing or widening it asks the owner once, and
+   that prompt is the one approval. Its glob, `openspec/changes/**/approval.json`, is held by the
+   engine as `.git` is, rather than listed in `.agents/contracts/write-guard.json`: no edit of
+   the policy can drop it, and a project made from the template, whose `pnpm run init` prunes
+   `openspec/changes/**`, keeps a policy whose every glob matches a file.
 2. **What the guard skips.** A write of a rule file is not asked when an approval of an open,
    non-archived change of the checkout that holds the file lists it and the record is well
    formed. The file is then judged as any other repository path, so a surface agent writing it
@@ -48,9 +51,9 @@ surface, and the files no approval covers include everything the guard reads or 
    context, its engine and the modules it loads, `.agents/hooks.json`, `.claude/settings*.json`,
    the user-level settings, the no-force hook, a `.git` below a checkout root, a folder that
    holds rule files, and every approval record. A policy entry says so with
-   `"approvable": false`; the approval records and `.git` are held by the engine as well, so no
-   edit of the policy makes an approval cover approvals. A record whose `ruleFiles` would reach
-   one of them grants nothing.
+   `"approvable": false`; the approval records and `.git` are rules the engine holds, so no edit
+   of the policy makes an approval cover approvals. A record whose `ruleFiles` would reach one of
+   them grants nothing.
 4. **Malformed or overlapping records.** A malformed record grants nothing, and the ask's reason
    says why. Several open approvals in one checkout stay separate: each grants only what it
    lists, and a broken one leaves the others granting.

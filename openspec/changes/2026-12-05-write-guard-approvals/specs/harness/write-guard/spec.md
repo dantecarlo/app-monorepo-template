@@ -148,7 +148,7 @@ and a folder that holds rule files.
 - **GIVEN** `.agents/contracts/write-guard.json`
 - **WHEN** each file of the guard is read against it
 - **THEN** every one is a rule file no approval covers
-- **Test:** `scripts/agent-harness/write-guard/approvals.test.mjs` › "the real policy marks every file of the guard as one no approval covers"
+- **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "the real policy marks every file of the guard as one no approval covers"
 
 ### Requirement: GUARD-06 — Only an open change of the file's own checkout grants
 

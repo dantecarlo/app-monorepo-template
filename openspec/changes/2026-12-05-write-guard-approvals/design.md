@@ -6,9 +6,12 @@ The owner's approval of an SDD change is a file of that change, `approval.json`,
 write guard from the checkout that holds the file being written. It is itself a rule file no
 approval covers, so the one prompt that writes it is the approval. What can never be
 pre-authorized is marked in the policy (`"approvable": false`, read from every entry a path
-matches, so entry order cannot unmark it) and, for approval records and `.git`, also held by the
-engine. Every check fails safe: a record the guard cannot read, or reads as malformed, grants
-nothing and the guard asks as it does today.
+matches, so entry order cannot unmark it). The approval records and `.git` are rules the engine
+holds, not policy entries: no edit of the policy can drop them, and since `pnpm run init` prunes
+`openspec/changes/**` (the `template-maintainer` claim of `template.manifest.json`), a policy glob
+for the records would match no file in a new project and fail the policy suite's check that
+every glob matches one. Every check fails safe: a record the guard cannot read, or reads as
+malformed, grants nothing and the guard asks as it does today.
 
 ## Options considered
 
