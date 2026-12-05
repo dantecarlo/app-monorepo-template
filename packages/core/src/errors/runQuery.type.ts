@@ -25,10 +25,14 @@ export interface IQueryAnswer<TData> {
 
 export interface IRunQueryParams<TData> {
   error: RunQueryErrorClassifierType | RunQueryErrorDescriptorType
-  query: PromiseLike<IQueryAnswer<TData>>
+  /** Starts the query: the runner calls it, so a throw before it answers is caught too. */
+  query: () => PromiseLike<IQueryAnswer<TData>>
 }
 
 export interface IRunCallParams<TData> {
-  /** A port's promise: it resolves to the data, or rejects. */
-  call: PromiseLike<TData>
+  /**
+   * Starts a port's call, which resolves to the data or rejects: the runner
+   * calls it, so a throw before it returns a promise is caught too.
+   */
+  call: () => PromiseLike<TData>
 }

@@ -40,7 +40,7 @@ describe('runQuery', () => {
     await expect(
       runQuery({
         error: DESCRIPTOR,
-        query: answerOf({ data: [ROW], error: null })
+        query: () => answerOf({ data: [ROW], error: null })
       })
     ).resolves.toEqual([ROW])
   })
@@ -49,7 +49,7 @@ describe('runQuery', () => {
     await expect(
       runQuery({
         error: DESCRIPTOR,
-        query: answerOf({ data: null, error: null })
+        query: () => answerOf({ data: null, error: null })
       })
     ).resolves.toBeNull()
   })
@@ -58,7 +58,7 @@ describe('runQuery', () => {
     const thrown = await rejectionOf({
       promise: runQuery({
         error: DESCRIPTOR,
-        query: answerOf({ data: null, error: VENDOR_ERROR })
+        query: () => answerOf({ data: null, error: VENDOR_ERROR })
       })
     })
 
@@ -82,7 +82,7 @@ describe('runQuery', () => {
     const thrown = await rejectionOf({
       promise: runQuery({
         error: classify,
-        query: answerOf({ data: null, error: UNIQUE_VIOLATION })
+        query: () => answerOf({ data: null, error: UNIQUE_VIOLATION })
       })
     })
 
@@ -101,13 +101,13 @@ describe('runQuery', () => {
     const fromPlain = await rejectionOf({
       promise: runQuery({
         error: DESCRIPTOR,
-        query: Promise.reject(plain)
+        query: () => Promise.reject(plain)
       })
     })
     const fromNamed = await rejectionOf({
       promise: runQuery({
         error: DESCRIPTOR,
-        query: Promise.reject(named)
+        query: () => Promise.reject(named)
       })
     })
 
@@ -117,5 +117,24 @@ describe('runQuery', () => {
       code: ServiceErrorCodeEnum.UNKNOWN
     })
     expect(fromNamed).toBe(named)
+  })
+
+  test('throws what buildServiceError makes of a query that throws before it answers', async () => {
+    const plain = new Error('client not configured')
+
+    const thrown = await rejectionOf({
+      promise: runQuery({
+        error: DESCRIPTOR,
+        query: () => {
+          throw plain
+        }
+      })
+    })
+
+    expect(thrown).toBeInstanceOf(AppError)
+    expect(thrown).toMatchObject({
+      cause: plain,
+      code: ServiceErrorCodeEnum.UNKNOWN
+    })
   })
 })

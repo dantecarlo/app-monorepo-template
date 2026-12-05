@@ -21,7 +21,7 @@ const rejectionOf = async ({
 describe('runCall', () => {
   test('resolves to what the call resolves to', async () => {
     await expect(
-      runCall({ call: Promise.resolve(SESSION) })
+      runCall({ call: () => Promise.resolve(SESSION) })
     ).resolves.toBe(SESSION)
   })
 
@@ -33,10 +33,10 @@ describe('runCall', () => {
     })
 
     const fromPlain = await rejectionOf({
-      promise: runCall({ call: Promise.reject(plain) })
+      promise: runCall({ call: () => Promise.reject(plain) })
     })
     const fromNamed = await rejectionOf({
-      promise: runCall({ call: Promise.reject(named) })
+      promise: runCall({ call: () => Promise.reject(named) })
     })
 
     expect(fromPlain).toBeInstanceOf(AppError)
@@ -45,5 +45,23 @@ describe('runCall', () => {
       code: ServiceErrorCodeEnum.UNKNOWN
     })
     expect(fromNamed).toBe(named)
+  })
+
+  test('throws what buildServiceError makes of a call that throws before it returns', async () => {
+    const plain = new Error('gateway not configured')
+
+    const thrown = await rejectionOf({
+      promise: runCall({
+        call: () => {
+          throw plain
+        }
+      })
+    })
+
+    expect(thrown).toBeInstanceOf(AppError)
+    expect(thrown).toMatchObject({
+      cause: plain,
+      code: ServiceErrorCodeEnum.UNKNOWN
+    })
   })
 })

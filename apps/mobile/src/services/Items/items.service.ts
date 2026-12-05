@@ -16,10 +16,10 @@ import {
 
 /** The items whose title, description or category holds the search, up to the limit. */
 export const getItems = (params: IGetItemsParams): Promise<IItemDto[]> =>
-  runQuery({ error: ITEMS_FETCH_ERROR, query: answerItems(params) })
+  runQuery({ error: ITEMS_FETCH_ERROR, query: () => answerItems(params) })
 
 /** The item of an id, or null when no item has it. */
 export const getItem = (
   params: IGetItemParams
 ): Promise<IItemDto | null> =>
-  runQuery({ error: ITEMS_FETCH_ERROR, query: answerItem(params) })
+  runQuery({ error: ITEMS_FETCH_ERROR, query: () => answerItem(params) })

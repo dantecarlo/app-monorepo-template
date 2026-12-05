@@ -3,15 +3,16 @@ import type { IRunCallParams } from '#src/errors/runQuery.type'
 
 /**
  * The runner of a port call that resolves or rejects, such as the auth
- * gateway's: it resolves to the call's value, or throws the AppError
- * buildServiceError makes of the rejection, so an AppError the port names
- * passes through unchanged.
+ * gateway's: it starts the call inside its own `try`, resolves to the call's
+ * value, or throws the AppError buildServiceError makes of a rejection or of
+ * a throw before the call returned, so an AppError the port names passes
+ * through unchanged.
  */
 export const runCall = async <TData>({
   call
 }: IRunCallParams<TData>): Promise<TData> => {
   try {
-    return await call
+    return await call()
   } catch (rejection) {
     throw buildServiceError({ error: rejection })
   }

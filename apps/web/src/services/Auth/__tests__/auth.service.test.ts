@@ -43,6 +43,21 @@ describe('signInWithPassword', () => {
     expect((rejection as AppError & { cause: unknown }).cause).toBe(cause)
   })
 
+  test('rejects with an AppError when the gateway throws before it returns', async () => {
+    const cause = new Error('gateway not configured')
+    mockSignIn.mockImplementation(() => {
+      throw cause
+    })
+
+    const rejection = await signInWithPassword(CREDENTIALS).catch(
+      (error: unknown) => error
+    )
+
+    expect(rejection).toBeInstanceOf(AppError)
+    expect((rejection as AppError).messageKey).toBe('helper.error.generic')
+    expect((rejection as AppError & { cause: unknown }).cause).toBe(cause)
+  })
+
   test('keeps the failure the gateway names', async () => {
     const failure = new AppError({
       code: 'INVALID_CREDENTIALS',

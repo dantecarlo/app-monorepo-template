@@ -15,4 +15,4 @@ import { getAuthGateway } from '@/lib/auth/authGateway.adapter'
 export const signInWithPassword = (
   credentials: ISignInWithPasswordParams
 ): Promise<IAuthSession> =>
-  runCall({ call: getAuthGateway().signIn(credentials) })
+  runCall({ call: () => getAuthGateway().signIn(credentials) })

@@ -20,8 +20,8 @@ const toAppError = ({
 /**
  * The one runner of an answer `{ data, error }`: it returns the data, or
  * throws the AppError the descriptor or classifier names, with the source's
- * error as its cause. A query that rejects instead of answering throws the
- * AppError runCall makes of the rejection.
+ * error as its cause. A query that rejects or throws instead of answering
+ * throws the AppError runCall makes of it.
  */
 export const runQuery = async <TData>({
   error,

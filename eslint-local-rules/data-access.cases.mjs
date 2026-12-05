@@ -95,9 +95,9 @@ const SERVICE_CASES = {
       code: [
         "import { runCall, runQuery } from '@app/core'",
         'export const getRows = (params) =>',
-        '  runQuery({ error: ROWS_FETCH_ERROR, query: answerRows(params) })',
+        '  runQuery({ error: ROWS_FETCH_ERROR, query: () => answerRows(params) })',
         'export const signIn = (credentials) =>',
-        '  runCall({ call: gateway().signIn(credentials) })'
+        '  runCall({ call: () => gateway().signIn(credentials) })'
       ].join('\n'),
       name: 'a service that is one runner call passes',
       path: WEB_SERVICE
