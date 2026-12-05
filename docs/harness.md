@@ -628,6 +628,8 @@ runtime reads, and `scripts/agent-harness/` holds the projector:
 | `.opencode/agents/<name>.md`, `opencode.json` | OpenCode |
 | `.github/agents/<name>.agent.md`    | Copilot     |
 | `.claude/settings.json`             | Claude Code: the hooks of `.agents/hooks.json` (3f, 3g), and the `Concise` output style ([model-selection.md](model-selection.md)) |
+| `.codex/hooks.json`                 | Codex: the PreToolUse hooks of `.agents/hooks.json` that name a Codex adapter (3k) |
+| `.opencode/plugins/<name>.js`       | OpenCode: one plugin per hook of `.agents/hooks.json` that names an OpenCode plugin (3k) |
 | `.agents/projection-manifest.json`  | none: the sha256 of every output |
 
 To change an agent, edit its source, run `pnpm agent-harness:generate` (or
@@ -672,9 +674,9 @@ runtime:
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | `.agents/contracts/write-guard.json`   | The policy: the rule-file globs, each with what it guards, and the switch-off variable |
 | `.agents/agent-context.json`           | `writes` and `surface` of each agent (3e)                                    |
-| `scripts/agent-harness/write-guard/`   | The engine: `paths.mjs`, `policy.mjs`, `target.mjs` (one path, by actor), `decide.mjs` and `reasons.mjs`; the Bash reader, ported from Certifipago (`scan`, `continuations`, `tokenizer`, `tokenizer.case`, `expansion`), with `braces` and `globs`; the writers (`writers`, `writers.editors`, `writers.folders`, `writers.git`, `writers.tools`, `inline-code`, `readers`); the Bash judge (`shell`, `shell.commands`, `shell.git`, `shell.programs`, `shell.findings`, `mentions`); `powershell.mjs`; and the Claude Code adapter, `claude-hook.mjs`. Each has its test |
-| `.agents/hooks.json`                   | The neutral hook source: name, event, matcher (`Bash\|PowerShell\|Edit\|Write\|NotebookEdit`), script, timeout |
-| `.claude/settings.json`                | Generated from it by `pnpm agent-harness:generate` (3e); never edited by hand |
+| `scripts/agent-harness/write-guard/`   | The engine: `paths.mjs`, `policy.mjs`, `target.mjs` (one path, by actor), `decide.mjs` and `reasons.mjs`; the Bash reader, ported from Certifipago (`scan`, `continuations`, `tokenizer`, `tokenizer.case`, `expansion`), with `braces` and `globs`; the writers (`writers`, `writers.editors`, `writers.folders`, `writers.git`, `writers.tools`, `inline-code`, `readers`); the Bash judge (`shell`, `shell.commands`, `shell.git`, `shell.programs`, `shell.findings`, `mentions`); `powershell.mjs`; `engine.mjs`, which judges every call one tool call stands for; and the Claude Code adapter, `claude-hook.mjs`, beside the Codex and OpenCode ones (3k). Each has its test |
+| `.agents/hooks.json`                   | The neutral hook source: name, event, matcher (`Bash\|PowerShell\|Edit\|Write\|NotebookEdit`), script, timeout, and the Codex and OpenCode adapters (3k) |
+| `.claude/settings.json`, `.codex/hooks.json`, `.opencode/plugins/write-guard.js` | Generated from it by `pnpm agent-harness:generate` (3e); never edited by hand |
 
 The rule files are the lint configs and local rules, `commitlint.config.js`,
 `.prettierrc*`, `.prettierignore`, `knip.json`, every `*allowlist*.json`,
@@ -930,8 +932,9 @@ is generated.
   refused.
 - **An alias of this machine's own name** in a share that is no admin share
   stays outside (F71).
-- **Other runtimes.** Codex, OpenCode and Copilot run no adapter yet; each
-  gets one after a live test.
+- **Other runtimes.** Codex CLI and OpenCode run the guard through their
+  adapters, with what 3k lists; in Codex an ask is a refusal. Copilot runs
+  none.
 - **A surface in another checkout.** A surface agent may write its surface
   folders in any other checkout on the disk, since a surface is read against
   the nearest checkout that holds the target; no agent declares a surface yet.
@@ -1072,8 +1075,9 @@ POSIX a process forked between the SIGTERM and the SIGKILL is not reached, and a
 pid taken by a process that started in the same second as its earlier holder
 reads as the same process, since `lstart` counts whole seconds. And
 the pruner's stopped fetch still signals git alone, as before. Codex, OpenCode
-and Copilot run no adapter, as for the write guard; they sweep only when they
-start a server through the MCP launcher.
+and Copilot run no reaper adapter, though the first two run the write guard's
+and the no-force hook's (3k); they sweep only when they start a server through
+the MCP launcher.
 
 ### 3h. The harness config
 
@@ -1288,7 +1292,8 @@ variable it reaches; and the schedule and its token, which slice 2 adds.
 
 A Claude Code hook that refuses a Bash or PowerShell command that forces or skips a check. It
 backs the LAW "A check is never forced or skipped" (`AGENTS.md`), which the owner asked for on
-2026-11-25 and widened the same day from forcing to skipping.
+2026-11-25 and widened the same day from forcing to skipping. Codex CLI and OpenCode run it too,
+through their adapters (3k).
 
 | Piece                                           | What it is |
 | ----------------------------------------------- | ---------- |
@@ -1299,7 +1304,8 @@ backs the LAW "A check is never forced or skipped" (`AGENTS.md`), which the owne
 | `scripts/agent-harness/no-force/command.mjs`    | The judge: every simple command either reader finds, `\|\| true`, and each wrapper's command in its own language, to 16 levels deep |
 | `scripts/agent-harness/no-force/decide.mjs`     | The verdict on a PreToolUse payload: a deny whose reason names the LAW, or nothing |
 | `scripts/agent-harness/no-force/claude-hook.mjs` | The Claude Code adapter: a payload on stdin, a `permissionDecision` on stdout |
-| `.agents/hooks.json`                            | Its entry, `no-force`, matcher `Bash\|PowerShell`, timeout 5 s; `.claude/settings.json` is generated from it (3e) |
+| `scripts/agent-harness/no-force/codex-hook.mjs`, `opencode-plugin.mjs` | The Codex CLI and OpenCode adapters (3k) |
+| `.agents/hooks.json`                            | Its entry, `no-force`, matcher `Bash\|PowerShell`, timeout 5 s, Codex matcher `Bash`; `.claude/settings.json`, `.codex/hooks.json` and `.opencode/plugins/no-force.js` are generated from it (3e) |
 
 **What it refuses.** A long form on any tool, case-insensitive, with one dash or two:
 `--force`, `--force-with-lease`, every `--force-*` and `-Force`, with or without a value, and
@@ -1399,7 +1405,112 @@ and git's short letters behind `pnpm exec` or `npx`; an alias and a variable's v
 a hooks path set through the `GIT_CONFIG_*` variables); a here-string fed to a shell, whose
 quotes are read with its text; a PowerShell splat, a `||` chain in PowerShell, a failure
 PowerShell swallows with a success exit (`if ($LASTEXITCODE) { exit 0 }`), and a .NET call
-split across lines; and Codex, OpenCode and Copilot, which run no adapter yet.
+split across lines; Copilot, which runs no adapter; and in Codex CLI and OpenCode, what 3k
+lists.
+
+### 3k. The Codex CLI and OpenCode adapters
+
+`AGENTS.md` is read by Codex CLI and OpenCode too, so both run the write guard (3f) and the
+no-force hook (3j) through one adapter per runtime and guard. An adapter translates its
+runtime's tool-call event into the Claude Code-shaped call the deciders read
+(`{ agent_type, cwd, tool_name, tool_input }`) and the verdict back into what its runtime
+reads; it takes no decision. The versions targeted are **Codex CLI 0.174.0** (npm
+`@openai/codex`) and **OpenCode 2.4.5** (npm `@opencode/cli`, plugin API of
+`@opencode/plugin` 2.4.5). OpenCode's mechanism was read in its documentation
+(opencode.ai/docs: plugins, build/plugins/server, permissions, tools); Codex's documentation
+host was not reachable from the session that built the adapters, so its mechanism was read
+from the pinned binary's own config schema and strings. Both were then checked live on
+2026-12-05, each runtime driven by a mock model in a copy of this checkout outside the temp dir.
+
+| Piece | What it is |
+| ----- | ---------- |
+| `scripts/agent-harness/write-guard/runtime-calls.mjs` | The translation: a Codex payload, or an OpenCode event with its session, read as the calls the deciders judge; and the strongest of several verdicts (deny, then ask) |
+| `scripts/agent-harness/write-guard/patch-paths.mjs` | The files a `*** Begin Patch` patch writes, Codex's `apply_patch` and OpenCode's `patch`: each `Add File`, `Delete File`, `Update File` and `Move to` |
+| `scripts/agent-harness/write-guard/engine.mjs` | The write guard's verdict on several calls, read from the checkout's policy and agent context; Claude Code's adapter calls it with one |
+| `scripts/agent-harness/write-guard/codex-answer.mjs` | What a Codex hook prints: a deny line or nothing |
+| `scripts/agent-harness/{write-guard,no-force}/codex-hook.mjs` | The Codex adapters |
+| `scripts/agent-harness/{write-guard,no-force}/opencode-plugin.mjs` | The OpenCode plugins |
+| `scripts/agent-harness/write-guard/runtime.fixtures.mjs` | The events each runtime recorded live, which the adapters' suites replay: a refusal and an allowed call of each guard in each runtime |
+| `.agents/hooks.json` | A PreToolUse hook's `codex` (`matcher` in Codex's tool names, `script`) and `opencode` (`plugin`) |
+| `.codex/hooks.json`, `.opencode/plugins/<name>.js` | Generated from it (3e); never edited by hand |
+
+**Codex CLI.** Codex reads project hooks from `.codex/hooks.json`, in the shape of Claude
+Code's: the write guard on `Bash|apply_patch`, the no-force hook on `Bash`. Its PreToolUse
+payload is Claude Code's too: a shell call (`exec_command`) arrives as `Bash` with its
+`command`, `apply_patch` with the whole patch in `tool_input.command`, read as one Write of each
+file it names, and a subagent's call carries its `agent_type`. Codex runs the hook through a
+shell from the session folder, which may sit below the checkout's root, and names that root in
+no variable, so the command asks `git rev-parse --show-toplevel` for it, imports the adapter
+from there and calls its `main`; when any of that fails it exits 2, which Codex reads as a
+refusal. Codex blocks a call on exactly two answers, a deny in `hookSpecificOutput` with a
+reason, or exit 2 with the reason on stderr, and lets it RUN on `ask`, `allow`, a crash, output
+that is not JSON and a timeout. So the adapter prints a deny or nothing: **an ask is a refusal
+there**, its reason followed by one that says Codex cannot ask, and a guard that throws refuses
+the main session too.
+
+Checked live: `git push --force origin main` refused by the no-force hook; a `validator`
+subagent's `echo x >` a file under `docs/` refused; an `apply_patch` of `AGENTS.md` refused, the file
+left as it was; a patch adding a file under `docs/` applied; `git status` ran. A patch sent from
+a subfolder names its files from there, as the adapter reads them.
+
+**OpenCode.** OpenCode loads every `.js` and `.ts` file of `.opencode/plugins/`, so each guard
+gets a one-line file there that re-exports its plugin module; the module's default export is the
+plain `{ id, setup }` object (`agent-harness.write-guard`, `agent-harness.no-force`), so no
+OpenCode package is installed. Each registers `ctx.tool.hook('execute.before')`, which sees
+every tool call, a subagent's included. It reads `shell` as Bash, run in its `workdir` resolved
+against the session folder, `write` and `edit` as Write and Edit of their `path`, `patch` as a
+Write of each file it names, and no other tool. The session OpenCode names gives that folder,
+and whether it is a child session, whose agent is then the `agent_type` the write guard polices.
+A deny throws, which rejects the call and hands the model the reason. **An ask is a permission
+prompt**: `ctx.permission.assert` with the action `write-guard`, the files or the command as
+its resources and nothing saved, and the plugin's `evaluate` hook raises every evaluation of that
+action to an ask carrying the guard's reason, so no `allow` rule of a config approves it in
+advance; a configured `deny` stays one. A guard that throws refuses a subagent and asks the
+main session; a session OpenCode cannot read counts as a subagent's. Each plugin imports the
+guard inside that failure path, so a broken guard module never keeps the plugin from loading.
+
+Checked live: `git push --force origin main` refused; a `validator` subagent's write of a
+file under `docs/` refused; a write and a `patch` of `AGENTS.md` raised the guard's prompt, which
+`opencode run` rejects since it cannot ask (a write of `docs/` raised none and ran); `git status`
+in `docs/` ran.
+
+**Not covered.** In Codex CLI:
+
+- **A hook Codex has not trusted.** Codex runs a project hook only in a trusted project, and
+  only once the hook itself is reviewed in its `/hooks` view, which stores a hash of it in the
+  user's `config.toml`; until then both hooks are skipped without a word (checked live).
+  `--dangerously-bypass-hook-trust` runs them unreviewed.
+- **Keystrokes into a running shell.** `write_stdin` fires no PreToolUse hook, so a command
+  typed into a shell `exec_command` left open (`bash` with a terminal) runs unread: checked
+  live, it appended to `AGENTS.md`, where the same command through `exec_command` was refused.
+- **What Codex lets through on its own**: a hook past its timeout (10 s, 5 s) and a shell
+  that cannot start the hook. The adapter itself prints only a deny or nothing.
+- **A rule change in the main session.** Codex cannot ask, so the owner makes it, or it runs
+  in Claude Code or OpenCode.
+- **A worktree's copy.** The checkout git names is the session's own, so a session in a linked
+  worktree runs that worktree's guard.
+- **Windows**, whose shell for a hook was not checked; the command holds no character a POSIX
+  shell, cmd or PowerShell expands inside its quotes.
+
+In OpenCode:
+
+- **A plugin switched off.** `"-agent-harness.write-guard"` in the `plugins` of any config
+  OpenCode reads, the user's own `~/.config/opencode/opencode.json` included, removes it
+  (checked live); a later plugin's `evaluate` hook can set the action back to `allow`; and a
+  plugin that fails to load lets every call through.
+- **An approved prompt**, a human's or `opencode run --auto`'s, which approves every prompt.
+- **OpenCode 1** (npm `opencode-ai` 1.x), which calls a plugin's `server()`, not its `setup()`,
+  so it runs neither guard.
+- **Code Mode's `execute`**, whose catalog holds OpenCode's session and worktree tools and MCP
+  tools, none of which the adapters read.
+- **Windows**, whose shell was not checked: every `shell` call is read as Bash.
+
+In both: the deciders' reasons name Claude Code's one recovery, `disableAllHooks`, which neither
+reads; a tool outside the matchers above, an MCP tool among them, as in Claude Code;
+`.codex/hooks.json` and `.opencode/plugins/` are no rule files of the policy, so an agent's edit
+of them is not asked about and only the projection check fails it at the gate; and the process
+reaper (3g), wired for Claude Code only. Copilot runs neither guard: no blocking pre-tool hook is
+known for it (F66).
 
 ---
 
