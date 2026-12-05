@@ -61,7 +61,7 @@ What to look for:
 <!-- endregion supabase -->
 
 - `rg -rn 'from .@stripe' | '@resend'` — should return hits only in lib wrappers
-- Any vendor SDK import directly in `src/screens/`, `src/services/`, or `src/hooks/` → BLOCKER
+- Any vendor SDK import directly in `src/screens/` (its `services/` folders included), `src/services/`, or `src/hooks/` → BLOCKER
 
 ---
 
@@ -91,7 +91,7 @@ The template provides `scrubPII`, `PII_KEYS`, and `sanitizeQueryKey` from `@app/
 queryKey: ['user', userEmail]
 
 // ✅ An opaque id in the trailing params object; reported as [redacted]
-queryKey: QueryKeys.user.detail(userId) // ['user', 'detail', { id }]
+key: USER_QUERY_KEYS.detail({ id: userId }) // ['user', 'detail', { id }]
 ```
 
 The query client passes a failed key through `sanitizeQueryKey`, which keeps
@@ -103,7 +103,7 @@ Flag a call that wraps a live key in `sanitizeQueryKey`: every item would share
 one cache entry.
 
 What to look for:
-- `rg -n 'queryKey:' --glob '*.hook.ts'` — check for raw email, name, phone
+- `rg -n 'key:' --glob '*.constant.ts' --glob '*.hook.ts'` — check for raw email, name, phone
 - Error reporting calls — the observability adapters (PostHog by default, Sentry
   when its capability is selected) and the SDK hooks (PostHog `before_send`,
   Sentry `beforeSend` / `beforeBreadcrumb`) — verify `scrubPII` is applied to

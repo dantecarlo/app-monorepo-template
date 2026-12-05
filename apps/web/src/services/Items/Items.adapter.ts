@@ -1,14 +1,15 @@
-import type {
-  IItemAge,
-  IItemDto,
-  IItemViewModel
-} from '@/screens/ItemsDashboard/models/Item.type'
+import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
 import {
   HOURS_PER_DAY,
   ItemAgeUnitEnum,
   MINUTES_PER_HOUR,
   MS_PER_MINUTE
 } from '@/services/Items/items.constant'
+import type {
+  IItemAge,
+  IItemDto,
+  IItemViewModel
+} from '@/services/Items/items.type'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -48,7 +49,9 @@ const toItemAge = (isoString: string): IItemAge => {
 // Adapter — maps IItemDto → IItemViewModel
 // ---------------------------------------------------------------------------
 
-export const adaptItem = (dto: IItemDto): IItemViewModel => ({
+export const adaptItem = ({
+  dto
+}: IAppQueryAdapterParams<IItemDto>): IItemViewModel => ({
   age: toItemAge(dto.created_at),
   authorInitials: dto.author_name ? toInitials(dto.author_name) : '?',
   authorLabel: dto.author_name ?? '',
@@ -60,9 +63,8 @@ export const adaptItem = (dto: IItemDto): IItemViewModel => ({
   title: dto.title
 })
 
-/**
- * Adapts an array of DTOs.
- * Curried form is useful as a TanStack Query `select` function.
- */
-export const adaptItems = (dtos: IItemDto[]): IItemViewModel[] =>
-  dtos.map(adaptItem)
+/** Adapts the list a query returns: the adapter useItems hands useAppQuery. */
+export const adaptItems = ({
+  dto
+}: IAppQueryAdapterParams<IItemDto[]>): IItemViewModel[] =>
+  dto.map((item) => adaptItem({ dto: item }))

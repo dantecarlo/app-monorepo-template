@@ -2,8 +2,8 @@ import { LanguageEnum, resources } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
 import { ItemCard } from '@/screens/ItemsDashboard/components/ItemCard/ItemCard.component'
-import type { IItemViewModel } from '@/screens/ItemsDashboard/models/Item.type'
 import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
+import type { IItemViewModel } from '@/services/Items/items.type'
 import { renderWithI18n } from '@/test/i18n.helper'
 import { screen } from '@/test/test.helper'
 

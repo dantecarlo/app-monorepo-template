@@ -2,12 +2,12 @@
 
 import { applyCachePolicy } from '@/lib/cache'
 import { getItems } from '@/services/Items/items.service'
-import { adaptItemsSummary } from '@/services/ItemsSummary/ItemsSummary.adapter'
+import { adaptItemsSummary } from '@/services/Items/ItemsSummary.adapter'
 import {
   CACHE_LIFE_PROFILE,
   CACHE_TAG
-} from '@/services/ItemsSummary/itemsSummary.constant'
-import type { IItemsSummaryViewModel } from '@/services/ItemsSummary/itemsSummary.type'
+} from '@/services/Items/itemsSummary.constant'
+import type { IItemsSummaryViewModel } from '@/services/Items/itemsSummary.type'
 
 // ---------------------------------------------------------------------------
 // Cached server-side service for the ItemsSummary domain.
@@ -26,5 +26,5 @@ export const getItemsSummary =
     applyCachePolicy({ life: CACHE_LIFE_PROFILE, tags: [CACHE_TAG] })
 
     const dtos = await getItems({})
-    return adaptItemsSummary(dtos)
+    return adaptItemsSummary({ dto: dtos })
   }

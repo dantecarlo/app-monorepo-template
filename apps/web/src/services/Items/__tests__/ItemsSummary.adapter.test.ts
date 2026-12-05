@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
-import type { IItemDto } from '@/screens/ItemsDashboard/models/Item.type'
-import { adaptItemsSummary } from '@/services/ItemsSummary/ItemsSummary.adapter'
+import type { IItemDto } from '@/services/Items/items.type'
+import { adaptItemsSummary } from '@/services/Items/ItemsSummary.adapter'
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -26,7 +26,7 @@ const makeDto = (overrides: Partial<IItemDto> = {}): IItemDto => ({
 
 describe('adaptItemsSummary', () => {
   test('returns zeros for an empty list', () => {
-    const vm = adaptItemsSummary([])
+    const vm = adaptItemsSummary({ dto: [] })
     expect(vm.totalCount).toBe(0)
     expect(vm.activeCount).toBe(0)
     expect(vm.archivedCount).toBe(0)
@@ -39,7 +39,7 @@ describe('adaptItemsSummary', () => {
       makeDto({ id: 'b', status: 'active' }),
       makeDto({ id: 'c', status: 'archived' })
     ]
-    const vm = adaptItemsSummary(dtos)
+    const vm = adaptItemsSummary({ dto: dtos })
     expect(vm.activeCount).toBe(2)
     expect(vm.archivedCount).toBe(1)
     expect(vm.draftCount).toBe(0)
@@ -52,7 +52,7 @@ describe('adaptItemsSummary', () => {
       makeDto({ id: 'b', status: 'draft' }),
       makeDto({ id: 'c', status: 'active' })
     ]
-    const vm = adaptItemsSummary(dtos)
+    const vm = adaptItemsSummary({ dto: dtos })
     expect(vm.draftCount).toBe(2)
     expect(vm.activeCount).toBe(1)
   })
@@ -63,6 +63,6 @@ describe('adaptItemsSummary', () => {
       makeDto({ id: 'b', status: 'archived' }),
       makeDto({ id: 'c', status: 'draft' })
     ]
-    expect(adaptItemsSummary(dtos).totalCount).toBe(3)
+    expect(adaptItemsSummary({ dto: dtos }).totalCount).toBe(3)
   })
 })

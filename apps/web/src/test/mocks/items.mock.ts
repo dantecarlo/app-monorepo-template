@@ -1,4 +1,4 @@
-import type { IItemDto } from '@/screens/ItemsDashboard/models/Item.type'
+import type { IItemDto } from '@/services/Items/items.type'
 
 // Deterministic item DTOs for MSW responses and fixtures. Keep timestamps
 // fixed so relative-time assertions stay stable across runs.

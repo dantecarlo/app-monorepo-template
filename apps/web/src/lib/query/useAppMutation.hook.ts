@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
@@ -8,62 +8,70 @@ import { toMutationCallbacks } from '@/lib/query/mutationCallbacks.adapter'
 import { omitUndefined } from '@/lib/query/omitUndefined.helper'
 import { resolveErrorMessage } from '@/lib/query/resolveErrorMessage.helper'
 import type {
-  IAppMutationOptions,
+  IAppMutationParams,
   IAppMutationResult
 } from '@/lib/query/useAppMutation.type'
 import { GENERIC_ERROR_KEY } from '@/lib/query/useAppQuery.constant'
 import { useToastStore } from '@/stores/toast.store'
 
 /**
- * A mutation whose failure is an error toast with the resolved message, and
- * whose success message, when given, is a success toast. It returns only
- * the fields of IAppMutationResult, so no caller reads the library's own,
- * and the same object while none of them changed.
+ * A mutation cached under its key, run through the service call it is
+ * handed and mapped by its adapter. Once it succeeds, every key it
+ * invalidates is refreshed before the success toast and the caller's
+ * onSuccess run; a failure refreshes none and is an error toast with the
+ * resolved message. It returns only the fields of IAppMutationResult, so no
+ * caller reads the library's own, and the same object while none of them
+ * changed.
  */
-export const useAppMutation = <
-  TData,
-  TVariables,
-  TError extends Error = Error
->({
+export const useAppMutation = <TParams, TDto, TResult = TDto>({
+  adapter,
   errorMessage,
-  mutationOptions,
+  gcTime,
+  invalidates,
+  key,
+  mutation,
+  onError,
+  onMutate,
+  onSettled,
+  onSuccess,
   successMessage
-}: IAppMutationOptions<TData, TVariables, TError>): IAppMutationResult<
-  TData,
-  TVariables,
-  TError
+}: IAppMutationParams<TParams, TDto, TResult>): IAppMutationResult<
+  TParams,
+  TResult
 > => {
   const addToast = useToastStore((s) => s.add)
   const { has, t } = useAppTranslator()
-  const {
-    gcTime,
-    mutationFn,
-    mutationKey,
-    onError,
-    onMutate,
-    onSettled,
-    onSuccess
-  } = mutationOptions
+  const client = useQueryClient()
 
   const { data, error, isError, isPending, isSuccess, mutate, reset } =
-    useMutation<TData, TError, TVariables>({
-      ...omitUndefined({ gcTime, mutationKey }),
-      mutationFn,
-      ...toMutationCallbacks<TData, TError, TVariables>({
-        onError: ({ error: failure, variables }) => {
+    useMutation<TResult, Error, TParams>({
+      ...omitUndefined({ gcTime }),
+      mutationFn: async (params) => {
+        const dto = await mutation(params)
+        return adapter ? adapter({ dto }) : (dto as unknown as TResult)
+      },
+      mutationKey: key,
+      ...toMutationCallbacks<TParams, TResult>({
+        onError: ({ error: failure, params }) => {
           const message = resolveErrorMessage({
             error: failure,
             errorMessage,
             fallback: t(GENERIC_ERROR_KEY),
             hasKey: has,
-            translate: (key) => (has(key) ? t(key) : key)
+            translate: (messageKey) =>
+              has(messageKey) ? t(messageKey) : messageKey
           })
           addToast({ message, variant: 'error' })
-          onError?.({ error: failure, variables })
+          onError?.({ error: failure, params })
         },
         onMutate,
         onSettled: (outcome) => onSettled?.(outcome),
-        onSuccess: (outcome) => {
+        onSuccess: async (outcome) => {
+          await Promise.all(
+            (invalidates ?? []).map((queryKey) =>
+              client.invalidateQueries({ queryKey })
+            )
+          )
           if (successMessage) {
             addToast({ message: successMessage, variant: 'success' })
           }
