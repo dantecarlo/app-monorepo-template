@@ -64,6 +64,7 @@ requirements in several specs, each linking to its neighbour by ID.
 | [harness/screen-templates](specs/harness/screen-templates/spec.md) | `TMPL` |
 | [harness/doc-drift](specs/harness/doc-drift/spec.md) | `DOCDRIFT` |
 | [harness/manifest](specs/harness/manifest/spec.md) | `MANIFEST` |
+| [harness/write-guard](specs/harness/write-guard/spec.md) | `GUARD` |
 
 Each spec's header is the one place that states what it governs, in its `Governs` lines (§ 2.2);
 this table names the spec and its prefix only, so the two cannot drift apart.

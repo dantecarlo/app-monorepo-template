@@ -1,6 +1,6 @@
 # Proposal: the write guard honours an approved SDD change
 
-> **Status:** open
+> **Status:** archived — 2026-12-06
 
 ## Why
 
