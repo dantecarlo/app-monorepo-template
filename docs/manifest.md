@@ -1,7 +1,7 @@
 # Capability manifest — the deterministic init contract
 
 > **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/manifest-owners.mjs`, `scripts/init-project.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest-coverage.mjs`
-> **Verified against the code:** 2026-12-04 at `ff524ef5`
+> **Verified against the code:** 2026-12-06 at `c26e5a58`
 
 `template.manifest.json` is the single answer to two questions:
 
