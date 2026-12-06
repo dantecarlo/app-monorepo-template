@@ -18,6 +18,18 @@ The owner's words, verbatim:
 
 - <What a reader might expect this change to do and it does not, with the reason.>
 
+## Rule files
+
+- `<exact path or narrow glob of a rule file the change writes>`
+
+<!--
+Keep this section only when the change writes a rule file, a path a glob of
+.agents/contracts/write-guard.json matches. List each as an exact path or a glob whose first
+segment has no wildcard (eslint-local-rules/**, not **/*.mjs). On the owner's yes, the sdd skill
+copies the list into approval.json and the write guard stops asking about these files while the
+change is open. A file of the guard itself never takes an approval: list it anyway, and it asks.
+-->
+
 ## Affected specs
 
 - `<openspec/specs path>`: <added, modified or removed requirement IDs>

@@ -120,11 +120,12 @@ The phases run in one context, the main session, never as one subagent per phase
 | #   | Phase       | Artifact                                       | Done when                                                                                                                         |
 | --- | ----------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | **Explore** | none                                           | the living specs of every unit the request touches are read, and the code behind them                                             |
-| 2   | **Propose** | `proposal.md`                                  | why (the owner's words, verbatim, dated and in English), what changes, what is out of scope, the specs it affects                 |
+| 2   | **Propose** | `proposal.md`                                  | why (the owner's words, verbatim, dated and in English), what changes, what is out of scope, the rule files it writes, the specs it affects |
 | 3   | **Specify** | `specs/<spec path>/spec.md`                    | each added, modified or removed requirement is written as a delta, with its scenarios                                             |
 | 4   | **Design**  | `design.md`, only for an architecture decision | the decision, its options and the reason; a decision that outlives the change is an ADR in `docs/decisions/` instead              |
 | 5   | **Plan**    | `tasks.md`                                     | every task names the requirements it satisfies                                                                                    |
 | —   | **Review**  | the first commit of the pull request           | the owner read the proposal and the deltas and said yes; nothing is built before                                                  |
+| —   | **Record**  | `approval.json`, only when it lists rule files | the owner's yes is written down with the rule files the proposal lists, and `pnpm write-guard:approval` says what it grants (§ 3.2) |
 | 6   | **Apply**   | code and tests                                 | each task is built test first: the scenario's test is seen red, then green; its commit is recorded in `tasks.md`                  |
 | 7   | **Verify**  | `verify-report.md`                             | every scenario of the deltas maps to a test that ran green, and `pnpm validate` exits 0                                           |
 | 8   | **Archive** | the last commit of the pull request            | the deltas are merged into `openspec/specs/` and the folder moves to `changes/archive/`                                           |
@@ -153,11 +154,31 @@ up to three sections ([templates/spec-delta.md](templates/spec-delta.md)):
 Archiving applies them: added ones are appended, modified ones replace their namesake, removed
 ones are deleted and their ID is never reused.
 
+### 3.2 The approval of the rule files a change writes
+
+A rule file is a path a glob of `.agents/contracts/write-guard.json` matches, and the write guard
+asks the owner before every write of one (`docs/harness.md` § 3f). A change that writes rule
+files lists them under the proposal's `## Rule files`, as exact paths or globs whose first
+segment has no wildcard. On the owner's yes, and never before, the session copies
+[templates/approval.json](templates/approval.json) into the change folder with that list and the
+yes as the proposal quotes it; writing the record asks once, and that prompt is the approval.
+`pnpm write-guard:approval openspec/changes/<change>/approval.json` checks it and prints what it
+grants.
+
+While the change is open, the guard skips the ask for a file the record lists and judges the
+write as any other path: a read-only agent is still refused, and a surface agent outside its
+surface too. Every other rule file still asks, and its reason names the
+record that would cover it. A file of the guard itself, `.agents/hooks.json`,
+`.claude/settings*.json`, every approval record and `.git` never take an approval, and an entry
+that reaches one makes the whole record grant nothing. The cost the owner accepted: a mistake
+inside a listed file is caught in the pull request review, not at write time. Archiving the
+change moves the record with it and ends the grant.
+
 ## 4. Who keeps it current
 
 | Who                                    | Owns                                                                                                                                                    |
 | ---- | --------- |
-| **The owner**                          | Asks for the change, approves its proposal and deltas in the first commit, decides every open question, merges the pull request                         |
+| **The owner**                          | Asks for the change, approves its proposal and deltas in the first commit, and the write of its approval record when it lists rule files (§ 3.2), decides every open question, merges the pull request |
 | **The session that builds the change** | Sizes it, writes the change folder, builds it test first, verifies, archives; a small change that contradicts a spec stops and is resized               |
 | **The `sdd` skill's `sync` mode**      | On request: re-checks one living spec, every requirement against its evidence, and reports the drift. The nine `sdd` evals state what each mode must do |
 | **`verify:specs`**                     | The shape of every spec and change, and that every cited test exists and holds its quoted title (§ 5)                                                   |
@@ -212,6 +233,7 @@ the pull request review.
 | The templates and the gate agree: each template, filled in, is accepted, and with a structural element removed is refused                                           | `verify:specs:test` (the template cases)                    | the verify report and design templates, whose content no gate reads |
 | A spec whose governed code changed after its verified commit is listed; in a project made from the template, after its birth commit                                 | `report:spec-drift`, inside `pnpm validate`, blocking       | whether that spec is wrong, or a fresh one right: `sync`; a governed edit made before the birth is committed |
 | A change that alters a requirement goes through this lifecycle, and a merged change is archived                                                                     | review, and `sync`                                          | no gate can see whether a diff changed a contract                   |
+| While a change is open, only the rule files its approval record lists skip the write guard's ask, and a record that reaches a file of the guard grants nothing      | the write guard in Claude Code (`docs/harness.md` § 3f), and `write-guard:approval` for one record | a mistake inside a listed file, which the pull request review reads; a runtime with no PreToolUse hook; whether the record was written after the owner's yes, which only its own ask shows |
 
 ## 6. Asking for something new
 
