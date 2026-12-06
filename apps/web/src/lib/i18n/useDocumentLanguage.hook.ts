@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import type { IUseDocumentLanguageParams } from '@/i18n/useDocumentLanguage.type'
+import type { IUseDocumentLanguageParams } from '@/lib/i18n/useDocumentLanguage.type'
 
 /**
  * Keeps the html element's language attribute on the active locale. The

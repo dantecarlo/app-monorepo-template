@@ -1362,7 +1362,7 @@ device's key-value storage, keeping every other value and rejecting nothing; no 
 launch without a key, removes them. In `memory` mode it SHALL construct PostHog with `persistence: 'memory'`, so it captures but
 keeps nothing on the device. Each mode adds nothing else to the `granted` options.
 
-**Evidence:** `apps/mobile/src/lib/posthog/posthogClient.constant.ts:53-57`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:19-38`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:52-55`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:117-147`, `apps/mobile/src/lib/posthog/sdkStorage.adapter.ts:1-32`, `apps/mobile/src/lib/posthog/sdkStorage.constant.ts:1-10`, `.agents/contracts/dependencies.json:303-309`
+**Evidence:** `apps/mobile/src/lib/posthog/posthogClient.constant.ts:53-57`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:19-38`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:52-55`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:117-147`, `apps/mobile/src/lib/posthog/sdkStorage.adapter.ts:1-32`, `apps/mobile/src/lib/posthog/sdkStorage.constant.ts:1-10`, `.agents/contracts/dependencies.json:299-305`
 
 #### Scenario: `opt-in` before a grant
 
@@ -1730,7 +1730,7 @@ device through it, the theme choice under app.theme and the language choice unde
 included, and SHALL import AsyncStorage only there, the seam the dependency registry names for
 it.
 
-**Evidence:** `apps/mobile/src/lib/storage/keyValueStorage.adapter.ts:13-22`, `apps/mobile/src/lib/storage/index.ts:1`, `apps/mobile/src/lib/theme/theme.config.ts:23`, `apps/mobile/src/lib/i18n/i18n.config.ts:32`, `.agents/contracts/dependencies.json:130-133`
+**Evidence:** `apps/mobile/src/lib/storage/keyValueStorage.adapter.ts:13-22`, `apps/mobile/src/lib/storage/index.ts:1`, `apps/mobile/src/lib/theme/theme.config.ts:23`, `apps/mobile/src/lib/i18n/i18n.config.ts:32`, `.agents/contracts/dependencies.json:126-129`
 
 #### Scenario: a value on the device
 
@@ -1806,7 +1806,7 @@ expo-localization only in `apps/mobile/src/lib/i18n/**`; every other file, tests
 reaches translation through `@/lib/i18n/…`, and a test of any other unit mocks that module or
 renders through `renderWithI18n`, never one of those libraries.
 
-**Evidence:** `.agents/contracts/dependencies.json:82-111`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `.agents/contracts/dependencies.json:82-107`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: a block outside the seam imports react-i18next
 
@@ -2095,7 +2095,7 @@ layout, the hooks, the stores and their tests included, reaches them through `@/
 `createAppStore`, and a test of any other unit renders through `createQueryWrapper` of
 `apps/mobile/src/test/query.helper.tsx` or mocks the project module.
 
-**Evidence:** `.agents/contracts/dependencies.json:113-117`, `.agents/contracts/dependencies.json:119-122`
+**Evidence:** `.agents/contracts/dependencies.json:109-113`, `.agents/contracts/dependencies.json:115-118`
 
 #### Scenario: a file outside the seams imports either library
 
@@ -2116,7 +2116,7 @@ point, a style, an accessibility label and children, and renders them through
 SHALL render it, and only `src/components/ui/Gradient/Gradient.component.tsx` SHALL import
 `expo-linear-gradient`, tests included.
 
-**Evidence:** `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:1`, `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:15`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.component.tsx:12`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:46`, `apps/mobile/src/components/ui/Toggle/Toggle.component.tsx:31`, `.agents/contracts/dependencies.json:199-204`
+**Evidence:** `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:1`, `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:15`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.component.tsx:12`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:46`, `apps/mobile/src/components/ui/Toggle/Toggle.component.tsx:31`, `.agents/contracts/dependencies.json:195-200`
 
 #### Scenario: a gradient renders
 
@@ -2156,7 +2156,7 @@ which renders it through `expo-status-bar`; the root layout SHALL render it with
 `src/components/ui/StatusBar/StatusBar.component.tsx` SHALL import `expo-status-bar`, tests
 included.
 
-**Evidence:** `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:2`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:43`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:8`, `.agents/contracts/dependencies.json:226-231`
+**Evidence:** `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:2`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:43`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:8`, `.agents/contracts/dependencies.json:222-227`
 
 #### Scenario: the block sets the glyphs
 
@@ -2189,7 +2189,7 @@ The mobile app SHALL apply a theme to NativeWind's live color scheme, without st
 theme; the theme config SHALL apply the start-up theme and a chosen one through it, and a block's
 or a route's test SHALL switch the theme through it, never through `nativewind`.
 
-**Evidence:** `apps/mobile/src/lib/theme/colorScheme.adapter.ts:10`, `apps/mobile/src/lib/theme/colorScheme.adapter.ts:11`, `apps/mobile/src/lib/theme/theme.config.ts:24`, `apps/mobile/src/lib/theme/theme.config.ts:46`, `apps/mobile/src/components/ui/Text/__tests__/Text.component.test.tsx:67`, `apps/mobile/src/app/__tests__/layout.route.test.tsx:90`, `.agents/contracts/dependencies.json:158-166`
+**Evidence:** `apps/mobile/src/lib/theme/colorScheme.adapter.ts:10`, `apps/mobile/src/lib/theme/colorScheme.adapter.ts:11`, `apps/mobile/src/lib/theme/theme.config.ts:24`, `apps/mobile/src/lib/theme/theme.config.ts:46`, `apps/mobile/src/components/ui/Text/__tests__/Text.component.test.tsx:67`, `apps/mobile/src/app/__tests__/layout.route.test.tsx:90`, `.agents/contracts/dependencies.json:154-162`
 
 #### Scenario: a theme is applied
 
@@ -2241,7 +2241,7 @@ give its tree the device's safe area through `AppSafeAreaProvider` of
 `AppSafeAreaProvider.provider.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
 root layout imports project modules only and its test mocks project modules, never a vendor.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:39`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:157-163`, `.agents/contracts/dependencies.json:164-172`, `.agents/contracts/dependencies.json:173-182`, `.agents/contracts/dependencies.json:245-254`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:39`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:153-159`, `.agents/contracts/dependencies.json:160-168`, `.agents/contracts/dependencies.json:169-178`, `.agents/contracts/dependencies.json:241-250`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: the splash screen is held, then hidden
 
@@ -2286,7 +2286,7 @@ whose sign-in rejects naming both settings; it SHALL list that gateway in the `s
 `src/lib/auth/authGateway.adapter.ts` (MOBILE-83); only the `*.adapter.ts` files of
 `src/lib/supabase/` SHALL import `@app/supabase`, tests included.
 
-**Evidence:** `apps/mobile/src/lib/supabase/authGateway.adapter.ts:11-12`, `apps/mobile/src/lib/supabase/authGateway.adapter.ts:20-22`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:4-15`, `.agents/contracts/dependencies.json:317-322`
+**Evidence:** `apps/mobile/src/lib/supabase/authGateway.adapter.ts:11-12`, `apps/mobile/src/lib/supabase/authGateway.adapter.ts:20-22`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:4-15`, `.agents/contracts/dependencies.json:313-318`
 
 #### Scenario: the gateway over the app's client
 
@@ -2602,7 +2602,7 @@ of the sign-in screen; `BulletList`, short statements in one list, which an info
 bullets renders; and `StatusMessage` with a `tone` of `success`, `info`, `wall`, `empty`
 or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
-**Evidence:** `apps/mobile/src/components/ui/Screen/Screen.component.tsx:12-47`, `apps/mobile/src/components/ui/ScreenScroll/ScreenScroll.component.tsx:10-37`, `apps/mobile/src/components/ui/ScreenList/ScreenList.component.tsx:12-52`, `apps/mobile/src/components/ui/ScreenHeader/ScreenHeader.style.ts:9-13`, `apps/mobile/src/components/ui/StatusMessage/StatusMessage.constant.ts:2-20`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.style.ts:31-33`, `.agents/contracts/dependencies.json:246-253`
+**Evidence:** `apps/mobile/src/components/ui/Screen/Screen.component.tsx:12-47`, `apps/mobile/src/components/ui/ScreenScroll/ScreenScroll.component.tsx:10-37`, `apps/mobile/src/components/ui/ScreenList/ScreenList.component.tsx:12-52`, `apps/mobile/src/components/ui/ScreenHeader/ScreenHeader.style.ts:9-13`, `apps/mobile/src/components/ui/StatusMessage/StatusMessage.constant.ts:2-20`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.style.ts:31-33`, `.agents/contracts/dependencies.json:242-249`
 
 #### Scenario: a status message per tone
 
@@ -2749,7 +2749,7 @@ render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx`
 `react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
 the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 
-**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:12-81`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:216-223`, `eslint-local-rules/data-state.detect.mjs:427-462`
+**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:12-81`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:427-462`
 
 #### Scenario: the project's fallback for each state
 

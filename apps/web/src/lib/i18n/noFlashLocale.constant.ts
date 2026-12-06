@@ -1,6 +1,6 @@
 import { SUPPORTED_LANGUAGES } from '@app/i18n'
 
-import { LOCALE_COOKIE_NAME } from '@/i18n/i18n.constant'
+import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
 
 // Blocking inline head script, beside the theme's: the root layout renders
 // its document shell statically (Cache Components forbids reading cookies()

@@ -29,7 +29,7 @@ type ConfigFactoryType = (args: {
 }) => Promise<IResolvedConfig>
 
 const loadFactory = async (): Promise<ConfigFactoryType> =>
-  (await import('@/i18n/request.config'))
+  (await import('@/lib/i18n/request.config'))
     .default as unknown as ConfigFactoryType
 
 describe('request.config', () => {

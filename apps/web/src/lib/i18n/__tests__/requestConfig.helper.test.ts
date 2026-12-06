@@ -14,8 +14,8 @@ vi.mock('next/headers', () => ({
   })
 }))
 
-import { I18N_TIME_ZONE } from '@/i18n/i18n.constant'
-import { resolveRequestConfig } from '@/i18n/requestConfig.helper'
+import { I18N_TIME_ZONE } from '@/lib/i18n/i18n.constant'
+import { resolveRequestConfig } from '@/lib/i18n/requestConfig.helper'
 
 describe('resolveRequestConfig', () => {
   beforeEach(() => {

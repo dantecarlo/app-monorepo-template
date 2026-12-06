@@ -4,7 +4,7 @@ import {
   type SupportedLanguageType
 } from '@app/i18n'
 
-import { LOCALE_COOKIE_NAME } from '@/i18n/i18n.constant'
+import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
 
 export interface IToSupportedLanguageParams {
   value: string | undefined

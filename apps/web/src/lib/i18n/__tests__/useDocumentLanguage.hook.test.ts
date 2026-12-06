@@ -2,7 +2,7 @@ import type { SupportedLanguageType } from '@app/i18n'
 import { DEFAULT_LANGUAGE, LanguageEnum } from '@app/i18n'
 import { afterEach, describe, expect, test } from 'vitest'
 
-import { useDocumentLanguage } from '@/i18n/useDocumentLanguage.hook'
+import { useDocumentLanguage } from '@/lib/i18n/useDocumentLanguage.hook'
 import { renderHook } from '@/test/test.helper'
 
 describe('useDocumentLanguage', () => {

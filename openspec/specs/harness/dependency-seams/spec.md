@@ -110,7 +110,7 @@ builtin resolves to the registry's `node:*` entry.
 any other registered package only in a file one of its seam globs matches; a type-only import is
 judged the same way unless the entry sets `types` to `anywhere`.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:213-223`, `.agents/contracts/dependencies.json:145-148`
+**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:213-223`, `.agents/contracts/dependencies.json:141-144`
 
 #### Scenario: outside the seam
 
@@ -873,7 +873,7 @@ this shape as a malformed registry, judging nothing else against it, and SHALL f
 migration that no entry of `eslint-dependency-seam-allowlist.json` names, as stale, to be closed by
 removing it; while the allowlist cannot be read, it SHALL call no migration stale.
 
-**Evidence:** `.agents/contracts/dependencies.json:697`,
+**Evidence:** `.agents/contracts/dependencies.json:693`,
 `eslint-local-rules/dependency-seam.detect.mjs:155-166`,
 `eslint-local-rules/dependency-seam.detect.mjs:183`, `scripts/dependency-seams.detect.mjs:49-55`,
 `scripts/dependency-seams.detect.mjs:146-181`, `scripts/dependency-seams.detect.mjs:195`,

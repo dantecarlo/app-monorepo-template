@@ -1,8 +1,8 @@
 import { DEFAULT_LANGUAGE, LanguageEnum } from '@app/i18n'
 import { afterEach, describe, expect, test } from 'vitest'
 
-import { LOCALE_COOKIE_NAME } from '@/i18n/i18n.constant'
-import { useCookieLanguage } from '@/i18n/useCookieLanguage.hook'
+import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
+import { useCookieLanguage } from '@/lib/i18n/useCookieLanguage.hook'
 import { renderHook } from '@/test/test.helper'
 
 describe('useCookieLanguage', () => {

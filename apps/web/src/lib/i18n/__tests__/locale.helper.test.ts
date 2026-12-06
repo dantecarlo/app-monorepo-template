@@ -1,11 +1,11 @@
 import { DEFAULT_LANGUAGE, LanguageEnum } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
-import { LOCALE_COOKIE_NAME } from '@/i18n/i18n.constant'
+import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
 import {
   readLocaleCookie,
   toSupportedLanguage
-} from '@/i18n/locale.helper'
+} from '@/lib/i18n/locale.helper'
 
 const UNSUPPORTED_LANGUAGE = 'fr'
 

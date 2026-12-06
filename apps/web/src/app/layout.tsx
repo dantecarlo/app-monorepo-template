@@ -7,7 +7,7 @@ import localFont from 'next/font/local'
 import { Suspense } from 'react'
 
 import { LocaleProviders } from '@/app/LocaleProviders'
-import { NO_FLASH_LOCALE_SCRIPT } from '@/i18n/noFlashLocale.constant'
+import { NO_FLASH_LOCALE_SCRIPT } from '@/lib/i18n/noFlashLocale.constant'
 import { NO_FLASH_THEME_SCRIPT } from '@/lib/theme/noFlashTheme.constant'
 import { ThemeProvider } from '@/providers/ThemeProvider'
 

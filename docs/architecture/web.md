@@ -198,21 +198,21 @@ an unreachable Supabase as the network error.
   `getAppTranslator()` (`appTranslator.adapter.ts`), both the `IAppTranslator` of `@app/i18n`
   with full keys, and the client tree sits in `AppI18nProvider`, which adds the time zone. Only
   `src/lib/i18n/`, the request config and `next.config.ts` import next-intl (code-standards
-  § 15). `src/i18n/request.config.ts` is next-intl's request config, which the plugin loads by
-  path; its resolution, `src/i18n/requestConfig.helper.ts`, takes the locale from the
+  § 15). `src/lib/i18n/request.config.ts` is next-intl's request config, which the plugin loads by
+  path; its resolution, `src/lib/i18n/requestConfig.helper.ts`, takes the locale from the
   `NEXT_LOCALE` cookie; there is no locale middleware and no locale segment in the URL. Every component, server
   or client, renders in that locale: the root layout keeps its document shell static (Cache
   Components blocks a route that reads a cookie outside `<Suspense>`) and renders the providers
   inside `<Suspense>` through `src/app/LocaleProviders.tsx`, which reads the request's locale and
   messages (`getAppLocale`, `getAppMessages`) and hands them to the client providers. So the routes'
   content renders per request and only the shell is prerendered. The shell writes the default
-  language on `<html lang>`; `src/i18n/noFlashLocale.constant.ts`, a pre-paint script beside the
+  language on `<html lang>`; `src/lib/i18n/noFlashLocale.constant.ts`, a pre-paint script beside the
   theme's, replaces it with the cookie's supported language, and the providers keep it in step
   after a switch (`useDocumentLanguage`). The language button writes the cookie and refreshes the
   router, which runs the request config again. `app/global-error.tsx`, which has no request
   config above it, reads the cookie on the client (`useCookieLanguage`). The cookie name, its
-  lifetime and the time zone live in `src/i18n/i18n.constant.ts`, and the reduction of a value to
-  a supported language in `src/i18n/locale.helper.ts`. Every user-facing string of a block is a
+  lifetime and the time zone live in `src/lib/i18n/i18n.constant.ts`, and the reduction of a value to
+  a supported language in `src/lib/i18n/locale.helper.ts`. Every user-facing string of a block is a
   catalog message, accessibility labels included; an adapter returns data, such as an item's age
   as a unit and a count, which the block words through the catalog.
 - **Edge/security**: origin-lock middleware, security headers in `next.config.ts`, Turnstile on

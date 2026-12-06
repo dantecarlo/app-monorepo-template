@@ -1,8 +1,8 @@
 import { DEFAULT_LANGUAGE, LanguageEnum } from '@app/i18n'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
-import { LOCALE_COOKIE_NAME } from '@/i18n/i18n.constant'
-import { NO_FLASH_LOCALE_SCRIPT } from '@/i18n/noFlashLocale.constant'
+import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
+import { NO_FLASH_LOCALE_SCRIPT } from '@/lib/i18n/noFlashLocale.constant'
 
 const UNSUPPORTED_LANGUAGE = 'fr'
 

@@ -3,7 +3,7 @@
 import { DEFAULT_LANGUAGE, type SupportedLanguageType } from '@app/i18n'
 import { useSyncExternalStore } from 'react'
 
-import { readLocaleCookie } from '@/i18n/locale.helper'
+import { readLocaleCookie } from '@/lib/i18n/locale.helper'
 
 // The cookie changes only through a refresh, so nothing is subscribed to.
 const subscribeToNothing = () => () => undefined

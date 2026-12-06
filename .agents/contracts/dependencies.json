@@ -85,12 +85,8 @@
       "name": "next-intl",
       "category": "infra",
       "owner": "web-next",
-      "seam": [
-        "apps/web/src/lib/i18n/**",
-        "apps/web/src/i18n/request.config.ts",
-        "apps/web/next.config.ts"
-      ],
-      "note": "Behind IAppTranslator of @app/i18n, which apps/web/src/lib/i18n/ implements. Two framework files name it as well: the request config, whose getRequestConfig call next-intl loads by path, and the Next config, which loads the plugin."
+      "seam": ["apps/web/src/lib/i18n/**", "apps/web/next.config.ts"],
+      "note": "Behind IAppTranslator of @app/i18n, which apps/web/src/lib/i18n/ implements, together with the request config whose getRequestConfig call next-intl loads by path. One framework file names it as well: the Next config, which loads the plugin."
     },
     {
       "name": "react-i18next",

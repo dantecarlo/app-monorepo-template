@@ -31,8 +31,8 @@ vi.mock('next/headers', () => ({
 
 import { Providers } from '@/app/providers'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
-import { LOCALE_COOKIE_NAME } from '@/i18n/i18n.constant'
-import { resolveRequestConfig } from '@/i18n/requestConfig.helper'
+import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
+import { resolveRequestConfig } from '@/lib/i18n/requestConfig.helper'
 import { useToastStore } from '@/stores/toast.store'
 import {
   act,

@@ -501,28 +501,28 @@ The web app SHALL resolve the locale of server-rendered translations from the `N
 cookie, else the routing locale, falling back to the default language for a missing or unsupported
 value, and load that locale's catalog with the UTC time zone.
 
-**Evidence:** `apps/web/src/i18n/requestConfig.helper.ts:15-28`, `apps/web/src/i18n/request.config.ts:7`, `apps/web/src/i18n/locale.helper.ts:23-28`, `apps/web/next.config.ts:12`
+**Evidence:** `apps/web/src/lib/i18n/requestConfig.helper.ts:15-28`, `apps/web/src/lib/i18n/request.config.ts:7`, `apps/web/src/lib/i18n/locale.helper.ts:23-28`, `apps/web/next.config.ts:12`
 
 #### Scenario: no cookie is set
 
 - **GIVEN** no `NEXT_LOCALE` cookie and no routing locale
 - **WHEN** the request config resolves
 - **THEN** the locale is the default language with its catalog and the UTC time zone
-- **Test:** `apps/web/src/i18n/__tests__/request.config.test.ts` › "falls back to the default language when no cookie is set"
+- **Test:** `apps/web/src/lib/i18n/__tests__/request.config.test.ts` › "falls back to the default language when no cookie is set"
 
 #### Scenario: the cookie names a supported language
 
 - **GIVEN** a `NEXT_LOCALE` cookie set to the Spanish language code
 - **WHEN** the request config resolves
 - **THEN** the locale and the catalog are the Spanish ones
-- **Test:** `apps/web/src/i18n/__tests__/request.config.test.ts` › "resolves the locale from the NEXT_LOCALE cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/request.config.test.ts` › "resolves the locale from the NEXT_LOCALE cookie"
 
 #### Scenario: the cookie names an unsupported language
 
 - **GIVEN** a `NEXT_LOCALE` cookie set to a language the app does not support
 - **WHEN** the request config resolves
 - **THEN** the locale is the default language
-- **Test:** `apps/web/src/i18n/__tests__/request.config.test.ts` › "ignores an unsupported cookie value"
+- **Test:** `apps/web/src/lib/i18n/__tests__/request.config.test.ts` › "ignores an unsupported cookie value"
 
 ### Requirement: WEB-15 — Client components render in the active language
 
@@ -533,7 +533,7 @@ that locale: the static document shell writes the default language, a pre-paint 
 it with the supported language the `NEXT_LOCALE` cookie names, and the providers set it whenever
 their locale changes.
 
-**Evidence:** `apps/web/src/app/layout.tsx:64-91`, `apps/web/src/app/layout.tsx:68`, `apps/web/src/app/layout.tsx:79-81`, `apps/web/src/app/layout.tsx:85-87`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/app/providers.tsx:45`, `apps/web/src/app/providers.tsx:48`, `apps/web/src/i18n/noFlashLocale.constant.ts:12-18`, `apps/web/src/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/i18n/locale.helper.ts:23-34`
+**Evidence:** `apps/web/src/app/layout.tsx:64-91`, `apps/web/src/app/layout.tsx:68`, `apps/web/src/app/layout.tsx:79-81`, `apps/web/src/app/layout.tsx:85-87`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/app/providers.tsx:45`, `apps/web/src/app/providers.tsx:48`, `apps/web/src/lib/i18n/noFlashLocale.constant.ts:12-18`, `apps/web/src/lib/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/lib/i18n/locale.helper.ts:23-34`
 
 #### Scenario: the providers receive a locale
 
@@ -561,23 +561,23 @@ their locale changes.
 - **GIVEN** a `NEXT_LOCALE` cookie naming a supported language, an unsupported one, or none
 - **WHEN** the locale script runs
 - **THEN** the document language is the supported one, or stays the default
-- **Test:** `apps/web/src/i18n/__tests__/noFlashLocale.constant.test.ts` › "sets the document language from a supported locale cookie"
-- **Test:** `apps/web/src/i18n/__tests__/noFlashLocale.constant.test.ts` › "keeps the default language for a missing or unsupported cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/noFlashLocale.constant.test.ts` › "sets the document language from a supported locale cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/noFlashLocale.constant.test.ts` › "keeps the default language for a missing or unsupported cookie"
 
 #### Scenario: the locale cookie is read
 
 - **GIVEN** a cookie string, or a value, naming a supported language, an unsupported one, or none
 - **WHEN** it is reduced to a supported language
 - **THEN** a supported value is kept and anything else is the default language
-- **Test:** `apps/web/src/i18n/__tests__/locale.helper.test.ts` › "keeps a supported language and turns anything else into the default"
-- **Test:** `apps/web/src/i18n/__tests__/locale.helper.test.ts` › "reads the supported language of the locale cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/locale.helper.test.ts` › "keeps a supported language and turns anything else into the default"
+- **Test:** `apps/web/src/lib/i18n/__tests__/locale.helper.test.ts` › "reads the supported language of the locale cookie"
 
 #### Scenario: the document language follows the locale
 
 - **GIVEN** the document language hook given a locale
 - **WHEN** it renders, and renders again with another locale
 - **THEN** the document language is each locale in turn
-- **Test:** `apps/web/src/i18n/__tests__/useDocumentLanguage.hook.test.ts` › "sets the document language to the locale and follows it"
+- **Test:** `apps/web/src/lib/i18n/__tests__/useDocumentLanguage.hook.test.ts` › "sets the document language to the locale and follows it"
 
 ### Requirement: WEB-16 — The language button cycles the locale cookie
 
@@ -586,7 +586,7 @@ the active locale to the `NEXT_LOCALE` cookie for one year on the root path with
 refresh the router, so the server renders the next language and every client component receives
 it; the button shows the active locale.
 
-**Evidence:** `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:18-25`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:31-42`, `apps/web/src/i18n/i18n.constant.ts:3`, `apps/web/src/i18n/i18n.constant.ts:6`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:19`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:24`
+**Evidence:** `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:18-25`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:31-42`, `apps/web/src/lib/i18n/i18n.constant.ts:3`, `apps/web/src/lib/i18n/i18n.constant.ts:6`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:19`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:24`
 
 #### Scenario: from the first language to the next
 
@@ -1143,7 +1143,7 @@ again button that retries the segment, and report the error it caught to the obs
 once, through `reportBoundaryError` under `src/lib/observability/`, however often the boundary
 renders.
 
-**Evidence:** `apps/web/src/app/error.tsx:19`, `apps/web/src/app/global-error.tsx:23`, `apps/web/src/app/global-error.tsx:26`, `apps/web/src/app/global-error.tsx:32`, `apps/web/src/i18n/useCookieLanguage.hook.ts:22-27`, `apps/web/src/lib/observability/useReportBoundaryError.hook.ts:13`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:20-47`
+**Evidence:** `apps/web/src/app/error.tsx:19`, `apps/web/src/app/global-error.tsx:23`, `apps/web/src/app/global-error.tsx:26`, `apps/web/src/app/global-error.tsx:32`, `apps/web/src/lib/i18n/useCookieLanguage.hook.ts:22-27`, `apps/web/src/lib/observability/useReportBoundaryError.hook.ts:13`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:20-47`
 
 #### Scenario: a route crashes while rendering
 
@@ -1172,7 +1172,7 @@ renders.
 - **GIVEN** a `NEXT_LOCALE` cookie naming Spanish
 - **WHEN** the cookie language hook renders on the client
 - **THEN** it returns the Spanish language
-- **Test:** `apps/web/src/i18n/__tests__/useCookieLanguage.hook.test.ts` › "returns the supported language of the locale cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/useCookieLanguage.hook.test.ts` › "returns the supported language of the locale cookie"
 
 #### Scenario: the crash is reported
 
@@ -2039,7 +2039,7 @@ with its ICU values filled, `has` tells a key that catalog holds from a string i
 `locale` is the active supported language. `AppI18nProvider` gives its children the locale and the
 catalog it is handed, formatting in the UTC time zone.
 
-**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.provider.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/i18n/locale.helper.ts:23-28`
+**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.provider.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/lib/i18n/locale.helper.ts:23-28`
 
 #### Scenario: a message with a value
 
@@ -2077,7 +2077,7 @@ catalog, and SHALL read the request's locale, reduced to a supported language, t
 `getAppLocale()` and its catalog through `getAppMessages()`, the values the request config
 resolves (WEB-14).
 
-**Evidence:** `apps/web/src/lib/i18n/appTranslator.adapter.ts:15-36`, `apps/web/src/app/LocaleProviders.tsx:17-29`, `.agents/contracts/dependencies.json:85-94`
+**Evidence:** `apps/web/src/lib/i18n/appTranslator.adapter.ts:15-36`, `apps/web/src/app/LocaleProviders.tsx:17-29`, `.agents/contracts/dependencies.json:85-90`
 
 #### Scenario: a server component translates
 
@@ -2104,12 +2104,12 @@ resolves (WEB-14).
 ### Requirement: WEB-60 — Only lib/i18n and the framework config files import next-intl
 
 The web app SHALL import next-intl only in `apps/web/src/lib/i18n/**`, in the request config
-`apps/web/src/i18n/request.config.ts`, which next-intl loads by path, and in
+`apps/web/src/lib/i18n/request.config.ts`, which next-intl loads by path, and in
 `apps/web/next.config.ts`, which loads its plugin; every other file, tests included, reaches
 translation through `@/lib/i18n/…`, and a test of any other unit mocks that module or renders
 through `renderWithIntl`, never next-intl.
 
-**Evidence:** `.agents/contracts/dependencies.json:72-81`, `apps/web/src/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:12`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `.agents/contracts/dependencies.json:72-81`, `apps/web/src/lib/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:12`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: a block outside the seam imports next-intl
 
@@ -2427,7 +2427,7 @@ hooks, the stores and their tests included, reaches them through `@/lib/query/�
 `createAppStore`, and a test of any other unit renders through `createQueryWrapper` of
 `apps/web/src/test/query.helper.tsx` or mocks the project module.
 
-**Evidence:** `.agents/contracts/dependencies.json:113-117`, `.agents/contracts/dependencies.json:119-122`
+**Evidence:** `.agents/contracts/dependencies.json:109-113`, `.agents/contracts/dependencies.json:115-118`
 
 #### Scenario: a file outside the seams imports either library
 
@@ -2449,7 +2449,7 @@ option names of one variant of its `tv` config, so the block's public type names
 `VariantUnionsType` of `src/components/ui/variants.helper.ts`, the one file that imports
 `tailwind-variants`, type-only imports included.
 
-**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.helper.ts:34`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:11`, `apps/web/src/components/ui/Text/Text.type.ts:17`, `.agents/contracts/dependencies.json:169-172`
+**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.helper.ts:34`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:11`, `apps/web/src/components/ui/Text/Text.type.ts:17`, `.agents/contracts/dependencies.json:165-168`
 
 #### Scenario: a block's unions match its config
 
@@ -2501,7 +2501,7 @@ handler and priority, and renders them through `next/image`, a priority image lo
 any other lazily; the logo SHALL render its asset through it, and only
 `src/components/ui/Image/Image.component.tsx` SHALL import `next/image`, tests included.
 
-**Evidence:** `apps/web/src/components/ui/Image/Image.component.tsx:1`, `apps/web/src/components/ui/Image/Image.component.tsx:17`, `apps/web/src/components/ui/Logo/Logo.component.tsx:5`, `apps/web/src/components/ui/Logo/Logo.component.tsx:29`, `.agents/contracts/dependencies.json:163-166`
+**Evidence:** `apps/web/src/components/ui/Image/Image.component.tsx:1`, `apps/web/src/components/ui/Image/Image.component.tsx:17`, `apps/web/src/components/ui/Logo/Logo.component.tsx:5`, `apps/web/src/components/ui/Logo/Logo.component.tsx:29`, `.agents/contracts/dependencies.json:159-162`
 
 #### Scenario: an image renders
 
@@ -3128,7 +3128,7 @@ render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx`
 `react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
 the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 
-**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-83`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:216-223`, `eslint-local-rules/data-state.detect.mjs:427-462`
+**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-83`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:427-462`
 
 #### Scenario: the project's fallback for each state
 
