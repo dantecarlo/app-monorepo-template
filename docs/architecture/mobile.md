@@ -73,7 +73,8 @@ A route test sits in the `__tests__/` of its route's folder and is named after i
 default `resolver.blockList` keeps `__tests__/` out of the bundle
 ([code-standards § 9](../code-standards.md)).
 
-A shared `src/constants/` folder is created on first use; none ships today.
+A shared `src/constants/` folder is created on first use: its first file, `constants/toast.type.ts`,
+holds the toast the store queues, a mutation raises and `ui/Toast` draws.
 
 ## 3. The decision rule (shared vs specific)
 

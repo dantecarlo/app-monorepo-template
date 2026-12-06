@@ -594,7 +594,7 @@ run the caller's own callback.
 The mobile app SHALL drop each toast from the toast store 4 seconds after it is added, or
 earlier when it is removed by its id.
 
-**Evidence:** `apps/mobile/src/stores/toast.store.ts:27-45`
+**Evidence:** `apps/mobile/src/stores/toast.store.ts:20-38`
 
 #### Scenario: no one dismisses the toast
 
@@ -855,7 +855,7 @@ The mobile app SHALL mount the toast viewport in the root layout, over every rou
 toast of the toast store as an alert with its message and a dismiss control, labelled with the
 `common.dismiss` message of the active language, that removes it.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:51`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:13-52`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:42`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:51`, `apps/mobile/src/components/Toast/Toast.component.tsx:10-17`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:12-47`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:38`
 
 #### Scenario: a toast is added while a route is shown
 
@@ -869,7 +869,7 @@ toast of the toast store as an alert with its message and a dismiss control, lab
 - **GIVEN** one toast in the viewport
 - **WHEN** its dismiss control is pressed
 - **THEN** the toast is shown in an alert, and after the press it is gone
-- **Test:** `apps/mobile/src/components/ui/Toast/__tests__/Toast.component.test.tsx` › "removes a toast when its dismiss control is pressed"
+- **Test:** `apps/mobile/src/components/Toast/__tests__/Toast.component.test.tsx` › "removes a toast when its dismiss control is pressed"
 
 #### Scenario: the dismiss label in another language
 
@@ -2386,7 +2386,7 @@ and `Button` and `StatusBar` of `react-native` by no file.
   is pressed
 - **THEN** the toast goes, the busy indicator is labelled in the active language, and the
   boundary shows the project's error state and then its children again
-- **Test:** `apps/mobile/src/components/ui/Toast/__tests__/Toast.component.test.tsx` › "removes a toast when its dismiss control is pressed"
+- **Test:** `apps/mobile/src/components/Toast/__tests__/Toast.component.test.tsx` › "removes a toast when its dismiss control is pressed"
 - **Test:** `apps/mobile/src/components/ui/Button/__tests__/Button.component.test.tsx` › "labels its busy indicator in the active language"
 - **Test:** `apps/mobile/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders the project's error state when a child throws, and its children again after a retry"
 

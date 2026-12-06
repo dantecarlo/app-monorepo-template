@@ -4,7 +4,7 @@ import type { IAuthGateway } from '@app/core'
 import type { SupportedLanguageType } from '@app/i18n'
 import { useState } from 'react'
 
-import { Toast } from '@/components/ui/Toast'
+import { Toast } from '@/components/Toast'
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import type { AppMessagesType } from '@/lib/i18n/AppI18nProvider.type'
 import { useDocumentLanguage } from '@/lib/i18n/useDocumentLanguage.hook'

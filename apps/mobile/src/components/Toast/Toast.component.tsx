@@ -1,0 +1,17 @@
+import { Toast as ToastViewport } from '@/components/ui/Toast'
+import {
+  selectRemoveToast,
+  selectToasts,
+  useToastStore
+} from '@/stores/toast.store'
+
+// The root's toast viewport: ui/Toast drawing the toasts of the toast store,
+// each dismissed back into it.
+export const Toast = () => {
+  const toasts = useToastStore(selectToasts)
+  const remove = useToastStore(selectRemoveToast)
+
+  return (
+    <ToastViewport onDismiss={({ id }) => remove(id)} toasts={toasts} />
+  )
+}

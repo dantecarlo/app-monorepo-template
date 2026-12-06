@@ -893,7 +893,7 @@ The web app SHALL queue each failed mutation as an error toast with the resolved
 mutation's success message as a success toast, in the toast store, which drops each toast after 4
 seconds; a failed query SHALL queue no toast, however many components observe it.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:39-73`, `apps/web/src/lib/query/useAppMutation.hook.ts:64`, `apps/web/src/lib/query/useAppMutation.hook.ts:76`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:13-29`, `apps/web/src/stores/toast.store.ts:36-49`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:39-73`, `apps/web/src/lib/query/useAppMutation.hook.ts:64`, `apps/web/src/lib/query/useAppMutation.hook.ts:76`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:13-29`, `apps/web/src/stores/toast.store.ts:29-42`
 
 #### Scenario: a query fails
 
@@ -1108,7 +1108,7 @@ The web app SHALL mount the toast viewport inside the root providers, rendering 
 toast store, with its message and a dismiss button, labelled with the `common.dismiss` message of
 the active language, that removes it, in a polite status region.
 
-**Evidence:** `apps/web/src/app/providers.tsx:51`, `apps/web/src/components/ui/Toast/Toast.component.tsx:20-46`, `apps/web/src/components/ui/Toast/Toast.component.tsx:35`
+**Evidence:** `apps/web/src/app/providers.tsx:51`, `apps/web/src/components/Toast/Toast.component.tsx:14-21`, `apps/web/src/components/ui/Toast/Toast.component.tsx:18-41`, `apps/web/src/components/ui/Toast/Toast.component.tsx:31`
 
 #### Scenario: a queued error toast is shown and dismissed
 
