@@ -748,7 +748,7 @@ no other (the owner, 2026-12-05). Its record is
 § 3.2): exactly `approvedBy`, `change` (its folder's name), `date`
 (YYYY-MM-DD), `ruleFiles` and `words`, and an optional `$comment`. It grants
 only while its change is open, `> **Status:** open` in the proposal beside
-it, and never from `openspec/changes/archive/`. Each entry of `ruleFiles` is
+it, and never from a change moved to the archive folder of openspec/changes. Each entry of `ruleFiles` is
 a checkout-relative path or a glob whose first segment has no wildcard, with
 no `..`, `.`, empty segment, backslash, leading `/`, `~` or drive. A record
 that is no JSON, lacks a key, has another, or holds an entry that reaches a
