@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-04 at `0161633b`
+> **Verified against the code:** 2026-12-06 at `804b106a`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -484,7 +484,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | ------------------------------- | --------------------------------------------------------- |
 | `pnpm agent-harness:projection-check` | Every projected agent file equals what its neutral source renders, and is committed (see 3e) |
 | `pnpm agent-harness:test`       | The projector's reader, adapters, hook projection, writer, checker and sync still behave |
-| `pnpm write-guard:test`         | The write guard decides every cell of its table, its errors and its switch-off, for the file tools, Bash and PowerShell; it reads every Windows spelling of a path (or refuses what it cannot read) and every checkout that holds it, and judges a 10,000-folder path and a pathological 30-item list in under a second. Every Bash case of Certifipago's guard is ported, every checkout rule glob matches a file, every module the hook loads is a rule file, and the real hook answers a payload on stdin end to end, through a junction too (see 3f) |
+| `pnpm write-guard:test`         | The write guard decides every cell of its table, its errors and its switch-off, for the file tools, Bash and PowerShell; it skips the ask only on a rule file an open approval of every checkout that holds it lists, never on a file the policy marks `"approvable": false`, and `pnpm write-guard:approval` reads one record as the hook does; it reads every Windows spelling of a path (or refuses what it cannot read) and every checkout that holds it, and judges a 10,000-folder path and a pathological 30-item list in under a second. Every Bash case of Certifipago's guard is ported, every checkout rule glob matches a file, every module the hook loads is a rule file, and the real hook answers a payload on stdin end to end, through a junction too (see 3f) |
 | `pnpm no-force:test`            | The no-force hook refuses each force form, long, `taskkill /F` and every git letter of its table, through wrappers, groups, pipelines and substitutions in Bash and PowerShell; refuses each skip (`--no-verify`, `git commit -n`, `rm -f` and `-rf`, `HUSKY=0`); lets the nearest legitimate commands run (`rm -r`, `cp -f`, `docker rm -f`, `git push -n`, `git tag -F`, a commit message, a here-doc's body, `echo`); names the LAW in its reason; and the real hook answers a payload end to end and fails closed (see 3j) |
 | `pnpm reap:test`               | The process reaper's core decides each rule over synthetic process tables (an orphan, a live parent, a reused pid, POSIX reparenting, the hour a clock falls back, unknown names, a family matched by executable and script and never by text in the arguments, persistent and watch work, node's watch flags, the wrappers, live Git for Windows shells and tmux, its own ancestry, the spared processes, the grace period); the adapter lists and ends on each platform through an injected spawn; the command's modes, lock, second listing, bound and exit codes; the lock's takeover under its guard, a dead guard, an unreadable lock or guard, a pid reused since the lock was written and a release that leaves a later run's lock, with injected races and two real processes; the session hook's kill mode, its MCP check's line and its exit 0 on any failure; the MCP check over scratch trees; and `runBounded` ends a real child's tree on Windows (see 3g) |
 | `pnpm gate:budget:test`         | The gate budget check (3h) allows one more heavy gate only while fewer run on the machine than `gateBudget.maxGates` and the available memory reaches `gateBudget.freeMemoryGB`, over synthetic process tables and scratch configs: a push and the validation it spawns count as one, a validation with no parent link to a push and a gate of another checkout each count, a parent pid a younger process holds links nothing, a process list that cannot be read and a missing, unparsable or budget-less config are refused, each budget field out of range or missing is refused by its name, a command pattern that matches an empty line is refused, and the template's own budget (one gate, 4 GB, a push, a validation run and an install) holds |
@@ -689,9 +689,9 @@ runtime:
 
 | Piece                                  | What it is                                                                   |
 | -------------------------------------- | ---------------------------------------------------------------------------- |
-| `.agents/contracts/write-guard.json`   | The policy: the rule-file globs, each with what it guards, and the switch-off variable |
+| `.agents/contracts/write-guard.json`   | The policy: the rule-file globs, each with what it guards and, with `"approvable": false`, that no approval covers it |
 | `.agents/agent-context.json`           | `writes` and `surface` of each agent (3e)                                    |
-| `scripts/agent-harness/write-guard/`   | The engine: `paths.mjs`, `policy.mjs`, `target.mjs` (one path, by actor), `decide.mjs` and `reasons.mjs`; the Bash reader, ported from Certifipago (`scan`, `continuations`, `tokenizer`, `tokenizer.case`, `expansion`), with `braces` and `globs`; the writers (`writers`, `writers.editors`, `writers.folders`, `writers.git`, `writers.tools`, `inline-code`, `readers`); the Bash judge (`shell`, `shell.commands`, `shell.git`, `shell.programs`, `shell.findings`, `mentions`); `powershell.mjs`; and the Claude Code adapter, `claude-hook.mjs`. Each has its test |
+| `scripts/agent-harness/write-guard/`   | The engine: `paths.mjs`, `policy.mjs`, `target.mjs` (one path, by actor), `decide.mjs`, `reasons.mjs` and `approvals.mjs` (the approval records of open SDD changes); the Bash reader, ported from Certifipago (`scan`, `continuations`, `tokenizer`, `tokenizer.case`, `expansion`), with `braces` and `globs`; the writers (`writers`, `writers.editors`, `writers.folders`, `writers.git`, `writers.tools`, `inline-code`, `readers`); the Bash judge (`shell`, `shell.commands`, `shell.git`, `shell.programs`, `shell.findings`, `mentions`); `powershell.mjs`; the Claude Code adapter, `claude-hook.mjs`; and `approval-check.mjs`, the one-file check behind `pnpm write-guard:approval`. Each has its test |
 | `.agents/hooks.json`                   | The neutral hook source: name, event, matcher (`Bash\|PowerShell\|Edit\|Write\|NotebookEdit`), script, timeout |
 | `.claude/settings.json`                | Generated from it by `pnpm agent-harness:generate` (3e); never edited by hand |
 
@@ -726,6 +726,7 @@ allows. A deny wins over an ask, and the main session is never refused.
 | --------------------------------------------- | --------------- | ------------- | -------------------------------------- |
 | Scratch (the OS temp dir, `$TEMP`, `$TMP`, `$TMPDIR`, `/tmp`) or a sink (`/dev/null`) | — | — | — |
 | Rule file, or, for Bash and PowerShell, a folder below the root that holds rule files (`rm -rf .claude`) | deny | ask | ask |
+| Rule file an open approval of every checkout that holds it lists (below) | deny | — inside its surface, deny outside | — |
 | Surface path that is not a rule file          | n/a             | —             | —                                      |
 | Other repository path                         | deny            | deny          | —                                      |
 | Outside the repository, not scratch           | deny            | deny          | —                                      |
@@ -741,6 +742,39 @@ and an agent the context does not list is a writer. A broken agent context
 refuses every subagent, writers included, since the guard cannot tell which
 ones are read-only; that is the safer side. Each tool's own key names its
 target: `file_path` for Edit and Write, `notebook_path` for NotebookEdit.
+
+**An approved SDD change** lifts the ask on the rule files it lists, and on
+no other (the owner, 2026-12-05). Its record is
+`openspec/changes/<change>/approval.json`, copied from
+`openspec/templates/approval.json` on the owner's yes (`openspec/README.md`
+§ 3.2): exactly `approvedBy`, `change` (its folder's name), `date`
+(YYYY-MM-DD), `ruleFiles` and `words`, and an optional `$comment`. It grants
+only while its change is open, `> **Status:** open` in the proposal beside
+it, and never from a change moved to the archive folder of openspec/changes. Each entry of `ruleFiles` is
+a checkout-relative path or a glob whose first segment has no wildcard, with
+no `..`, `.`, empty segment, backslash, leading `/`, `~` or drive. A record
+that is no JSON, lacks a key, has another, or holds an entry that could share
+a path with a locked file under any expansion of either glob (`.claude/settings.*`
+does, with `.claude/settings*.json`) grants nothing at all, and the ask says why. A locked file is one
+any policy entry it matches marks `"approvable": false` (the guard's policy,
+engine, hook source, settings and the modules it loads), an approval record
+(`openspec/changes/**/approval.json`, held in the engine, since `pnpm run init`
+prunes the change folders a policy glob would have to match), a `.git`, a
+user-level file, a folder a Bash or PowerShell command writes whole, and an
+SDD change folder itself (`openspec/changes/<change>`, the archive folder
+apart) when a Bash or PowerShell command creates, copies, moves, pours or
+extracts into it, or removes it: a record inside is never seen by name, so a
+change built elsewhere and copied in, or an archived change moved back, asks.
+The archive step's `git mv` of a change asks once for the same reason, since
+its source is a change folder. A
+path is covered only when every checkout under which it is a rule file has an
+open approval that lists it; each record grants alone, so two overlapping
+records never widen each other. A covered path is judged as any other path,
+by the rows above, so a read-only agent is still refused. When a rule file
+still asks, the reason names the record that would cover it, or why none
+can; `pnpm write-guard:approval <path>` prints what one record grants, or why
+it grants nothing, and exits 1 then. The records are read from the disk once
+per call.
 
 A path is read as Windows reads it before it is judged: backslashes,
 Git Bash's `/d/…`, the drive letter's case, `..` and `.`, the dots and spaces
@@ -957,6 +991,17 @@ is generated.
 - **Moved or managed settings.** User-level settings moved by
   `CLAUDE_CONFIG_DIR`, and the managed settings an administrator installs, are
   not read.
+- **A mistake inside a file an approval lists.** The guard asks nothing about
+  it while the change is open; the pull request review reads it, the cost the
+  owner accepted.
+- **A record a git command delivers.** `git merge`, `pull`, `rebase`,
+  `cherry-pick`, `revert`, `am`, `apply`, `stash pop` and `stash apply`,
+  `reset --hard` and a `checkout` or `switch` of another branch write the
+  working tree from a commit, a patch or the stash, and the guard judges them
+  by the paths their command line names; an `approval.json` they bring into
+  an open change grants unasked. Merging main legitimately brings other
+  changes' records, so telling an approved record from a planted one needs the
+  record's authenticity, which the guard does not check.
 - **Why a rule changed.** Review reads that.
 
 ### 3g. The process reaper

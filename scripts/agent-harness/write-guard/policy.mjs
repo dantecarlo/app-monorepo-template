@@ -2,7 +2,11 @@
 // policy — what the write guard reads: the rule files of
 // `.agents/contracts/write-guard.json`, and who the payload's caller is
 // under `.agents/agent-context.json`. Nothing it reads switches the guard
-// off.
+// off. A rule entry may say `"approvable": false`: no approval of an SDD
+// change covers a file it matches (approvals.mjs). Three rules are held
+// here rather than in the policy, so no edit of the policy can drop them: a
+// `.git` below a checkout root, an approval record, and an SDD change folder
+// written whole by a shell command.
 //
 // A file that cannot be read loads as an Error rather than throwing, so the
 // decision engine can still refuse or ask instead of letting a crash wave
@@ -55,11 +59,14 @@ const policyProblem = ({ policy }) => {
     (rule) =>
       !isRecord({ value: rule }) ||
       !isText({ value: rule.glob }) ||
-      !isText({ value: rule.what })
+      !isText({ value: rule.what }) ||
+      (Object.hasOwn(rule, 'approvable') &&
+        typeof rule.approvable !== 'boolean')
   )
   return bad === undefined
     ? null
-    : `the rule ${JSON.stringify(bad)} needs a glob and a what`
+    : `the rule ${JSON.stringify(bad)} needs a glob and a what, and an ` +
+        'approvable, when it has one, of true or false'
 }
 
 export const assertPolicy = ({ policy }) => {
@@ -87,34 +94,81 @@ export const GIT_RULE = Object.freeze({
 
 const GIT_SEGMENT = /(?:^|\/)\.git(?:\/|$)/iu
 
-const globMatches = ({ glob, path }) =>
+// An approval record lets the guard skip asking about the rule files it
+// lists (approvals.mjs), so it is a rule file whatever the policy lists, and
+// no approval covers it. `pnpm run init` prunes `openspec/changes/**`, so a
+// policy entry for it would match no file in a project made from the
+// template.
+export const APPROVAL_RULE = Object.freeze({
+  approvable: false,
+  glob: 'openspec/changes/**/approval.json',
+  what: 'an approval record, which lets the write guard skip asking about the rule files it lists'
+})
+
+const ENGINE_RULES = Object.freeze([APPROVAL_RULE])
+
+// A change folder itself, written whole by a shell command (created,
+// copied, moved, poured into, extracted into or removed), could place an
+// approval record its file glob never sees by name: a record built outside
+// the checkout, or one moved back out of the archive. So the folder holds
+// one, whatever it holds on disk. The archive folder grants nothing, and a
+// folder inside a change cannot hold a record the guard reads.
+export const CHANGE_FOLDER_RULE = Object.freeze({
+  approvable: false,
+  glob: 'openspec/changes/*',
+  what: 'an SDD change folder, where a folder written whole could place an approval record'
+})
+
+const ARCHIVE_FOLDER = 'openspec/changes/archive'
+
+const changeFolderRuleFor = ({ folder }) =>
+  folder !== ARCHIVE_FOLDER &&
+  globMatches({ glob: CHANGE_FOLDER_RULE.glob, path: folder })
+    ? { ...asRule({ rule: CHANGE_FOLDER_RULE }), held: true }
+    : undefined
+
+export const globMatches = ({ glob, path }) =>
   globToRegExp({ pattern: glob.toLowerCase() }).test(path.toLowerCase())
 
 const asRule = ({ rule }) =>
   rule === undefined ? undefined : { glob: rule.glob, what: rule.what }
 
+/**
+ * The rule entries read against a path relative to a checkout (`home`
+ * false: the engine's own rules first, then the policy's) or to the home
+ * folder (`home` true: the policy's `~/` entries, as written).
+ */
+export const rulesOf = ({ home = false, policy }) =>
+  home
+    ? policy.ruleFiles.filter(({ glob }) => glob.startsWith(HOME_PREFIX))
+    : [
+        ...ENGINE_RULES,
+        ...policy.ruleFiles.filter(
+          ({ glob }) => !glob.startsWith(HOME_PREFIX)
+        )
+      ]
+
+/** Whether `relative` holds a `.git` segment, which is GIT_RULE's. */
+export const isGitPath = ({ relative }) => GIT_SEGMENT.test(relative)
+
 // The rule a checkout-relative path falls under, or undefined.
 export const ruleFor = ({ policy, relative }) =>
-  GIT_SEGMENT.test(relative)
+  isGitPath({ relative })
     ? { ...GIT_RULE }
     : asRule({
-        rule: policy.ruleFiles.find(
-          ({ glob }) =>
-            !glob.startsWith(HOME_PREFIX) &&
-            globMatches({ glob, path: relative })
+        rule: rulesOf({ policy }).find(({ glob }) =>
+          globMatches({ glob, path: relative })
         )
       })
 
 // The rule a path relative to the home folder falls under, or undefined.
 export const homeRuleFor = ({ policy, relative }) =>
   asRule({
-    rule: policy.ruleFiles.find(
-      ({ glob }) =>
-        glob.startsWith(HOME_PREFIX) &&
-        globMatches({
-          glob: glob.slice(HOME_PREFIX.length),
-          path: relative
-        })
+    rule: rulesOf({ home: true, policy }).find(({ glob }) =>
+      globMatches({
+        glob: glob.slice(HOME_PREFIX.length),
+        path: relative
+      })
     )
   })
 
@@ -157,29 +211,29 @@ const heldBy = ({ globs, relative }) => {
  * The rule whose files a checkout-relative folder holds, marked `held`, or
  * undefined: a shell command that deletes, moves or overwrites the folder
  * rewrites them. The root holds every rule, so it is never read this way.
+ * An SDD change folder holds an approval record (CHANGE_FOLDER_RULE).
  */
 export const heldRuleFor = ({ policy, relative }) =>
   heldBy({
-    globs: policy.ruleFiles
-      .filter(({ glob }) => !glob.startsWith(HOME_PREFIX))
-      .map((rule) => ({
-        below: folderBelowOf({ glob: rule.glob }),
-        rule
-      })),
+    globs: rulesOf({ policy }).map((rule) => ({
+      below: folderBelowOf({ glob: rule.glob }),
+      rule
+    })),
     relative
+  }) ??
+  changeFolderRuleFor({
+    folder: relative.toLowerCase().replace(/\/+$/u, '')
   })
 
 // The same for a folder of the home folder and the user-level rules.
 export const homeHeldRuleFor = ({ policy, relative }) =>
   heldBy({
-    globs: policy.ruleFiles
-      .filter(({ glob }) => glob.startsWith(HOME_PREFIX))
-      .map((rule) => ({
-        below: folderBelowOf({
-          glob: rule.glob.slice(HOME_PREFIX.length)
-        }),
-        rule
-      })),
+    globs: rulesOf({ home: true, policy }).map((rule) => ({
+      below: folderBelowOf({
+        glob: rule.glob.slice(HOME_PREFIX.length)
+      }),
+      rule
+    })),
     relative
   })
 
