@@ -88,7 +88,7 @@ Each test was run at that commit: the node suites `scripts/verify-architecture.t
 
 ## Gate
 
-- `pnpm validate`: not run locally, at the main session's word while the machine's memory is short; CI runs it on the pull request, and its run is recorded here at the archive.
+- `pnpm validate`: not run locally, at the main session's word while the machine's memory is short. CI runs it on the pull request's head, this archive, and the pull request's checks hold its exit code.
 
 ## Not verified
 

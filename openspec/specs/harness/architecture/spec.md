@@ -2,7 +2,7 @@
 
 > **Governs:** `.agents/contracts/architecture.json`, `eslint-local-rules/architecture.detect.mjs`, `eslint-local-rules/layer-imports.cases.mjs`, `scripts/verify-architecture.mjs`, `scripts/verify-architecture.test.mjs`, `scripts/verify-structure.mjs`, `scripts/verify-structure.test.mjs`, `scripts/docs-generators`
 > **ID prefix:** `ARCH`
-> **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`, `docs/decisions/0007-layer-contract.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `AGENTS.md`
+> **Derived from:** `docs/decisions/0007-layer-contract.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `AGENTS.md`
 > **Verified against the code:** 2026-12-07 at `2c5990a7`
 
 ## Purpose
@@ -62,7 +62,7 @@ such as a `*.service.ts` under `src/screens/`; the folders and files under `src/
 
 #### Scenario: the apps of this repository
 
-- **GIVEN** `apps/web` and `apps/mobile`
+- **GIVEN** every app under apps/ in this repository
 - **WHEN** `verify:architecture` runs
 - **THEN** it reports nothing and exits 0
 - **Test:** `scripts/verify-architecture.test.mjs` › "the apps of this repository match the layer contract"
@@ -107,7 +107,7 @@ its block folders, keeping no list of its own, and SHALL refuse a block without 
 
 #### Scenario: the apps of this repository
 
-- **GIVEN** `apps/web` and `apps/mobile`
+- **GIVEN** every app under apps/ in this repository
 - **WHEN** `verify:structure` runs
 - **THEN** it reports nothing and exits 0
 - **Test:** `scripts/verify-structure.test.mjs` › "the blocks of this repository have their entries and barrels"
@@ -173,7 +173,7 @@ not list in the contract, and a file under `__tests__/` SHALL not be judged.
 
 #### Scenario: the apps of this repository
 
-- **GIVEN** every source file of `apps/web` and `apps/mobile`
+- **GIVEN** every source file of every app under apps/ in this repository
 - **WHEN** the rule runs over each
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/layer-imports.cases.mjs` › "every file of the repository's apps passes"
@@ -240,8 +240,8 @@ async-view bans, and `verify:tests`, which looks for its test at
 ### Requirement: ARCH-07 — The `src/` tree and the import matrix of the docs come from the contract
 
 The `layers` generator of the docs registry SHALL write, from the contract alone, the `src/`
-tree, one line per layer with what it holds, between its markers in `docs/architecture/web.md`,
-`docs/architecture/mobile.md` and `.claude/skills/arch/SKILL.md`, and the import matrix, one row
+tree, one line per layer with what it holds, between its markers in the architecture doc of each app
+(docs/architecture/web.md, docs/architecture/mobile.md) and `.claude/skills/arch/SKILL.md`, and the import matrix, one row
 per layer with the layers it may import and its own-layer scope, between its markers in
 `docs/architecture/shared.md` and `.claude/skills/arch/SKILL.md`, so `pnpm docs:generate --check`
 and `verify:architecture`, which runs that generator over the architecture docs, each fail while
@@ -265,7 +265,7 @@ one of them differs from the contract.
 
 #### Scenario: the architecture gate reads the docs
 
-- **GIVEN** a fixture whose `docs/architecture/web.md` holds a layer tree that differs from its
+- **GIVEN** a fixture whose web architecture doc holds a layer tree that differs from its
   contract
 - **WHEN** `verify:architecture` runs
 - **THEN** it names the stale block and exits 1

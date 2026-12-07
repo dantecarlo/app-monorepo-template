@@ -1,6 +1,6 @@
 # Proposal: the target `src/` structure of every app, and the one layer contract that holds it
 
-> **Status:** open
+> **Status:** archived — 2026-12-07
 
 ## Why
 
