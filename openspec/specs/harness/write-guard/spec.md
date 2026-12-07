@@ -3,7 +3,7 @@
 > **Governs:** `scripts/agent-harness/write-guard`, `.agents/contracts/write-guard.json`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-06 at `4ada1588`
+> **Verified against the code:** 2026-12-06 at `804b106a`
 
 ## Purpose
 
@@ -82,7 +82,7 @@ The write guard SHALL leave unasked a write, by the main session, a writer or an
 of a rule file that an approval of an open change of its checkout lists (GUARD-06, GUARD-07), and
 SHALL judge that file as any other path of the repository.
 
-**Evidence:** `scripts/agent-harness/write-guard/target.mjs:99-109`, `scripts/agent-harness/write-guard/target.mjs:172-184`, `scripts/agent-harness/write-guard/approvals.mjs:273-310`
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:99-109`, `scripts/agent-harness/write-guard/target.mjs:172-184`, `scripts/agent-harness/write-guard/approvals.mjs:279-316`
 
 #### Scenario: an exact path
 
@@ -125,9 +125,11 @@ The write guard SHALL ask before a write of a file no approval can cover, whatev
 lists: a rule file any of whose matching policy entries says `"approvable": false` (the guard's
 policy, its agent context, its hook source and settings, its engine and the modules it loads, the
 no-force hook), every approval record, a `.git` below a checkout root, a user-level settings file,
-and a folder that holds rule files.
+a folder that holds rule files, and, written by a Bash or PowerShell command, an SDD change folder
+itself (`openspec/changes/<change>`, the archive folder apart): created, copied, moved, poured or
+extracted into, or removed whole, since a record inside it is never seen by name.
 
-**Evidence:** `.agents/contracts/write-guard.json:4-8`, `scripts/agent-harness/write-guard/policy.mjs:89-107`, `scripts/agent-harness/write-guard/approvals.mjs:84-100`, `scripts/agent-harness/write-guard/approvals.mjs:285-302`, `scripts/agent-harness/write-guard/approvals.mjs:317-325`
+**Evidence:** `.agents/contracts/write-guard.json:4-8`, `scripts/agent-harness/write-guard/policy.mjs:90-128`, `scripts/agent-harness/write-guard/policy.mjs:216-226`, `scripts/agent-harness/write-guard/globs.mjs:187-215`, `scripts/agent-harness/write-guard/approvals.mjs:87-103`, `scripts/agent-harness/write-guard/approvals.mjs:291-308`, `scripts/agent-harness/write-guard/approvals.mjs:323-331`
 
 #### Scenario: a file of the guard
 
@@ -150,6 +152,55 @@ and a folder that holds rule files.
 - **THEN** the guard asks
 - **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval glob over a folder, when Bash removes the folder whole, then the guard asks"
 
+#### Scenario: an approval record written by Bash
+
+- **GIVEN** an open approval in the checkout
+- **WHEN** Bash writes `openspec/changes/<change>/approval.json` with a redirect, `cp`, `mv` or `tee`
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval, when Bash writes an approval record, then the guard asks"
+
+#### Scenario: an approval record written by a writer agent
+
+- **GIVEN** an open approval in the checkout
+- **WHEN** the writer agent `sdd-steward` writes an approval record with Write, Edit or Bash
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval, when a writer agent writes an approval record, then the guard asks"
+
+#### Scenario: a change folder built outside the checkout
+
+- **GIVEN** a folder with an `approval.json` and an open `proposal.md` under the OS temp dir
+- **WHEN** Bash copies, moves, links, pours, syncs or extracts it into a change folder, or makes one
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given a change folder built outside the checkout, when Bash copies, moves or pours it among the open changes, then the guard asks"
+
+#### Scenario: an archived change moved back
+
+- **GIVEN** an archived change whose record lists rule files
+- **WHEN** Bash moves it back with `mv` or `git mv`, or copies it back, among the open changes
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an archived change, when Bash moves or copies it back among the open changes, then the guard asks"
+
+#### Scenario: an open change moved into the archive
+
+- **GIVEN** an open change
+- **WHEN** Bash moves it into the archive folder with `git mv`
+- **THEN** the guard asks once, since the source of the move is a change folder
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open change, when Bash moves it into the archive, then the guard asks, since its source is a change folder"
+
+#### Scenario: a pattern that could name an approval record
+
+- **GIVEN** a pattern the guard cannot expand
+- **WHEN** Bash removes `openspec/changes/**/approval.json`
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given a pattern the guard cannot expand, when it could name an approval record, then the guard asks"
+
+#### Scenario: which folders hold a record
+
+- **GIVEN** any policy
+- **WHEN** a change folder, the archive folder and a folder inside a change are read as folders
+- **THEN** only the change folder holds an approval record
+- **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "an SDD change folder holds an approval record whatever the policy lists, the archive folder and the folders inside a change none"
+
 #### Scenario: the real policy
 
 - **GIVEN** `.agents/contracts/write-guard.json`
@@ -164,7 +215,7 @@ holds the target, where `<change>` is not `archive` and its `proposal.md` says
 `> **Status:** open`, and a target that is a rule file under several checkouts that hold it SHALL
 be covered only when an approval of each of them lists it.
 
-**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:214-231`, `scripts/agent-harness/write-guard/approvals.mjs:237-255`, `scripts/agent-harness/write-guard/approvals.mjs:296-309`
+**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:220-237`, `scripts/agent-harness/write-guard/approvals.mjs:243-261`, `scripts/agent-harness/write-guard/approvals.mjs:302-315`
 
 #### Scenario: an archived change
 
@@ -187,15 +238,24 @@ be covered only when an approval of each of them lists it.
 - **THEN** the guard asks
 - **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an approval in another checkout, when the main session writes the same rule file here, then the guard asks"
 
+#### Scenario: a worktree nested under the checkout
+
+- **GIVEN** an open approval of a worktree nested under the checkout that lists `eslint.config.mjs`
+- **WHEN** the main session writes that worktree's `eslint.config.mjs`, and again with the approval in the outer checkout only
+- **THEN** the guard says nothing the first time and asks the second
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an approval in a worktree nested under the checkout, when the main session writes that worktree's rule file, then the guard says nothing"
+
+
 ### Requirement: GUARD-07 — A record grants only when it is well formed
 
 An approval record SHALL grant nothing unless it is a JSON object with exactly the keys `change`,
 `approvedBy`, `date`, `words` and `ruleFiles`, and an optional `$comment`; its `change` names its
 own folder; `date` is a `YYYY-MM-DD` day; `approvedBy` and `words` are non-empty; and `ruleFiles`
 is a non-empty list of checkout-relative paths or globs, each with no wildcard in its first
-segment, no `..`, `~` or backslash, and reaching no file GUARD-05 names.
+segment, no `..`, `~` or backslash, and sharing no path, under any expansion of either glob, with
+a file GUARD-05 names.
 
-**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:104-151`, `scripts/agent-harness/write-guard/approvals.mjs:157-202`
+**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:105-157`, `scripts/agent-harness/write-guard/approvals.mjs:163-208`
 
 #### Scenario: not JSON
 
@@ -232,12 +292,20 @@ segment, no `..`, `~` or backslash, and reaching no file GUARD-05 names.
 - **THEN** it grants nothing, since the glob reaches `.agents/hooks.json`
 - **Test:** `scripts/agent-harness/write-guard/approvals.test.mjs` › "a ruleFiles glob that reaches a file no approval covers makes the record grant nothing"
 
+#### Scenario: a glob that could reach a file of the guard
+
+- **GIVEN** a record whose `ruleFiles` holds `.claude/settings.*`
+- **WHEN** the approvals are read
+- **THEN** it grants nothing, since the glob shares `.claude/settings.json` with `.claude/settings*.json`
+- **Test:** `scripts/agent-harness/write-guard/approvals.test.mjs` › "a ruleFiles glob that could match a file no approval covers under any expansion makes the record grant nothing"
+
+
 ### Requirement: GUARD-08 — Approvals in one checkout stay separate
 
 Each approval of a checkout SHALL grant only the files it lists, and a record that grants nothing
 SHALL leave every other approval of the checkout granting.
 
-**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:243-254`, `scripts/agent-harness/write-guard/approvals.mjs:273-276`, `scripts/agent-harness/write-guard/approvals.mjs:303-307`
+**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:249-260`, `scripts/agent-harness/write-guard/approvals.mjs:279-282`, `scripts/agent-harness/write-guard/approvals.mjs:309-313`
 
 #### Scenario: two approvals
 
@@ -260,7 +328,7 @@ bears on it: that no approval can cover the file; or the records of the checkout
 nothing, with why, the open approvals that do not list it, and the record of an open change that
 would cover it, written only on the owner's yes.
 
-**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:333-383`, `scripts/agent-harness/write-guard/reasons.mjs:70-72`, `scripts/agent-harness/write-guard/reasons.mjs:188-189`
+**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:339-389`, `scripts/agent-harness/write-guard/reasons.mjs:70-72`, `scripts/agent-harness/write-guard/reasons.mjs:188-189`
 
 #### Scenario: no approval in the checkout
 
@@ -282,6 +350,14 @@ would cover it, written only on the owner's yes.
 - **WHEN** the main session writes a rule file
 - **THEN** the reason names the record and why it grants nothing
 - **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "an ask beside a malformed approval says why it grants nothing"
+
+#### Scenario: a pattern the guard cannot expand
+
+- **GIVEN** an open approval that lists `eslint-local-rules/**`
+- **WHEN** Bash removes `eslint-local-rules/**/x.mjs`
+- **THEN** the guard asks, and the reason says it cannot tell which rule files the call writes
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval, when Bash writes a pattern the guard cannot expand, then the guard asks and says it cannot tell which rule files the call writes"
+
 
 ### Requirement: GUARD-10 — A command the guard cannot read is asked only for an uncovered rule path
 

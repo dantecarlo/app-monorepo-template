@@ -171,7 +171,10 @@ write as any other path: a read-only agent is still refused, and a surface agent
 surface too. Every other rule file still asks, and its reason names the
 record that would cover it. A file of the guard itself, `.agents/hooks.json`,
 `.claude/settings*.json`, every approval record and `.git` never take an approval, and an entry
-that reaches one makes the whole record grant nothing. The cost the owner accepted: a mistake
+that could reach one under any expansion makes the whole record grant nothing. A Bash or
+PowerShell command that writes a change folder itself (copies, moves or pours one in, or removes
+it) asks too, since the record inside is never seen by name; so the archive step's `git mv` asks
+once. The cost the owner accepted: a mistake
 inside a listed file is caught in the pull request review, not at write time. Archiving the
 change moves the record with it and ends the grant.
 
@@ -234,7 +237,7 @@ the pull request review.
 | The templates and the gate agree: each template, filled in, is accepted, and with a structural element removed is refused                                           | `verify:specs:test` (the template cases)                    | the verify report and design templates, whose content no gate reads |
 | A spec whose governed code changed after its verified commit is listed; in a project made from the template, after its birth commit                                 | `report:spec-drift`, inside `pnpm validate`, blocking       | whether that spec is wrong, or a fresh one right: `sync`; a governed edit made before the birth is committed |
 | A change that alters a requirement goes through this lifecycle, and a merged change is archived                                                                     | review, and `sync`                                          | no gate can see whether a diff changed a contract                   |
-| While a change is open, only the rule files its approval record lists skip the write guard's ask, and a record that reaches a file of the guard grants nothing      | the write guard in Claude Code (`docs/harness.md` § 3f), and `write-guard:approval` for one record | a mistake inside a listed file, which the pull request review reads; a runtime with no PreToolUse hook; whether the record was written after the owner's yes, which only its own ask shows |
+| While a change is open, only the rule files its approval record lists skip the write guard's ask, and a record that reaches a file of the guard grants nothing      | the write guard in Claude Code (`docs/harness.md` § 3f), and `write-guard:approval` for one record | a mistake inside a listed file, which the pull request review reads; a runtime with no PreToolUse hook; a record a git merge, pull, rebase, cherry-pick, apply or stash pop brings without naming it; whether the record was written after the owner's yes, which only its own ask shows |
 
 ## 6. Asking for something new
 

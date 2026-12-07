@@ -52,8 +52,15 @@ surface, and the files no approval covers include everything the guard reads or 
    the user-level settings, the no-force hook, a `.git` below a checkout root, a folder that
    holds rule files, and every approval record. A policy entry says so with
    `"approvable": false`; the approval records and `.git` are rules the engine holds, so no edit
-   of the policy makes an approval cover approvals. A record whose `ruleFiles` would reach one of
-   them grants nothing.
+   of the policy makes an approval cover approvals. A record whose `ruleFiles` could reach one of
+   them, under any expansion of either glob, grants nothing. A Bash or PowerShell command that
+   writes an SDD change folder itself (creates, copies, moves, pours or extracts into it, or
+   removes it whole) asks too, since the record inside it is never seen by name: so a change
+   built elsewhere and copied in, or an archived change moved back, asks. The archive step's move
+   of a change into the archive folder asks once as well, since its source is a change folder; a
+   move out cannot be told from a move in by its target alone. Added on 2026-12-06 after the
+   review of the pull request found both ways in, under the owner's "Q1 - close it" of
+   2026-12-05.
 4. **Malformed or overlapping records.** A malformed record grants nothing, and the ask's reason
    says why. Several open approvals in one checkout stay separate: each grants only what it
    lists, and a broken one leaves the others granting.
@@ -85,12 +92,14 @@ every write below still asks the owner; the list documents the scope, as the rec
   holds it.
 - **Whether a declared file was edited well.** That is the tradeoff the owner accepted: the pull
   request review reads it.
-- **A folder copied or moved whole into a change folder** carrying an `approval.json` is not read
-  as writing one, the same gap the guard has today for any rule glob with a wildcard before its
-  file name (`**/*allowlist*.json`). The record still needs its own folder's name and an open
-  proposal to grant. Closing it would make every folder under `openspec/changes/` hold an
-  approval, so the archive step's `git mv` of every SDD change would ask the owner once; the
-  approved design does not close it.
+- **A git command that writes the working tree from a commit, a patch or the stash** without
+  naming the record's path: `merge`, `pull`, `rebase`, `cherry-pick`, `revert`, `am`, `apply`,
+  `stash pop` and `stash apply`, `reset --hard`, and a `checkout` or `switch` of another branch.
+  The guard judges these by the paths their command line names, so an `approval.json` that such a
+  commit, patch or stash entry holds reaches an open change unasked, and grants once its proposal
+  is open. Asking on every such command would ask on every merge of main, which legitimately
+  brings other changes' records; telling a record the owner approved from one a session made is a
+  question of the record's authenticity, which this change does not answer.
 - **A gate over approval records.** A malformed record fails safe (it grants nothing), so
   `verify:specs` does not read `approval.json`; the one-file check is the tool.
 - **Runtimes other than Claude Code**, which run no adapter of the guard yet.

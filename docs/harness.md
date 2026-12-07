@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-05 at `c9200199`
+> **Verified against the code:** 2026-12-06 at `804b106a`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -751,13 +751,20 @@ only while its change is open, `> **Status:** open` in the proposal beside
 it, and never from a change moved to the archive folder of openspec/changes. Each entry of `ruleFiles` is
 a checkout-relative path or a glob whose first segment has no wildcard, with
 no `..`, `.`, empty segment, backslash, leading `/`, `~` or drive. A record
-that is no JSON, lacks a key, has another, or holds an entry that reaches a
-locked file grants nothing at all, and the ask says why. A locked file is one
+that is no JSON, lacks a key, has another, or holds an entry that could share
+a path with a locked file under any expansion of either glob (`.claude/settings.*`
+does, with `.claude/settings*.json`) grants nothing at all, and the ask says why. A locked file is one
 any policy entry it matches marks `"approvable": false` (the guard's policy,
 engine, hook source, settings and the modules it loads), an approval record
 (`openspec/changes/**/approval.json`, held in the engine, since `pnpm run init`
 prunes the change folders a policy glob would have to match), a `.git`, a
-user-level file, and a folder a Bash or PowerShell command writes whole. A
+user-level file, a folder a Bash or PowerShell command writes whole, and an
+SDD change folder itself (`openspec/changes/<change>`, the archive folder
+apart) when a Bash or PowerShell command creates, copies, moves, pours or
+extracts into it, or removes it: a record inside is never seen by name, so a
+change built elsewhere and copied in, or an archived change moved back, asks.
+The archive step's `git mv` of a change asks once for the same reason, since
+its source is a change folder. A
 path is covered only when every checkout under which it is a rule file has an
 open approval that lists it; each record grants alone, so two overlapping
 records never widen each other. A covered path is judged as any other path,
@@ -985,11 +992,14 @@ is generated.
 - **A mistake inside a file an approval lists.** The guard asks nothing about
   it while the change is open; the pull request review reads it, the cost the
   owner accepted.
-- **A record that arrives whole.** A folder copied or moved whole into a
-  change folder carrying an `approval.json` is not read as writing one, the
-  gap any rule glob with a wildcard before its file name has
-  (`**/*allowlist*.json`). The record still needs its own folder's name and an
-  open proposal to grant.
+- **A record a git command delivers.** `git merge`, `pull`, `rebase`,
+  `cherry-pick`, `revert`, `am`, `apply`, `stash pop` and `stash apply`,
+  `reset --hard` and a `checkout` or `switch` of another branch write the
+  working tree from a commit, a patch or the stash, and the guard judges them
+  by the paths their command line names; an `approval.json` they bring into
+  an open change grants unasked. Merging main legitimately brings other
+  changes' records, so telling an approved record from a planted one needs the
+  record's authenticity, which the guard does not check.
 - **Why a rule changed.** Review reads that.
 
 ### 3g. The process reaper
