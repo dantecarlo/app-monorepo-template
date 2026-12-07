@@ -336,7 +336,7 @@ the cited file holds, or shifts past its end, sits in a region whose condition n
 region's owner. The check iterates the capabilities and presets the manifest declares and names
 none, so a project runs it for those it still declares.
 
-**Evidence:** `scripts/prune-boundary.docs.test.mjs:82-98`, `scripts/prune-boundary.docs.test.mjs:118-126`, `scripts/prune-boundary.docs.test.mjs:132-152`, `scripts/prune-boundary.docs.test.mjs:184-242`, `scripts/prune-boundary.docs.test.mjs:256-274`, `scripts/manifest-owners.mjs:236-243`, `scripts/docs-generators/inventories.mjs:112-126`, `scripts/docs-generate.mjs:89-130`
+**Evidence:** `scripts/prune-boundary.docs.test.mjs:83-99`, `scripts/prune-boundary.docs.test.mjs:119-127`, `scripts/prune-boundary.docs.test.mjs:133-153`, `scripts/prune-boundary.docs.test.mjs:185-244`, `scripts/prune-boundary.docs.test.mjs:258-276`, `scripts/manifest-owners.mjs:236-243`, `scripts/docs-generators/inventories.mjs:112-126`, `scripts/docs-generate.mjs:89-130`
 
 #### Scenario: every selection `/init` offers
 

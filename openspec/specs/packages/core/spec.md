@@ -1029,6 +1029,6 @@ it, so an `AppError` the port names passes through unchanged.
 
 ## Open questions
 
-- **Q4** — `docs/code-standards.md:761` has services throw an `AppError` with a `messageKey`, a
+- **Q4** — `docs/code-standards.md:768` has services throw an `AppError` with a `messageKey`, a
   `code` and an optional `cause`, but `packages/core/src/errors/AppError.helper.ts:4` makes
   `messageKey` optional too. See CORE-01.

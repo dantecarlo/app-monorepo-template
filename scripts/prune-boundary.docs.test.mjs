@@ -55,6 +55,7 @@ import { readSpecAnchor } from './spec-drift.detect.mjs'
 import { collectSpecFindings } from './specs.detect.mjs'
 
 const ALWAYS_PRUNED = 'template-maintainer'
+const ARCHITECTURE_FILE = '.agents/contracts/architecture.json'
 const GATES_FILE = '.agents/contracts/gates.json'
 const MANIFEST_FILE = 'template.manifest.json'
 const TEMPLATES_FOLDER = 'src/templates/'
@@ -175,8 +176,8 @@ const screenTemplatesOf = ({ apps, kept }) => {
 }
 
 // Every generator of the registry over what remains, in a scratch tree that
-// holds the skills, agents, gate registry, manifest and generated documents
-// the selection keeps. The tables of the screen-templates catalog are read
+// holds the skills, agents, gate registry, manifest, layer contract and
+// generated documents the selection keeps. The tables of the screen-templates catalog are read
 // from this repository for the apps that remain. The inventory blocks must
 // be current as the prune leaves them; then the generators write, and the
 // check must pass over what they wrote. Returns the problems and the
@@ -204,6 +205,7 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
       : generator
   )
   const files = {
+    [ARCHITECTURE_FILE]: read(ARCHITECTURE_FILE),
     [GATES_FILE]: `${JSON.stringify(registry, null, 2)}\n`,
     [MANIFEST_FILE]: `${JSON.stringify(manifest, null, 2)}\n`,
     ...Object.fromEntries(

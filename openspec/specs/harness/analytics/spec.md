@@ -45,7 +45,7 @@ tier, the name in the closed list, its property shape, the call through the port
 `docs/analytics.md` and the volume projection when the standard asks for one. `AGENTS.md` SHALL
 route to it in a Router row whose "Validated by" cell names `lint`.
 
-**Evidence:** `.claude/skills/product-analytics/SKILL.md:2`, `AGENTS.md:508`
+**Evidence:** `.claude/skills/product-analytics/SKILL.md:2`, `AGENTS.md:509`
 
 #### Scenario: the Router row
 

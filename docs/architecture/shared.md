@@ -24,8 +24,9 @@ app/                              # pnpm workspaces + Turborepo
 
 ## 2. The fractal, screen-centric philosophy (applies to BOTH apps)
 
-Same shape at every level: **shared lives at the root of `src/`** (`components`, `services`,
-`hooks`, `helpers`, `stores`, `lib`, `validation`, `constants`); **screen-specific lives inside
+Same shape at every level: **shared lives at the root of `src/`** (`providers`, `components`,
+`templates`, `services`, `hooks`, `helpers`, `stores`, `lib`, `validation`, `constants`), each a
+layer of the contract below; **screen-specific lives inside
 `src/screens/<Screen>/`** (its own `components`, `hooks`, `models`, `styles`). We build **by
 screen**, not by feature: take a view, build its screen, and for each thing it needs apply:
 

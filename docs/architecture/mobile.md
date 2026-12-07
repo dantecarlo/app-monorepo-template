@@ -11,8 +11,9 @@
 The structure is **fractal**: the _same folder shape_ repeats at every level, from the root of
 `src/` down to each screen. There are two homes for everything:
 
-- **Shared / transversal** → lives at the **root of `src/`** (`src/components`, `src/services`,
-  `src/hooks`, `src/helpers`, `src/stores`, `src/lib`, `src/constants`). Used by many screens.
+- **Shared / transversal** → lives at the **root of `src/`** (`src/providers`, `src/components`,
+  `src/templates`, `src/services`, `src/hooks`, `src/helpers`, `src/stores`, `src/lib`,
+  `src/constants`), each a layer of `.agents/contracts/architecture.json`. Used by many screens.
 - **Screen-specific** → lives **inside that screen's folder** (`src/screens/<Screen>/components`,
   `/hooks`, `/models`, `/styles`, …). Used only by that one screen.
 

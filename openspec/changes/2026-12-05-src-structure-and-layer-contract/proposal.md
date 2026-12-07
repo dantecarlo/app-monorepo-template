@@ -163,7 +163,7 @@ confirms or changes it.
   `docs:generate` also runs, so the docs have one writer. `verify:structure` keeps its one job, the
   entry, barrel and casing of each block, and reads which layers hold blocks and their entries from
   the contract instead of its own constants. Decision 32's pre-commit run over the staged index is
-  stage 4.2's next change (Q3); until it lands the pre-push gate and CI run both.
+  stage 4.2's next change (Q3); until it lands `pnpm validate` and CI run both.
 - **D2 — The matrix above**, a directed graph with no cycle that `verify:architecture` refuses to
   accept with one. Rationale per row: a route is the composition root, so it may bind stores and
   services; a service imports only lib and helpers (the owner, 2026-12-03), and the global
@@ -251,7 +251,7 @@ confirms or changes it.
 
 - **The rest of stage 4.2** (a contract per package, skill completeness, project facts) and
   decision 32's pre-commit run over the staged index: each its own change, in that order (Q3).
-  The pre-push gate and CI run `verify:architecture` and `verify:structure` meanwhile.
+  `pnpm validate` and CI run `verify:architecture` and `verify:structure` meanwhile.
 - **Barrel-only imports across layers**: today's code imports a block's files by path in both
   apps, and the owner's decision does not ask for barrels.
 - **Reading the `ui/` folder constant of `local/wrapped-import`, `local/ui-kit-boundary` and

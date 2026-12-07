@@ -2683,7 +2683,7 @@ a hunk it touches against the lines it describes (`docs/code-standards.md` §1.2
 check on one that disagrees with its code or only restates it, naming its file and line, what it
 said and what the code does. The structural check SHALL hold `qa-ticket` § Step 3 to cite §1.2.
 
-**Evidence:** `.claude/skills/qa-ticket/SKILL.md:61`, `scripts/verify-skills.mjs:596`, `docs/code-standards.md:906`
+**Evidence:** `.claude/skills/qa-ticket/SKILL.md:61`, `scripts/verify-skills.mjs:596`, `docs/code-standards.md:921`
 
 #### Scenario: the checks step cites the comment rule
 

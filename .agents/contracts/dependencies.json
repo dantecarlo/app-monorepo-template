@@ -261,7 +261,7 @@
       "seam": [
         "apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx"
       ],
-      "note": "Behind the StatusBar block, whose StatusBarStyleType the root layout and lib/theme name instead of the library's style type."
+      "note": "Behind the StatusBar block, which takes the StatusBarStyleType lib/theme declares instead of the library's style type."
     },
     {
       "name": "@sentry/nextjs",
