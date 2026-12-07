@@ -1,7 +1,7 @@
 # Code Standards
 
 > **Governs:** `eslint.rules.mjs`, `eslint.config.mjs`, `eslint-local-rules`, `.agents/contracts`, `scripts/verify-structure.mjs`, `scripts/verify-pairing.mjs`, `scripts/verify-tests.mjs`
-> **Verified against the code:** 2026-12-05 at `c9200199`
+> **Verified against the code:** 2026-12-06 at `dca5bd21`
 
 > **BINDING.** These rules apply to every change across the monorepo and must be
 > forwarded to every subagent prompt. "Preferred" does not exist here — violations
