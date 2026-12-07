@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { DashboardNav } from '@/screens/ItemsDashboard/components/DashboardNav/DashboardNav.component'
 import { withCopy } from '@/test/intl.helper'
 import { render, screen } from '@/test/test.helper'

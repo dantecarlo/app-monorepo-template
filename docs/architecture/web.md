@@ -6,7 +6,7 @@
 > **Governs:** `packages/tokens/src`, `packages/tokens/scripts`
 
 <!-- endregion design-tokens -->
-> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
+> **Verified against the code:** 2026-12-07 at `8b3c2be3`
 
 > Same **fractal screen-centric** philosophy as [mobile.md](mobile.md); the difference is the
 > **routing layer** (Next App Router + RSC instead of Expo Router) and the **UI stack**
@@ -21,42 +21,66 @@ only differences from mobile are the routing layer and the UI primitives.
 
 ## 2. Directory layout
 
-```
-apps/web/
-├── next.config.ts · postcss.config.mjs · tailwind.config.cjs
-│                                  # next.config.ts applies every next-<capability>.config.ts beside it
+The `src/` tree, one line per layer with what it holds, is written from the layer contract,
+`.agents/contracts/architecture.json`, by `pnpm docs:generate`, and `verify:architecture` fails
+while it differs. What each layer may import: the matrix of [shared.md § 2](shared.md).
+
+<!-- generated:layers/tree -->
+
+```text
 └── src/
-    ├── middleware.ts              # origin lock (originGuard adapter)
-    ├── app/                       # Next App Router — ROUTING ONLY (RSC)
-    │   ├── layout.tsx             # root layout: fonts, theme script, ThemeProvider, providers
-    │   ├── fonts/                 # Inter and Montserrat woff2 + their OFL texts (next/font/local)
-    │   ├── providers.tsx · AuthProviders.tsx   # AppI18nProvider, AppQueryProvider, AuthProvider, Toast
-    │   ├── error.tsx              # root segment boundary: render crash → ErrorState + retry, reported once
-    │   ├── global-error.tsx       # root layout crash: own html/body → ErrorState + retry, reported once
-    │   ├── globals.css            # Tailwind CSS 4 entry: imports the generated @app/tokens/theme.css
-    │   ├── page.tsx               # / → ItemsDashboardScreen, its ItemsSummary part in Suspense
-    │   ├── login/page.tsx         # /login → LoginScreen
-    │   └── api/turnstile/verify/route.ts   # Turnstile token check (botProtection adapter)
-    │
-    ├── screens/<ScreenName>/      # one folder per screen — FRACTAL (same as mobile)
-    │   ├── <ScreenName>.screen.tsx · .style.ts · components/ · hooks/ · models/ · index.ts
-    │
-    ├── components/                # SHARED UI — AuthProvider/, ThemeProvider/, ui/{Button,Text,Divider,Screen,…}
-    │                              # templates/{ScreenTemplate,AuthTemplate,…}: what a screen renders at its root,
-    │                              # each on its contract of @app/ui-contracts (screen-templates.md)
-    │                              # ui/variants.helper.ts: the one tv the ui blocks build with
-    ├── services/<Domain>/         # THE service layer — every domain: service + adapter + types +
-    │                              # barrel (Items with its summary; Auth: sign-in through
-    │                              # IAuthGateway); verify:pairing fails a services/ under a screen
-    ├── lib/                       # bot-protection, cache (applyCachePolicy, the one next/cache
-    │                              # import), i18n (the translator over next-intl),
-    │                              # image-delivery, observability, origin-guard,
-    │                              # posthog (the one PostHog client), query (the query API over
-    │                              # TanStack Query), routing (useAppRouter, the one
-    │                              # next/navigation import), store (createAppStore, the one
-    │                              # zustand import), supabase, theme
-    └── stores/  helpers/ (layout.style.ts: positioning only)  validation/  i18n/  test/
+    ├── app/  # routes only; each renders one screen (Next App Router, Expo Router)
+    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router
+    │   └── ui/  # the look and the kit: presentational blocks
+    ├── constants/  # constants two or more screens share; created with the first one
+    ├── helpers/  # pure helpers and layout.style.ts
+    ├── hooks/  # hooks two or more screens share
+    ├── lib/  # one wrapper per vendor or framework concern; its vendor provider stays here
+    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary
+    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only
+    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006)
+    ├── stores/  # app state slices, each through createAppStore
+    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004)
+    ├── test/  # setup, test helpers, MSW and native-module mocks
+    └── validation/  # zod schemas two or more screens share
 ```
+
+<!-- /generated:layers/tree -->
+
+What this app keeps in them:
+
+- **The app root**: `next.config.ts`, which applies every `next-<capability>.config.ts` beside
+  it, and `postcss.config.mjs`.
+- **The root of `src/`**: `middleware.ts`, the origin lock (the originGuard adapter), the one
+  root file the contract names.
+- **`app/`**: routing only (RSC). `layout.tsx` is the root layout (fonts, the no-flash theme
+  script, `ThemeProvider` and the providers); `providers.tsx`, `AuthProviders.tsx` and
+  `LocaleProviders.tsx` wire `AppI18nProvider`, `AppQueryProvider`, `AuthProvider` and the
+  Toast; `error.tsx` and `global-error.tsx` are the segment and root-layout boundaries;
+  `globals.css` imports the generated `@app/tokens/theme.css`; `fonts/` holds Inter and
+  Montserrat with their OFL texts; `api/turnstile/verify/route.ts` checks a Turnstile token; every
+  other entry is a route that renders one screen.
+- **`providers/`**: `AuthProvider` and `ThemeProvider`, the theme controller `lib/theme`
+  declares, filled from the theme store.
+- **`components/`**: the containers, such as `Toast`, which reads the toast store and renders
+  `ui/Toast`; **`components/ui/`**: the presentational blocks, and `variants.helper.ts`, the one
+  `tv` the blocks build with.
+- **`templates/`**: `ScreenTemplate`, `AuthTemplate`, `InfoTemplate` and `StatusTemplate`, each on
+  its contract of `@app/ui-contracts` ([screen-templates.md](screen-templates.md)).
+- **`services/`**: `Items`, with its summary, and `Auth`, sign-in through `IAuthGateway`.
+- **`lib/`**: one wrapper per concern: analytics, auth, bot-protection, cache
+  (`applyCachePolicy`, the one `next/cache` import), i18n (the translator over next-intl),
+  image-delivery, observability, origin-guard, posthog (the one PostHog client), query (the query
+  API over TanStack Query), routing (`useAppRouter`, the one `next/navigation` import), store
+  (`createAppStore`, the one zustand import), supabase and theme.
+- **`stores/`**: auth, theme, toast and ui; **`helpers/`**: `layout.style.ts`, positioning only;
+  **`validation/`**: the shared zod schemas; **`constants/`**: `toast.type.ts`, the toast the store
+  queues, a mutation raises and `ui/Toast` draws; **`test/`**: the setup, the test helper and the
+  MSW mocks.
+
+A constant one screen uses lives in `screens/<S>/<S>.constant.ts`; one two or more screens use
+lives in `src/constants/`, created with the first shared constant, as on mobile
+([mobile.md § 3](mobile.md)).
 
 <!-- region sentry -->
 
@@ -86,7 +110,7 @@ export default LoginPage
 
 - **RSC-first**: fetch server-side where possible; push interactivity into client
   islands marked `'use client'`. A screen renders a template at its root; server data reaches a
-  client screen as a prop: `page.tsx` starts `loadItemsSummary()` and hands the promise to the
+  client screen as a prop: `page.tsx` starts `getItemsSummary()` of the Items domain and hands its promise to the
   `ItemsSummary` part of `ItemsDashboardScreen`, which reads it with `use()` under `<Suspense>`.
 - **Boundaries**: `page.tsx` wraps the screen's server-fed part in `<Suspense>`. `ui/AsyncBoundary`
   is the one renderer of a data state: a block that draws data takes one `state`, built by
@@ -198,21 +222,21 @@ an unreachable Supabase as the network error.
   `getAppTranslator()` (`appTranslator.adapter.ts`), both the `IAppTranslator` of `@app/i18n`
   with full keys, and the client tree sits in `AppI18nProvider`, which adds the time zone. Only
   `src/lib/i18n/`, the request config and `next.config.ts` import next-intl (code-standards
-  § 15). `src/i18n/request.config.ts` is next-intl's request config, which the plugin loads by
-  path; its resolution, `src/i18n/requestConfig.helper.ts`, takes the locale from the
+  § 15). `src/lib/i18n/request.config.ts` is next-intl's request config, which the plugin loads by
+  path; its resolution, `src/lib/i18n/requestConfig.helper.ts`, takes the locale from the
   `NEXT_LOCALE` cookie; there is no locale middleware and no locale segment in the URL. Every component, server
   or client, renders in that locale: the root layout keeps its document shell static (Cache
   Components blocks a route that reads a cookie outside `<Suspense>`) and renders the providers
   inside `<Suspense>` through `src/app/LocaleProviders.tsx`, which reads the request's locale and
   messages (`getAppLocale`, `getAppMessages`) and hands them to the client providers. So the routes'
   content renders per request and only the shell is prerendered. The shell writes the default
-  language on `<html lang>`; `src/i18n/noFlashLocale.constant.ts`, a pre-paint script beside the
+  language on `<html lang>`; `src/lib/i18n/noFlashLocale.constant.ts`, a pre-paint script beside the
   theme's, replaces it with the cookie's supported language, and the providers keep it in step
   after a switch (`useDocumentLanguage`). The language button writes the cookie and refreshes the
   router, which runs the request config again. `app/global-error.tsx`, which has no request
   config above it, reads the cookie on the client (`useCookieLanguage`). The cookie name, its
-  lifetime and the time zone live in `src/i18n/i18n.constant.ts`, and the reduction of a value to
-  a supported language in `src/i18n/locale.helper.ts`. Every user-facing string of a block is a
+  lifetime and the time zone live in `src/lib/i18n/i18n.constant.ts`, and the reduction of a value to
+  a supported language in `src/lib/i18n/locale.helper.ts`. Every user-facing string of a block is a
   catalog message, accessibility labels included; an adapter returns data, such as an item's age
   as a unit and a count, which the block words through the catalog.
 - **Edge/security**: origin-lock middleware, security headers in `next.config.ts`, Turnstile on

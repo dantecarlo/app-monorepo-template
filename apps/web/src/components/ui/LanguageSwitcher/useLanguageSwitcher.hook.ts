@@ -11,7 +11,7 @@ import type { IUseLanguageSwitcherResult } from '@/components/ui/LanguageSwitche
 import {
   LOCALE_COOKIE_MAX_AGE_SECONDS,
   LOCALE_COOKIE_NAME
-} from '@/i18n/i18n.constant'
+} from '@/lib/i18n/i18n.constant'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useAppRouter } from '@/lib/routing'
 

@@ -1,253 +1,115 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
-// verify-structure — fractal folder-member contract.
+// verify-structure — the block contract of every app's src/
+// (harness/architecture ARCH-03).
 //
-// Check #21 (screen block) and #22 (component block) of the
-// deterministic-validation plan.
+// It reads from the layer contract, .agents/contracts/architecture.json, which
+// layers hold blocks, the entry each block names, whether it carries a barrel
+// and the casing of its folder, and keeps no list of its own (decision 32):
 //
-// Rules enforced:
+//   - a block folder is named in its layer's casing;
+//   - a block carries its index.ts barrel when its layer asks for one;
+//   - a block carries its entry: <Name>.screen.tsx for a screen,
+//     <Name>.component.tsx for a template, a ui block, a container and a
+//     screen's own component, <Name>.provider.tsx for a provider.
 //
-//  SCREEN BLOCKS  (src/screens/<Name>/)
-//    - Folder name must be PascalCase.
-//    - Must contain a barrel index.ts.
-//    - Must contain <Name>.screen.tsx (the screen entry point).
-//
-//  COMPONENT BLOCKS  (src/components/<Name>/, src/components/ui/<Name>/ and
-//                     src/components/templates/<Name>/)
-//    - Folder name must be PascalCase.
-//    - Must contain a barrel index.ts.
-//    - Must contain <Name>.component.tsx (the component entry point).
-//
-// Scanning roots: apps/*/src/screens, apps/*/src/components
-// The check is intentionally liberal about *optional* members (.style.ts,
-// .constant.ts, hooks/, models/) — those are allowed but not required.
+// What a block may hold besides is verify:architecture's: its child folders
+// and the suffixes of its files.
 //
 // Usage:
 //   node scripts/verify-structure.mjs
 // ---------------------------------------------------------------------------
 
-import { readdirSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { dirname, resolve } from 'node:path'
+import { argv } from 'node:process'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
+import {
+  BARREL_FILE,
+  blocksOf,
+  contractFindings,
+  entryOf,
+  matchesCasing,
+  readApps,
+  readArchitecture,
+  SRC_DIR
+} from '../eslint-local-rules/architecture.detect.mjs'
+import { defineGate, reportGate } from './gate/gate.mjs'
 
-const PASCAL_CASE_RE = /^[A-Z][A-Za-z0-9]*$/
-const BLOCK_LAYERS = new Set(['templates', 'ui'])
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-const IGNORED_DIRS = new Set(['.next', '.turbo', 'node_modules', 'dist', 'coverage', '__mocks__'])
+export const BLOCK_RULE = Object.freeze({
+  BARREL: 'block-barrel-missing',
+  CASING: 'block-casing',
+  ENTRY: 'block-entry-missing'
+})
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const isDir = (p) => {
-  try {
-    return statSync(p).isDirectory()
-  } catch {
-    return false
-  }
+// Every way one block breaks its layer's shape.
+const blockFindings = ({ files, layer, name, shape }) => {
+  const entry = entryOf({ name, shape })
+  return [
+    ...(matchesCasing({ casing: shape.casing, name })
+      ? []
+      : [
+          {
+            detail: `a block of ${layer.id} must be named in ${shape.casing}`,
+            rule: BLOCK_RULE.CASING
+          }
+        ]),
+    ...(shape.barrel && !files.includes(BARREL_FILE)
+      ? [{ detail: `no ${BARREL_FILE} barrel`, rule: BLOCK_RULE.BARREL }]
+      : []),
+    ...(entry && !files.includes(entry)
+      ? [
+          {
+            detail: `a block of ${layer.id} is missing its entry "${entry}"`,
+            rule: BLOCK_RULE.ENTRY
+          }
+        ]
+      : [])
+  ]
 }
 
-const readDir = (p) => {
-  try {
-    return readdirSync(p)
-  } catch {
-    return []
+export const gate = defineGate({
+  claims:
+    'every block of every layer the layer contract gives blocks is named in ' +
+    'its casing and carries its entry and, where its layer asks, its ' +
+    'index.ts barrel; the block layers, entries and casings are read from ' +
+    '.agents/contracts/architecture.json.',
+  id: 'verify-structure',
+  notCovered:
+    'the child folders and the file suffixes of a block, which ' +
+    'verify:architecture checks; what the entry renders; and the optional ' +
+    'members of a block (.style.ts, .constant.ts, hooks/, models/), allowed ' +
+    'but not required.',
+  run: ({ apps = [], contract }) => {
+    const malformed = contractFindings({ contract })
+    if (malformed.length > 0) return malformed
+    return apps.flatMap(({ app, entries }) =>
+      blocksOf({ contract, entries }).flatMap((block) =>
+        blockFindings(block).map(
+          ({ detail, rule }) =>
+            `[${rule}] ${app}/${SRC_DIR}/${block.path} — ${detail}`
+        )
+      )
+    )
   }
-}
+})
 
-const failures = []
-let totalChecked = 0
-
-// ---------------------------------------------------------------------------
-// Check a single screen folder.
-// ---------------------------------------------------------------------------
-
-const checkScreenFolder = ({ folderPath, folderName, relPath }) => {
-  totalChecked++
-  const files = readDir(folderPath)
-
-  if (!PASCAL_CASE_RE.test(folderName)) {
-    failures.push({
-      path: relPath,
-      rule: 'screen-folder-pascal-case',
-      detail: `Screen folder "${folderName}" is not PascalCase`
-    })
-  }
-
-  if (!files.includes('index.ts')) {
-    failures.push({
-      path: relPath,
-      rule: 'screen-barrel-missing',
-      detail: 'No index.ts barrel found'
-    })
-  }
-
-  const screenFile = `${folderName}.screen.tsx`
-  if (!files.includes(screenFile)) {
-    failures.push({
-      path: relPath,
-      rule: 'screen-entry-missing',
-      detail: `Expected entry point "${screenFile}" not found`
-    })
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Check a single component folder.
-// ---------------------------------------------------------------------------
-
-const checkComponentFolder = ({ folderPath, folderName, relPath }) => {
-  totalChecked++
-  const files = readDir(folderPath)
-
-  if (!PASCAL_CASE_RE.test(folderName)) {
-    failures.push({
-      path: relPath,
-      rule: 'component-folder-pascal-case',
-      detail: `Component folder "${folderName}" is not PascalCase`
-    })
-  }
-
-  if (!files.includes('index.ts')) {
-    failures.push({
-      path: relPath,
-      rule: 'component-barrel-missing',
-      detail: 'No index.ts barrel found'
-    })
-  }
-
-  const componentFile = `${folderName}.component.tsx`
-  if (!files.includes(componentFile)) {
-    failures.push({
-      path: relPath,
-      rule: 'component-entry-missing',
-      detail: `Expected entry point "${componentFile}" not found`
-    })
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Discover all apps/* roots
-// ---------------------------------------------------------------------------
-
-const appsRoot = resolve(REPO_ROOT, 'apps')
-const appDirs = readDir(appsRoot)
-  .map((entry) => join(appsRoot, entry))
-  .filter((p) => isDir(p) && !IGNORED_DIRS.has(p.split('/').pop()))
-
-// ---------------------------------------------------------------------------
-// Scan screen folders
-// ---------------------------------------------------------------------------
-
-for (const appDir of appDirs) {
-  const screensRoot = join(appDir, 'src', 'screens')
-  if (!isDir(screensRoot)) continue
-
-  for (const entry of readDir(screensRoot)) {
-    const folderPath = join(screensRoot, entry)
-    if (!isDir(folderPath) || IGNORED_DIRS.has(entry)) continue
-
-    checkScreenFolder({
-      folderName: entry,
-      folderPath,
-      relPath: folderPath.replace(`${REPO_ROOT}/`, '')
-    })
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Scan component folders — direct children of src/components, src/components/ui
-// and src/components/templates
-// ---------------------------------------------------------------------------
-
-const scanComponentRoot = (componentsRoot) => {
-  if (!isDir(componentsRoot)) return
-
-  for (const entry of readDir(componentsRoot)) {
-    if (IGNORED_DIRS.has(entry)) continue
-    const folderPath = join(componentsRoot, entry)
-    if (!isDir(folderPath)) continue
-
-    // The `ui` and `templates` layers hold blocks one level deeper
-    if (BLOCK_LAYERS.has(entry)) {
-      scanComponentRoot(folderPath)
-      continue
-    }
-
-    // Only check PascalCase-named sub-folders (skip camelCase/kebab-case utility dirs)
-    if (!PASCAL_CASE_RE.test(entry)) continue
-
-    checkComponentFolder({
-      folderName: entry,
-      folderPath,
-      relPath: folderPath.replace(`${REPO_ROOT}/`, '')
-    })
-  }
-}
-
-for (const appDir of appDirs) {
-  const componentsRoot = join(appDir, 'src', 'components')
-  scanComponentRoot(componentsRoot)
-}
-
-// Also check nested screen components (src/screens/<Screen>/components/<Comp>/)
-for (const appDir of appDirs) {
-  const screensRoot = join(appDir, 'src', 'screens')
-  if (!isDir(screensRoot)) continue
-
-  for (const screenEntry of readDir(screensRoot)) {
-    const screenPath = join(screensRoot, screenEntry)
-    if (!isDir(screenPath) || IGNORED_DIRS.has(screenEntry)) continue
-
-    const screenComponentsRoot = join(screenPath, 'components')
-    if (!isDir(screenComponentsRoot)) continue
-
-    for (const compEntry of readDir(screenComponentsRoot)) {
-      if (IGNORED_DIRS.has(compEntry)) continue
-      const compPath = join(screenComponentsRoot, compEntry)
-      if (!isDir(compPath)) continue
-      if (!PASCAL_CASE_RE.test(compEntry)) continue
-
-      checkComponentFolder({
-        folderName: compEntry,
-        folderPath: compPath,
-        relPath: compPath.replace(`${REPO_ROOT}/`, '')
-      })
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Report
-// ---------------------------------------------------------------------------
-
-if (totalChecked === 0) {
-  console.log('verify-structure: OK — no screen or component blocks found (nothing to check).')
-  process.exit(0)
-}
-
-if (failures.length === 0) {
-  console.log(
-    `verify-structure: PASS — ${totalChecked} block(s) checked. ` +
-      'All screen and component folder contracts satisfied.'
+// Only when run: the companion imports the gate, and an exit at module scope
+// would end the test process on import.
+const main = () => {
+  const contract = readArchitecture({ root: REPO_ROOT })
+  const apps = readApps({ root: REPO_ROOT })
+  const blocks = apps.reduce(
+    (sum, { entries }) => sum + blocksOf({ contract, entries }).length,
+    0
   )
-  process.exit(0)
+  reportGate({
+    context: { apps, contract },
+    denominator: `${blocks} block(s) of ${apps.length} app(s)`,
+    gate
+  })
 }
 
-console.error(
-  `\nverify-structure: FAIL — ${failures.length} violation(s) found:\n`
-)
-for (const { path, rule, detail } of failures) {
-  console.error(`  [${rule}] ${path}`)
-  console.error(`    ${detail}`)
-}
-console.error(
-  '\nRules:\n' +
-    '  • Screen folders (src/screens/<Name>/): must be PascalCase, have index.ts + <Name>.screen.tsx.\n' +
-    '  • Component folders (src/components[/ui]/<Name>/): must be PascalCase, have index.ts + <Name>.component.tsx.\n' +
-    '  • Screen-scoped component folders (src/screens/<S>/components/<Name>/): same component rules.\n'
-)
-process.exit(1)
+if (import.meta.url === pathToFileURL(argv[1]).href) main()

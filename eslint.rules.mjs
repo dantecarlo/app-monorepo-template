@@ -84,7 +84,8 @@ const NO_TESTID_SELECTORS = [
 // ---------------------------------------------------------------------------
 // fetch-in-views ban (code-standards Rule 6: "Never call fetch directly in
 // components or hooks — always through a service function"). Applied to
-// *.screen.tsx / *.component.tsx / *.hook.ts via NO_FETCH_IN_VIEW_OVERRIDE.
+// *.screen.tsx / *.component.tsx / *.provider.tsx / *.hook.ts via
+// NO_FETCH_IN_VIEW_OVERRIDE.
 // Covers both bare `fetch(...)` and member `*.fetch(...)` (e.g. window.fetch).
 // ---------------------------------------------------------------------------
 const NO_FETCH_SELECTORS = [
@@ -303,10 +304,11 @@ const FILENAME_MATCH_GLOB = '**/src/**/!(index).{ts,tsx}'
 // is false, so only the final extension is removed), so the suffix glob is
 // matched against e.g. `useItems.hook` / `X.screen` — NO trailing `.{ts,tsx}`.
 const FILENAME_SUFFIX_GLOB =
-  '*.{component,screen,style,hook,service,adapter,type,store,constant,helper,config,schema,spec,test}'
+  '*.{component,screen,provider,style,hook,service,adapter,type,store,constant,helper,config,schema,spec,test}'
 
 const FILENAME_NAMING_MESSAGE =
   'Source files must use a fractal suffix: .component.tsx / .screen.tsx / ' +
+  '.provider.tsx / ' +
   '.style.ts / .hook.ts / .service.ts / .adapter.ts / .type.ts / ' +
   '.store.ts / .constant.ts / .helper.ts / .config.ts / .schema.ts / ' +
   '.test.{ts,tsx} — or be an index.ts barrel (code-standards Rule 4).'
@@ -326,9 +328,9 @@ export const FILENAME_RULES = {
   ]
 }
 
-// PascalCase on the block folders inside an app's components/ui and
-// components/templates (shadcn keeps ui/ itself lowercase by convention, and
-// templates/ follows it; this matches their CONTENTS only). A
+// PascalCase on the block folders inside an app's components/ui, templates
+// and providers (shadcn keeps ui/ itself lowercase by convention, and the
+// layer folders follow it; this matches their CONTENTS only). A
 // block's __tests__/ folder keeps its own name. check-file matches the glob
 // anywhere in the folder path (`contains`) and checks every part a wildcard
 // captures, so the glob starts at src/ and names no app: the app folder would
@@ -337,8 +339,9 @@ export const UI_FOLDER_CASING_RULES = {
   'check-file/folder-naming-convention': [
     'error',
     {
-      'src/components/templates/**/!(__tests__)/': 'PASCAL_CASE',
-      'src/components/ui/**/!(__tests__)/': 'PASCAL_CASE'
+      'src/components/ui/**/!(__tests__)/': 'PASCAL_CASE',
+      'src/providers/**/!(__tests__)/': 'PASCAL_CASE',
+      'src/templates/**/!(__tests__)/': 'PASCAL_CASE'
     }
   ]
 }
@@ -480,7 +483,7 @@ const LOGIC_IN_HOOK_SELECTOR_SET = [
 ]
 
 export const LOGIC_IN_HOOK_OVERRIDE = {
-  files: ['**/*.screen.tsx', '**/*.component.tsx'],
+  files: ['**/*.screen.tsx', '**/*.component.tsx', '**/*.provider.tsx'],
   rules: {
     // 2+ useState / branching handlers / captured .map/.filter/.sort/.reduce
     // derivations are logic, not render — ERROR.
@@ -596,7 +599,7 @@ export const TEST_INFRA_OVERRIDE = {
 
 export const TW4_NAMED_WIDTH_OVERRIDE = {
   files: ['**/*.tsx', '**/*.style.ts', '**/*.style.tsx'],
-  ignores: ['**/*.component.tsx', '**/*.screen.tsx'],
+  ignores: ['**/*.component.tsx', '**/*.screen.tsx', '**/*.provider.tsx'],
   rules: {
     // Re-spread the test-id ban alongside the TW4 width guard — this block
     // redeclares no-restricted-syntax, which replaces (not merges) the base.
@@ -636,7 +639,12 @@ export const DTS_FILE_OVERRIDE = {
 // their siblings first, so it enters with no exemption file.
 // ---------------------------------------------------------------------------
 export const SUFFIX_CONTRACT_OVERRIDE = {
-  files: ['**/*.component.tsx', '**/*.screen.tsx', '**/*.hook.ts'],
+  files: [
+    '**/*.component.tsx',
+    '**/*.screen.tsx',
+    '**/*.provider.tsx',
+    '**/*.hook.ts'
+  ],
   rules: { 'local/suffix-contract': 'error' }
 }
 
@@ -706,6 +714,7 @@ export const DATA_ACCESS_OVERRIDES = [
     files: [
       'apps/*/src/**/*.hook.ts',
       'apps/*/src/**/*.component.tsx',
+      'apps/*/src/**/*.provider.tsx',
       'apps/*/src/**/*.screen.tsx'
     ],
     ignores: APP_TESTS,
@@ -780,9 +789,9 @@ export const wrappedImportOverride = ({ workspaceRoot }) => ({
 // imports no other block, a template imports only ui blocks, its own files
 // and the layout; and a data state travels as one state that is always drawn.
 // Wired by pattern over every app; the template rules read whether an app has
-// src/components/templates/ under `workspaceRoot`, so an app with no
-// templates is not judged, and the data-state rule reads the props types of
-// the app and of @app/ui-contracts there.
+// src/templates/, the templates layer's folder, under `workspaceRoot`, so an
+// app with no templates is not judged, and the data-state rule reads the
+// props types of the app and of @app/ui-contracts there.
 // ---------------------------------------------------------------------------
 export const screenTemplatesOverride = ({ workspaceRoot }) => ({
   files: ['apps/*/src/**/*.{ts,tsx}'],
@@ -792,6 +801,18 @@ export const screenTemplatesOverride = ({ workspaceRoot }) => ({
     'local/screen-imports-templates': ['error', { workspaceRoot }],
     'local/template-imports-ui': ['error', { workspaceRoot }]
   }
+})
+
+// ---------------------------------------------------------------------------
+// The import matrix of the layer contract (ADR 0007): every `@/` import of a
+// file under an app's src/ reaches only the layers its layer's row lists.
+// Wired by pattern over every app; the rule reads the contract,
+// .agents/contracts/architecture.json, under `workspaceRoot`.
+// ---------------------------------------------------------------------------
+export const layerImportsOverride = ({ workspaceRoot }) => ({
+  files: ['apps/*/src/**/*.{ts,tsx}'],
+  plugins: { local: localRules },
+  rules: { 'local/layer-imports': ['error', { workspaceRoot }] }
 })
 
 export const STYLE_PILLAR_OVERRIDE = {

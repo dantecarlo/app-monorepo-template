@@ -3,7 +3,7 @@
 > **Governs:** `scripts/report-doc-drift.mjs`, `scripts/doc-drift.detect.mjs`, `scripts/verify-doc-paths.mjs`, `scripts/doc-paths.detect.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generators`
 > **ID prefix:** `DOCDRIFT`
 > **Derived from:** `docs/harness.md`, `openspec/README.md`
-> **Verified against the code:** 2026-12-04 at `4eb1e537`
+> **Verified against the code:** 2026-12-07 at `2c5990a7`
 
 ## Purpose
 
@@ -152,7 +152,7 @@ generator's documents has markers for, and markers under the generator's id that
 generator writes. A document that does not exist, because a pruned capability removed it, is
 skipped, with its blocks.
 
-**Evidence:** `scripts/docs-generate.mjs:63-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`
+**Evidence:** `scripts/docs-generate.mjs:63-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`
 
 #### Scenario: one generator, two documents
 
@@ -177,8 +177,8 @@ skipped, with its blocks.
 
 ### Requirement: DOCDRIFT-06 — The skill, agent and gate step lists of the docs are generated
 
-The registry SHALL hold three generators besides the screen-templates one: the skills list, a
-table of each `.claude/skills/<name>/SKILL.md` with its name and the first sentence of its
+The registry SHALL hold, besides the screen-templates generator (TMPL-07) and the layers
+generator (harness/architecture ARCH-07), three generators: the skills list, a table of each `.claude/skills/<name>/SKILL.md` with its name and the first sentence of its
 description; the agents list, the same for each `.agents/agents/<name>.agent.md`; and the gate
 steps list, a table of each step of `.agents/contracts/gates.json` with its id, stage, profile
 and cost; each written between markers in the document that held that listing by hand, one
@@ -187,7 +187,7 @@ capability, as a block of its own, so the prune of a capability drops its entrie
 region and what is left equals what the generator then writes; built on shared renderers for a
 table, a folder tree and a frontmatter read, which the generator of a later contract reuses.
 
-**Evidence:** `scripts/docs-generators/inventories.mjs:86-126`, `scripts/docs-generators/inventories.mjs:130-164`, `scripts/docs-generators/inventories.mjs:166-206`, `scripts/docs-generators/render.mjs:28-40`, `scripts/docs-generators/render.mjs:85`
+**Evidence:** `scripts/docs-generators/index.mjs:20-26`, `scripts/docs-generators/inventories.mjs:86-126`, `scripts/docs-generators/inventories.mjs:130-164`, `scripts/docs-generators/inventories.mjs:166-206`, `scripts/docs-generators/render.mjs:28-40`, `scripts/docs-generators/render.mjs:85`
 
 #### Scenario: the lists match their sources
 
@@ -306,7 +306,7 @@ and `report:doc-drift` as steps of `.agents/contracts/gates.json`, the path chec
 `core` capability and the report by `sdd`, whose scripts it imports, so a doc behind its code, a cited path that is gone and a stale generated block each
 stop the gate.
 
-**Evidence:** `.agents/contracts/gates.json:224-237`, `.agents/contracts/gates.json:465-479`
+**Evidence:** `.agents/contracts/gates.json:224-237`, `.agents/contracts/gates.json:472-486`
 
 #### Scenario: the registry of this repository
 
@@ -336,7 +336,7 @@ the cited file holds, or shifts past its end, sits in a region whose condition n
 region's owner. The check iterates the capabilities and presets the manifest declares and names
 none, so a project runs it for those it still declares.
 
-**Evidence:** `scripts/prune-boundary.docs.test.mjs:82-98`, `scripts/prune-boundary.docs.test.mjs:118-126`, `scripts/prune-boundary.docs.test.mjs:132-152`, `scripts/prune-boundary.docs.test.mjs:184-242`, `scripts/prune-boundary.docs.test.mjs:256-274`, `scripts/manifest-owners.mjs:236-243`, `scripts/docs-generators/inventories.mjs:112-126`, `scripts/docs-generate.mjs:89-130`
+**Evidence:** `scripts/prune-boundary.docs.test.mjs:83-99`, `scripts/prune-boundary.docs.test.mjs:119-127`, `scripts/prune-boundary.docs.test.mjs:133-153`, `scripts/prune-boundary.docs.test.mjs:185-244`, `scripts/prune-boundary.docs.test.mjs:258-276`, `scripts/manifest-owners.mjs:236-243`, `scripts/docs-generators/inventories.mjs:112-126`, `scripts/docs-generate.mjs:89-130`
 
 #### Scenario: every selection `/init` offers
 

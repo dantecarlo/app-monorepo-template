@@ -25,7 +25,11 @@ description: >
 3. Read the types file (`{Name}.type.ts`)
 4. Read the test file (`__tests__/{Name}.component.test.tsx`, in the block's own folder)
 5. Read the styles file (`{Name}.style.ts`) if relevant to the change
-6. Run the Wrapper Detection Flow below
+6. Read the block's row in the layer contract, `.agents/contracts/architecture.json`: a new file
+   takes a suffix that row allows, a new child folder one its block allows, and a new `@/` import
+   reaches only a layer the row lists (`verify:architecture`, `local/layer-imports`). Logic that
+   needs a layer the row does not list moves to a layer that may import it, or arrives as a prop.
+7. Run the Wrapper Detection Flow below
 
 ---
 
@@ -72,7 +76,8 @@ Rules:
 - Never `any` for new prop types
 - Never a type of a UI kit or a primitive (`VariantProps`, `FallbackProps`, `StatusBarStyle`): a
   variant prop takes the block's own union (Type C), and a wrapped primitive's prop takes the
-  wrapper's own type (`IAsyncBoundaryFallbackProps`, `StatusBarStyleType`)
+  project's own type: the wrapper's (`IAsyncBoundaryFallbackProps`), or the one a seam the block
+  may import declares (`StatusBarStyleType` of mobile's `lib/theme`)
 - A caller that needs what a wrapper does not pass yet gets it as a prop of the wrapper, never by
   importing the primitive: a `react-native` primitive a `ui/` block is named after (`Text`,
   `Modal`, `Button`, `StatusBar`) is imported only under that block's folder

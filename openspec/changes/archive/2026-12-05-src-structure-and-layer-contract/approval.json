@@ -1,0 +1,27 @@
+{
+  "$comment": "The owner's approval of the rule files this change writes, read by the write guard (docs/harness.md section 3f): while the change is open, the guard stops asking before a write of a file ruleFiles lists. Written only on the owner's yes, from the proposal's Rule files section; writing it asks the owner, and that prompt is the approval. change is this folder's name; ruleFiles holds checkout-relative paths, or globs whose first segment has no wildcard; a file the policy marks approvable: false, an approval record and a .git are never covered, and an entry that reaches one makes the whole record grant nothing. Check it with pnpm write-guard:approval openspec/changes/<change>/approval.json; archiving the change ends the grant.",
+  "approvedBy": "the owner, as the template's main session relayed the answers",
+  "change": "2026-12-05-src-structure-and-layer-contract",
+  "date": "2026-12-05",
+  "ruleFiles": [
+    ".agents/contracts/gates.json",
+    "eslint.config.mjs",
+    "eslint.rules.mjs",
+    "eslint-local-rules/layer-imports.cases.mjs",
+    "scripts/verify-architecture.mjs",
+    "scripts/verify-architecture.test.mjs",
+    ".claude/skills/arch/**",
+    ".claude/skills/fractal-verify/**",
+    ".claude/skills/component/**",
+    ".claude/skills/screen/**",
+    ".claude/skills/modify/**",
+    ".claude/skills/validate-all/**",
+    ".claude/skills/test/**",
+    ".agents/agents/validator.agent.md",
+    ".claude/agents/validator.md",
+    "AGENTS.md",
+    "template.manifest.json",
+    ".agents/contracts/dependencies.json"
+  ],
+  "words": "Q1: \"yes\". Q2: \"no, because there has to be a global one, and if the local one does not use the global one, one is created for it\". Q3: \"Q3 approved\". (2026-12-05, translated from Spanish)"
+}

@@ -1,7 +1,7 @@
 # Code Standards
 
 > **Governs:** `eslint.rules.mjs`, `eslint.config.mjs`, `eslint-local-rules`, `.agents/contracts`, `scripts/verify-structure.mjs`, `scripts/verify-pairing.mjs`, `scripts/verify-tests.mjs`
-> **Verified against the code:** 2026-12-06 at `dca5bd21`
+> **Verified against the code:** 2026-12-07 at `cd2219cb`
 
 > **BINDING.** These rules apply to every change across the monorepo and must be
 > forwarded to every subagent prompt. "Preferred" does not exist here — violations
@@ -37,6 +37,9 @@ is `modify` — never scaffold a duplicate.
 - **No index:** fall back to a structural sweep — search by artifact suffix
   under the target roots and READ the candidates.
 - The index may be missing; **the reuse check never is.**
+- **Where it goes** is the layer contract's, `.agents/contracts/architecture.json`
+  (ADR 0007): the layer whose row holds what you are making, its folder under the app's
+  `src/`, its block shape and the layers it may import. Look in that layer first.
 
 Enforcement is **review**. No linter can verify "did you look first". The
 mechanical backstops (`knip` for dead and duplicate exports, `verify:maps` for
@@ -242,6 +245,8 @@ package barrel has no exception: it re-exports through `#src/`.
 | -------------- | -------------------- | ------------------------ |
 | Component      | `Name.component.tsx` | `ItemCard.component.tsx` |
 | Screen         | `Name.screen.tsx`    | `Dashboard.screen.tsx`   |
+| Provider       | `Name.provider.tsx`  | `AuthProvider.provider.tsx` |
+| Store          | `name.store.ts`      | `auth.store.ts`          |
 | Hook           | `useName.hook.ts`    | `useItems.hook.ts`       |
 | Service        | `name.service.ts`    | `items.service.ts`       |
 | Adapter        | `Name.adapter.ts`    | `Items.adapter.ts`       |
@@ -250,6 +255,11 @@ package barrel has no exception: it re-exports through `#src/`.
 | Constant       | `Name.constant.ts`   | `queryKeys.constant.ts`  |
 | Style          | `Name.style.ts`      | `ItemCard.style.ts`      |
 | Test           | `__tests__/<unit>.test.tsx` | `__tests__/ItemCard.component.test.tsx` (§ 9) |
+
+Which of these a file may carry is its layer's: the `suffixes` of its row in
+`.agents/contracts/architecture.json`, so a `.service.ts` lives only in `services/` and a
+`.provider.tsx` only in `providers/` or a vendor wrapper of `lib/`. `verify:architecture` fails a
+file whose suffix its layer does not allow; `app/` and `test/` take their frameworks' names.
 
 ---
 
@@ -491,13 +501,10 @@ Run `pnpm lint:fix` to auto-correct before committing.
 
 ## 12. Component Folder Casing
 
-<!-- region web-next -->
-
-In `apps/web/src/components/` all subfolder names are **PascalCase**.
-Feature folders at the route level follow lowercase convention (e.g.
-`features/items`, `screens/Home`).
-
-<!-- endregion web-next -->
+A block folder takes the casing its layer's row of `.agents/contracts/architecture.json`
+names: **PascalCase** under `screens/`, `providers/`, `components/` (the containers),
+`templates/`, `components/ui/` and `services/`, and **kebab-case** under `lib/`. A child folder
+keeps its row's name (`components/`, `hooks/`, `models/`), and `app/` takes its router's names.
 
 ---
 
@@ -715,9 +722,9 @@ After generating any feature, change, or fix:
    > reports the exit status of `tail`, which is always 0. Use
    > `pnpm validate > log 2>&1; echo $?`.
 
-2. **Run the grouped validator subagents** via `/validate-all` — five
-   adversarial subagents run in parallel (G-standards, G-tests, G-security,
-   G-a11y-design-dod, G-fractal). Each returns a PASS/FAIL verdict with findings tagged
+2. **Run the grouped validator subagents** via `/validate-all` — four
+   adversarial subagents run in parallel (G-tests, G-security,
+   G-a11y-design-dod, G-architecture). Each returns a PASS/FAIL verdict with findings tagged
    BLOCKER / WARNING / INFO.
 
 3. **Overall DONE** only when:
@@ -894,11 +901,19 @@ This table exists so that difference is visible.
 | Rule                        | Method        | Mechanism                                                           |
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §0 Reuse before scaffolding | review        | backstops: `knip`, `verify:maps`; `local/wrapped-import` refuses a primitive its `ui/` block wraps |
-| §0 A screen renders a template | lint       | `local/screen-imports-templates`, in an app with `src/components/templates/`: a `*.screen.tsx` under `src/screens/` that exports no component it can find (a function, `memo` or `forwardRef` of one, `export { X }`, `export default X`), imports from `@/components/` anything but a template, returns anything but a template element or `null`, or renders an element that is not a template's, its own `components/`, `Suspense` or a fragment; not a screen-local block, a route entry or a test, nor whether the template picked is the right one, which review reads |
-| §0 A template composes `ui/` | lint         | `local/template-imports-ui`: a file anywhere under `src/components/templates/`, its `hooks/` and `models/` included, importing anything but `ui/`, its own files, another template's barrel, `react`, `@app/ui-contracts`, `View`, `StyleSheet` or `Platform` of `react-native`, the layout constants, the tokens or a type; not a test |
+| §0 A screen renders a template | lint       | `local/screen-imports-templates`, in an app with `src/templates/`: a `*.screen.tsx` under `src/screens/` that exports no component it can find (a function, `memo` or `forwardRef` of one, `export { X }`, `export default X`), imports from `@/components/` anything but a template, returns anything but a template element or `null`, or renders an element that is not a template's, its own `components/`, `Suspense` or a fragment; not a screen-local block, a route entry or a test, nor whether the template picked is the right one, which review reads |
+| §0 A template composes `ui/` | lint         | `local/template-imports-ui`: a file anywhere under `src/templates/`, its `hooks/` and `models/` included, importing anything but `ui/`, its own files, another template's barrel, `react`, `@app/ui-contracts`, `View`, `StyleSheet` or `Platform` of `react-native`, the layout constants, the tokens or a type; not a test |
 | §0 The template catalog     | script + test | `docs:generate:check`: every template of the apps has its table in `docs/architecture/screen-templates.md`, generated from `@app/ui-contracts` and its type files by the TypeScript compiler, and every part's props take a contract; its cases in `docs:generate:test`; not the prose around the tables |
 | §0 Docs name what they govern | script + test | `report:doc-drift`: every doc under `docs/` (audits, ADRs and the screen map template apart) holds `Governs` and `Verified against the code` lines, and fails when a governed file changed after that commit; the ticket flow runs it with `--touched-by` before Ready for QA and Ready to merge; not whether the doc says what the code does |
 | §0 Docs cite real paths     | script + test | `verify:doc-paths`: every backticked repository path of the docs, `AGENTS.md`, `README.md`, the skills and the living specs exists and every cited line is in range; its cases in `verify:doc-paths:test`; not whether the line holds what the sentence says |
+| §0 Every folder under `src/` is a layer, a block or a child its block allows | script + test | `verify:architecture` against `.agents/contracts/architecture.json`, every app; its cases in `verify:architecture:test`; not covered: a loose file at a layer's root, whose suffix is still checked |
+| §0 A file imports only its layer's row of the matrix | lint | `local/layer-imports` at `error` on `apps/*/src/**`, type-only imports included; not covered: a specifier built at run time, and tests, which mock what their unit reaches |
+| §0 A block reaches its own layer only as far as its row allows | lint | `local/layer-imports`: a screen, a service domain and a provider their own block only, a store no other store |
+| §0 The layer contract is sound | script + test | `verify:architecture`: no layer named twice, no import of an unknown layer, no cycle |
+| §0 The architecture docs show the contract | script + test | `verify:architecture` and `docs:generate:check`: the layer tree and the import matrix between their markers equal what the `layers` generator writes; not covered: the prose around them |
+| §0 The placing skills cite the contract | test | `verify:architecture:test`: `arch`, `fractal-verify`, `component`, `screen` and `modify` name it; not covered: a layer list restated by hand, which review reads |
+| §0 Shared at the root only with two or more consumers | review | G-architecture of `validate-all`, by each layer's review note; no check knows the next consumer, so a shared unit with one consumer may be waiting for its second |
+| §0 A ui block holds no domain; a provider holds only root wiring | lint + review | the matrix in part (`local/layer-imports`: a ui block reaches no store, service or hook); the rest G-architecture, since it needs the code's intent |
 | §0 Listings come from their source | script + test | `docs:generate:check`: the skills, agents and gate steps lists are generated between `generated` markers from their folders and registry; its cases in `docs:generate:test` |
 | §1 Arrow only               | lint          | `func-style` + `no-restricted-syntax`                               |
 | §1.1 ES6+ over ES5          | **none yet**  | needs `no-var`, `prefer-const`, ES5-shape selectors                 |
@@ -907,6 +922,8 @@ This table exists so that difference is visible.
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
 | §3 File suffixes            | lint          | `check-file/filename-naming-convention`                             |
 | §3.1 Type placement         | lint          | `local/suffix-contract` on views and hooks                          |
+| §3 A file's suffix is one its layer allows | script | `verify:architecture`; not covered: `app/` and `test/`, named by their frameworks |
+| §3 A provider is a view with its test | lint + script | `check-file` and the view overrides on `*.provider.tsx`; `verify:tests` reports a provider with no test |
 | §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention`                              |
 | §5 Single-object params     | **warn only** | `local/single-object-params` at `warn`; no `--max-warnings 0` (§20) |
 | §6 Service + adapter paired | script + test | `verify:pairing` (and `:test`): every domain folder of `src/services/` PascalCase, with its barrel, a service and each service's adapter |
@@ -918,7 +935,7 @@ This table exists so that difference is visible.
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |
 | §10 Auto-sort               | lint          | `simple-import-sort/*`, `perfectionist/sort-*`, `sort-keys`         |
 | §11 No JSX prop spreading   | lint          | `react/jsx-props-no-spreading`                                      |
-| §12 Component folder casing | script+lint   | `verify:structure`; `check-file/folder-naming-convention` on every app's `src/components/ui/` |
+| §12 Component folder casing | script+lint   | `verify:structure`, reading the block layers, entries and casing from the layer contract; `check-file/folder-naming-convention` on every app's `src/components/ui/`, `src/templates/` and `src/providers/` |
 | §13 Prettier                | **partial**   | `prettier/prettier` on workspace TS/TSX; `format:check` has no task |
 | §14 Data flow               | review        | —                                                                   |
 | §14 An adapter only through the wrapper | lint | `local/adapter-only-in-wrapper` on hooks, components and screens: an `adapt*` a module of a `services` folder exports, referenced anywhere but as the value of an `adapter` option; not an adapter reached another way, nor a server read, which adapts by hand because no wrapper runs on the server |
@@ -1084,7 +1101,8 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   variants with unions its `*.constant.ts` declares, one tuple of option names per variant and the
   union it derives (`BUTTON_SIZE_VARIANTS`, `ButtonSizeType`), as the mobile constants do, never
   with the kit's `VariantProps`; the async boundary's fallback takes `IAsyncBoundaryFallbackProps`
-  and the status bar `StatusBarStyleType`. `VariantUnionsType` of the shared variants helper reads
+  and the status bar `StatusBarStyleType`, which mobile's theme seam `lib/theme` declares beside
+  the root theme hook. `VariantUnionsType` of the shared variants helper reads
   the variants a `tv` config takes, and each block's `__tests__/<Block>.constant.test.ts` compares
   its unions and tuples with it, so typecheck fails when they disagree.
 - **A different look** is a variant or a prop of a `ui/` block, never a class in the screen.

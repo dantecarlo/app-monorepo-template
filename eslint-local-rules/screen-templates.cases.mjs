@@ -45,7 +45,7 @@ const {
 const MOBILE = 'apps/mobile/src'
 const WEB = 'apps/web/src'
 const TEMPLATED_ROOT = mkdtempSync(join(tmpdir(), 'screen-templates-'))
-mkdirSync(join(TEMPLATED_ROOT, MOBILE, 'components/templates'), {
+mkdirSync(join(TEMPLATED_ROOT, MOBILE, 'templates'), {
   recursive: true
 })
 after(() => rmSync(TEMPLATED_ROOT, { recursive: true }))
@@ -64,14 +64,14 @@ const refused = ({ code, kinds, name, path }) => ({
 
 const SCREEN = `${MOBILE}/screens/Settings/Settings.screen.tsx`
 const WEB_SCREEN = `${WEB}/screens/Settings/Settings.screen.tsx`
-const TEMPLATE = `${MOBILE}/components/templates/InfoTemplate/InfoTemplate.component.tsx`
+const TEMPLATE = `${MOBILE}/templates/InfoTemplate/InfoTemplate.component.tsx`
 
 const SCREEN_CASES = {
   invalid: [
     refused({
       code: [
         "import { Button } from '@/components/ui/Button'",
-        "import * as ScreenTemplate from '@/components/templates/ScreenTemplate'",
+        "import * as ScreenTemplate from '@/templates/ScreenTemplate'",
         'export const SettingsScreen = () => <ScreenTemplate.Root><Button /></ScreenTemplate.Root>'
       ].join('\n'),
       kinds: [SCREEN_IMPORTS_COMPONENT, SCREEN_ELEMENT],
@@ -101,7 +101,7 @@ const SCREEN_CASES = {
     refused({
       code: [
         "import { View } from 'react-native'",
-        "import * as ScreenTemplate from '@/components/templates/ScreenTemplate'",
+        "import * as ScreenTemplate from '@/templates/ScreenTemplate'",
         'const SettingsScreen = () => (',
         '  <ScreenTemplate.Root>',
         '    <div />',
@@ -125,7 +125,7 @@ const SCREEN_CASES = {
     at({
       code: [
         "import { Suspense } from 'react'",
-        "import * as ScreenTemplate from '@/components/templates/ScreenTemplate'",
+        "import * as ScreenTemplate from '@/templates/ScreenTemplate'",
         "import { AboutLinks } from '@/screens/About/components/AboutLinks'",
         'export const AboutScreen = () => {',
         '  if (!ready) return null',
@@ -175,7 +175,7 @@ const TEMPLATE_CASES = {
       path: TEMPLATE
     }),
     refused({
-      code: "import { SCREEN_TEMPLATE } from '@/components/templates/ScreenTemplate/ScreenTemplate.style'",
+      code: "import { SCREEN_TEMPLATE } from '@/templates/ScreenTemplate/ScreenTemplate.style'",
       kinds: [TEMPLATE_IMPORT],
       name: "a template that reaches another template's files is refused",
       path: TEMPLATE
@@ -184,7 +184,7 @@ const TEMPLATE_CASES = {
       code: "import { useSessionStore } from '@/stores/session.store'",
       kinds: [TEMPLATE_IMPORT],
       name: "a template's hooks and a host primitive are judged",
-      path: `${MOBILE}/components/templates/InfoTemplate/hooks/useInfoTemplate.hook.ts`
+      path: `${MOBILE}/templates/InfoTemplate/hooks/useInfoTemplate.hook.ts`
     }),
     refused({
       code: "import { ScrollView, View } from 'react-native'",
@@ -200,14 +200,14 @@ const TEMPLATE_CASES = {
         "import { View } from 'react-native'",
         "import type { ScrollView } from 'react-native'",
         "import { ScreenHeader } from '@/components/ui/ScreenHeader'",
-        "import { INFO_TEMPLATE } from '@/components/templates/InfoTemplate/InfoTemplate.style'",
+        "import { INFO_TEMPLATE } from '@/templates/InfoTemplate/InfoTemplate.style'",
         "import type { IItem } from '@app/core'"
       ].join('\n'),
       name: 'a template that composes ui blocks passes',
       path: TEMPLATE
     }),
     at({
-      code: "import * as ScreenTemplate from '@/components/templates/ScreenTemplate'",
+      code: "import * as ScreenTemplate from '@/templates/ScreenTemplate'",
       name: 'a preset that builds on the base template through its barrel passes',
       path: TEMPLATE
     }),
@@ -219,7 +219,7 @@ const TEMPLATE_CASES = {
     at({
       code: "import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'",
       name: 'a template test is not judged',
-      path: `${MOBILE}/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx`
+      path: `${MOBILE}/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx`
     })
   ]
 }

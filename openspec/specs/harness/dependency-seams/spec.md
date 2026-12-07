@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-05 at `f2aa2a8d`
+> **Verified against the code:** 2026-12-07 at `cd2219cb`
 
 ## Purpose
 
@@ -86,7 +86,7 @@ builtin resolves to the registry's `node:*` entry.
 **Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:67`,
 `eslint-local-rules/dependency-seam.detect.mjs:141-148`,
 `eslint-local-rules/dependency-seam.detect.mjs:190-193`,
-`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:954-983`
+`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:961-990`
 
 #### Scenario: a package nobody registered
 
@@ -110,7 +110,7 @@ builtin resolves to the registry's `node:*` entry.
 any other registered package only in a file one of its seam globs matches; a type-only import is
 judged the same way unless the entry sets `types` to `anywhere`.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:213-223`, `.agents/contracts/dependencies.json:145-148`
+**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:213-223`, `.agents/contracts/dependencies.json:141-144`
 
 #### Scenario: outside the seam
 
@@ -477,14 +477,16 @@ pair.
 
 The ESLint config SHALL apply every rule set more than one workspace shares by pattern, never by
 naming a workspace: the base rules and the filename suffix rules to every TypeScript file of
-`apps/*/**` and `packages/*/**`; the casing of `src/components/ui/` and `src/components/templates/` folders, the styling
-pillar and the screen-template rules to every app; the fractal, logic-in-hook, suffix-contract and test overrides to every file of their
-suffix; and `local/dependency-seam` at `error` to every JavaScript and TypeScript file of
-`apps/*/**` and `packages/*/**`; each block registering the plugins it needs, so an app added under
-`apps/` is judged by every shared rule with no config change.
+`apps/*/**` and `packages/*/**`; the casing of `src/components/ui/`, `src/templates/` and
+`src/providers/` folders, the styling pillar, the screen-template rules and `local/layer-imports`
+to every app; the fractal, logic-in-hook, suffix-contract and test overrides to every file of
+their suffix, `*.provider.tsx` among them; and `local/dependency-seam` at `error` to every
+JavaScript and TypeScript file of `apps/*/**` and `packages/*/**`; each block registering the
+plugins it needs, so an app added under `apps/` is judged by every shared rule with no config
+change.
 
-**Evidence:** `eslint.config.mjs:262-271`, `eslint.config.mjs:314-317`, `eslint.config.mjs:356-376`,
-`eslint.config.mjs:387`, `eslint.rules.mjs:336-344`, `eslint.rules.mjs:787-795`, `eslint.rules.mjs:677-684`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
+**Evidence:** `eslint.config.mjs:263-272`, `eslint.config.mjs:315-318`, `eslint.config.mjs:357-377`,
+`eslint.config.mjs:388`, `eslint.config.mjs:390`, `eslint.rules.mjs:338-347`, `eslint.rules.mjs:796-804`, `eslint.rules.mjs:812-816`, `eslint.rules.mjs:685-692`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
 `eslint-local-rules/ui-kit.detect.mjs:63-66`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
 
 #### Scenario: the base rules
@@ -570,9 +572,9 @@ the file.
 
 **Evidence:** `scripts/eslint-config.detect.mjs:51-60`, `scripts/eslint-config.detect.mjs:68-92`,
 `scripts/eslint-config.detect.mjs:96-106`, `scripts/eslint-config.detect.mjs:116-143`,
-`eslint.config.mjs:146-157`, `eslint.config.mjs:163-180`, `eslint.config.mjs:185-211`,
-`eslint.config.mjs:222-237`, `eslint.config.mjs:244`, `eslint.config.mjs:276-279`,
-`eslint.config.mjs:324-326`, `eslint.config.mjs:363`
+`eslint.config.mjs:147-158`, `eslint.config.mjs:164-181`, `eslint.config.mjs:186-212`,
+`eslint.config.mjs:223-238`, `eslint.config.mjs:245`, `eslint.config.mjs:277-280`,
+`eslint.config.mjs:325-327`, `eslint.config.mjs:364`
 
 #### Scenario: an app that declares next
 
@@ -844,7 +846,7 @@ and `packages/*` by pattern, with the workspace root the config is built for, so
 under `apps/` is judged by its own `src/components/ui/` folders and its own `src/lib/routing/`
 with no change to the config; a file outside `apps/*` and `packages/*` SHALL NOT be judged.
 
-**Evidence:** `eslint.rules.mjs:769-776`, `eslint.config.mjs:381`, `eslint-local-rules/index.mjs:1020-1028`, `eslint-local-rules/index.mjs:1036-1040`
+**Evidence:** `eslint.rules.mjs:778-785`, `eslint.config.mjs:382`, `eslint-local-rules/index.mjs:1027-1035`, `eslint-local-rules/index.mjs:1043-1047`
 
 #### Scenario: a new app
 
@@ -873,7 +875,7 @@ this shape as a malformed registry, judging nothing else against it, and SHALL f
 migration that no entry of `eslint-dependency-seam-allowlist.json` names, as stale, to be closed by
 removing it; while the allowlist cannot be read, it SHALL call no migration stale.
 
-**Evidence:** `.agents/contracts/dependencies.json:697`,
+**Evidence:** `.agents/contracts/dependencies.json:693`,
 `eslint-local-rules/dependency-seam.detect.mjs:155-166`,
 `eslint-local-rules/dependency-seam.detect.mjs:183`, `scripts/dependency-seams.detect.mjs:49-55`,
 `scripts/dependency-seams.detect.mjs:146-181`, `scripts/dependency-seams.detect.mjs:195`,
@@ -919,7 +921,7 @@ so the vendor a seam wraps stays behind its hook, helper and adapter files and a
 learns the vendor's shapes; a `core` package, the seam's own types, and the seam's other files
 SHALL pass.
 
-**Evidence:** `eslint-local-rules/data-access.detect.mjs:148-159`, `eslint-local-rules/index.mjs:1492-1526`, `eslint.rules.mjs:721-725`
+**Evidence:** `eslint-local-rules/data-access.detect.mjs:148-159`, `eslint-local-rules/index.mjs:1499-1533`, `eslint.rules.mjs:730-734`
 
 #### Scenario: a vendor type in a seam's public type
 
@@ -928,4 +930,3 @@ SHALL pass.
 - **WHEN** ESLint runs
 - **THEN** each is reported, and `react`, the seam's own types, the seam's hook and a test pass
 - **Test:** `eslint-local-rules/data-access.cases.mjs` › "seam-type-vendor-free refuses a vendor import in a seam's public type"
-

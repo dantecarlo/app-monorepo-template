@@ -1,7 +1,7 @@
 import React from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { useToastStore } from '@/stores/toast.store'
 import { withCopy } from '@/test/intl.helper'
 import { MOCK_ITEM_DTOS } from '@/test/mocks/items.mock'

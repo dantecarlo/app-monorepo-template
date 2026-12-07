@@ -1,7 +1,7 @@
 import type { IAppTranslator, TranslationKeyType } from '@app/i18n'
 import { useLocale, useTranslations } from 'next-intl'
 
-import { toSupportedLanguage } from '@/i18n/locale.helper'
+import { toSupportedLanguage } from '@/lib/i18n/locale.helper'
 
 /**
  * The translator of a client component, over the context AppI18nProvider

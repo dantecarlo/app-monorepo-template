@@ -22,10 +22,10 @@
       "category": "ui",
       "owner": "core",
       "seam": [
-        "apps/*/src/components/templates/**",
         "apps/*/src/components/ui/**",
         "apps/*/src/lib/query/**",
-        "apps/*/src/screens/**"
+        "apps/*/src/screens/**",
+        "apps/*/src/templates/**"
       ],
       "note": "The props contract of every template and the data state (decision 0004): templates and ui blocks implement them, screen hooks build a state with toDataState, and lib/query hands it the query flags."
     },
@@ -85,12 +85,8 @@
       "name": "next-intl",
       "category": "infra",
       "owner": "web-next",
-      "seam": [
-        "apps/web/src/lib/i18n/**",
-        "apps/web/src/i18n/request.config.ts",
-        "apps/web/next.config.ts"
-      ],
-      "note": "Behind IAppTranslator of @app/i18n, which apps/web/src/lib/i18n/ implements. Two framework files name it as well: the request config, whose getRequestConfig call next-intl loads by path, and the Next config, which loads the plugin."
+      "seam": ["apps/web/src/lib/i18n/**", "apps/web/next.config.ts"],
+      "note": "Behind IAppTranslator of @app/i18n, which apps/web/src/lib/i18n/ implements, together with the request config whose getRequestConfig call next-intl loads by path. One framework file names it as well: the Next config, which loads the plugin."
     },
     {
       "name": "react-i18next",
@@ -248,7 +244,7 @@
       "owner": "mobile-expo",
       "seam": [
         "apps/mobile/src/components/ui/Screen/Screen.component.tsx",
-        "apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.component.tsx"
+        "apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx"
       ],
       "note": "The root's provider is AppSafeAreaProvider of lib/bootstrap, and ui/Screen is the one block that reads its insets: a full-screen layout is a template on Screen, never a ui block of its own (decision 0004)."
     },
@@ -265,7 +261,7 @@
       "seam": [
         "apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx"
       ],
-      "note": "Behind the StatusBar block, whose StatusBarStyleType the root layout and lib/theme name instead of the library's style type."
+      "note": "Behind the StatusBar block, which takes the StatusBarStyleType lib/theme declares instead of the library's style type."
     },
     {
       "name": "@sentry/nextjs",

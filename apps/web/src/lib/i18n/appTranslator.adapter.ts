@@ -5,8 +5,8 @@ import type {
 } from '@app/i18n'
 import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 
-import { toSupportedLanguage } from '@/i18n/locale.helper'
 import type { AppMessagesType } from '@/lib/i18n/AppI18nProvider.type'
+import { toSupportedLanguage } from '@/lib/i18n/locale.helper'
 
 // The request's translation, as the request config resolved it, for server
 // components: the same IAppTranslator the client hook gives, and the locale

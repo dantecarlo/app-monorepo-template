@@ -9,7 +9,9 @@ import {
   IMAGE_CACHE_CONTROL_VALUE
 } from '@/lib/image-delivery/imageCacheHeaders.constant'
 
-const withNextIntl = createNextIntlPlugin('./src/i18n/request.config.ts')
+const withNextIntl = createNextIntlPlugin(
+  './src/lib/i18n/request.config.ts'
+)
 
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },

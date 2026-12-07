@@ -1,3 +1,4 @@
+import { AppError } from '@app/core'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { toQueryKey } from '@/lib/query/queryKey.helper'
@@ -8,19 +9,18 @@ import {
 } from '@/test/query.helper'
 import { act, renderHook, waitFor } from '@/test/test.helper'
 
-const { mockAddToast } = vi.hoisted(() => ({ mockAddToast: vi.fn() }))
-
-vi.mock('@/stores/toast.store', () => ({
-  useToastStore: (
-    selector: (s: { add: typeof mockAddToast }) => unknown
-  ) => selector({ add: mockAddToast })
+const { TRANSLATED, mockNotify } = vi.hoisted(() => ({
+  TRANSLATED: {
+    'errors.itemsSaveFailed': 'Could not save the item'
+  } as Record<string, string>,
+  mockNotify: vi.fn()
 }))
 
 vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   useAppTranslator: () => ({
-    has: () => false,
+    has: (key: string) => key in TRANSLATED,
     locale: 'en',
-    t: (key: string) => key
+    t: (key: string) => TRANSLATED[key] ?? key
   })
 }))
 
@@ -52,13 +52,13 @@ describe('useAppMutation', () => {
           mutation: async () => 'ok',
           successMessage: 'Saved!'
         }),
-      { wrapper: createQueryWrapper() }
+      { wrapper: createQueryWrapper({ notify: mockNotify }) }
     )
 
     act(() => result.current.mutate(undefined))
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(mockAddToast).toHaveBeenCalledWith(
+    expect(mockNotify).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Saved!', variant: 'success' })
     )
   })
@@ -73,15 +73,39 @@ describe('useAppMutation', () => {
             throw new Error('boom')
           }
         }),
-      { wrapper: createQueryWrapper() }
+      { wrapper: createQueryWrapper({ notify: mockNotify }) }
     )
 
     act(() => result.current.mutate(undefined))
 
     await waitFor(() => expect(result.current.isError).toBe(true))
-    expect(mockAddToast).toHaveBeenCalledWith(
+    expect(mockNotify).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Save failed', variant: 'error' })
     )
+  })
+
+  test("a failed mutation hands its error toast to the provider's notifier", async () => {
+    const { result } = renderHook(
+      () =>
+        useAppMutation({
+          key: SAVE_KEY,
+          mutation: async (): Promise<string> => {
+            throw new AppError({
+              code: 'ITEMS_SAVE_FAILED',
+              messageKey: 'errors.itemsSaveFailed'
+            })
+          }
+        }),
+      { wrapper: createQueryWrapper({ notify: mockNotify }) }
+    )
+
+    act(() => result.current.mutate(undefined))
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(mockNotify).toHaveBeenCalledExactlyOnceWith({
+      message: 'Could not save the item',
+      variant: 'error'
+    })
   })
 
   test('still runs the caller onSuccess callback', async () => {

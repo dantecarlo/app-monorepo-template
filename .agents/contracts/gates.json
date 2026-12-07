@@ -455,11 +455,34 @@
       "blind": "exported-cases"
     },
     {
-      "id": "verify:structure",
+      "id": "verify:architecture:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds",
+      "blind": "exported-cases"
+    },
+    {
+      "id": "verify:architecture",
       "capability": "core",
       "stage": "repository",
       "profile": "standard",
       "cost": "instant"
+    },
+    {
+      "id": "verify:structure:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "verify:structure",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "instant",
+      "blind": "exported-cases"
     },
     {
       "id": "verify:doc-paths:test",
