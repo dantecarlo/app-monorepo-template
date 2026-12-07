@@ -2,8 +2,11 @@
 // ---------------------------------------------------------------------------
 // claude-hook — end to end: the real hook as Claude Code runs it, a
 // PreToolUse payload on stdin and the committed policy and agent context of
-// this checkout. The broken-guard cases run a copy of the hook from a
-// scratch tree in the OS temp directory, which `withScratchTree` removes;
+// this checkout. A case whose answer depends on what no approval covers
+// writes into a scratch checkout with no open SDD change (withCheckout), so
+// no open change of this one decides it. The broken-guard cases run a copy
+// of the hook from a scratch tree in the OS temp directory, which
+// `withScratchTree` removes;
 // the junction case builds its own scratch tree and removes it. No case
 // imports the hook: each spawns it, and each checks it never prints allow
 // (claude-hook.fixtures.mjs). The shell tools are claude-hook.shell.test.mjs's.
@@ -27,7 +30,8 @@ import {
   rawHookOutput,
   REPO_ROOT,
   RETIRED_GUARD_VARIABLE,
-  spawnHook
+  spawnHook,
+  withCheckout
 } from './claude-hook.fixtures.mjs'
 import { AGENT_CONTEXT_FILE, POLICY_FILE } from './policy.mjs'
 
@@ -38,27 +42,36 @@ const RETIRED_ENV = Object.freeze({
 const RETIRED = `${RETIRED_GUARD_VARIABLE.variable}=${RETIRED_GUARD_VARIABLE.value}`
 
 test('END TO END: the main session is asked before it writes AGENTS.md', () => {
-  const output = spawnHook({
-    input: payloadFor({ filePath: join(REPO_ROOT, 'AGENTS.md') })
+  withCheckout({
+    use: ({ root }) => {
+      const output = spawnHook({
+        input: payloadFor({ cwd: root, filePath: join(root, 'AGENTS.md') })
+      })
+      assert.equal(output?.hookEventName, 'PreToolUse')
+      assert.equal(output.permissionDecision, 'ask')
+      assert.match(output.permissionDecisionReason, /AGENTS\.md/)
+      assert.match(
+        output.permissionDecisionReason,
+        /"A rule is not edited to fit the work"/
+      )
+    }
   })
-  assert.equal(output?.hookEventName, 'PreToolUse')
-  assert.equal(output.permissionDecision, 'ask')
-  assert.match(output.permissionDecisionReason, /AGENTS\.md/)
-  assert.match(
-    output.permissionDecisionReason,
-    /"A rule is not edited to fit the work"/
-  )
 })
 
 for (const tool of ['Edit', 'NotebookEdit']) {
   test(`END TO END: ${tool} of a rule file asks the main session too`, () => {
-    const output = spawnHook({
-      input: payloadFor({
-        filePath: join(REPO_ROOT, '.claude', 'skills', 'sdd', 'SKILL.md'),
-        tool
-      })
+    withCheckout({
+      use: ({ root }) => {
+        const output = spawnHook({
+          input: payloadFor({
+            cwd: root,
+            filePath: join(root, '.claude', 'skills', 'sdd', 'SKILL.md'),
+            tool
+          })
+        })
+        assert.equal(output?.permissionDecision, 'ask')
+      }
     })
-    assert.equal(output?.permissionDecision, 'ask')
   })
 }
 
@@ -95,53 +108,73 @@ test('END TO END: a validator write under the OS temp dir prints nothing', () =>
 })
 
 test('END TO END: sdd-steward is asked before a rule file and left alone elsewhere', () => {
-  assert.equal(
-    spawnHook({
-      input: payloadFor({
-        agent: 'sdd-steward',
-        filePath: join(REPO_ROOT, 'AGENTS.md')
-      })
-    })?.permissionDecision,
-    'ask'
-  )
-  assert.equal(
-    spawnHook({
-      input: payloadFor({
-        agent: 'sdd-steward',
-        filePath: join(REPO_ROOT, 'openspec', 'changes', 'x', 'tasks.md')
-      })
-    }),
-    null
-  )
+  withCheckout({
+    use: ({ root }) => {
+      assert.equal(
+        spawnHook({
+          input: payloadFor({
+            agent: 'sdd-steward',
+            cwd: root,
+            filePath: join(root, 'AGENTS.md')
+          })
+        })?.permissionDecision,
+        'ask'
+      )
+      assert.equal(
+        spawnHook({
+          input: payloadFor({
+            agent: 'sdd-steward',
+            cwd: root,
+            filePath: join(root, 'openspec', 'changes', 'x', 'tasks.md')
+          })
+        }),
+        null
+      )
+    }
+  })
 })
 
 for (const input of ['refs/heads/x 2a35076', '', '42', 'null', '[]']) {
   test(`END TO END: stdin that is not a JSON payload fails closed, naming the recovery: ${JSON.stringify(input)}`, () => {
     const output = spawnHook({ input })
     assert.equal(output?.permissionDecision, 'deny')
-    assert.match(output.permissionDecisionReason, /cannot read its payload/u)
-    assert.match(output.permissionDecisionReason, /"disableAllHooks": true/u)
+    assert.match(
+      output.permissionDecisionReason,
+      /cannot read its payload/u
+    )
+    assert.match(
+      output.permissionDecisionReason,
+      /"disableAllHooks": true/u
+    )
   })
 }
 
 test(`END TO END: ${RETIRED} in the environment no longer silences the hook`, () => {
-  assert.equal(
-    spawnHook({
-      env: RETIRED_ENV,
-      input: payloadFor({
-        agent: 'validator',
-        filePath: join(REPO_ROOT, 'AGENTS.md')
-      })
-    })?.permissionDecision,
-    'deny'
-  )
-  assert.equal(
-    spawnHook({
-      env: RETIRED_ENV,
-      input: payloadFor({ filePath: join(REPO_ROOT, 'AGENTS.md') })
-    })?.permissionDecision,
-    'ask'
-  )
+  withCheckout({
+    use: ({ root }) => {
+      assert.equal(
+        spawnHook({
+          env: RETIRED_ENV,
+          input: payloadFor({
+            agent: 'validator',
+            cwd: root,
+            filePath: join(root, 'AGENTS.md')
+          })
+        })?.permissionDecision,
+        'deny'
+      )
+      assert.equal(
+        spawnHook({
+          env: RETIRED_ENV,
+          input: payloadFor({
+            cwd: root,
+            filePath: join(root, 'AGENTS.md')
+          })
+        })?.permissionDecision,
+        'ask'
+      )
+    }
+  })
 })
 
 // The hook and every module it loads, copied at their own paths, with
@@ -296,12 +329,19 @@ test('END TO END: a hook on a Node without import.meta.main still judges the cal
     },
     prefix: 'write-guard-hook-',
     use: ({ root }) => {
-      // The scratch tree is no checkout, so the target is this one's.
-      const output = spawnHook({
-        hook: join(root, GUARD_DIRECTORY, 'claude-hook.mjs'),
-        input: payloadFor({ filePath: join(REPO_ROOT, 'AGENTS.md') })
+      // The hook's scratch tree is no checkout, so the target sits in one.
+      withCheckout({
+        use: ({ root: checkout }) => {
+          const output = spawnHook({
+            hook: join(root, GUARD_DIRECTORY, 'claude-hook.mjs'),
+            input: payloadFor({
+              cwd: checkout,
+              filePath: join(checkout, 'AGENTS.md')
+            })
+          })
+          assert.equal(output?.permissionDecision, 'ask')
+        }
       })
-      assert.equal(output?.permissionDecision, 'ask')
     }
   })
 })
