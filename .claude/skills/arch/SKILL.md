@@ -87,7 +87,7 @@ exist, naming and structure are mandatory.
 | Domain / Core   | Ports (IAuthGateway, IBackendClientProvider), AppError, scrubPII | No framework or vendor imports. Lives in `@app/core`. |
 | Application     | Hooks that orchestrate ports, the `lib/query` hooks   | No UI framework imports in business logic         |
 | Infrastructure  | Service functions, adapters, store slices             | Reach TanStack Query through `lib/query`, zustand through `createAppStore`, Supabase through its port, on web Next's router and cache through `lib/routing` and `lib/cache`, and on mobile the expo-router hooks through `lib/routing` |
-| Presentation    | Components, screens, pages                            | May import any, but no direct data fetching       |
+| Presentation    | Components, screens, pages                            | Imports only what its layer's row of the matrix below lists; no direct data fetching |
 
 **Dependency direction**: inward only. Domain depends on nothing. Outer layers
 depend inward through ports/interfaces, never the reverse.
@@ -365,9 +365,10 @@ A `use{Name}.hook.ts` is **REQUIRED** when the view holds LOGIC:
 
 ALLOWED INLINE: pure render; ONE trivial boolean toggle `useState`; prop
 pass-through handlers (`onPress={onPress}`); `.map` inline in JSX that only
-renders JSX; RSC async **server** screens calling a data/use-case layer (a naked
-service call still belongs behind a colocated loader, e.g.
-`loadItemsSummary.service.ts`).
+renders JSX; RSC async **server** screens calling a data/use-case layer. A route
+starts a server read through the domain's own service in `src/services/`, never a
+loader under a screen (`app/page.tsx` starts `getItemsSummary()` of the Items
+domain).
 
 ```typescript
 // ❌ Logic stranded in the view

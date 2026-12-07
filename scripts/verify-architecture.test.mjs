@@ -8,10 +8,12 @@
 // ---------------------------------------------------------------------------
 
 import assert from 'node:assert/strict'
-import { dirname, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  ARCHITECTURE_CONTRACT_FILE,
   readApps,
   readArchitecture
 } from '../eslint-local-rules/architecture.detect.mjs'
@@ -22,6 +24,22 @@ import { gate, readLayerDocuments } from './verify-architecture.mjs'
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const REPOSITORY_CONTRACT = readArchitecture({ root: REPO_ROOT })
+
+// The skills that place a new file (ARCH-08): each names the contract as the
+// source of the file's layer, folder and allowed imports.
+const PLACING_SKILLS = [
+  'arch',
+  'fractal-verify',
+  'component',
+  'screen',
+  'modify'
+]
+
+const skillText = ({ skill }) =>
+  readFileSync(
+    join(REPO_ROOT, '.claude/skills', skill, 'SKILL.md'),
+    'utf8'
+  )
 
 const layer = ({ block, free, id, imports = [], own = 'any' }) => ({
   ...(block ? { block } : {}),
@@ -223,6 +241,18 @@ const rulesOfTree = ({ dirs, files }) =>
     .map((line) => line.split(']')[0])
 
 const CHECKS = [
+  {
+    name: 'the skills that place code cite the layer contract',
+    run: () => {
+      assert.deepEqual(
+        PLACING_SKILLS.filter(
+          (skill) =>
+            !skillText({ skill }).includes(ARCHITECTURE_CONTRACT_FILE)
+        ),
+        []
+      )
+    }
+  },
   {
     name: 'names the folder, the child folder and the suffix each refusal breaks',
     run: () => {

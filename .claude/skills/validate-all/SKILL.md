@@ -76,13 +76,13 @@ For a **one-file tweak** (e.g. renaming a constant, fixing a typo):
 
 - Run Step 1 (deterministic gate) always.
 - Run only **G-tests** if the changed file has a test pair; skip
-  G-security and G-a11y-design-dod unless the change touches those
-  areas.
+  G-security, G-a11y-design-dod and G-architecture unless the change touches those
+  areas (G-architecture: a file added to or moved under an app's `src/`).
 
 For a **multi-file change** (new feature, screen, service):
 
 - Run Step 1 always.
-- Run ALL three validator groups in parallel (Step 2).
+- Run ALL four validator groups in parallel (Step 2).
 
 ---
 
@@ -177,7 +177,7 @@ git diff --name-only HEAD
 # pass the list directly to each validator
 ```
 
-Spawn THREE `validator` subagents IN PARALLEL, one per GROUP. Pass each
+Spawn FOUR `validator` subagents IN PARALLEL, one per GROUP. Pass each
 subagent:
 
 1. Its GROUP name (exactly as below)
@@ -192,6 +192,7 @@ subagent:
 | G-tests           | New/changed logic has tests; `test()` not `it()`; semantic queries only; MSW for HTTP; error + loading paths tested; i18n catalog parity if new keys added | `.claude/skills/test/SKILL.md` + `.claude/skills/fix-test/SKILL.md` |
 | G-security        | RLS actually enforced server-side (not client-bypassed); abuse-prone forms that need Turnstile judgment                                                    | `.claude/skills/security/SKILL.md`                                  |
 | G-a11y-design-dod | Qualitative design quality: is the UI genuinely on-brand / good? Does it meet the visual intent of the dark-glass design system?                           | `.claude/skills/a11y/SKILL.md`                                      |
+| G-architecture    | What the layer contract leaves to review, over the changed files only, by the `review` note of each layer in `.agents/contracts/architecture.json`: a unit shared at the root of `src/` has two or more consumers and a screen-local one only its screen; a ui block holds no domain knowledge a container should add; a provider holds only root wiring | `.claude/skills/arch/SKILL.md` + `.claude/skills/fractal-verify/SKILL.md` |
 
 Each validator subagent must:
 
@@ -205,7 +206,7 @@ Each validator subagent must:
 
 ## Step 3 — Synthesize and report
 
-Aggregate all three group verdicts into a single report:
+Aggregate all four group verdicts into a single report:
 
 ```
 ## Validation Report
@@ -220,6 +221,7 @@ pnpm validate: PASS | FAIL
 | G-tests           | PASS/FAIL | N | N | N |
 | G-security        | PASS/FAIL | N | N | N |
 | G-a11y-design-dod | PASS/FAIL | N | N | N |
+| G-architecture    | PASS/FAIL | N | N | N |
 
 ### BLOCKERs — must fix before DONE
 {List every BLOCKER from all groups, with file:line + rule + fix}
@@ -253,7 +255,7 @@ NOT-DONE if:
 This skill is executed by the **orchestrator**. The orchestrator:
 
 1. Runs `pnpm validate` inline (Step 1) — it is a single bash command.
-2. Delegates Steps 2a–2c to THREE parallel `validator` subagent instances,
+2. Delegates Step 2 to FOUR parallel `validator` subagent instances,
    one per GROUP, using the `Agent` tool with `model: "sonnet"`.
 3. Collects all reports and synthesizes them (Step 3) inline.
 
@@ -265,7 +267,7 @@ Agent(
   subagent_type: "validator",
   model: "sonnet",
   prompt: """
-  GROUP: {G-tests | G-security | G-a11y-design-dod}
+  GROUP: {G-tests | G-security | G-a11y-design-dod | G-architecture}
 
   SCOPE (changed files):
   {absolute path list}

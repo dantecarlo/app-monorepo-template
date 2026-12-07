@@ -151,7 +151,7 @@ The `screen` skill SHALL walk the catalog's decision tree and name the template 
 renders before it writes a file, and send a screen no template fits to the `component` skill,
 which adds the template with its contract in the same change.
 
-**Evidence:** `.claude/skills/screen/SKILL.md:28-49`, `.claude/skills/component/SKILL.md:74-93`
+**Evidence:** `.claude/skills/screen/SKILL.md:28-49`, `.claude/skills/component/SKILL.md:82-101`
 
 #### Scenario: a new screen
 
