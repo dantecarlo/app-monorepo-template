@@ -44,6 +44,7 @@ import {
   TOKENS_SOURCE_OVERRIDE,
   TW4_NAMED_WIDTH_OVERRIDE,
   UI_COMPONENT_OVERRIDE,
+  layerImportsOverride,
   screenTemplatesOverride,
   UI_FOLDER_CASING_RULES,
   wrappedImportOverride
@@ -381,6 +382,8 @@ export const createConfig = ({
     // Every track call's literal property keys, over the apps' source.
     ANALYTICS_PROPERTY_OVERRIDE,
     screenTemplatesOverride({ workspaceRoot }),
+    // The import matrix of the layer contract, over every app.
+    layerImportsOverride({ workspaceRoot }),
     DTS_FILE_OVERRIDE,
 
     // Prettier must be last to disable conflicting rules.

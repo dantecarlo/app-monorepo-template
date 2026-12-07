@@ -389,6 +389,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `verify:pairing:test` | repository | standard | seconds |
 | `verify:pairing` | repository | standard | instant |
 | `verify:architecture:test` | repository | standard | seconds |
+| `verify:architecture` | repository | standard | instant |
 | `verify:structure:test` | repository | standard | seconds |
 | `verify:structure` | repository | standard | instant |
 | `verify:doc-paths:test` | repository | standard | seconds |

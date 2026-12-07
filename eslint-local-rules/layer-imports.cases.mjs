@@ -6,13 +6,16 @@
 // The rule cases lint paths of this repository's apps, judged against the
 // repository's own layer contract; their files do not exist, only their
 // paths are read.
+// The repository case lints every source file of every app as it is.
 // ---------------------------------------------------------------------------
 
-import { join } from 'node:path'
+import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { RuleTester } from 'eslint'
+import { Linter, RuleTester } from 'eslint'
 import tseslint from 'typescript-eslint'
 
 import { LAYER_FINDING } from './architecture.detect.mjs'
@@ -137,6 +140,57 @@ export const LAYER_IMPORTS_CASES = {
   ]
 }
 
+const SOURCE = /\.tsx?$/u
+const TESTS = '/__tests__/'
+
+// Every source file under the src/ of every app, as repository paths with
+// forward slashes; a test is left out, since the rule does not judge it.
+const appSources = () =>
+  readdirSync(join(REPO_ROOT, 'apps'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(REPO_ROOT, 'apps', entry.name, 'src'))
+    .filter((src) => existsSync(src))
+    .flatMap((src) =>
+      readdirSync(src, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && SOURCE.test(entry.name))
+        .map((entry) =>
+          relative(REPO_ROOT, join(entry.parentPath, entry.name))
+            .split(sep)
+            .join('/')
+        )
+    )
+    .filter((path) => !path.includes(TESTS))
+
+const registerRepositoryCase = () => {
+  describe('layer-imports on the repository', () => {
+    test("every file of the repository's apps passes", () => {
+      const linter = new Linter({ configType: 'flat' })
+      const config = {
+        files: ['**/*.{ts,tsx}'],
+        languageOptions: {
+          ecmaVersion: 'latest',
+          parser: tseslint.parser,
+          parserOptions: { ecmaFeatures: { jsx: true } },
+          sourceType: 'module'
+        },
+        plugins: { local: localRules },
+        rules: { 'local/layer-imports': 'error' }
+      }
+      const judged = appSources()
+
+      assert.ok(judged.length > 0, 'no app source file was found')
+      const findings = judged.flatMap((path) =>
+        linter
+          .verify(readFileSync(join(REPO_ROOT, path), 'utf8'), config, {
+            filename: join(REPO_ROOT, path)
+          })
+          .map(({ line, message }) => `${path}:${line}: ${message}`)
+      )
+      assert.deepEqual(findings, [])
+    })
+  })
+}
+
 export const registerLayerImportsCases = () => {
   RuleTester.describe = describe
   RuleTester.it = test
@@ -153,4 +207,5 @@ export const registerLayerImportsCases = () => {
     localRules.rules['layer-imports'],
     LAYER_IMPORTS_CASES
   )
+  registerRepositoryCase()
 }

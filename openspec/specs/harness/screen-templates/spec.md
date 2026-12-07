@@ -237,7 +237,7 @@ fail, as a step of the gate, naming every stale block. How a generator names sev
 and the generators that list the skills, the agents and the gate steps, are DOCDRIFT-05 and
 DOCDRIFT-06 (harness/doc-drift).
 
-**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:471-476`
+**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:478-483`
 
 #### Scenario: hand text around a table
 

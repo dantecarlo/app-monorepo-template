@@ -108,6 +108,7 @@
     "verify:unicode-safety:test": "node --test scripts/verify-unicode-safety.test.mjs",
     "verify:updaters": "node scripts/verify-updaters.mjs",
     "verify:updaters:test": "node --test scripts/verify-updaters.test.mjs",
+    "verify:architecture": "node scripts/verify-architecture.mjs",
     "verify:architecture:test": "node --test scripts/verify-architecture.test.mjs",
     "verify:ci-blocking": "node scripts/verify-ci-blocking.mjs",
     "verify:ci-blocking:test": "node --test scripts/verify-ci-blocking.test.mjs",

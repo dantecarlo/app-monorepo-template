@@ -787,6 +787,18 @@ export const screenTemplatesOverride = ({ workspaceRoot }) => ({
   }
 })
 
+// ---------------------------------------------------------------------------
+// The import matrix of the layer contract (ADR 0007): every `@/` import of a
+// file under an app's src/ reaches only the layers its layer's row lists.
+// Wired by pattern over every app; the rule reads the contract,
+// .agents/contracts/architecture.json, under `workspaceRoot`.
+// ---------------------------------------------------------------------------
+export const layerImportsOverride = ({ workspaceRoot }) => ({
+  files: ['apps/*/src/**/*.{ts,tsx}'],
+  plugins: { local: localRules },
+  rules: { 'local/layer-imports': ['error', { workspaceRoot }] }
+})
+
 export const STYLE_PILLAR_OVERRIDE = {
   files: ['apps/*/src/**/*.{ts,tsx}'],
   rules: {

@@ -448,6 +448,13 @@
       "blind": "exported-cases"
     },
     {
+      "id": "verify:architecture",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "instant"
+    },
+    {
       "id": "verify:structure:test",
       "capability": "core",
       "stage": "repository",

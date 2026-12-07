@@ -11,7 +11,10 @@ import assert from 'node:assert/strict'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { readArchitecture } from '../eslint-local-rules/architecture.detect.mjs'
+import {
+  readApps,
+  readArchitecture
+} from '../eslint-local-rules/architecture.detect.mjs'
 import { registerCases } from './gate/cases.mjs'
 import { gate } from './verify-architecture.mjs'
 
@@ -81,6 +84,14 @@ export const CASES = [
     context: contractContext({ contract: REPOSITORY_CONTRACT }),
     expected: 0,
     name: 'the layer contract of this repository is well formed'
+  },
+  {
+    context: () => ({
+      apps: readApps({ root: REPO_ROOT }),
+      contract: REPOSITORY_CONTRACT
+    }),
+    expected: 0,
+    name: 'the apps of this repository match the layer contract'
   },
   {
     context: contractContext({
