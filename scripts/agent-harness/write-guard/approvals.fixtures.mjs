@@ -9,6 +9,8 @@ import { HOST, POLICY } from './decide.fixtures.mjs'
 
 export const ROOT = 'c:/work/repo'
 export const SIBLING = 'c:/work/sibling'
+// A worktree nested under ROOT, as Claude Code places one.
+export const NESTED = 'c:/work/repo/.claude/worktrees/wt'
 export const CHANGE = '2026-12-05-lint'
 export const OTHER_CHANGE = '2026-12-05-knip'
 
@@ -100,7 +102,7 @@ export const hostWith = ({ files = {}, folders = [] } = {}) => {
   return {
     ...HOST,
     isCheckout: ({ dir }) =>
-      [ROOT, SIBLING].includes(dir.toLowerCase()) ||
+      [ROOT, SIBLING, NESTED].includes(lowered({ path: dir })) ||
       HOST.isCheckout({ dir }),
     isDirectory: isFolder,
     listFolders: ({ path }) => {

@@ -25,6 +25,7 @@ import {
   AGENT_CONTEXT_FILE,
   APPROVAL_RULE,
   assertPolicy,
+  CHANGE_FOLDER_RULE,
   GIT_RULE,
   heldFoldersOf,
   heldRuleFor,
@@ -482,6 +483,32 @@ for (const relative of [
     assert.equal(heldRuleFor({ policy: HELD_POLICY, relative }), undefined)
   })
 }
+
+test('an SDD change folder holds an approval record whatever the policy lists, the archive folder and the folders inside a change none', () => {
+  for (const relative of [
+    'openspec/changes/2026-12-05-fake',
+    'OpenSpec/Changes/x/'
+  ]) {
+    const rule = heldRuleFor({ policy: HELD_POLICY, relative })
+    assert.equal(rule?.glob, CHANGE_FOLDER_RULE.glob, relative)
+    assert.equal(rule.held, true)
+  }
+  for (const relative of [
+    'openspec/changes/archive',
+    'openspec/changes/x/specs',
+    'openspec/changes/archive/x'
+  ]) {
+    assert.equal(
+      heldRuleFor({ policy: HELD_POLICY, relative }),
+      undefined,
+      relative
+    )
+  }
+  assert.equal(
+    ruleFor({ policy: HELD_POLICY, relative: 'openspec/changes/x' }),
+    undefined
+  )
+})
 
 test('a folder of the home folder holds the user-level settings', () => {
   assert.equal(

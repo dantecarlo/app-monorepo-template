@@ -19,13 +19,17 @@
 //   - for a file no entry locks: a rule entry with `"approvable": false`,
 //     an approval record and a `.git` (policy.mjs), a user-level file, and
 //     a folder written whole, since a glob cannot show that every file the
-//     folder holds is listed.
+//     folder holds is listed; an entry that shares a path with a locked
+//     glob under any expansion makes the whole record grant nothing.
 //
 // Every failure grants nothing, so the guard asks as it did before any
 // record existed. A record is itself a rule file no approval covers, so
-// writing or widening it asks the owner: that prompt is the approval.
+// writing or widening it asks the owner: that prompt is the approval. So
+// does a shell write of a change folder itself (policy CHANGE_FOLDER_RULE),
+// so no record arrives inside a folder copied, moved or poured in unseen.
 // ---------------------------------------------------------------------------
 
+import { GLOB_MODE, globsIntersect, tokensOf } from './globs.mjs'
 import {
   GIT_RULE,
   globMatches,
@@ -56,7 +60,6 @@ const STATUS_LINE = /^> \*\*Status:\*\* (?<status>\S.*?)\s*$/u
 const OPEN = 'open'
 const SEPARATOR = '/'
 const WILDCARD = '*'
-const SAMPLE = 'x'
 const LEAVES_CHECKOUT = /^(?:\/|~|[a-zA-Z]:)/u
 const NOT_SEGMENTS = Object.freeze(['', '.', '..'])
 // The cache of one call (decide.mjs forOneCall) is shared with the path
@@ -99,22 +102,25 @@ export const lockedRuleFor = ({ policy, relative }) => {
   return rule === undefined ? undefined : asRule({ rule })
 }
 
-// A path a locked glob stands for, for reading it against an entry of a
-// record: `.claude/settings*.json` stands for `.claude/settingsx.json`.
-const sampleOf = ({ glob }) =>
-  glob.replaceAll('**', SAMPLE).replaceAll(WILDCARD, SAMPLE)
+const policyTokens = ({ glob }) =>
+  tokensOf({ glob: glob.toLowerCase(), mode: GLOB_MODE.manifest })
 
 // The locked rules an entry of a record reaches: those it names as a path,
-// and those whose sample path it matches. The decision reads the written
-// path itself, so a reach this misses still grants nothing.
+// and every locked glob it shares a path with under some expansion
+// (globs.globsIntersect), so `.claude/settings.*` reaches
+// `.claude/settings*.json`. The `.git` rule is read by name only: every
+// `**` entry could reach a `.git` below it, and the decision refuses a
+// `.git` path whatever a record lists.
 const reachedLocks = ({ entry, policy }) => {
   const named = lockedRuleFor({ policy, relative: entry })
-  const sampled = lockedRulesOf({ policy })
+  const tokens = policyTokens({ glob: entry })
+  const shared = lockedRulesOf({ policy })
+    .filter((rule) => rule !== GIT_RULE)
     .filter(({ glob }) =>
-      globMatches({ glob: entry, path: sampleOf({ glob }) })
+      globsIntersect({ a: tokens, b: policyTokens({ glob }) })
     )
     .map((rule) => asRule({ rule }))
-  return [...(named === undefined ? [] : [named]), ...sampled].filter(
+  return [...(named === undefined ? [] : [named]), ...shared].filter(
     (rule, at, all) =>
       all.findIndex(({ glob }) => glob === rule.glob) === at
   )

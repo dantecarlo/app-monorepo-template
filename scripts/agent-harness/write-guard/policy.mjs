@@ -3,9 +3,10 @@
 // `.agents/contracts/write-guard.json`, and who the payload's caller is
 // under `.agents/agent-context.json`. Nothing it reads switches the guard
 // off. A rule entry may say `"approvable": false`: no approval of an SDD
-// change covers a file it matches (approvals.mjs). Two rules are held here
-// rather than in the policy, so no edit of the policy can drop them: a
-// `.git` below a checkout root, and an approval record.
+// change covers a file it matches (approvals.mjs). Three rules are held
+// here rather than in the policy, so no edit of the policy can drop them: a
+// `.git` below a checkout root, an approval record, and an SDD change folder
+// written whole by a shell command.
 //
 // A file that cannot be read loads as an Error rather than throwing, so the
 // decision engine can still refuse or ask instead of letting a crash wave
@@ -106,6 +107,26 @@ export const APPROVAL_RULE = Object.freeze({
 
 const ENGINE_RULES = Object.freeze([APPROVAL_RULE])
 
+// A change folder itself, written whole by a shell command (created,
+// copied, moved, poured into, extracted into or removed), could place an
+// approval record its file glob never sees by name: a record built outside
+// the checkout, or one moved back out of the archive. So the folder holds
+// one, whatever it holds on disk. The archive folder grants nothing, and a
+// folder inside a change cannot hold a record the guard reads.
+export const CHANGE_FOLDER_RULE = Object.freeze({
+  approvable: false,
+  glob: 'openspec/changes/*',
+  what: 'an SDD change folder, where a folder written whole could place an approval record'
+})
+
+const ARCHIVE_FOLDER = 'openspec/changes/archive'
+
+const changeFolderRuleFor = ({ folder }) =>
+  folder !== ARCHIVE_FOLDER &&
+  globMatches({ glob: CHANGE_FOLDER_RULE.glob, path: folder })
+    ? { ...asRule({ rule: CHANGE_FOLDER_RULE }), held: true }
+    : undefined
+
 export const globMatches = ({ glob, path }) =>
   globToRegExp({ pattern: glob.toLowerCase() }).test(path.toLowerCase())
 
@@ -190,6 +211,7 @@ const heldBy = ({ globs, relative }) => {
  * The rule whose files a checkout-relative folder holds, marked `held`, or
  * undefined: a shell command that deletes, moves or overwrites the folder
  * rewrites them. The root holds every rule, so it is never read this way.
+ * An SDD change folder holds an approval record (CHANGE_FOLDER_RULE).
  */
 export const heldRuleFor = ({ policy, relative }) =>
   heldBy({
@@ -198,6 +220,9 @@ export const heldRuleFor = ({ policy, relative }) =>
       rule
     })),
     relative
+  }) ??
+  changeFolderRuleFor({
+    folder: relative.toLowerCase().replace(/\/+$/u, '')
   })
 
 // The same for a folder of the home folder and the user-level rules.

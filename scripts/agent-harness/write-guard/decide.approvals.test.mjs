@@ -18,6 +18,7 @@ import {
   changeFiles,
   hostWith,
   LOCKED_POLICY,
+  NESTED,
   recordText,
   ROOT,
   SIBLING
@@ -149,6 +150,100 @@ test('Given an open approval, when the main session writes an approval record, t
   }
 })
 
+test('Given an open approval, when Bash writes an approval record, then the guard asks', () => {
+  const record = `openspec/changes/${CHANGE}/approval.json`
+  for (const command of [
+    `echo x > ${record}`,
+    `cp /tmp/a.json ${record}`,
+    `mv /tmp/approval.json openspec/changes/${CHANGE}/`,
+    `tee ${record} < /tmp/a.json`
+  ]) {
+    assert.equal(decisionOf({ command }), 'ask', command)
+  }
+})
+
+test('Given an open approval, when a writer agent writes an approval record, then the guard asks', () => {
+  for (const tool of ['Write', 'Edit']) {
+    assert.equal(
+      decisionOf({
+        agent: 'sdd-steward',
+        filePath: `openspec/changes/${CHANGE}/approval.json`,
+        tool
+      }),
+      'ask',
+      tool
+    )
+  }
+  assert.equal(
+    decisionOf({
+      agent: 'sdd-steward',
+      command: `echo x > openspec/changes/${CHANGE}/approval.json`
+    }),
+    'ask'
+  )
+})
+
+test('Given a change folder built outside the checkout, when Bash copies, moves or pours it among the open changes, then the guard asks', () => {
+  for (const command of [
+    'cp -r /tmp/fake openspec/changes/fake',
+    'mv /tmp/fake openspec/changes/fake',
+    'cp -r /tmp/fake openspec/changes/',
+    'ln -s /tmp/fake openspec/changes/fake',
+    'mkdir openspec/changes/fake',
+    `cp -r /tmp/fake/. openspec/changes/${CHANGE}`,
+    `rsync -a /tmp/fake/ openspec/changes/${CHANGE}/`,
+    `tar -xf /tmp/fake.tar -C openspec/changes/${CHANGE}`
+  ]) {
+    assert.equal(decisionOf({ command }), 'ask', command)
+  }
+})
+
+test('Given an archived change, when Bash moves or copies it back among the open changes, then the guard asks', () => {
+  const files = changeFiles({ folder: `archive/${CHANGE}` })
+  for (const command of [
+    `mv openspec/changes/archive/${CHANGE} openspec/changes/${CHANGE}`,
+    `git mv openspec/changes/archive/${CHANGE} openspec/changes/${CHANGE}`,
+    `cp -r openspec/changes/archive/${CHANGE} openspec/changes/`
+  ]) {
+    assert.equal(decisionOf({ command, files }), 'ask', command)
+  }
+})
+
+test('a file written inside a change folder, and the archive folder itself, are not asked', () => {
+  assert.equal(
+    decisionOf({
+      command: `sed -i 's/a/b/' openspec/changes/${CHANGE}/tasks.md`
+    }),
+    NOTHING
+  )
+  assert.equal(
+    decisionOf({
+      filePath: 'openspec/changes/2026-12-06-new/proposal.md'
+    }),
+    NOTHING
+  )
+  assert.equal(
+    decisionOf({ command: 'mkdir -p openspec/changes/archive' }),
+    NOTHING
+  )
+})
+
+test('Given an open change, when Bash moves it into the archive, then the guard asks, since its source is a change folder', () => {
+  assert.equal(
+    decisionOf({
+      command: `git mv openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE}`
+    }),
+    'ask'
+  )
+})
+
+test('Given a pattern the guard cannot expand, when it could name an approval record, then the guard asks', () => {
+  assert.equal(
+    decisionOf({ command: 'rm openspec/changes/**/approval.json' }),
+    'ask'
+  )
+})
+
 test('Given an open approval glob over a folder, when Bash removes the folder whole, then the guard asks', () => {
   const files = {
     ...listing({ ruleFiles: ['eslint-local-rules/**'] }),
@@ -195,6 +290,15 @@ test('Given an approval in another checkout, when the main session writes the sa
     }),
     NOTHING
   )
+})
+
+test("Given an approval in a worktree nested under the checkout, when the main session writes that worktree's rule file, then the guard says nothing", () => {
+  const target = `${NESTED.replaceAll('/', '\\')}\\eslint.config.mjs`
+  assert.equal(
+    decisionOf({ files: changeFiles({ root: NESTED }), filePath: target }),
+    NOTHING
+  )
+  assert.equal(decisionOf({ filePath: target }), 'ask')
 })
 
 // -- a command the guard cannot read ---------------------------------------------
@@ -264,7 +368,19 @@ test('an ask beside an open approval names it and says it does not list the file
   const { reason } = verdictOf({ filePath: 'AGENTS.md' })
   assert.match(
     reason,
-    /lists `AGENTS\.md` \(open: openspec\/changes\/2026-12-05-lint\/approval\.json\)/
+    /No open approval of the checkout c:\/work\/repo lists `AGENTS\.md` \(open: openspec\/changes\/2026-12-05-lint\/approval\.json\)/
+  )
+})
+
+test('Given an open approval, when Bash writes a pattern the guard cannot expand, then the guard asks and says it cannot tell which rule files the call writes', () => {
+  const { decision, reason } = verdictOf({
+    command: 'rm eslint-local-rules/**/x.mjs',
+    files: listing({ ruleFiles: ['eslint-local-rules/**'] })
+  })
+  assert.equal(decision, 'ask')
+  assert.match(
+    reason,
+    /No approval covers it: the write guard cannot tell which rule files the call writes\./
   )
 })
 

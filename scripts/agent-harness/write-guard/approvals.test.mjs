@@ -228,6 +228,22 @@ test('a ruleFiles glob that reaches a file no approval covers makes the record g
   }
 })
 
+test('a ruleFiles glob that could match a file no approval covers under any expansion makes the record grant nothing', () => {
+  for (const [entry, reached] of [
+    ['.claude/settings.*', '.claude/settings*.json'],
+    ['.agents/contracts/write-*', '.agents/contracts/write-guard.json'],
+    ['scripts/agent-harness/*/policy.mjs', 'write-guard/**'],
+    ['openspec/changes/*/approval.json', 'approval.json']
+  ]) {
+    const problem = problemOf({ ruleFiles: [entry] })
+    assert.ok(problem?.includes(reached), `${entry}: ${problem}`)
+  }
+  assert.equal(
+    problemOf({ ruleFiles: ['.claude/skills/*/SKILL.md'] }),
+    undefined
+  )
+})
+
 test('a narrow glob and an exact path both grant', () => {
   assert.deepEqual(
     readRecord({

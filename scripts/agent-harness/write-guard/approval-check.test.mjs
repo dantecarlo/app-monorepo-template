@@ -95,15 +95,18 @@ test('a record that grants nothing prints why and exits 1', () => {
 })
 
 test('a record that reaches a file of the guard grants nothing', () => {
-  withCheckout({
-    record: recordText({
-      change: CHANGE,
-      ruleFiles: ['.agents/**']
-    }),
-    use: ({ root }) => {
-      const { output, status } = run({ args: [RECORD], cwd: root })
-      assert.equal(status, 1, output)
-      assert.match(output, /\.agents\/hooks\.json/)
-    }
-  })
+  for (const [entry, reached] of [
+    ['.agents/**', /\.agents\/hooks\.json/],
+    ['.claude/settings.*', /\.claude\/settings\*\.json/]
+  ]) {
+    withCheckout({
+      record: recordText({ change: CHANGE, ruleFiles: [entry] }),
+      use: ({ root }) => {
+        const { output, status } = run({ args: [RECORD], cwd: root })
+        assert.equal(status, 1, output)
+        assert.match(output, /GRANTS NOTHING/)
+        assert.match(output, reached)
+      }
+    })
+  }
 })
