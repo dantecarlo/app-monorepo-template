@@ -82,9 +82,11 @@ that asks.
   script (`docs/harness.md` § 3f, Not covered), so an agent in bypass mode can still write an
   `approval.json` from a script file, or run the approve command under a terminal it fakes. Only
   the record's authenticity closes that (Q2); this change does not.
-- **The git commands that deliver a record without naming it** (`merge`, `pull`, `rebase`,
-  `cherry-pick`, `apply`, `stash pop` and the others #113's Out of scope lists): unchanged, for
-  the same reason.
+- **The git commands that deliver a record without naming it**: `merge`, `pull`, `rebase`,
+  `cherry-pick`, `revert`, `am`, `apply`, `stash pop` and `stash apply`, `reset --hard`, a
+  `checkout` or `switch` of another branch, `checkout-index`, `read-tree`, `submodule update`,
+  `sparse-checkout`, and every other tree rewriter of
+  `scripts/agent-harness/write-guard/writers.git.mjs`. They stay unchanged, for the same reason.
 - **Runtimes other than Claude Code.** The Codex and OpenCode adapters of #110 read no permission
   mode; how each one approves an ask is their own change.
 - **Switching a session's mode.** Nobody changes a session's permission mode for the owner; the
