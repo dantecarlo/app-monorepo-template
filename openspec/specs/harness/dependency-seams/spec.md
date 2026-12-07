@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-07 at `2c5990a7`
+> **Verified against the code:** 2026-12-07 at `cd2219cb`
 
 ## Purpose
 
