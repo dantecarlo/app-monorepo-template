@@ -750,6 +750,22 @@ export const ANALYTICS_PROPERTY_OVERRIDE = {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Markup from data (code-standards §21): the __html of dangerouslySetInnerHTML
+// is built only from literals and constants, never from a prop, state, a
+// request or a call. Wired by pattern over every app and package, tests
+// included, like the dependency seam, so a new app or a React package is
+// judged with no change here; it holds no exception list.
+// ---------------------------------------------------------------------------
+export const NO_DYNAMIC_INNER_HTML_OVERRIDE = {
+  files: [
+    `apps/*/**/*.${SEAM_EXTENSIONS}`,
+    `packages/*/**/*.${SEAM_EXTENSIONS}`
+  ],
+  plugins: { local: localRules },
+  rules: { 'local/no-dynamic-inner-html': 'error' }
+}
+
 export const wrappedImportOverride = ({ workspaceRoot }) => ({
   files: [
     `apps/*/**/*.${SEAM_EXTENSIONS}`,

@@ -2368,7 +2368,7 @@ import `Text` from `react-native`. The same SHALL hold for every `react-native` 
 of `src/components/ui/` is named after: `Modal` is imported only under `src/components/ui/Modal/`,
 and `Button` and `StatusBar` of `react-native` by no file.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1019-1072`, `eslint.rules.mjs:753-760`, `.agents/contracts/dependencies.json:3`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1020-1073`, `eslint.rules.mjs:769-776`, `.agents/contracts/dependencies.json:3`
 
 #### Scenario: the blocks keep the text they show
 
@@ -2794,7 +2794,7 @@ query is a function, it SHALL run with the input the function closes over. No so
 app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
 `?? ''` or `|| ''`, so a query never runs with an invented id.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:50-58`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1419-1443`, `eslint.rules.mjs:715-720`
+**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:50-58`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1456-1480`, `eslint.rules.mjs:715-720`
 
 #### Scenario: a query passed as undefined
 
@@ -2856,7 +2856,7 @@ Both catalogs SHALL hold the `items.error.fetch` message:
 
 <!-- endregion i18n -->
 
-**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-25`, `apps/mobile/src/services/Items/items.constant.ts:33-36`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1325-1365`, `eslint.rules.mjs:699-704`
+**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-25`, `apps/mobile/src/services/Items/items.constant.ts:33-36`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1362-1402`, `eslint.rules.mjs:699-704`
 
 #### Scenario: the items source answers an error
 
@@ -2882,7 +2882,7 @@ it maps in its own `*.type.ts`, so no service imports a screen; no folder under
 (`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
 property of a lib/query wrapper.
 
-**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1376-1409`, `eslint.rules.mjs:705-714`
+**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1413-1446`, `eslint.rules.mjs:705-714`
 
 #### Scenario: a services folder under a screen
 
