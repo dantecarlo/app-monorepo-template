@@ -63,7 +63,7 @@ of one, `export { X }` or `export default X`); imports anything from `@/componen
 template lives; returns anything but a template element or `null`; or renders an element that is
 not a template's, its own `components/`, `Suspense` or a fragment.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:276-285`, `eslint-local-rules/screen-templates.detect.mjs:402-461`, `eslint-local-rules/index.mjs:1202-1235`, `eslint.rules.mjs:780-788`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:276-285`, `eslint-local-rules/screen-templates.detect.mjs:402-461`, `eslint-local-rules/index.mjs:1239-1272`, `eslint.rules.mjs:796-804`
 
 #### Scenario: a screen that reaches ui directly
 
@@ -115,7 +115,7 @@ own template's files, another template through its barrel (`@/templates/<Name>`)
 `@app/ui-contracts`, the tokens, the layout constants, `View`, `StyleSheet` or `Platform` of
 `react-native`, or a type.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:68-89`, `eslint-local-rules/screen-templates.detect.mjs:170-191`, `eslint-local-rules/index.mjs:1237-1265`, `eslint.rules.mjs:780-788`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:68-89`, `eslint-local-rules/screen-templates.detect.mjs:170-191`, `eslint-local-rules/index.mjs:1274-1302`, `eslint.rules.mjs:796-804`
 
 #### Scenario: a template that reads data
 
@@ -170,7 +170,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:506-556`, `template.manifest.json:769-816`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:509-559`, `template.manifest.json:772-819`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
@@ -189,7 +189,7 @@ capability is pruned no kept file imports a preset.
 that prop to no element, neither `AsyncBoundary` nor the block that renders it there.
 `ui/AsyncBoundary` is the renderer, so it draws the state instead of handing it on.
 
-**Evidence:** `eslint-local-rules/data-state.detect.mjs:339-357`, `eslint-local-rules/data-state.detect.mjs:448-483`, `eslint-local-rules/index.mjs:1285-1321`, `eslint.rules.mjs:780-788`
+**Evidence:** `eslint-local-rules/data-state.detect.mjs:339-357`, `eslint-local-rules/data-state.detect.mjs:448-483`, `eslint-local-rules/index.mjs:1322-1358`, `eslint.rules.mjs:796-804`
 
 #### Scenario: loading and error flags
 
@@ -237,7 +237,7 @@ fail, as a step of the gate, naming every stale block. How a generator names sev
 and the generators that list the skills, the agents and the gate steps, are DOCDRIFT-05 and
 DOCDRIFT-06 (harness/doc-drift).
 
-**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`, `.agents/contracts/gates.json:478-483`
+**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`, `.agents/contracts/gates.json:493-498`
 
 #### Scenario: hand text around a table
 

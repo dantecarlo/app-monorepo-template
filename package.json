@@ -114,6 +114,8 @@
     "verify:ci-blocking:test": "node --test scripts/verify-ci-blocking.test.mjs",
     "verify:workflow-pins": "node scripts/verify-workflow-pins.mjs",
     "verify:workflow-pins:test": "node --test scripts/verify-workflow-pins.test.mjs",
+    "verify:workflow-hardening": "node scripts/verify-workflow-hardening.mjs",
+    "verify:workflow-hardening:test": "node --test scripts/verify-workflow-hardening.test.mjs",
     "verify:skill-frontmatter": "node scripts/verify-skill-frontmatter.mjs",
     "verify:skill-frontmatter:test": "node --test scripts/verify-skill-frontmatter.test.mjs",
     "verify:skill-neutrality": "node scripts/verify-skill-neutrality.mjs",

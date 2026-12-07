@@ -163,7 +163,7 @@ pnpm smoke:web      # next build + next start probe
 
 ## Promotion to blocking
 
-`.github/workflows/ci.yml` defines eight jobs: `validate` and, on a pull request,
+`.github/workflows/ci.yml` defines nine jobs: `validate` and, on a pull request,
 `commitlint`, which lints the commits of the pull request (not a message its
 default ignores pass: one with any line that starts `Merge pull request`,
 `Merge branch …` or `Merge tag …`, one whose first line starts with `Revert`,
@@ -177,6 +177,9 @@ runtime jobs had passed in their last six runs when they became blocking.
 `expo-health`, `mobile-export`, `web-render` and `windows-process-trees` start
 alongside `validate`; `e2e`, `responsive` and `mobile-web` wait for it
 (`needs: validate`).
+Each job's token reads the repository and nothing else (`contents: read`), and
+the workflow grants no scope at the top (`verify:workflow-hardening`,
+`docs/harness.md` Layer 4).
 
 ---
 

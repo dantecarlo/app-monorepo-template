@@ -35,6 +35,7 @@ import {
 } from './eslint-config.cases.mjs'
 import { registerLayerImportsCases } from './layer-imports.cases.mjs'
 import localRules from './index.mjs'
+import { registerNoDynamicInnerHtmlCases } from './no-dynamic-inner-html.cases.mjs'
 import { toSrcAlias } from './package-src-alias.detect.mjs'
 import {
   FILE_KIND,
@@ -1044,3 +1045,7 @@ registerEslintConfigCases()
 // The product analytics properties (docs/analytics.md § Enforcement): no
 // personal data or raw amount, snake_case, and no origin key.
 registerAnalyticsPropertyCases()
+
+// Markup from data (code-standards §21): a dangerouslySetInnerHTML built only
+// from literals and constants.
+registerNoDynamicInnerHtmlCases()

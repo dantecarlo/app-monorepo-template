@@ -141,7 +141,7 @@ specifier of a source file under `src/` (a static import, a re-export, a side-ef
 `import()` and a type-only import alike) that resolves to a layer the importing file's layer does
 not list in the contract, and a file under `__tests__/` SHALL not be judged.
 
-**Evidence:** `eslint-local-rules/architecture.detect.mjs:459-507`, `eslint-local-rules/index.mjs:1516-1567`, `eslint.rules.mjs:796-800`, `eslint.config.mjs:386`
+**Evidence:** `eslint-local-rules/architecture.detect.mjs:459-507`, `eslint-local-rules/index.mjs:1553-1604`, `eslint.rules.mjs:812-816`, `eslint.config.mjs:390`
 
 #### Scenario: a ui block that reads a store
 
@@ -319,7 +319,7 @@ holds domain knowledge a container should add, and whether a provider holds only
 by the `core` capability, and `local/layer-imports` inside `pnpm lint`, so a folder outside the
 contract, a block without its entry and an import against the matrix each stop the gate.
 
-**Evidence:** `.agents/contracts/gates.json:443-471`, `package.json:99-100`, `package.json:111-112`, `eslint.config.mjs:386`
+**Evidence:** `.agents/contracts/gates.json:458-486`, `package.json:99-100`, `package.json:111-112`, `eslint.config.mjs:390`
 
 #### Scenario: the registry of this repository
 

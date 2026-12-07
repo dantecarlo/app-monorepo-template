@@ -12,6 +12,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The token gets no scope by default: each job grants itself the scopes it
+# needs, and every job here only reads the repository (actions/checkout).
+# setup-node's cache and upload-artifact use the runner's own token, not
+# this one. `pnpm verify:workflow-hardening` fails a workflow or a job that
+# declares none, and a scope granted at write to every job.
+permissions: {}
+
 # Every action is pinned to a full commit SHA, with the tag it was resolved
 # from as a comment: a tag can be moved, a SHA cannot. To update one, resolve
 # the new tag to its commit and change both. `pnpm verify:workflow-pins`
@@ -20,6 +27,8 @@ jobs:
   validate:
     name: validate
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       # The whole history: report:spec-drift measures each living spec from
       # the commit it was verified at, and a project made from the template
@@ -50,6 +59,8 @@ jobs:
     name: commitlint
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       # The whole history, so the base and the head commit are both there.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -80,6 +91,8 @@ jobs:
   windows-process-trees:
     name: windows-process-trees
     runs-on: windows-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -105,6 +118,8 @@ jobs:
   expo-health:
     name: expo-health
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -124,6 +139,8 @@ jobs:
   mobile-export:
     name: mobile-export
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
@@ -149,6 +166,8 @@ jobs:
   web-render:
     name: web-render
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -171,6 +190,8 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     needs: validate
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -205,6 +226,8 @@ jobs:
   responsive:
     name: responsive
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     needs: validate
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -239,6 +262,8 @@ jobs:
   mobile-web:
     name: mobile-web
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     needs: validate
     env:
       CI: '1'
