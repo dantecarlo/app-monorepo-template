@@ -61,7 +61,7 @@ The web app SHALL render, at the root route, the client items dashboard screen a
 the items summary inside a Suspense boundary as its `summary` part; the route starts the summary's
 load on the server and the part reads that promise with `use()` (WEB-93).
 
-**Evidence:** `apps/web/src/app/page.tsx:7-15`, `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:35`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-13`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/loadItemsSummary.service.ts:14-15`
+**Evidence:** `apps/web/src/app/page.tsx:9-17`, `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:35`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-13`
 
 #### Scenario: the dashboard parts render
 
@@ -103,12 +103,12 @@ translation keys.
 - **THEN** it returns a total of 3 and a count of 1 for each status
 - **Test:** `apps/web/src/services/Items/__tests__/itemsSummary.service.test.ts` › "returns summary counts that reflect the mocked item list"
 
-#### Scenario: the loader forwards the summary
+#### Scenario: the home route starts the summary's load
 
-- **GIVEN** the summary service resolves a view model
-- **WHEN** the summary's loader runs
-- **THEN** it returns that view model unchanged
-- **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/__tests__/loadItemsSummary.service.test.ts` › "returns the summary view model from the domain service"
+- **GIVEN** the summary service of the Items domain
+- **WHEN** the home route renders
+- **THEN** it hands the summary part the promise that service returns
+- **Test:** `apps/web/src/app/__tests__/page.test.tsx` › "the home route hands the summary part the load of the summary service"
 
 #### Scenario: the card renders the counts
 
@@ -3099,7 +3099,7 @@ Every route entry under `src/app/` SHALL render exactly one screen, and every
 `src/screens/**/*.screen.tsx` SHALL render a template of `src/templates/` at its root,
 its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
 
-**Evidence:** `apps/web/src/app/page.tsx:7-15`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:374-435`
+**Evidence:** `apps/web/src/app/page.tsx:9-17`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:374-435`
 
 #### Scenario: the home route
 
