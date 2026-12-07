@@ -33,6 +33,9 @@ import { Providers } from '@/app/providers'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
 import { resolveRequestConfig } from '@/lib/i18n/requestConfig.helper'
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 import { useToastStore } from '@/stores/toast.store'
 import {
   act,
@@ -53,6 +56,22 @@ const makeGateway = (): IAuthGateway => ({
   signIn: vi.fn(),
   signOut: vi.fn()
 })
+
+// A page whose Save button runs a mutation that fails.
+const FailingSave = () => {
+  const { mutate } = useAppMutation({
+    errorMessage: 'Could not save the item',
+    key: toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] }),
+    mutation: async (): Promise<string> => {
+      throw new Error('boom')
+    }
+  })
+  return (
+    <button onClick={() => mutate(undefined)} type="button">
+      Save
+    </button>
+  )
+}
 
 const english = resources[LanguageEnum.EN].translation
 const spanish = resources[LanguageEnum.ES].translation
@@ -92,6 +111,29 @@ describe('Providers', () => {
     expect(
       screen.queryByText('Could not save the item')
     ).not.toBeInTheDocument()
+  })
+
+  test("the root providers queue a mutation's toast in the toast store", async () => {
+    render(
+      <Providers
+        gateway={makeGateway()}
+        locale={DEFAULT_LANGUAGE}
+        messages={resources[DEFAULT_LANGUAGE].translation}
+      >
+        <FailingSave />
+      </Providers>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts).toEqual([
+        expect.objectContaining({
+          message: 'Could not save the item',
+          variant: 'error'
+        })
+      ])
+    )
   })
 
   test('renders client components in the locale it is given and sets the document language', () => {

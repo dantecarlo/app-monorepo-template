@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import { toAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import { AppQueryProvider } from '@/lib/query/AppQueryProvider.provider'
@@ -21,7 +21,10 @@ describe('AppQueryProvider', () => {
     const Wrapper = ({
       children
     }: Pick<IAppQueryProviderProps, 'children'>) => (
-      <AppQueryProvider client={toAppQueryClient({ client })}>
+      <AppQueryProvider
+        client={toAppQueryClient({ client })}
+        notify={vi.fn()}
+      >
         {children}
       </AppQueryProvider>
     )

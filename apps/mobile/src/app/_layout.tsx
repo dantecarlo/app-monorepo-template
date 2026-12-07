@@ -17,6 +17,7 @@ import { AppQueryProvider } from '@/lib/query/AppQueryProvider.provider'
 import { createQueryClient } from '@/lib/query/createQueryClient.helper'
 import { useRootTheme } from '@/lib/theme/useRootTheme.hook'
 import { AuthProvider } from '@/providers/AuthProvider'
+import { selectAddToast, useToastStore } from '@/stores/toast.store'
 
 // Expo Router wraps the root layout, and every route below it, in this boundary.
 export { RootErrorBoundary as ErrorBoundary } from '@/providers/RootErrorBoundary'
@@ -30,6 +31,7 @@ const queryClient = createQueryClient({
 const RootLayout = () => {
   const { contentStyle, statusBarStyle, themeStyle } = useRootTheme()
   const { isReady } = useAppBootstrap()
+  const addToast = useToastStore(selectAddToast)
 
   if (!isReady) {
     return null
@@ -37,7 +39,7 @@ const RootLayout = () => {
 
   return (
     <AppSafeAreaProvider>
-      <AppQueryProvider client={queryClient}>
+      <AppQueryProvider client={queryClient} notify={addToast}>
         <AuthProvider gateway={authGateway}>
           <View style={themeStyle}>
             <StatusBar style={statusBarStyle} />

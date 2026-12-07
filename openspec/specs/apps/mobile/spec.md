@@ -57,7 +57,7 @@ spec.
 The mobile app SHALL render the items dashboard at the root route (/) and the login screen at
 /login, under one root stack that checks no session before either renders.
 
-**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `apps/mobile/src/app/_layout.tsx:41-50`
+**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `apps/mobile/src/app/_layout.tsx:43-52`
 
 #### Scenario: the root route shows the dashboard
 
@@ -88,7 +88,7 @@ Montserrat fonts have loaded or failed to load: `useAppBootstrap` of
 `useAppBootstrap.constant.ts` names (Inter 400 and 500, Montserrat 400 to 800), hides the splash
 screen once they settle, and tells the root layout when it may render.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/useAppBootstrap.hook.ts:14-24`, `apps/mobile/src/lib/bootstrap/useAppBootstrap.constant.ts:14-22`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:32-36`
+**Evidence:** `apps/mobile/src/lib/bootstrap/useAppBootstrap.hook.ts:14-24`, `apps/mobile/src/lib/bootstrap/useAppBootstrap.constant.ts:14-22`, `apps/mobile/src/app/_layout.tsx:25`, `apps/mobile/src/app/_layout.tsx:33-38`
 
 #### Scenario: the faces the app loads
 
@@ -166,7 +166,7 @@ dark status bar glyphs under the light theme and light glyphs under the dark one
 routes in a view that carries the active theme's `themeVars` from packages/tokens, through
 NativeWind's `vars()`.
 
-**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.hook.ts:17`, `apps/mobile/src/lib/theme/useRootTheme.hook.ts:24`, `apps/mobile/src/app/_layout.tsx:31`, `apps/mobile/src/app/_layout.tsx:42`
+**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.hook.ts:17`, `apps/mobile/src/lib/theme/useRootTheme.hook.ts:24`, `apps/mobile/src/app/_layout.tsx:32`, `apps/mobile/src/app/_layout.tsx:44`
 
 #### Scenario: the light theme is active
 
@@ -566,7 +566,7 @@ The mobile app SHALL add an error toast with the resolved message when a mutatio
 useAppMutation fails, and a success toast when it succeeds with a success message given, then
 run the caller's own callback.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:44-79`, `apps/mobile/src/lib/query/mutationCallbacks.adapter.ts:13-29`
+**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:45-80`, `apps/mobile/src/lib/query/mutationCallbacks.adapter.ts:13-29`
 
 #### Scenario: a failing mutation
 
@@ -713,7 +713,7 @@ gateway of its root layout returns (MOBILE-83) with the status authenticated or 
 and keep both in step with every later auth state change until unmount.
 
 
-**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:41`
+**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:43`
 
 #### Scenario: before the gateway answers
 
@@ -855,7 +855,7 @@ The mobile app SHALL mount the toast viewport in the root layout, over every rou
 toast of the toast store as an alert with its message and a dismiss control, labelled with the
 `common.dismiss` message of the active language, that removes it.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:51`, `apps/mobile/src/components/Toast/Toast.component.tsx:10-17`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:12-47`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:38`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:53`, `apps/mobile/src/components/Toast/Toast.component.tsx:10-17`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:12-47`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:38`
 
 #### Scenario: a toast is added while a route is shown
 
@@ -886,7 +886,7 @@ the theme background and a retry control that re-renders the route, and reportin
 caught to the observability port once, through `reportBoundaryError` under
 `src/lib/observability/`, however often it renders.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:22`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:14`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/mobile/src/components/ui/Screen/Screen.component.tsx:25`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:23`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:14`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/mobile/src/components/ui/Screen/Screen.component.tsx:25`
 
 #### Scenario: a route crashes while rendering
 
@@ -1880,7 +1880,7 @@ inferred from the arguments, an option left out SHALL keep the query client's de
 SHALL return the same result object while none of its fields changed, and no type of TanStack
 Query is part of either, nor of any public type of `apps/mobile/src/lib/query/` (SEAM-17).
 
-**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:23-57`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:23-72`, `apps/mobile/src/lib/query/useAppMutation.type.ts:36-78`, `apps/mobile/src/lib/query/useAppMutation.hook.ts:24-85`
+**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:23-57`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:23-72`, `apps/mobile/src/lib/query/useAppMutation.type.ts:36-78`, `apps/mobile/src/lib/query/useAppMutation.hook.ts:25-86`
 
 #### Scenario: a query's result
 
@@ -2019,7 +2019,7 @@ SHALL give every hook `useIsAppMutating`, true while a mutation whose key equals
 handed runs, and false for a mutation under a longer key and once that mutation settled. A hook
 SHALL refresh data after a write only through the `invalidates` of its mutation (MOBILE-91).
 
-**Evidence:** `apps/mobile/src/lib/query/AppQueryProvider.provider.tsx:11-17`, `apps/mobile/src/lib/query/appQueryClient.type.ts:10-12`, `apps/mobile/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/mobile/src/lib/query/useIsAppMutating.hook.ts:9-10`
+**Evidence:** `apps/mobile/src/lib/query/AppQueryProvider.provider.tsx:13-22`, `apps/mobile/src/lib/query/appQueryClient.type.ts:10-12`, `apps/mobile/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/mobile/src/lib/query/useIsAppMutating.hook.ts:9-10`
 
 #### Scenario: the provider
 
@@ -2156,7 +2156,7 @@ which renders it through `expo-status-bar`; the root layout SHALL render it with
 `src/components/ui/StatusBar/StatusBar.component.tsx` SHALL import `expo-status-bar`, tests
 included.
 
-**Evidence:** `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:2`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:43`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:8`, `.agents/contracts/dependencies.json:222-227`
+**Evidence:** `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:2`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:45`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:8`, `.agents/contracts/dependencies.json:222-227`
 
 #### Scenario: the block sets the glyphs
 
@@ -2189,7 +2189,7 @@ The mobile app SHALL apply a theme to NativeWind's live color scheme, without st
 theme; the theme config SHALL apply the start-up theme and a chosen one through it, and a block's
 or a route's test SHALL switch the theme through it, never through `nativewind`.
 
-**Evidence:** `apps/mobile/src/lib/theme/colorScheme.adapter.ts:10`, `apps/mobile/src/lib/theme/colorScheme.adapter.ts:11`, `apps/mobile/src/lib/theme/theme.config.ts:24`, `apps/mobile/src/lib/theme/theme.config.ts:46`, `apps/mobile/src/components/ui/Text/__tests__/Text.component.test.tsx:67`, `apps/mobile/src/app/__tests__/layout.route.test.tsx:90`, `.agents/contracts/dependencies.json:154-162`
+**Evidence:** `apps/mobile/src/lib/theme/colorScheme.adapter.ts:10`, `apps/mobile/src/lib/theme/colorScheme.adapter.ts:11`, `apps/mobile/src/lib/theme/theme.config.ts:24`, `apps/mobile/src/lib/theme/theme.config.ts:46`, `apps/mobile/src/components/ui/Text/__tests__/Text.component.test.tsx:67`, `apps/mobile/src/app/__tests__/layout.route.test.tsx:135`, `.agents/contracts/dependencies.json:154-162`
 
 #### Scenario: a theme is applied
 
@@ -2241,7 +2241,7 @@ give its tree the device's safe area through `AppSafeAreaProvider` of
 `AppSafeAreaProvider.provider.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
 root layout imports project modules only and its test mocks project modules, never a vendor.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:39`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:153-159`, `.agents/contracts/dependencies.json:160-168`, `.agents/contracts/dependencies.json:169-178`, `.agents/contracts/dependencies.json:241-250`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:25`, `apps/mobile/src/app/_layout.tsx:41`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:153-159`, `.agents/contracts/dependencies.json:160-168`, `.agents/contracts/dependencies.json:169-178`, `.agents/contracts/dependencies.json:241-250`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: the splash screen is held, then hidden
 
@@ -2526,7 +2526,7 @@ gateway whose session is none and whose sign-in rejects.
 
 <!-- region supabase -->
 
-**Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:12-21`, `apps/mobile/src/app/_layout.tsx:11`, `apps/mobile/src/app/_layout.tsx:41`
+**Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:12-21`, `apps/mobile/src/app/_layout.tsx:11`, `apps/mobile/src/app/_layout.tsx:43`
 
 <!-- endregion supabase -->
 
@@ -2830,7 +2830,7 @@ The mobile app SHALL, when a mutation made through `useAppMutation` succeeds, in
 its `invalidates` lists, a key matching each cached query it is a prefix of, before the caller's
 `onSuccess` runs; a mutation that fails SHALL invalidate none.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:67-78`
+**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:68-79`
 
 #### Scenario: a mutation succeeds and then one fails
 

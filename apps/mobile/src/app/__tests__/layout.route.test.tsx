@@ -1,18 +1,34 @@
 import { ThemeEnum, themeVars } from '@app/tokens'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
+import { Button } from '@/components/ui/Button'
+import { toQueryKey } from '@/lib/query/queryKey.helper'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 import { applyTheme } from '@/lib/theme/colorScheme.adapter'
 import { useToastStore } from '@/stores/toast.store'
-import { act, render, screen, waitFor, within } from '@/test/test.helper'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from '@/test/test.helper'
 
-const { mockGetSession, mockHoldSplashScreen, mockUseAppBootstrap } =
-  vi.hoisted(() => ({
-    mockGetSession: vi.fn().mockResolvedValue(null),
-    mockHoldSplashScreen: vi.fn(),
-    mockUseAppBootstrap: vi.fn(() => ({ isReady: true }))
-  }))
+const {
+  mockGetSession,
+  mockHoldSplashScreen,
+  mockRoutes,
+  mockUseAppBootstrap
+} = vi.hoisted(() => ({
+  mockGetSession: vi.fn().mockResolvedValue(null),
+  mockHoldSplashScreen: vi.fn(),
+  mockRoutes: vi.fn((): unknown => 'routes'),
+  mockUseAppBootstrap: vi.fn(() => ({ isReady: true }))
+}))
 
-vi.mock('expo-router', () => ({ Stack: () => 'routes' }))
+vi.mock('expo-router', () => ({ Stack: () => mockRoutes() }))
 vi.mock('@/components/ui/StatusBar', () => ({ StatusBar: () => null }))
 // The splash screen and the fonts act only in a native or web build: the
 // root layout reaches both through lib/bootstrap, which the test replaces.
@@ -35,6 +51,18 @@ vi.mock('@/lib/auth/authGateway.adapter', () => ({
 import RootLayout, { ErrorBoundary } from '@/app/_layout'
 import { RootErrorBoundary } from '@/providers/RootErrorBoundary'
 
+// A route whose Save button runs a mutation that fails.
+const FailingSave = () => {
+  const { mutate } = useAppMutation({
+    errorMessage: 'Could not save the item',
+    key: toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] }),
+    mutation: async (): Promise<string> => {
+      throw new Error('boom')
+    }
+  })
+  return <Button onPress={() => mutate(undefined)}>Save</Button>
+}
+
 describe('RootLayout', () => {
   afterEach(() => {
     useToastStore.getState().clear()
@@ -55,6 +83,23 @@ describe('RootLayout', () => {
         'Could not save the item'
       )
     ).toBeTruthy()
+  })
+
+  test("the root layout queues a mutation's toast in the toast store", async () => {
+    mockRoutes.mockImplementation(() => <FailingSave />)
+    render(<RootLayout />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts).toEqual([
+        expect.objectContaining({
+          message: 'Could not save the item',
+          variant: 'error'
+        })
+      ])
+    )
+    mockRoutes.mockImplementation(() => 'routes')
   })
 
   test('holds the splash screen through lib/bootstrap as it loads', () => {

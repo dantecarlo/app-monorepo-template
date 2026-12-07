@@ -12,14 +12,15 @@ import type {
   IAppMutationResult
 } from '@/lib/query/useAppMutation.type'
 import { GENERIC_ERROR_KEY } from '@/lib/query/useAppQuery.constant'
-import { useToastStore } from '@/stores/toast.store'
+import { useAppQueryNotifier } from '@/lib/query/useAppQueryNotifier.hook'
 
 /**
  * A mutation cached under its key, run through the service call it is
  * handed and mapped by its adapter. Once it succeeds, every key it
  * invalidates is refreshed before the success toast and the caller's
  * onSuccess run; a failure refreshes none and is an error toast with the
- * resolved message. It returns only the fields of IAppMutationResult, so no
+ * resolved message, each toast handed to the notifier of the nearest
+ * AppQueryProvider. It returns only the fields of IAppMutationResult, so no
  * caller reads the library's own, and the same object while none of them
  * changed.
  */
@@ -39,7 +40,7 @@ export const useAppMutation = <TParams, TDto, TResult = TDto>({
   TParams,
   TResult
 > => {
-  const addToast = useToastStore((s) => s.add)
+  const notify = useAppQueryNotifier()
   const { has, t } = useAppTranslator()
   const client = useQueryClient()
 
@@ -61,7 +62,7 @@ export const useAppMutation = <TParams, TDto, TResult = TDto>({
             translate: (messageKey) =>
               has(messageKey) ? t(messageKey) : messageKey
           })
-          addToast({ message, variant: 'error' })
+          notify({ message, variant: 'error' })
           onError?.({ error: failure, params })
         },
         onMutate,
@@ -73,7 +74,7 @@ export const useAppMutation = <TParams, TDto, TResult = TDto>({
             )
           )
           if (successMessage) {
-            addToast({ message: successMessage, variant: 'success' })
+            notify({ message: successMessage, variant: 'success' })
           }
           onSuccess?.(outcome)
         }

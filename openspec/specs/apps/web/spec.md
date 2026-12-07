@@ -432,7 +432,7 @@ and when it rejects it SHALL queue an error toast with the message resolved from
 no field error and leave the route unchanged. The sign-in result the screen keeps holds the user
 id and not the access token.
 
-**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:44`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:58`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:28-47`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `apps/web/src/services/Auth/Auth.adapter.ts:11`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:55-64`, `apps/web/src/lib/auth/authGateway.adapter.ts:22-23`
+**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:44`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:58`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:28-47`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `apps/web/src/services/Auth/Auth.adapter.ts:11`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:56-65`, `apps/web/src/lib/auth/authGateway.adapter.ts:22-23`
 
 #### Scenario: the gateway accepts the credentials
 
@@ -533,7 +533,7 @@ that locale: the static document shell writes the default language, a pre-paint 
 it with the supported language the `NEXT_LOCALE` cookie names, and the providers set it whenever
 their locale changes.
 
-**Evidence:** `apps/web/src/app/layout.tsx:64-91`, `apps/web/src/app/layout.tsx:68`, `apps/web/src/app/layout.tsx:79-81`, `apps/web/src/app/layout.tsx:85-87`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/app/providers.tsx:45`, `apps/web/src/app/providers.tsx:48`, `apps/web/src/lib/i18n/noFlashLocale.constant.ts:12-18`, `apps/web/src/lib/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/lib/i18n/locale.helper.ts:23-34`
+**Evidence:** `apps/web/src/app/layout.tsx:64-91`, `apps/web/src/app/layout.tsx:68`, `apps/web/src/app/layout.tsx:79-81`, `apps/web/src/app/layout.tsx:85-87`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/app/providers.tsx:47`, `apps/web/src/app/providers.tsx:50`, `apps/web/src/lib/i18n/noFlashLocale.constant.ts:12-18`, `apps/web/src/lib/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/lib/i18n/locale.helper.ts:23-34`
 
 #### Scenario: the providers receive a locale
 
@@ -678,7 +678,7 @@ The web app SHALL set the auth status to loading on mount, then to authenticated
 unauthenticated from the auth gateway's current session and from every auth state change, and
 unsubscribe from those changes on unmount.
 
-**Evidence:** `apps/web/src/providers/AuthProvider/useAuthBootstrap.hook.ts:8-33`, `apps/web/src/app/providers.tsx:50`
+**Evidence:** `apps/web/src/providers/AuthProvider/useAuthBootstrap.hook.ts:8-33`, `apps/web/src/app/providers.tsx:52`
 
 #### Scenario: the gateway holds a session
 
@@ -795,7 +795,7 @@ store for reading and writing the session cookies.
 The web app SHALL create its query client with a 30-second stale time and one retry for queries,
 and no retry for mutations.
 
-**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:12`, `apps/web/src/lib/query/createQueryClient.helper.ts:25-35`, `apps/web/src/app/providers.tsx:20-27`
+**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:12`, `apps/web/src/lib/query/createQueryClient.helper.ts:25-35`, `apps/web/src/app/providers.tsx:21-28`
 
 #### Scenario: the defaults of a new client
 
@@ -893,7 +893,7 @@ The web app SHALL queue each failed mutation as an error toast with the resolved
 mutation's success message as a success toast, in the toast store, which drops each toast after 4
 seconds; a failed query SHALL queue no toast, however many components observe it.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:39-73`, `apps/web/src/lib/query/useAppMutation.hook.ts:64`, `apps/web/src/lib/query/useAppMutation.hook.ts:76`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:13-29`, `apps/web/src/stores/toast.store.ts:29-42`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:39-73`, `apps/web/src/lib/query/useAppMutation.hook.ts:65`, `apps/web/src/lib/query/useAppMutation.hook.ts:77`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:13-29`, `apps/web/src/stores/toast.store.ts:29-42`
 
 #### Scenario: a query fails
 
@@ -1108,7 +1108,7 @@ The web app SHALL mount the toast viewport inside the root providers, rendering 
 toast store, with its message and a dismiss button, labelled with the `common.dismiss` message of
 the active language, that removes it, in a polite status region.
 
-**Evidence:** `apps/web/src/app/providers.tsx:51`, `apps/web/src/components/Toast/Toast.component.tsx:14-21`, `apps/web/src/components/ui/Toast/Toast.component.tsx:18-41`, `apps/web/src/components/ui/Toast/Toast.component.tsx:31`
+**Evidence:** `apps/web/src/app/providers.tsx:53`, `apps/web/src/components/Toast/Toast.component.tsx:14-21`, `apps/web/src/components/ui/Toast/Toast.component.tsx:18-41`, `apps/web/src/components/ui/Toast/Toast.component.tsx:31`
 
 #### Scenario: a queued error toast is shown and dismissed
 
@@ -2214,7 +2214,7 @@ inferred from the arguments, an option left out SHALL keep the query client's de
 SHALL return the same result object while none of its fields changed, and no type of TanStack
 Query is part of either, nor of any public type of `apps/web/src/lib/query/` (SEAM-17).
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:23-57`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-74`, `apps/web/src/lib/query/useAppMutation.type.ts:36-78`, `apps/web/src/lib/query/useAppMutation.hook.ts:26-87`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:23-57`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-74`, `apps/web/src/lib/query/useAppMutation.type.ts:36-78`, `apps/web/src/lib/query/useAppMutation.hook.ts:27-88`
 
 #### Scenario: a query's result
 
@@ -2353,7 +2353,7 @@ SHALL give every hook `useIsAppMutating`, true while a mutation whose key equals
 handed runs, and false for a mutation under a longer key and once that mutation settled. A hook
 SHALL refresh data after a write only through the `invalidates` of its mutation (WEB-96).
 
-**Evidence:** `apps/web/src/lib/query/AppQueryProvider.provider.tsx:13-19`, `apps/web/src/lib/query/appQueryClient.type.ts:10-12`, `apps/web/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-12`
+**Evidence:** `apps/web/src/lib/query/AppQueryProvider.provider.tsx:15-24`, `apps/web/src/lib/query/appQueryClient.type.ts:10-12`, `apps/web/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-12`
 
 #### Scenario: the provider
 
@@ -3209,7 +3209,7 @@ The web app SHALL, when a mutation made through `useAppMutation` succeeds, inval
 its `invalidates` lists, a key matching each cached query it is a prefix of, before the caller's
 `onSuccess` runs; a mutation that fails SHALL invalidate none.
 
-**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:69-80`
+**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:70-81`
 
 #### Scenario: a mutation succeeds and then one fails
 

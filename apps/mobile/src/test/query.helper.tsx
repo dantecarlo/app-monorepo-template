@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 
 import { toAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import { AppQueryProvider } from '@/lib/query/AppQueryProvider.provider'
+import type { AppQueryNotifyType } from '@/lib/query/AppQueryProvider.type'
+import { useToastStore } from '@/stores/toast.store'
 
 /**
  * A query client for one test: no query or mutation retries, so a failure
@@ -24,7 +26,12 @@ interface IQueryWrapperProps {
 export interface ICreateQueryWrapperParams {
   /** The client the tree reads: a fresh test client by default. */
   client?: QueryClient
+  /** Where its mutations' toasts go: the toast store, as at the root, by default. */
+  notify?: AppQueryNotifyType
 }
+
+const queueToast: AppQueryNotifyType = (notice) =>
+  useToastStore.getState().add(notice)
 
 /**
  * The wrapper of a render or a renderHook whose tree runs queries: the
@@ -32,11 +39,14 @@ export interface ICreateQueryWrapperParams {
  * or a screen never reaches TanStack Query itself.
  */
 export const createQueryWrapper = ({
-  client = createTestQueryClient()
+  client = createTestQueryClient(),
+  notify = queueToast
 }: ICreateQueryWrapperParams = {}) => {
   const appClient = toAppQueryClient({ client })
   const QueryWrapper = ({ children }: IQueryWrapperProps) => (
-    <AppQueryProvider client={appClient}>{children}</AppQueryProvider>
+    <AppQueryProvider client={appClient} notify={notify}>
+      {children}
+    </AppQueryProvider>
   )
   return QueryWrapper
 }
