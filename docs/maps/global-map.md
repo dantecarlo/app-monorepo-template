@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-07 at `d074e0e0`
+> **Verified against the code:** 2026-12-06 at `dca5bd21`
 
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
@@ -696,6 +696,8 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Workflow pins tests     | `scripts/verify-workflow-pins.test.mjs` | A tag, a branch, a short SHA, a missing ref and each exemption, plus a run over a scratch tree (`pnpm verify:workflow-pins:test`) |
 | CI blocking gate        | `scripts/verify-ci-blocking.mjs` | No workflow job or step, and no fenced yaml block of a doc under `docs/`, carries `continue-on-error` other than `false` (`pnpm verify:ci-blocking`) |
 | CI blocking tests       | `scripts/verify-ci-blocking.test.mjs` | A job, a step, an expression, a quoted key and a doc block refused; `false`, prose, another fence and a run script pass; a run over a scratch tree and the repository (`pnpm verify:ci-blocking:test`) |
+| Workflow hardening gate | `scripts/verify-workflow-hardening.mjs`, `scripts/workflow-yaml.detect.mjs` | Every workflow pinned (through the pins gate), with a top-level `permissions:` granting no write scope and one on every job, never `read-all` or `write-all`; no pull request head checked out under `pull_request_target`; no `${{ github.event.* }}` or `${{ github.head_ref }}` inside a `run:` script; the workflow read by its block structure, an unreadable line refused (`pnpm verify:workflow-hardening`) |
+| Workflow hardening tests | `scripts/verify-workflow-hardening.test.mjs` | Each refusal planted, each spelling of the triggers, of a head checkout and of a script, the passing shapes beside them, plus a run over a scratch tree and the repository (`pnpm verify:workflow-hardening:test`) |
 | Skill frontmatter gate  | `scripts/verify-skill-frontmatter.mjs` | Every skill's frontmatter parses, its name is its folder, its description fits 1,024 characters and holds `USE WHEN:` and `DO NOT USE:`; vendored skills checked for parse, name and length (`pnpm verify:skill-frontmatter`) |
 | Skill frontmatter tests | `scripts/verify-skill-frontmatter.test.mjs` | Synthetic skills for each refusal and each value style, plus runs over a scratch tree (`pnpm verify:skill-frontmatter:test`) |
 
@@ -777,6 +779,7 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | UI kit boundary         | `eslint-local-rules/ui-kit.detect.mjs` | The UI kit packages `local/ui-kit-boundary` keeps inside `components/ui` (§22) |
 | Dependency seam         | `eslint-local-rules/dependency-seam.detect.mjs`, `eslint-local-rules/dependency-seam.cases.mjs` | Registry lookup, seams and import sites behind `local/dependency-seam`, shared with its gate, and its cases (§23) |
 | Wrapped names           | `eslint-local-rules/wrapped-import.detect.mjs`, `eslint-local-rules/wrapped-import.cases.mjs` | The names a wrapper owns behind `local/wrapped-import`: a `react-native` primitive a `ui/` block is named after (read from disk), an `expo-router` hook or `router` outside `lib/routing`; and its cases (§22, §23) |
+| Markup from data        | `eslint-local-rules/inner-html.detect.mjs`, `eslint-local-rules/no-dynamic-inner-html.cases.mjs` | What `local/no-dynamic-inner-html` counts as a constant value for `dangerouslySetInnerHTML` (literals, constants, `.join`, `JSON.stringify`, enum members, imported ALL_CAPS names), and its cases (§21) |
 | One rule set            | `scripts/eslint-config.detect.mjs`, `eslint-local-rules/eslint-config.cases.mjs`, `eslint-local-rules/__fixtures__/apps/`, `eslint-local-rules/__fixtures__/packages/` | The workspace list (every folder under `apps/` and `packages/` with a `package.json`) and the frameworks each workspace declares, read when the config loads and by the gates that walk the apps; the fixture apps (plain React, Next.js, Expo) and the React package that prove a new workspace inherits every rule (§24) |
 | Lint rule tests         | `eslint-local-rules/index.test.mjs`                                                                                                                                                       | RuleTester cases for the boundary and contract rules (`pnpm verify:lint-rules:test`)          |
 | Lint rules              | `eslint.rules.mjs`, `eslint.config.mjs`                                                                                                                                                   | The rule sets, and where each applies: by pattern to every app and package, by declared framework (§24) |
