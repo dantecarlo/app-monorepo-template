@@ -4,127 +4,102 @@
 
 ## ADDED Requirements
 
-### Requirement: GUARD-12 — Where an ask is approved unseen, the guard refuses
+### Requirement: GUARD-12 — In bypass mode, a file-tool write into `.claude/` is refused
 
-The write guard SHALL turn every ask into a deny, for every actor, when the payload's
-`permission_mode` is `acceptEdits`, `dontAsk` or `bypassPermissions`, or is missing, or holds a
-value the guard does not know. In `default`, `plan` and `auto` it asks as before. The deny's reason
-SHALL keep the ask's reason and add the way forward: stop, tell the orchestrator, and either the
-owner runs `pnpm write-guard:approve <change>` for a file an approval can cover, or the write is
-made from a session outside bypass mode for a file no approval covers. A call the guard says
-nothing about stays free in every mode.
+When the payload's `permission_mode` is `bypassPermissions`, the write guard SHALL refuse, instead
+of asking, an Edit, Write or NotebookEdit it would ask about whose target sits in a `.claude/`
+folder: a path that, inside the checkout that holds it, starts with `.claude/`, or a path under the
+user-level `~/.claude/`. The reason SHALL keep the ask's reason and name the route that reaches
+the owner: the same write through a Bash command, whose ask prompts in this mode, or a session
+outside bypass mode. Every other ask SHALL stay an ask, in every mode.
 
 **Evidence:** written at apply time, when the code exists.
 
-#### Scenario: a rule file in bypass mode
+#### Scenario: a rule file in a .claude folder
 
-- **GIVEN** no approval in the checkout and `permission_mode` `bypassPermissions`
-- **WHEN** the main session writes `AGENTS.md`
-- **THEN** the guard refuses, and its reason names the file and `pnpm write-guard:approve`
-- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session writes a rule file no approval covers, then the guard refuses and names the approve command"
+- **GIVEN** no approval and `permission_mode` `bypassPermissions`
+- **WHEN** the main session edits `.claude/skills/sdd/SKILL.md`
+- **THEN** the guard refuses, and its reason names the Bash route and a session outside bypass mode
+- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session edits a rule file in a .claude folder, then the guard refuses and names the route that prompts"
 
-#### Scenario: a file of the guard in bypass mode
-
-- **GIVEN** `permission_mode` `bypassPermissions`
-- **WHEN** the main session writes `.agents/hooks.json`
-- **THEN** the guard refuses, and its reason says the write needs a session outside bypass mode
-- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session writes a file no approval can cover, then the guard refuses and names a session outside bypass mode"
-
-#### Scenario: an approved rule file in bypass mode
-
-- **GIVEN** an open approval that lists `eslint.config.mjs` and `permission_mode` `bypassPermissions`
-- **WHEN** the main session writes it
-- **THEN** the guard says nothing
-- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode and an open approval, when the main session writes a listed rule file, then the guard says nothing"
-
-#### Scenario: any other write in bypass mode
+#### Scenario: the user-level settings
 
 - **GIVEN** `permission_mode` `bypassPermissions`
-- **WHEN** the main session writes a source file, runs the tests or pushes
+- **WHEN** the main session edits `~/.claude/settings.json`
+- **THEN** the guard refuses
+- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session edits the user-level settings, then the guard refuses"
+
+#### Scenario: a rule file outside .claude, or a Bash write
+
+- **GIVEN** `permission_mode` `bypassPermissions`
+- **WHEN** the main session writes `AGENTS.md`, or Bash writes `.claude/skills/sdd/SKILL.md`
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session writes a rule file outside .claude or through Bash, then the guard asks"
+
+#### Scenario: a checkout inside .claude/worktrees
+
+- **GIVEN** `permission_mode` `bypassPermissions` and a worktree under `.claude/worktrees/`
+- **WHEN** the main session edits that worktree's `AGENTS.md`
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session edits a rule file of a worktree under .claude/worktrees, then the guard asks"
+
+#### Scenario: any other mode
+
+- **GIVEN** `permission_mode` `default`, `plan`, `acceptEdits` or `auto`, or none
+- **WHEN** the main session edits `.claude/skills/sdd/SKILL.md`
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given any mode but bypass, when the main session edits a rule file in a .claude folder, then the guard asks"
+
+#### Scenario: a file no rule names
+
+- **GIVEN** `permission_mode` `bypassPermissions`
+- **WHEN** the main session writes `.claude/launch.json`
 - **THEN** the guard says nothing
-- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session writes no rule path, then the guard says nothing"
-
-#### Scenario: the modes that ask
-
-- **GIVEN** `permission_mode` `default`, `plan` or `auto`
-- **WHEN** the main session writes `AGENTS.md`
-- **THEN** the guard asks, as before
-- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given a mode that shows the prompt, when the main session writes a rule file, then the guard asks"
-
-#### Scenario: the other modes that deny
-
-- **GIVEN** `permission_mode` `acceptEdits` or `dontAsk`
-- **WHEN** the main session writes `AGENTS.md`
-- **THEN** the guard refuses
-- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given acceptEdits or dontAsk, when the main session writes a rule file, then the guard refuses"
-
-#### Scenario: a mode the guard cannot read
-
-- **GIVEN** a payload with no `permission_mode`, or one the guard does not know
-- **WHEN** the main session writes `AGENTS.md`
-- **THEN** the guard refuses
-- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given no permission mode or an unknown one, when the main session writes a rule file, then the guard refuses"
+- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session writes a file in .claude no rule names, then the guard says nothing"
 
 #### Scenario: the hook end to end
 
-- **GIVEN** the real hook and a payload in bypass mode
-- **WHEN** it is fed a write of `AGENTS.md` on stdin
+- **GIVEN** the real hook and a payload in `bypassPermissions`
+- **WHEN** it is fed an Edit of `.claude/skills/sdd/SKILL.md` in a scratch checkout
 - **THEN** it prints `permissionDecision` `deny`
-- **Test:** `scripts/agent-harness/write-guard/claude-hook.approvals.test.mjs` › "the hook refuses a rule-file write in bypass mode end to end"
+- **Test:** `scripts/agent-harness/write-guard/claude-hook.test.mjs` › "END TO END: in bypass mode an Edit into .claude is refused"
 
-### Requirement: GUARD-13 — The owner approves a change once, at his terminal
+### Requirement: GUARD-13 — A build or stable switch decides whether approvals count
 
-`pnpm write-guard:approve <change>` SHALL read the `## Rule files` list of
-`openspec/changes/<change>/proposal.md`, refuse a change that is not open, a list that is empty or
-one the record would reject (GUARD-07), and a stdin that is no terminal; print the list and ask
-y/N; and only on `y` write `approval.json` with `change`, `approvedBy` (the git user name),
-`date` (today), `words` (the command and the answer) and `ruleFiles` (the list), then print
-what the record grants, as `pnpm write-guard:approval` does.
+The write guard SHALL read the `approvals` key of `.agents/contracts/write-guard.json`: at
+`build` it honours approval records (GUARD-04); at `stable`, when the key is missing, or at any
+other value, it reads no record, so every rule-file write asks. The template's policy SHALL say
+`build`, and `scripts/init-project.mjs` SHALL set it to `stable` in a project it makes, in place.
 
 **Evidence:** written at apply time, when the code exists.
 
-#### Scenario: the owner says yes
+#### Scenario: a stable policy
 
-- **GIVEN** an open change whose proposal lists `eslint.config.mjs`
-- **WHEN** the command runs at a terminal and the answer is `y`
-- **THEN** it writes a record that grants `eslint.config.mjs` and prints it
-- **Test:** `scripts/agent-harness/write-guard/approve.test.mjs` › "Given an open change, when the owner answers y, then the command writes the record and prints what it grants"
+- **GIVEN** a policy at `stable` and an open approval that lists `eslint.config.mjs`
+- **WHEN** the main session writes `eslint.config.mjs`
+- **THEN** the guard asks, and its reason says approvals are off
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given a stable policy and an open approval, when the main session writes a listed rule file, then the guard asks and says approvals are off"
 
-#### Scenario: the owner says no
+#### Scenario: a missing or unknown switch
 
-- **GIVEN** an open change whose proposal lists rule files
-- **WHEN** the answer is anything but `y`
-- **THEN** it writes nothing and exits 1
-- **Test:** `scripts/agent-harness/write-guard/approve.test.mjs` › "Given an open change, when the owner answers anything but y, then the command writes nothing"
+- **GIVEN** a policy with no `approvals` key, or with `approvals` `yes`
+- **WHEN** the approvals are read
+- **THEN** none is read, as at `stable`
+- **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "a policy with no approvals key, or an unknown value, reads as stable"
 
-#### Scenario: a change it cannot approve
+#### Scenario: the committed policy
 
-- **GIVEN** an archived change, a proposal with no rule files, or one that lists `.agents/hooks.json`
-- **WHEN** the command runs
-- **THEN** it writes nothing, says why and exits 1
-- **Test:** `scripts/agent-harness/write-guard/approve.test.mjs` › "Given a change that is not open, lists nothing or lists a locked file, when the command runs, then it writes nothing and says why"
+- **GIVEN** `.agents/contracts/write-guard.json`
+- **WHEN** it is read
+- **THEN** its `approvals` is `build`
+- **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "the committed policy of the template honours approvals: build"
 
-#### Scenario: no terminal
+#### Scenario: a project made by init
 
-- **GIVEN** an open change
-- **WHEN** the command runs with stdin from a pipe
-- **THEN** it writes nothing and exits 1
-- **Test:** `scripts/agent-harness/write-guard/approve.test.mjs` › "Given stdin that is no terminal, when the command runs, then it writes nothing"
-
-### Requirement: GUARD-14 — The approve command is refused to every agent
-
-The write guard SHALL refuse, to every actor and in every mode, a Bash or PowerShell command that
-runs the approve command under any spelling it reads: `pnpm write-guard:approve`, `pnpm run`,
-`npm run`, and `node` on its script.
-
-**Evidence:** written at apply time, when the code exists.
-
-#### Scenario: an agent runs the approve command
-
-- **GIVEN** any permission mode
-- **WHEN** the main session or a subagent runs `pnpm write-guard:approve <change>`, `npm run write-guard:approve`, or `node` on its script, alone or after `echo y |`
-- **THEN** the guard refuses, and its reason says the owner runs it in his own terminal
-- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given any mode, when an agent runs the approve command, then the guard refuses and says the owner runs it"
+- **GIVEN** a scratch copy of the template
+- **WHEN** `scripts/init-project.mjs` runs on it
+- **THEN** its policy says `stable`, and nothing else in the policy changed
+- **Test:** `scripts/init-project.test.mjs` › "init sets the write guard of the new project to stable"
 
 ## MODIFIED Requirements
 
@@ -133,8 +108,8 @@ runs the approve command under any spelling it reads: `pnpm write-guard:approve`
 The write guard SHALL ask the human before the main session, a writer, a surface agent or an
 unlisted agent writes a rule file of `.agents/contracts/write-guard.json`, with a reason that
 names the file, the glob it matches, what that glob guards and the LAW it protects, unless an
-approval covers the file (GUARD-04); in a permission mode that approves an ask by itself, it refuses
-instead (GUARD-12).
+approval covers the file (GUARD-04); in `bypassPermissions` a file-tool write into a `.claude/`
+folder is refused instead (GUARD-12).
 
 **Evidence:** `scripts/agent-harness/write-guard/target.mjs:172-175`, `scripts/agent-harness/write-guard/reasons.mjs:70-72`, `scripts/agent-harness/write-guard/claude-hook.mjs:74-81`
 
@@ -144,6 +119,56 @@ instead (GUARD-12).
 - **WHEN** the main session writes `AGENTS.md`
 - **THEN** the guard asks, naming the file, its glob, what it guards, the policy and the LAW
 - **Test:** `scripts/agent-harness/write-guard/decide.test.mjs` › "an ask names the rule, the file, the LAW and how to proceed"
+
+### Requirement: GUARD-04 — An open approval lets a listed rule file be written unasked
+
+While the policy says `build` (GUARD-13), the write guard SHALL leave unasked a write, by the main session, a writer or an unlisted agent,
+of a rule file that an approval of an open change of its checkout lists (GUARD-06, GUARD-07), and
+SHALL judge that file as any other path of the repository.
+
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:99-109`, `scripts/agent-harness/write-guard/target.mjs:172-184`, `scripts/agent-harness/write-guard/approvals.mjs:279-316`
+
+#### Scenario: an exact path
+
+- **GIVEN** an open approval whose `ruleFiles` lists `eslint.config.mjs`
+- **WHEN** the main session writes `eslint.config.mjs`
+- **THEN** the guard prints nothing
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval that lists a rule file, when the main session writes it, then the guard says nothing"
+
+#### Scenario: a narrow glob
+
+- **GIVEN** an open approval whose `ruleFiles` lists `eslint-local-rules/**`
+- **WHEN** a writer edits eslint-local-rules/no-x.mjs, a file the glob matches
+- **THEN** the guard prints nothing
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval glob, when a writer edits a rule file it matches, then the guard says nothing"
+
+#### Scenario: a Bash write of a listed file
+
+- **GIVEN** an open approval that lists `eslint.config.mjs`
+- **WHEN** Bash runs `sed -i` on it
+- **THEN** the guard prints nothing
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval, when Bash edits a listed rule file in place, then the guard says nothing"
+
+#### Scenario: a rule file the approval does not list
+
+- **GIVEN** an open approval that lists `eslint.config.mjs` only
+- **WHEN** the main session writes `AGENTS.md`
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval, when the main session writes a rule file it does not list, then the guard asks"
+
+#### Scenario: a surface agent outside its surface
+
+- **GIVEN** an open approval that lists `eslint.config.mjs`
+- **WHEN** the surface agent `e2e-author` writes it, outside its surface
+- **THEN** the guard refuses, as it refuses any path outside the surface
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval, when a surface agent writes a listed rule file outside its surface, then the guard refuses"
+
+#### Scenario: a stable policy
+
+- **GIVEN** a policy at `stable` and an open approval that lists `eslint.config.mjs`
+- **WHEN** the main session writes it
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given a stable policy and an open approval, when the main session writes a listed rule file, then the guard asks and says approvals are off"
 
 ### Requirement: GUARD-05 — What no approval covers
 
@@ -249,3 +274,77 @@ judged by both its ends, which ends a grant and plants none; and a `mkdir`, whic
 - **WHEN** each file of the guard is read against it
 - **THEN** every one is a rule file no approval covers
 - **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "the real policy marks every file of the guard as one no approval covers"
+
+### Requirement: GUARD-09 — The ask names the approval that would cover the file
+
+When the write guard asks before a rule file is written, its reason SHALL say how an approval
+bears on it: that no approval can cover the file; or the records of the checkout that grant
+nothing, with why, the open approvals that do not list it, and the record of an open change that
+would cover it, written only on the owner's yes. While the policy says `stable`, the reason SHALL say
+instead that approvals are off and that the owner answers the ask.
+
+**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:339-389`, `scripts/agent-harness/write-guard/reasons.mjs:70-72`, `scripts/agent-harness/write-guard/reasons.mjs:188-189`
+
+#### Scenario: no approval in the checkout
+
+- **GIVEN** no approval in the checkout
+- **WHEN** the main session writes `AGENTS.md`
+- **THEN** the reason names `openspec/changes/<change>/approval.json` as the record that would cover it, on the owner's yes
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "an ask with no approval names the record that would cover the file"
+
+#### Scenario: an open approval that does not list the file
+
+- **GIVEN** an open approval of `2026-12-05-lint` that lists `eslint.config.mjs`
+- **WHEN** the main session writes `AGENTS.md`
+- **THEN** the reason names that approval and says it does not list the file
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "an ask beside an open approval names it and says it does not list the file"
+
+#### Scenario: a malformed approval
+
+- **GIVEN** an approval that does not parse
+- **WHEN** the main session writes a rule file
+- **THEN** the reason names the record and why it grants nothing
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "an ask beside a malformed approval says why it grants nothing"
+
+#### Scenario: a pattern the guard cannot expand
+
+- **GIVEN** an open approval that lists `eslint-local-rules/**`
+- **WHEN** Bash removes `eslint-local-rules/**/x.mjs`
+- **THEN** the guard asks, and the reason says it cannot tell which rule files the call writes
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open approval, when Bash writes a pattern the guard cannot expand, then the guard asks and says it cannot tell which rule files the call writes"
+
+#### Scenario: a stable policy
+
+- **GIVEN** a policy at `stable`
+- **WHEN** the main session writes `AGENTS.md`
+- **THEN** the reason says approvals are off and names no record
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given a stable policy, when the guard asks, then its reason says approvals are off and names no record"
+
+### Requirement: GUARD-11 — The one-file check of a record
+
+`pnpm write-guard:approval <path>` SHALL print the rule files a record grants and exit 0 when it
+grants, and SHALL print why it grants nothing and exit 1 otherwise; while the policy says
+`stable`, a record grants nothing, and the check says approvals are off.
+
+**Evidence:** `scripts/agent-harness/write-guard/approval-check.mjs:36-70`, `scripts/agent-harness/write-guard/approval-check.mjs:72-92`
+
+#### Scenario: a record that grants
+
+- **GIVEN** a well-formed record of an open change
+- **WHEN** the check runs on it
+- **THEN** it prints each `ruleFiles` entry and exits 0
+- **Test:** `scripts/agent-harness/write-guard/approval-check.test.mjs` › "a record that grants prints what it grants and exits 0"
+
+#### Scenario: a record that grants nothing
+
+- **GIVEN** a record of an archived change, and a malformed one
+- **WHEN** the check runs on each
+- **THEN** it prints why the record grants nothing and exits 1
+- **Test:** `scripts/agent-harness/write-guard/approval-check.test.mjs` › "a record that grants nothing prints why and exits 1"
+
+#### Scenario: a stable policy
+
+- **GIVEN** a well-formed record of an open change and a policy at `stable`
+- **WHEN** the check runs on it
+- **THEN** it says approvals are off and exits 1
+- **Test:** `scripts/agent-harness/write-guard/approval-check.test.mjs` › "a record under a stable policy grants nothing and says approvals are off"
