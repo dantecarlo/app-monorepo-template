@@ -3,12 +3,16 @@
 // is judged, what the call writes, the rule that fired and how to proceed;
 // an ask before a rule file cites the LAW it protects and says to approve
 // only an edit the owner asked for, and a deny says what to do instead.
+// An ask about a rule file also says how an approval of an SDD change bears
+// on it (approvals.mjs): that none can cover it, or which records of the
+// checkout do not list it or grant nothing, and the record that would.
 //
 // A finding (target.mjs, shell.mjs, powershell.mjs) carries its `kind` and
 // the details its reason needs; `shape` is the part of the call that
 // writes: the path for a file tool, `> AGENTS.md` or `git push` for Bash.
 // ---------------------------------------------------------------------------
 
+import { approvalNote } from './approvals.mjs'
 import { MAX_MENTIONS } from './mentions.mjs'
 import { TARGET_KIND } from './paths.mjs'
 import { ACTOR_KIND, AGENT_CONTEXT_FILE, POLICY_FILE } from './policy.mjs'
@@ -65,7 +69,7 @@ const whoIs = ({ actor }) =>
 
 const askForRuleFile = ({ actor, rule, text, tool }) =>
   `${calls({ text, tool })}${byWhom({ actor })} ${ruleClause({ rule })} ` +
-  `${LAW} ${APPROVE}`
+  `${LAW} ${approvalNote({ approval: rule.approval })} ${APPROVE}`
 
 const denyRuleFile = ({ actor, rule, text, tool }) =>
   `${whoIs({ actor })}: ${calls({ text, tool })} ${ruleClause({ rule })} ` +
@@ -181,7 +185,8 @@ export const askReason = ({ actor, command, finding, named, tool }) => {
     ? `${head}, and it is too long for the write guard to check for rule ` +
         `files (more than ${MAX_MENTIONS} words). ${LAW} Approve only if ` +
         'it edits no rule file, or the owner asked for that edit.'
-    : `${head}, and ${namesClause({ named })}. ${LAW} ${APPROVE}`
+    : `${head}, and ${namesClause({ named })}. ${LAW} ` +
+        `${approvalNote({ approval: named.rule.approval })} ${APPROVE}`
 }
 
 /** The reason of a call the guard could not judge. */
