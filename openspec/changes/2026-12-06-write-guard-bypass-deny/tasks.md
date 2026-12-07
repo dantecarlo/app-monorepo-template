@@ -3,7 +3,7 @@
 Each task is built test first. The guard's suites run with
 `node --test scripts/agent-harness/write-guard/*.test.mjs`; the full `pnpm validate` runs in CI.
 
-- [ ] T1 — the live check, first: in an interactive Claude Desktop session in `bypassPermissions`, a PreToolUse hook that denies a harmless write blocks it; record the payload's `permission_mode` of every mode the owner uses, and settle Q1 · Requirements: GUARD-12 · Commit: —
+- [ ] T1 — the live check, first, in an interactive Claude Desktop session: whether a hook ask reaches a prompt in `bypassPermissions` and in `acceptEdits`, for Bash and for Edit apart; whether a hook deny blocks in `bypassPermissions`; whether `auto` prompts; and the `permission_mode` each mode sends. A mode that puts the prompt before the owner moves back to ask · Requirements: GUARD-12 · Commit: —
 - [ ] T2 — `decide.mjs` and `reasons.mjs`: the payload's `permission_mode` turns every ask into a deny outside `default` and `plan`, with the way forward in the reason; `decide.mode.test.mjs` and the end-to-end case of `claude-hook.approvals.test.mjs` · Requirements: GUARD-01, GUARD-12 · Commit: —
 - [ ] T3 — the shell judge: a `git mv` or `mv` of a change folder to its own name in the archive, and a `mkdir`, say nothing; every other change-folder write still asks · Requirements: GUARD-05 · Commit: —
 - [ ] T4 — `approve.mjs` and `pnpm write-guard:approve <change>`: reads the proposal's `## Rule files`, checks the list as a record would, prints it, asks y/N on a terminal and writes `approval.json`; `approve.test.mjs` · Requirements: GUARD-13 · Commit: —

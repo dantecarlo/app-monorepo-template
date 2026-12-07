@@ -32,8 +32,11 @@ The owner's words, verbatim:
 ## What changes
 
 1. **The mode decides ask or deny.** The Claude Code adapter reads `permission_mode` from the
-   payload. In a mode that approves an ask by itself (`bypassPermissions`, and any mode the live
-   check finds does the same), every ask of the guard becomes a deny, for every actor. Its reason
+   payload (code.claude.com/docs/en/hooks.md, its values; permission-modes.md). It asks, as today,
+   in `default`, `plan` and `auto`, where the hooks docs say a PreToolUse ask reaches the
+   permission prompt. In `acceptEdits`, `dontAsk` and `bypassPermissions`, and when the field is
+   missing or holds a value the guard does not know, every ask becomes a deny, for every actor (Q1).
+   A mode the live check shows puts the prompt before the owner moves back to ask. Its reason
    keeps the ask's reason (the file, its rule, the approval that would cover it) and adds the way
    forward: stop, tell the orchestrator, and the owner runs `pnpm write-guard:approve <change>`
    for an approvable file, or does the write from a session outside bypass mode for a file no
@@ -65,9 +68,12 @@ The owner's words, verbatim:
    orchestrator, and the owner runs `pnpm write-guard:approve <change>` after his yes", and the
    skill never writes the record; `pnpm write-guard:approval <path>` stays the one-file check;
    `docs/harness.md` § 3f and `openspec/README.md` § 3.2 describe both commands.
-8. **The live check, before the merge.** In an interactive Claude Desktop session in
-   `bypassPermissions`, a hook deny of a harmless write is confirmed to block the call, as
-   decision 34 asks of a guard; the result goes in the verify report with its evidence.
+8. **The live check, first.** Before any code, as decision 34 asks of a guard, in an interactive
+   Claude Desktop session: whether a hook ask reaches a prompt in `bypassPermissions` and in
+   `acceptEdits`, for Bash and for Edit apart (on 2026-12-07 a Bash ask the guard raised because
+   it could not read a heredoc held a `bypassPermissions` session at a prompt the owner answered);
+   whether a hook deny blocks in `bypassPermissions`; and whether `auto` prompts. The results, with
+   their evidence, go in the verify report and settle the mode table of item 1.
 
 **The consequence the owner accepts.** A change to a file no approval covers (the guard's engine
 and policy, its hook settings, `.agents/hooks.json`, the no-force hook) can never be pre-approved,
@@ -81,7 +87,8 @@ that asks.
 - **A record an agent writes through a script it runs.** The guard does not read the inside of a
   script (`docs/harness.md` § 3f, Not covered), so an agent in bypass mode can still write an
   `approval.json` from a script file, or run the approve command under a terminal it fakes. Only
-  the record's authenticity closes that (Q2); this change does not.
+  the record's authenticity closes that, and it is the planned follow-up: its own SDD change, the
+  next one after this (Q2).
 - **The git commands that deliver a record without naming it**: `merge`, `pull`, `rebase`,
   `cherry-pick`, `revert`, `am`, `apply`, `stash pop` and `stash apply`, `reset --hard`, a
   `checkout` or `switch` of another branch, `checkout-index`, `read-tree`, `submodule update`,
@@ -102,19 +109,18 @@ that asks.
 - `openspec/specs/harness/write-guard`: modified GUARD-01 and GUARD-05; added GUARD-12, GUARD-13
   and GUARD-14
 
-## Open questions
+## Answers
 
-- **Q1 — Which modes approve an ask by themselves?** `bypassPermissions` does (the #108
-  diagnosis). `acceptEdits`, `auto` and `dontAsk` are not known. Recommendation: deny in every
-  mode but `default` and `plan`, and in a payload with no `permission_mode` or one the guard does
-  not know (it refuses what it cannot read, decision 34); the live check then proves each mode
-  the owner uses, and a mode found to show the prompt moves back to ask.
-- **Q2 — Record authenticity now or later?** In bypass mode an agent can still plant a record
-  through a script (Out of scope). Recommendation: later, as its own change (the signed-commit
-  proposal sent on 2026-12-06), so this one stays small.
-- **Q3 — May `mkdir` stay silent?** Recommendation: yes, as What changes 6 says; an empty folder
-  carries no record and no rule. The other answer refuses, in bypass mode, every `mkdir` of a
-  change folder and every `mkdir -p` before an approved write.
+The owner answered the three open questions on 2026-12-07 (translated from Spanish), relayed by the
+template main session, which recorded the mode table of Q1 with him:
+
+- **Q1 — Which modes deny?** "I approve it": ask in `default`, `plan` and `auto`; deny in
+  `acceptEdits`, `dontAsk` and `bypassPermissions`, and for a missing or unknown mode; the live
+  check (What changes 8) runs first, and a mode it shows puts the prompt before the owner moves
+  back to ask.
+- **Q2 — Record authenticity now or later?** "write it down in a list to do it next": the
+  authenticity of approval records is its own SDD change, the next one after this.
+- **Q3 — May `mkdir` stay silent?** "Yes": an empty `mkdir` stays silent (What changes 6).
 
 <!--
 Status is one of: open; archived — <date>; discarded — <date>, <reason>.

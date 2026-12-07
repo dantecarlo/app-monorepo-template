@@ -7,9 +7,8 @@
 ### Requirement: GUARD-12 — Where an ask is approved unseen, the guard refuses
 
 The write guard SHALL turn every ask into a deny, for every actor, when the payload's
-`permission_mode` is anything but `default` or `plan`: `bypassPermissions`, which approves an ask
-by itself, every other mode until a live check shows it puts the ask before the owner, a missing
-field and a value the guard does not know. In `default` and `plan` it asks as before. The deny's reason
+`permission_mode` is `acceptEdits`, `dontAsk` or `bypassPermissions`, or is missing, or holds a
+value the guard does not know. In `default`, `plan` and `auto` it asks as before. The deny's reason
 SHALL keep the ask's reason and add the way forward: stop, tell the orchestrator, and either the
 owner runs `pnpm write-guard:approve <change>` for a file an approval can cover, or the write is
 made from a session outside bypass mode for a file no approval covers. A call the guard says
@@ -47,10 +46,17 @@ nothing about stays free in every mode.
 
 #### Scenario: the modes that ask
 
-- **GIVEN** `permission_mode` `default` or `plan`
+- **GIVEN** `permission_mode` `default`, `plan` or `auto`
 - **WHEN** the main session writes `AGENTS.md`
 - **THEN** the guard asks, as before
 - **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given a mode that shows the prompt, when the main session writes a rule file, then the guard asks"
+
+#### Scenario: the other modes that deny
+
+- **GIVEN** `permission_mode` `acceptEdits` or `dontAsk`
+- **WHEN** the main session writes `AGENTS.md`
+- **THEN** the guard refuses
+- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given acceptEdits or dontAsk, when the main session writes a rule file, then the guard refuses"
 
 #### Scenario: a mode the guard cannot read
 
