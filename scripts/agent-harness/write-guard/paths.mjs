@@ -37,7 +37,14 @@
 // file of a sibling worktree is a rule file too.
 // ---------------------------------------------------------------------------
 
-import { existsSync, globSync, realpathSync, statSync } from 'node:fs'
+import {
+  existsSync,
+  globSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync
+} from 'node:fs'
 import { homedir, hostname, tmpdir } from 'node:os'
 import { join, posix } from 'node:path'
 
@@ -474,6 +481,28 @@ const realpathOrNull = ({ path }) => {
   }
 }
 
+// The folders directly inside `path`, or none when it cannot be read: the
+// change folders whose approval records approvals.mjs reads.
+const foldersOnDisk = ({ path }) => {
+  try {
+    return readdirSync(path, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map(({ name }) => name)
+  } catch {
+    return []
+  }
+}
+
+// The text of a file, or null when it cannot be read: an approval record
+// or a proposal, which then grants nothing.
+const textOnDisk = ({ path }) => {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null
+  }
+}
+
 // The host the hook really runs on: the disk, the OS temp dir, the home
 // folder and the scratch folders the environment names. Tests hand `decide`
 // a synthetic one instead.
@@ -483,8 +512,10 @@ export const liveHost = ({ environment = process.env, ownRoot } = {}) => ({
   homeDir: homedir(),
   isCheckout: ({ dir }) => existsSync(join(dir, '.git')),
   isDirectory: isDirectoryOnDisk,
+  listFolders: foldersOnDisk,
   localHosts: [...LOCAL_HOSTS, hostname().toLowerCase()],
   ownRoot,
+  readText: textOnDisk,
   realpath: realpathOrNull,
   scratchRoots: [
     tmpdir(),
