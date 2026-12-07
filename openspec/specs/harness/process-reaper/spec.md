@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-04 at `36ffa2dc`
+> **Verified against the code:** 2026-12-05 at `8763cad6`
 
 ## Purpose
 
@@ -431,8 +431,9 @@ that fails, a tree it could not end, an unknown option); it SHALL end within the
 bound, and a run that reaches the bound ends no tree it had not already decided on, says so and
 exits 1.
 
-**Evidence:** `scripts/agent-harness/reaper/reap.mjs:188-192`,
-`scripts/agent-harness/reaper/reap.mjs:267-332`, `scripts/agent-harness/reaper/reap.mjs:371-377`
+**Evidence:** `scripts/agent-harness/reaper/reap.mjs:178-185`,
+`scripts/agent-harness/reaper/reap.mjs:188-192`, `scripts/agent-harness/reaper/reap.mjs:305-346`,
+`scripts/agent-harness/reaper/reap.mjs:371-377`
 
 #### Scenario: a listing that never answers
 
@@ -464,8 +465,9 @@ reaper throws, fails or outlasts its bound, a hung reaper included; the hook pro
 a `SessionStart` hook without a matcher into `.claude/settings.json`, and still refuses a
 `PreToolUse` hook with no matcher as `missing matcher`.
 
-**Evidence:** `.agents/hooks.json:11-16`, `.claude/settings.json:16-26`,
-`scripts/agent-harness/hooks-projection.mjs:28-66`, `scripts/agent-harness/reaper/session-start.mjs:47-159`
+**Evidence:** `.agents/hooks.json:32-37`, `.claude/settings.json:27-37`,
+`scripts/agent-harness/hooks-projection.mjs:53-56`, `scripts/agent-harness/hooks-projection.mjs:117-131`,
+`scripts/agent-harness/hooks-projection.mjs:173-185`, `scripts/agent-harness/reaper/session-start.mjs:47-159`
 
 #### Scenario: the committed hook
 

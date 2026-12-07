@@ -13,6 +13,7 @@
     ".codex/agents/skill-author.toml": "860699d27dfc3929c81dea202b036f44d5f3d222ea808dcfd04f0340959e294a",
     ".codex/agents/validator.toml": "a17c931aa3963de4c955a581bf42e125c3e1c6208eb69a660234dbabb36d5c83",
     ".codex/config.toml": "6fa93c8e1e4b14873456c41c64c746632a13ffef1560c9e265628a1a4593dbc7",
+    ".codex/hooks.json": "4e5489661173926442c8c80f624fecfeac5d55e7b33d943de8f5c0fa5cb07828",
     ".github/agents/codegraph-explorer.agent.md": "afefe9069b9170991c2f22f1c5d8831c9ca856583eac66ffdfae33d23918c374",
     ".github/agents/e2e-author.agent.md": "a571bf8f1c411256b30a044ded0e9ec82614dd52d2f406d2dcf22b1079584066",
     ".github/agents/sdd-steward.agent.md": "5dfa1438634878dfc17061d5f1c2b7a28e2ab347d5119cdd4aea9efe98b2ce92",
@@ -23,6 +24,8 @@
     ".opencode/agents/sdd-steward.md": "657200daa7c12366f6f1fbb3cc36b29daecb7fd9d0c8044478b763f3da22e2b7",
     ".opencode/agents/skill-author.md": "44a0c250072c31fe8efb68b5d60a8fd916b2f4948e5acf36ebea0df68e4de378",
     ".opencode/agents/validator.md": "c62bb05f542efece4cbac94ef769759f44c090acbfb89871f8faa1d7fa40cc2c",
+    ".opencode/plugins/no-force.js": "3ea1b7a10f65618c454d8458bf89c877a5e73988c140e70a65da0df734a21e99",
+    ".opencode/plugins/write-guard.js": "2bbe5283e4ede56e80bbdd06c8a6132de7ee5f2c8a50a88350182324e47b3eb8",
     "opencode.json": "530e0dace65733811a66cbc22483a4762e5f3b35cbc40d029486d10a35e5330e"
   }
 }

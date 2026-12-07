@@ -3,7 +3,7 @@
 > **Governs:** `scripts/agent-harness/write-guard`, `.agents/contracts/write-guard.json`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-06 at `804b106a`
+> **Verified against the code:** 2026-12-07 at `43a14dfa`
 
 ## Purpose
 
@@ -14,7 +14,8 @@ leaves unasked the rule files that change's `approval.json` lists. This spec sta
 contract and the approvals; the Bash and PowerShell readers behind it stay described by
 `docs/harness.md` § 3f and their own suites. Which agent is read-only or holds a surface comes
 from `.agents/agent-context.json`, and the change folders an approval sits in follow the
-lifecycle of `openspec/README.md`.
+lifecycle of `openspec/README.md`. Codex CLI and OpenCode run the same decision through their own
+adapters, described by `docs/harness.md` § 3k; Codex cannot ask, so there an ask is a refusal.
 
 ## Requirements
 
