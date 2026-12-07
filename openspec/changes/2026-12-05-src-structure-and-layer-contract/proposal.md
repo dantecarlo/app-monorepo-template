@@ -274,6 +274,20 @@ None open. The owner answered all three on 2026-12-05 (quoted under Why):
 - **Q3 — closed: yes.** The rest of stage 4.2 is separate later changes, in this order: the package
   contract with decision 32's pre-commit run, then skill completeness, then project facts.
 
+## Rule files
+
+The rule files T13 to T16 write, listed at apply once the approval record existed (#113); T1 to
+T12 wrote theirs before it did. `approval.json` holds the same list.
+
+- T13: `.agents/contracts/gates.json`, `eslint.config.mjs`, `eslint.rules.mjs`,
+  `eslint-local-rules/layer-imports.cases.mjs`, `scripts/verify-architecture.test.mjs`
+- T14: `scripts/verify-architecture.mjs`, `scripts/verify-architecture.test.mjs`,
+  `.claude/skills/arch/**`
+- T15: `.claude/skills/arch/**`, `.claude/skills/fractal-verify/**`, `.claude/skills/component/**`,
+  `.claude/skills/screen/**`, `.claude/skills/modify/**`, `.claude/skills/validate-all/**`,
+  `.claude/skills/test/**`, `.agents/agents/validator.agent.md`, `.claude/agents/validator.md`
+- T16: `AGENTS.md`, `template.manifest.json`, `.agents/contracts/dependencies.json`
+
 ## Affected specs
 
 - `openspec/specs/harness/architecture` (new, prefix `ARCH`): added ARCH-01 to ARCH-10
