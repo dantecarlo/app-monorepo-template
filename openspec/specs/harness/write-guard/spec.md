@@ -3,7 +3,7 @@
 > **Governs:** `scripts/agent-harness/write-guard`, `.agents/contracts/write-guard.json`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-06 at `804b106a`
+> **Verified against the code:** 2026-12-07 at `d074e0e0`
 
 ## Purpose
 

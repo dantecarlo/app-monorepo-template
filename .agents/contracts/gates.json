@@ -324,6 +324,21 @@
       "blind": "exported-cases"
     },
     {
+      "id": "verify:workflow-hardening:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "verify:workflow-hardening",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "instant",
+      "blind": "exported-cases"
+    },
+    {
       "id": "verify:skill-frontmatter:test",
       "capability": "core",
       "stage": "repository",

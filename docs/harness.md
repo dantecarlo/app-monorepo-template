@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-06 at `804b106a`
+> **Verified against the code:** 2026-12-07 at `c42300bf`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -218,6 +218,7 @@ pipe: `pnpm validate | tail` reports the exit status of `tail`, which is always 
 fails on a spec behind its code), the doc gates (`verify:doc-paths`, and
 `report:doc-drift`, which fails on a doc behind its code), `pnpm verify:english`, `pnpm verify:instruction-entry`,
 `pnpm verify:unicode-safety`, `pnpm verify:workflow-pins`,
+`pnpm verify:workflow-hardening`,
 `pnpm verify:skill-frontmatter`, `pnpm verify:skill-neutrality`,
 `pnpm verify:router-coverage`, `pnpm codex-budget:test` and `pnpm verify:maps`.
 All must pass.
@@ -372,6 +373,8 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `verify:ci-blocking` | repository | standard | instant |
 | `verify:workflow-pins:test` | repository | standard | seconds |
 | `verify:workflow-pins` | repository | standard | instant |
+| `verify:workflow-hardening:test` | repository | standard | seconds |
+| `verify:workflow-hardening` | repository | standard | instant |
 | `verify:skill-frontmatter:test` | repository | standard | seconds |
 | `verify:skill-frontmatter` | repository | standard | instant |
 | `verify:skill-neutrality:test` | repository | standard | seconds |
@@ -482,7 +485,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | ------------------------------- | --------------------------------------------------------- |
 | `pnpm agent-harness:projection-check` | Every projected agent file equals what its neutral source renders, and is committed (see 3e) |
 | `pnpm agent-harness:test`       | The projector's reader, adapters, hook projection, writer, checker and sync still behave |
-| `pnpm write-guard:test`         | The write guard decides every cell of its table, its errors and its switch-off, for the file tools, Bash and PowerShell; it skips the ask only on a rule file an open approval of every checkout that holds it lists, never on a file the policy marks `"approvable": false`, and `pnpm write-guard:approval` reads one record as the hook does; it reads every Windows spelling of a path (or refuses what it cannot read) and every checkout that holds it, and judges a 10,000-folder path and a pathological 30-item list in under a second. Every Bash case of Certifipago's guard is ported, every checkout rule glob matches a file, every module the hook loads is a rule file, and the real hook answers a payload on stdin end to end, through a junction too (see 3f) |
+| `pnpm write-guard:test`         | The write guard decides every cell of its table, its errors and its switch-off, for the file tools, Bash and PowerShell; it skips the ask only on a rule file an open approval of every checkout that holds it lists, never on a file the policy marks `"approvable": false`, and `pnpm write-guard:approval` reads one record as the hook does; it reads every Windows spelling of a path (or refuses what it cannot read) and every checkout that holds it, and judges a 10,000-folder path and a pathological 30-item list in under a second. Every Bash case of Certifipago's guard is ported, every checkout rule glob matches a file, every module the hook loads is a rule file, and the real hook answers a payload on stdin end to end, in a scratch checkout no open SDD change of this one reaches, through a junction too (see 3f) |
 | `pnpm no-force:test`            | The no-force hook refuses each force form, long, `taskkill /F` and every git letter of its table, through wrappers, groups, pipelines and substitutions in Bash and PowerShell; refuses each skip (`--no-verify`, `git commit -n`, `rm -f` and `-rf`, `HUSKY=0`); lets the nearest legitimate commands run (`rm -r`, `cp -f`, `docker rm -f`, `git push -n`, `git tag -F`, a commit message, a here-doc's body, `echo`); names the LAW in its reason; and the real hook answers a payload end to end and fails closed (see 3j) |
 | `pnpm reap:test`               | The process reaper's core decides each rule over synthetic process tables (an orphan, a live parent, a reused pid, POSIX reparenting, the hour a clock falls back, unknown names, a family matched by executable and script and never by text in the arguments, persistent and watch work, node's watch flags, the wrappers, live Git for Windows shells and tmux, its own ancestry, the spared processes, the grace period); the adapter lists and ends on each platform through an injected spawn; the command's modes, lock, second listing, bound and exit codes; the lock's takeover under its guard, a dead guard, an unreadable lock or guard, a pid reused since the lock was written and a release that leaves a later run's lock, with injected races and two real processes; the session hook's kill mode, its MCP check's line and its exit 0 on any failure; the MCP check over scratch trees; and `runBounded` ends a real child's tree on Windows (see 3g) |
 | `pnpm gate:budget:test`         | The gate budget check (3h) allows one more heavy gate only while fewer run on the machine than `gateBudget.maxGates` and the available memory reaches `gateBudget.freeMemoryGB`, over synthetic process tables and scratch configs: a push and the validation it spawns count as one, a validation with no parent link to a push and a gate of another checkout each count, a parent pid a younger process holds links nothing, a process list that cannot be read and a missing, unparsable or budget-less config are refused, each budget field out of range or missing is refused by its name, a command pattern that matches an empty line is refused, and the template's own budget (one gate, 4 GB, a push, a validation run and an install) holds |
@@ -561,6 +564,10 @@ the pre-commit hook on staged files.
 | `verify:skill-frontmatter` | Every `.claude/skills/*/SKILL.md` has a frontmatter that parses, a `name` that is its folder, and a description of at most 1,024 characters once parsed (the line break a `>` block keeps counted) that holds `USE WHEN:` and `DO NOT USE:`; a skill `.claude/skills-lock.json` lists (archify) is vendored and gets the parse, name and length checks only. `verify:skill-frontmatter:test` plants each refusal, both quoting styles and both block styles |
 
 <!-- endregion i18n -->
+
+| Gate                  | Proves                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `verify:workflow-hardening` | Every workflow under `.github/workflows/` (`.yml` or `.yaml`) pins every `uses:` to a full commit SHA, through the gate of `verify:workflow-pins`; declares a top-level `permissions:` that grants no write scope, and a `permissions:` on every job, a reusable-workflow caller included, each a block of scopes at `read`, `write` or `none`, or `{}`, never `read-all` or `write-all`; in a `pull_request_target` workflow, checks out no pull request head, by the `ref` or `repository` of `actions/checkout` (the head's SHA, ref, fork, merge SHA or a `refs/pull/` ref) or by a `run:` script that runs `gh pr checkout` or fetches a pull ref; and writes no `${{ github.event.* }}` or `${{ github.head_ref }}` inside a `run:` script, every event field counted as its sender's text, so a value reaches a script only through `env:`. The workflow is read by its block structure (`scripts/workflow-yaml.detect.mjs`): a `run: \|` script is text, a flow collection is read even over lines, and a line that is no key, list item, block scalar or flow collection is refused. Not seen: whether a scope is one the job needs, an untrusted value reaching a script through an output, `inputs.*`, an `eval` or `actions/github-script`, a `workflow_run` or `issue_comment` workflow that checks out a pull request, YAML anchors, and composite actions. `verify:workflow-hardening:test` plants each refusal, each spelling of the triggers and of a head checkout, and runs the gate over a scratch tree and the repository |
 
 <!-- region template-maintainer -->
 
@@ -1492,6 +1499,17 @@ Every action a workflow runs is pinned to a full commit SHA, the tag it was
 resolved from kept as a comment, and `verify:workflow-pins` fails one that is
 not.
 
+The token a workflow runs with gets no scope by default: `ci.yml` sets
+`permissions: {}` at the top and `contents: read`, the only scope
+`actions/checkout` needs, on each of its nine jobs; the cache of
+`actions/setup-node` and `actions/upload-artifact` use the Actions runtime token,
+not `GITHUB_TOKEN`. A value of the event reaches a `run:` script only through `env:`,
+read as a shell variable, as `commitlint` reads its base and head SHAs.
+`verify:workflow-hardening` fails a workflow or a job that declares no
+permissions, a write scope granted to every job, a `pull_request_target`
+workflow that checks out the pull request's head, and an event value written
+inside a script (3c).
+
 ---
 
 ## The local ESLint rules
@@ -1518,6 +1536,7 @@ was being broken with nothing to notice.
 | `local/style-token-values`           | every style file and view of every app | §22 — every value is a token        |
 | `local/ui-kit-boundary`              | every app, outside `components/ui` | §22 — only `ui/` imports a UI kit        |
 | `local/dependency-seam`              | `apps/*/**` and `packages/*/**`, by pattern | §23 — every package registered, imported only inside its seam |
+| `local/no-dynamic-inner-html`        | `apps/*/**` and `packages/*/**`, by pattern | §21 — a `dangerouslySetInnerHTML` built only from literals and constants |
 
 <!-- region design-tokens -->
 
