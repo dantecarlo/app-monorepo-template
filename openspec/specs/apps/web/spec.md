@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
+> **Verified against the code:** 2026-12-07 at `2c5990a7`
 
 ## Purpose
 
@@ -123,7 +123,7 @@ The web app SHALL cache the items summary result across requests with the `minut
 profile under the `items-summary` cache tag, which `getItemsSummary` sets once per run through
 `applyCachePolicy` of `src/lib/cache/` (WEB-74).
 
-**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:1`, `apps/web/src/services/Items/itemsSummary.service.ts:26`, `apps/web/src/services/Items/itemsSummary.constant.ts:7`, `apps/web/src/services/Items/itemsSummary.constant.ts:11`, `apps/web/next.config.ts:35`
+**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:1`, `apps/web/src/services/Items/itemsSummary.service.ts:26`, `apps/web/src/services/Items/itemsSummary.constant.ts:7`, `apps/web/src/services/Items/itemsSummary.constant.ts:11`, `apps/web/next.config.ts:37`
 
 #### Scenario: a second request reuses the cached summary
 
@@ -501,7 +501,7 @@ The web app SHALL resolve the locale of server-rendered translations from the `N
 cookie, else the routing locale, falling back to the default language for a missing or unsupported
 value, and load that locale's catalog with the UTC time zone.
 
-**Evidence:** `apps/web/src/lib/i18n/requestConfig.helper.ts:15-28`, `apps/web/src/lib/i18n/request.config.ts:7`, `apps/web/src/lib/i18n/locale.helper.ts:23-28`, `apps/web/next.config.ts:12`
+**Evidence:** `apps/web/src/lib/i18n/requestConfig.helper.ts:15-28`, `apps/web/src/lib/i18n/request.config.ts:7`, `apps/web/src/lib/i18n/locale.helper.ts:23-28`, `apps/web/next.config.ts:12-14`
 
 #### Scenario: no cookie is set
 
@@ -533,7 +533,7 @@ that locale: the static document shell writes the default language, a pre-paint 
 it with the supported language the `NEXT_LOCALE` cookie names, and the providers set it whenever
 their locale changes.
 
-**Evidence:** `apps/web/src/app/layout.tsx:64-91`, `apps/web/src/app/layout.tsx:68`, `apps/web/src/app/layout.tsx:79-81`, `apps/web/src/app/layout.tsx:85-87`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/app/providers.tsx:47`, `apps/web/src/app/providers.tsx:50`, `apps/web/src/lib/i18n/noFlashLocale.constant.ts:12-18`, `apps/web/src/lib/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/lib/i18n/locale.helper.ts:23-34`
+**Evidence:** `apps/web/src/app/layout.tsx:64-91`, `apps/web/src/app/layout.tsx:68`, `apps/web/src/app/layout.tsx:79-81`, `apps/web/src/app/layout.tsx:85-87`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/app/providers.tsx:47`, `apps/web/src/app/providers.tsx:52`, `apps/web/src/lib/i18n/noFlashLocale.constant.ts:12-18`, `apps/web/src/lib/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/lib/i18n/locale.helper.ts:23-34`
 
 #### Scenario: the providers receive a locale
 
@@ -1053,7 +1053,7 @@ The web app SHALL send, on every path, `X-Frame-Options: SAMEORIGIN`,
 `Permissions-Policy` that denies camera, microphone and geolocation, and a two-year
 `Strict-Transport-Security` with subdomains and preload.
 
-**Evidence:** `apps/web/next.config.ts:14-26`, `apps/web/next.config.ts:39-42`
+**Evidence:** `apps/web/next.config.ts:16-28`, `apps/web/next.config.ts:41-44`
 
 #### Scenario: a page is served
 
@@ -1070,7 +1070,7 @@ The web app SHALL send a `Cache-Control` header of
 `public, max-age=31536000, immutable, stale-while-revalidate=86400` on every path ending in an
 svg, jpg, jpeg, png, webp, avif, gif or ico extension.
 
-**Evidence:** `apps/web/next.config.ts:28-32`, `apps/web/next.config.ts:41`, `apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts:1-7`
+**Evidence:** `apps/web/next.config.ts:30-34`, `apps/web/next.config.ts:43`, `apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts:1-7`
 
 #### Scenario: the header value
 
@@ -1198,7 +1198,7 @@ The web app SHALL keep the look of a screen, a route entry and a container outsi
 blocks in a component block (`src/components/ui/`, or a screen's own `components/`): their class
 strings and style props carry only layout, spacing, size, position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:740`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
 
 #### Scenario: a screen style carries a colour
 
@@ -1284,7 +1284,7 @@ The web app SHALL import a UI kit, its headless primitives or its class helpers 
 `class-variance-authority`, Radix, `tailwind-variants`, a future `@mui/*`) only from a block under
 `src/components/ui/`, so a kit is swapped by rewriting that folder alone.
 
-**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:882`
+**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:889`
 
 #### Scenario: a screen imports a kit primitive
 
@@ -1799,7 +1799,7 @@ other segment in its encoded form, so a route keeps its shape.
 The web app SHALL build its Next.js config and then apply, in name order, the default export of
 every `next-<capability>.config.ts` beside `next.config.ts`, naming no capability itself.
 
-**Evidence:** `apps/web/next.config.ts:52-89`
+**Evidence:** `apps/web/next.config.ts:54-91`
 
 #### Scenario: a capability file beside the config
 
@@ -2103,13 +2103,13 @@ resolves (WEB-14).
 
 ### Requirement: WEB-60 — Only lib/i18n and the framework config files import next-intl
 
-The web app SHALL import next-intl only in `apps/web/src/lib/i18n/**`, in the request config
-`apps/web/src/lib/i18n/request.config.ts`, which next-intl loads by path, and in
+The web app SHALL import next-intl only in `apps/web/src/lib/i18n/**`, which holds the request
+config `apps/web/src/lib/i18n/request.config.ts` that next-intl loads by path, and in
 `apps/web/next.config.ts`, which loads its plugin; every other file, tests included, reaches
 translation through `@/lib/i18n/…`, and a test of any other unit mocks that module or renders
 through `renderWithIntl`, never next-intl.
 
-**Evidence:** `.agents/contracts/dependencies.json:72-81`, `apps/web/src/lib/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:12`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `.agents/contracts/dependencies.json:72-81`, `apps/web/src/lib/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:12-14`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: a block outside the seam imports next-intl
 
@@ -3099,7 +3099,7 @@ Every route entry under `src/app/` SHALL render exactly one screen, and every
 `src/screens/**/*.screen.tsx` SHALL render a template of `src/templates/` at its root,
 its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
 
-**Evidence:** `apps/web/src/app/page.tsx:9-17`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:374-435`
+**Evidence:** `apps/web/src/app/page.tsx:9-17`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:402-461`
 
 #### Scenario: the home route
 
@@ -3128,7 +3128,7 @@ render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx`
 `react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
 the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 
-**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-83`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:427-462`
+**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-83`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:448-483`
 
 #### Scenario: the project's fallback for each state
 
@@ -3173,7 +3173,7 @@ query is a function, it SHALL run with the input the function closes over. No so
 app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
 `?? ''` or `|| ''`, so a query never runs with an invented id.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:35`, `apps/web/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1419-1443`, `eslint.rules.mjs:715-720`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:35`, `apps/web/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1426-1450`, `eslint.rules.mjs:724-729`
 
 #### Scenario: a query passed as undefined
 
@@ -3235,7 +3235,7 @@ Both catalogs SHALL hold the `items.error.fetch` message:
 
 <!-- endregion i18n -->
 
-**Evidence:** `apps/web/src/services/Items/items.service.ts:19-30`, `apps/web/src/services/Items/items.constant.ts:34-37`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1325-1365`, `eslint.rules.mjs:699-704`
+**Evidence:** `apps/web/src/services/Items/items.service.ts:19-30`, `apps/web/src/services/Items/items.constant.ts:34-37`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1332-1372`, `eslint.rules.mjs:707-712`
 
 #### Scenario: the items endpoint fails
 
@@ -3268,7 +3268,7 @@ it maps in its own `*.type.ts`, so no service imports a screen; no folder under
 (`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
 property of a lib/query wrapper.
 
-**Evidence:** `apps/web/src/services/Items/index.ts`, `apps/web/src/services/Auth/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1376-1409`, `eslint.rules.mjs:705-714`
+**Evidence:** `apps/web/src/services/Items/index.ts`, `apps/web/src/services/Auth/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1383-1416`, `eslint.rules.mjs:713-723`
 
 #### Scenario: a services folder under a screen
 
@@ -3297,6 +3297,30 @@ property of a lib/query wrapper.
 - **WHEN** ESLint runs
 - **THEN** `local/adapter-only-in-wrapper` reports it, and `adapter: adaptItems` passes
 - **Test:** `eslint-local-rules/data-access.cases.mjs` › "adapter-only-in-wrapper refuses an adapter a hook calls by hand"
+
+### Requirement: WEB-100 — A mutation's toast reaches the toast store through the root's notifier
+
+The web app SHALL hand each toast `useAppMutation` raises, an error with its resolved message or
+a success with its success message, to the notifier its root providers give `AppQueryProvider`,
+which they bind to the toast store, so `src/lib/query/` imports no store (harness/architecture
+ARCH-04).
+
+**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:43-77`, `apps/web/src/lib/query/useAppQueryNotifier.hook.ts:10-16`, `apps/web/src/lib/query/AppQueryProvider.provider.tsx:21`, `apps/web/src/app/providers.tsx:53`
+
+#### Scenario: the hook and the notifier it is given
+
+- **GIVEN** `useAppMutation` rendered under an `AppQueryProvider` given a notifier, and a mutation
+  that rejects with an `AppError`
+- **WHEN** the mutation runs
+- **THEN** the notifier receives one error toast with the error's resolved message
+- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "a failed mutation hands its error toast to the provider's notifier"
+
+#### Scenario: the root binds the notifier to the toast store
+
+- **GIVEN** the root providers
+- **WHEN** a mutation under them fails
+- **THEN** the toast store holds one error toast with its message
+- **Test:** `apps/web/src/app/__tests__/providers.test.tsx` › "the root providers queue a mutation's toast in the toast store"
 
 ## Open questions
 
@@ -3338,7 +3362,7 @@ storage.
 
 - **Q1** — `docs/infrastructure.md:133` and `docs/infrastructure.md:135` list `X-XSS-Protection`
   and a `Content-Security-Policy`, and `docs/infrastructure.md:112` puts HSTS at Cloudflare, but
-  `apps/web/next.config.ts:14` sends neither of the first two and adds `Strict-Transport-Security`
+  `apps/web/next.config.ts:16` sends neither of the first two and adds `Strict-Transport-Security`
   itself (WEB-34).
 - **Q2** — `docs/infrastructure.md:170` names the Cloudflare Images or R2 adapters as the default
   image delivery, but `apps/web/src/lib/image-delivery/imageDelivery.adapter.ts:4` defaults to the

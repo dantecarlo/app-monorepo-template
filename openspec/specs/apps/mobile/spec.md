@@ -19,7 +19,7 @@
 > **Derived from:** `docs/e2e.md`, `docs/responsive.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
+> **Verified against the code:** 2026-12-07 at `2c5990a7`
 
 ## Purpose
 
@@ -713,7 +713,7 @@ gateway of its root layout returns (MOBILE-83) with the status authenticated or 
 and keep both in step with every later auth state change until unmount.
 
 
-**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:43`
+**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:45`
 
 #### Scenario: before the gateway answers
 
@@ -925,7 +925,7 @@ component blocks in a component block (`src/components/ui/`, or a screen's own `
 their NativeWind classes, StyleSheet entries and style slots carry only layout, spacing, size,
 position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:740`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
 
 #### Scenario: a screen StyleSheet entry carries a colour
 
@@ -2150,9 +2150,10 @@ SHALL render it, and only `src/components/ui/Gradient/Gradient.component.tsx` SH
 ### Requirement: MOBILE-72 — The status bar renders through the ui StatusBar block
 
 The mobile app SHALL set the status bar's glyphs through the `StatusBar` block of
-`src/components/ui/StatusBar/`, whose style is its own `StatusBarStyleType`, dark or light, and
-which renders it through `expo-status-bar`; the root layout SHALL render it with the style
-`useRootTheme` derives (MOBILE-05), typed by that union, and only
+`src/components/ui/StatusBar/`, whose style is `StatusBarStyleType`, dark or light, which the
+theme seam `src/lib/theme/` declares beside `useRootTheme`, and which renders it through
+`expo-status-bar`; the root layout SHALL render it with the style `useRootTheme` derives
+(MOBILE-05), typed by that union, and only
 `src/components/ui/StatusBar/StatusBar.component.tsx` SHALL import `expo-status-bar`, tests
 included.
 
@@ -2165,11 +2166,11 @@ included.
 - **THEN** the status bar it draws receives that style
 - **Test:** `apps/mobile/src/components/ui/StatusBar/__tests__/StatusBar.component.test.tsx` › "sets the status bar to the glyph style it is given"
 
-#### Scenario: the block's own style type
+#### Scenario: the style type of the theme seam
 
-- **GIVEN** the props of the `StatusBar` block
-- **WHEN** the type of its style is read
-- **THEN** it is `StatusBarStyleType`, the union of dark and light
+- **GIVEN** the props of the `StatusBar` block and the result of `useRootTheme`
+- **WHEN** the type of the block's style and of the derived style are read
+- **THEN** both are `StatusBarStyleType` of `src/lib/theme/`, the union of dark and light
 - **Test:** `apps/mobile/src/components/ui/StatusBar/__tests__/StatusBar.component.test.tsx` › "takes the glyph style of the theme seam"
 
 #### Scenario: a file outside the block imports the status bar
@@ -2241,7 +2242,7 @@ give its tree the device's safe area through `AppSafeAreaProvider` of
 `AppSafeAreaProvider.provider.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
 root layout imports project modules only and its test mocks project modules, never a vendor.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:25`, `apps/mobile/src/app/_layout.tsx:41`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:153-159`, `.agents/contracts/dependencies.json:160-168`, `.agents/contracts/dependencies.json:169-178`, `.agents/contracts/dependencies.json:241-250`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:25`, `apps/mobile/src/app/_layout.tsx:45`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:153-159`, `.agents/contracts/dependencies.json:160-168`, `.agents/contracts/dependencies.json:169-178`, `.agents/contracts/dependencies.json:241-250`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: the splash screen is held, then hidden
 
@@ -2368,7 +2369,7 @@ import `Text` from `react-native`. The same SHALL hold for every `react-native` 
 of `src/components/ui/` is named after: `Modal` is imported only under `src/components/ui/Modal/`,
 and `Button` and `StatusBar` of `react-native` by no file.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1019-1072`, `eslint.rules.mjs:753-760`, `.agents/contracts/dependencies.json:3`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1026-1079`, `eslint.rules.mjs:762-769`, `.agents/contracts/dependencies.json:3`
 
 #### Scenario: the blocks keep the text they show
 
@@ -2526,7 +2527,7 @@ gateway whose session is none and whose sign-in rejects.
 
 <!-- region supabase -->
 
-**Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:12-21`, `apps/mobile/src/app/_layout.tsx:11`, `apps/mobile/src/app/_layout.tsx:43`
+**Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:12-21`, `apps/mobile/src/app/_layout.tsx:10`, `apps/mobile/src/app/_layout.tsx:45`
 
 <!-- endregion supabase -->
 
@@ -2720,7 +2721,7 @@ Every route entry under `src/app/` SHALL render exactly one screen, and every
 `src/screens/**/*.screen.tsx` SHALL render a template of `src/templates/` at its root,
 its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
 
-**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `eslint-local-rules/screen-templates.detect.mjs:374-435`
+**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `eslint-local-rules/screen-templates.detect.mjs:402-461`
 
 #### Scenario: the index route
 
@@ -2749,7 +2750,7 @@ render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx`
 `react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
 the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 
-**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:12-81`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:427-462`
+**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:12-81`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:448-483`
 
 #### Scenario: the project's fallback for each state
 
@@ -2794,7 +2795,7 @@ query is a function, it SHALL run with the input the function closes over. No so
 app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
 `?? ''` or `|| ''`, so a query never runs with an invented id.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:50-58`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1419-1443`, `eslint.rules.mjs:715-720`
+**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:50-58`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1426-1450`, `eslint.rules.mjs:724-729`
 
 #### Scenario: a query passed as undefined
 
@@ -2856,7 +2857,7 @@ Both catalogs SHALL hold the `items.error.fetch` message:
 
 <!-- endregion i18n -->
 
-**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-25`, `apps/mobile/src/services/Items/items.constant.ts:33-36`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1325-1365`, `eslint.rules.mjs:699-704`
+**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-25`, `apps/mobile/src/services/Items/items.constant.ts:33-36`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1332-1372`, `eslint.rules.mjs:707-712`
 
 #### Scenario: the items source answers an error
 
@@ -2882,7 +2883,7 @@ it maps in its own `*.type.ts`, so no service imports a screen; no folder under
 (`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
 property of a lib/query wrapper.
 
-**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1376-1409`, `eslint.rules.mjs:705-714`
+**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1383-1416`, `eslint.rules.mjs:713-723`
 
 #### Scenario: a services folder under a screen
 
@@ -2911,6 +2912,30 @@ property of a lib/query wrapper.
 - **WHEN** ESLint runs
 - **THEN** `local/adapter-only-in-wrapper` reports it, and `adapter: adaptItems` passes
 - **Test:** `eslint-local-rules/data-access.cases.mjs` › "adapter-only-in-wrapper refuses an adapter a hook calls by hand"
+
+### Requirement: MOBILE-94 — A mutation's toast reaches the toast store through the root's notifier
+
+The mobile app SHALL hand each toast `useAppMutation` raises, an error with its resolved message
+or a success with its success message, to the notifier its root layout gives `AppQueryProvider`,
+which it binds to the toast store, so `src/lib/query/` imports no store (harness/architecture
+ARCH-04).
+
+**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:41-75`, `apps/mobile/src/lib/query/useAppQueryNotifier.hook.ts:8-14`, `apps/mobile/src/lib/query/AppQueryProvider.provider.tsx:19`, `apps/mobile/src/app/_layout.tsx:44`
+
+#### Scenario: the hook and the notifier it is given
+
+- **GIVEN** `useAppMutation` rendered under an `AppQueryProvider` given a notifier, and a mutation
+  that rejects with an `AppError`
+- **WHEN** the mutation runs
+- **THEN** the notifier receives one error toast with the error's resolved message
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "a failed mutation hands its error toast to the provider's notifier"
+
+#### Scenario: the root binds the notifier to the toast store
+
+- **GIVEN** the root layout
+- **WHEN** a mutation under it fails
+- **THEN** the toast store holds one error toast with its message
+- **Test:** `apps/mobile/src/app/__tests__/layout.route.test.tsx` › "the root layout queues a mutation's toast in the toast store"
 
 ## Open questions
 

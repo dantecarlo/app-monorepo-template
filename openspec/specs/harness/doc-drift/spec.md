@@ -3,7 +3,7 @@
 > **Governs:** `scripts/report-doc-drift.mjs`, `scripts/doc-drift.detect.mjs`, `scripts/verify-doc-paths.mjs`, `scripts/doc-paths.detect.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generators`
 > **ID prefix:** `DOCDRIFT`
 > **Derived from:** `docs/harness.md`, `openspec/README.md`
-> **Verified against the code:** 2026-12-04 at `4eb1e537`
+> **Verified against the code:** 2026-12-07 at `2c5990a7`
 
 ## Purpose
 
@@ -177,8 +177,8 @@ skipped, with its blocks.
 
 ### Requirement: DOCDRIFT-06 — The skill, agent and gate step lists of the docs are generated
 
-The registry SHALL hold three generators besides the screen-templates one: the skills list, a
-table of each `.claude/skills/<name>/SKILL.md` with its name and the first sentence of its
+The registry SHALL hold, besides the screen-templates generator (TMPL-07) and the layers
+generator (harness/architecture ARCH-07), three generators: the skills list, a table of each `.claude/skills/<name>/SKILL.md` with its name and the first sentence of its
 description; the agents list, the same for each `.agents/agents/<name>.agent.md`; and the gate
 steps list, a table of each step of `.agents/contracts/gates.json` with its id, stage, profile
 and cost; each written between markers in the document that held that listing by hand, one
@@ -187,7 +187,7 @@ capability, as a block of its own, so the prune of a capability drops its entrie
 region and what is left equals what the generator then writes; built on shared renderers for a
 table, a folder tree and a frontmatter read, which the generator of a later contract reuses.
 
-**Evidence:** `scripts/docs-generators/inventories.mjs:86-126`, `scripts/docs-generators/inventories.mjs:130-164`, `scripts/docs-generators/inventories.mjs:166-206`, `scripts/docs-generators/render.mjs:28-40`, `scripts/docs-generators/render.mjs:85`
+**Evidence:** `scripts/docs-generators/index.mjs:20-26`, `scripts/docs-generators/inventories.mjs:86-126`, `scripts/docs-generators/inventories.mjs:130-164`, `scripts/docs-generators/inventories.mjs:166-206`, `scripts/docs-generators/render.mjs:28-40`, `scripts/docs-generators/render.mjs:85`
 
 #### Scenario: the lists match their sources
 

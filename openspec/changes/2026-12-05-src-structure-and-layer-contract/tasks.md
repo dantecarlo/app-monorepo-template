@@ -21,7 +21,7 @@
 - [x] T15 — The skills: `arch`, `fractal-verify`, `component`, `screen` and `modify` cite the contract and the new folders; `validate-all` and the `validator` agent gain G-architecture, projected; the `test` skill names the provider test · Requirements: ARCH-08, ARCH-09 · Commit: a36f4c3
 - [x] T16 — The docs: ADR 0007; the LAW's path and one Conventions line in `AGENTS.md`; `docs/code-standards.md` § 0, § 3, § 12 and § 21; `docs/architecture/*.md`; `docs/harness.md`; the maps; `README.md`; stage 4.2 and decision 32 of `docs/INIT_AND_HARNESS_PLAN.md`; the new row of `openspec/README.md`; ownership in `template.manifest.json` · Requirements: none · Commit: 8b3c2be
   - Decided at apply: the row of `openspec/README.md` lands with the archive (T18), when the living spec it names exists; `template.manifest.json` needs no change, since its entries already own every new file; the docs whose governed code this change moved are re-verified in a commit of their own after this one, so their Verified line names it. The docs prune suite now copies the layer contract into its scratch tree, as a project keeps it, so the layers generator runs over every selection.
-- [ ] T17 — `verify-report.md`, one row per scenario; `ATL_TEMPLATE_SELF=1 pnpm validate`, its exit code recorded · Requirements: none · Commit: —
+- [x] T17 — `verify-report.md`, one row per scenario; `ATL_TEMPLATE_SELF=1 pnpm validate`, its exit code recorded · Requirements: none · Commit: 2c5990a
 - [ ] T18 — Archive: the deltas merged, harness/architecture written as a living spec, every spec `report:spec-drift` lists synced, the folder moved to `openspec/changes/archive/` · Requirements: none · Commit: —
 
 <!--

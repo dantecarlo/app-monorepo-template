@@ -735,7 +735,7 @@ The core package SHALL reach the host console only through `hostConsole`, which 
 The core package SHALL import, in its production files, nothing from outside itself: no
 package, no `@/` alias, no `#` key but `#src/`, and no `node:` builtin.
 
-**Evidence:** `eslint-local-rules/index.mjs:533-560`, `eslint.config.mjs:303-305`,
+**Evidence:** `eslint-local-rules/index.mjs:540-567`, `eslint.config.mjs:303-305`,
 `packages/core/package.json:12-14`
 
 #### Scenario: a framework import

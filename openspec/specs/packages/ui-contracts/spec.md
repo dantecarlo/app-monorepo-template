@@ -61,7 +61,7 @@ fetching flags, whether its data is empty, and the empty and error details a scr
 template under `apps/*/src/templates/` SHALL take its props from that contract,
 adding only the props its own platform has.
 
-**Evidence:** `packages/ui-contracts/src/index.ts:1-40`, `packages/ui-contracts/src/templates/screenTemplate.type.ts:1-42`, `scripts/docs-generators/screen-templates.mjs:189-203`
+**Evidence:** `packages/ui-contracts/src/index.ts:1-40`, `packages/ui-contracts/src/templates/screenTemplate.type.ts:1-42`, `scripts/docs-generators/screen-templates.mjs:204-218`
 
 #### Scenario: a template that declares its own props
 
