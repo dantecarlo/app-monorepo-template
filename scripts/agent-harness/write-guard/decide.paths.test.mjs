@@ -3,8 +3,9 @@
 // decide, the path cases — a surface, every spelling of a rule file Windows
 // reads as the same file (8.3 short names, device and share prefixes,
 // streams, drive-relative paths), a .git below a checkout root, a clone under
-// the temp dir, and two timing cases that walk the real repository, so the
-// walk stays linear in the depth of the path.
+// the temp dir, and two timing cases that walk the real disk, so the walk
+// stays linear in the depth of the path. They walk a scratch checkout with no
+// open SDD change (withCheckout), so no open change of this one decides them.
 //
 // Usage:
 //   node --test scripts/agent-harness/write-guard/decide.paths.test.mjs
@@ -24,6 +25,7 @@ import {
   SCRATCH,
   verdict
 } from './decide.fixtures.mjs'
+import { withCheckout } from './claude-hook.fixtures.mjs'
 import { decide } from './decide.mjs'
 import { liveHost } from './paths.mjs'
 
@@ -186,23 +188,27 @@ for (const [label, agent, segment, expected] of [
   ['10,000 a/../ pairs long', undefined, `a${sep}..${sep}`, 'ask']
 ]) {
   test(`a path ${label} is judged on the real disk in well under a second`, () => {
-    const start = performance.now()
-    const found = decide({
-      agentContext: AGENT_CONTEXT,
-      host: liveHost({ environment: {}, ownRoot: REPO_ROOT }),
-      payload: {
-        ...(agent === undefined ? {} : { agent_type: agent }),
-        cwd: REPO_ROOT,
-        tool_input: {
-          file_path: `${REPO_ROOT}${sep}${segment.repeat(DEPTH)}AGENTS.md`
-        },
-        tool_name: 'Write'
-      },
-      policy: POLICY
+    withCheckout({
+      use: ({ root }) => {
+        const start = performance.now()
+        const found = decide({
+          agentContext: AGENT_CONTEXT,
+          host: liveHost({ environment: {}, ownRoot: REPO_ROOT }),
+          payload: {
+            ...(agent === undefined ? {} : { agent_type: agent }),
+            cwd: root,
+            tool_input: {
+              file_path: `${root}${sep}${segment.repeat(DEPTH)}AGENTS.md`
+            },
+            tool_name: 'Write'
+          },
+          policy: POLICY
+        })
+        const elapsed = performance.now() - start
+        assert.equal(found?.decision, expected)
+        assert.ok(elapsed < DEADLINE_MS, `${Math.round(elapsed)} ms`)
+      }
     })
-    const elapsed = performance.now() - start
-    assert.equal(found?.decision, expected)
-    assert.ok(elapsed < DEADLINE_MS, `${Math.round(elapsed)} ms`)
   })
 }
 
