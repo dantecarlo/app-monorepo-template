@@ -1,14 +1,14 @@
 'use client'
 
 import { type ThemeEnumType } from '@app/tokens'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import {
   THEME_ATTRIBUTE,
   THEME_COOKIE_MAX_AGE_SECONDS,
   THEME_COOKIE_NAME
 } from '@/lib/theme/theme.constant'
-import type { IUseThemeResult } from '@/providers/ThemeProvider/ThemeProvider.type'
+import type { IUseThemeResult } from '@/lib/theme/useTheme.type'
 import {
   selectSetTheme,
   selectTheme,
@@ -16,12 +16,12 @@ import {
 } from '@/stores/theme.store'
 
 /**
- * Theme controller for client components. `setTheme` performs a pure CSS-var
- * flip: it sets the data-theme attribute on <html>, writes the NEXT_THEME
- * cookie so the no-flash head script resolves the same theme on the next load,
- * and updates the store — no router.refresh, no reload.
+ * The theme controller ThemeProvider hands lib/theme. `setTheme` performs a
+ * pure CSS-var flip: it sets the data-theme attribute on <html>, writes the
+ * NEXT_THEME cookie so the no-flash head script resolves the same theme on the
+ * next load, and updates the store — no router.refresh, no reload.
  */
-export const useTheme = (): IUseThemeResult => {
+export const useThemeController = (): IUseThemeResult => {
   const theme = useThemeStore(selectTheme)
   const setThemeState = useThemeStore(selectSetTheme)
 
@@ -34,5 +34,5 @@ export const useTheme = (): IUseThemeResult => {
     [setThemeState]
   )
 
-  return { setTheme, theme }
+  return useMemo(() => ({ setTheme, theme }), [setTheme, theme])
 }

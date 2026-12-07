@@ -654,15 +654,15 @@ The web app SHALL, when the theme changes, set the html `data-theme` attribute, 
 `NEXT_THEME` cookie for one year on the root path with SameSite Lax and update the theme store,
 without a reload; the theme switch is on for the light theme.
 
-**Evidence:** `apps/web/src/providers/ThemeProvider/useTheme.hook.ts:28-35`, `apps/web/src/lib/theme/theme.constant.ts:5-8`, `apps/web/src/components/ui/ThemeToggle/useThemeToggle.hook.ts:15-22`
+**Evidence:** `apps/web/src/providers/ThemeProvider/useThemeController.hook.ts:28-35`, `apps/web/src/lib/theme/theme.constant.ts:5-8`, `apps/web/src/components/ui/ThemeToggle/useThemeToggle.hook.ts:15-22`
 
 #### Scenario: the light theme is chosen
 
 - **GIVEN** the dark theme is active
 - **WHEN** the theme is set to light
 - **THEN** the html element carries the light theme, the store holds it and the cookie names it
-- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme flips the data-theme attribute on the document element"
-- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme persists the choice to the NEXT_THEME cookie"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeController.hook.test.ts` › "setTheme flips the data-theme attribute on the document element"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeController.hook.test.ts` › "setTheme persists the choice to the NEXT_THEME cookie"
 
 #### Scenario: the theme switch is flipped on
 

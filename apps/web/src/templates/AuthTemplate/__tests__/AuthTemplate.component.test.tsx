@@ -9,7 +9,7 @@ vi.mock('@/lib/auth/authGateway.adapter', () => ({
   getAuthGateway: () => ({ signIn: vi.fn() })
 }))
 
-vi.mock('@/providers/ThemeProvider/useTheme.hook', () => ({
+vi.mock('@/lib/theme/useTheme.hook', () => ({
   useTheme: () => ({ setTheme: vi.fn(), theme: 'dark' })
 }))
 
