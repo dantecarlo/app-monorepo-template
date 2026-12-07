@@ -21,50 +21,64 @@ needs apply the **decision rule** below.
 
 ## 2. Directory layout
 
-```
-apps/mobile/
-├── app.json · metro.config.js · babel.config.js · tailwind.config.js · global.css
+The `src/` tree, one line per layer with what it holds, is written from the layer contract,
+`.agents/contracts/architecture.json`, by `pnpm docs:generate`, and `verify:architecture` fails
+while it differs. What each layer may import: the matrix of [shared.md § 2](shared.md).
+
+<!-- generated:layers/tree -->
+
+```text
 └── src/
-    ├── app/                      # Expo Router routes ONLY (thin; delegate to a screen)
-    │   ├── _layout.tsx           # root Stack + providers (AppSafeAreaProvider, AppQueryProvider,
-    │   │                         # AuthProvider), the Toast viewport and the root ErrorBoundary export
-    │   ├── index.tsx             # /       → ItemsDashboardScreen
-    │   └── login.tsx             # /login  → LoginScreen
-    │
-    ├── screens/                  # one folder per screen — FRACTAL (ItemsDashboard, Login)
-    │   └── <ScreenName>/
-    │       ├── <ScreenName>.screen.tsx
-    │       ├── <ScreenName>.style.ts · <ScreenName>.constant.ts   # when needed
-    │       ├── components/       # components used ONLY by this screen
-    │       ├── hooks/            # hooks used ONLY by this screen
-    │       ├── models/           # types/interfaces specific to this screen
-    │       └── index.ts          # barrel (public API of the screen)
-    │
-    ├── components/               # SHARED UI (used across ≥2 screens)
-    │   ├── AuthProvider/         # session bootstrap from the @app/core auth gateway
-    │   ├── RootErrorBoundary/    # render-crash fallback: ErrorState + retry on the theme background
-    │   ├── templates/            # ScreenTemplate, AuthTemplate, …: what a screen renders at its root,
-    │   │                         # each on its contract of @app/ui-contracts (screen-templates.md)
-    │   └── ui/                   # Button, Chip, GlassCard, AsyncBoundary, ErrorState, EmptyState, …
-    ├── services/                 # THE service layer — every domain, whoever uses it
-    │   └── <Domain>/             # e.g. Items/
-    │       ├── <domain>.service.ts · <Domain>.adapter.ts
-    │       ├── <domain>.type.ts                                   # its DTO, view model, params
-    │       ├── <domain>.constant.ts                               # error descriptors, query keys
-    │       └── index.ts          # barrel — consumers import from @/services/<Domain>
-    ├── hooks/                    # SHARED hooks (used across screens, e.g. useSession)
-    ├── stores/                   # state slices (auth, toast, ui) through createAppStore — shared
-    ├── lib/                      # framework wiring: bootstrap/ (the fonts, the splash screen and
-    │                             # the safe area the root boots with), i18n/ (the translator over
-    │                             # react-i18next), observability/, posthog/, query/ (the query API over
-    │                             # TanStack Query), storage/ (the device key-value storage),
-    │                             # store/ (createAppStore, the one zustand import), supabase/ (the
-    │                             # opaque client and the auth gateway), theme/; routing/ is where
-    │                             # a hook over expo-router goes, none yet
-    ├── helpers/                  # shared pure helpers + layout.style.ts (positioning only)
-    ├── validation/               # shared zod schemas (or per-screen in the screen's models/)
-    └── test/                     # test helper, setup, MSW and native-module mocks
+    ├── app/  # routes only; each renders one screen (Next App Router, Expo Router)
+    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router
+    │   └── ui/  # the look and the kit: presentational blocks
+    ├── constants/  # constants two or more screens share; created with the first one
+    ├── helpers/  # pure helpers and layout.style.ts
+    ├── hooks/  # hooks two or more screens share
+    ├── lib/  # one wrapper per vendor or framework concern; its vendor provider stays here
+    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary
+    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only
+    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006)
+    ├── stores/  # app state slices, each through createAppStore
+    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004)
+    ├── test/  # setup, test helpers, MSW and native-module mocks
+    └── validation/  # zod schemas two or more screens share
 ```
+
+<!-- /generated:layers/tree -->
+
+What this app keeps in them:
+
+- **The app root**: `app.json`, `metro.config.js`, `babel.config.js`, `tailwind.config.js` and
+  `global.css`.
+- **`app/`**: Expo Router routes only, each thin and delegating to a screen. `_layout.tsx` is the
+  root Stack with the providers (`AppSafeAreaProvider`, `AppQueryProvider`, `AuthProvider`), the
+  Toast and the root `ErrorBoundary` export; `index.tsx` renders `ItemsDashboardScreen` and
+  `login.tsx` renders `LoginScreen`.
+- **`screens/<ScreenName>/`**: `<ScreenName>.screen.tsx`, its `.style.ts` and `.constant.ts` when
+  needed, the `components/`, `hooks/` and `models/` only that screen uses, and its barrel
+  `index.ts`.
+- **`providers/`**: `AuthProvider`, the session bootstrap from the `@app/core` auth gateway, and
+  `RootErrorBoundary`, the render-crash fallback: ErrorState and retry on the theme background.
+- **`components/`**: the containers, such as `Toast`, which reads the toast store and renders
+  `ui/Toast`; **`components/ui/`**: Button, Chip, GlassCard, AsyncBoundary, ErrorState,
+  EmptyState and the other presentational blocks.
+- **`templates/`**: `ScreenTemplate`, `AuthTemplate`, `InfoTemplate` and `StatusTemplate`, each on
+  its contract of `@app/ui-contracts` ([screen-templates.md](screen-templates.md)).
+- **`services/<Domain>/`**: one folder per domain, such as `Items/`: `<domain>.service.ts` and
+  `<Domain>.adapter.ts`, `<domain>.type.ts` (its DTO, view model and params),
+  `<domain>.constant.ts` (error descriptors, query keys) and the barrel `index.ts`, which
+  consumers import from `@/services/<Domain>`.
+- **`hooks/`**: the hooks two or more screens share, such as `useSession`; **`stores/`**: auth,
+  toast and ui, through `createAppStore`.
+- **`lib/`**: framework wiring: bootstrap/ (the fonts, the splash screen and the safe area the
+  root boots with), i18n/ (the translator over react-i18next), observability/, posthog/, query/
+  (the query API over TanStack Query), storage/ (the device key-value storage), store/
+  (`createAppStore`, the one zustand import), supabase/ (the opaque client and the auth gateway)
+  and theme/; routing/ is where a hook over expo-router goes, none yet.
+- **`helpers/`**: the shared pure helpers and `layout.style.ts`, positioning only;
+  **`validation/`**: the shared zod schemas; **`test/`**: the test helper, the setup, the MSW and
+  native-module mocks.
 
 Every folder that holds a unit keeps that unit's test in its own `__tests__/`, named after it:
 `components/ui/Toast/__tests__/Toast.component.test.tsx`, `stores/__tests__/auth.store.test.ts`.

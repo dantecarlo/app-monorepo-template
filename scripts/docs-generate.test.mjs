@@ -26,6 +26,11 @@ import {
   skillsGenerator
 } from './docs-generators/inventories.mjs'
 import {
+  LAYER_MATRIX_BLOCK,
+  LAYER_TREE_BLOCK,
+  layersGenerator
+} from './docs-generators/layers.mjs'
+import {
   firstSentence,
   readFrontmatter,
   renderTable,
@@ -482,4 +487,74 @@ test('the frontmatter reader and the summary rule', () => {
     'One thing.'
   )
   assert.equal(firstSentence({ text: 'No stop' }), 'No stop')
+})
+
+// ---------------------------------------------------------------------------
+// The layers: the src/ tree and the import matrix (harness/architecture
+// ARCH-07)
+// ---------------------------------------------------------------------------
+
+test('the layer tree and the import matrix match the contract', () => {
+  assert.deepEqual(
+    runGenerators({
+      check: true,
+      generators: [layersGenerator],
+      root: REPO_ROOT
+    }),
+    []
+  )
+})
+
+test('a layer added to the contract leaves the layer tree stale', () => {
+  const layer = ({ id, imports = [], own = 'any' }) => ({
+    folder: id,
+    holds: `what ${id} holds`,
+    id,
+    imports,
+    own,
+    suffixes: ['.helper.ts']
+  })
+  const contractOf = ({ layers }) =>
+    JSON.stringify({ layers, rootFiles: [] })
+  const marked = (id) =>
+    `<!-- generated:${id} -->\nold\n<!-- /generated:${id} -->\n`
+  const stale = ({ document, id }) =>
+    `${document}: the block ${id} is stale: run \`pnpm docs:generate\` and commit the result`
+  const contractFile = '.agents/contracts/architecture.json'
+  const shared = 'docs/architecture/shared.md'
+  const web = 'docs/architecture/web.md'
+  withScratchTree({
+    files: {
+      [contractFile]: contractOf({ layers: [layer({ id: 'helpers' })] }),
+      [shared]: marked(LAYER_MATRIX_BLOCK),
+      [web]: marked(LAYER_TREE_BLOCK)
+    },
+    prefix: 'docs-generate-layers-',
+    use: ({ root }) => {
+      const generators = [layersGenerator]
+      runGenerators({ check: false, generators, root })
+      assert.ok(
+        readFileSync(join(root, web), 'utf8').includes(
+          'helpers/  # what helpers holds'
+        )
+      )
+      assert.deepEqual(
+        runGenerators({ check: true, generators, root }),
+        []
+      )
+      writeFileSync(
+        join(root, contractFile),
+        contractOf({
+          layers: [
+            layer({ id: 'helpers' }),
+            layer({ id: 'stores', imports: ['helpers'], own: 'none' })
+          ]
+        })
+      )
+      assert.deepEqual(runGenerators({ check: true, generators, root }), [
+        stale({ document: web, id: LAYER_TREE_BLOCK }),
+        stale({ document: shared, id: LAYER_MATRIX_BLOCK })
+      ])
+    }
+  })
 })

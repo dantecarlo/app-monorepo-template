@@ -15,8 +15,9 @@ import {
   readApps,
   readArchitecture
 } from '../eslint-local-rules/architecture.detect.mjs'
+import { LAYER_TREE_BLOCK } from './docs-generators/layers.mjs'
 import { registerCases } from './gate/cases.mjs'
-import { gate } from './verify-architecture.mjs'
+import { gate, readLayerDocuments } from './verify-architecture.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -88,10 +89,25 @@ export const CASES = [
   {
     context: () => ({
       apps: readApps({ root: REPO_ROOT }),
-      contract: REPOSITORY_CONTRACT
+      contract: REPOSITORY_CONTRACT,
+      documents: readLayerDocuments({ root: REPO_ROOT })
     }),
     expected: 0,
     name: 'the apps of this repository match the layer contract'
+  },
+  {
+    context: () => ({
+      apps: [],
+      contract: REPOSITORY_CONTRACT,
+      documents: [
+        {
+          document: 'docs/architecture/web.md',
+          markdown: `<!-- generated:${LAYER_TREE_BLOCK} -->\n\nsrc/\n\n<!-- /generated:${LAYER_TREE_BLOCK} -->\n`
+        }
+      ]
+    }),
+    expected: 1,
+    name: 'an architecture doc whose layer tree differs from the contract is refused'
   },
   {
     context: contractContext({
@@ -229,6 +245,22 @@ const CHECKS = [
         treeContext({ dirs: ['features'], files: SOUND_TREE })()
       )
       assert.match(line, /apps\/web\/src\/features\b/u)
+    }
+  },
+  {
+    name: 'names the document and the block of a stale layer block',
+    run: () => {
+      const [line] = gate.run({
+        apps: [],
+        contract: REPOSITORY_CONTRACT,
+        documents: [
+          {
+            document: 'docs/architecture/web.md',
+            markdown: `<!-- generated:${LAYER_TREE_BLOCK} -->\n\nsrc/\n\n<!-- /generated:${LAYER_TREE_BLOCK} -->\n`
+          }
+        ]
+      })
+      assert.match(line, /docs\/architecture\/web\.md\b.*layers\/tree/u)
     }
   },
   {

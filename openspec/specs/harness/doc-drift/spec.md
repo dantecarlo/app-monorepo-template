@@ -152,7 +152,7 @@ generator's documents has markers for, and markers under the generator's id that
 generator writes. A document that does not exist, because a pruned capability removed it, is
 skipped, with its blocks.
 
-**Evidence:** `scripts/docs-generate.mjs:63-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`
+**Evidence:** `scripts/docs-generate.mjs:63-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`
 
 #### Scenario: one generator, two documents
 

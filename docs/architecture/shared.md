@@ -39,6 +39,33 @@ screen**, not by feature: take a view, build its screen, and for each thing it n
 > `screen → hook → useAppQuery → service → runQuery | runCall → source`, the adapter handed to
 > `useAppQuery` ([ADR 0006](../decisions/0006-data-access-layering.md)).
 
+The layers of `src/` are one list, the layer contract `.agents/contracts/architecture.json`, the
+same for every app. Each layer imports through `@/` only the layers its row lists, and reaches its
+own layer only as far as its row allows: `local/layer-imports` holds every import to this matrix,
+and `verify:architecture` holds every folder and file of `src/` to the contract. The matrix is
+written from the contract by `pnpm docs:generate`:
+
+<!-- generated:layers/matrix -->
+
+| Layer | Folder | May import through `@/` | Its own layer |
+| --- | --- | --- | --- |
+| `app` | `src/app/` | `screens`, `providers`, `containers`, `ui`, `hooks`, `services`, `stores`, `lib`, `validation`, `helpers`, `constants` | any file of it |
+| `screens` | `src/screens/` | `templates`, `containers`, `ui`, `hooks`, `services`, `stores`, `lib`, `validation`, `helpers`, `constants` | its own block only |
+| `providers` | `src/providers/` | `ui`, `hooks`, `services`, `stores`, `lib`, `helpers`, `constants` | its own block only |
+| `containers` | `src/components/` | `ui`, `hooks`, `services`, `stores`, `lib`, `validation`, `helpers`, `constants` | any file of it |
+| `templates` | `src/templates/` | `ui`, `helpers` | any file of it |
+| `ui` | `src/components/ui/` | `lib`, `helpers`, `constants` | any file of it |
+| `hooks` | `src/hooks/` | `services`, `stores`, `lib`, `validation`, `helpers`, `constants` | any file of it |
+| `services` | `src/services/` | `lib`, `helpers`, `constants` | its own block only |
+| `stores` | `src/stores/` | `lib`, `helpers`, `constants` | none |
+| `lib` | `src/lib/` | `helpers`, `constants` | any file of it |
+| `validation` | `src/validation/` | `helpers`, `constants` | any file of it |
+| `helpers` | `src/helpers/` | `constants` | any file of it |
+| `constants` | `src/constants/` | — | any file of it |
+| `test` | `src/test/` | every layer | any file of it |
+
+<!-- /generated:layers/matrix -->
+
 ## 3. Shared vs per-app — the sharing model ("intermediate")
 
 The deliberate middle ground: a **shared base** + **everything UI-specific separated per app**.
