@@ -2,8 +2,10 @@
 // ---------------------------------------------------------------------------
 // claude-hook, Bash and PowerShell — end to end: the real hook as Claude
 // Code runs it on a shell tool, with the committed policy and agent context
-// of this checkout. The donor's two end-to-end cases are here too, and
-// the independent verifier's probes of slice 2, each red at 37d54bf.
+// of this checkout; a case whose answer depends on what no approval covers
+// runs in a scratch checkout with no open SDD change (withCheckout). The
+// donor's two end-to-end cases are here too, and the independent verifier's
+// probes of slice 2, each red at 37d54bf.
 //
 // Usage:
 //   node --test scripts/agent-harness/write-guard/claude-hook.shell.test.mjs
@@ -14,23 +16,32 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { shellPayload, spawnHook } from './claude-hook.fixtures.mjs'
+import {
+  shellPayload,
+  spawnHook,
+  withCheckout
+} from './claude-hook.fixtures.mjs'
 
 test('END TO END: Bash writing AGENTS.md asks the main session and refuses the validator', () => {
-  const main = spawnHook({
-    input: shellPayload({ command: 'echo x > AGENTS.md' })
-  })
-  assert.equal(main?.permissionDecision, 'ask')
-  assert.match(main.permissionDecisionReason, /^Bash `> AGENTS.md`/)
-  assert.equal(
-    spawnHook({
-      input: shellPayload({
-        agent: 'validator',
-        command: 'echo x > AGENTS.md'
+  withCheckout({
+    use: ({ root }) => {
+      const main = spawnHook({
+        input: shellPayload({ command: 'echo x > AGENTS.md', cwd: root })
       })
-    })?.permissionDecision,
-    'deny'
-  )
+      assert.equal(main?.permissionDecision, 'ask')
+      assert.match(main.permissionDecisionReason, /^Bash `> AGENTS.md`/)
+      assert.equal(
+        spawnHook({
+          input: shellPayload({
+            agent: 'validator',
+            command: 'echo x > AGENTS.md',
+            cwd: root
+          })
+        })?.permissionDecision,
+        'deny'
+      )
+    }
+  })
 })
 
 test('END TO END: Bash writing a file no rule names prints nothing for the main session', () => {
@@ -70,26 +81,32 @@ test('END TO END: a validator Bash write under the OS temp dir passes', () => {
 
 test('END TO END: PowerShell asks the main session before a write cmdlet that names a rule file, and refuses the validator', () => {
   const command = 'Set-Content -Path AGENTS.md -Value x'
-  assert.equal(
-    spawnHook({ input: shellPayload({ command, tool: 'PowerShell' }) })
-      ?.permissionDecision,
-    'ask'
-  )
-  assert.equal(
-    spawnHook({
-      input: shellPayload({
-        agent: 'validator',
-        command,
-        tool: 'PowerShell'
-      })
-    })?.permissionDecision,
-    'deny'
-  )
+  withCheckout({
+    use: ({ root }) => {
+      assert.equal(
+        spawnHook({
+          input: shellPayload({ command, cwd: root, tool: 'PowerShell' })
+        })?.permissionDecision,
+        'ask'
+      )
+      assert.equal(
+        spawnHook({
+          input: shellPayload({
+            agent: 'validator',
+            command,
+            cwd: root,
+            tool: 'PowerShell'
+          })
+        })?.permissionDecision,
+        'deny'
+      )
+    }
+  })
 })
 
 // -- the verifier's probes of slice 2 ------------------------------------------
-const decisionOf = ({ agent, command, tool = 'Bash' }) =>
-  spawnHook({ input: shellPayload({ agent, command, tool }) })
+const decisionOf = ({ agent, command, cwd, tool = 'Bash' }) =>
+  spawnHook({ input: shellPayload({ agent, command, cwd, tool }) })
     ?.permissionDecision ?? '—'
 
 const MAIN_ASKS = [
@@ -116,7 +133,11 @@ const MAIN_ASKS = [
 ]
 for (const [command, tool] of MAIN_ASKS) {
   test(`Given ${tool} \`${command}\`, when the main session runs it, then the guard asks`, () => {
-    assert.equal(decisionOf({ command, tool }), 'ask')
+    withCheckout({
+      use: ({ root }) => {
+        assert.equal(decisionOf({ command, cwd: root, tool }), 'ask')
+      }
+    })
   })
 }
 
