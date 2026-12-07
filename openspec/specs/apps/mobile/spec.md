@@ -2156,7 +2156,7 @@ which renders it through `expo-status-bar`; the root layout SHALL render it with
 `src/components/ui/StatusBar/StatusBar.component.tsx` SHALL import `expo-status-bar`, tests
 included.
 
-**Evidence:** `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:2`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:45`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:8`, `.agents/contracts/dependencies.json:222-227`
+**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.type.ts:4`, `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:45`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:9`, `.agents/contracts/dependencies.json:222-227`
 
 #### Scenario: the block sets the glyphs
 
@@ -2170,7 +2170,7 @@ included.
 - **GIVEN** the props of the `StatusBar` block
 - **WHEN** the type of its style is read
 - **THEN** it is `StatusBarStyleType`, the union of dark and light
-- **Test:** `apps/mobile/src/components/ui/StatusBar/__tests__/StatusBar.component.test.tsx` › "takes its own glyph style"
+- **Test:** `apps/mobile/src/components/ui/StatusBar/__tests__/StatusBar.component.test.tsx` › "takes the glyph style of the theme seam"
 
 #### Scenario: a file outside the block imports the status bar
 

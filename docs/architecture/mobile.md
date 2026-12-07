@@ -196,7 +196,8 @@ and `TextInput` stay direct; the navigator's themed background and the status ba
 `useRootTheme`. Only `ui/` imports a UI kit or a drawing primitive
 (`expo-linear-gradient`, `react-native-svg`), and a primitive with a wrapper only through it:
 `ui/Gradient` alone imports `expo-linear-gradient`, `ui/StatusBar` alone `expo-status-bar`, whose
-style type, `StatusBarStyleType`, is the block's own, and the async boundary alone
+style type, `StatusBarStyleType`, the theme seam `lib/theme/` declares beside
+`useRootTheme`, and the async boundary alone
 `react-error-boundary`, whose error renders `ErrorState`. `local/style-positions-only`,
 `local/style-token-values` and `local/ui-kit-boundary` hold it; a number in a StyleSheet is not
 read.

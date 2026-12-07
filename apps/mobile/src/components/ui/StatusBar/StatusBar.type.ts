@@ -1,6 +1,6 @@
-/** The status bar's glyphs: dark over a light theme, light over a dark one. */
-export type StatusBarStyleType = 'dark' | 'light'
+import type { StatusBarStyleType } from '@/lib/theme/useRootTheme.type'
 
 export interface IStatusBarProps {
+  /** The glyph style useRootTheme derives from the active theme. */
   style: StatusBarStyleType
 }

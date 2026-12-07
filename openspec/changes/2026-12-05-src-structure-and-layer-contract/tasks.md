@@ -12,7 +12,7 @@
 - [x] T7 — Providers to `src/providers/<Name>/<Name>.provider.tsx`: web `AuthProvider` and `ThemeProvider`, mobile `AuthProvider` and `RootErrorBoundary`, with their tests and every importer; the lib vendor providers `AppI18nProvider`, `AppQueryProvider` and mobile `AppSafeAreaProvider` renamed `*.provider.tsx` in place (Q1) · Requirements: ARCH-03, ARCH-06 · Commit: ca42075
 - [x] T8 — Web `src/i18n/` folded into `src/lib/i18n/`, its tests with it; `apps/web/next.config.ts` loads the request config by its new path; the `next-intl` seam and the `i18n` prune paths follow · Requirements: WEB-60 · Commit: 05d1b61
 - [x] T9 — `ui/Toast` renders the toasts it is given and a container `components/Toast/` reads the toast store, in both apps; the roots render the container · Requirements: ARCH-04 · Commit: ab664de
-- [ ] T10 — `useAppMutation` hands its toasts to the notifier the root gives `AppQueryProvider`, bound there to the toast store, in both apps · Requirements: WEB-100, MOBILE-94 · Commit: —
+- [x] T10 — `useAppMutation` hands its toasts to the notifier the root gives `AppQueryProvider`, bound there to the toast store, in both apps · Requirements: WEB-100, MOBILE-94 · Commit: 8175e6c
 - [ ] T11 — Mobile `StatusBarStyleType` declared by `src/lib/theme/`, taken from there by `ui/StatusBar` · Requirements: MOBILE-72 · Commit: —
 - [ ] T12 — Web theme controller: `lib/theme/` declares its context and `useTheme`, `providers/ThemeProvider` fills it from the theme store, `ui/ThemeToggle` reads only `lib/theme`; WEB-18's tests stay green · Requirements: ARCH-04 · Commit: —
 - [ ] T13 — Web `loadItemsSummary.service.ts` removed; the home route calls the Items domain's summary service; WEB-01 and WEB-93's tests stay green · Requirements: ARCH-03 · Commit: —
