@@ -1,7 +1,7 @@
 # Code Standards
 
 > **Governs:** `eslint.rules.mjs`, `eslint.config.mjs`, `eslint-local-rules`, `.agents/contracts`, `scripts/verify-structure.mjs`, `scripts/verify-pairing.mjs`, `scripts/verify-tests.mjs`
-> **Verified against the code:** 2026-12-05 at `c9200199`
+> **Verified against the code:** 2026-12-07 at `8b3c2be3`
 
 > **BINDING.** These rules apply to every change across the monorepo and must be
 > forwarded to every subagent prompt. "Preferred" does not exist here — violations
@@ -722,9 +722,9 @@ After generating any feature, change, or fix:
    > reports the exit status of `tail`, which is always 0. Use
    > `pnpm validate > log 2>&1; echo $?`.
 
-2. **Run the grouped validator subagents** via `/validate-all` — five
-   adversarial subagents run in parallel (G-standards, G-tests, G-security,
-   G-a11y-design-dod, G-fractal). Each returns a PASS/FAIL verdict with findings tagged
+2. **Run the grouped validator subagents** via `/validate-all` — four
+   adversarial subagents run in parallel (G-tests, G-security,
+   G-a11y-design-dod, G-architecture). Each returns a PASS/FAIL verdict with findings tagged
    BLOCKER / WARNING / INFO.
 
 3. **Overall DONE** only when:
