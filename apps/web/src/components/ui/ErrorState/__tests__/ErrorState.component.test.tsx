@@ -28,12 +28,20 @@ const messages = {
   }
 }
 
-const renderErrorState = (
-  props: Partial<React.ComponentProps<typeof ErrorState>> = {}
-) =>
+const renderErrorState = ({
+  code,
+  onRetry,
+  resetErrorBoundary,
+  title
+}: Partial<React.ComponentProps<typeof ErrorState>> = {}) =>
   render(
     <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
-      <ErrorState {...props} />
+      <ErrorState
+        code={code}
+        onRetry={onRetry}
+        resetErrorBoundary={resetErrorBoundary}
+        title={title}
+      />
     </AppI18nProvider>
   )
 

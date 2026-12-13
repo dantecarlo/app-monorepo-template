@@ -9,12 +9,16 @@ const messages = {
   components: { modal: { close: 'Close' } }
 }
 
-const renderModal = (
-  props: Partial<React.ComponentProps<typeof Modal>> = {}
-) =>
+const renderModal = ({
+  children,
+  onClose = vi.fn(),
+  title
+}: Partial<React.ComponentProps<typeof Modal>> = {}) =>
   render(
     <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
-      <Modal isOpen={true} onClose={vi.fn()} {...props} />
+      <Modal isOpen={true} onClose={onClose} title={title}>
+        {children}
+      </Modal>
     </AppI18nProvider>
   )
 

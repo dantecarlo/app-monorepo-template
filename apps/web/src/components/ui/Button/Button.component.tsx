@@ -12,13 +12,13 @@ import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 
 export const Button = ({
   children,
-  className,
   disabled,
   fullWidth,
   isLoading,
+  onClick,
   size,
-  variant,
-  ...props
+  type,
+  variant
 }: IButtonProps) => {
   const { t } = useAppTranslator()
 
@@ -26,13 +26,13 @@ export const Button = ({
     <button
       aria-busy={isLoading}
       className={buttonVariants({
-        class: className,
         fullWidth,
         size,
         variant
       })}
       disabled={disabled ?? isLoading}
-      {...props}
+      onClick={onClick}
+      type={type}
     >
       {isLoading ? (
         <>

@@ -11,10 +11,11 @@ export type GlassCardPaddingType = keyof typeof GLASS_CARD_PADDING
 
 export type GlassCardRadiusType = keyof typeof GLASS_CARD_BORDER_RADIUS
 
-export interface IGlassCardProps extends ViewProps {
+export interface IGlassCardProps {
   children?: ReactNode
   padding?: GlassCardPaddingType
   radius?: GlassCardRadiusType
+  style?: ViewProps['style']
 }
 
 export type GlassCardTintType = 'dark' | 'light'

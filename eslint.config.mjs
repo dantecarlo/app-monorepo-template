@@ -45,7 +45,6 @@ import {
   TESTING_LIBRARY_ALLOWED_OVERRIDE,
   TOKENS_SOURCE_OVERRIDE,
   TW4_NAMED_WIDTH_OVERRIDE,
-  UI_COMPONENT_OVERRIDE,
   layerImportsOverride,
   screenTemplatesOverride,
   UI_FOLDER_CASING_RULES,
@@ -358,7 +357,6 @@ export const createConfig = ({
     // Cross-package overrides, by suffix or by pattern (order matters —
     // later wins).
     // -----------------------------------------------------------------------
-    UI_COMPONENT_OVERRIDE,
     LOGIC_IN_HOOK_OVERRIDE,
     SUFFIX_CONTRACT_OVERRIDE,
     PURE_DOMAIN_ADAPTER_OVERRIDE,

@@ -19,15 +19,18 @@ import { Icon } from '@/components/ui/Icon/Icon.component'
  * masked whatever type a caller hands it.
  */
 export const AuthField = ({
+  autoComplete,
   helperText,
   hidePasswordLabel,
   id,
   isError = false,
   isPassword = false,
   label,
+  onChange,
+  placeholder,
   showPasswordLabel,
   type,
-  ...inputProps
+  value
 }: IAuthFieldProps): JSX.Element => {
   const { inputType, onTogglePassword, showPassword, wrapperClass } =
     useAuthField({ isError, isPassword, type })
@@ -41,10 +44,14 @@ export const AuthField = ({
       )}
       <div className={wrapperClass}>
         <input
+          aria-label={label}
+          autoComplete={autoComplete}
           className={AUTH_FIELD_INPUT_CLASS}
           id={id}
-          {...inputProps}
+          onChange={onChange}
+          placeholder={placeholder}
           type={inputType}
+          value={value}
         />
         {isPassword === true && (
           <button

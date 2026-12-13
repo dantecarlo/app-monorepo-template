@@ -440,12 +440,6 @@ const TW4_WIDTH_SELECTORS = [
 // Override config objects — reused across workspaces in eslint.config.mjs.
 // ---------------------------------------------------------------------------
 
-// UI primitive components intentionally forward all HTML attributes via spread.
-export const UI_COMPONENT_OVERRIDE = {
-  files: ['**/components/ui/**/*.{ts,tsx}'],
-  rules: { 'react/jsx-props-no-spreading': 'off' }
-}
-
 // The test render seam: the local test.helper re-exports @testing-library/react,
 // and test files import it directly (the established template pattern). Both
 // drop the testing-library restriction, the only one no-restricted-imports

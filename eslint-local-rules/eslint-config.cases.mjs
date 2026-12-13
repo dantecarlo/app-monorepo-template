@@ -151,6 +151,14 @@ const FAMILY_CASES = [
       ]
     },
     name: 'an inline directive is refused and silences nothing'
+  },
+  {
+    expected: {
+      [inFixture('components/ui/Panel/Panel.component.tsx')]: [
+        `${ERROR} react/jsx-props-no-spreading`
+      ]
+    },
+    name: 'a ui block that spreads its props is refused'
   }
 ]
 

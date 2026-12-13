@@ -17,14 +17,14 @@ export const Icon = ({
   size = DEFAULT_ICON_SIZE
 }: IIconProps): JSX.Element => {
   const path = ICON_PATHS[name]
-  const a11yProps = decorative
-    ? { 'aria-hidden': true as const }
-    : { 'aria-label': label, role: 'img' as const }
 
   return (
     <svg
+      aria-hidden={decorative ? true : undefined}
+      aria-label={decorative ? undefined : label}
       fill="none"
       height={size}
+      role={decorative ? undefined : 'img'}
       stroke={color}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -32,7 +32,6 @@ export const Icon = ({
       viewBox="0 0 24 24"
       width={size}
       xmlns="http://www.w3.org/2000/svg"
-      {...a11yProps}
     >
       <path d={path} />
     </svg>

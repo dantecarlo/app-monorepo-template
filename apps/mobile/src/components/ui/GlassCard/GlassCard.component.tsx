@@ -14,18 +14,14 @@ export const GlassCard = ({
   children,
   padding = 'lg',
   radius = 'xl',
-  style,
-  ...props
+  style
 }: IGlassCardProps) => {
   const borderRadius = GLASS_CARD_BORDER_RADIUS[radius]
   const paddingValue = GLASS_CARD_PADDING[padding]
   const { borderColor, overlayColor, tint } = useGlassCard()
 
   return (
-    <View
-      style={[styles.root, { borderColor, borderRadius }, style]}
-      {...props}
-    >
+    <View style={[styles.root, { borderColor, borderRadius }, style]}>
       <BlurView
         intensity={60}
         style={[styles.blur, { borderRadius }]}

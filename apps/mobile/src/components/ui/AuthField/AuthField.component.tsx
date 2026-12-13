@@ -15,13 +15,18 @@ import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
  * a password stays masked whatever props a caller hands it.
  */
 export const AuthField = ({
+  autoCapitalize,
+  autoComplete,
   helperText,
   hidePasswordLabel,
   isError = false,
   isPassword = false,
+  keyboardType,
   label,
+  onChangeText,
+  placeholder,
   showPasswordLabel,
-  ...textInputProps
+  value
 }: IAuthFieldProps) => {
   const { colors: palette } = useThemeTokens()
   const styles = useThemedStyles({ styles: AUTH_FIELD_STYLES })
@@ -40,12 +45,17 @@ export const AuthField = ({
       {label !== undefined && <Text style={styles.label}>{label}</Text>}
       <View style={wrapperStyle}>
         <TextInput
-          placeholderTextColor={palette.text.disabled}
-          {...textInputProps}
+          autoCapitalize={autoCapitalize}
+          autoComplete={autoComplete}
+          keyboardType={keyboardType}
           onBlur={onBlur}
+          onChangeText={onChangeText}
           onFocus={onFocus}
+          placeholder={placeholder}
+          placeholderTextColor={palette.text.disabled}
           secureTextEntry={secureEntry}
           style={styles.input}
+          value={value}
         />
         {isPassword === true && (
           <Pressable

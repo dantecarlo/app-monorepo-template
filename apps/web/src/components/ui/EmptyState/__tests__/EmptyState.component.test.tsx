@@ -14,12 +14,14 @@ const messages = {
   }
 }
 
-const renderEmptyState = (
-  props: Partial<React.ComponentProps<typeof EmptyState>> = {}
-) =>
+const renderEmptyState = ({
+  cta,
+  message,
+  title
+}: Partial<React.ComponentProps<typeof EmptyState>> = {}) =>
   render(
     <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
-      <EmptyState {...props} />
+      <EmptyState cta={cta} message={message} title={title} />
     </AppI18nProvider>
   )
 

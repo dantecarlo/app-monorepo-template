@@ -10,17 +10,21 @@ const messages = {
   components: { modal: { close: 'Close' } }
 }
 
-const renderDialog = (
-  props: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}
-) =>
+const renderDialog = ({
+  cancelLabel,
+  confirmLabel,
+  onCancel = vi.fn(),
+  onConfirm = vi.fn()
+}: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) =>
   render(
     <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
       <ConfirmDialog
+        cancelLabel={cancelLabel}
+        confirmLabel={confirmLabel}
         isOpen={true}
         message="Are you sure?"
-        onCancel={vi.fn()}
-        onConfirm={vi.fn()}
-        {...props}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
       />
     </AppI18nProvider>
   )
