@@ -18,8 +18,8 @@ The classifier reads through `as const`, `satisfies` and a type assertion, and t
 | Initializer | Verdict | Source |
 | ----------- | ------- | ------ |
 | A string, number, bigint, boolean, `null`, regex, or template with constant parts only | constant | decision 1 |
-| An array or object literal, whatever its elements hold, calls included | constant, unless every property is a function | option C |
-| An object whose every property is a function or method | function (a service) | option C |
+| An array or object literal, whatever its elements hold, calls included | constant, unless it holds a function | option C |
+| An object or array that holds a function or method anywhere | function (behaviour: a service, an ESLint rule object) | option C, read so a rule object is no constant |
 | An identifier or member chain that ends at a constant | constant (an alias) | decision 1 |
 | A unary, binary, logical or conditional expression of constants only | constant | decision 1 |
 | `fileURLToPath`, `new URL`, `path.join`, `path.resolve` or `path.dirname` over constants and `import.meta.url` | constant (a path) | decision 7 |

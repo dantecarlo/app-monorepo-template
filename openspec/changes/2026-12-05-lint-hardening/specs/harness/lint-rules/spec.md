@@ -185,7 +185,8 @@ The classifier SHALL follow the owner's decision 1 and option C:
   expression of constants only, a path built only from constants and `import.meta.url`, and a
   `new Set` or `new Map` whose every argument is a constant (the owner, 2026-12-05 09:01).
 - **Not a constant:** a call result, a property of a call result, a function, and an object
-  made only of functions, which is a service.
+  or array that holds a function anywhere, which is behaviour (an object made only of
+  functions, a service, among them; an ESLint rule object, whose `create` is a function, too).
 
 Test files keep their fixtures (decision 3): this rule does not judge a test or a `*.cases.mjs`
 file. A framework constant passes by name, only in the route files of its framework (decision 9):
@@ -310,49 +311,66 @@ destructured object, a single positional parameter included.
 
 A positional parameter SHALL pass only where its signature is dictated by its caller:
 - **by callee:** a callback handed to an array, iterator, promise or `Array.from` method; to
-  `replace` or `replaceAll`; to `sort` or `toSorted`; as the body of a `test.each` or
-  `describe.each` row; to an event emitter's `on`, `once`, `off` or `addEventListener`; or to a
-  stream's `write`;
+  `replace` or `replaceAll`; to `sort` or `toSorted`; to a test function, the body of a
+  `test.each` or `describe.each` row included; to an event emitter's `on`, `once`, `off` or
+  `addEventListener`; to a stream's `write`; to a timer; or to `new Promise`;
 - **by JSX attribute:** a function that is the value of a JSX attribute;
-- **by a package's type:** a function typed by, returned to or handed to a type or call imported
-  from a package in the same file, when that file lies inside the package's seam in
-  `.agents/contracts/dependencies.json` (Certifipago #960, by place and type).
+- **by a package's type or call:** a function typed by a package's type (a TypeScript annotation,
+  or a JSDoc `@type {import('<package>')…}`), handed to a call rooted at a package import (as an
+  argument, or a value nested in an object or array argument), or returned by such a function,
+  such as an ESLint rule's visitors. The place is local/dependency-seam's: it refuses a package
+  import outside the package's seam in `.agents/contracts/dependencies.json`, so a package import
+  this rule reads is in its seam (Certifipago #960, by place and type);
+- **by use:** a function bound to a name whose every use is one of those places.
 
-It SHALL keep no list of names: `THIRD_PARTY_CALLBACK_NAMES` and `EVENT_PARAM_RE` go. Its message
-SHALL name the fix: `({ a, b }: IName) =>` at the declaration, and `{ a, b }` at each call.
+A workspace package of ours (`@app/*`) dictates nothing. It SHALL keep no list of names:
+`THIRD_PARTY_CALLBACK_NAMES` and `EVENT_PARAM_RE` go. Its message SHALL name the fix:
+`({ a, b }) =>` at the declaration, and `{ a, b }` at each call.
 
 **Evidence:** written at apply time, when the code exists.
 
 #### Scenario: positional parameters
 
-- **GIVEN** `const total = (a: number, b: number) => a + b` and `const double = (n: number) => n * 2`
+- **GIVEN** `const total = (a: number, b: number) => a + b` and `const double = (value: number) => value * 2`
 - **WHEN** the rule runs
 - **THEN** it reports both
-- **Test:** `eslint-local-rules/index.test.mjs` › "a positional parameter is refused, one alone included"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a positional parameter is refused, one alone included"
+
+#### Scenario: a callback handed to a call of ours
+
+- **GIVEN** `build({ toRow: (item) => item })`, and a function both passed to `map` and called
+  directly
+- **WHEN** the rule runs
+- **THEN** it reports both
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a callback handed to a call of ours is refused"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a name called directly anywhere takes one object"
 
 #### Scenario: a shape its callee dictates
 
 - **GIVEN** `items.map((item, index) => …)`, `text.replace(PATTERN, (match) => …)`,
-  `rows.toSorted((left, right) => …)`, `test.each(ROWS)('%s', (name, value) => …)` and
-  `emitter.on('data', (chunk) => …)`
+  `rows.toSorted((left, right) => …)`, `test.each(ROWS)('%s', (name, value) => …)`,
+  `emitter.on('data', (chunk) => …)` and `new Promise((resolve, reject) => …)`
 - **WHEN** the rule runs
 - **THEN** it reports nothing
-- **Test:** `eslint-local-rules/index.test.mjs` › "a callback whose shape its callee dictates passes"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a callback whose shape its callee dictates passes"
 
 #### Scenario: a JSX handler
 
 - **GIVEN** `onChangeText={(text) => setQuery({ text })}` on an element
 - **WHEN** the rule runs
 - **THEN** it reports nothing
-- **Test:** `eslint-local-rules/index.test.mjs` › "a function that is a JSX attribute value passes"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a function that is a JSX attribute value passes"
 
-#### Scenario: a vendor's signature, by place and type
+#### Scenario: a package's type or call
 
-- **GIVEN** a cookie adapter typed by a type imported from `@supabase/ssr`, whose `setAll` takes one
-  positional parameter, first in a file of that package's seam, then in a screen
-- **WHEN** the rule runs on each
-- **THEN** the seam file passes and the screen is reported
-- **Test:** `eslint-local-rules/index.test.mjs` › "a vendor-dictated signature passes only inside the vendor's seam"
+- **GIVEN** a cookie adapter typed by `CookieMethodsServer` of `@supabase/ssr`, a `setAll` handed
+  to its `createServerClient`, an ESLint rule typed by a JSDoc `RuleModule`, and a function used
+  only as a `map` callback
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a function typed by or handed to a package export passes"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a rule module typed by its package type passes"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a name used only where its caller dictates passes"
 
 ### Requirement: LINT-10 — A `test.each` title names its row
 
