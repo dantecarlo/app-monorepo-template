@@ -32,6 +32,9 @@
 //                            knows no owner, so the repository is the bare
 //                            name, and the project sets owner/name later.
 //                            Only those three values change, in place.
+//   9. .agents/contracts/write-guard.json  approvals: stable, so the new
+//                            project honours no approval record and every
+//                            rule-file write asks. Only that value changes.
 //
 // Idempotent: re-running with the same slug is a no-op.
 // ---------------------------------------------------------------------------
@@ -288,6 +291,31 @@ try {
 } catch {
   console.warn(
     `init-project: WARN — ${harnessConfigPath} not found or invalid; skipped.`
+  )
+}
+
+// .agents/contracts/write-guard.json — a project /init makes is `stable`: no
+// approval record counts, and every rule-file write asks its owner. Only
+// that value changes, in place; a policy with no `approvals` key reads as
+// `stable` already, so it is left alone.
+const writeGuardPolicyPath = '.agents/contracts/write-guard.json'
+const APPROVALS_VALUE = /("approvals"\s*:\s*)"(?:[^"\\]|\\.)*"/u
+const STABLE = 'stable'
+try {
+  const raw = readFileSync(resolve(REPO_ROOT, writeGuardPolicyPath), 'utf8')
+  if (APPROVALS_VALUE.test(raw)) {
+    const updated = raw.replace(
+      APPROVALS_VALUE,
+      (_, head) => `${head}${JSON.stringify(STABLE)}`
+    )
+    if (JSON.parse(updated).approvals === STABLE && updated !== raw) {
+      writeFileSync(resolve(REPO_ROOT, writeGuardPolicyPath), updated, 'utf8')
+      touched.push(writeGuardPolicyPath)
+    }
+  }
+} catch {
+  console.warn(
+    `init-project: WARN — ${writeGuardPolicyPath} not found or invalid; skipped.`
   )
 }
 
