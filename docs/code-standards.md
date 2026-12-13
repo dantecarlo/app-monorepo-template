@@ -72,51 +72,91 @@ React components follow the same rule — arrow expression assigned to a `const`
 
 ### 1.1 ES6+ over ES5
 
-Reach for the modern construct.
+Every binding is a `const`, and no loop statement is written: an expression
+states the intent. This holds in every file, tests and the root tooling
+included (harness/lint-rules LINT-04, LINT-05).
 
-`var` is never correct here, and a binding that is never reassigned is not a
-`let`.
+**No `let`, no `var`** (`local/no-let`, `no-var`). A value is bound once, with
+an expression; state that changes lives in a const holder or a closure.
+`local/no-let` fixes a `let` that is never written again to `const` by itself.
 
 ```ts
-// ❌ wrong
-var total = 0
-let items = getItems()
+// ❌ wrong — a binding written in a branch
+let label = 'idle'
+if (isLoading) label = 'loading'
 
-// ✅ correct
-const items = getItems()
+// ✅ correct — one expression
+const label = isLoading ? 'loading' : 'idle'
 ```
 
-C-style loops, `for...in`, `while` and `do/while` are ES5 shapes. Prefer spread,
-destructuring, and optional chaining over their ES5 equivalents.
+```ts
+// ❌ wrong — state in a reassigned binding
+let cached = null
+export const read = () => (cached ??= load())
+
+// ✅ correct — state in a const holder
+const cache = { current: null }
+export const read = () => (cache.current ??= load())
+```
+
+**No loop statement** (`local/no-loop`): no `for`, `for...in`, `for...of`,
+`for await...of`, `while` or `do...while`.
 
 ```ts
-// ❌ avoid — a counter, a mutation, and the intent buried in the body
+// ❌ wrong — a counter, a mutation, and the intent buried in the body
 const gaps = []
 for (let id = 1; id <= max; id += 1) {
   if (!declared.has(id)) gaps.push(id)
 }
 
-// ✅ prefer — the intent IS the expression
+// ✅ correct — the intent IS the expression
 const gaps = Array.from({ length: max }, (_, at) => at + 1).filter(
   (id) => !declared.has(id)
 )
 ```
 
-`for...of` stays legal — it is ES6, and it is the right answer for two cases:
+```ts
+// ❌ wrong — an early exit
+for (const item of items) {
+  if (item.isDefault) return item
+}
 
-- **Side effects over an iterable.** Clearer than `.forEach()`, which reads
-  functional while doing the opposite.
-- **One pass genuinely producing several results.** A `reduce` with a five-field
-  accumulator is no improvement over the loop it replaced.
+// ✅ correct — find, some or every stop at the first match
+const fallback = items.find((item) => item.isDefault)
+```
+
+```ts
+// ❌ wrong — a for...in over an object's keys
+for (const key in totals) sum += totals[key]
+
+// ✅ correct — Object.values, Object.entries or Object.keys with an array method
+const sum = Object.values(totals).reduce((total, value) => total + value, 0)
+```
+
+```ts
+// ❌ wrong — awaits in sequence
+for (const url of urls) await download({ url })
+
+// ✅ correct — the one sequential runner of the tooling package
+import { runSequentially } from '@app/tooling/run-sequentially'
+
+await runSequentially({ items: urls, run: ({ item }) => download({ url: item }) })
+```
+
+```ts
+// ❌ wrong — a poll with no fixed count
+while (!isReady()) await wait({ ms: POLL_MS })
+
+// ✅ correct — recursion over its own next step
+const poll = async () => (isReady() ? undefined : wait({ ms: POLL_MS }).then(poll))
+```
 
 **A comparison that must visit every element uses `reduce`, never `every` or
 `some`.** Those two stop at the first difference, so the time taken leaks where
 it was — see `hmacHexSignature.helper.ts` and the origin-guard adapter.
 
-A poll or a cursor with no fixed count becomes recursion over its own
-next-cursor.
-
-> Status: **not yet lint-enforced in this template.** Tracked in §21.
+**Check one file** before the full gate: `pnpm exec eslint <path>` from the
+repository root runs every rule of this file on it.
 
 ---
 
@@ -265,30 +305,65 @@ file whose suffix its layer does not allow; `app/` and `test/` take their framew
 
 ### 3.1 Type Placement
 
-Where a type is **declared** follows one rule:
+Where a type or a constant is **declared** follows two rules, in every file
+(harness/lint-rules LINT-06, LINT-08).
 
-> **A view or hook file declares no types.** Every `interface` / `type` / `enum`
-> a block uses lives in that block's `*.type.ts` — props, hook param and return
-> contracts, and view-model shapes alike.
+**Every type lives in a type file** (`local/type-placement`): every
+`interface`, `type` and `enum`, in views, hooks, constants, schemas, helpers,
+stores, adapters and tests alike, lives in a `*.type.ts`, or a declaration
+file (`.d.ts`). **There is no "single-use" exception**: a props type that
+starts single-use is exactly how a block's contract ends up buried in a `.tsx`
+with a dozen importers and nobody aware it became public API. A type derived
+from a constant or a schema moves too: its type file reaches the value with
+`import type`, which leaves no import at run time.
 
-- **MUST move to `*.type.ts`** — every type that would otherwise sit in a
-  `*.component.tsx`, `*.screen.tsx`, or `*.hook.ts`. This includes single-use
-  prop interfaces and hook contracts. **There is no "single-use" exception**: a
-  props type that starts single-use is exactly how a block's contract ends up
-  buried in a `.tsx` with a dozen importers and nobody aware it became public
-  API. One home from birth means no promotion later.
-- SCREAMING_SNAKE constants follow the same contract — they live in
-  `*.constant.ts`, never in a view or hook.
-- **Two narrow homes remain**, because the alias cannot leave its source without
-  a circular import:
-  - aliases **derived from a const** stay in the declaring `*.constant.ts`
-    (`type XType = (typeof X_ENUM)[keyof typeof X_ENUM]`),
-  - types **inferred from a schema** stay in the `*.schema.ts`
-    (`type X = z.infer<typeof x>`).
+```ts
+// ❌ wrong — Card.component.tsx
+interface ICardProps { title: string }
 
-> Status: **lint-enforced** by `local/suffix-contract` on `*.component.tsx`,
-> `*.screen.tsx` and `*.hook.ts`. The 133 pre-existing declarations were moved
-> to their block siblings first, so the rule landed with no exemption file.
+// ✅ correct — Card.type.ts, imported by the view with `import type`
+export interface ICardProps { title: string }
+```
+
+```ts
+// ❌ wrong — status.constant.ts declares the type it derives
+export const STATUS = { ACTIVE: 'active' } as const
+export type StatusType = (typeof STATUS)[keyof typeof STATUS]
+
+// ✅ correct — status.type.ts
+import type { STATUS } from '@/constants/status.constant'
+
+export type StatusType = (typeof STATUS)[keyof typeof STATUS]
+```
+
+**Every module constant lives in a constant file** (`local/constant-placement`):
+a module-scope `const` that holds a fixed value lives in a `*.constant.ts`, a
+`*.constant.mjs` beside a script, or a `*.style.ts`. A fixed value is a data
+literal (a literal that holds a call included), an alias of a constant, an
+expression of constants, a path built from constants and `import.meta.url`, or
+a `Set` or `Map` of constants. A call result, a property of a call result, a
+function, and an object that holds a function are made at run time and stay
+where they are. A test keeps its fixtures, and a framework reads its route
+constants (`metadata`, `viewport`, `revalidate`, `dynamic`, Expo's
+`unstable_settings`) by name from its route files, where they stay.
+
+```ts
+// ❌ wrong — retry.helper.ts
+const RETRY_LIMIT = 3
+
+// ✅ correct — retry.constant.ts beside it, imported by the helper
+export const RETRY_LIMIT = 3
+```
+
+```js
+// ❌ wrong — scripts/report.mjs
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+
+// ✅ correct — scripts/report.constant.mjs beside it
+export const ROOT = fileURLToPath(new URL('..', import.meta.url))
+```
+
+**Check one file**: `pnpm exec eslint <path>` from the repository root.
 
 ---
 
@@ -316,23 +391,64 @@ const NUMBER_THREE = 3
 const MAX_RETRY_ATTEMPTS = 3
 ```
 
+**A fixed value is ALL_CAPS; a value made at run time is not**
+(`local/constant-case`, harness/lint-rules LINT-07). A module-scope `const`
+that holds a fixed value, as §3.1 defines it, is named in `ALL_CAPS`, a `Set` or
+`Map` of constants included; a value made at run time (a client, a call result,
+a `{ current }` holder, a function) is named in camelCase, or PascalCase for a
+component. The rule renames a binding no other module imports, with its
+references; an exported one gets a suggestion, since its importers change too.
+
+```ts
+// ❌ wrong
+const defaultTheme = { mode: 'light' }
+const QUERY_CLIENT = createQueryClient()
+
+// ✅ correct
+const DEFAULT_THEME = { mode: 'light' }
+const queryClient = createQueryClient()
+```
+
 ---
 
 ## 5. Single-Object Parameters
 
-Every function, hook, service, and component takes one object argument and
-destructures it. No positional arguments.
+Every function of ours, hook, service, component, helper and script alike,
+takes one object argument and destructures it, even with one parameter
+(`local/single-object-params`, harness/lint-rules LINT-09). No positional
+arguments, in tests and `.mjs` scripts too.
 
 ```ts
 // ❌ wrong
 const useItems = (limit: number, search: string) => { ... }
+const double = (value: number) => value * 2
 
 // ✅ correct
 const useItems = ({ limit, search }: IUseItems) => { ... }
+const double = ({ value }: IDouble) => value * 2
 ```
 
-Exceptions: React event handlers, array callbacks, reducer signatures,
-third-party library callbacks (TanStack `queryFn`, MSW handlers, etc.).
+A positional parameter stays only where its caller dictates the signature:
+
+- **by callee**: a callback handed to an array, iterator or promise method, to
+  `replace` or `replaceAll`, to `sort` or `toSorted`, as the body of a
+  `test.each` row, or to an event emitter's `on`, `once` or `addEventListener`;
+- **by JSX attribute**: a function that is the value of a JSX attribute, such
+  as `onChangeText={(text) => …}`;
+- **by a package's type**: a function typed by, or handed to, something a
+  package exports, in a file inside that package's seam of
+  `.agents/contracts/dependencies.json`, such as a cookie adapter of
+  `@supabase/ssr` or an ESLint rule's `create(context)`.
+
+```ts
+// ✅ correct — the callee dictates both
+const total = items.reduce((sum, item) => sum + item.price, 0)
+const slug = title.replace(SPACES, (match) => '-'.repeat(match.length))
+```
+
+A call site passes the object: `useItems({ limit, search })`.
+
+**Check one file**: `pnpm exec eslint <path>` from the repository root.
 
 ---
 
@@ -433,6 +549,19 @@ screen.getByRole('heading', { name: /item title/i })
 - Semantic queries only: `getByRole`, `getByText`, `getByLabelText`
 - No `data-testid`, no `container`, no `getByTestId`
 - One test file per component/hook
+- **A `test.each` title names its row** (`local/test-each-title`,
+  harness/lint-rules LINT-10): `'%s'` with the row's name as its first
+  element, or a descriptive title with a printf placeholder (`%s`, `%d`, `%i`,
+  `%f`, `%j`, `%o`, `%#`) or a `$name`.
+
+```ts
+// ❌ wrong — every row prints the same title
+test.each(ROWS)('parses the row', (name, value) => { ... })
+
+// ✅ correct
+test.each(ROWS)('%s', (name, value) => { ... })
+test.each(ROWS)('parses %s as %d', (name, value) => { ... })
+```
 
 <!-- region web-next -->
 
@@ -489,13 +618,29 @@ Run `pnpm lint:fix` to auto-correct before committing.
 
 ## 11. No JSX Prop Spreading
 
-```tsx
-// ❌ wrong
-<Button {...props} />
+Every file, a `ui/` block included (`react/jsx-props-no-spreading`,
+harness/lint-rules LINT-03; the owner, 2026-12-03, translated from Spanish:
+"never ...props… if something is needed it is connected and that's it"). A
+block names each prop it hands on, and its props type declares only those.
 
-// ✅ correct
-<Button disabled={props.disabled} label={props.label} />
+```tsx
+// ❌ wrong — Button.component.tsx forwards whatever it is given
+export const Button = ({ variant, ...props }: IButtonProps) => (
+  <button className={buttonVariants({ variant })} {...props} />
+)
+
+// ✅ correct — it connects what its callers pass
+export const Button = ({ disabled, onClick, type, variant }: IButtonProps) => (
+  <button
+    className={buttonVariants({ variant })}
+    disabled={disabled}
+    onClick={onClick}
+    type={type}
+  />
+)
 ```
+
+**Check one file**: `pnpm exec eslint <path>` from the repository root.
 
 ---
 
@@ -839,7 +984,25 @@ leave a rule at `warn` forever.
 **No inline disable**: an `eslint-disable` comment, `@ts-expect-error`,
 `@ts-ignore` or `@ts-nocheck` skips a check, which the LAW "A check is never
 forced or skipped" (`AGENTS.md`) forbids. A vendor's signature the rules
-reject is met in one adapter that hands the code a shape they accept.
+reject is met in one adapter that hands the code a shape they accept. The
+config sets `noInlineConfig`, so no comment changes a rule, and
+`local/no-inline-directive` (harness/lint-rules LINT-02) reports every ESLint,
+TypeScript, `prettier-ignore` and coverage (`c8`, `v8`, `istanbul`) directive
+at `error`; `pnpm verify:no-force` reads the same directives in the files ESLint
+does not lint.
+
+```ts
+// ❌ wrong — the comment hides a positional signature from the rule
+// (an ESLint disable comment naming local/single-object-params)
+export const onMessage = (event: MessageEvent) => handle({ event })
+
+// ✅ correct — the vendor's shape is met in one adapter; the code takes one object
+export const onMessage = ({ event }: IOnMessage) => handle({ event })
+```
+
+**Check one file** before the full gate: `pnpm exec eslint <path>` from the
+repository root, and `pnpm verify:no-force --path <path>` for a script, a
+config, a workflow or a doc.
 
 > **No allowlist files.** A `*-allowlist.json` freezes a backlog into a file
 > nobody reads and the ratchet stops moving. A rule either passes clean here, or
