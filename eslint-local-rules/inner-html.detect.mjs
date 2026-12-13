@@ -67,15 +67,11 @@ const isAsConst = (node) =>
 // The variable a name resolves to, from the innermost scope out; null for a
 // name no scope declares.
 const variableOf = ({ node, sourceCode }) => {
-  for (
-    let scope = sourceCode.getScope(node);
-    scope !== null;
-    scope = scope.upper
-  ) {
-    const found = scope.set.get(node.name)
-    if (found) return found
-  }
-  return null
+  const lookup = ({ scope }) =>
+    scope === null
+      ? null
+      : (scope.set.get(node.name) ?? lookup({ scope: scope.upper }))
+  return lookup({ scope: sourceCode.getScope(node) })
 }
 
 // The one value definition of a variable, or null when it has none or

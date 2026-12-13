@@ -28,7 +28,13 @@ import {
 } from './analytics-property.detect.mjs'
 import { innerHtmlValueOf, isConstantValue } from './inner-html.detect.mjs'
 import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
+import { constantCase } from './constant-case.rule.mjs'
+import { constantPlacement } from './constant-placement.rule.mjs'
 import { noInlineDirective } from './no-inline-directive.rule.mjs'
+import { noLet } from './no-let.rule.mjs'
+import { noLoop } from './no-loop.rule.mjs'
+import { testEachTitle } from './test-each-title.rule.mjs'
+import { typePlacement } from './type-placement.rule.mjs'
 import { SRC_ALIAS, toSrcAlias } from './package-src-alias.detect.mjs'
 import { collectTopLevelViolations } from './suffix-contract.detect.mjs'
 import { readFileSync } from 'node:fs'
@@ -420,23 +426,17 @@ const isHandlerVariable = (fn) => {
 // captured into a const. Walks past wrapping member/call chains so
 // {arr.filter(...).map(...)} is still recognised as inline.
 const isInlineJsxExpression = (node) => {
-  let current = node
-  while (current.parent !== undefined) {
-    const parent = current.parent
-    if (parent.type === 'JSXExpressionContainer') return true
-    if (
-      parent.type === 'CallExpression' ||
+  const parent = node.parent
+  if (parent === undefined) return false
+  if (parent.type === 'JSXExpressionContainer') return true
+  return (
+    (parent.type === 'CallExpression' ||
       parent.type === 'MemberExpression' ||
       parent.type === 'ChainExpression' ||
       parent.type === 'LogicalExpression' ||
-      parent.type === 'ConditionalExpression'
-    ) {
-      current = parent
-      continue
-    }
-    return false
-  }
-  return false
+      parent.type === 'ConditionalExpression') &&
+    isInlineJsxExpression(parent)
+  )
 }
 
 // Extract the trailing array-method name from a (possibly chained) call
@@ -1609,6 +1609,8 @@ const plugin = {
   rules: {
     'adapter-only-in-wrapper': adapterOnlyInWrapper,
     'analytics-property-shape': analyticsPropertyShape,
+    'constant-case': constantCase,
+    'constant-placement': constantPlacement,
     'core-import-boundary': coreImportBoundary,
     'data-state-contract': dataStateContract,
     'dependency-seam': dependencySeam,
@@ -1623,6 +1625,8 @@ const plugin = {
     'no-inline-tailwind-classname': noInlineTailwindClassname,
     'no-empty-id-fallback': noEmptyIdFallback,
     'no-inline-directive': noInlineDirective,
+    'no-let': noLet,
+    'no-loop': noLoop,
     'no-justifying-comment': noJustifyingComment,
     'no-non-ascii-identifier': noNonAsciiIdentifier,
     'package-src-alias': packageSrcAlias,
@@ -1632,6 +1636,8 @@ const plugin = {
     'style-token-values': styleTokenValues,
     'suffix-contract': suffixContract,
     'template-imports-ui': templateImportsUi,
+    'test-each-title': testEachTitle,
+    'type-placement': typePlacement,
     'ui-kit-boundary': uiKitBoundary,
     'wrapped-import': wrappedImport
   }

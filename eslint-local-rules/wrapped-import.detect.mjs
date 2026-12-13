@@ -171,13 +171,11 @@ const factoryNames = (factory) => {
 const PASS_THROUGH_TYPES = new Set(['AwaitExpression', 'ChainExpression'])
 
 const namesTakenFrom = ({ ancestors, node }) => {
-  let child = node
-  let index = ancestors.length - 1
-  while (PASS_THROUGH_TYPES.has(ancestors[index]?.type)) {
-    child = ancestors[index]
-    index -= 1
-  }
-  const parent = ancestors[index]
+  const parentIndex = ancestors.findLastIndex(
+    (ancestor) => !PASS_THROUGH_TYPES.has(ancestor?.type)
+  )
+  const child = ancestors[parentIndex + 1] ?? node
+  const parent = ancestors[parentIndex]
   if (
     parent?.type === 'MemberExpression' &&
     parent.object === child &&

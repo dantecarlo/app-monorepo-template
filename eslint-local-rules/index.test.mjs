@@ -37,6 +37,10 @@ import { registerLayerImportsCases } from './layer-imports.cases.mjs'
 import localRules from './index.mjs'
 import { registerNoDynamicInnerHtmlCases } from './no-dynamic-inner-html.cases.mjs'
 import { registerNoInlineDirectiveCases } from './no-inline-directive.cases.mjs'
+import { registerNoLetCases } from './no-let.cases.mjs'
+import { registerNoLoopCases } from './no-loop.cases.mjs'
+import { registerConstantRulesCases } from './constant-rules.cases.mjs'
+import { registerTypeAndTitleCases } from './type-and-title.cases.mjs'
 import { toSrcAlias } from './package-src-alias.detect.mjs'
 import {
   FILE_KIND,
@@ -1052,3 +1056,7 @@ registerAnalyticsPropertyCases()
 registerNoDynamicInnerHtmlCases()
 
 registerNoInlineDirectiveCases()
+registerNoLetCases()
+registerNoLoopCases()
+registerConstantRulesCases()
+registerTypeAndTitleCases()

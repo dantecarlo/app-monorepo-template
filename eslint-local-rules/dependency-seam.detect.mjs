@@ -193,11 +193,14 @@ export const resolveEntry = ({ index, source }) => {
   if (isBuiltin(source)) return index.entries.get(BUILTIN_ENTRY) ?? null
   const segments = source.split('/')
   const floor = name.split('/').length
-  for (let length = segments.length; length >= floor; length -= 1) {
-    const entry = index.entries.get(segments.slice(0, length).join('/'))
-    if (entry) return entry
-  }
-  return null
+  const entry = Array.from(
+    { length: segments.length - floor + 1 },
+    (_, offset) =>
+      index.entries.get(
+        segments.slice(0, segments.length - offset).join('/')
+      )
+  ).find(Boolean)
+  return entry ?? null
 }
 
 const seamOf = ({ entry }) => asGlobs(entry.seam)
