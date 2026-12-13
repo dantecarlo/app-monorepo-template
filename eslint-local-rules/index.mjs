@@ -8,17 +8,12 @@
 //   no-inline-tailwind-classname  (#9)  — warn: ban string-literal className in
 //                                          *.component.tsx / *.screen.tsx;
 //                                          Tailwind classes belong in *.style.ts.
-//   single-object-params          (#16) — warn: functions take ONE object param;
-//                                          allow-lists event handlers, array
-//                                          callbacks, reducers, and documented
-//                                          third-party callbacks.
 //   no-non-ascii-identifier       (#19) — warn: flag non-ASCII identifier names
 //                                          (English-everywhere convention).
 //
-// #9 and #16 are intentionally `warn` (wired in eslint.rules.mjs): both have
-// legitimate exceptions in the template's own example code that cannot be
-// cleanly excluded by a static selector, and the project contract forbids ever
-// leaving the validation gate red. #19 is `warn` by design (medium confidence).
+// #9 is `warn` (wired in eslint.rules.mjs), and #19 by design (medium
+// confidence). The hardening rules of harness/lint-rules live in their own
+// modules (`*.rule.mjs`), single-object-params among them.
 
 import {
   isOriginKey,
@@ -33,6 +28,7 @@ import { constantPlacement } from './constant-placement.rule.mjs'
 import { noInlineDirective } from './no-inline-directive.rule.mjs'
 import { noLet } from './no-let.rule.mjs'
 import { noLoop } from './no-loop.rule.mjs'
+import { singleObjectParams } from './single-object-params.rule.mjs'
 import { testEachTitle } from './test-each-title.rule.mjs'
 import { typePlacement } from './type-placement.rule.mjs'
 import { SRC_ALIAS, toSrcAlias } from './package-src-alias.detect.mjs'
@@ -95,46 +91,6 @@ import {
 // Helpers
 // ---------------------------------------------------------------------------
 
-// Names whose call site means "this callback's positional params are dictated
-// by a third party / language contract", so single-object-params does not apply.
-const ARRAY_CALLBACK_METHODS = new Set([
-  'every',
-  'filter',
-  'find',
-  'findIndex',
-  'findLast',
-  'findLastIndex',
-  'flatMap',
-  'forEach',
-  'map',
-  'reduce',
-  'reduceRight',
-  'some',
-  'sort'
-])
-
-// Documented third-party callback hosts (code-standards Rule 5 exceptions:
-// TanStack queryFn/onError, MSW handlers, RN Pressable style fn, etc.). When a
-// function literal is passed as an argument to a call whose callee name (or
-// member property) is in this set, its positional params are allowed.
-const THIRD_PARTY_CALLBACK_NAMES = new Set([
-  'addEventListener',
-  'createServer',
-  'forEach',
-  'http',
-  'https',
-  'onError',
-  'onSuccess',
-  'queryFn',
-  'removeEventListener',
-  'setInterval',
-  'setTimeout',
-  'subscribe'
-])
-
-// Param names that signal an event-handler / callback contract.
-const EVENT_PARAM_RE = /^(_?e|_?ev|_?evt|_?event|_?args?|_?next|_?prev)$/i
-
 // The last code point of ASCII: a name with a character above it is not
 // ASCII.
 const ASCII_MAX_CODE_POINT = 0x7f
@@ -143,59 +99,6 @@ const hasNonAsciiCharacter = (name) =>
   [...name].some(
     (character) => (character.codePointAt(0) ?? 0) > ASCII_MAX_CODE_POINT
   )
-
-const getCalleeName = (node) => {
-  if (!node) return undefined
-  if (node.type === 'Identifier') return node.name
-  if (node.type === 'MemberExpression' && node.property) {
-    return node.property.name
-  }
-  return undefined
-}
-
-// True when this function literal is an argument to a call we allow-list
-// (array callback method OR documented third-party callback host).
-const isAllowedCallbackArgument = (node) => {
-  const parent = node.parent
-  if (!parent || parent.type !== 'CallExpression') return false
-  if (!parent.arguments.includes(node)) return false
-
-  const callee = parent.callee
-  // Array callback: foo.map(fn) / arr.reduce(fn)
-  if (
-    callee.type === 'MemberExpression' &&
-    callee.property &&
-    ARRAY_CALLBACK_METHODS.has(callee.property.name)
-  ) {
-    return true
-  }
-
-  const name = getCalleeName(callee)
-  return name !== undefined && THIRD_PARTY_CALLBACK_NAMES.has(name)
-}
-
-// True when this is a function literal used directly as a JSX attribute value
-// (e.g. onClick={(e, x) => ...}) — DOM/RN event-handler contract.
-const isJsxAttributeCallback = (node) => {
-  const parent = node.parent
-  return (
-    parent !== undefined &&
-    parent.type === 'JSXExpressionContainer' &&
-    parent.parent !== undefined &&
-    parent.parent.type === 'JSXAttribute'
-  )
-}
-
-// True when the FIRST param reads like an event/arg, signalling a handler
-// whose signature is dictated by the caller, not by us.
-const looksLikeEventHandler = (params) => {
-  const first = params[0]
-  return (
-    first !== undefined &&
-    first.type === 'Identifier' &&
-    EVENT_PARAM_RE.test(first.name)
-  )
-}
 
 // ---------------------------------------------------------------------------
 // Rule: no-inline-tailwind-classname (#9)
@@ -245,50 +148,6 @@ const noInlineTailwindClassname = {
           report(expr)
         }
       }
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Rule: single-object-params (#16)
-// ---------------------------------------------------------------------------
-const singleObjectParams = {
-  meta: {
-    docs: {
-      description:
-        'Functions take a single destructured object parameter — no positional argument lists (code-standards Rule 5).'
-    },
-    messages: {
-      positional:
-        'Use a single destructured object parameter instead of {{count}} positional params (code-standards Rule 5). Allowed exceptions: event handlers, array callbacks, reducers, documented third-party callbacks.'
-    },
-    schema: [],
-    type: 'suggestion'
-  },
-  create(context) {
-    const check = (node) => {
-      const params = node.params
-      if (params.length <= 1) return
-
-      // Rest params (...args) are a single variadic contract — allow.
-      if (params.some((p) => p.type === 'RestElement')) return
-
-      // Allow-listed contexts where the signature is dictated externally.
-      if (isJsxAttributeCallback(node)) return
-      if (isAllowedCallbackArgument(node)) return
-      if (looksLikeEventHandler(params)) return
-
-      context.report({
-        data: { count: String(params.length) },
-        messageId: 'positional',
-        node
-      })
-    }
-
-    return {
-      ArrowFunctionExpression: check,
-      FunctionDeclaration: check,
-      FunctionExpression: check
     }
   }
 }
