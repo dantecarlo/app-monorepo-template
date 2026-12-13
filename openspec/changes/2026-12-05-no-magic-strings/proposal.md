@@ -241,11 +241,14 @@ repository forbids a force push:
   layer contract, the core rule kept outside the source globs, declarations left to their
   placement rules, LIT-09 and LIT-11 reconciled, the classifier built first, #114 named; then a
   doc path the gate could not resolve.
-- The commit after `53566152`: the re-review. Colour and copy take precedence (LIT-20); LIT-01
-  leaves everything LIT-14 reports; a hand-over follows its rule's wiring and recognises a kind by
-  value (LIT-29); the reader's questions are fixed (LIT-28); every repository path moves into the
-  literals contract (LIT-27); the copy suggestion is dropped (LIT-23); LIT-18 names its two kinds
-  of set.
+- `65da887b`: the re-review. Colour and copy take precedence (LIT-20); LIT-01 leaves everything
+  LIT-14 reports; a hand-over follows its rule's wiring (LIT-29); the reader's questions are fixed
+  (LIT-28); every repository path moves into the literals contract (LIT-27); the copy suggestion
+  is dropped (LIT-23); LIT-18 names its two kinds of set.
+- The commit after `65da887b`: the third check. A hand-over takes only what its rule's own
+  detector reports, so its exemptions fall through (LIT-20, LIT-29), with a config case for the
+  entries; Certifipago's type placement scope is stated; the messages read the token source and
+  the translator hook from the literals contract; a package file gets its destination (LIT-22).
 
 The merge commits bring `main` in and change nothing of the proposal.
 
@@ -256,12 +259,19 @@ members one shape. Certifipago adopts through `docs/propagation.md` (Step 3, scr
 first):
 
 - **First, its hand-overs.** Before any rule of the family is on, the config block that turns on
-  each of its rules that takes literals over declares the hand-over for the same files (LIT-29):
-  `local/module-constant-placement`, its counterpart of the template's
-  `local/constant-placement`, for its `STRICT_ES_AREAS`, which today are none, so its module
-  constants stay `local/no-magic-value`'s; its type placement rule likewise; and its
-  `local/no-route-literal` for `route-path`, by value, with the pattern that rule then reads from
-  the same entry, so `{ href: '/items' }` is reported once.
+  each of its rules that takes literals over declares the hand-over for the same files, naming the
+  detector that rule itself calls (LIT-29):
+  - `local/module-constant-placement`, its counterpart of the template's
+    `local/constant-placement`, for its `STRICT_ES_AREAS`, which today are none, so its module
+    constants stay `local/no-magic-value`'s; its detector exempts `metadata`, `config`, `viewport`,
+    `unstable_settings` and non-constant initialisers, which fall through to the family;
+  - its `local/type-placement`, on today for `apps/**` and `packages/**`, whose detector judges
+    an interface and a type alias only, since an enum is a value there, so an enum's literals
+    stay the family's;
+  - its `local/no-route-literal`, whose detector picks the mobile or the web matcher by the file's
+    app, reads a template literal's first quasi and exempts `*_ROUTE_PREFIX` declarations. Its
+    one `ROUTE_LITERAL_OVERRIDE` block serves both apps because the detector, not the entry,
+    tells them apart; an entry with a pattern of its own would need one block per app.
 - **Its contracts.** Certifipago's `.agents/contracts/architecture.json` has another schema
   (`apps.<app>.layers.<name>`). It writes a reader that answers the eight questions of LIT-28 for
   that schema, and its own literals contract (LIT-27), whose `route-path` home is

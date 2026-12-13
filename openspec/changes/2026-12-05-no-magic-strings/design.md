@@ -34,15 +34,24 @@ style values; it asks the classifier only whether a string is a raw colour. The 
 this change walk the TypeScript AST, with owners read from the same contract
 (`census.owner.mjs`); T6 re-points them at the classifier and records any count that moves.
 
-**A hand-over follows the rule's wiring.** A rule takes a declaration or a kind over only in the
-files where it is on (LIT-29). So the config block that turns it on also declares the hand-over,
-in `settings.literals.handOver`, over the same `files`: ESLint merges a block's settings into
-exactly the files the block covers, so the hand-over can never reach a file where its rule is
-off. Certifipago's `local/module-constant-placement`, on today in none of its `STRICT_ES_AREAS`,
-then hands over nothing, and its module constants stay `local/no-magic-value`'s until it is on.
-A kind its rule recognises by value, as Certifipago's `local/no-route-literal` matches a
-route-shaped string anywhere, carries that pattern in its entry, and the rule reads the pattern
-from the same entry, so the two never disagree on `{ href: '/items' }`.
+**A hand-over follows the rule's wiring and the rule's own detector.** A rule takes a declaration
+or a literal over only in the files where it is on, and only what it reports there (LIT-29):
+
+- **Where:** the config block that turns the rule on also declares the hand-over, in
+  `settings.literals.handOver`, over the same `files`. ESLint merges a block's settings into
+  exactly the files the block covers, so a hand-over never reaches a file where its rule is off,
+  and a config case fails a block that turns an owner rule on without its entry. Certifipago's
+  `local/module-constant-placement`, on today in none of its `STRICT_ES_AREAS`, hands over
+  nothing, so its module constants stay `local/no-magic-value`'s until it is on.
+- **What:** the entry names the detector the rule itself calls, and the classifier calls the same
+  function. So a hand-over can be neither looser nor stricter than its rule. What the rule
+  exempts falls through to the family: Certifipago's placement rule passes `metadata`, `config`,
+  `viewport` and `unstable_settings` by name and does not call a call's result a constant, so
+  `{ title: 'Items' }` in `metadata` and `'a'` in `fn('a')` stay the family's; its route rule's
+  detector picks the mobile or the web matcher by the file's app, reads only a template literal's
+  first quasi and exempts `*_ROUTE_PREFIX` declarations, and each of those choices carries over
+  unchanged. A pattern copied into the entry, the option this replaced, would drift from the rule
+  and drop or double-report exactly those cases.
 
 **Where owners and destinations come from.** No layer, folder, home, seam, token source,
 catalog or key root is written in the classifier or the gate:

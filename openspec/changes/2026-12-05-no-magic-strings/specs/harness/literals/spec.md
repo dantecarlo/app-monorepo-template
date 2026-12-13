@@ -393,16 +393,23 @@ tests and `*.style.ts`, a value that holds a word of two or more letters and is:
   `placeholder` or `title`;
 - in a copy layer file, a default parameter, object property or variable whose name ends in
   `label`, `title`, `message`, `text`, `placeholder`, `hint`, `description`, `heading` or
-  `caption`, when the value reads as copy (it starts with a capital and a lowercase letter, holds
-  whitespace, or holds a non-ASCII character).
+  `caption`, the match ignoring case, when the value reads as copy (it starts with a capital and a
+  lowercase letter, holds whitespace, or holds a non-ASCII character). A default parameter is
+  judged by its name, as a property or a variable is; where Certifipago's merged rule judges
+  default parameters by its own option (`always: true`), its adoption records that difference.
 
 These are the semantics of Certifipago's `local/no-ui-literal`, but for its set of untranslated
 values, which this rule does not have. What the set exempted, text every locale writes alike (the
 product's name, a language's own name), is a catalog entry like any other text, under the
 `brand` root: a view reads it through the translator (`t('brand.appName')`), and a context no
-translator reaches reads `APP_NAME`, which `packages/i18n` derives from that same entry
-(I18N-06). A literal that writes such a text is reported as copy, with no exemption and no
-suggestion (LIT-23). A module-scope constant whose value is copy is this rule's alone (LIT-20).
+translator reaches reads `APP_NAME`, which `packages/i18n` derives from that same entry (I18N-06,
+as the sequel change of Q9 amends it from `app.name` to `brand.appName`). A literal that writes
+such a text is reported as copy, with no exemption and no suggestion (LIT-23). A module-scope
+constant whose value is copy is this rule's alone (LIT-20).
+
+This rule and LIT-01 call one predicate of the classifier, so what this rule does not report is
+never dropped: a file or an attribute a repository's copy rule skips (Certifipago's video
+attributes) is not copy, and `local/no-magic-value` judges it.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -506,7 +513,9 @@ paths. The classifier SHALL hold two kinds of set, and no other:
   includes the template's console seam, `hostConsole`), and the copy attributes and names of
   LIT-14. None passes a literal: one that no set names is still refused, as kind `other`.
 
-Whether a disable comment silences a rule is harness/lint-rules' to decide, not this spec's.
+A hand-over (LIT-29) is no exemption either: it moves a literal to the rule whose detector
+reports it, and that rule still refuses it. Whether a disable comment silences a rule is
+harness/lint-rules' to decide, not this spec's.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -556,19 +565,22 @@ the first row that holds it deciding:
 
 | Order | What                                                                 | Owner                                         |
 | ----- | -------------------------------------------------------------------- | --------------------------------------------- |
-| 1     | A raw colour, wherever it is written, a module-scope constant's value included | `local/style-token-values`          |
-| 2     | Copy, wherever it is written, a module-scope constant's value included | `local/no-ui-literal`                       |
-| 3     | A module-scope constant outside a constant file, its other literals included, in a file where its placement rule is on (LIT-29) | `local/constant-placement` (harness/lint-rules, LINT-06) |
-| 4     | A type, interface or enum declared outside a type file, its literal types included, in a file where its placement rule is on | `local/type-placement` (LINT-08) |
-| 5     | A literal of a kind handed over for the file, such as Certifipago's route paths to `local/no-route-literal` (LIT-29) | that rule |
+| 1     | A raw colour outside the token source, a module-scope constant's value included (LIT-13, LIT-06) | `local/style-token-values` |
+| 2     | Copy, as `local/no-ui-literal`'s own predicate finds it, a module-scope constant's value included | `local/no-ui-literal` |
+| 3     | A module-scope constant that `local/constant-placement`'s own detector reports for the file, its other literals included, where its hand-over is declared (LIT-29) | `local/constant-placement` (harness/lint-rules, LINT-06) |
+| 4     | A declaration that the type placement rule's own detector reports for the file, its literal types included, where its hand-over is declared: in the template a type, interface or enum (LINT-08) | `local/type-placement` |
+| 5     | A literal that a handed-over kind's rule detects for the file, such as Certifipago's route paths to `local/no-route-literal` (LIT-29) | that rule |
 | 6     | Every other string and number                                        | `local/no-magic-value`                        |
 
 Rows 1 and 2 come first because their fix is final: a colour goes to a token and copy to the
 catalog, so moving their constant into a constant file first would only be refused again. For
 row 3 to leave rows 1 and 2 one report, `local/constant-placement` SHALL ask this classifier and
 leave a declaration whose value it gives to rows 1 or 2; that is a change to LINT-06, written as
-a delta of harness/lint-rules once that spec is living (`tasks.md` T20). Where a placement rule is
-off, its declarations fall to row 6.
+a delta of harness/lint-rules once that spec is living (`tasks.md` T20). Rows 3 to 5 take only
+what their rule's own detector reports: whatever that rule exempts or skips (a framework constant
+it passes by name, a call it does not call a constant, a declaration it leaves) falls through to
+the next row and, at the end, to row 6. Where a placement rule is off, its declarations fall to
+row 6.
 
 Inside `apps/*/src/**` and `packages/*/src/**`, where `local/no-magic-value` runs, the config SHALL
 NOT carry the core `no-magic-numbers` rule or its `@typescript-eslint` twin; outside those globs
@@ -610,8 +622,9 @@ carry the `no-restricted-syntax` selector of numbers in JSX expression container
 ### Requirement: LIT-21 — The report measures a backlog with the rules' own classifier
 
 `pnpm report:literals` SHALL print, for the non-test source of every app and package, each kind
-of LIT-01, LIT-02, LIT-13 and LIT-14 with its count, its files and its destination, and the
-values two or more owners of one app or package repeat. It SHALL classify with the classifier
+of LIT-01, LIT-02, LIT-13 and LIT-14 with its count, its files and its destination, the values
+two or more owners of one app or package repeat, and, per rule a hand-over names (LIT-29), the
+literals handed to it, since every rule turns on only at zero. It SHALL classify with the classifier
 the rules use, write nothing and exit 0 whatever it finds: the rules are the gate.
 
 **Evidence:** written at apply time, when the code exists.
@@ -636,15 +649,18 @@ the rules use, write nothing and exit 0 whatever it finds: the rules are the gat
 Each report of the family SHALL name the literal's kind and where it goes, resolved from the
 repository's contracts, never from text the classifier holds:
 
-- `local/no-magic-value`: the home `.agents/contracts/literals.json` gives the kind, when it gives
-  one; else the owner the layer contract gives the file: its block's folder, a block child's
-  folder, its own folder when its layer allows a constant file, or the layer that holds constants
-  only when it does not; a value two or more blocks of one app use goes to that layer too; a
-  literal type goes to the sibling type file;
-- `local/style-token-values`: the token to read, or that a token is added to `packages/tokens`
-  when none carries the value;
+- `local/no-magic-value`, for a file of an app: the home `.agents/contracts/literals.json` gives
+  the kind, when it gives one; else the owner the layer contract gives the file: its block's
+  folder, a block child's folder, its own folder when its layer allows a constant file, or the
+  layer that holds constants only when it does not; a value two or more blocks of one app use goes
+  to that layer too; a literal type goes to the sibling type file;
+- `local/no-magic-value`, for a file of a package, which no layer contract describes: the constant
+  file named after the file, beside it (`<name>.constant.ts`, or `<name>.constant.mjs` beside a
+  plain `.mjs` module), as LINT-06 names it; a literal type goes to `<name>.type.ts`;
+- `local/style-token-values`: the token to read, or that a token is added to the token source the
+  literals contract names when none carries the value;
 - `local/no-ui-literal`: the catalog key path the text takes under its owner (LIT-15), in every
-  locale, read through `useAppTranslator`;
+  locale, read through the translator hook the literals contract names;
 - `pnpm verify:i18n-keys`: the owner path a node moves to, the key to delete from every catalog,
   or the segment to recase.
 
@@ -656,6 +672,15 @@ repository's contracts, never from text the classifier holds:
 - **WHEN** the file is linted
 - **THEN** the message names `apps/web/src/services/Items/items.constant.ts`
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "a magic-value report names the owner the layer contract gives"
+
+#### Scenario: a package's value
+
+- **GIVEN** `code === 'PGRST116'` in `packages/supabase/src/mapSupabaseError.adapter.ts`, and
+  `'SIGTERM'` in `packages/tooling/src/process-tree.mjs`
+- **WHEN** each file is linted
+- **THEN** the messages name the constant file beside each, `mapSupabaseError.constant.ts` and
+  `process-tree.constant.mjs`
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a package's value goes to the constant file beside it"
 
 #### Scenario: a kind with a home
 
@@ -676,16 +701,17 @@ repository's contracts, never from text the classifier holds:
 
 - **GIVEN** `'#4285F4'` in a constant file
 - **WHEN** the file is linted
-- **THEN** the message says to read a colour token, and to add one to `packages/tokens` when none
-  carries the value
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "a raw-colour report names the tokens"
+- **THEN** the message says to read a colour token, and to add one to the contract's token source,
+  `packages/tokens/src` in the template, when none carries the value
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a raw-colour report names the token source of the literals contract"
 
 #### Scenario: copy
 
 - **GIVEN** `<Text>Inbox</Text>` in `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx`
 - **WHEN** the file is linted
-- **THEN** the message names the key path `screens.ItemsDashboard.<key>` and `useAppTranslator`
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "a copy report names the owner's key path"
+- **THEN** the message names the key path `screens.ItemsDashboard.<key>` and the contract's
+  translator hook, `useAppTranslator` in the template
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a copy report names the owner's key path and the contract's translator hook"
 
 #### Scenario: a catalog finding
 
@@ -702,8 +728,8 @@ The family SHALL offer a fix only where the result means what the source meant:
   exported constant of the destination LIT-22 resolves, or of the owner path above it, holds the
   same value: it replaces the literal with that constant and adds its import. With none, or with
   two or more, it offers nothing.
-- `local/style-token-values` SHALL offer a suggestion when exactly one colour token of
-  `packages/tokens` holds the same value.
+- `local/style-token-values` SHALL offer a suggestion when exactly one colour token of the token
+  source the literals contract names holds the same value.
 - `local/no-ui-literal` SHALL offer none, as open question Q8 recommends: new copy needs a text in
   every locale, and a constant such as `APP_NAME` is derived from the catalog, so no syntactic
   read of a constant file learns its text.
@@ -849,6 +875,7 @@ hold every repository path the family reads, and nothing else:
 | `homes`          | per refused kind, the file under an app's `src/` every value of that kind goes to | `route-path`: `lib/routing/routes.constant.ts` |
 | `tokenSource`    | the folder whose literals are the design tokens                   | `packages/tokens/src`                       |
 | `translatorSeam` | the import prefix of the module that hands out the translator     | `@/lib/i18n/`                               |
+| `translatorHook` | the name of the function a view calls for its translator, which messages name | `useAppTranslator`              |
 | `catalogs`       | the folder of the translation catalogs, the default language's first | `packages/i18n/src/locales`              |
 | `sharedKeyRoots` | the catalog roots no block owns, each with what it holds          | `helper`, `brand`                           |
 | `copyLayer`      | the layer id whose `.ts` files are judged for copy defaults       | `ui`                                        |
@@ -901,15 +928,23 @@ layer contract's reader these questions, which an adopting repository answers fo
 - **THEN** they report what they report with the template's reader, and nothing throws
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "runs on a reader that answers only the questions of the family"
 
-### Requirement: LIT-29 — A rule takes a kind or a declaration over only where it is on
+### Requirement: LIT-29 — A rule takes over only what its own detector reports, where it is on
 
 A rule outside the family takes over a declaration (a module-scope constant, a type declaration)
-or a kind (such as `route-path`) only in a file where the config turns it on. The config block
-that turns such a rule on SHALL say so in its shared settings, `settings.literals.handOver`, for
-the same files: the declaration or the kind, the rule, and, for a kind its rule recognises by
-value, the pattern that rule reads from the same entry. The classifier SHALL leave to that rule
-exactly what the entry names for that file: a kind by its value where a pattern is given, in any
-position, else by the classifier's own context; and nothing in a file the entry does not cover.
+or a kind of literal (such as a route path) only in a file where the config turns it on, and only
+what that rule itself reports there. The config block that turns such a rule on SHALL say so in
+its shared settings, `settings.literals.handOver`, over the same files: the rule, and its
+detector, the exported function the rule itself calls to find what it reports (for example the
+`findMisplacedConstants` of a constant placement rule, or a route rule's detector, which picks
+each app's matcher and reads a template literal's first quasi as the rule does). The classifier
+SHALL call that same detector for the file and leave to the rule exactly the declarations and
+literals it returns. A literal the detector does not return, because the rule exempts or skips it,
+SHALL fall through to the family. In a file no entry covers, nothing is handed over. Handing over
+moves ownership; it exempts nothing (LIT-18).
+
+Every config block that turns on a rule a hand-over entry names SHALL carry an entry for that
+rule over the same files, and every entry SHALL name a detector its rule exports. A case of the
+config's own cases checks both over the config built for the repository.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -922,10 +957,31 @@ position, else by the classifier's own context; and nothing in a file the entry 
   literal by `local/no-magic-value`
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "hands a declaration over only where its placement rule is on"
 
-#### Scenario: a kind recognised by value
+#### Scenario: what the placement rule exempts falls through
 
-- **GIVEN** a config whose hand-over entry gives `route-path` to another rule with the pattern
-  `^/`, and `router.push('/items')` and `{ href: '/items' }` in a component
-- **WHEN** `local/no-magic-value` lints it
-- **THEN** it reports neither, the object value included
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "leaves to its owner every literal a by-value hand-over matches"
+- **GIVEN** placement on with its hand-over for a route file that holds
+  `export const metadata = { title: 'Items' }`, and a helper that holds `const x = fn('a')`, where
+  the rule's detector passes `metadata` by name and does not call a call's result a constant
+- **WHEN** both files are linted
+- **THEN** `'Items'` and `'a'` are each reported once, by the family (LIT-09), and nothing by the
+  placement rule
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a declaration the placement detector exempts falls through to the family"
+
+#### Scenario: a route rule's own detector
+
+- **GIVEN** a hand-over entry that gives a planted route rule's detector, which matches `/items`
+  by the app's route tree, reads a template literal's first quasi, and exempts a `*_ROUTE_PREFIX`
+  declaration; and `router.push('/items')`, `{ href: '/items' }`, `` `/items/${id}` ``,
+  `'/api/health'` and `const ITEMS_ROUTE_PREFIX = '/items'` in a component
+- **WHEN** the planted rule and `local/no-magic-value` lint it
+- **THEN** the first three are reported by the route rule alone, and `'/api/health'` and the
+  prefix by `local/no-magic-value` alone
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "hands over exactly what the owner's own detector reports, and nothing it exempts"
+
+#### Scenario: a block that turns an owner on with no hand-over
+
+- **GIVEN** a planted config with one block that turns `local/constant-placement` on with its
+  entry, and a second block that turns it on for other files without one
+- **WHEN** the hand-over case runs over it
+- **THEN** it fails and names the second block, and over the repository's own config it passes
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "every block that turns an owner rule on carries its hand-over entry"
