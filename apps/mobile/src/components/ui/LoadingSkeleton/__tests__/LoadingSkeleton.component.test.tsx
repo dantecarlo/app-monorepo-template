@@ -16,20 +16,14 @@ import {
   ROUNDED_BY_VARIANT,
   SKELETON_SECTION_HEIGHT,
   SKELETON_SHIMMER_END,
-  SKELETON_SHIMMER_MID,
-  SKELETON_SHIMMER_START
+  SKELETON_SHIMMER_START,
+  skeletonShimmerMid
 } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.style'
+import type { IHostNode } from '@/test/hostNode.type'
 import { renderWithI18n } from '@/test/i18n.helper'
 import { screen } from '@/test/test.helper'
 
 const SKELETON_HEIGHT = 16
-
-// The mobile tests run without the DOM lib: this is the part of a rendered
-// host element they read.
-interface IHostNode {
-  firstElementChild: IHostNode | null
-  getAttribute: (name: string) => string | null
-}
 
 describe('LoadingSkeleton', () => {
   test('ROUNDED_BY_VARIANT covers all preset keys', () => {
@@ -66,7 +60,7 @@ describe('LoadingSkeleton', () => {
       )
     ).toEqual([
       SKELETON_SHIMMER_START,
-      SKELETON_SHIMMER_MID[ThemeEnum.DARK],
+      skeletonShimmerMid[ThemeEnum.DARK],
       SKELETON_SHIMMER_END
     ])
   })

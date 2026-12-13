@@ -17,7 +17,7 @@ describe('theme store', () => {
   })
 
   test('setTheme replaces the current theme', () => {
-    useThemeStore.getState().setTheme(ThemeEnum.LIGHT)
+    useThemeStore.getState().setTheme({ theme: ThemeEnum.LIGHT })
 
     expect(useThemeStore.getState().theme).toBe(ThemeEnum.LIGHT)
   })
@@ -25,7 +25,7 @@ describe('theme store', () => {
   test('selectors read theme and setter off the state', () => {
     const state = useThemeStore.getState()
 
-    expect(selectTheme(state)).toBe(DEFAULT_THEME)
-    expect(selectSetTheme(state)).toBe(state.setTheme)
+    expect(selectTheme({ state })).toBe(DEFAULT_THEME)
+    expect(selectSetTheme({ state })).toBe(state.setTheme)
   })
 })

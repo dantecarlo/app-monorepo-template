@@ -4,8 +4,8 @@ import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 export const SOCIAL_AUTH_GLYPH_SIZE = 18
 
-export const SOCIAL_AUTH_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const socialAuthStyles = createThemedStyles({
+  build: ({ palette }) => ({
     button: {
       alignItems: 'center',
       backgroundColor: palette.glass.fill,

@@ -5,8 +5,8 @@ import {
   createThemedValues
 } from '@/lib/theme/createThemedStyles.helper'
 
-export const SEGMENT_COLORS = createThemedValues({
-  build: (palette) =>
+export const themedSegmentColors = createThemedValues({
+  build: ({ palette }) =>
     ({
       active: {
         backgroundColor: palette.accentTint,
@@ -19,8 +19,8 @@ export const SEGMENT_COLORS = createThemedValues({
     }) as const
 })
 
-export const SEGMENTED_CONTROL_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const segmentedControlStyles = createThemedStyles({
+  build: ({ palette }) => ({
     segment: {
       borderRadius: radius.full,
       paddingHorizontal: spacing.md,

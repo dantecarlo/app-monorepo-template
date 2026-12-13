@@ -5,23 +5,11 @@ import {
   type IObservabilityPort,
   type ISetUserParams,
   ObservabilityLevelEnum,
-  type ObservabilityLevelType,
   scrubPII
 } from '@app/core'
 import * as Sentry from '@sentry/react-native'
 
-type SentrySeverityType = 'debug' | 'error' | 'fatal' | 'info' | 'warning'
-
-const SEVERITY_BY_LEVEL: Record<
-  ObservabilityLevelType,
-  SentrySeverityType
-> = {
-  [ObservabilityLevelEnum.DEBUG]: 'debug',
-  [ObservabilityLevelEnum.ERROR]: 'error',
-  [ObservabilityLevelEnum.FATAL]: 'fatal',
-  [ObservabilityLevelEnum.INFO]: 'info',
-  [ObservabilityLevelEnum.WARNING]: 'warning'
-}
+import { SEVERITY_BY_LEVEL } from '@/lib/observability/createSentryObservability.constant'
 
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN
 

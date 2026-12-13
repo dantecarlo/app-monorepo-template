@@ -1,7 +1,7 @@
 import { spacing } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
-export const STATUS_TEMPLATE_STYLES = StyleSheet.create({
+export const statusTemplateStyles = StyleSheet.create({
   actions: {
     gap: spacing.md
   },

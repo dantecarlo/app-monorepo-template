@@ -1,7 +1,5 @@
-import {
-  AnalyticsEventEnum,
-  type AnalyticsEventType
-} from '#src/ports/analytics/analyticsEvent.type'
+import { ANALYTICS_EVENT_ENUM } from '#src/ports/analytics/analyticsEvent.constant'
+import type { AnalyticsEventType } from '#src/ports/analytics/analyticsEvent.type'
 
 // ---------------------------------------------------------------------------
 // The ONE statement of which properties each product event carries, and of
@@ -20,9 +18,9 @@ import {
 // ---------------------------------------------------------------------------
 
 export const ANALYTICS_EVENT_PROPERTIES = {
-  [AnalyticsEventEnum.CONTROL_PRESSED]: {
+  [ANALYTICS_EVENT_ENUM.CONTROL_PRESSED]: {
     control_id: { type: 'controlId' },
     screen: { type: 'string' }
   },
-  [AnalyticsEventEnum.SCREEN_VIEWED]: { screen: { type: 'string' } }
+  [ANALYTICS_EVENT_ENUM.SCREEN_VIEWED]: { screen: { type: 'string' } }
 } as const satisfies Readonly<Record<AnalyticsEventType, object>>

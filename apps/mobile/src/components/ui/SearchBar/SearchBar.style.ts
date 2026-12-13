@@ -3,8 +3,8 @@ import { fontSize, radius, spacing } from '@app/tokens'
 import { HEIGHT } from '@/components/ui/SearchBar/SearchBar.constant'
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const SEARCH_BAR_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const searchBarStyles = createThemedStyles({
+  build: ({ palette }) => ({
     container: {
       alignItems: 'center',
       backgroundColor: palette.glass.fill,

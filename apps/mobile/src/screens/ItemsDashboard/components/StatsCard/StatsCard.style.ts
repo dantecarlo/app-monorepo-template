@@ -11,8 +11,8 @@ const STATS_MARGIN_TOP = 4
 const SUBROW_MARGIN_TOP = 12
 const SUBROW_GAP = 8
 
-export const STATS_CARD_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const statsCardStyles = createThemedStyles({
+  build: ({ palette }) => ({
     activePill: {
       backgroundColor: palette.accentTint,
       borderRadius: PILL_BORDER_RADIUS,

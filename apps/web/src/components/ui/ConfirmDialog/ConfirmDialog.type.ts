@@ -1,4 +1,7 @@
-import type { ConfirmDialogToneType } from '@/components/ui/ConfirmDialog/ConfirmDialog.constant'
+import type { CONFIRM_DIALOG_TONE_VARIANTS } from '@/components/ui/ConfirmDialog/ConfirmDialog.constant'
+
+export type ConfirmDialogToneType =
+  (typeof CONFIRM_DIALOG_TONE_VARIANTS)[number]
 
 export interface IConfirmDialogProps {
   cancelLabel?: string

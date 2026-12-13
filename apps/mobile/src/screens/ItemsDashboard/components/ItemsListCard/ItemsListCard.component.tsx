@@ -8,7 +8,7 @@ import { SearchBar } from '@/components/ui/SearchBar'
 import { Text } from '@/components/ui/Text'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { ItemCard } from '@/screens/ItemsDashboard/components/ItemCard'
-import { ITEMS_LIST_CARD_STYLES as styles } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.style'
+import { itemsListCardStyles as styles } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.style'
 import type { IItemsListCardProps } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.type'
 
 // The card keeps its title and search box; its data state replaces only the

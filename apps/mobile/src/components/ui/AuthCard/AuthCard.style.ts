@@ -2,8 +2,8 @@ import { fontFamily, fontSize, spacing } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const AUTH_CARD_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const authCardStyles = createThemedStyles({
+  build: ({ palette }) => ({
     brandLabel: {
       color: palette.text.primary,
       fontFamily: fontFamily.display,

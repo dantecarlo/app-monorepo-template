@@ -2,8 +2,8 @@ import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const NAV_BAR_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const navBarStyles = createThemedStyles({
+  build: ({ palette }) => ({
     blur: {
       borderRadius: radius.full,
       bottom: 0,

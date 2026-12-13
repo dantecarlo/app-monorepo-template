@@ -4,7 +4,7 @@ import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 export const STATUS_MESSAGE_ILLUSTRATION_SIZE = 64
 
-const illustration = {
+const ILLUSTRATION = {
   alignItems: 'center',
   borderRadius: radius.full,
   height: STATUS_MESSAGE_ILLUSTRATION_SIZE,
@@ -12,8 +12,8 @@ const illustration = {
   width: STATUS_MESSAGE_ILLUSTRATION_SIZE
 } as const
 
-export const STATUS_MESSAGE_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const statusMessageStyles = createThemedStyles({
+  build: ({ palette }) => ({
     actions: {
       alignItems: 'center',
       gap: spacing.md,
@@ -25,23 +25,23 @@ export const STATUS_MESSAGE_STYLES = createThemedStyles({
       padding: spacing['2xl']
     },
     illustrationEmpty: {
-      ...illustration,
+      ...ILLUSTRATION,
       backgroundColor: palette.neutralTint
     },
     illustrationError: {
-      ...illustration,
+      ...ILLUSTRATION,
       backgroundColor: palette.dangerTint
     },
     illustrationInfo: {
-      ...illustration,
+      ...ILLUSTRATION,
       backgroundColor: palette.accentTint
     },
     illustrationSuccess: {
-      ...illustration,
+      ...ILLUSTRATION,
       backgroundColor: palette.successTint
     },
     illustrationWall: {
-      ...illustration,
+      ...ILLUSTRATION,
       backgroundColor: palette.warningTint
     },
     message: {

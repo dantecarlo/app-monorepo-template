@@ -44,7 +44,7 @@ export const useAppMutation = <TParams, TDto, TResult = TDto>({
 
   const { data, error, isError, isPending, isSuccess, mutate, reset } =
     useMutation<TResult, Error, TParams>({
-      ...omitUndefined({ gcTime }),
+      ...omitUndefined({ values: { gcTime } }),
       mutationFn: async (params) => {
         const dto = await mutation(params)
         return adapter ? adapter({ dto }) : (dto as unknown as TResult)
@@ -56,16 +56,17 @@ export const useAppMutation = <TParams, TDto, TResult = TDto>({
             error: failure,
             errorMessage,
             fallback: t(GENERIC_ERROR_KEY),
-            hasKey: has,
-            translate: (messageKey) =>
+            hasKey: ({ key: messageKey }) => has(messageKey),
+            translate: ({ key: messageKey }) =>
               has(messageKey) ? t(messageKey) : messageKey
           })
           notify({ message, variant: 'error' })
           onError?.({ error: failure, params })
         },
         onMutate,
-        onSettled: (outcome) => onSettled?.(outcome),
-        onSuccess: async (outcome) => {
+        onSettled: ({ error: failure, params, result }) =>
+          onSettled?.({ error: failure, params, result }),
+        onSuccess: async ({ params, result }) => {
           await Promise.all(
             (invalidates ?? []).map((queryKey) =>
               client.invalidateQueries({ queryKey })
@@ -74,7 +75,7 @@ export const useAppMutation = <TParams, TDto, TResult = TDto>({
           if (successMessage) {
             notify({ message: successMessage, variant: 'success' })
           }
-          onSuccess?.(outcome)
+          onSuccess?.({ params, result })
         }
       })
     })

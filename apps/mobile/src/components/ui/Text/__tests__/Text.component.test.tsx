@@ -28,21 +28,11 @@ vi.mock('react-native', async (importOriginal) => {
 
 import { Text } from '@/components/ui/Text/Text.component'
 import { applyTheme } from '@/lib/theme/colorScheme.adapter'
+import { host } from '@/test/hostNode.helper'
 import { render, screen } from '@/test/test.helper'
 
-// The mobile tests run without the DOM lib: this is the part of a rendered
-// host element they read.
-interface IHostNode {
-  children: ArrayLike<IHostNode>
-  firstElementChild: IHostNode | null
-  getAttribute: (name: string) => string | null
-  parentElement: IHostNode | null
-}
-
-const host = (node: unknown) => node as IHostNode
-
-const styleOf = (node: unknown) =>
-  JSON.parse(host(node).getAttribute('data-style') ?? '{}')
+const styleOf = ({ node }: { node: unknown }) =>
+  JSON.parse(host({ node }).getAttribute('data-style') ?? '{}')
 
 describe('Text', () => {
   afterEach(() => {
@@ -52,7 +42,7 @@ describe('Text', () => {
   test("renders a variant's typography", () => {
     render(<Text variant="caption">Updated</Text>)
 
-    expect(styleOf(screen.getByText('Updated'))).toEqual({
+    expect(styleOf({ node: screen.getByText('Updated') })).toEqual({
       color: colors.text.tertiary,
       fontFamily: `${fontFamily.body}_400Regular`,
       fontSize: fontSize.caption.size,
@@ -70,14 +60,14 @@ describe('Text', () => {
       </>
     )
 
-    expect(styleOf(screen.getByText('Items'))).toEqual({
+    expect(styleOf({ node: screen.getByText('Items') })).toEqual({
       color: colors.text.primary,
       fontFamily: `${fontFamily.display}_600SemiBold`,
       fontSize: fontSize.title.size,
       lineHeight: fontSize.title.lineHeight,
       marginTop: 4
     })
-    expect(styleOf(screen.getByText('A'))).toEqual({
+    expect(styleOf({ node: screen.getByText('A') })).toEqual({
       color: colors.accentInk
     })
   })
@@ -86,7 +76,7 @@ describe('Text', () => {
     applyTheme({ theme: ThemeEnum.LIGHT })
     render(<Text variant="caption">Updated</Text>)
 
-    expect(styleOf(screen.getByText('Updated'))).toEqual({
+    expect(styleOf({ node: screen.getByText('Updated') })).toEqual({
       color: themes.light.text.tertiary,
       fontFamily: `${fontFamily.body}_400Regular`,
       fontSize: fontSize.caption.size,
@@ -106,7 +96,7 @@ describe('Text', () => {
 
     expect(screen.getByRole('header')).toBe(screen.getByText('Items'))
     expect(
-      host(screen.getByText('Updated')).getAttribute('role')
+      host({ node: screen.getByText('Updated') }).getAttribute('role')
     ).toBeNull()
   })
 
@@ -119,10 +109,12 @@ describe('Text', () => {
       </>
     )
 
-    const propsOf = (children: string) =>
+    const propsOf = ({ children }: { children: string }) =>
       nativeTextProps.find((props) => props['children'] === children)
 
-    expect(propsOf('Go')?.['className']).toBe('font-bold text-accent-ink')
-    expect(propsOf('Stop')?.['className']).toBeUndefined()
+    expect(propsOf({ children: 'Go' })?.['className']).toBe(
+      'font-bold text-accent-ink'
+    )
+    expect(propsOf({ children: 'Stop' })?.['className']).toBeUndefined()
   })
 })

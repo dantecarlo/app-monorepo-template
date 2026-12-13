@@ -14,7 +14,7 @@ vi.mock('@sentry/nextjs', () => ({ withSentryConfig }))
 
 const TOKEN = 'sntrys_contract_token'
 const PRODUCTION = 'production'
-const ROOT_TURBO_CONFIG = join(__dirname, '..', '..', '..', 'turbo.json')
+const rootTurboConfig = join(__dirname, '..', '..', '..', 'turbo.json')
 
 const CONFIG = { reactStrictMode: true }
 const DISABLED = { silent: true, sourcemaps: { disable: true } }
@@ -74,7 +74,7 @@ test.each([
 })
 
 test('turbo hands the build both variables the upload reads', () => {
-  const turbo = JSON.parse(readFileSync(ROOT_TURBO_CONFIG, 'utf8')) as {
+  const turbo = JSON.parse(readFileSync(rootTurboConfig, 'utf8')) as {
     tasks: { build: { env?: string[] } }
   }
 

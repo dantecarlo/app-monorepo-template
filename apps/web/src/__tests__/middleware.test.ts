@@ -40,7 +40,7 @@ const LOOKALIKE_URLS = [
 
 const loadMiddleware = async () => import('@/middleware')
 
-const requestWith = (headers: Record<string, string> = {}) =>
+const requestWith = ({ ...headers }: Record<string, string> = {}) =>
   new NextRequest(PAGE_URL, { headers })
 
 describe('middleware', () => {

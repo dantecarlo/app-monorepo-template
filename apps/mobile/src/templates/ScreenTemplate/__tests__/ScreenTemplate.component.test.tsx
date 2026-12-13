@@ -5,16 +5,10 @@ import { describe, expect, test, vi } from 'vitest'
 import { Button } from '@/components/ui/Button/Button.component'
 import { Text } from '@/components/ui/Text/Text.component'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
-import { SCREEN_TEMPLATE_FLOATING_CLEARANCE } from '@/templates/ScreenTemplate/ScreenTemplate.constant'
+import { screenTemplateFloatingClearance } from '@/templates/ScreenTemplate/ScreenTemplate.constant'
+import type { IHostNode } from '@/test/hostNode.type'
 import { renderWithI18n } from '@/test/i18n.helper'
 import { fireEvent, screen } from '@/test/test.helper'
-
-// The mobile tests run without the DOM lib: this is the part of a rendered
-// host element they read.
-interface IHostNode {
-  getAttribute: (name: string) => string | null
-  parentElement: IHostNode | null
-}
 
 const { translation } = resources[LanguageEnum.EN]
 const SCROLLED_Y = 120
@@ -27,7 +21,7 @@ const headerRootStyle = () =>
   )
 
 // The content style of the scroll view that holds a text.
-const contentStyleOf = (text: string) =>
+const contentStyleOf = ({ text }: { text: string }) =>
   JSON.parse(
     (
       screen.getByText(text) as unknown as IHostNode
@@ -83,11 +77,11 @@ describe('ScreenTemplate', () => {
       )
     })
 
-    expect(contentStyleOf('Plain').paddingBottom).not.toBe(
-      SCREEN_TEMPLATE_FLOATING_CLEARANCE
+    expect(contentStyleOf({ text: 'Plain' }).paddingBottom).not.toBe(
+      screenTemplateFloatingClearance
     )
-    expect(contentStyleOf('Under the nav').paddingBottom).toBe(
-      SCREEN_TEMPLATE_FLOATING_CLEARANCE
+    expect(contentStyleOf({ text: 'Under the nav' }).paddingBottom).toBe(
+      screenTemplateFloatingClearance
     )
     expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy()
   })

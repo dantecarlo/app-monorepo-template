@@ -2,8 +2,11 @@ import type { DataStateType } from '@app/ui-contracts'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
-import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
-import type { IItemViewModel } from '@/services/Items/items.type'
+import {
+  type IItemViewModel,
+  ItemAgeUnitEnum
+} from '@/services/Items/items.type'
+import type { IHostText } from '@/test/hostNode.type'
 import { fireEvent, render, screen, within } from '@/test/test.helper'
 
 // Writes the count a message receives before its key, as the catalogs'
@@ -32,12 +35,6 @@ vi.mock('@/screens/ItemsDashboard/components/ItemCard', () => ({
 }))
 
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component'
-
-// The mobile tests run without the DOM lib: this is the part of a rendered
-// host element they read.
-interface IHostText {
-  textContent: string | null
-}
 
 const ITEM = {
   age: { count: 1, unit: ItemAgeUnitEnum.HOURS },

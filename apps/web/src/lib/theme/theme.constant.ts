@@ -10,5 +10,10 @@ export const THEME_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365
 // The attribute toggled on <html>; @theme indirection vars key off it.
 export const THEME_ATTRIBUTE = 'data-theme'
 
-export const isThemeValue = (value: unknown): value is ThemeEnumType =>
-  value === ThemeEnum.DARK || value === ThemeEnum.LIGHT
+// The theme a value names, or undefined when it names none.
+export const toThemeValue = ({
+  value
+}: {
+  value: unknown
+}): ThemeEnumType | undefined =>
+  value === ThemeEnum.DARK || value === ThemeEnum.LIGHT ? value : undefined

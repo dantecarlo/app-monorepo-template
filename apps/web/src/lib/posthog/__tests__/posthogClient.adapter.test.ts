@@ -1,3 +1,4 @@
+import { runSequentially } from '@app/tooling/run-sequentially'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import {
@@ -64,8 +65,13 @@ const loadClient = async ({
 }
 
 // Loads the client and starts it, as the app's start or a grant does.
-const startClient = async (params: Parameters<typeof loadClient>[0]) => {
-  const client = await loadClient(params)
+const startClient = async ({
+  consent,
+  e2e,
+  host,
+  key
+}: Parameters<typeof loadClient>[0]) => {
+  const client = await loadClient({ consent, e2e, host, key })
   await client.startPostHogClient()
   return client
 }
@@ -108,7 +114,7 @@ const grantedOptions = async () => ({
 const CONSENT_MODES = ['granted', 'opt-in', 'memory']
 
 // The page the tests start on, which a landing URL replaces for one test.
-const START_URL = window.location.href
+const startUrl = window.location.href
 
 const setPageUrl = ({ url }: { url: string }): void => {
   ;(
@@ -137,7 +143,7 @@ afterEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   document.cookie = `${SDK_PERSISTENCE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`
-  setPageUrl({ url: START_URL })
+  setPageUrl({ url: startUrl })
 })
 
 test('never loads PostHog without a key', async () => {
@@ -326,12 +332,15 @@ test('starts memory mode with memory persistence', async () => {
 })
 
 test('keeps the privacy defaults under every consent mode', async () => {
-  for (const consent of CONSENT_MODES) {
-    init.mockClear()
-    await startClient({ consent, key: KEY })
+  await runSequentially({
+    items: CONSENT_MODES,
+    run: async ({ item: consent }) => {
+      init.mockClear()
+      await startClient({ consent, key: KEY })
 
-    expect(initOptions()).toMatchObject(await privacyOptions())
-  }
+      expect(initOptions()).toMatchObject(await privacyOptions())
+    }
+  })
 })
 
 test('refuses to load with an unknown consent mode, on the server too', async () => {
@@ -412,10 +421,10 @@ test('stores no ad click id and no fragment of the landing URL', async () => {
   const { cookies, stored } = await persistAfterLanding()
 
   expect(stored).toContain('newsletter')
-  for (const value of ['click123', 'click456', '#section']) {
+  ;['click123', 'click456', '#section'].forEach((value) => {
     expect(cookies).not.toContain(value)
     expect(stored).not.toContain(value)
-  }
+  })
 })
 
 // posthog-js falls back to its cookie store when local storage throws, and

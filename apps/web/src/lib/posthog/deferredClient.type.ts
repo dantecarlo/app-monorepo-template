@@ -1,5 +1,13 @@
 // A call the deferred client makes on the client once it has one.
-export type DeferredCallType<TClient> = (client: TClient) => void
+export type DeferredCallType<TClient> = ({
+  client
+}: {
+  client: TClient
+}) => void
+
+export interface IDeferredClientRunParams<TClient> {
+  call: DeferredCallType<TClient>
+}
 
 export interface ICreateDeferredClientParams {
   /** The calls held while the client loads; a later one drops the oldest. */
@@ -12,7 +20,7 @@ export interface IDeferredClientStartParams<TClient> {
 
 export interface IDeferredClient<TClient> {
   /** Makes the call now while loaded, holds it while loading, else drops it. */
-  run(call: DeferredCallType<TClient>): void
+  run(params: IDeferredClientRunParams<TClient>): void
   /** The load in flight or the loaded client; undefined while neither. */
   settled(): Promise<TClient | undefined>
   /**

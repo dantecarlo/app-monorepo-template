@@ -4,17 +4,12 @@ import type {
   IImageDeliveryPort
 } from '@app/core'
 
+import type { ICreateCloudflareImagesDeliveryParams } from '#src/createCloudflareImagesDelivery.type'
 import {
   CLOUDFLARE_IMAGES_DEFAULT_VARIANT,
   CLOUDFLARE_IMAGES_DELIVERY_BASE
 } from '#src/imageDelivery.constant'
 import { signImageUrl } from '#src/signedImageUrl.helper'
-
-export interface ICreateCloudflareImagesDeliveryParams {
-  accountHash?: string
-  signingKey?: string
-  variant?: string
-}
 
 const buildPublicUrl = ({
   accountHash,

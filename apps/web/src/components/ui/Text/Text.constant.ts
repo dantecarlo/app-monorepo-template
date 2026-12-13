@@ -9,7 +9,6 @@ export const TEXT_TONE_VARIANTS = [
   'tertiary',
   'warning'
 ] as const
-export type TextToneType = (typeof TEXT_TONE_VARIANTS)[number]
 export const TEXT_VARIANT_VARIANTS = [
   'amount',
   'amountHero',
@@ -21,6 +20,4 @@ export const TEXT_VARIANT_VARIANTS = [
   'small',
   'title'
 ] as const
-export type TextVariantType = (typeof TEXT_VARIANT_VARIANTS)[number]
 export const TEXT_WEIGHT_VARIANTS = ['bold', 'medium', 'semibold'] as const
-export type TextWeightType = (typeof TEXT_WEIGHT_VARIANTS)[number]

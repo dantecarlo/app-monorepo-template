@@ -2,8 +2,8 @@ import { LanguageEnum, resources } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
 import { ItemCard } from '@/screens/ItemsDashboard/components/ItemCard/ItemCard.component'
-import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
 import type { IItemViewModel } from '@/services/Items/items.type'
+import { ItemAgeUnitEnum } from '@/services/Items/items.type'
 import { renderWithI18n } from '@/test/i18n.helper'
 import { screen } from '@/test/test.helper'
 
@@ -33,7 +33,9 @@ describe('ItemCard (mobile)', () => {
   })
 
   test('shows the status and the age in the active language', () => {
-    for (const language of [LanguageEnum.EN, LanguageEnum.ES]) {
+    const languages = [LanguageEnum.EN, LanguageEnum.ES]
+
+    languages.forEach((language) => {
       const { items } = resources[language].translation
       const { unmount } = renderWithI18n({
         language,
@@ -47,6 +49,6 @@ describe('ItemCard (mobile)', () => {
       ).toBeTruthy()
       expect(screen.getByText(items.status.active)).toBeTruthy()
       unmount()
-    }
+    })
   })
 })

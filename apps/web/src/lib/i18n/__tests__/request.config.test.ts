@@ -1,6 +1,11 @@
 import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
+import type {
+  IRequestConfig,
+  IResolveRequestConfigParams
+} from '@/lib/i18n/requestConfig.type'
+
 const cookieState: { value: string | undefined } = { value: undefined }
 
 vi.mock('next/headers', () => ({
@@ -18,19 +23,12 @@ vi.mock('next-intl/server', () => ({
   ) => fn
 }))
 
-interface IResolvedConfig {
-  locale: string
-  messages: Record<string, unknown>
-  timeZone: string
-}
-
-type ConfigFactoryType = (args: {
-  requestLocale: Promise<string | undefined>
-}) => Promise<IResolvedConfig>
-
-const loadFactory = async (): Promise<ConfigFactoryType> =>
-  (await import('@/lib/i18n/request.config'))
-    .default as unknown as ConfigFactoryType
+const loadFactory = async (): Promise<
+  (args: IResolveRequestConfigParams) => Promise<IRequestConfig>
+> =>
+  (await import('@/lib/i18n/request.config')).default as unknown as (
+    args: IResolveRequestConfigParams
+  ) => Promise<IRequestConfig>
 
 describe('request.config', () => {
   beforeEach(() => {

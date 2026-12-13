@@ -2,8 +2,8 @@ import { fontFamily, fontSize, spacing } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const LIST_ROW_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const listRowStyles = createThemedStyles({
+  build: ({ palette }) => ({
     container: {
       alignItems: 'center',
       flexDirection: 'row',

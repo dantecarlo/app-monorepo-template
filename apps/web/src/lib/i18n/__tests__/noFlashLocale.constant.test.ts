@@ -11,7 +11,7 @@ const UNSUPPORTED_LANGUAGE = 'fr'
 
 const runLocaleScript = (): void => new Function(NO_FLASH_LOCALE_SCRIPT)()
 
-const setLocaleCookie = (value: string): void => {
+const setLocaleCookie = ({ value }: { value: string }): void => {
   document.cookie = `${LOCALE_COOKIE_NAME}=${value};path=/`
 }
 
@@ -26,7 +26,7 @@ describe('NO_FLASH_LOCALE_SCRIPT', () => {
   })
 
   test('sets the document language from a supported locale cookie', () => {
-    setLocaleCookie(LanguageEnum.ES)
+    setLocaleCookie({ value: LanguageEnum.ES })
 
     runLocaleScript()
 
@@ -37,7 +37,7 @@ describe('NO_FLASH_LOCALE_SCRIPT', () => {
     runLocaleScript()
     expect(document.documentElement.lang).toBe(DEFAULT_LANGUAGE)
 
-    setLocaleCookie(UNSUPPORTED_LANGUAGE)
+    setLocaleCookie({ value: UNSUPPORTED_LANGUAGE })
     runLocaleScript()
     expect(document.documentElement.lang).toBe(DEFAULT_LANGUAGE)
   })

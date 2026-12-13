@@ -1,25 +1,24 @@
 // Mobile-adapted ui.store — tracks the active bottom-nav tab and drawer state.
 
+import type { IUiState, NavTabType } from '@/constants/ui.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
+import type { IAppStoreStateParams } from '@/lib/store/createAppStore.type'
 
-export type NavTabType = 'home' | 'items' | 'search' | 'profile'
-
-interface IUiState {
-  activeTab: NavTabType
-  closeDrawer: () => void
-  drawerOpen: boolean
-  openDrawer: () => void
-  setActiveTab: (tab: NavTabType) => void
-  toggleDrawer: () => void
-}
-
-export const selectActiveTab = (s: IUiState): NavTabType => s.activeTab
-export const selectDrawerOpen = (s: IUiState): boolean => s.drawerOpen
-export const selectSetActiveTab = (s: IUiState) => s.setActiveTab
-export const selectToggleDrawer = (s: IUiState) => s.toggleDrawer
+export const selectActiveTab = ({
+  state
+}: IAppStoreStateParams<IUiState>): NavTabType => state.activeTab
+export const selectDrawerOpen = ({
+  state
+}: IAppStoreStateParams<IUiState>): boolean => state.drawerOpen
+export const selectSetActiveTab = ({
+  state
+}: IAppStoreStateParams<IUiState>) => state.setActiveTab
+export const selectToggleDrawer = ({
+  state
+}: IAppStoreStateParams<IUiState>) => state.toggleDrawer
 
 export const useUiStore = createAppStore<IUiState>({
-  initializer: ({ set }) => ({
+  initializer: ({ get, set }) => ({
     activeTab: 'home',
     closeDrawer() {
       set({ drawerOpen: false })
@@ -28,11 +27,11 @@ export const useUiStore = createAppStore<IUiState>({
     openDrawer() {
       set({ drawerOpen: true })
     },
-    setActiveTab(tab) {
+    setActiveTab({ tab }) {
       set({ activeTab: tab })
     },
     toggleDrawer() {
-      set((s) => ({ drawerOpen: !s.drawerOpen }))
+      set({ drawerOpen: !get().drawerOpen })
     }
   })
 })

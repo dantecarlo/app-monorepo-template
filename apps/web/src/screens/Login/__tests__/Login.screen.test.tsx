@@ -31,10 +31,8 @@ vi.mock('@/components/ui/Image/Image.component', () => ({
   )
 }))
 
-import {
-  SIGN_IN_FAILURE_MESSAGE_KEY,
-  SignInFailureEnum
-} from '@/lib/auth/authGateway.constant'
+import { SIGN_IN_FAILURE_MESSAGE_KEY } from '@/lib/auth/authGateway.constant'
+import { SignInFailureEnum } from '@/lib/auth/authGateway.type'
 import { LoginScreen } from '@/screens/Login/Login.screen'
 import { useToastStore } from '@/stores/toast.store'
 import { fireEvent, render, screen, waitFor } from '@/test/test.helper'
@@ -47,7 +45,7 @@ const SESSION: IAuthSession = {
   userId: 'usr_1'
 }
 
-const messages = {
+const MESSAGES = {
   app: { name: 'Acme' },
   auth: {
     error: resources[DEFAULT_LANGUAGE].translation.auth.error,
@@ -83,7 +81,7 @@ const renderLogin = () => {
   const QueryWrapper = createQueryWrapper()
   return render(
     <QueryWrapper>
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <LoginScreen />
       </AppI18nProvider>
     </QueryWrapper>

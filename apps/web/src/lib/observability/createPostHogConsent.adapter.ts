@@ -21,7 +21,7 @@ import {
   posthogConsentMode,
   startPostHogClient
 } from '@/lib/posthog/posthogClient.adapter'
-import { PostHogConsentModeEnum } from '@/lib/posthog/posthogClient.constant'
+import { POST_HOG_CONSENT_MODE_ENUM } from '@/lib/posthog/posthogClient.constant'
 
 /**
  * PostHog adapter for IConsentPort, the default of the consent composition
@@ -40,7 +40,7 @@ import { PostHogConsentModeEnum } from '@/lib/posthog/posthogClient.constant'
 export const createPostHogConsent = (): IConsentPort => {
   const isAsked =
     isPostHogAvailable &&
-    posthogConsentMode === PostHogConsentModeEnum.OPT_IN
+    posthogConsentMode === POST_HOG_CONSENT_MODE_ENUM.OPT_IN
   const choice = {
     count: 0,
     isFlagsPaused: false,

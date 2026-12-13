@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 
-import { ConsentStatusEnum } from '#src/index'
+import { CONSENT_STATUS_ENUM } from '#src/index'
 
 test('names the four consent statuses', () => {
-  expect(ConsentStatusEnum).toEqual({
+  expect(CONSENT_STATUS_ENUM).toEqual({
     DENIED: 'denied',
     GRANTED: 'granted',
     NOT_REQUIRED: 'not-required',

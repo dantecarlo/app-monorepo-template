@@ -3,7 +3,7 @@ import { View } from 'react-native'
 
 import { Button } from '@/components/ui/Button'
 import { Text } from '@/components/ui/Text'
-import { INFO_TEMPLATE_STYLES as styles } from '@/templates/InfoTemplate/InfoTemplate.style'
+import { infoTemplateStyles as styles } from '@/templates/InfoTemplate/InfoTemplate.style'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
 
 // The docked footer: the primary action over the meta line.

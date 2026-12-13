@@ -1,14 +1,9 @@
-import type { ReactNode } from 'react'
-
 import { AuthProviders } from '@/app/AuthProviders'
+import type { ILocaleProvidersProps } from '@/app/LocaleProviders.type'
 import {
   getAppLocale,
   getAppMessages
 } from '@/lib/i18n/appTranslator.adapter'
-
-interface ILocaleProvidersProps {
-  children: ReactNode
-}
 
 // Reads the request's locale and its catalog through the request config,
 // which reads the NEXT_LOCALE cookie, and hands both to the client

@@ -182,13 +182,16 @@ test('drops every call in opt-in mode before a grant', async () => {
   expect(sdk.reset).not.toHaveBeenCalled()
 })
 
-const lastCallOrder = (mock: typeof sdk.identify): number =>
+const lastCallOrder = ({ mock }: { mock: typeof sdk.identify }): number =>
   mock.mock.invocationCallOrder.at(-1) ?? 0
 
 const postHogHarness: IObservabilityPortHarness = {
   create: ({ enabled }) => loadAdapter({ key: enabled ? KEY : undefined }),
   currentUser: () => {
-    if (lastCallOrder(sdk.identify) <= lastCallOrder(sdk.reset)) {
+    if (
+      lastCallOrder({ mock: sdk.identify }) <=
+      lastCallOrder({ mock: sdk.reset })
+    ) {
       return null
     }
     const [id, properties] = sdk.identify.mock.calls.at(-1) ?? []

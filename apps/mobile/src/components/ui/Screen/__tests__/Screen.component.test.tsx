@@ -3,24 +3,14 @@ import { afterEach, describe, expect, test } from 'vitest'
 
 import { Screen } from '@/components/ui/Screen/Screen.component'
 import { applyTheme } from '@/lib/theme/colorScheme.adapter'
+import { host } from '@/test/hostNode.helper'
 import { render, screen } from '@/test/test.helper'
 
-// The mobile tests run without the DOM lib: this is the part of a rendered
-// host element they read.
-interface IHostNode {
-  children: ArrayLike<IHostNode>
-  firstElementChild: IHostNode | null
-  getAttribute: (name: string) => string | null
-  parentElement: IHostNode | null
-}
+const styleOf = ({ node }: { node: unknown }) =>
+  JSON.parse(host({ node }).getAttribute('data-style') ?? '{}')
 
-const host = (node: unknown) => node as IHostNode
-
-const styleOf = (node: unknown) =>
-  JSON.parse(host(node).getAttribute('data-style') ?? '{}')
-
-const surfaceOf = (text: string) =>
-  host(screen.getByText(text)).parentElement
+const surfaceOf = ({ text }: { text: string }) =>
+  host({ node: screen.getByText(text) }).parentElement
 
 describe('Screen', () => {
   afterEach(() => {
@@ -40,11 +30,11 @@ describe('Screen', () => {
       </>
     )
 
-    expect(styleOf(surfaceOf('plain'))).toEqual({
+    expect(styleOf({ node: surfaceOf({ text: 'plain' }) })).toEqual({
       backgroundColor: themes.light.bg.base,
       flex: 1
     })
-    expect(styleOf(surfaceOf('centred'))).toEqual({
+    expect(styleOf({ node: surfaceOf({ text: 'centred' }) })).toEqual({
       backgroundColor: themes.light.bg.base,
       flex: 1,
       justifyContent: 'center'
@@ -63,9 +53,11 @@ describe('Screen', () => {
       </>
     )
 
-    expect(styleOf(surfaceOf('inset'))).toEqual(
+    expect(styleOf({ node: surfaceOf({ text: 'inset' }) })).toEqual(
       expect.objectContaining({ paddingBottom: 0, paddingTop: 0 })
     )
-    expect(styleOf(surfaceOf('flush'))).not.toHaveProperty('paddingTop')
+    expect(
+      styleOf({ node: surfaceOf({ text: 'flush' }) })
+    ).not.toHaveProperty('paddingTop')
   })
 })

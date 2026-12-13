@@ -2,8 +2,8 @@ import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const AUTH_FIELD_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const authFieldStyles = createThemedStyles({
+  build: ({ palette }) => ({
     errorText: {
       color: palette.danger,
       fontFamily: fontFamily.body,

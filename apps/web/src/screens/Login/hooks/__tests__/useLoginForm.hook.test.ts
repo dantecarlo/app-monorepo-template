@@ -27,19 +27,21 @@ import { createQueryWrapper } from '@/test/query.helper'
 import { act, renderHook, waitFor } from '@/test/test.helper'
 
 const VALID_EMAIL = 'user@example.com'
-const VALID_PASSWORD = 'a'.repeat(LOGIN_MIN_PASSWORD_LENGTH)
+const validPassword = 'a'.repeat(LOGIN_MIN_PASSWORD_LENGTH)
 
 const renderForm = () =>
   renderHook(() => useLoginForm(), { wrapper: createQueryWrapper() })
 
-const fillValid = (result: {
-  current: ReturnType<typeof useLoginForm>
+const fillValid = ({
+  result
+}: {
+  result: { current: ReturnType<typeof useLoginForm> }
 }) => {
   act(() => {
     result.current.onEmailChange(VALID_EMAIL)
   })
   act(() => {
-    result.current.onPasswordChange(VALID_PASSWORD)
+    result.current.onPasswordChange(validPassword)
   })
 }
 
@@ -85,7 +87,7 @@ describe('useLoginForm', () => {
 
   test('sends the values to the sign-in on a valid submit and clears errors', async () => {
     const { result } = renderForm()
-    fillValid(result)
+    fillValid({ result })
 
     act(() => {
       result.current.onSubmit()
@@ -96,7 +98,7 @@ describe('useLoginForm', () => {
     expect(mockSignIn).toHaveBeenCalledOnce()
     expect(mockSignIn).toHaveBeenCalledWith({
       email: VALID_EMAIL,
-      password: VALID_PASSWORD
+      password: validPassword
     })
   })
 

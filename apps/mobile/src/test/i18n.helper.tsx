@@ -7,17 +7,10 @@ import {
 } from '@app/i18n'
 import i18next from 'i18next'
 import ICU from 'i18next-icu'
-import type { ReactElement } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
+import type { IRenderWithI18nParams } from '@/test/i18n.type'
 import { render } from '@/test/test.helper'
-
-export interface IRenderWithI18nParams {
-  language?: SupportedLanguageType
-  /** The catalog to read the copy from: the language's own one by default. */
-  messages?: ILocaleResources['translation']
-  ui: ReactElement
-}
 
 // An i18next instance on the real catalogs, as src/lib/i18n/i18n.config.ts
 // builds the app's, started synchronously in one language.

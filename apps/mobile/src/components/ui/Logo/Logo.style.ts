@@ -1,7 +1,7 @@
 import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
-export const LOGO_STYLES = StyleSheet.create({
+export const logoStyles = StyleSheet.create({
   wordmark: {
     alignItems: 'center',
     borderRadius: radius.lg,

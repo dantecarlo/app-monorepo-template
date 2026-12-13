@@ -24,26 +24,26 @@ import { getSafeLanguage } from '@/lib/i18n/i18n.config'
 
 describe('getSafeLanguage', () => {
   test('returns the default language for null input', () => {
-    expect(getSafeLanguage(null)).toBe(DEFAULT_LANGUAGE)
+    expect(getSafeLanguage({ tag: null })).toBe(DEFAULT_LANGUAGE)
   })
 
   test('returns the default language for undefined input', () => {
-    expect(getSafeLanguage(undefined)).toBe(DEFAULT_LANGUAGE)
+    expect(getSafeLanguage({ tag: undefined })).toBe(DEFAULT_LANGUAGE)
   })
 
   test('returns the default language for empty string', () => {
-    expect(getSafeLanguage('')).toBe(DEFAULT_LANGUAGE)
+    expect(getSafeLanguage({ tag: '' })).toBe(DEFAULT_LANGUAGE)
   })
 
   test('normalizes BCP-47 tag to a supported language', () => {
-    const result = getSafeLanguage('en-US')
+    const result = getSafeLanguage({ tag: 'en-US' })
     expect(
       (SUPPORTED_LANGUAGES as ReadonlyArray<string>).includes(result)
     ).toBe(true)
   })
 
   test('falls back to default for an unsupported language tag', () => {
-    expect(getSafeLanguage('xx-UNKNOWN')).toBe(DEFAULT_LANGUAGE)
+    expect(getSafeLanguage({ tag: 'xx-UNKNOWN' })).toBe(DEFAULT_LANGUAGE)
   })
 })
 
@@ -86,7 +86,7 @@ describe('the language bootstrap', () => {
   test('stores a chosen language in the device storage and switches i18next to it', async () => {
     const { config, device, i18n } = await launch()
 
-    await config.setLanguage(LanguageEnum.ES)
+    await config.setLanguage({ language: LanguageEnum.ES })
 
     expect(await device.getItem({ key: LANGUAGE_KEY })).toBe(
       LanguageEnum.ES

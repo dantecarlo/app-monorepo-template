@@ -2,7 +2,7 @@ import { TextInput, View } from 'react-native'
 
 import { Icon } from '@/components/ui/Icon/Icon.component'
 import { ICON_SIZE } from '@/components/ui/SearchBar/SearchBar.constant'
-import { SEARCH_BAR_STYLES } from '@/components/ui/SearchBar/SearchBar.style'
+import { searchBarStyles } from '@/components/ui/SearchBar/SearchBar.style'
 import type { ISearchBarProps } from '@/components/ui/SearchBar/SearchBar.type'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
@@ -14,7 +14,7 @@ export const SearchBar = ({
   value
 }: ISearchBarProps) => {
   const { colors: palette } = useThemeTokens()
-  const styles = useThemedStyles({ styles: SEARCH_BAR_STYLES })
+  const styles = useThemedStyles({ styles: searchBarStyles })
 
   return (
     <View style={styles.container}>

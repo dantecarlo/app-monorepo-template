@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { AnalyticsEventEnum } from '#src/ports/analytics/analyticsEvent.type'
+import { ANALYTICS_EVENT_ENUM } from '#src/ports/analytics/analyticsEvent.constant'
 import { pickTrackedProperties } from '#src/ports/analytics/pickTrackedProperties.helper'
 
 // A pre-built object reaches `track` without the compiler's excess-property
@@ -13,7 +13,7 @@ test('a key the event does not declare is dropped', () => {
 
   expect(
     pickTrackedProperties({
-      event: AnalyticsEventEnum.SCREEN_VIEWED,
+      event: ANALYTICS_EVENT_ENUM.SCREEN_VIEWED,
       properties: loose
     })
   ).toEqual({ screen: '/home' })
@@ -22,7 +22,7 @@ test('a key the event does not declare is dropped', () => {
 test('a value of another type is dropped', () => {
   expect(
     pickTrackedProperties({
-      event: AnalyticsEventEnum.SCREEN_VIEWED,
+      event: ANALYTICS_EVENT_ENUM.SCREEN_VIEWED,
       properties: { screen: 404 }
     })
   ).toEqual({})
@@ -31,7 +31,7 @@ test('a value of another type is dropped', () => {
 test('a control id travels as a string, and its label never does', () => {
   expect(
     pickTrackedProperties({
-      event: AnalyticsEventEnum.CONTROL_PRESSED,
+      event: ANALYTICS_EVENT_ENUM.CONTROL_PRESSED,
       properties: {
         control_id: 'home.open_settings',
         label: 'Settings',

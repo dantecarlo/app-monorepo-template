@@ -4,8 +4,8 @@ import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 export const CONFIRM_PRESSED_OPACITY = 0.85
 
-export const CONFIRM_DIALOG_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const confirmDialogStyles = createThemedStyles({
+  build: ({ palette }) => ({
     actions: {
       flexDirection: 'row',
       gap: spacing.md,

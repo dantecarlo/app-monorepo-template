@@ -1,37 +1,13 @@
-import {
-  DEFAULT_LANGUAGE,
-  resources,
-  type SupportedLanguageType
-} from '@app/i18n'
-import type { ReactElement } from 'react'
+import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
 
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import type { AppMessagesType } from '@/lib/i18n/AppI18nProvider.type'
+import type {
+  IMergeCopyParams,
+  IRenderWithIntlParams,
+  IWithCopyParams
+} from '@/test/intl.type'
 import { render } from '@/test/test.helper'
-
-/** Some of a catalog's messages, at their paths. */
-export type CopyType<TShape> = {
-  [TName in keyof TShape]?: TShape[TName] extends string
-    ? string
-    : CopyType<TShape[TName]>
-}
-
-export interface IWithCopyParams {
-  copy: CopyType<AppMessagesType>
-  locale?: SupportedLanguageType
-}
-
-export interface IRenderWithIntlParams {
-  locale?: SupportedLanguageType
-  /** The catalog to read the copy from: the locale's own one by default. */
-  messages?: AppMessagesType
-  ui: ReactElement
-}
-
-interface IMergeCopyParams {
-  base: Record<string, unknown>
-  copy: Record<string, unknown>
-}
 
 const mergeCopy = ({
   base,

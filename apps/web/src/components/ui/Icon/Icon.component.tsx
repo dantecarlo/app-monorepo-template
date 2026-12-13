@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/Icon/Icon.constant'
 import type { IIconProps } from '@/components/ui/Icon/Icon.type'
 
-export type { IconNameType } from '@/components/ui/Icon/Icon.constant'
+export type { IconNameType } from '@/components/ui/Icon/Icon.type'
 
 export const Icon = ({
   color = 'currentColor',

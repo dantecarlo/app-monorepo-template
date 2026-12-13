@@ -7,7 +7,7 @@ import {
   STATUS_BADGE_V_PADDING
 } from '@/components/ui/StatusBadge/StatusBadge.constant'
 
-export const STATUS_BADGE_STYLES = StyleSheet.create({
+export const statusBadgeStyles = StyleSheet.create({
   dot: {
     borderRadius: radius.full,
     height: STATUS_BADGE_DOT_SIZE,

@@ -11,8 +11,12 @@ const state = vi.hoisted(() => ({ isLoaded: true }))
 
 vi.mock('@/lib/posthog/posthogClient.adapter', () => ({
   posthogClient: {
-    run: (call: (loaded: typeof client) => void) => {
-      if (state.isLoaded) call(client)
+    run: ({
+      call
+    }: {
+      call: (params: { client: typeof client }) => void
+    }) => {
+      if (state.isLoaded) call({ client })
     }
   }
 }))

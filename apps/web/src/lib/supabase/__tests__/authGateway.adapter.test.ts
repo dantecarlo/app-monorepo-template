@@ -2,9 +2,10 @@ import {
   SERVICE_ERROR_MESSAGE_KEY_BY_CODE,
   ServiceErrorCodeEnum
 } from '@app/core'
+import { runSequentially } from '@app/tooling/run-sequentially'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { SignInFailureEnum } from '@/lib/auth/authGateway.constant'
+import { SignInFailureEnum } from '@/lib/auth/authGateway.type'
 import { SUPABASE_UNREACHABLE_ERROR_NAME } from '@/lib/supabase/authGateway.constant'
 
 const {
@@ -55,13 +56,6 @@ const TOO_MANY_REQUESTS_STATUS = 429
 // The class name supabase-js gives an error the auth server answered with.
 const SUPABASE_API_ERROR_NAME = 'AuthApiError'
 
-interface ISupabaseAuthErrorParams {
-  code?: string
-  message: string
-  name: string
-  status: number
-}
-
 // An error of the shape supabase-js rejects a sign-in with: its class name,
 // the HTTP status and, from the auth server, the error code.
 const supabaseAuthError = ({
@@ -69,8 +63,12 @@ const supabaseAuthError = ({
   message,
   name,
   status
-}: ISupabaseAuthErrorParams): Error =>
-  Object.assign(new Error(message), { code, name, status })
+}: {
+  code?: string
+  message: string
+  name: string
+  status: number
+}): Error => Object.assign(new Error(message), { code, name, status })
 
 const loadAdapter = async () =>
   import('@/lib/supabase/authGateway.adapter')
@@ -203,14 +201,21 @@ describe('auth gateway adapter', () => {
       }
     ]
 
-    for (const { cause, failure, messageKey } of cases) {
-      mockSignIn.mockRejectedValueOnce(cause)
+    await runSequentially({
+      items: cases,
+      run: async ({ item: { cause, failure, messageKey } }) => {
+        mockSignIn.mockRejectedValueOnce(cause)
 
-      const rejection = await signInRejection()
+        const rejection = await signInRejection()
 
-      expect(rejection).toBeInstanceOf(await loadAppError())
-      expect(rejection).toMatchObject({ cause, code: failure, messageKey })
-    }
+        expect(rejection).toBeInstanceOf(await loadAppError())
+        expect(rejection).toMatchObject({
+          cause,
+          code: failure,
+          messageKey
+        })
+      }
+    })
     expect(mockSignIn).toHaveBeenCalledTimes(cases.length)
     expect(mockSignIn).toHaveBeenCalledWith(CREDENTIALS)
   })

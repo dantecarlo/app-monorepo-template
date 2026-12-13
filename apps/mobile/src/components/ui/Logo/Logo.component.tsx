@@ -9,16 +9,16 @@ import Svg, {
 
 import {
   DEFAULT_LOGO_SIZE,
-  LOGO_GRADIENT_FROM,
-  LOGO_GRADIENT_TO,
-  LOGO_MARK_COLOR,
   LOGO_MARK_PATH,
   LOGO_MARK_STROKE_WIDTH,
   LOGO_RADIUS,
-  LOGO_VIEW_BOX
+  LOGO_VIEW_BOX,
+  logoGradientFrom,
+  logoGradientTo,
+  logoMarkColor
 } from '@/components/ui/Logo/Logo.constant'
 import { LOGO_GRADIENT_ID } from '@/components/ui/Logo/Logo.constant'
-import { LOGO_STYLES as styles } from '@/components/ui/Logo/Logo.style'
+import { logoStyles as styles } from '@/components/ui/Logo/Logo.style'
 import type { ILogoProps } from '@/components/ui/Logo/Logo.type'
 import { useLogo } from '@/components/ui/Logo/useLogo.hook'
 import { Text } from '@/components/ui/Text/Text.component'
@@ -44,10 +44,10 @@ export const Logo = ({
         accessibilityRole="image"
         style={[
           styles.wordmark,
-          { backgroundColor: LOGO_GRADIENT_TO, height: size }
+          { backgroundColor: logoGradientTo, height: size }
         ]}
       >
-        <Text style={[styles.wordmarkText, { color: LOGO_MARK_COLOR }]}>
+        <Text style={[styles.wordmarkText, { color: logoMarkColor }]}>
           {brandLabel}
         </Text>
       </View>
@@ -64,8 +64,8 @@ export const Logo = ({
     >
       <Defs>
         <LinearGradient id={LOGO_GRADIENT_ID} x1="0" x2="0" y1="0" y2="1">
-          <Stop offset="0" stopColor={LOGO_GRADIENT_FROM} />
-          <Stop offset="1" stopColor={LOGO_GRADIENT_TO} />
+          <Stop offset="0" stopColor={logoGradientFrom} />
+          <Stop offset="1" stopColor={logoGradientTo} />
         </LinearGradient>
       </Defs>
       <Rect
@@ -77,7 +77,7 @@ export const Logo = ({
       <Path
         d={LOGO_MARK_PATH}
         fill="none"
-        stroke={LOGO_MARK_COLOR}
+        stroke={logoMarkColor}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth={LOGO_MARK_STROKE_WIDTH}

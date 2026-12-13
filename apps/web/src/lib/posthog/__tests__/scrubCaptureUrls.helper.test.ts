@@ -6,8 +6,11 @@ import {
 } from '@/lib/posthog/scrubCaptureUrls.helper'
 import type { ICaptureEvent } from '@/lib/posthog/scrubCaptureUrls.type'
 
-const event = (overrides: Partial<ICaptureEvent>): ICaptureEvent => ({
-  properties: {},
+const event = ({
+  properties = {},
+  ...overrides
+}: Partial<ICaptureEvent>): ICaptureEvent => ({
+  properties,
   ...overrides
 })
 

@@ -38,7 +38,7 @@ import { useSignIn } from '@/screens/Login/hooks/useSignIn.hook'
 const CREDENTIALS = { email: 'user@example.com', password: 'secret-pass' }
 
 const messages = resources[DEFAULT_LANGUAGE].translation
-const GENERIC_MESSAGE = messages.helper.error.generic
+const genericMessage = messages.helper.error.generic
 
 const SESSION: IAuthSession = {
   accessToken: 'access-token',
@@ -106,17 +106,17 @@ describe('useSignIn', () => {
     const [toast] = useToastStore.getState().toasts
     expect(toast).toEqual(
       expect.objectContaining({
-        message: GENERIC_MESSAGE,
+        message: genericMessage,
         variant: 'error'
       })
     )
     expect(toast?.message).not.toContain(CREDENTIALS.email)
     expect(toast?.message).not.toContain(CREDENTIALS.password)
     expect(onCaptureError).toHaveBeenCalledOnce()
-    const [captured, context] = onCaptureError.mock.calls[0] ?? []
+    const [{ ctx, error: captured }] = onCaptureError.mock.calls[0] ?? []
     expect(captured).toBeInstanceOf(AppError)
     expect((captured as AppError).code).toBe('UNKNOWN')
-    expect(context).toEqual({ source: 'mutationCache' })
+    expect(ctx).toEqual({ source: 'mutationCache' })
     expect(mockReplace).not.toHaveBeenCalled()
   })
 
@@ -155,7 +155,7 @@ describe('useSignIn', () => {
     await waitFor(() =>
       expect(useToastStore.getState().toasts).toEqual([
         expect.objectContaining({
-          message: GENERIC_MESSAGE,
+          message: genericMessage,
           variant: 'error'
         })
       ])

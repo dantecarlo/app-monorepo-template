@@ -5,6 +5,7 @@ import {
   AUTH_FIELD_WRAPPER_ERROR_CLASS
 } from '@/components/ui/AuthField/AuthField.constant'
 import {
+  AUTH_FIELD_LABEL_ID_SUFFIX,
   PASSWORD_TYPE,
   TEXT_TYPE
 } from '@/components/ui/AuthField/AuthField.constant'
@@ -27,6 +28,8 @@ import type {
  * logic-in-hook).
  */
 export const useAuthField = ({
+  hasLabel,
+  id,
   isError,
   isPassword,
   type
@@ -46,7 +49,20 @@ export const useAuthField = ({
       : PASSWORD_TYPE
     : (type ?? TEXT_TYPE)
 
-  const onTogglePassword = () => setShowPassword((prev) => !prev)
+  const onTogglePassword = () => setShowPassword(!showPassword)
 
-  return { inputType, onTogglePassword, showPassword, wrapperClass }
+  // The label names the input through its id, so the input carries no copy
+  // of its own.
+  const labelId =
+    hasLabel && id !== undefined
+      ? `${id}${AUTH_FIELD_LABEL_ID_SUFFIX}`
+      : undefined
+
+  return {
+    inputType,
+    labelId,
+    onTogglePassword,
+    showPassword,
+    wrapperClass
+  }
 }

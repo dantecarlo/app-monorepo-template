@@ -32,19 +32,34 @@ export const AuthField = ({
   type,
   value
 }: IAuthFieldProps): JSX.Element => {
-  const { inputType, onTogglePassword, showPassword, wrapperClass } =
-    useAuthField({ isError, isPassword, type })
+  const {
+    inputType,
+    labelId,
+    onTogglePassword,
+    showPassword,
+    wrapperClass
+  } = useAuthField({
+    hasLabel: label !== undefined,
+    id,
+    isError,
+    isPassword,
+    type
+  })
 
   return (
     <div className={AUTH_FIELD_ROOT_CLASS}>
       {label !== undefined && (
-        <label className={AUTH_FIELD_LABEL_CLASS} htmlFor={id}>
+        <label
+          className={AUTH_FIELD_LABEL_CLASS}
+          htmlFor={id}
+          id={labelId}
+        >
           {label}
         </label>
       )}
       <div className={wrapperClass}>
         <input
-          aria-label={label}
+          aria-labelledby={labelId}
           autoComplete={autoComplete}
           className={AUTH_FIELD_INPUT_CLASS}
           id={id}

@@ -1,7 +1,7 @@
 import { spacing } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
-export const INFO_TEMPLATE_STYLES = StyleSheet.create({
+export const infoTemplateStyles = StyleSheet.create({
   footer: {
     alignItems: 'center',
     gap: spacing.md

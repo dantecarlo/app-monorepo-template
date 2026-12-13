@@ -22,7 +22,7 @@ describe('useRootTheme', () => {
     expect(result.current.contentStyle).toEqual({
       backgroundColor: themes.light.bg.base
     })
-    expect(flattenStyle(result.current.themeStyle)).toEqual({
+    expect(flattenStyle({ style: result.current.themeStyle })).toEqual({
       ...themeVars.light,
       flex: 1
     })
@@ -33,7 +33,7 @@ describe('useRootTheme', () => {
 
     expect(result.current.statusBarStyle).toBe('light')
     expect(result.current.contentBackgroundColor).toBe(themes.dark.bg.base)
-    expect(flattenStyle(result.current.themeStyle)).toEqual({
+    expect(flattenStyle({ style: result.current.themeStyle })).toEqual({
       ...themeVars.dark,
       flex: 1
     })

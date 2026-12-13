@@ -26,7 +26,7 @@ export const createDeferredClient = <TClient>({
     loaded?: Promise<TClient | undefined>
   } = {}
 
-  const hold = (call: DeferredCallType<TClient>): void => {
+  const hold = ({ call }: { call: DeferredCallType<TClient> }): void => {
     held.push(call)
     if (held.length > limit) held.shift()
   }
@@ -42,13 +42,17 @@ export const createDeferredClient = <TClient>({
     client: TClient
   }): void => {
     try {
-      call(client)
+      call({ client })
     } catch {
       // Dropped, as a call made while nothing loads is.
     }
   }
 
-  const settle = (client: TClient | undefined): TClient | undefined => {
+  const settle = ({
+    client
+  }: {
+    client: TClient | undefined
+  }): TClient | undefined => {
     state.loading = undefined
     state.loaded = undefined
     state.client = client
@@ -58,12 +62,12 @@ export const createDeferredClient = <TClient>({
   }
 
   return {
-    run: (call) => {
+    run: ({ call }) => {
       if (state.client) {
-        call(state.client)
+        call({ client: state.client })
         return
       }
-      if (state.loading) hold(call)
+      if (state.loading) hold({ call })
     },
 
     settled: async () => state.loading ?? state.client,
@@ -77,7 +81,7 @@ export const createDeferredClient = <TClient>({
       )
       const loading: Promise<TClient | undefined> = loaded.then(
         (client) =>
-          state.loading === loading ? settle(client) : undefined
+          state.loading === loading ? settle({ client }) : undefined
       )
       state.loading = loading
       state.loaded = loaded

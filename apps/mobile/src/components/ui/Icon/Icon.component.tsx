@@ -9,7 +9,7 @@ import {
 import type { IIconProps } from '@/components/ui/Icon/Icon.type'
 import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
 
-export type { IconNameType } from '@/components/ui/Icon/Icon.constant'
+export type { IconNameType } from '@/components/ui/Icon/Icon.type'
 
 export const Icon = ({
   color,

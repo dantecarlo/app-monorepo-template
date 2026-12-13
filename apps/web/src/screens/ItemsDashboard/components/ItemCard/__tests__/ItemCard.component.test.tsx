@@ -3,8 +3,10 @@ import { describe, expect, test } from 'vitest'
 import { axe } from 'vitest-axe'
 
 import { ItemCard } from '@/screens/ItemsDashboard/components/ItemCard/ItemCard.component'
-import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
-import type { IItemViewModel } from '@/services/Items/items.type'
+import {
+  type IItemViewModel,
+  ItemAgeUnitEnum
+} from '@/services/Items/items.type'
 import { renderWithIntl } from '@/test/intl.helper'
 import { screen } from '@/test/test.helper'
 
@@ -14,9 +16,9 @@ import { screen } from '@/test/test.helper'
 
 const AGE_IN_HOURS = 2
 
-const makeItem = (
-  overrides: Partial<IItemViewModel> = {}
-): IItemViewModel => ({
+const makeItem = ({
+  ...overrides
+}: Partial<IItemViewModel> = {}): IItemViewModel => ({
   age: { count: AGE_IN_HOURS, unit: ItemAgeUnitEnum.HOURS },
   authorInitials: 'AB',
   authorLabel: 'Alice Brown',

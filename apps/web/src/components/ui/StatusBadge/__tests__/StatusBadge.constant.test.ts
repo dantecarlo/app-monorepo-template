@@ -1,15 +1,15 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import {
-  STATUS_BADGE_TONE_VARIANTS,
-  type StatusBadgeToneType
-} from '@/components/ui/StatusBadge/StatusBadge.constant'
+import { STATUS_BADGE_TONE_VARIANTS } from '@/components/ui/StatusBadge/StatusBadge.constant'
 import {
   statusBadgeDotVariants,
   statusBadgeVariants
 } from '@/components/ui/StatusBadge/StatusBadge.style'
-import type { IStatusBadgeProps } from '@/components/ui/StatusBadge/StatusBadge.type'
-import type { VariantUnionsType } from '@/components/ui/variants.helper'
+import type {
+  IStatusBadgeProps,
+  StatusBadgeToneType
+} from '@/components/ui/StatusBadge/StatusBadge.type'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
 
 describe('StatusBadge constants', () => {
   test('its variant unions are the variants of its tv config', () => {

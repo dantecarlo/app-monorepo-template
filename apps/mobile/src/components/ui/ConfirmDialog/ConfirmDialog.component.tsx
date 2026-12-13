@@ -1,8 +1,8 @@
 import { Pressable, View } from 'react-native'
 
 import {
-  CONFIRM_DIALOG_STYLES,
-  CONFIRM_PRESSED_OPACITY
+  CONFIRM_PRESSED_OPACITY,
+  confirmDialogStyles
 } from '@/components/ui/ConfirmDialog/ConfirmDialog.style'
 import type { IConfirmDialogProps } from '@/components/ui/ConfirmDialog/ConfirmDialog.type'
 import { Modal } from '@/components/ui/Modal/Modal.component'
@@ -19,7 +19,7 @@ export const ConfirmDialog = ({
   onConfirm,
   title
 }: IConfirmDialogProps) => {
-  const styles = useThemedStyles({ styles: CONFIRM_DIALOG_STYLES })
+  const styles = useThemedStyles({ styles: confirmDialogStyles })
 
   const { t } = useAppTranslator()
 

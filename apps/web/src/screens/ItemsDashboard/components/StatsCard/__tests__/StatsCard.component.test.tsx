@@ -6,7 +6,7 @@ import { StatsCard } from '@/screens/ItemsDashboard/components/StatsCard/StatsCa
 import { withCopy } from '@/test/intl.helper'
 import { render, screen } from '@/test/test.helper'
 
-const messages = {
+const MESSAGES = {
   items: {
     dashboard: {
       statsActive: 'active',
@@ -22,7 +22,7 @@ const messages = {
 describe('StatsCard', () => {
   test('renders stats when not loading', () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <StatsCard
           activeCount={3}
           state={{ status: DataStatusEnum.READY }}
@@ -36,7 +36,7 @@ describe('StatsCard', () => {
 
   test("shows the project's skeleton in place of its counts while loading", () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <StatsCard
           activeCount={0}
           state={{ status: DataStatusEnum.LOADING }}
@@ -52,7 +52,7 @@ describe('StatsCard', () => {
 
   test('shows no total and no active count when the items failed to load', () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <StatsCard
           activeCount={0}
           state={{ status: DataStatusEnum.ERROR }}

@@ -18,15 +18,12 @@ vi.mock('@/lib/routing', async () =>
 
 import { useAbout } from '@/screens/About/hooks/useAbout.hook'
 
-type LinksSectionType = Extract<
-  InfoTemplateSectionType,
-  { kind: InfoSectionKindEnum.LINKS }
->
-
 const isLinks = (
   section: InfoTemplateSectionType
-): section is LinksSectionType =>
-  section.kind === InfoSectionKindEnum.LINKS
+): section is Extract<
+  InfoTemplateSectionType,
+  { kind: InfoSectionKindEnum.LINKS }
+> => section.kind === InfoSectionKindEnum.LINKS
 
 describe('useAbout', () => {
   beforeEach(() => {

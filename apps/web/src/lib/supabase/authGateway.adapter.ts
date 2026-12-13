@@ -6,7 +6,7 @@ import {
 } from '@app/core'
 import { createSupabaseAuthGateway } from '@app/supabase'
 
-import { SignInFailureEnum } from '@/lib/auth/authGateway.constant'
+import { SignInFailureEnum } from '@/lib/auth/authGateway.type'
 import {
   createNoopAuthGateway,
   toSignInFailure
@@ -57,7 +57,7 @@ const withNamedSignInFailures = ({
   gateway: IAuthGateway
 }): IAuthGateway => ({
   ...gateway,
-  signIn: async (credentials) => {
+  signIn: async ({ ...credentials }) => {
     try {
       return await gateway.signIn(credentials)
     } catch (error) {
@@ -66,7 +66,7 @@ const withNamedSignInFailures = ({
   }
 })
 
-const NOOP_GATEWAY: IAuthGateway = createNoopAuthGateway({
+const noopGateway = createNoopAuthGateway({
   message: SUPABASE_NOT_CONFIGURED_MESSAGE
 })
 
@@ -93,7 +93,7 @@ const hasSupabaseSettings = (): boolean =>
  */
 export const getAuthGateway = (): IAuthGateway => {
   if (typeof window === 'undefined' || !hasSupabaseSettings()) {
-    return NOOP_GATEWAY
+    return noopGateway
   }
   browserGateway.current ??= withNamedSignInFailures({
     gateway: createSupabaseAuthGateway({ client: getSupabaseClient() })

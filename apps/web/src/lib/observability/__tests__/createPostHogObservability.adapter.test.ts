@@ -70,8 +70,8 @@ const settleClient = async () => {
 }
 
 // The adapter once the SDK has loaded, as the app holds it after its start.
-const loadLoadedAdapter = async (params: { key?: string }) => {
-  const adapter = await loadAdapter(params)
+const loadLoadedAdapter = async ({ key }: { key?: string }) => {
+  const adapter = await loadAdapter({ key })
   await settleClient()
   return adapter
 }
@@ -270,14 +270,17 @@ test('drops every call in opt-in mode before a grant', async () => {
   DELIVERING_CALLS.forEach((mock) => expect(mock).not.toHaveBeenCalled())
 })
 
-const lastCallOrder = (mock: typeof sdk.identify): number =>
+const lastCallOrder = ({ mock }: { mock: typeof sdk.identify }): number =>
   mock.mock.invocationCallOrder.at(-1) ?? 0
 
 const postHogHarness: IObservabilityPortHarness = {
   create: ({ enabled }) =>
     loadLoadedAdapter({ key: enabled ? KEY : undefined }),
   currentUser: () => {
-    if (lastCallOrder(sdk.identify) <= lastCallOrder(sdk.reset))
+    if (
+      lastCallOrder({ mock: sdk.identify }) <=
+      lastCallOrder({ mock: sdk.reset })
+    )
       return null
     const [id, properties] = sdk.identify.mock.calls.at(-1) ?? []
     return { ...(properties as object), id }

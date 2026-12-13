@@ -3,8 +3,8 @@ import { StyleSheet } from 'react-native'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const DIVIDER_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const dividerStyles = createThemedStyles({
+  build: ({ palette }) => ({
     label: {
       color: palette.text.tertiary,
       fontFamily: fontFamily.body,

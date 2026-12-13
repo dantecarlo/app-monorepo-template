@@ -1,8 +1,4 @@
-export const OriginGuardReasonEnum = {
-  MISMATCH: 'mismatch',
-  MISSING_HEADER: 'missing_header',
-  NOT_CONFIGURED: 'not_configured'
-} as const
+import type { ORIGIN_GUARD_REASON_ENUM } from '#src/ports/origin-guard/originGuardReason.constant'
 
 export type OriginGuardReasonType =
-  (typeof OriginGuardReasonEnum)[keyof typeof OriginGuardReasonEnum]
+  (typeof ORIGIN_GUARD_REASON_ENUM)[keyof typeof ORIGIN_GUARD_REASON_ENUM]

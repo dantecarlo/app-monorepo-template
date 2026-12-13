@@ -4,5 +4,3 @@ export const CONFIRM_DIALOG_TONE_VARIANTS = [
   'accent',
   'destructive'
 ] as const
-export type ConfirmDialogToneType =
-  (typeof CONFIRM_DIALOG_TONE_VARIANTS)[number]

@@ -3,11 +3,14 @@ import { expect, test } from 'vitest'
 import { scrubCampaignParams } from '@/lib/posthog/scrubCampaignParams.helper'
 import type { ICaptureEvent } from '@/lib/posthog/scrubCaptureUrls.type'
 
-const LONGEST_LABEL = 'a'.repeat(64)
-const TOO_LONG_LABEL = 'a'.repeat(65)
+const longestLabel = 'a'.repeat(64)
+const tooLongLabel = 'a'.repeat(65)
 
-const event = (overrides: Partial<ICaptureEvent>): ICaptureEvent => ({
-  properties: {},
+const event = ({
+  properties = {},
+  ...overrides
+}: Partial<ICaptureEvent>): ICaptureEvent => ({
+  properties,
   ...overrides
 })
 
@@ -15,7 +18,7 @@ test('keeps a utm label whose value is a campaign label', () => {
   const properties = {
     $initial_utm_campaign: 'black_friday-2026',
     $session_entry_utm_medium: 'email',
-    utm_content: LONGEST_LABEL,
+    utm_content: longestLabel,
     utm_source: 'newsletter',
     utm_term: 'shoes'
   }
@@ -30,7 +33,7 @@ test('drops a utm label whose value is not a campaign label', () => {
     event({
       properties: {
         $browser: 'Chrome',
-        utm_campaign: TOO_LONG_LABEL,
+        utm_campaign: tooLongLabel,
         utm_content: 'Spring',
         utm_medium: 42,
         utm_source: '',

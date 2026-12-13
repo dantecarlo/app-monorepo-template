@@ -5,7 +5,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog.compo
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { withCopy } from '@/test/intl.helper'
 
-const messages = {
+const MESSAGES = {
   common: { cancel: 'Cancel', confirm: 'Confirm' },
   components: { modal: { close: 'Close' } }
 }
@@ -17,7 +17,7 @@ const renderDialog = ({
   onConfirm = vi.fn()
 }: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) =>
   render(
-    <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+    <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
       <ConfirmDialog
         cancelLabel={cancelLabel}
         confirmLabel={confirmLabel}

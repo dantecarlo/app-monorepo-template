@@ -5,7 +5,7 @@
 import { layoutWidth, REM_IN_PX, spacing } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
-export const LAYOUT = StyleSheet.create({
+export const layout = StyleSheet.create({
   contentArea: {
     flex: 1
   },

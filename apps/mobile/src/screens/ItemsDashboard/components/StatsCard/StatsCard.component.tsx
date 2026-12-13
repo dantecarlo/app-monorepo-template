@@ -5,7 +5,7 @@ import { GlassCard } from '@/components/ui/GlassCard'
 import { Text } from '@/components/ui/Text'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
-import { STATS_CARD_STYLES } from '@/screens/ItemsDashboard/components/StatsCard/StatsCard.style'
+import { statsCardStyles } from '@/screens/ItemsDashboard/components/StatsCard/StatsCard.style'
 import type { IStatsCardProps } from '@/screens/ItemsDashboard/components/StatsCard/StatsCard.type'
 
 // The card keeps its overview and live pill; its data state replaces only the
@@ -16,7 +16,7 @@ export const StatsCard = ({
   state,
   totalCount
 }: IStatsCardProps) => {
-  const styles = useThemedStyles({ styles: STATS_CARD_STYLES })
+  const styles = useThemedStyles({ styles: statsCardStyles })
 
   const { t } = useAppTranslator()
 

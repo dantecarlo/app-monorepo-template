@@ -3,16 +3,16 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { useAuthStore } from '@/stores/auth.store'
 
-const mockSession: IAuthSession = {
+const MOCK_SESSION: IAuthSession = {
   accessToken: 'tok',
   expiresAt: null,
   userId: 'u1'
 }
 
-const makeGateway = (
-  sessionOverride: IAuthSession | null = mockSession
-): IAuthGateway => ({
-  getSession: vi.fn().mockResolvedValue(sessionOverride),
+const makeGateway = ({
+  session = MOCK_SESSION
+}: { session?: IAuthSession | null } = {}): IAuthGateway => ({
+  getSession: vi.fn().mockResolvedValue(session),
   onAuthStateChange: vi.fn().mockReturnValue({ unsubscribe: vi.fn() }),
   signIn: vi.fn(),
   signOut: vi.fn()
@@ -24,26 +24,26 @@ beforeEach(() => {
 
 describe('useAuthBootstrap (mobile)', () => {
   test('hydrates store with session from gateway', async () => {
-    const gateway = makeGateway(mockSession)
+    const gateway = makeGateway({ session: MOCK_SESSION })
     const { setSession, setStatus } = useAuthStore.getState()
 
-    setStatus('loading')
+    setStatus({ status: 'loading' })
     const session = await gateway.getSession()
-    setSession(session)
-    setStatus(session ? 'authenticated' : 'unauthenticated')
+    setSession({ session })
+    setStatus({ status: session ? 'authenticated' : 'unauthenticated' })
 
     expect(useAuthStore.getState().status).toBe('authenticated')
-    expect(useAuthStore.getState().session).toEqual(mockSession)
+    expect(useAuthStore.getState().session).toEqual(MOCK_SESSION)
   })
 
   test('sets unauthenticated when session is null', async () => {
-    const gateway = makeGateway(null)
+    const gateway = makeGateway({ session: null })
     const { setSession, setStatus } = useAuthStore.getState()
 
-    setStatus('loading')
+    setStatus({ status: 'loading' })
     const session = await gateway.getSession()
-    setSession(session)
-    setStatus(session ? 'authenticated' : 'unauthenticated')
+    setSession({ session })
+    setStatus({ status: session ? 'authenticated' : 'unauthenticated' })
 
     expect(useAuthStore.getState().status).toBe('unauthenticated')
     expect(useAuthStore.getState().session).toBeNull()
@@ -53,10 +53,10 @@ describe('useAuthBootstrap (mobile)', () => {
     const gateway = makeGateway()
     gateway.onAuthStateChange({
       onChange: ({ session }) => {
-        useAuthStore.getState().setSession(session)
-        useAuthStore
-          .getState()
-          .setStatus(session ? 'authenticated' : 'unauthenticated')
+        useAuthStore.getState().setSession({ session })
+        useAuthStore.getState().setStatus({
+          status: session ? 'authenticated' : 'unauthenticated'
+        })
       }
     })
     expect(gateway.onAuthStateChange).toHaveBeenCalledOnce()

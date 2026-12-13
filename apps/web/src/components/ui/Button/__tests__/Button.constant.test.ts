@@ -2,13 +2,15 @@ import { describe, expect, expectTypeOf, test } from 'vitest'
 
 import {
   BUTTON_SIZE_VARIANTS,
-  BUTTON_VARIANT_VARIANTS,
-  type ButtonSizeType,
-  type ButtonVariantType
+  BUTTON_VARIANT_VARIANTS
 } from '@/components/ui/Button/Button.constant'
 import { buttonVariants } from '@/components/ui/Button/Button.style'
-import type { IButtonProps } from '@/components/ui/Button/Button.type'
-import type { VariantUnionsType } from '@/components/ui/variants.helper'
+import type {
+  ButtonSizeType,
+  ButtonVariantType,
+  IButtonProps
+} from '@/components/ui/Button/Button.type'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
 
 describe('Button constants', () => {
   test('its variant unions are the variants of its tv config', () => {

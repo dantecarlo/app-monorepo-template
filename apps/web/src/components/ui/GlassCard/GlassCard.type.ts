@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react'
 
 import type {
-  GlassCardPaddingType,
-  GlassCardRadiusType
+  GLASS_CARD_PADDING_VARIANTS,
+  GLASS_CARD_RADIUS_VARIANTS
 } from '@/components/ui/GlassCard/GlassCard.constant'
+
+export type GlassCardPaddingType =
+  (typeof GLASS_CARD_PADDING_VARIANTS)[number]
+
+export type GlassCardRadiusType =
+  (typeof GLASS_CARD_RADIUS_VARIANTS)[number]
 
 export interface IGlassCardProps {
   'aria-label'?: string

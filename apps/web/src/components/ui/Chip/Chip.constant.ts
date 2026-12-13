@@ -6,4 +6,3 @@ export const CHIP_VARIANT_VARIANTS = [
   'neutral',
   'success'
 ] as const
-export type ChipVariantType = (typeof CHIP_VARIANT_VARIANTS)[number]

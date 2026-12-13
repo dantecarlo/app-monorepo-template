@@ -4,12 +4,14 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { ItemsListCard } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component'
-import { ItemAgeUnitEnum } from '@/services/Items/items.constant'
-import type { IItemViewModel } from '@/services/Items/items.type'
+import {
+  type IItemViewModel,
+  ItemAgeUnitEnum
+} from '@/services/Items/items.type'
 import { withCopy } from '@/test/intl.helper'
 import { fireEvent, render, screen } from '@/test/test.helper'
 
-const messages = {
+const MESSAGES = {
   components: {
     emptyState: {
       message: 'There is nothing here yet.',
@@ -31,7 +33,7 @@ const messages = {
   }
 }
 
-const makeItem = (id: string): IItemViewModel => ({
+const makeItem = ({ id }: { id: string }): IItemViewModel => ({
   age: { count: 2, unit: ItemAgeUnitEnum.HOURS },
   authorInitials: 'AB',
   authorLabel: 'Alice Brown',
@@ -45,9 +47,9 @@ const makeItem = (id: string): IItemViewModel => ({
 
 describe('ItemsListCard', () => {
   test('renders the list title and item count', () => {
-    const items = [makeItem('1'), makeItem('2')]
+    const items = [makeItem({ id: '1' }), makeItem({ id: '2' })]
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <ItemsListCard
           items={items}
           onSearchChange={() => {}}
@@ -62,7 +64,7 @@ describe('ItemsListCard', () => {
 
   test('renders empty state when items list is empty', () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <ItemsListCard
           items={[]}
           onSearchChange={() => {}}
@@ -76,7 +78,7 @@ describe('ItemsListCard', () => {
 
   test('shows the error state and no result count when the items failed to load', () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <ItemsListCard
           items={[]}
           onSearchChange={() => {}}
@@ -86,7 +88,7 @@ describe('ItemsListCard', () => {
       </AppI18nProvider>
     )
     expect(screen.getByRole('alert')).toHaveTextContent(
-      messages.components.errorState.title
+      MESSAGES.components.errorState.title
     )
     expect(screen.getByText('Items')).toBeInTheDocument()
     expect(screen.queryByText('0 results')).not.toBeInTheDocument()
@@ -95,7 +97,7 @@ describe('ItemsListCard', () => {
 
   test('renders skeleton rows when loading', () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <ItemsListCard
           items={[]}
           onSearchChange={() => {}}
@@ -109,7 +111,7 @@ describe('ItemsListCard', () => {
 
   test('renders the search bar', () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <ItemsListCard
           items={[]}
           onSearchChange={() => {}}
@@ -126,7 +128,7 @@ describe('ItemsListCard', () => {
   test('keeps its title and search while its data state is an error', () => {
     const onRetry = vi.fn()
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <ItemsListCard
           items={[]}
           onSearchChange={() => {}}
@@ -143,7 +145,7 @@ describe('ItemsListCard', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
     fireEvent.click(
       screen.getByRole('button', {
-        name: messages.components.errorState.retry
+        name: MESSAGES.components.errorState.retry
       })
     )
     expect(onRetry).toHaveBeenCalledOnce()

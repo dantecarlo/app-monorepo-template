@@ -10,8 +10,8 @@ export const SKELETON_SHIMMER_START = 'transparent'
 export const SKELETON_SHIMMER_END = 'transparent'
 
 // The highlight that sweeps across the placeholder, per theme.
-export const SKELETON_SHIMMER_MID = createThemedValues({
-  build: (palette) => palette.glass.stroke
+export const skeletonShimmerMid = createThemedValues({
+  build: ({ palette }) => palette.glass.stroke
 })
 
 export const SHIMMER_DURATION = 1200
@@ -26,14 +26,11 @@ export const ROUNDED_BY_VARIANT = {
   sm: radius.sm
 } as const
 
-export type SkeletonRoundedType = keyof typeof ROUNDED_BY_VARIANT
-
 // A bar is sized by its props; a section fills its section's width.
 export const SKELETON_SECTION_HEIGHT = 160
-export type SkeletonShapeType = 'bar' | 'section'
 
-export const LOADING_SKELETON_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const loadingSkeletonStyles = createThemedStyles({
+  build: ({ palette }) => ({
     root: {
       backgroundColor: palette.glass.fill,
       overflow: 'hidden'
@@ -41,7 +38,7 @@ export const LOADING_SKELETON_STYLES = createThemedStyles({
   })
 })
 
-export const SKELETON_SHIMMER_STYLES = StyleSheet.create({
+export const skeletonShimmerStyles = StyleSheet.create({
   shimmer: {
     bottom: 0,
     left: 0,

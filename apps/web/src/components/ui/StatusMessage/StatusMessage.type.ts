@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 
-import type { StatusMessageToneType } from '@/components/ui/StatusMessage/StatusMessage.constant'
+import type { STATUS_MESSAGE_TONE_VARIANTS } from '@/components/ui/StatusMessage/StatusMessage.constant'
+
+export type StatusMessageToneType =
+  (typeof STATUS_MESSAGE_TONE_VARIANTS)[number]
 
 export interface IStatusMessageProps {
   illustration?: ReactNode

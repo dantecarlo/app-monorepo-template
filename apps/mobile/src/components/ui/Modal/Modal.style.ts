@@ -13,8 +13,8 @@ import {
 } from '@/components/ui/Modal/Modal.constant'
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const MODAL_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const modalStyles = createThemedStyles({
+  build: ({ palette }) => ({
     closeGlyph: {
       color: palette.text.secondary,
       fontFamily: fontFamily.body,

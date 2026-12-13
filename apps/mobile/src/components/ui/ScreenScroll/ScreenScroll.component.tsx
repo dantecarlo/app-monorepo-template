@@ -2,7 +2,7 @@ import { colors } from '@app/tokens'
 import { RefreshControl, ScrollView } from 'react-native'
 
 import { SCREEN_SCROLL_THROTTLE } from '@/components/ui/ScreenScroll/ScreenScroll.constant'
-import { SCREEN_SCROLL_STYLES as styles } from '@/components/ui/ScreenScroll/ScreenScroll.style'
+import { screenScrollStyles as styles } from '@/components/ui/ScreenScroll/ScreenScroll.style'
 import type { IScreenScrollProps } from '@/components/ui/ScreenScroll/ScreenScroll.type'
 
 // The scroll of a screen: it reports whether the content left its top and,

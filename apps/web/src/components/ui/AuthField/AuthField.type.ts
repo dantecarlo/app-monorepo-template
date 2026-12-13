@@ -17,6 +17,8 @@ export interface IAuthFieldProps {
 }
 
 export interface IUseAuthFieldParams {
+  hasLabel: boolean
+  id?: string
   isError: boolean
   isPassword: boolean
   type?: HTMLInputTypeAttribute
@@ -24,6 +26,7 @@ export interface IUseAuthFieldParams {
 
 export interface IUseAuthFieldResult {
   inputType: HTMLInputTypeAttribute
+  labelId?: string
   onTogglePassword: () => void
   showPassword: boolean
   wrapperClass: string

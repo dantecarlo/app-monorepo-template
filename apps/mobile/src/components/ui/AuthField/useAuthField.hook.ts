@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { AUTH_FIELD_STYLES } from '@/components/ui/AuthField/AuthField.style'
+import { authFieldStyles } from '@/components/ui/AuthField/AuthField.style'
 import type {
   IUseAuthFieldParams,
   IUseAuthFieldResult
@@ -24,7 +24,7 @@ export const useAuthField = ({
   isError,
   isPassword
 }: IUseAuthFieldParams): IUseAuthFieldResult => {
-  const styles = useThemedStyles({ styles: AUTH_FIELD_STYLES })
+  const styles = useThemedStyles({ styles: authFieldStyles })
 
   const [showPassword, setShowPassword] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
@@ -39,7 +39,7 @@ export const useAuthField = ({
 
   const onBlur = () => setIsFocused(false)
   const onFocus = () => setIsFocused(true)
-  const onTogglePassword = () => setShowPassword((prev) => !prev)
+  const onTogglePassword = () => setShowPassword(!showPassword)
 
   return {
     onBlur,

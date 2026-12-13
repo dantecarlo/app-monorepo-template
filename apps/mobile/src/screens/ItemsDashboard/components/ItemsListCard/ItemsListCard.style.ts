@@ -1,7 +1,7 @@
 import { spacing } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
-export const ITEMS_LIST_CARD_STYLES = StyleSheet.create({
+export const itemsListCardStyles = StyleSheet.create({
   cardHeader: {
     gap: spacing.md,
     padding: spacing.xl

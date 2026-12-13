@@ -8,10 +8,10 @@ const GENERIC_FALLBACK = 'fallback'
 const KNOWN_KEY = 'helper.error.notFound'
 const KNOWN_MESSAGE = 'Not found'
 
-const translate = (key: string): string =>
+const translate = ({ key }: { key: string }): string =>
   key === KNOWN_KEY ? KNOWN_MESSAGE : key
 
-const hasKey = (key: string): boolean => key === KNOWN_KEY
+const hasKey = ({ key }: { key: string }): boolean => key === KNOWN_KEY
 
 describe('resolveErrorMessage', () => {
   test('prefers the explicit errorMessage override', () => {

@@ -5,7 +5,7 @@ import { Modal } from '@/components/ui/Modal/Modal.component'
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { withCopy } from '@/test/intl.helper'
 
-const messages = {
+const MESSAGES = {
   components: { modal: { close: 'Close' } }
 }
 
@@ -15,7 +15,7 @@ const renderModal = ({
   title
 }: Partial<React.ComponentProps<typeof Modal>> = {}) =>
   render(
-    <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+    <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
       <Modal isOpen={true} onClose={onClose} title={title}>
         {children}
       </Modal>
@@ -30,7 +30,7 @@ describe('Modal', () => {
 
   test('returns null when closed', () => {
     const { container } = render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <Modal isOpen={false} onClose={vi.fn()}>
           content
         </Modal>

@@ -1,14 +1,9 @@
 'use client'
 
+import type { IRouteErrorProps } from '@/app/error.type'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { LAYOUT } from '@/helpers/layout.style'
 import { useReportBoundaryError } from '@/lib/observability/useReportBoundaryError.hook'
-
-interface IRouteErrorProps {
-  error: Error & { digest?: string }
-  reset: () => void
-  unstable_retry: () => void
-}
 
 // Root segment boundary: a render crash below the root layout lands here,
 // and is reported to observability once. global-error.tsx renders it too.

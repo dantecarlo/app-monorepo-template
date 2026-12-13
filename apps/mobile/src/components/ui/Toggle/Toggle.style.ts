@@ -7,8 +7,8 @@ import {
 } from '@/components/ui/Toggle/Toggle.constant'
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const TOGGLE_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const toggleStyles = createThemedStyles({
+  build: ({ palette }) => ({
     knob: {
       backgroundColor: palette.knob.off,
       borderRadius: radius.full,

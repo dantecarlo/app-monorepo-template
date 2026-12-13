@@ -4,8 +4,8 @@ import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 // Short statements in one list, each behind an accent dot centred on the
 // first line of its text.
-export const BULLET_LIST_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const bulletListStyles = createThemedStyles({
+  build: ({ palette }) => ({
     dot: {
       backgroundColor: palette.accent,
       borderRadius: radius.full,

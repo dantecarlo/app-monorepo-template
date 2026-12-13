@@ -7,7 +7,7 @@ import {
   QUANTITY_MIN
 } from '@/validation/validation.constant'
 
-const t = (key: string) => key
+const t = ({ key }: { key: string }) => key
 
 test('valid input parses successfully', () => {
   const { exampleSchema } = buildExampleSchema({ t })
@@ -66,7 +66,7 @@ test('quantity above maximum fails with i18n key', () => {
 })
 
 test('messages are driven by the t() function', () => {
-  const customT = (key: string) => `TRANSLATED:${key}`
+  const customT = ({ key }: { key: string }) => `TRANSLATED:${key}`
   const { exampleSchema } = buildExampleSchema({ t: customT })
   const result = exampleSchema.safeParse({ label: '', quantity: 10 })
   expect(result.success).toBe(false)

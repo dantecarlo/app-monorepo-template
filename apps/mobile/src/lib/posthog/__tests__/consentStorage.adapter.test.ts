@@ -23,7 +23,7 @@ const load = async () => {
   vi.spyOn(device, 'setItem')
   const { createConsentStorage } =
     await import('@/lib/posthog/consentStorage.adapter')
-  const onDevice = (key: string) => device.getItem({ key })
+  const onDevice = ({ key }: { key: string }) => device.getItem({ key })
   return { createConsentStorage, device, onDevice, real }
 }
 
@@ -36,7 +36,7 @@ const gate = () => {
   return { open: () => handle.open?.(), opened }
 }
 
-const REFUSED = new Error('the device refused it')
+const refused = new Error('the device refused it')
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -51,7 +51,7 @@ test('keeps every value off the device before a grant', async () => {
   expect(await storage.getItem(EVENTS_KEY)).toBeNull()
   expect(await storage.isGranted()).toBe(false)
   expect(device.setItem).not.toHaveBeenCalled()
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBeNull()
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBeNull()
 })
 
 test('writes the grant marker and every later value to the device after a grant', async () => {
@@ -63,15 +63,15 @@ test('writes the grant marker and every later value to the device after a grant'
   await storage.setItem(LOGS_KEY, LOGS_PAYLOAD)
 
   expect(await storage.isGranted()).toBe(true)
-  expect(await onDevice(MARKER_ON_DEVICE)).toBe('true')
-  expect(await onDevice(LOGS_ON_DEVICE)).toBe(LOGS_PAYLOAD)
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBeNull()
-  expect(await onDevice(LOGS_KEY)).toBeNull()
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBe('true')
+  expect(await onDevice({ key: LOGS_ON_DEVICE })).toBe(LOGS_PAYLOAD)
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: LOGS_KEY })).toBeNull()
 })
 
 test('keeps the grant in memory for this launch when the device refuses it', async () => {
   const { createConsentStorage, device, onDevice } = await load()
-  vi.mocked(device.setItem).mockRejectedValue(REFUSED)
+  vi.mocked(device.setItem).mockRejectedValue(refused)
   const storage = createConsentStorage()
 
   await expect(storage.open()).resolves.toBeUndefined()
@@ -80,8 +80,8 @@ test('keeps the grant in memory for this launch when the device refuses it', asy
   expect(await storage.isGranted()).toBe(true)
   expect(await storage.getItem(EVENTS_KEY)).toBe(EVENTS_PAYLOAD)
   expect(vi.mocked(device.setItem)).toHaveBeenCalledOnce()
-  expect(await onDevice(MARKER_ON_DEVICE)).toBeNull()
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBeNull()
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBeNull()
   expect(await createConsentStorage().isGranted()).toBe(false)
 })
 
@@ -112,9 +112,9 @@ test('removes every value it wrote on a revoke and writes none after', async () 
   await storage.setItem(EVENTS_KEY, EVENTS_PAYLOAD)
 
   expect(await storage.isGranted()).toBe(false)
-  expect(await onDevice(MARKER_ON_DEVICE)).toBeNull()
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBeNull()
-  expect(await onDevice(LOGS_ON_DEVICE)).toBeNull()
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: LOGS_ON_DEVICE })).toBeNull()
   expect(device.setItem).not.toHaveBeenCalled()
   expect(await createConsentStorage().isGranted()).toBe(false)
 })
@@ -134,8 +134,8 @@ test('removes every key only after the writes it already issued land', async () 
   landing.open()
   await Promise.all([closed, written])
 
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBeNull()
-  expect(await onDevice(MARKER_ON_DEVICE)).toBeNull()
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBeNull()
 })
 
 test('goes on removing the other keys when the device refuses one', async () => {
@@ -145,15 +145,15 @@ test('goes on removing the other keys when the device refuses one', async () => 
   await storage.setItem(EVENTS_KEY, EVENTS_PAYLOAD)
   await storage.setItem(LOGS_KEY, LOGS_PAYLOAD)
   vi.spyOn(device, 'removeItem').mockImplementation(async ({ key }) => {
-    if (key === EVENTS_ON_DEVICE) throw REFUSED
+    if (key === EVENTS_ON_DEVICE) throw refused
     await real.removeItem({ key })
   })
 
   await expect(storage.close()).resolves.toBeUndefined()
 
   expect(await storage.isGranted()).toBe(false)
-  expect(await onDevice(MARKER_ON_DEVICE)).toBeNull()
-  expect(await onDevice(LOGS_ON_DEVICE)).toBeNull()
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: LOGS_ON_DEVICE })).toBeNull()
   expect(await storage.getItem(EVENTS_KEY)).toBeNull()
 })
 
@@ -170,9 +170,9 @@ test('writes to the device again on a grant after a revoke', async () => {
   await storage.setItem(LOGS_KEY, LOGS_PAYLOAD)
 
   expect(await storage.isGranted()).toBe(true)
-  expect(await onDevice(MARKER_ON_DEVICE)).toBe('true')
-  expect(await onDevice(LOGS_ON_DEVICE)).toBe(LOGS_PAYLOAD)
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBeNull()
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBe('true')
+  expect(await onDevice({ key: LOGS_ON_DEVICE })).toBe(LOGS_PAYLOAD)
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBeNull()
   expect(await storage.getItem(EVENTS_KEY)).toBeNull()
 })
 
@@ -189,9 +189,9 @@ test('removes the PostHog files under its prefix on a revoke, read or not', asyn
 
   await storage.close()
 
-  expect(await onDevice(MARKER_ON_DEVICE)).toBeNull()
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBeNull()
-  expect(await onDevice(LOGS_ON_DEVICE)).toBeNull()
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: LOGS_ON_DEVICE })).toBeNull()
 })
 
 test('clears the PostHog files under its prefix before a grant on a device with no marker', async () => {
@@ -202,8 +202,8 @@ test('clears the PostHog files under its prefix before a grant on a device with 
   await storage.open()
 
   expect(await storage.getItem(EVENTS_KEY)).toBeNull()
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBeNull()
-  expect(await onDevice(MARKER_ON_DEVICE)).toBe('true')
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBe('true')
 })
 
 test('keeps a grant in memory while a key a revoke could not remove stays on the device', async () => {
@@ -212,7 +212,7 @@ test('keeps a grant in memory while a key a revoke could not remove stays on the
   await earlier.open()
   await earlier.setItem(EVENTS_KEY, EVENTS_PAYLOAD)
   vi.spyOn(device, 'removeItem').mockImplementation(async ({ key }) => {
-    if (key === EVENTS_ON_DEVICE) throw REFUSED
+    if (key === EVENTS_ON_DEVICE) throw refused
     await real.removeItem({ key })
   })
   const storage = createConsentStorage()
@@ -224,9 +224,9 @@ test('keeps a grant in memory while a key a revoke could not remove stays on the
   expect(await storage.isGranted()).toBe(true)
   expect(await storage.getItem(EVENTS_KEY)).toBeNull()
   expect(await storage.getItem(LOGS_KEY)).toBe(LOGS_PAYLOAD)
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBe(EVENTS_PAYLOAD)
-  expect(await onDevice(MARKER_ON_DEVICE)).toBeNull()
-  expect(await onDevice(LOGS_ON_DEVICE)).toBeNull()
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBe(EVENTS_PAYLOAD)
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: LOGS_ON_DEVICE })).toBeNull()
 })
 
 test('writes to the device again once the key a revoke could not remove goes', async () => {
@@ -235,7 +235,7 @@ test('writes to the device again once the key a revoke could not remove goes', a
   await earlier.open()
   await earlier.setItem(EVENTS_KEY, EVENTS_PAYLOAD)
   vi.spyOn(device, 'removeItem')
-    .mockRejectedValueOnce(REFUSED)
+    .mockRejectedValueOnce(refused)
     .mockImplementation(real.removeItem)
   const storage = createConsentStorage()
   await storage.close()
@@ -243,6 +243,6 @@ test('writes to the device again once the key a revoke could not remove goes', a
   await storage.open()
 
   expect(await storage.getItem(EVENTS_KEY)).toBeNull()
-  expect(await onDevice(EVENTS_ON_DEVICE)).toBeNull()
-  expect(await onDevice(MARKER_ON_DEVICE)).toBe('true')
+  expect(await onDevice({ key: EVENTS_ON_DEVICE })).toBeNull()
+  expect(await onDevice({ key: MARKER_ON_DEVICE })).toBe('true')
 })

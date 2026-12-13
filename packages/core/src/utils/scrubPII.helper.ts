@@ -3,7 +3,8 @@
  * monitoring sink (e.g. Sentry beforeSend / beforeBreadcrumb).
  *
  * Contract:
- * - Generic: `scrubPII<T>(input: T): T` — the return type matches the input.
+ * - Generic: `scrubPII<T>({ input }: { input: T }): T` — the return type
+ *   matches the input.
  * - PII_KEYS lists every field name that must be redacted. Matching is done on
  *   a NORMALIZED key (lowercased, non-alphanumerics stripped) and compared for
  *   exact equality against the normalized set. This catches transport-header
@@ -26,9 +27,18 @@
  * - Arrays are recursed element-by-element; primitives are returned as-is.
  */
 
-const REDACTED = '[redacted]'
-const CIRCULAR = '[circular]'
-const IN_PROGRESS: unique symbol = Symbol('scrubPII.inProgress')
+import {
+  CIRCULAR,
+  NON_ALPHANUMERIC,
+  REDACTED
+} from '#src/utils/scrubPII.constant'
+import type {
+  IKeyParams,
+  IScrubPIIParams,
+  IScrubValueParams
+} from '#src/utils/scrubPII.type'
+
+const inProgress: unique symbol = Symbol('scrubPII.inProgress')
 
 export const PII_KEYS: ReadonlySet<string> = new Set([
   'access_token',
@@ -55,39 +65,32 @@ export const PII_KEYS: ReadonlySet<string> = new Set([
   'xapikey'
 ])
 
-const NON_ALPHANUMERIC = /[^a-z0-9]/g
-
-const normalizeKey = (key: string): string =>
+const normalizeKey = ({ key }: IKeyParams): string =>
   key.toLowerCase().replace(NON_ALPHANUMERIC, '')
 
-const NORMALIZED_PII_KEYS: ReadonlySet<string> = new Set(
-  [...PII_KEYS].map(normalizeKey)
+const normalizedPiiKeys: ReadonlySet<string> = new Set(
+  [...PII_KEYS].map((key) => normalizeKey({ key }))
 )
 
-const isSensitiveKey = (key: string): boolean =>
-  NORMALIZED_PII_KEYS.has(normalizeKey(key))
-
-interface IScrubValueParams {
-  copies: WeakMap<object, unknown>
-  value: unknown
-}
+const isSensitiveKey = ({ key }: IKeyParams): boolean =>
+  normalizedPiiKeys.has(normalizeKey({ key }))
 
 // `copies` maps each object or array met so far to its scrubbed copy, or to
-// IN_PROGRESS while it is still being walked: meeting it then is a cycle.
+// inProgress while it is still being walked: meeting it then is a cycle.
 const scrubValue = ({ copies, value }: IScrubValueParams): unknown => {
   if (value === null || typeof value !== 'object') return value
   if (copies.has(value)) {
     const copy = copies.get(value)
-    return copy === IN_PROGRESS ? CIRCULAR : copy
+    return copy === inProgress ? CIRCULAR : copy
   }
 
-  copies.set(value, IN_PROGRESS)
+  copies.set(value, inProgress)
   const scrubbed = Array.isArray(value)
     ? value.map((item) => scrubValue({ copies, value: item }))
     : Object.fromEntries(
         Object.entries(value).map(([key, entry]) => [
           key,
-          isSensitiveKey(key)
+          isSensitiveKey({ key })
             ? REDACTED
             : scrubValue({ copies, value: entry })
         ])
@@ -97,5 +100,5 @@ const scrubValue = ({ copies, value }: IScrubValueParams): unknown => {
   return scrubbed
 }
 
-export const scrubPII = <T>(input: T): T =>
+export const scrubPII = <T>({ input }: IScrubPIIParams<T>): T =>
   scrubValue({ copies: new WeakMap(), value: input }) as T

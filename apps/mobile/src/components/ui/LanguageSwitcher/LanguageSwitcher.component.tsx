@@ -1,6 +1,6 @@
 import { Pressable } from 'react-native'
 
-import { LANGUAGE_SWITCHER_STYLES as styles } from '@/components/ui/LanguageSwitcher/LanguageSwitcher.style'
+import { languageSwitcherStyles as styles } from '@/components/ui/LanguageSwitcher/LanguageSwitcher.style'
 import type { ILanguageSwitcherProps } from '@/components/ui/LanguageSwitcher/LanguageSwitcher.type'
 import { useLanguageSwitcher } from '@/components/ui/LanguageSwitcher/useLanguageSwitcher.hook'
 import { Text } from '@/components/ui/Text/Text.component'

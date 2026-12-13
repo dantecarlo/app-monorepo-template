@@ -4,7 +4,7 @@ import { View } from 'react-native'
 import { AccentGradient } from '@/components/ui/AccentGradient'
 import { Text } from '@/components/ui/Text'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
-import { DASHBOARD_HEADER_STYLES as styles } from '@/screens/ItemsDashboard/components/DashboardHeader/DashboardHeader.style'
+import { dashboardHeaderStyles as styles } from '@/screens/ItemsDashboard/components/DashboardHeader/DashboardHeader.style'
 
 export const DashboardHeader = () => {
   const { t } = useAppTranslator()

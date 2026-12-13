@@ -4,8 +4,8 @@ import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 export const SETTING_ROW_CHEVRON_SIZE = 16
 
-export const SETTING_ROW_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const settingRowStyles = createThemedStyles({
+  build: ({ palette }) => ({
     container: {
       alignItems: 'center',
       flexDirection: 'row',

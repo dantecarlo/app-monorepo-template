@@ -40,9 +40,7 @@ import { server } from '@/test/mocks/server'
 // HTTP service — exercised against MSW (no vi.mock of fetch).
 // ---------------------------------------------------------------------------
 
-type LanguageType = keyof typeof resources
-
-const LANGUAGES = Object.keys(resources) as LanguageType[]
+const languages = Object.keys(resources) as (keyof typeof resources)[]
 
 // Whether a catalog holds a message under a dotted key.
 const hasMessage = ({
@@ -50,7 +48,7 @@ const hasMessage = ({
   language
 }: {
   key: string
-  language: LanguageType
+  language: keyof typeof resources
 }): boolean =>
   typeof key
     .split('.')
@@ -155,9 +153,9 @@ describe('fetchItems', () => {
     expect(rejection).toBeInstanceOf(AppError)
     expect(rejection).toMatchObject(ITEMS_FETCH_ERROR)
     expect(
-      LANGUAGES.map((language) =>
+      languages.map((language) =>
         hasMessage({ key: ITEMS_FETCH_ERROR.messageKey, language })
       )
-    ).toEqual(LANGUAGES.map(() => true))
+    ).toEqual(languages.map(() => true))
   })
 })

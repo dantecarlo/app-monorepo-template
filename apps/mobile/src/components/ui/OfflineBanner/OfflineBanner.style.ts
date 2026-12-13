@@ -4,8 +4,8 @@ import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 export const OFFLINE_BANNER_ICON_SIZE = 16
 
-export const OFFLINE_BANNER_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const offlineBannerStyles = createThemedStyles({
+  build: ({ palette }) => ({
     container: {
       alignItems: 'center',
       backgroundColor: palette.warningTint,

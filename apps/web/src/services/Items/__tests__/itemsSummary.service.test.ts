@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 // ---------------------------------------------------------------------------
 // Mock the cache policy — applyCachePolicy reaches Next's cache, which runs
 // only inside a 'use cache' function of a Next render. The spy records the
-// policy the service sets; CacheLifeEnum stays the real one.
+// policy the service sets; CACHE_LIFE_ENUM stays the real one.
 // ---------------------------------------------------------------------------
 const { applyCachePolicy } = vi.hoisted(() => ({
   applyCachePolicy: vi.fn()
@@ -56,7 +56,7 @@ vi.mock('@/services/Items/items.service', () => ({
   ])
 }))
 
-import { CacheLifeEnum } from '@/lib/cache'
+import { CACHE_LIFE_ENUM } from '@/lib/cache'
 import { CACHE_TAG } from '@/services/Items/itemsSummary.constant'
 import { getItemsSummary } from '@/services/Items/itemsSummary.service'
 
@@ -77,7 +77,7 @@ describe('getItemsSummary', () => {
     await getItemsSummary()
 
     expect(applyCachePolicy).toHaveBeenCalledExactlyOnceWith({
-      life: CacheLifeEnum.MINUTES,
+      life: CACHE_LIFE_ENUM.MINUTES,
       tags: [CACHE_TAG]
     })
     expect(CACHE_TAG).toBe('items-summary')

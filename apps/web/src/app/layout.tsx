@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { Suspense } from 'react'
 
+import type { IRootLayoutProps } from '@/app/layout.type'
 import { LocaleProviders } from '@/app/LocaleProviders'
 import { NO_FLASH_LOCALE_SCRIPT } from '@/lib/i18n/noFlashLocale.constant'
 import { NO_FLASH_THEME_SCRIPT } from '@/lib/theme/noFlashTheme.constant'
@@ -53,10 +54,6 @@ export const viewport: Viewport = {
 // pages. Generated types live in .next/types after running `next typegen`
 // (which the `typecheck` script runs automatically before `tsc --noEmit`).
 // ---------------------------------------------------------------------------
-interface IRootLayoutProps {
-  children: React.ReactNode
-}
-
 // The document shell is static: it writes the default language and theme,
 // which the pre-paint scripts replace with the cookie's choices, and renders
 // the providers inside <Suspense>, where LocaleProviders reads the request's

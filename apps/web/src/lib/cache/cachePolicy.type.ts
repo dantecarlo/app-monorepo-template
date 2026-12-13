@@ -1,7 +1,7 @@
-import type { CacheLifeEnum } from '@/lib/cache/cachePolicy.constant'
+import type { CACHE_LIFE_ENUM } from '@/lib/cache/cachePolicy.constant'
 
 export type CacheLifeType =
-  (typeof CacheLifeEnum)[keyof typeof CacheLifeEnum]
+  (typeof CACHE_LIFE_ENUM)[keyof typeof CACHE_LIFE_ENUM]
 
 /** The life and the tags of a cached function's result. */
 export interface ICachePolicy {

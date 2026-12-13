@@ -4,8 +4,8 @@ import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 export const SCREEN_HEADER_SLOT_SIZE = 40
 
-export const SCREEN_HEADER_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const screenHeaderStyles = createThemedStyles({
+  build: ({ palette }) => ({
     elevated: {
       backgroundColor: palette.bg.raised,
       borderBottomColor: palette.divider,

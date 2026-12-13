@@ -31,10 +31,13 @@ export const useAppQuery = <TDto, TView = TDto>({
   retry,
   staleTime
 }: IAppQueryParams<TDto, TView>): IAppQueryResult<TView> => {
-  const select = useMemo(
-    () => (adapter ? (dto: TDto) => adapter({ dto }) : undefined),
+  // The library calls select with the data alone; it stays unset while no
+  // adapter is given. The adapter is defined whenever select runs.
+  const toView = useCallback(
+    (dto: TDto) => adapter?.({ dto }) as TView,
     [adapter]
   )
+  const select = adapter ? toView : undefined
 
   const {
     data,

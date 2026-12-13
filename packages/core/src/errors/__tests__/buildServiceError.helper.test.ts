@@ -4,14 +4,14 @@ import { AppError } from '@/errors/AppError.helper'
 import { buildServiceError } from '@/errors/buildServiceError.helper'
 import type { IServiceErrorMapper } from '@/errors/IServiceErrorMapper.type'
 import {
-  SERVICE_ERROR_MESSAGE_KEY_BY_CODE,
-  ServiceErrorCodeEnum
-} from '@/errors/serviceError.type'
+  SERVICE_ERROR_CODE_ENUM,
+  SERVICE_ERROR_MESSAGE_KEY_BY_CODE
+} from '@/errors/serviceError.constant'
 
 describe('buildServiceError', () => {
   test('passes an existing AppError through unchanged', () => {
     const original = new AppError({
-      code: ServiceErrorCodeEnum.FORBIDDEN,
+      code: SERVICE_ERROR_CODE_ENUM.FORBIDDEN,
       messageKey: 'helper.error.forbidden'
     })
 
@@ -23,14 +23,14 @@ describe('buildServiceError', () => {
   test('maps an unknown thrown value to UNKNOWN', () => {
     const result = buildServiceError({ error: 'boom' })
 
-    expect(result.code).toBe(ServiceErrorCodeEnum.UNKNOWN)
+    expect(result.code).toBe(SERVICE_ERROR_CODE_ENUM.UNKNOWN)
     expect(result.messageKey).toBe('helper.error.generic')
   })
 
   test('maps a plain Error to UNKNOWN', () => {
     const result = buildServiceError({ error: new Error('plain') })
 
-    expect(result.code).toBe(ServiceErrorCodeEnum.UNKNOWN)
+    expect(result.code).toBe(SERVICE_ERROR_CODE_ENUM.UNKNOWN)
   })
 
   test('always returns an AppError instance', () => {
@@ -38,14 +38,14 @@ describe('buildServiceError', () => {
   })
 
   test('exposes a message key for every service error code', () => {
-    for (const code of Object.values(ServiceErrorCodeEnum)) {
+    Object.values(SERVICE_ERROR_CODE_ENUM).forEach((code) => {
       expect(SERVICE_ERROR_MESSAGE_KEY_BY_CODE[code]).toBeTruthy()
-    }
+    })
   })
 
   test('delegates to the injected mapper when provided', () => {
     const mapper: IServiceErrorMapper = {
-      mapError: vi.fn().mockReturnValue(ServiceErrorCodeEnum.FORBIDDEN)
+      mapError: vi.fn().mockReturnValue(SERVICE_ERROR_CODE_ENUM.FORBIDDEN)
     }
 
     const result = buildServiceError({ error: new Error('any'), mapper })
@@ -53,7 +53,7 @@ describe('buildServiceError', () => {
     expect(mapper.mapError).toHaveBeenCalledWith({
       error: expect.any(Error)
     })
-    expect(result.code).toBe(ServiceErrorCodeEnum.FORBIDDEN)
+    expect(result.code).toBe(SERVICE_ERROR_CODE_ENUM.FORBIDDEN)
     expect(result.messageKey).toBe('helper.error.forbidden')
   })
 
@@ -64,12 +64,12 @@ describe('buildServiceError', () => {
 
     const result = buildServiceError({ error: new Error('any'), mapper })
 
-    expect(result.code).toBe(ServiceErrorCodeEnum.UNKNOWN)
+    expect(result.code).toBe(SERVICE_ERROR_CODE_ENUM.UNKNOWN)
   })
 
   test('uses the mapper-returned code to look up the message key', () => {
     const mapper: IServiceErrorMapper = {
-      mapError: vi.fn().mockReturnValue(ServiceErrorCodeEnum.NOT_FOUND)
+      mapError: vi.fn().mockReturnValue(SERVICE_ERROR_CODE_ENUM.NOT_FOUND)
     }
 
     const result = buildServiceError({ error: {}, mapper })
@@ -80,7 +80,9 @@ describe('buildServiceError', () => {
   test('attaches the raw error as cause when the mapper maps it', () => {
     const raw = new Error('provider error')
     const mapper: IServiceErrorMapper = {
-      mapError: vi.fn().mockReturnValue(ServiceErrorCodeEnum.SERVER_ERROR)
+      mapError: vi
+        .fn()
+        .mockReturnValue(SERVICE_ERROR_CODE_ENUM.SERVER_ERROR)
     }
 
     const result = buildServiceError({ error: raw, mapper })

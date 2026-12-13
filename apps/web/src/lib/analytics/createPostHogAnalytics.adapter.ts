@@ -25,8 +25,10 @@ export const createPostHogAnalytics = <
     const scrubbed = properties
       ? scrubPII(pickTrackedProperties({ event, properties }))
       : undefined
-    posthogClient.run((client) => {
-      client.capture(event, scrubbed)
+    posthogClient.run({
+      call: ({ client }) => {
+        client.capture(event, scrubbed)
+      }
     })
   }
 })

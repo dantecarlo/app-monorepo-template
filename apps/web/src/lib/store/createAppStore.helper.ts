@@ -1,9 +1,10 @@
-import { create, type StateCreator } from 'zustand'
+import { create, type StateCreator, useStore } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { useShallow as useShallowSelector } from 'zustand/react/shallow'
 
 import type {
   IAppStore,
+  IAppStoreSelectParams,
   ICreateAppStoreParams
 } from '@/lib/store/createAppStore.type'
 
@@ -20,27 +21,39 @@ export const createAppStore = <TState>({
   // zustand calls a state creator with set, get and the store as three
   // arguments: the initializer takes the first two as one object.
   const stateCreator: StateCreator<TState> = (...[set, get]) =>
-    initializer({ get, set })
+    initializer({ get, set: ({ ...patch }) => set(patch) })
 
-  const useStore = persistOptions
+  const store = persistOptions
     ? create<TState>()(
         persist(stateCreator, {
           name: persistOptions.name,
-          partialize: persistOptions.partialize
+          // zustand hands partialize the state alone: the options read it as
+          // one object.
+          partialize: (state) =>
+            persistOptions.partialize
+              ? persistOptions.partialize({ state })
+              : state
         })
       )
     : create<TState>()(stateCreator)
 
-  const useAppStore = <TSelected>(
-    select: (state: TState) => TSelected
-  ): TSelected => useStore(select)
+  // zustand hands a selector the state alone: the selectors of the app read
+  // it as one object.
+  const useAppStore = <TSelected>({
+    select
+  }: IAppStoreSelectParams<TState, TSelected>): TSelected =>
+    useStore(store, (state) => select({ state }))
 
   return Object.assign(useAppStore, {
-    getInitialState: useStore.getInitialState,
-    getState: useStore.getState,
-    setState: useStore.setState,
-    useShallow: <TSelected>(
-      select: (state: TState) => TSelected
-    ): TSelected => useStore(useShallowSelector(select))
+    getInitialState: store.getInitialState,
+    getState: store.getState,
+    setState: store.setState,
+    useShallow: <TSelected>({
+      select
+    }: IAppStoreSelectParams<TState, TSelected>): TSelected =>
+      useStore(
+        store,
+        useShallowSelector((state: TState) => select({ state }))
+      )
   })
 }

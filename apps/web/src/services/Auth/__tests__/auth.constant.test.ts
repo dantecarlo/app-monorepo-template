@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 import { AUTH_MUTATION_KEYS } from '@/services/Auth/auth.constant'
 
 describe('AUTH_MUTATION_KEYS', () => {

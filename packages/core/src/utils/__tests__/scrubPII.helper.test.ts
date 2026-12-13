@@ -61,12 +61,10 @@ describe('scrubPII — PII key redaction', () => {
     'accesstoken'
   ]
 
-  for (const key of sensitiveKeys) {
-    test(`redacts "${key}"`, () => {
-      const result = scrubPII({ [key]: 'sensitive-value' })
-      expect((result as Record<string, unknown>)[key]).toBe('[redacted]')
-    })
-  }
+  test.each(sensitiveKeys)('redacts "%s"', (key) => {
+    const result = scrubPII({ input: { [key]: 'sensitive-value' } })
+    expect((result as Record<string, unknown>)[key]).toBe('[redacted]')
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -75,7 +73,7 @@ describe('scrubPII — PII key redaction', () => {
 
 describe('scrubPII — case-insensitive matching', () => {
   test('redacts "Email" (PascalCase)', () => {
-    const r = scrubPII({ Email: 'user@example.com' }) as Record<
+    const r = scrubPII({ input: { Email: 'user@example.com' } }) as Record<
       string,
       unknown
     >
@@ -83,7 +81,7 @@ describe('scrubPII — case-insensitive matching', () => {
   })
 
   test('redacts "EMAIL" (UPPER_CASE)', () => {
-    const r = scrubPII({ EMAIL: 'user@example.com' }) as Record<
+    const r = scrubPII({ input: { EMAIL: 'user@example.com' } }) as Record<
       string,
       unknown
     >
@@ -91,7 +89,10 @@ describe('scrubPII — case-insensitive matching', () => {
   })
 
   test('redacts "PASSWORD" (upper)', () => {
-    const r = scrubPII({ PASSWORD: 'secret' }) as Record<string, unknown>
+    const r = scrubPII({ input: { PASSWORD: 'secret' } }) as Record<
+      string,
+      unknown
+    >
     expect(r.PASSWORD).toBe('[redacted]')
   })
 })
@@ -109,7 +110,7 @@ describe('scrubPII — normalized header/cookie matching', () => {
         }
       }
     }
-    const result = scrubPII(event) as typeof event
+    const result = scrubPII({ input: event }) as typeof event
     expect(result.request.headers.Authorization).toBe('[redacted]')
   })
 
@@ -121,28 +122,35 @@ describe('scrubPII — normalized header/cookie matching', () => {
         }
       }
     }
-    const result = scrubPII(event) as typeof event
+    const result = scrubPII({ input: event }) as typeof event
     expect(result.request.headers.Cookie).toBe('[redacted]')
   })
 
   test('redacts hyphenated header variants ("access-token", "set-cookie")', () => {
     const r = scrubPII({
-      'access-token': 'a',
-      'set-cookie': 'b'
+      input: {
+        'access-token': 'a',
+        'set-cookie': 'b'
+      }
     }) as Record<string, unknown>
     expect(r['access-token']).toBe('[redacted]')
     expect(r['set-cookie']).toBe('[redacted]')
   })
 
   test('redacts "x-api-key" header', () => {
-    const r = scrubPII({ 'x-api-key': 'k' }) as Record<string, unknown>
+    const r = scrubPII({ input: { 'x-api-key': 'k' } }) as Record<
+      string,
+      unknown
+    >
     expect(r['x-api-key']).toBe('[redacted]')
   })
 
   test('does NOT over-redact substring matches like "tokenCount"', () => {
     const r = scrubPII({
-      apikeyLabel: 'public',
-      tokenCount: 42
+      input: {
+        apikeyLabel: 'public',
+        tokenCount: 42
+      }
     }) as Record<string, unknown>
     expect(r.tokenCount).toBe(42)
     expect(r.apikeyLabel).toBe('public')
@@ -155,32 +163,50 @@ describe('scrubPII — normalized header/cookie matching', () => {
 
 describe('scrubPII — non-PII fields are preserved', () => {
   test('preserves "name" (not in PII_KEYS)', () => {
-    const r = scrubPII({ name: 'Acme Corp' }) as Record<string, unknown>
+    const r = scrubPII({ input: { name: 'Acme Corp' } }) as Record<
+      string,
+      unknown
+    >
     expect(r.name).toBe('Acme Corp')
   })
 
   test('preserves "amount"', () => {
-    const r = scrubPII({ amount: 9999 }) as Record<string, unknown>
+    const r = scrubPII({ input: { amount: 9999 } }) as Record<
+      string,
+      unknown
+    >
     expect(r.amount).toBe(9999)
   })
 
   test('preserves "id"', () => {
-    const r = scrubPII({ id: 'abc-123' }) as Record<string, unknown>
+    const r = scrubPII({ input: { id: 'abc-123' } }) as Record<
+      string,
+      unknown
+    >
     expect(r.id).toBe('abc-123')
   })
 
   test('preserves "status"', () => {
-    const r = scrubPII({ status: 'active' }) as Record<string, unknown>
+    const r = scrubPII({ input: { status: 'active' } }) as Record<
+      string,
+      unknown
+    >
     expect(r.status).toBe('active')
   })
 
   test('preserves "code"', () => {
-    const r = scrubPII({ code: 'ERR_001' }) as Record<string, unknown>
+    const r = scrubPII({ input: { code: 'ERR_001' } }) as Record<
+      string,
+      unknown
+    >
     expect(r.code).toBe('ERR_001')
   })
 
   test('preserves "message"', () => {
-    const r = scrubPII({ message: 'not found' }) as Record<string, unknown>
+    const r = scrubPII({ input: { message: 'not found' } }) as Record<
+      string,
+      unknown
+    >
     expect(r.message).toBe('not found')
   })
 })
@@ -197,7 +223,7 @@ describe('scrubPII — nested objects', () => {
         name: 'John'
       }
     }
-    const result = scrubPII(input) as typeof input
+    const result = scrubPII({ input }) as typeof input
     expect(result.user.email).toBe('[redacted]')
     expect(result.user.name).toBe('John')
   })
@@ -211,7 +237,7 @@ describe('scrubPII — nested objects', () => {
         }
       }
     }
-    const result = scrubPII(input) as typeof input
+    const result = scrubPII({ input }) as typeof input
     expect(result.level1.level2.email).toBe('[redacted]')
     expect(result.level1.level2.id).toBe(42)
   })
@@ -227,15 +253,15 @@ describe('scrubPII — arrays', () => {
       { email: 'a@test.com', id: 1 },
       { email: 'b@test.com', id: 2 }
     ]
-    const result = scrubPII(input) as typeof input
+    const result = scrubPII({ input }) as typeof input
     expect(result[0].email).toBe('[redacted]')
     expect(result[0].id).toBe(1)
     expect(result[1].email).toBe('[redacted]')
   })
 
   test('handles arrays of primitives', () => {
-    expect(scrubPII([1, 2, 3])).toEqual([1, 2, 3])
-    expect(scrubPII(['a', 'b'])).toEqual(['a', 'b'])
+    expect(scrubPII({ input: [1, 2, 3] })).toEqual([1, 2, 3])
+    expect(scrubPII({ input: ['a', 'b'] })).toEqual(['a', 'b'])
   })
 })
 
@@ -247,7 +273,7 @@ describe('scrubPII — circular references', () => {
   test('replaces circular reference with "[circular]"', () => {
     const obj: Record<string, unknown> = { id: 1 }
     obj.self = obj
-    const result = scrubPII(obj) as Record<string, unknown>
+    const result = scrubPII({ input: obj }) as Record<string, unknown>
     expect(result.id).toBe(1)
     expect(result.self).toBe('[circular]')
   })
@@ -255,12 +281,12 @@ describe('scrubPII — circular references', () => {
   test('replaces an array that holds itself with "[circular]"', () => {
     const list: unknown[] = []
     list.push(list)
-    expect(scrubPII(list)).toEqual(['[circular]'])
+    expect(scrubPII({ input: list })).toEqual(['[circular]'])
   })
 
   test('scrubs an object reached under two keys in both places', () => {
     const shared = { email: 'a@b.com', id: 7 }
-    const result = scrubPII({ a: shared, b: shared })
+    const result = scrubPII({ input: { a: shared, b: shared } })
     const scrubbed = { email: '[redacted]', id: 7 }
     expect(result).toEqual({ a: scrubbed, b: scrubbed })
   })
@@ -278,7 +304,7 @@ describe('scrubPII — circular references', () => {
     const node = Array.from({ length: LADDER_LEVELS }).reduce<
       Record<string, unknown>
     >((current) => ({ left: current, right: current }), leaf)
-    scrubPII(node)
+    scrubPII({ input: node })
     expect(reads.count).toBe(ONE_READ)
   })
 })
@@ -289,30 +315,30 @@ describe('scrubPII — circular references', () => {
 
 describe('scrubPII — primitives and edge cases', () => {
   test('returns strings as-is', () => {
-    expect(scrubPII('hello')).toBe('hello')
+    expect(scrubPII({ input: 'hello' })).toBe('hello')
   })
 
   test('returns numbers as-is', () => {
-    expect(scrubPII(42)).toBe(42)
+    expect(scrubPII({ input: 42 })).toBe(42)
   })
 
   test('returns null as-is', () => {
-    expect(scrubPII(null)).toBeNull()
+    expect(scrubPII({ input: null })).toBeNull()
   })
 
   test('returns undefined as-is', () => {
-    expect(scrubPII(undefined)).toBeUndefined()
+    expect(scrubPII({ input: undefined })).toBeUndefined()
   })
 
   test('returns boolean as-is', () => {
-    expect(scrubPII(true)).toBe(true)
+    expect(scrubPII({ input: true })).toBe(true)
   })
 
   test('handles empty object', () => {
-    expect(scrubPII({})).toEqual({})
+    expect(scrubPII({ input: {} })).toEqual({})
   })
 
   test('handles empty array', () => {
-    expect(scrubPII([])).toEqual([])
+    expect(scrubPII({ input: [] })).toEqual([])
   })
 })

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native'
 
 // Layout only — theme-variant fill/stroke/tint come from useGlassCard so the
 // surface flips with the active theme. overlay/root carry no static color.
-export const GLASS_CARD_STYLES = StyleSheet.create({
+export const glassCardStyles = StyleSheet.create({
   blur: {
     borderRadius: radius.xl,
     bottom: 0,

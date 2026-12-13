@@ -16,7 +16,7 @@ const { cacheLife, cacheTag } = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => ({ cacheLife, cacheTag }))
 
-import { applyCachePolicy, CacheLifeEnum } from '@/lib/cache'
+import { applyCachePolicy, CACHE_LIFE_ENUM } from '@/lib/cache'
 import type { ICachePolicy } from '@/lib/cache/cachePolicy.type'
 
 const ITEMS_TAG = 'items'
@@ -29,7 +29,7 @@ describe('applyCachePolicy', () => {
   })
 
   test('sets every profile of the app under its own name', () => {
-    const profiles = Object.values(CacheLifeEnum)
+    const profiles = Object.values(CACHE_LIFE_ENUM)
 
     profiles.forEach((life) => {
       applyCachePolicy({ life, tags: [SUMMARY_TAG] })
@@ -40,7 +40,7 @@ describe('applyCachePolicy', () => {
 
   test('hands its life profile and every tag to the framework cache, once each', () => {
     applyCachePolicy({
-      life: CacheLifeEnum.HOURS,
+      life: CACHE_LIFE_ENUM.HOURS,
       tags: [ITEMS_TAG, SUMMARY_TAG]
     })
 
@@ -52,7 +52,7 @@ describe('applyCachePolicy', () => {
   })
 
   test("takes one of the seven life profiles Next ships, under the app's own type", () => {
-    expect(Object.values(CacheLifeEnum).sort()).toEqual([
+    expect(Object.values(CACHE_LIFE_ENUM).sort()).toEqual([
       'days',
       'default',
       'hours',

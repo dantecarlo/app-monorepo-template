@@ -10,7 +10,7 @@ const SDK_FILES = [EVENTS_FILE, LOGS_FILE]
 const CONSENT_VALUE = `posthog-consent:${EVENTS_FILE}`
 const APP_VALUE = 'app.theme'
 
-const REFUSED = new Error('the device refused it')
+const refused = new Error('the device refused it')
 
 // A fresh module registry under the platform given, with a device that
 // holds what `granted`, the consent storage and the app stored: the project
@@ -30,7 +30,7 @@ const load = async ({ platform }: { platform?: string }) => {
   const { File, Paths } = await import('expo-file-system')
   const { removeSdkStorage } =
     await import('@/lib/posthog/sdkStorage.adapter')
-  const onDevice = (key: string) => device.getItem({ key })
+  const onDevice = ({ key }: { key: string }) => device.getItem({ key })
   return { File, Paths, device, onDevice, removeSdkStorage }
 }
 
@@ -51,10 +51,10 @@ test('removes the files PostHog kept in the document directory on a native platf
   files.forEach((file) =>
     expect(file.parentDirectory.uri).toBe(Paths.document.uri)
   )
-  expect(await onDevice(EVENTS_FILE)).toBeNull()
-  expect(await onDevice(LOGS_FILE)).toBeNull()
-  expect(await onDevice(CONSENT_VALUE)).toBe('stored')
-  expect(await onDevice(APP_VALUE)).toBe('stored')
+  expect(await onDevice({ key: EVENTS_FILE })).toBeNull()
+  expect(await onDevice({ key: LOGS_FILE })).toBeNull()
+  expect(await onDevice({ key: CONSENT_VALUE })).toBe('stored')
+  expect(await onDevice({ key: APP_VALUE })).toBe('stored')
 })
 
 test('deletes no file the document directory does not hold', async () => {
@@ -77,18 +77,18 @@ test('removes only the key-value storage in a web bundle', async () => {
   await removeSdkStorage()
 
   expect(read).not.toHaveBeenCalled()
-  expect(await onDevice(EVENTS_FILE)).toBeNull()
-  expect(await onDevice(LOGS_FILE)).toBeNull()
-  expect(await onDevice(APP_VALUE)).toBe('stored')
+  expect(await onDevice({ key: EVENTS_FILE })).toBeNull()
+  expect(await onDevice({ key: LOGS_FILE })).toBeNull()
+  expect(await onDevice({ key: APP_VALUE })).toBe('stored')
 })
 
 test('rejects nothing when the device refuses a removal', async () => {
   const { File, device, removeSdkStorage } = await load({})
   vi.spyOn(File.prototype, 'exists', 'get').mockReturnValue(true)
   vi.spyOn(File.prototype, 'delete').mockImplementation(() => {
-    throw REFUSED
+    throw refused
   })
-  vi.spyOn(device, 'removeItem').mockRejectedValue(REFUSED)
+  vi.spyOn(device, 'removeItem').mockRejectedValue(refused)
 
   await expect(removeSdkStorage()).resolves.toBeUndefined()
 })

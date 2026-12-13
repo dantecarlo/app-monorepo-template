@@ -1,16 +1,11 @@
 'use client'
 
 import type { IAuthGateway } from '@app/core'
-import type { ComponentProps } from 'react'
 import { useState } from 'react'
 
+import type { IAuthProvidersPropsType } from '@/app/AuthProviders.type'
 import { Providers } from '@/app/providers'
 import { getAuthGateway } from '@/lib/auth/authGateway.adapter'
-
-type IAuthProvidersPropsType = Omit<
-  ComponentProps<typeof Providers>,
-  'gateway'
->
 
 // The browser's auth gateway, the one the auth service signs in through:
 // the backend's (src/lib/auth/), a no-op during server rendering.

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native'
 
 import { LANGUAGE_SWITCHER_MIN_WIDTH } from '@/components/ui/LanguageSwitcher/LanguageSwitcher.constant'
 
-export const LANGUAGE_SWITCHER_STYLES = StyleSheet.create({
+export const languageSwitcherStyles = StyleSheet.create({
   button: {
     alignItems: 'center',
     borderRadius: radius.full,

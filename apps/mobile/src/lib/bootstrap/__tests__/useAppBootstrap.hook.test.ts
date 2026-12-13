@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
+import type { FontStateType } from '@/lib/bootstrap/useAppBootstrap.type'
 import { renderHook } from '@/test/test.helper'
-
-// What the font loader reports, [loaded, error], as expo-font's useFonts
-// returns it; each test sets the state the fonts are in.
-type FontStateType = [boolean, Error | null]
 
 const { mockHideSplashScreen, mockUseFonts } = vi.hoisted(() => ({
   mockHideSplashScreen: vi.fn(),

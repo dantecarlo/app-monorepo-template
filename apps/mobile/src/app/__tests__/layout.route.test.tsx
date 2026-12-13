@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { Button } from '@/components/ui/Button'
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 import { applyTheme } from '@/lib/theme/colorScheme.adapter'
 import { useToastStore } from '@/stores/toast.store'

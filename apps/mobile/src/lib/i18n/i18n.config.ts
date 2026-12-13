@@ -12,13 +12,16 @@ import i18n from 'i18next'
 import ICU from 'i18next-icu'
 import { initReactI18next } from 'react-i18next'
 
+import { LANGUAGE_STORAGE_KEY } from '@/lib/i18n/i18n.constant'
+import type {
+  IGetSafeLanguageParams,
+  ISetLanguageParams
+} from '@/lib/i18n/i18n.type'
 import { keyValueStorage } from '@/lib/storage'
 
-const LANGUAGE_STORAGE_KEY = 'app.language'
-
-export const getSafeLanguage = (
-  tag: string | null | undefined
-): SupportedLanguageType => {
+export const getSafeLanguage = ({
+  tag
+}: IGetSafeLanguageParams): SupportedLanguageType => {
   if (!tag) return DEFAULT_LANGUAGE
   const code = tag.split('-')[0].toLowerCase() as SupportedLanguageType
   return (SUPPORTED_LANGUAGES as ReadonlyArray<string>).includes(code)
@@ -26,11 +29,14 @@ export const getSafeLanguage = (
     : DEFAULT_LANGUAGE
 }
 
-export const setLanguage = async (
-  lang: SupportedLanguageType
-): Promise<void> => {
-  await keyValueStorage.setItem({ key: LANGUAGE_STORAGE_KEY, value: lang })
-  await i18n.changeLanguage(lang)
+export const setLanguage = async ({
+  language
+}: ISetLanguageParams): Promise<void> => {
+  await keyValueStorage.setItem({
+    key: LANGUAGE_STORAGE_KEY,
+    value: language
+  })
+  await i18n.changeLanguage(language)
 }
 
 const resolveInitialLanguage =
@@ -50,7 +56,7 @@ const resolveInitialLanguage =
     }
     const locales = getLocales()
     const deviceTag = locales[0]?.languageCode ?? null
-    return getSafeLanguage(deviceTag)
+    return getSafeLanguage({ tag: deviceTag })
   }
 
 resolveInitialLanguage().then((lng) => {

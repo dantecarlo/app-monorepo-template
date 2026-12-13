@@ -12,7 +12,7 @@ export const useThemeToggle = (): IUseThemeToggleResult => {
   const { theme } = useThemeTokens()
 
   const onValueChange = useCallback((next: boolean) => {
-    void setTheme(next ? ThemeEnum.LIGHT : ThemeEnum.DARK)
+    void setTheme({ theme: next ? ThemeEnum.LIGHT : ThemeEnum.DARK })
   }, [])
 
   return { isLight: theme === ThemeEnum.LIGHT, onValueChange }

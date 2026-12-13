@@ -12,14 +12,17 @@ describe('AccentGradient', () => {
       </AccentGradient>
     )
     const gradient = screen.getByLabelText('Template')
-    const colorsOf = (node: unknown) =>
+    const colorsOf = ({ node }: { node: unknown }) =>
       JSON.parse(
         (
           node as { getAttribute: (name: string) => string | null }
         ).getAttribute('data-colors') ?? '[]'
       )
 
-    expect(colorsOf(gradient)).toEqual([colors.accentLight, colors.accent])
+    expect(colorsOf({ node: gradient })).toEqual([
+      colors.accentLight,
+      colors.accent
+    ])
     expect(
       (screen.getByText('T') as unknown as { parentElement: unknown })
         .parentElement

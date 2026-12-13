@@ -1,22 +1,24 @@
 import { expect, test } from 'vitest'
 
 import { createPassthroughOriginGuard } from '#src/ports/origin-guard/createPassthroughOriginGuard.helper'
-import { OriginGuardReasonEnum } from '#src/ports/origin-guard/originGuardReason.type'
+import { ORIGIN_GUARD_REASON_ENUM } from '#src/ports/origin-guard/originGuardReason.constant'
 
-const makeHeaders = (value: string | null) => ({
+const makeHeaders = ({ value }: { value: string | null }) => ({
   get: () => value
 })
 
 test('assertTrustedOrigin always trusts regardless of headers', () => {
   const guard = createPassthroughOriginGuard()
-  const result = guard.assertTrustedOrigin({ headers: makeHeaders(null) })
+  const result = guard.assertTrustedOrigin({
+    headers: makeHeaders({ value: null })
+  })
   expect(result.trusted).toBe(true)
 })
 
 test('assertTrustedOrigin reports the NOT_CONFIGURED reason', () => {
   const guard = createPassthroughOriginGuard()
   const result = guard.assertTrustedOrigin({
-    headers: makeHeaders('whatever')
+    headers: makeHeaders({ value: 'whatever' })
   })
-  expect(result.reason).toBe(OriginGuardReasonEnum.NOT_CONFIGURED)
+  expect(result.reason).toBe(ORIGIN_GUARD_REASON_ENUM.NOT_CONFIGURED)
 })

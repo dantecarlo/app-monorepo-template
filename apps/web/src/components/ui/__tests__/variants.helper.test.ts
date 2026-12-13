@@ -7,25 +7,24 @@ import { getDefaultConfig, twMerge } from 'tailwind-merge'
 import { compile } from 'tailwindcss'
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import {
-  tv,
-  type VariantUnionsType
-} from '@/components/ui/variants.helper'
+import { tv } from '@/components/ui/variants.helper'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
 
 // The Tailwind key of a token, as the tokens preset writes it: the token
 // amountHero is the utility text-amount-hero.
-const kebab = (key: string) =>
+const kebab = ({ key }: { key: string }) =>
   key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
-const TOKEN_FONT_SIZE_CLASSES = [
+const tokenFontSizeClasses = [
   ...Object.keys(fontSize),
   ...Object.keys(glyphSize)
-].map((key) => `text-${kebab(key)}`)
+].map((key) => `text-${kebab({ key })}`)
 
 const UI_DIR = join(import.meta.dirname, '..')
 
 // One class string resolved through the shared tv, as a block's base.
-const merged = (classes: string) => tv({ base: classes })()
+const merged = ({ classes }: { classes: string }) =>
+  tv({ base: classes })()
 
 // A utility of each namespace of the theme names: <utility>-<name> is the
 // class a token of that namespace makes.
@@ -111,7 +110,7 @@ const styleFiles = () =>
 
 describe('variants helper', () => {
   test('keeps every token font size beside a text colour', () => {
-    for (const size of TOKEN_FONT_SIZE_CLASSES) {
+    tokenFontSizeClasses.forEach((size) => {
       const variants = tv({
         base: `${size} text-text-primary`,
         variants: { tone: { success: 'text-success-text' } }
@@ -120,7 +119,7 @@ describe('variants helper', () => {
       expect(variants({ tone: 'success' })).toBe(
         `${size} text-success-text`
       )
-    }
+    })
   })
 
   test('lets a later token font size replace an earlier one', () => {
@@ -152,23 +151,25 @@ describe('variants helper', () => {
   })
 
   test('keeps only the last of two classes of one utility that carry token names', () => {
-    expect(TOKEN_PAIRS.map(([classes]) => merged(classes))).toEqual(
+    expect(TOKEN_PAIRS.map(([classes]) => merged({ classes }))).toEqual(
       TOKEN_PAIRS.map(([, kept]) => kept)
     )
   })
 
   test('keeps a shadow size beside a shadow colour, and the last of two shadow sizes', () => {
-    expect(merged('shadow-card shadow-accent')).toBe(
+    expect(merged({ classes: 'shadow-card shadow-accent' })).toBe(
       'shadow-card shadow-accent'
     )
-    expect(merged('shadow-accent shadow-card')).toBe(
+    expect(merged({ classes: 'shadow-accent shadow-card' })).toBe(
       'shadow-accent shadow-card'
     )
-    expect(merged('shadow-accent-glow shadow-card')).toBe('shadow-card')
+    expect(merged({ classes: 'shadow-accent-glow shadow-card' })).toBe(
+      'shadow-card'
+    )
   })
 
   test('resolves as before the pairs tailwind-merge already resolved', () => {
-    expect(RESOLVED_PAIRS.map(([classes]) => merged(classes))).toEqual(
+    expect(RESOLVED_PAIRS.map(([classes]) => merged({ classes }))).toEqual(
       RESOLVED_PAIRS.map(([, kept]) => kept)
     )
   })
@@ -194,7 +195,7 @@ describe('variants helper', () => {
     expect(
       namespaces.filter((key) => !Object.hasOwn(NAMESPACE_UTILITY, key))
     ).toEqual([])
-    expect(pairs.map(([classes]) => merged(classes))).toEqual(
+    expect(pairs.map(([classes]) => merged({ classes }))).toEqual(
       pairs.map(([, kept]) => kept)
     )
   })
@@ -209,18 +210,23 @@ describe('variants helper', () => {
         )
     )
     const durations = Object.keys(motion.duration).map(
-      (key) => `duration-${kebab(key)}`
+      (key) => `duration-${kebab({ key })}`
     )
     const css = compiler.build([...listed, ...durations, 'duration-300'])
     // The class of every rule the build wrote.
     const rules = new Set(
       [...css.matchAll(/\.([\w-]+) \{/gu)].map(([, name]) => name)
     )
-    const hasRule = (candidate: string) => rules.has(candidate)
+    const hasRule = ({ candidate }: { candidate: string }) =>
+      rules.has(candidate)
 
-    expect(listed.filter((candidate) => !hasRule(candidate))).toEqual([])
-    expect(hasRule('duration-300')).toBe(true)
-    expect(durations.filter(hasRule)).toEqual([])
+    expect(listed.filter((candidate) => !hasRule({ candidate }))).toEqual(
+      []
+    )
+    expect(hasRule({ candidate: 'duration-300' })).toBe(true)
+    expect(
+      durations.filter((candidate) => hasRule({ candidate }))
+    ).toEqual([])
   })
 
   test('reads the variants a tv config takes, and tells a union that drops or adds an option from them', () => {

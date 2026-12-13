@@ -3,13 +3,13 @@ import Animated from 'react-native-reanimated'
 
 import { Gradient } from '@/components/ui/Gradient/Gradient.component'
 import {
-  LOADING_SKELETON_STYLES,
+  loadingSkeletonStyles,
   ROUNDED_BY_VARIANT,
   SKELETON_SECTION_HEIGHT,
   SKELETON_SHIMMER_END,
-  SKELETON_SHIMMER_MID,
   SKELETON_SHIMMER_START,
-  SKELETON_SHIMMER_STYLES
+  skeletonShimmerMid,
+  skeletonShimmerStyles
 } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.style'
 import type { ILoadingSkeletonProps } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.type'
 import { useShimmer } from '@/components/ui/LoadingSkeleton/useShimmer.hook'
@@ -24,8 +24,8 @@ export const LoadingSkeleton = ({
 }: ILoadingSkeletonProps) => {
   const { t } = useAppTranslator()
   const { animatedStyle } = useShimmer()
-  const styles = useThemedStyles({ styles: LOADING_SKELETON_STYLES })
-  const shimmerMid = useThemedStyles({ styles: SKELETON_SHIMMER_MID })
+  const styles = useThemedStyles({ styles: loadingSkeletonStyles })
+  const shimmerMid = useThemedStyles({ styles: skeletonShimmerMid })
 
   return (
     <View
@@ -41,7 +41,7 @@ export const LoadingSkeleton = ({
       ]}
     >
       <Animated.View
-        style={[SKELETON_SHIMMER_STYLES.shimmer, animatedStyle]}
+        style={[skeletonShimmerStyles.shimmer, animatedStyle]}
       >
         <Gradient
           colors={[
@@ -51,7 +51,7 @@ export const LoadingSkeleton = ({
           ]}
           end={{ x: 1, y: 0 }}
           start={{ x: 0, y: 0 }}
-          style={SKELETON_SHIMMER_STYLES.shimmer}
+          style={skeletonShimmerStyles.shimmer}
         />
       </Animated.View>
     </View>

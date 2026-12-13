@@ -6,8 +6,8 @@ import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 // The typography scale of the mobile app: family, size, line height and
 // colour per variant, one sheet per theme so the text follows the active one.
-export const TEXT_VARIANT_STYLES = createThemedStyles({
-  build: (palette): Record<TextVariantType, TextStyle> => ({
+export const textVariantStyles = createThemedStyles({
+  build: ({ palette }): Record<TextVariantType, TextStyle> => ({
     amount: {
       color: palette.text.primary,
       fontFamily: `${fontFamily.display}_700Bold`,

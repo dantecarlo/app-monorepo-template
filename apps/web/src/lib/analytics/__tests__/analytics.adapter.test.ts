@@ -8,7 +8,11 @@ const client = vi.hoisted(() => ({ capture: vi.fn() }))
 
 vi.mock('@/lib/posthog/posthogClient.adapter', () => ({
   posthogClient: {
-    run: (call: (loaded: typeof client) => void) => call(client)
+    run: ({
+      call
+    }: {
+      call: (params: { client: typeof client }) => void
+    }) => call({ client })
   }
 }))
 

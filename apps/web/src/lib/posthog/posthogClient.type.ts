@@ -3,6 +3,17 @@
 // the SDK, assigns the SDK's client to it, so a call the SDK drops or renames
 // fails the type check there.
 
+import type {
+  POST_HOG_CONSENT_MODE_ENUM,
+  POST_HOG_PERSISTENCE_ENUM
+} from '@/lib/posthog/posthogClient.constant'
+
+export type PostHogConsentModeType =
+  (typeof POST_HOG_CONSENT_MODE_ENUM)[keyof typeof POST_HOG_CONSENT_MODE_ENUM]
+
+export type PostHogPersistenceType =
+  (typeof POST_HOG_PERSISTENCE_ENUM)[keyof typeof POST_HOG_PERSISTENCE_ENUM]
+
 // Every severity PostHog accepts; the port maps onto all of them but `trace`.
 export type PostHogLogLevelType =
   | 'debug'

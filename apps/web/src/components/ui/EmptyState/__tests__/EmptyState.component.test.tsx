@@ -5,7 +5,7 @@ import { EmptyState } from '@/components/ui/EmptyState/EmptyState.component'
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { withCopy } from '@/test/intl.helper'
 
-const messages = {
+const MESSAGES = {
   components: {
     emptyState: {
       message: 'There is nothing here yet.',
@@ -20,7 +20,7 @@ const renderEmptyState = ({
   title
 }: Partial<React.ComponentProps<typeof EmptyState>> = {}) =>
   render(
-    <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+    <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
       <EmptyState cta={cta} message={message} title={title} />
     </AppI18nProvider>
   )

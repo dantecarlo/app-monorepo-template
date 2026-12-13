@@ -5,21 +5,11 @@ import {
   type IObservabilityPort,
   type ISetUserParams,
   ObservabilityLevelEnum,
-  type ObservabilityLevelType,
   scrubPII
 } from '@app/core'
 import * as Sentry from '@sentry/nextjs'
 
-const SEVERITY_BY_LEVEL: Record<
-  ObservabilityLevelType,
-  Sentry.SeverityLevel
-> = {
-  [ObservabilityLevelEnum.DEBUG]: 'debug',
-  [ObservabilityLevelEnum.ERROR]: 'error',
-  [ObservabilityLevelEnum.FATAL]: 'fatal',
-  [ObservabilityLevelEnum.INFO]: 'info',
-  [ObservabilityLevelEnum.WARNING]: 'warning'
-}
+import { SEVERITY_BY_LEVEL } from '@/lib/observability/createSentryObservability.constant'
 
 const isEnabled = (): boolean => !!process.env.NEXT_PUBLIC_SENTRY_DSN
 

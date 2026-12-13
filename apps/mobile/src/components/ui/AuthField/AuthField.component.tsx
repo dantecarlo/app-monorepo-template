@@ -1,7 +1,7 @@
 import { Pressable, TextInput, View } from 'react-native'
 
 import { AUTH_FIELD_ICON_SIZE } from '@/components/ui/AuthField/AuthField.constant'
-import { AUTH_FIELD_STYLES } from '@/components/ui/AuthField/AuthField.style'
+import { authFieldStyles } from '@/components/ui/AuthField/AuthField.style'
 import type { IAuthFieldProps } from '@/components/ui/AuthField/AuthField.type'
 import { useAuthField } from '@/components/ui/AuthField/useAuthField.hook'
 import { Icon } from '@/components/ui/Icon/Icon.component'
@@ -29,7 +29,7 @@ export const AuthField = ({
   value
 }: IAuthFieldProps) => {
   const { colors: palette } = useThemeTokens()
-  const styles = useThemedStyles({ styles: AUTH_FIELD_STYLES })
+  const styles = useThemedStyles({ styles: authFieldStyles })
 
   const {
     onBlur,

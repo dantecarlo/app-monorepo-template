@@ -7,8 +7,8 @@ import {
 } from '@/components/ui/Toast/Toast.constant'
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const TOAST_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const toastStyles = createThemedStyles({
+  build: ({ palette }) => ({
     dismissGlyph: {
       color: palette.text.secondary,
       fontFamily: fontFamily.body,
