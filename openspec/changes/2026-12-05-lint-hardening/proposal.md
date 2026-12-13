@@ -34,9 +34,14 @@ The owner's words:
   specs to do it; let the Certifipago project adopt it"
 - 2026-12-05 07:55 (translated from Spanish): "Yes, all of it; you create everything needed so
   the rule comes out solid"
-- 2026-12-05 07:57 (translated from Spanish, as the Arquitecto relayed it): every rule ships with a
-  lint message that names the fix, an autofix or suggestion where safe, scaffolds proven by a
-  golden test, a wrong and right recipe in code-standards, and a documented one-file check.
+- 2026-12-05 07:57 (translated from Spanish): "everything we do should not stay only as rules,
+  but also how the agents can apply it, and not keep bouncing off the linter". The main session
+  relayed what it asks of every rule: a lint message that names the fix and where it goes, an
+  autofix or suggestion where the fix is mechanical and safe, scaffolding skills that emit
+  compliant code proven by a golden test, a wrong and right recipe in code-standards, and a
+  documented one-file check.
+- 2026-12-05 09:01 (translated from Spanish), on the three open questions of this proposal: "Yes,
+  I approve the recommendations".
 
 The members' definitions come from decisions the owner already took for Certifipago, adopted here
 word for word where they apply. Each of these was translated from Spanish:
@@ -98,13 +103,25 @@ The shared parts:
   set.
 - **One sequential runner (TOOLING-23).** The tooling package gains one helper for a sequential
   `await`, the only way a loop of awaits survives `local/no-loop`.
-- **Messages and recipes (LINT-12).** Every rule's message names its fix. An autofix exists only
-  where the rewrite keeps behaviour:
-  - a `let` never reassigned becomes a `const`;
-  - a binding with no importer is renamed to its case.
-
-  Each rule's section of `docs/code-standards.md` gains a wrong and right recipe and the one-file
-  check, `pnpm exec eslint <path>`.
+- **The agent's path for every rule (LINT-12, LINT-13).** The owner's rule of 07:57 is met by
+  five deliverables, each a task with its own test:
+  1. **A message that names the fix and where it goes**: what to write instead, and the path
+     pattern of the file that owns it (`<name>.constant.ts` beside the file, the block's
+     `<Name>.type.ts`), so an agent fixes it in one read.
+  2. **An autofix or a suggestion** wherever the rewrite is mechanical and keeps behaviour: a
+     `let` never reassigned becomes a `const`; a binding no other module imports is renamed to
+     its case; an exported one gets a suggestion. A move to another file, a rewrite of a loop
+     and a change of a signature with its callers are not mechanical, so their messages carry
+     the whole fix instead.
+  3. **Compliant scaffolds (LINT-13)**: the `component`, `screen`, `service`, `feature`, `store`,
+     `lib`, `modify` and `test` skills emit code that passes every rule of this unit from the
+     first write. Their TypeScript fences are updated in this change, and a golden test fills
+     each fence with a sample name and lints it, failing on any finding.
+  4. **A recipe**: each rule's section of `docs/code-standards.md` holds a wrong and right
+     example per kind of finding, and the `arch` skill points to those sections.
+  5. **A one-file check**: `docs/code-standards.md` documents how an agent checks one touched
+     file before the full gate, `pnpm exec eslint <path>` from the root, and
+     `pnpm verify:no-force --path <path>` for the sweep.
 - **Seam-09 follows (SEAM-09).** The fixture of "the base rules" moves its interface into a type
   file, since `local/type-placement` now reports it. "The suffix contract" scenario becomes "the
   placement rules".
@@ -153,23 +170,46 @@ written over #108's version of it.
 - What #108 builds: the layer contract, `local/layer-imports`, `verify:architecture` and the
   `layers` generator.
 
+## Decided questions
+
+The owner approved the three recommendations on 2026-12-05 at 09:01:
+
+- **Q1.** A module `new Set([...])` or `new Map([...])` whose every argument is a constant is a
+  constant: ALL_CAPS, in a constant file (LINT-06, LINT-07).
+- **Q2.** A service domain holds one helper, `<domain>Source.helper.ts`, the name the `service`
+  skill emits (ARCH-11).
+- **Q3.** A golden test lints the TypeScript fences of each scaffolding skill (LINT-13), for the
+  eight skills the 07:57 rule names.
+
 ## Open questions
 
-- **Q1.** A module `new Set([...])` or `new Map([...])` of literals: is it a constant (ALL_CAPS,
-  in a constant file) or a value built at load (camelCase, where it is)? The two Certifipago
-  decisions disagree: "never a call result" against "a Set or Map built at load stays camelCase".
-  Recommended: a constant when every argument is a constant, because the value is fixed data.
-- **Q2.** Does a service domain follow the one-helper block rule? Recommended: yes, one helper
-  under the name the `service` skill emits (`<domain>Source.helper.ts`). Every domain holds one
-  today, so nothing moves.
-- **Q3.** "Scaffolds proven by a golden test": the template has no generator, only the TypeScript
-  fences of the scaffolding skills with `{Name}` placeholders. Recommended: one test that fills
-  each fence of the `component`, `screen`, `service`, `store`, `lib`, `feature`, `mock` and `test`
-  skills with a sample name and lints it against this unit's rules, failing on any finding.
+- **Q4.** The LAW "Check the present before acting on a note" has no detector, so four of the
+  five deliverables of 07:57 cannot apply to it: no message, no autofix, no scaffold and no
+  one-file check. It ships its LAW text and its paragraph under § What backs each LAW, as
+  Certifipago #1003 does. Recommended: accept it as review only.
+
+## Rule files
+
+The rule files this change writes, which its `approval.json` lists on the owner's yes:
+
+- `eslint.config.mjs`, `eslint.rules.mjs` and `eslint-local-rules/**`: the rules, their
+  detectors, cases and fixtures.
+- the gates: scripts/verify-no-force.mjs and scripts/verify-no-force.test.mjs (new),
+  `scripts/verify-structure.mjs` and `scripts/verify-structure.test.mjs`.
+- the contracts: `.agents/contracts/gates.json`, `.agents/contracts/architecture.json`, and
+  `.agents/contracts/dependencies.json` for the tooling package's new export.
+- `.claude/skills/**`: the eight scaffolding skills, `arch`, the four skills whose fences the
+  sweep cannot read, and the skills' `.mjs` files the hardening rules reach.
+- `AGENTS.md`, for the LAW.
+- `template.manifest.json` and `knip.json`, for the owners and entries of the new files.
+
+The no-force hook's folder, `scripts/agent-harness/no-force/`, is a locked rule path, which no
+approval can cover. So the sweep imports its readers and adds nothing there. The sweep, its
+constant file and its test live under `scripts/`.
 
 ## Affected specs
 
-- harness/lint-rules (new, prefix `LINT`): added LINT-01 to LINT-12
+- harness/lint-rules (new, prefix `LINT`): added LINT-01 to LINT-13
 - harness/architecture (created by #108): added ARCH-11
 - `openspec/specs/harness/dependency-seams/spec.md`: modified SEAM-09
 - `openspec/specs/packages/tooling/spec.md`: added TOOLING-23

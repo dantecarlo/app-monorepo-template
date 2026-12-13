@@ -3,19 +3,21 @@
 > **Change:** `2026-12-05-lint-hardening`
 > **ID prefix:** `ARCH`
 
-The living spec harness/architecture is created by the change
-`2026-12-05-src-structure-and-layer-contract` (#108), with ARCH-01 to ARCH-10. This change applies
-after it, so ARCH-11 is the next free ID; if #108 archives with more requirements, ARCH-11 takes
-the next free number at apply.
+The living spec harness/architecture came with #108, with ARCH-01 to ARCH-10; ARCH-11 is the
+next free ID.
 
 ## ADDED Requirements
 
 ### Requirement: ARCH-11 — A block holds at most one helper, named after it, a hook included
 
-The layer contract .agents/contracts/architecture.json, which #108 creates, SHALL state, for every layer with blocks
-except `lib` and `services`, that a block holds at most one `.helper.ts`, named after the block
-(`<Name>.helper.ts`). The `services` layer waits on Q2 of the proposal; a library seam under
-`lib` holds as many modules as its library needs.
+The layer contract `.agents/contracts/architecture.json` SHALL name, in the `block` of every layer
+with blocks except `lib`, the one helper a block may hold:
+- `{Name}.helper.ts` for a screen, a screen's own component, a provider, a container, a template
+  and a ui block;
+- `{name}Source.helper.ts` for a service domain, the name the `service` skill emits (the owner,
+  2026-12-05 09:01).
+
+A library seam under `lib` holds as many modules as its library needs.
 
 In the `hooks` layer and in a block's `hooks/` folder, a hook `<useName>.hook.ts` SHALL be a block
 of one file: its one helper is `<useName>.helper.ts`, beside it.

@@ -8,7 +8,8 @@ of its own:
   `apps/mobile`, `packages/*`, `scripts/`, `eslint-local-rules/`, `.claude/`;
 - **on:** the rule is turned on at `error` by pattern, over a tree that already passes.
 
-No rule is turned on over code that still breaks it, and no allowlist is written.
+No rule is turned on over code that still breaks it, and no allowlist is written. The five
+deliverables of the owner's rule of 2026-12-05 07:57 are T13 to T17, each with its own test.
 
 - [ ] T1 — `pnpm lint:tooling` and its gate step; the root tooling block of `eslint.config.mjs` ready to take this unit's rules, with none on yet; the fixture case for a new app and the tooling case planted red · Requirements: LINT-01 · Commit: —
 - [ ] T2 — `local/no-inline-directive` and its detector, planted red; `noInlineConfig` and `ban-ts-comment` off; the census finds no site, so it goes straight on · Requirements: LINT-02 · Commit: —
@@ -21,10 +22,14 @@ No rule is turned on over code that still breaks it, and no allowlist is written
 - [ ] T9 — `local/type-placement`, planted red; purge of the 113 production and 41 test declarations, derived and schema types into type files with `import type`; `local/suffix-contract` removed; the SEAM-09 fixture cases updated · Requirements: LINT-08, SEAM-09 · Commit: —
 - [ ] T10 — `local/single-object-params`: the one-parameter, callee, JSX and place-and-type cases planted red; the name lists removed; purge by area; flipped to `error` with tests and `.mjs` in scope · Requirements: LINT-09 · Commit: —
 - [ ] T11 — `local/test-each-title`, planted red; the census finds no site, so it goes straight on · Requirements: LINT-10 · Commit: —
-- [ ] T12 — the sweep on the no-force hook's readers, planted red with every source of the design's table; the verdict key of `forms.mjs` renamed and the seven unreadable fences rewritten; `verify:no-force` as a gate step · Requirements: LINT-11 · Commit: —
-- [ ] T13 — every rule's `meta.docs.url`, message and recipe: the wrong and right fences and the one-file check in `docs/code-standards.md` §1.1, §3.1, §4, §5, §9, §11 and §20, and the §21 rows of the proposal · Requirements: LINT-12 · Commit: —
-- [ ] T14 — the helper key of the layer contract, `verify:structure` reading it, the `layers` generator, and `docs/architecture/shared.md` regenerated · Requirements: ARCH-11 · Commit: —
-- [ ] T15 — the LAW "Check the present before acting on a note" in `AGENTS.md`, with its paragraph under § What backs each LAW of `docs/code-standards.md`; `codex-budget:test` green · Requirements: none · Commit: —
-- [ ] T16 — the Template → Certifipago ledger row brought to what landed, and the adoption notes of `docs/propagation.md` (the rule renames, the `STRICT_ES_AREAS` that go, #1026's scripts replaced by the sweep) · Requirements: none · Commit: —
-- [ ] T17 — `sync` of every living spec whose evidence lines the purge moved, listed by `pnpm report:spec-drift` · Requirements: none · Commit: —
-- [ ] T18 — the verify report, `pnpm validate`, and the archive · Requirements: none · Commit: —
+- [ ] T12 — the sweep, scripts/verify-no-force.mjs on the no-force hook's readers, planted red with every source of the design's table; the seven unreadable fences rewritten; `verify:no-force` and its test as gate steps · Requirements: LINT-11 · Commit: —
+- [ ] T13 — deliverable 1: every message of every rule names the fix, and the placement messages the path pattern of the file it goes to; its test reads every message · Requirements: LINT-12 · Commit: —
+- [ ] T14 — deliverable 2: the autofixes and suggestions of LINT-04 and LINT-07, and the test that every fix leaves code its rule no longer reports · Requirements: LINT-12 · Commit: —
+- [ ] T15 — deliverable 3: the TypeScript fences of the `component`, `screen`, `service`, `feature`, `store`, `lib`, `modify` and `test` skills made whole files that pass every rule, and the golden scaffold test that fills and lints them · Requirements: LINT-13 · Commit: —
+- [ ] T16 — deliverable 4: each rule's `meta.docs.url` and its wrong and right recipe per kind in `docs/code-standards.md` §1.1, §3.1, §4, §5, §9, §11 and §20, the §21 rows of the proposal, and the `arch` skill pointing to every recipe; its test reads them · Requirements: LINT-12 · Commit: —
+- [ ] T17 — deliverable 5: the one-file checks documented in `docs/code-standards.md`, and `--path` on the sweep; its test runs the sweep on one file · Requirements: LINT-12 · Commit: —
+- [ ] T18 — the helper key of the layer contract, `verify:structure` reading it, the `layers` generator, and `docs/architecture/shared.md` regenerated · Requirements: ARCH-11 · Commit: —
+- [ ] T19 — the LAW "Check the present before acting on a note" in `AGENTS.md`, with its paragraph under § What backs each LAW of `docs/code-standards.md`; `codex-budget:test` green · Requirements: none · Commit: —
+- [ ] T20 — the Template → Certifipago ledger row brought to what landed, and the adoption notes of `docs/propagation.md` (the rule renames, the `STRICT_ES_AREAS` that go, #1026's scripts replaced by the sweep) · Requirements: none · Commit: —
+- [ ] T21 — `sync` of every living spec whose evidence lines the purge moved, listed by `pnpm report:spec-drift` · Requirements: none · Commit: —
+- [ ] T22 — the verify report, the gate left to CI, and the archive · Requirements: none · Commit: —

@@ -7,7 +7,9 @@ A new living spec. At archive it is written from `openspec/templates/spec.md` wi
 `LINT`. It governs:
 - the rules of this unit and their detectors under `eslint-local-rules/`;
 - the constant classifier they share;
-- the no-force sweep under `scripts/agent-harness/no-force/`;
+- the no-force sweep, scripts/verify-no-force.mjs (new), which imports the readers of
+  `scripts/agent-harness/no-force/`;
+- the golden scaffold test over the scaffolding skills;
 - the `lint:tooling` and `verify:no-force` steps of `.agents/contracts/gates.json`.
 
 Its `Derived from` line names `docs/code-standards.md` and `AGENTS.md`.
@@ -180,7 +182,8 @@ script, beside its owner (decision 7).
 
 The classifier SHALL follow the owner's decision 1 and option C:
 - **A constant:** a data literal, a literal that holds a call, an alias of a constant, an
-  expression of constants only, and a path built only from constants and `import.meta.url`.
+  expression of constants only, a path built only from constants and `import.meta.url`, and a
+  `new Set` or `new Map` whose every argument is a constant (the owner, 2026-12-05 09:01).
 - **Not a constant:** a call result, a property of a call result, a function, and an object
   made only of functions, which is a service.
 
@@ -204,9 +207,10 @@ The rule replaces the constant half of `local/suffix-contract`.
 #### Scenario: option C
 
 - **GIVEN** at module scope of a helper: `createClient()`, `{ retry: backoff() }`,
-  `getConfig().name`, and an object made only of arrow functions
+  `getConfig().name`, an object made only of arrow functions, `new Set(['a', 'b'])` and
+  `new Set(readNames())`
 - **WHEN** the rule runs
-- **THEN** it reports only the object literal that holds a call
+- **THEN** it reports only the object literal that holds a call and the `Set` of literals
 - **Test:** `eslint-local-rules/index.test.mjs` › "the constant classifier follows option C"
 
 #### Scenario: a path constant of a script
@@ -246,10 +250,11 @@ and only offer a suggestion for an exported one.
 
 #### Scenario: the two cases
 
-- **GIVEN** `const defaultTheme = { mode: 'light' }` and `const QUERY_CLIENT = createQueryClient()`
+- **GIVEN** `const defaultTheme = { mode: 'light' }`, `const keys = new Set(['a'])` and
+  `const QUERY_CLIENT = createQueryClient()`
 - **WHEN** the rule runs with fixes applied
-- **THEN** it reports both, renames the first to `DEFAULT_THEME` with its references, and asks for
-  camelCase on the second
+- **THEN** it reports all three, renames the first to `DEFAULT_THEME` and the second to `KEYS`
+  with their references, and asks for camelCase on the third
 - **Test:** `eslint-local-rules/index.test.mjs` › "a fixed value is ALL_CAPS and a value made at run time camelCase"
 
 #### Scenario: a framework constant
@@ -385,12 +390,15 @@ that does what the LAW "A check is never forced or skipped" forbids. It reads:
   share one definition.
 - **Workflows:** `continue-on-error`.
 - **Shell:** an `|| true` that swallows a failure.
-- **Code:** in JavaScript and TypeScript, a `force: true` property, a forcing option or
-  `HUSKY: '0'` in an argument list or environment handed to a process call, and a skipped or
-  `todo` test.
+- **Code:** in JavaScript and TypeScript, a `force: true` property of an object handed to a
+  call, a forcing option or `HUSKY: '0'` in an argument list or environment handed to a process
+  call, and a skipped or `todo` test.
 - **Directives:** the inline directives of LINT-02, in the files ESLint does not lint.
 
-It SHALL fail closed: a command it cannot read is a finding naming its fence or line.
+It SHALL fail closed: a command it cannot read is a finding naming its fence or line. With
+`--path <file>` it reads that one file, the one-file check of LINT-12. It lives under `scripts/`
+and imports the hook's readers: the hook's folder is a locked rule path, and the sweep adds
+nothing there.
 
 The registered exceptions of `AGENTS.md` pass, each only in its own file:
 - `taskkill /T /F` and `taskkill /F /PID` under `scripts/agent-harness/reaper/` and in
@@ -407,7 +415,7 @@ The sweep reads them from its constant file, which a test holds equal to the LAW
   `git push --force`, and a shell script ending a command with `|| true`
 - **WHEN** the sweep runs
 - **THEN** it names all three and exits 1
-- **Test:** `scripts/agent-harness/no-force/sweep.test.mjs` › "a workflow, a package script and a shell script are read"
+- **Test:** `scripts/verify-no-force.test.mjs` › "a workflow, a package script and a shell script are read"
 
 #### Scenario: a doc fence
 
@@ -415,7 +423,7 @@ The sweep reads them from its constant file, which a test holds equal to the LAW
   whose command holds a `<file>` redirection placeholder
 - **WHEN** the sweep runs
 - **THEN** it names the first as a skip and the second as unreadable, and exits 1
-- **Test:** `scripts/agent-harness/no-force/sweep.test.mjs` › "a doc fence is read like a command, and one it cannot read fails closed"
+- **Test:** `scripts/verify-no-force.test.mjs` › "a doc fence is read like a command, and one it cannot read fails closed"
 
 #### Scenario: code
 
@@ -423,7 +431,7 @@ The sweep reads them from its constant file, which a test holds equal to the LAW
   and a `test.skip`
 - **WHEN** the sweep runs
 - **THEN** it names all three
-- **Test:** `scripts/agent-harness/no-force/sweep.test.mjs` › "a force or skip in code is refused"
+- **Test:** `scripts/verify-no-force.test.mjs` › "a force or skip in code is refused"
 
 #### Scenario: the registered exceptions
 
@@ -432,30 +440,98 @@ The sweep reads them from its constant file, which a test holds equal to the LAW
 - **WHEN** the sweep runs
 - **THEN** it names only the second, and its exception list equals the registered exceptions of
   `AGENTS.md`
-- **Test:** `scripts/agent-harness/no-force/sweep.test.mjs` › "the registered exceptions pass only where AGENTS.md registers them"
+- **Test:** `scripts/verify-no-force.test.mjs` › "the registered exceptions pass only where AGENTS.md registers them"
 
 #### Scenario: this repository
 
 - **GIVEN** this repository's tracked files
 - **WHEN** the sweep runs
 - **THEN** it reports nothing and exits 0
-- **Test:** `scripts/agent-harness/no-force/sweep.test.mjs` › "the sweep finds nothing in this repository"
+- **Test:** `scripts/verify-no-force.test.mjs` › "the sweep finds nothing in this repository"
 
-### Requirement: LINT-12 — Every rule of this unit names its fix and has its recipe
+### Requirement: LINT-12 — Every rule of this unit tells an agent how to comply
 
-Every rule of this unit SHALL carry a `meta.docs.url` pointing at its section of
-`docs/code-standards.md`. That section SHALL hold a wrong and a right fenced example and name the
-one-file check, `pnpm exec eslint <path>`, run from the repository root.
+The owner, 2026-12-05 07:57 (translated from Spanish): "everything we do should not stay only as
+rules, but also how the agents can apply it, and not keep bouncing off the linter". Every rule of
+this unit SHALL ship four things.
 
-Every message of every rule SHALL name the change that fixes it. A rule SHALL offer an autofix only
-where the rewrite keeps behaviour, as LINT-04 and LINT-07 state.
+**A message naming the fix and where it goes.** Every message SHALL say what to write instead.
+When the fix moves code to another file, it SHALL also name that file's path pattern:
+`<name>.constant.ts` or `<name>.constant.mjs` beside the file, or the block's `<Name>.type.ts`.
+
+**An autofix or suggestion.** A rule SHALL fix where the rewrite is mechanical and keeps behaviour,
+as LINT-04 and LINT-07 state, and every fix SHALL leave code the rule no longer reports.
+
+**A recipe.** Every rule SHALL carry a `meta.docs.url` pointing at its section of
+`docs/code-standards.md`. That section SHALL hold a wrong and a right fenced example for each kind
+of finding. The `arch` skill SHALL point to every such section.
+
+**A one-file check.** `docs/code-standards.md` SHALL document how an agent checks one touched file
+before the full gate: `pnpm exec eslint <path>` from the repository root, and
+`pnpm verify:no-force --path <path>` for the sweep (LINT-11).
 
 **Evidence:** written at apply time, when the code exists.
 
-#### Scenario: the rules of this unit
+#### Scenario: a message names the fix and where it goes
 
-- **GIVEN** every rule this spec states
-- **WHEN** the test reads each rule's `meta` and the section its URL names
-- **THEN** every rule has a URL, every section has a wrong and a right fence and the one-file
-  check, and no message is empty of a fix
-- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening rule names its fix and its recipe"
+- **GIVEN** every message of every rule this spec states
+- **WHEN** the test reads them
+- **THEN** each names the code to write, and the messages of LINT-06 and LINT-08 name the path
+  pattern of the file the fix goes to
+- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening message names the fix and where it goes"
+
+#### Scenario: a fix leaves nothing to report
+
+- **GIVEN** every invalid case of a rule of this unit that declares a fix
+- **WHEN** the fix is applied and the rule runs again on the output
+- **THEN** the output parses and the rule reports nothing on the code it fixed
+- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening fix leaves code its rule no longer reports"
+
+#### Scenario: the recipes
+
+- **GIVEN** every rule this spec states, `docs/code-standards.md` and the `arch` skill
+- **WHEN** the test reads each rule's URL, the section it names and the skill
+- **THEN** every section holds a wrong and a right fence, and the skill links every section
+- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening rule has its recipe, and the arch skill points to it"
+
+#### Scenario: the one-file check
+
+- **GIVEN** `docs/code-standards.md`, a planted file with a `let`, and the sweep run with `--path`
+  on a script holding `git push --force`
+- **WHEN** the test reads the doc and runs the sweep on that one file
+- **THEN** the doc names both commands, and the sweep reports that one file only
+- **Test:** `scripts/verify-no-force.test.mjs` › "one file is checked with --path, and the doc names the one-file checks"
+
+### Requirement: LINT-13 — The scaffolding skills emit code this unit passes
+
+The `component`, `screen`, `service`, `feature`, `store`, `lib`, `modify` and `test` skills SHALL
+hold only TypeScript fences that parse and pass every rule of this unit, so an agent's first write
+from them draws no finding (the owner's answer to Q3, 2026-12-05 09:01).
+
+Each such fence SHALL name, in its first line, the file it belongs to: a comment holding its path
+with the skill's placeholders. The golden test SHALL fill the placeholders with a sample name, lint
+each fence as that file of the fixture app and fail on any finding of this unit's rules. A
+fragment that is no whole file is fenced as `text`, never as TypeScript.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: the eight skills
+
+- **GIVEN** the eight scaffolding skills of this repository
+- **WHEN** the golden test fills and lints every TypeScript fence
+- **THEN** every fence parses and has no finding of this unit's rules
+- **Test:** `eslint-local-rules/index.test.mjs` › "every scaffolding skill fence passes the hardening rules"
+
+#### Scenario: a fence that breaks a rule
+
+- **GIVEN** a planted skill whose component fence declares an interface and a `let`
+- **WHEN** the golden test runs on it
+- **THEN** it names the skill, the fence and both findings, and fails
+- **Test:** `eslint-local-rules/index.test.mjs` › "a scaffolding fence that breaks a hardening rule fails the golden test"
+
+#### Scenario: a fence with no file
+
+- **GIVEN** a planted skill with a TypeScript fence whose first line names no file
+- **WHEN** the golden test runs on it
+- **THEN** it names the fence as one it cannot place, and fails
+- **Test:** `eslint-local-rules/index.test.mjs` › "a scaffolding fence that names no file fails closed"

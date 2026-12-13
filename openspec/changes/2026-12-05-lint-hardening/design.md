@@ -23,7 +23,7 @@ The classifier reads through `as const`, `satisfies` and a type assertion, and t
 | An identifier or member chain that ends at a constant | constant (an alias) | decision 1 |
 | A unary, binary, logical or conditional expression of constants only | constant | decision 1 |
 | `fileURLToPath`, `new URL`, `path.join`, `path.resolve` or `path.dirname` over constants and `import.meta.url` | constant (a path) | decision 7 |
-| `new Set(...)` or `new Map(...)` of literals | waits on Q1; the recommendation is constant | — |
+| `new Set(...)` or `new Map(...)` whose every argument is a constant | constant | Q1, 2026-12-05 09:01 |
 | Any other call or `new`, or a member of a call result | runtime | option C |
 | An arrow or function expression | function | — |
 
@@ -33,7 +33,9 @@ listed.
 
 ### 2. The sweep reads files with the hook's own readers
 
-The sweep lives at scripts/agent-harness/no-force/sweep.mjs (new). It turns every tracked file into
+The sweep lives at scripts/verify-no-force.mjs (new), with its detector and constant file beside
+it under `scripts/`. The hook's folder, `scripts/agent-harness/no-force/`, is a locked rule path
+that no approval covers, so the sweep only imports from it. It turns every tracked file into
 commands and nodes and hands each to the reader that already decides an agent's call:
 - `bashForce` and `powershellForce` of `scripts/agent-harness/no-force/command.mjs` for
   commands;
@@ -50,7 +52,7 @@ It needs no second spelling of what is forbidden.
 | `package.json` | every value of `scripts` |
 | `*.py` | every string handed to `subprocess` or `os.system` |
 | `*.md` | every fence tagged `sh`, `bash`, `shell`, `console`, `powershell`, `pwsh` or `ps1`; the prompt and output lines of a `console` fence dropped |
-| `*.{js,mjs,cjs,ts,tsx}` | the AST: `force: true`; an array or string literal handed to `spawn`, `spawnSync`, `exec`, `execSync`, `execFile`, `execFileSync` or `execa`; an `env` holding `HUSKY: '0'`; a `.skip`, `.todo` or `.fixme` on `test`, `it` or `describe` |
+| `*.{js,mjs,cjs,ts,tsx}` | the AST: `force: true` in an object handed to a call; an array or string literal handed to `spawn`, `spawnSync`, `exec`, `execSync`, `execFile`, `execFileSync` or `execa`; an `env` holding `HUSKY: '0'`; a `.skip`, `.todo` or `.fixme` on `test`, `it` or `describe` |
 
 A fence whose command the reader returns `{ unreadable }` for is a finding, so a placeholder fence
 fails closed. The seven fences the census found are rewritten in this change, with a concrete
@@ -60,8 +62,8 @@ example in place of the placeholder:
 - two in `docs/propagation.md`.
 
 The forbidden forms the hook keeps as data (`scripts/agent-harness/no-force/forms.mjs`) are never
-handed to a process, so the AST walk does not read them as a command. The one `force: true` there,
-a verdict object, is renamed to `forced: true`.
+handed to a process, so the AST walk does not read them as a command. The one `force: true` there
+is a verdict the reader returns, not an option handed to a call, so it stays.
 
 ### 3. `lint:tooling` lints the root tooling with this unit's rules only
 
