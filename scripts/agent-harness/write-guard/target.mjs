@@ -115,6 +115,19 @@ export const inSurface = ({ actor, relative }) => {
   )
 }
 
+// Claude Code's own folder: `.claude/` at the root of the nearest checkout
+// that holds the target, or in the home folder. A checkout Claude Code
+// places under `.claude/worktrees/` is read from its own root, so its other
+// files are not in it.
+const CLAUDE_FOLDER = '.claude/'
+
+const inClaudeFolder = ({ where }) =>
+  [where.relative, where.homeRelative].some(
+    (relative) =>
+      typeof relative === 'string' &&
+      relative.toLowerCase().startsWith(CLAUDE_FOLDER)
+  )
+
 const finding = ({ kind, level, ...details }) => ({
   kind,
   level,
@@ -171,7 +184,12 @@ export const judgeTarget = ({
   }
   const rule = uncoveredRuleOf({ holds, host, policy, where })
   if (rule !== undefined) {
-    return finding({ kind: FINDING_KIND.rule, level: LEVEL.ask, rule })
+    return finding({
+      claudeFolder: inClaudeFolder({ where }),
+      kind: FINDING_KIND.rule,
+      level: LEVEL.ask,
+      rule
+    })
   }
   const outsideSurface =
     held &&
