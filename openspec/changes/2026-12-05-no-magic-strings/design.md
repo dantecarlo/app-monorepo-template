@@ -47,10 +47,10 @@ or a literal over only in the files where it is on, and only what it reports the
   function. So a hand-over can be neither looser nor stricter than its rule. What the rule
   exempts falls through to the family: Certifipago's placement rule passes `metadata`, `config`,
   `viewport` and `unstable_settings` by name and does not call a call's result a constant, so
-  `{ title: 'Items' }` in `metadata` and `'a'` in `fn('a')` stay the family's; its route rule's
-  detector picks the mobile or the web matcher by the file's app, reads only a template literal's
-  first quasi and exempts `*_ROUTE_PREFIX` declarations, and each of those choices carries over
-  unchanged. A pattern copied into the entry, the option this replaced, would drift from the rule
+  `{ title: 'Items' }` in `metadata` and `'a'` in `fn('a')` stay the family's; its route rule
+  matches with one function over both route sources, the mobile regex and the web set, reads only
+  a template literal's first quasi and exempts `*_ROUTE_PREFIX` declarations, and the detector
+  its adoption exports wraps those three, so each choice carries over unchanged. A pattern copied into the entry, the option this replaced, would drift from the rule
   and drop or double-report exactly those cases.
 
 **Where owners and destinations come from.** No layer, folder, home, seam, token source,

@@ -935,8 +935,8 @@ or a kind of literal (such as a route path) only in a file where the config turn
 what that rule itself reports there. The config block that turns such a rule on SHALL say so in
 its shared settings, `settings.literals.handOver`, over the same files: the rule, and its
 detector, the exported function the rule itself calls to find what it reports (for example the
-`findMisplacedConstants` of a constant placement rule, or a route rule's detector, which picks
-each app's matcher and reads a template literal's first quasi as the rule does). The classifier
+`findMisplacedConstants` of a constant placement rule, or a route rule's detector, which matches
+a value and reads a template literal's first quasi as the rule does). The classifier
 SHALL call that same detector for the file and leave to the rule exactly the declarations and
 literals it returns. A literal the detector does not return, because the rule exempts or skips it,
 SHALL fall through to the family. In a file no entry covers, nothing is handed over. Handing over

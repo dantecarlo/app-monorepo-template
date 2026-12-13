@@ -271,10 +271,13 @@ first):
   - its `local/type-placement`, on today for `apps/**` and `packages/**`, whose detector judges
     an interface and a type alias only, since an enum is a value there, so an enum's literals
     stay the family's;
-  - its `local/no-route-literal`, whose detector picks the mobile or the web matcher by the file's
-    app, reads a template literal's first quasi and exempts `*_ROUTE_PREFIX` declarations. Its
-    one `ROUTE_LITERAL_OVERRIDE` block serves both apps because the detector, not the entry,
-    tells them apart; an entry with a pattern of its own would need one block per app.
+  - its `local/no-route-literal`. Its matcher, `isRouteLiteral(value)`, is one function over both
+    route sources, the mobile route-group regex and the web route set, and takes no file; only the
+    owner a message names, `routeOwnerFor(filename)`, depends on the app. The rule's walk is inline
+    in its rule today, so no single detector is exported. This adoption step exports one that
+    wraps `isRouteLiteral`, the first-quasi read of a template literal and
+    `isDynamicRouteBaseDeclaration` (the `*_ROUTE_PREFIX` exemption), the rule then calls it, and
+    the hand-over entry of its one `ROUTE_LITERAL_OVERRIDE` block names it.
 - **Its contracts.** Certifipago's `.agents/contracts/architecture.json` has another schema
   (`apps.<app>.layers.<name>`). It writes a reader that answers the eight questions of LIT-28 for
   that schema, and its own literals contract (LIT-27), whose `route-path` home is
