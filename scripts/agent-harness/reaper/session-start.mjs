@@ -107,19 +107,17 @@ export const sessionStart = async ({
   stdout
 }) => {
   const { loaded, loadError } = await tryLoad({ load })
-  let timer
   // The timer holds the process until each race is decided, so a check or
   // a reaper that hangs on nothing still ends in its line, never in Node's
   // unsettled-await exit 13; `finally` clears it.
-  const deadline = new Promise((done) => {
-    timer = setTimeout(
-      () => done(TIMED_OUT),
-      boundMs ??
-        (loaded?.contract.boundSeconds ?? FALLBACK_BOUND_SECONDS) *
-          MS_PER_SECOND +
-          MARGIN_MS
-    )
-  })
+  const { promise: deadline, resolve: done } = Promise.withResolvers()
+  const timer = setTimeout(
+    () => done(TIMED_OUT),
+    boundMs ??
+      (loaded?.contract.boundSeconds ?? FALLBACK_BOUND_SECONDS) *
+        MS_PER_SECOND +
+        MARGIN_MS
+  )
   try {
     const checked = await Promise.race([
       reportMcp({ checkMcp, stderr, stdout }),

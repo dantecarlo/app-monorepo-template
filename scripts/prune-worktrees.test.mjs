@@ -1509,7 +1509,7 @@ test(
       args: ['remote', 'set-url', 'origin', `ssh://${LOOPBACK}/origin.git`],
       cwd: main
     })
-    let pid
+    const ssh = { pid: undefined }
     try {
       const run = spawnSync(process.execPath, [SCRIPT, '--quiet'], {
         cwd: main,
@@ -1518,18 +1518,24 @@ test(
         timeout: STALL_GUARD_MS
       })
       assert.ok(existsSync(pidFile), `the ssh command never started: ${run.stderr}`)
-      pid = Number(readFileSync(pidFile, 'utf8'))
+      ssh.pid = Number(readFileSync(pidFile, 'utf8'))
       assert.equal(run.status, EXIT_OK, `${run.error ?? ''} ${run.stderr}`)
       assert.match(run.stdout, /skipped: git fetch --prune origin did not finish/u)
       assert.ok(existsSync(paths['feat/stalled-ssh']))
-      let waited = 0
-      while (isRunning({ pid }) && waited < ENDED_WITHIN_MS) {
+      const wait = { waited: 0 }
+      while (isRunning({ pid: ssh.pid }) && wait.waited < ENDED_WITHIN_MS) {
         await new Promise((done) => setTimeout(done, POLL_MS))
-        waited += POLL_MS
+        wait.waited += POLL_MS
       }
-      assert.equal(isRunning({ pid }), false, `ssh command ${pid} still runs`)
+      assert.equal(
+        isRunning({ pid: ssh.pid }),
+        false,
+        `ssh command ${ssh.pid} still runs`
+      )
     } finally {
-      if (pid !== undefined && isRunning({ pid })) process.kill(pid)
+      if (ssh.pid !== undefined && isRunning({ pid: ssh.pid })) {
+        process.kill(ssh.pid)
+      }
     }
   }
 )

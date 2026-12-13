@@ -85,12 +85,13 @@ const problemOf = ({ hook }) => {
 export const readHookSource = ({ root }) => {
   const path = join(root, HOOKS_SOURCE)
   if (!existsSync(path)) return null
-  let parsed
-  try {
-    parsed = JSON.parse(readFileSync(path, 'utf8'))
-  } catch (error) {
-    throw new Error(`${HOOKS_SOURCE} does not parse: ${error.message}`)
-  }
+  const parsed = (() => {
+    try {
+      return JSON.parse(readFileSync(path, 'utf8'))
+    } catch (error) {
+      throw new Error(`${HOOKS_SOURCE} does not parse: ${error.message}`)
+    }
+  })()
   const hooks = parsed?.hooks
   if (!Array.isArray(hooks) || hooks.length === 0) {
     throw new Error(`${HOOKS_SOURCE} holds no non-empty "hooks" list`)

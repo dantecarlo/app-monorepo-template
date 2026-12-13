@@ -70,7 +70,9 @@ const NOOP_GATEWAY: IAuthGateway = createNoopAuthGateway({
   message: SUPABASE_NOT_CONFIGURED_MESSAGE
 })
 
-let browserGateway: IAuthGateway | undefined
+const browserGateway: { current: IAuthGateway | undefined } = {
+  current: undefined
+}
 
 // Read one by one: Next.js inlines each NEXT_PUBLIC_ variable it sees named.
 const hasSupabaseSettings = (): boolean =>
@@ -93,8 +95,8 @@ export const getAuthGateway = (): IAuthGateway => {
   if (typeof window === 'undefined' || !hasSupabaseSettings()) {
     return NOOP_GATEWAY
   }
-  browserGateway ??= withNamedSignInFailures({
+  browserGateway.current ??= withNamedSignInFailures({
     gateway: createSupabaseAuthGateway({ client: getSupabaseClient() })
   })
-  return browserGateway
+  return browserGateway.current
 }

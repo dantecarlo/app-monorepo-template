@@ -8,16 +8,14 @@ import { createConsoleObservability } from '#src/ports/observability/createConso
 import { ObservabilityLevelEnum } from '#src/ports/observability/observabilityLevel.type'
 import { hostConsole } from '#src/utils/hostConsole.helper'
 
-let errorSpy: ReturnType<typeof vi.spyOn>
-let warnSpy: ReturnType<typeof vi.spyOn>
+const errorSpy = vi.fn()
+const warnSpy = vi.fn()
 
 beforeEach(() => {
-  errorSpy = vi
-    .spyOn(hostConsole, 'error')
-    .mockImplementation(() => undefined)
-  warnSpy = vi
-    .spyOn(hostConsole, 'warn')
-    .mockImplementation(() => undefined)
+  errorSpy.mockClear()
+  warnSpy.mockClear()
+  vi.spyOn(hostConsole, 'error').mockImplementation(errorSpy)
+  vi.spyOn(hostConsole, 'warn').mockImplementation(warnSpy)
 })
 
 afterEach(() => {

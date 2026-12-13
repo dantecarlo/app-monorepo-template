@@ -16,15 +16,17 @@ import { createQueryClient } from '@/lib/query/createQueryClient.helper'
 import { AuthProvider } from '@/providers/AuthProvider'
 import { selectAddToast, useToastStore } from '@/stores/toast.store'
 
-let browserQueryClient: AppQueryClientType | undefined
+const browserQueryClient: { current: AppQueryClientType | undefined } = {
+  current: undefined
+}
 
 const getQueryClient = (): AppQueryClientType => {
   const onCaptureError = toCaptureError({ observability })
   if (typeof window === 'undefined') {
     return createQueryClient({ onCaptureError })
   }
-  browserQueryClient ??= createQueryClient({ onCaptureError })
-  return browserQueryClient
+  browserQueryClient.current ??= createQueryClient({ onCaptureError })
+  return browserQueryClient.current
 }
 
 export interface IProvidersProps {

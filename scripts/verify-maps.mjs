@@ -191,9 +191,9 @@ const verifyMapPaths = () => {
   }
 
   for (const match of content.matchAll(LINK_TARGET)) {
-    let target = match[1].trim()
-    if (target.startsWith('#') || target.startsWith('http')) continue
-    target = target.split('#')[0] // drop in-page anchor
+    const link = match[1].trim()
+    if (link.startsWith('#') || link.startsWith('http')) continue
+    const target = link.split('#')[0] // drop in-page anchor
     if (!target) continue
     // Map links are relative to docs/maps/ — resolve against that dir.
     referenced.add(join('docs/maps', target))
@@ -245,18 +245,14 @@ const collectFiles = (dir, acc) => {
 const isAllowedNumeric = (node, value) => {
   if (NUMBER_ALLOWLIST.has(value)) return true
 
-  let current = node
-  let parent = node.parent
-
   // Unwrap a unary minus so `-5` is judged by its real parent context.
-  if (
-    parent &&
-    ts.isPrefixUnaryExpression(parent) &&
-    parent.operator === ts.SyntaxKind.MinusToken
-  ) {
-    current = parent
-    parent = parent.parent
-  }
+  const current =
+    node.parent &&
+    ts.isPrefixUnaryExpression(node.parent) &&
+    node.parent.operator === ts.SyntaxKind.MinusToken
+      ? node.parent
+      : node
+  const { parent } = current
 
   if (!parent) return false
 
@@ -439,13 +435,16 @@ const mapContent = (() => {
 })()
 const reverse = verifyReverseMapCoverage({ mapContent })
 
-let failed = false
+const failed =
+  !map.ok ||
+  literals.numericOffenders.length > 0 ||
+  literals.hexOffenders.length > 0 ||
+  !reverse.ok
 
 console.log('verify-maps: report\n')
 
 // (A) map integrity — FATAL.
 if (!map.ok) {
-  failed = true
   if (map.reason) {
     console.error(`  [A] map integrity: FAIL — ${map.reason}`)
   } else {
@@ -462,7 +461,6 @@ if (!map.ok) {
 
 // (B) inline literals — magic numbers are FATAL (mirror the ESLint contract).
 if (literals.numericOffenders.length > 0) {
-  failed = true
   console.error(
     `\n  [B] inline literals: FAIL — ${literals.numericOffenders.length} magic number(s) outside *.constant.ts / *.style.ts:`
   )
@@ -482,7 +480,6 @@ if (literals.numericOffenders.length > 0) {
 
 // (C) color literals (hex + color functions) — FATAL.
 if (literals.hexOffenders.length > 0) {
-  failed = true
   console.error(
     `\n  [C] color literals: FAIL — ${literals.hexOffenders.length} inline color literal(s) (hex or rgba/rgb/hsl/hsla) outside *.constant.ts / *.style.ts / packages/tokens/src:**`
   )
@@ -502,7 +499,6 @@ if (literals.hexOffenders.length > 0) {
 
 // (D) reverse map coverage — FATAL.
 if (!reverse.ok) {
-  failed = true
   console.error(
     `\n  [D] reverse coverage: FAIL — ${reverse.uncovered.length} domain/screen(s) on disk not referenced in ${GLOBAL_MAP}:`
   )

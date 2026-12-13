@@ -158,23 +158,33 @@ const prefixesOf = ({ from = 1, text }) =>
 const blocksOf = ({ text }) => {
   const lines = text.split(LINE_BREAK)
   const blocks = []
-  let open = null
+  const scan = { open: null }
   lines.forEach((line, index) => {
-    if (open === null) {
+    if (scan.open === null) {
       const start = line.match(BLOCK_OPEN)
-      if (start) open = { fence: start.groups.fence, line: index + 1, rows: [] }
+      if (start) {
+        scan.open = { fence: start.groups.fence, line: index + 1, rows: [] }
+      }
       return
     }
     const end = line.match(BLOCK_CLOSE)
-    if (end && end.groups.fence.length >= open.fence.length) {
-      blocks.push({ closed: true, line: open.line, text: open.rows.join('\n') })
-      open = null
+    if (end && end.groups.fence.length >= scan.open.fence.length) {
+      blocks.push({
+        closed: true,
+        line: scan.open.line,
+        text: scan.open.rows.join('\n')
+      })
+      scan.open = null
       return
     }
-    open.rows.push(line)
+    scan.open.rows.push(line)
   })
-  if (open !== null) {
-    blocks.push({ closed: false, line: open.line, text: open.rows.join('\n') })
+  if (scan.open !== null) {
+    blocks.push({
+      closed: false,
+      line: scan.open.line,
+      text: scan.open.rows.join('\n')
+    })
   }
   return blocks
 }
@@ -188,14 +198,21 @@ const parseBlock = ({ block }) => {
       problems: [`the ${IDENTITY_INFO} block opened at line ${block.line} is never closed`]
     }
   }
-  let value
-  try {
-    value = JSON.parse(block.text)
-  } catch (error) {
+  const parsed = (() => {
+    try {
+      return { value: JSON.parse(block.text) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in parsed) {
     return {
-      problems: [`the ${IDENTITY_INFO} block is not JSON: ${error.message}`]
+      problems: [
+        `the ${IDENTITY_INFO} block is not JSON: ${parsed.error.message}`
+      ]
     }
   }
+  const { value } = parsed
   if (!isObject({ value })) {
     return { problems: [`the ${IDENTITY_INFO} block is not a JSON object`] }
   }

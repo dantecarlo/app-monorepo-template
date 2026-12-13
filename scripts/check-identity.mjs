@@ -142,28 +142,27 @@ if (tsconfig?.compilerOptions?.paths?.[TEMPLATE_PATH_KEY]) {
 //    newly added packages (e.g. packages/analytics) are always covered.
 // ---------------------------------------------------------------------------
 
-const collectPackageJsonPaths = ({ roots }) => {
-  const paths = []
-  for (const root of roots) {
+const collectPackageJsonPaths = ({ roots }) =>
+  roots.flatMap((root) => {
     const rootAbs = resolve(REPO_ROOT, root)
-    let entries
-    try {
-      entries = readdirSync(rootAbs)
-    } catch {
-      continue
-    }
-    for (const entry of entries) {
+    const entries = (() => {
+      try {
+        return readdirSync(rootAbs)
+      } catch {
+        return []
+      }
+    })()
+    return entries.flatMap((entry) => {
       const pkgFile = join(rootAbs, entry, 'package.json')
       try {
         statSync(pkgFile)
-        paths.push(join(root, entry, 'package.json'))
+        return [join(root, entry, 'package.json')]
       } catch {
         // no package.json in this subdirectory — skip
+        return []
       }
-    }
-  }
-  return paths
-}
+    })
+  })
 
 const discoveredPackagePaths = collectPackageJsonPaths({ roots: ['packages', 'apps'] })
 

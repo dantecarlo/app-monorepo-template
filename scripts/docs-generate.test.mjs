@@ -49,9 +49,9 @@ const REPO_ROOT = resolve(import.meta.dirname, '..')
 const PRESETS = 'screen-templates'
 const PRESET_TEMPLATES = ['InfoTemplate', 'StatusTemplate']
 
-let repository = { blocks: new Map(), findings: [] }
+const repository = { blocks: new Map(), findings: [] }
 before(() => {
-  repository = generateScreenTemplates({ root: REPO_ROOT })
+  Object.assign(repository, generateScreenTemplates({ root: REPO_ROOT }))
 })
 
 const readDocument = () =>

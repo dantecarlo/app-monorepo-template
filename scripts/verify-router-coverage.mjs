@@ -120,23 +120,22 @@ const routerLines = ({ text }) => {
 // cells, the line of its header, and its body rows.
 const routerTables = ({ lines }) => {
   const tables = []
-  let phase = ROUTER_LABEL
-  let current = null
+  const open = { current: null, phase: ROUTER_LABEL }
   lines.forEach(({ line, number }) => {
     const heading = line.match(PHASE_HEADING)
-    if (heading) phase = heading.groups.phase.trim()
+    if (heading) open.phase = heading.groups.phase.trim()
     if (!TABLE_LINE.test(line)) {
-      current = null
+      open.current = null
       return
     }
     const cells = cellsOf({ line })
-    if (current === null) {
-      current = { header: cells, line: number, phase, rows: [] }
-      tables.push(current)
+    if (open.current === null) {
+      open.current = { header: cells, line: number, phase: open.phase, rows: [] }
+      tables.push(open.current)
       return
     }
-    if (current.rows.length === 0 && isDelimiter({ cells })) return
-    current.rows.push({ cells, line: number })
+    if (open.current.rows.length === 0 && isDelimiter({ cells })) return
+    open.current.rows.push({ cells, line: number })
   })
   return tables
 }

@@ -60,13 +60,15 @@ const blockBody = ({ css, opener }: { css: string; opener: string }) => {
   const start = css.indexOf(opener)
   if (start === -1) return ''
   const open = css.indexOf('{', start)
-  let depth = 0
-  for (let i = open; i < css.length; i += 1) {
-    if (css[i] === '{') depth += 1
-    if (css[i] === '}') depth -= 1
-    if (depth === 0) return css.slice(open + 1, i)
-  }
-  return ''
+  const depth = { current: 0 }
+  const end = [...Array(css.length - open).keys()]
+    .map((offset) => open + offset)
+    .find((index) => {
+      if (css[index] === '{') depth.current += 1
+      if (css[index] === '}') depth.current -= 1
+      return depth.current === 0
+    })
+  return end === undefined ? '' : css.slice(open + 1, end)
 }
 
 const declarations = (body: string) =>

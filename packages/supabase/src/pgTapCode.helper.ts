@@ -43,22 +43,28 @@ const blockCommentEnd = ({
   sql: string
   start: number
 }): number => {
-  let depth = 0
-  let index = start
-  while (index < sql.length) {
-    const pair = sql.slice(index, index + BLOCK_COMMENT_OPEN.length)
-    if (pair === BLOCK_COMMENT_OPEN) {
-      depth += 1
-      index += pair.length
-    } else if (pair === BLOCK_COMMENT_CLOSE) {
-      depth -= 1
-      index += pair.length
-      if (depth === 0) return index
-    } else {
-      index += 1
+  const walk = ({
+    depth,
+    index
+  }: {
+    depth: number
+    index: number
+  }): number => {
+    const close = sql.indexOf(BLOCK_COMMENT_CLOSE, index)
+    if (close === -1) return UNCLOSED
+    const open = sql
+      .slice(index, close + BLOCK_COMMENT_OPEN.length - 1)
+      .indexOf(BLOCK_COMMENT_OPEN)
+    if (open !== -1) {
+      return walk({
+        depth: depth + 1,
+        index: index + open + BLOCK_COMMENT_OPEN.length
+      })
     }
+    const next = close + BLOCK_COMMENT_CLOSE.length
+    return depth === 1 ? next : walk({ depth: depth - 1, index: next })
   }
-  return UNCLOSED
+  return walk({ depth: 0, index: start })
 }
 
 // The offset of the `'` that continues a string closed just before `start`: past spaces,
@@ -71,23 +77,31 @@ const continuationQuote = ({
   sql: string
   start: number
 }): number => {
-  let crossedNewline = false
-  let index = start
-  while (index < sql.length) {
+  const walk = ({
+    crossedNewline,
+    index
+  }: {
+    crossedNewline: boolean
+    index: number
+  }): number => {
+    if (index >= sql.length) return -1
     const character = sql[index]
     if (character === SQL_QUOTE) return crossedNewline ? index : -1
     if (NEWLINE.test(character)) {
-      crossedNewline = true
-      index += 1
-    } else if (HORIZONTAL_SPACE.test(character)) {
-      index += 1
-    } else if (sql.startsWith(LINE_COMMENT, index)) {
-      index = lineCommentEnd({ sql, start: index })
-    } else {
-      return -1
+      return walk({ crossedNewline: true, index: index + 1 })
     }
+    if (HORIZONTAL_SPACE.test(character)) {
+      return walk({ crossedNewline, index: index + 1 })
+    }
+    if (sql.startsWith(LINE_COMMENT, index)) {
+      return walk({
+        crossedNewline,
+        index: lineCommentEnd({ sql, start: index })
+      })
+    }
+    return -1
   }
-  return -1
+  return walk({ crossedNewline: false, index: start })
 }
 
 const quotedEnd = ({
@@ -101,25 +115,24 @@ const quotedEnd = ({
   sql: string
   start: number
 }): number => {
-  let index = start + quote.length
-  while (index < sql.length) {
-    const character = sql[index]
-    if (backslashEscapes && character === BACKSLASH) {
-      index += 2
-    } else if (character !== quote) {
-      index += 1
-    } else if (sql[index + 1] === quote) {
-      index += 2
-    } else {
-      const continued =
-        quote === SQL_QUOTE
-          ? continuationQuote({ sql, start: index + quote.length })
-          : -1
-      if (continued === -1) return index + quote.length
-      index = continued + quote.length
-    }
+  const walk = ({ index }: { index: number }): number => {
+    const closing = sql.indexOf(quote, index)
+    const escape = backslashEscapes
+      ? sql
+          .slice(index, closing === -1 ? undefined : closing)
+          .indexOf(BACKSLASH)
+      : -1
+    if (escape !== -1) return walk({ index: index + escape + 2 })
+    if (closing === -1) return UNCLOSED
+    if (sql[closing + 1] === quote) return walk({ index: closing + 2 })
+    const continued =
+      quote === SQL_QUOTE
+        ? continuationQuote({ sql, start: closing + quote.length })
+        : -1
+    if (continued === -1) return closing + quote.length
+    return walk({ index: continued + quote.length })
   }
-  return UNCLOSED
+  return walk({ index: start + quote.length })
 }
 
 const dollarQuoteEnd = ({
@@ -203,25 +216,33 @@ export const toPgTapCode = ({
 }: {
   sql: string
 }): IPgTapCode | null => {
-  let code = ''
-  let searchable = ''
-  let index = 0
-  while (index < sql.length) {
-    const end = nonCodeEnd({ index, sql })
-    if (end === UNCLOSED) return null
-    if (end === index) {
-      code += sql[index]
-      searchable += sql[index]
-      index += 1
-    } else {
+  const scan = [...Array(sql.length).keys()].reduce(
+    (state, index) => {
+      if (state.isUnclosed || index < state.next) return state
+      const end = nonCodeEnd({ index, sql })
+      if (end === UNCLOSED) return { ...state, isUnclosed: true }
+      if (end === index) {
+        return {
+          code: state.code + sql[index],
+          isUnclosed: false,
+          next: index + 1,
+          searchable: state.searchable + sql[index]
+        }
+      }
       const token = sql.slice(index, end)
       const blank = token.replace(NOT_LINE_BREAK, SQL_BLANK)
       const isCode =
         token.startsWith(IDENTIFIER_QUOTE) || token.startsWith(SQL_DOLLAR)
-      code += blank
-      searchable += isCode ? token : blank
-      index = end
-    }
-  }
+      return {
+        code: state.code + blank,
+        isUnclosed: false,
+        next: end,
+        searchable: state.searchable + (isCode ? token : blank)
+      }
+    },
+    { code: '', isUnclosed: false, next: 0, searchable: '' }
+  )
+  if (scan.isUnclosed) return null
+  const { code, searchable } = scan
   return hasStrayDollar({ code, sql }) ? null : { code, searchable }
 }

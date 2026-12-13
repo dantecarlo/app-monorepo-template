@@ -66,18 +66,21 @@ const isPlainObject = (value) =>
 // `{ problem }`, why it does not: the config and the gates read a manifest
 // this one way.
 export const readManifestAt = ({ path, root }) => {
-  let text
-  try {
-    text = readFileSync(join(root, path), 'utf8')
-  } catch (error) {
-    return { problem: `cannot be read: ${error.message}` }
+  const guarded = ({ run, verb }) => {
+    try {
+      return { value: run() }
+    } catch (error) {
+      return { problem: `cannot be ${verb}: ${error.message}` }
+    }
   }
-  let manifest
-  try {
-    manifest = JSON.parse(text)
-  } catch (error) {
-    return { problem: `cannot be parsed: ${error.message}` }
-  }
+  const text = guarded({
+    run: () => readFileSync(join(root, path), 'utf8'),
+    verb: 'read'
+  })
+  if (text.problem) return { problem: text.problem }
+  const parsed = guarded({ run: () => JSON.parse(text.value), verb: 'parsed' })
+  if (parsed.problem) return { problem: parsed.problem }
+  const manifest = parsed.value
   return isPlainObject(manifest)
     ? { manifest }
     : { problem: 'is not a JSON object' }

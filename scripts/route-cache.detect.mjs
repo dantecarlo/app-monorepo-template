@@ -199,16 +199,15 @@ const valueSpecifiers = (file) =>
   })
 
 const resolveInApp = ({ appDir, from, readText, specifier }) => {
-  let base = null
-  if (specifier.startsWith(ALIAS_PREFIX)) {
-    base = posix.join(
-      appDir,
-      SOURCE_DIR,
-      specifier.slice(ALIAS_PREFIX.length)
-    )
-  } else if (specifier.startsWith('.')) {
-    base = posix.join(posix.dirname(from), specifier)
-  }
+  const bases = [
+    specifier.startsWith(ALIAS_PREFIX)
+      ? posix.join(appDir, SOURCE_DIR, specifier.slice(ALIAS_PREFIX.length))
+      : null,
+    specifier.startsWith('.')
+      ? posix.join(posix.dirname(from), specifier)
+      : null
+  ]
+  const base = bases.find((candidate) => candidate !== null) ?? null
   if (base === null) return null
   return (
     MODULE_SUFFIXES.map((suffix) => `${base}${suffix}`).find(

@@ -31,15 +31,15 @@ const INDENTED_RE = /^\s+\S/
 // assert.
 const parseFrontmatterFields = ({ path, text }) => {
   const records = []
-  let folding = false
+  const state = { folding: false }
 
   for (const line of text.split('\n')) {
     if (line.trim() === '') {
-      folding = false
+      state.folding = false
       continue
     }
 
-    if (folding && INDENTED_RE.test(line)) {
+    if (state.folding && INDENTED_RE.test(line)) {
       records.at(-1).folded.push(line.trim())
       continue
     }
@@ -50,7 +50,7 @@ const parseFrontmatterFields = ({ path, text }) => {
       `${path}: cannot read frontmatter line as a field: ${line}`
     )
     const [, key, inlineValue] = match
-    folding = FOLD_MARKERS.includes(inlineValue)
+    state.folding = FOLD_MARKERS.includes(inlineValue)
     records.push({ folded: [], inlineValue, key })
   }
 

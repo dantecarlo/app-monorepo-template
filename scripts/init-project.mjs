@@ -306,12 +306,9 @@ for (const file of allFiles) {
   const raw = readFileSync(file, 'utf8')
   if (!raw.includes(TEMPLATE_NAMESPACE) && !raw.includes(TEMPLATE_SLUG)) continue
   const data = JSON.parse(raw)
-  let dirty = false
-  if (typeof data.name === 'string' && data.name.startsWith('@app/')) {
-    data.name = data.name.replace('@app/', `@${slug}/`)
-    dirty = true
-  }
+  const dirty = typeof data.name === 'string' && data.name.startsWith('@app/')
   if (dirty) {
+    data.name = data.name.replace('@app/', `@${slug}/`)
     writeFileSync(file, JSON.stringify(data, null, 2) + '\n', 'utf8')
     touched.push(rel)
   }
@@ -341,10 +338,11 @@ for (const file of allFiles) {
     !raw.includes(TEMPLATE_BUNDLE)
   ) continue
 
-  let updated = raw
-  updated = replaceAll({ next: `@${slug}/`, prev: TEMPLATE_NAMESPACE, text: updated })
-  updated = replaceAll({ next: slug, prev: TEMPLATE_SLUG, text: updated })
-  updated = replaceAll({ next: bundleId, prev: TEMPLATE_BUNDLE, text: updated })
+  const updated = [
+    { next: `@${slug}/`, prev: TEMPLATE_NAMESPACE },
+    { next: slug, prev: TEMPLATE_SLUG },
+    { next: bundleId, prev: TEMPLATE_BUNDLE }
+  ].reduce((text, { next, prev }) => replaceAll({ next, prev, text }), raw)
 
   if (updated !== raw) {
     writeFileSync(file, updated, 'utf8')

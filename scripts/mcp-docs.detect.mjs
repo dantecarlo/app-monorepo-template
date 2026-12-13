@@ -108,9 +108,11 @@ const launchedPackageOf = ({ args }) =>
 export const npmPackageOf = ({ args, command }) => {
   if (typeof command !== 'string' || !Array.isArray(args)) return null
   const base = baseOf(command)
-  let name = null
-  if (NPX.test(base)) name = npxPackageOf({ args })
-  else if (NODE_COMMAND.test(base)) name = launchedPackageOf({ args })
+  const launcher = [
+    { read: npxPackageOf, test: NPX },
+    { read: launchedPackageOf, test: NODE_COMMAND }
+  ].find(({ test }) => test.test(base))
+  const name = launcher === undefined ? null : launcher.read({ args })
   return name !== null && NPM_NAME.test(name) ? name : null
 }
 

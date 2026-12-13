@@ -1,13 +1,13 @@
 import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-let cookieValue: string | undefined
+const cookieState: { value: string | undefined } = { value: undefined }
 
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) =>
-      name === 'NEXT_LOCALE' && cookieValue !== undefined
-        ? { value: cookieValue }
+      name === 'NEXT_LOCALE' && cookieState.value !== undefined
+        ? { value: cookieState.value }
         : undefined
   })
 }))
@@ -34,7 +34,7 @@ const loadFactory = async (): Promise<ConfigFactoryType> =>
 
 describe('request.config', () => {
   beforeEach(() => {
-    cookieValue = undefined
+    cookieState.value = undefined
   })
 
   test('falls back to the default language when no cookie is set', async () => {
@@ -52,7 +52,7 @@ describe('request.config', () => {
   })
 
   test('resolves the locale from the NEXT_LOCALE cookie', async () => {
-    cookieValue = LanguageEnum.ES
+    cookieState.value = LanguageEnum.ES
     const factory = await loadFactory()
 
     const config = await factory({
@@ -64,7 +64,7 @@ describe('request.config', () => {
   })
 
   test('ignores an unsupported cookie value', async () => {
-    cookieValue = 'fr'
+    cookieState.value = 'fr'
     const factory = await loadFactory()
 
     const config = await factory({

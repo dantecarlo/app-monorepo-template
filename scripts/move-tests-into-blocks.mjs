@@ -86,7 +86,7 @@ const withDotSlash = (path) => (path.startsWith('.') ? path : `./${path}`)
 // at the same files. `alias` is `{ prefix, folder }` when the workspace maps
 // `@/` onto a folder, else null.
 export const rewriteSpecifiers = ({ alias, from, text, to }) => {
-  let count = 0
+  const changed = { count: 0 }
   const rewritten = text.replace(SPECIFIER, (match, quote, specifier) => {
     const target = normalize(`${dirname(from)}/${specifier}`)
     const next =
@@ -94,10 +94,10 @@ export const rewriteSpecifiers = ({ alias, from, text, to }) => {
         ? `${alias.prefix}${target.slice(alias.folder.length + 1)}`
         : withDotSlash(relative(dirname(to), target))
     if (next === specifier) return match
-    count += 1
+    changed.count += 1
     return `${quote}${next}${quote}`
   })
-  return { count, text: rewritten }
+  return { count: changed.count, text: rewritten }
 }
 
 // Pure: every citation of a moved path, where it is the whole path — the
@@ -110,12 +110,12 @@ export const rewriteCitations = ({ moves, text }) =>
         `(?<=(?:^|[^A-Za-z0-9_.\\-/])(?:\\.{1,2}/)*)${escapeRegExp(from)}(?![A-Za-z0-9_\\-/]|\\.[A-Za-z0-9])`,
         'gmu'
       )
-      let count = state.count
+      const found = { count: 0 }
       const next = state.text.replace(pattern, () => {
-        count += 1
+        found.count += 1
         return to
       })
-      return { count, text: next }
+      return { count: state.count + found.count, text: next }
     },
     { count: 0, text }
   )

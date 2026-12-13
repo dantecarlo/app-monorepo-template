@@ -120,7 +120,7 @@ const stepProblems = ({ capabilities, entry, name, scripts }) => {
 // The findings across steps: one id per step, and stages in run order.
 const orderProblems = ({ steps }) => {
   const seen = new Set()
-  let stage = 0
+  const latest = { stage: 0 }
   return steps.flatMap((entry) => {
     const problems = []
     if (seen.has(entry.id)) {
@@ -131,13 +131,13 @@ const orderProblems = ({ steps }) => {
     }
     seen.add(entry.id)
     const rank = STAGES.indexOf(entry.stage)
-    if (rank >= 0 && rank < stage) {
+    if (rank >= 0 && rank < latest.stage) {
       problems.push({
-        detail: `${entry.id}: its stage ${entry.stage} runs before ${STAGES[stage]}, the stage of a step above it; move it up to its stage`,
+        detail: `${entry.id}: its stage ${entry.stage} runs before ${STAGES[latest.stage]}, the stage of a step above it; move it up to its stage`,
         id: entry.id
       })
     }
-    stage = Math.max(stage, rank)
+    latest.stage = Math.max(latest.stage, rank)
     return problems
   })
 }

@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { useModalDismiss } from '@/components/ui/Modal/useModalDismiss.hook'
 
 describe('useModalDismiss', () => {
-  let onClose: () => void
+  const onClose = vi.fn()
 
   beforeEach(() => {
-    onClose = vi.fn()
+    onClose.mockClear()
   })
 
   afterEach(() => {

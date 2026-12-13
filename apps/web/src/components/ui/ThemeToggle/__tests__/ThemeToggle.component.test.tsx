@@ -10,17 +10,17 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
 }))
 
 const onValueChange = vi.fn()
-let isLight = false
+const themeState = { isLight: false }
 
 vi.mock('@/components/ui/ThemeToggle/useThemeToggle.hook', () => ({
-  useThemeToggle: () => ({ isLight, onValueChange })
+  useThemeToggle: () => ({ isLight: themeState.isLight, onValueChange })
 }))
 
 import { ThemeToggle } from '@/components/ui/ThemeToggle/ThemeToggle.component'
 
 describe('ThemeToggle', () => {
   test('renders a switch reflecting the dark theme as off', () => {
-    isLight = false
+    themeState.isLight = false
     render(<ThemeToggle />)
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe(
       'false'
@@ -28,7 +28,7 @@ describe('ThemeToggle', () => {
   })
 
   test('renders the switch as on when the theme is light', () => {
-    isLight = true
+    themeState.isLight = true
     render(<ThemeToggle />)
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe(
       'true'
@@ -36,7 +36,7 @@ describe('ThemeToggle', () => {
   })
 
   test('uses the provided accessibility label', () => {
-    isLight = false
+    themeState.isLight = false
     render(<ThemeToggle accessibilityLabel="Theme" />)
     expect(screen.getByLabelText('Theme')).toBeTruthy()
   })

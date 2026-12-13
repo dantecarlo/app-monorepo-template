@@ -268,18 +268,18 @@ describe('scrubPII — circular references', () => {
   test('walks a shared object once however many paths reach it', () => {
     const LADDER_LEVELS = 16
     const ONE_READ = 1
-    let reads = 0
-    let node: Record<string, unknown> = {
+    const reads = { count: 0 }
+    const leaf: Record<string, unknown> = {
       get id() {
-        reads += 1
+        reads.count += 1
         return ONE_READ
       }
     }
-    for (let level = 0; level < LADDER_LEVELS; level += 1) {
-      node = { left: node, right: node }
-    }
+    const node = Array.from({ length: LADDER_LEVELS }).reduce<
+      Record<string, unknown>
+    >((current) => ({ left: current, right: current }), leaf)
     scrubPII(node)
-    expect(reads).toBe(ONE_READ)
+    expect(reads.count).toBe(ONE_READ)
   })
 })
 

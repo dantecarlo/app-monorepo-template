@@ -99,12 +99,12 @@ describe('createSupabaseAuthGateway', () => {
 
   test('onAuthStateChange calls onChange with a mapped session', () => {
     const authMock = makeAuthMock()
-    let capturedCallback:
-      | ((event: string, session: unknown) => void)
-      | null = null
+    const captured: {
+      callback: ((event: string, session: unknown) => void) | null
+    } = { callback: null }
     authMock.onAuthStateChange.mockImplementation(
       (cb: (event: string, session: unknown) => void) => {
-        capturedCallback = cb
+        captured.callback = cb
         return makeSubscription()
       }
     )
@@ -114,7 +114,7 @@ describe('createSupabaseAuthGateway', () => {
 
     gateway.onAuthStateChange({ onChange })
 
-    capturedCallback!('SIGNED_IN', makeSession())
+    captured.callback!('SIGNED_IN', makeSession())
     expect(onChange).toHaveBeenCalledWith({
       session: {
         accessToken: 'token-abc',
@@ -126,12 +126,12 @@ describe('createSupabaseAuthGateway', () => {
 
   test('onAuthStateChange calls onChange with null on sign-out', () => {
     const authMock = makeAuthMock()
-    let capturedCallback:
-      | ((event: string, session: unknown) => void)
-      | null = null
+    const captured: {
+      callback: ((event: string, session: unknown) => void) | null
+    } = { callback: null }
     authMock.onAuthStateChange.mockImplementation(
       (cb: (event: string, session: unknown) => void) => {
-        capturedCallback = cb
+        captured.callback = cb
         return makeSubscription()
       }
     )
@@ -140,7 +140,7 @@ describe('createSupabaseAuthGateway', () => {
     const onChange = vi.fn()
 
     gateway.onAuthStateChange({ onChange })
-    capturedCallback!('SIGNED_OUT', null)
+    captured.callback!('SIGNED_OUT', null)
 
     expect(onChange).toHaveBeenCalledWith({ session: null })
   })

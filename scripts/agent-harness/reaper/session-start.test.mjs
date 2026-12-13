@@ -241,7 +241,7 @@ test(
   "a hung MCP check ends within the hook's budget, and the hook exits 0",
   { timeout: PROCESS_GUARD_MS },
   async () => {
-    let reaped = false
+    const reaper = { ran: false }
     const hung = lines()
     assert.equal(
       await sessionStart({
@@ -250,7 +250,7 @@ test(
         load: async () => ({
           contract: CONTRACT,
           runReaper: async () => {
-            reaped = true
+            reaper.ran = true
             return EXIT_OK
           }
         }),
@@ -261,7 +261,7 @@ test(
     )
     assert.deepEqual(hung.err, [HUNG_CHECK_LINE])
     assert.deepEqual(hung.out, [])
-    assert.equal(reaped, false, 'the reaper ran past the budget')
+    assert.equal(reaper.ran, false, 'the reaper ran past the budget')
   }
 )
 

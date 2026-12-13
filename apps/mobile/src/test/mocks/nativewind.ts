@@ -2,22 +2,22 @@
 // vitest transformer cannot parse; tests only need the color-scheme surface.
 // Defaults to the dark scheme so theme-aware components render the dark canon.
 
-let currentScheme: 'dark' | 'light' = 'dark'
+const schemeState: { current: 'dark' | 'light' } = { current: 'dark' }
 
 const noop = () => undefined
 
 export const colorScheme = {
-  get: () => currentScheme,
+  get: () => schemeState.current,
   set: (scheme: 'dark' | 'light') => {
-    currentScheme = scheme
+    schemeState.current = scheme
   },
   toggle: noop
 }
 
 export const useColorScheme = () => ({
-  colorScheme: currentScheme,
+  colorScheme: schemeState.current,
   setColorScheme: (scheme: 'dark' | 'light') => {
-    currentScheme = scheme
+    schemeState.current = scheme
   },
   toggleColorScheme: noop
 })

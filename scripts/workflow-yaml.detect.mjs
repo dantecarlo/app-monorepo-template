@@ -114,9 +114,7 @@ export const readWorkflow = ({ text }) => {
   const root = nodeAt({ column: NO_COLUMN, line: 0 })
   const stack = [root]
   const unread = []
-  let open = null
-  let last = null
-  let flowDepth = 0
+  const scan = { flowDepth: 0, last: null, open: null }
 
   const addKey = ({ column, key, line, rest }) => {
     const node = nodeAt({ column, key: unquote({ text: key }), line })
@@ -125,34 +123,34 @@ export const readWorkflow = ({ text }) => {
     const value = withoutComment({ text: rest ?? '' })
     if (BLOCK_SCALAR.test(value)) {
       node.block = []
-      open = node
+      scan.open = node
     } else if (value !== '') {
       node.rawLines.push({ line, text: rest })
-      flowDepth = flowDepthOf({ text: rest })
+      scan.flowDepth = flowDepthOf({ text: rest })
     }
-    last = node
+    scan.last = node
   }
 
   text.split(LINE_BREAK).forEach((source, index) => {
     const line = index + FIRST_LINE
     const column = source.match(INDENT)[0].length
     const content = source.slice(column)
-    if (open) {
-      if (content.trim() === '' || column > open.column) {
-        open.block.push({ line, text: source })
+    if (scan.open) {
+      if (content.trim() === '' || column > scan.open.column) {
+        scan.open.block.push({ line, text: source })
         return
       }
-      open = null
+      scan.open = null
     }
     if (withoutComment({ text: content }) === '') return
     if (DOCUMENT_MARKER.test(source)) return
     const continues =
-      last !== null &&
-      last.rawLines.length > 0 &&
-      (flowDepth > 0 || column > last.column)
+      scan.last !== null &&
+      scan.last.rawLines.length > 0 &&
+      (scan.flowDepth > 0 || column > scan.last.column)
     if (continues) {
-      last.rawLines.push({ line, text: source })
-      flowDepth += flowDepthOf({ text: source })
+      scan.last.rawLines.push({ line, text: source })
+      scan.flowDepth += flowDepthOf({ text: source })
       return
     }
     const item = content.match(ITEM)
@@ -161,14 +159,14 @@ export const readWorkflow = ({ text }) => {
       node.contentColumn = column + item[0].length
       parentFor({ column, item: true, stack }).children.push(node)
       stack.push(node)
-      last = node
+      scan.last = node
       const rest = content.slice(item[0].length)
       const key = rest.match(KEY)
       if (key) {
         addKey({ column: node.contentColumn, line, ...key.groups })
       } else if (withoutComment({ text: rest }) !== '') {
         node.rawLines.push({ line, text: rest })
-        flowDepth = flowDepthOf({ text: rest })
+        scan.flowDepth = flowDepthOf({ text: rest })
       }
       return
     }

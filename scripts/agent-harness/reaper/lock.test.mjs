@@ -38,10 +38,10 @@ const ENDED = () => false
 
 const scratch = nodeFs.mkdtempSync(join(tmpdir(), 'reaper-lock-test-'))
 after(() => nodeFs.rmSync(scratch, { recursive: true }))
-let lockCount = 0
+const lockCounter = { count: 0 }
 const freshLockPath = () => {
-  lockCount += 1
-  return join(scratch, `reap-${lockCount}.lock`)
+  lockCounter.count += 1
+  return join(scratch, `reap-${lockCounter.count}.lock`)
 }
 
 const read = ({ path }) =>
@@ -59,13 +59,13 @@ const tokenOf = ({ token }) => () => token
 // The real fs, except that the first statSync of `path` runs `onStat` right
 // after it read the file's age, before the caller acts on it.
 const racingFs = ({ onStat, path }) => {
-  let fired = false
+  const race = { fired: false }
   return {
     ...nodeFs,
     statSync: (target, ...rest) => {
       const stats = nodeFs.statSync(target, ...rest)
-      if (target === path && !fired) {
-        fired = true
+      if (target === path && !race.fired) {
+        race.fired = true
         onStat()
       }
       return stats
@@ -75,10 +75,10 @@ const racingFs = ({ onStat, path }) => {
 
 // The real fs, numbering every call; before call N it runs `steps[N]`.
 const steppedFs = ({ steps }) => {
-  let call = 0
+  const counter = { call: 0 }
   const step = (name) => (...args) => {
-    call += 1
-    steps[call]?.()
+    counter.call += 1
+    steps[counter.call]?.()
     return nodeFs[name](...args)
   }
   return {
@@ -94,34 +94,34 @@ test('a lock released and re-created during a takeover is never held twice', () 
   const path = freshLockPath()
   const owner = takeLock({ path, token: tokenOf({ token: 'token-a' }) })
   assert.notEqual(owner, null)
-  let other = null
+  const taken = { other: null }
   // The owner releases right after this run found its lock, and another
   // run creates a fresh one three calls later.
   const fs = steppedFs({
     steps: {
       2: () => owner.release(),
       5: () => {
-        other = takeLock({ path, token: tokenOf({ token: 'token-c' }) })
+        taken.other = takeLock({ path, token: tokenOf({ token: 'token-c' }) })
       }
     }
   })
   const first = takeLock({ fs, path, token: tokenOf({ token: 'token-b' }) })
-  assert.ok(first === null || other === null, 'two runs hold the lock at once')
+  assert.ok(first === null || taken.other === null, 'two runs hold the lock at once')
   if (first !== null) assert.match(read({ path }), /token-b/u)
-  if (other !== null) assert.match(read({ path }), /token-c/u)
-  const holder = first ?? other
+  if (taken.other !== null) assert.match(read({ path }), /token-c/u)
+  const holder = first ?? taken.other
   holder?.release()
 })
 
 test("two runs that find the same lock's holder ended never both take it", () => {
   const path = freshLockPath()
   writeAged({ path, text: '4242\n' })
-  let second = null
+  const taken = { second: null }
   // The second run takes the lock over right after the first read its
   // holder as ended.
   const fs = racingFs({
     onStat: () => {
-      second = takeLock({
+      taken.second = takeLock({
         holderRunning: ENDED,
         path,
         token: tokenOf({ token: 'token-b' })
@@ -135,11 +135,11 @@ test("two runs that find the same lock's holder ended never both take it", () =>
     path,
     token: tokenOf({ token: 'token-a' })
   })
-  assert.notEqual(second, null, 'the second run takes the lock')
+  assert.notEqual(taken.second, null, 'the second run takes the lock')
   assert.equal(first, null, 'the first run takes nothing')
   assert.match(read({ path }), /token-b/u)
   assert.equal(read({ path: `${path}${GUARD_SUFFIX}` }), null, 'no guard is left behind')
-  second.release()
+  taken.second.release()
   assert.equal(read({ path }), null)
 })
 

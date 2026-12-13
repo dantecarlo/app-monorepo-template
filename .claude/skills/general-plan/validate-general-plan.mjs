@@ -45,13 +45,16 @@ if (!target) {
 const absPath = resolve(process.cwd(), target)
 
 // A Windows checkout ends each line in CRLF; every check below reads LF.
-let raw
-try {
-  raw = readFileSync(absPath, 'utf8').replace(/\r\n/gu, '\n')
-} catch {
-  console.error(`validate-general-plan: FAIL — cannot read file: ${target}`)
-  process.exit(1)
+const readPlan = ({ path }) => {
+  try {
+    return readFileSync(path, 'utf8').replace(/\r\n/gu, '\n')
+  } catch {
+    console.error(`validate-general-plan: FAIL — cannot read file: ${target}`)
+    return process.exit(1)
+  }
 }
+
+const raw = readPlan({ path: absPath })
 
 const results = []
 const check = ({ name, ok, detail }) => {
@@ -116,21 +119,17 @@ for (const section of requiredSections) {
 
 const sectionBodyHasContent = ({ headingPattern }) => {
   const lines = raw.split('\n')
-  let inSection = false
-  for (const line of lines) {
-    if (!inSection) {
-      if (headingPattern.test(line)) inSection = true
-      continue
-    }
-    if (/^##\s+/.test(line)) break
+  const start = lines.findIndex((line) => headingPattern.test(line))
+  if (start === -1) return false
+  const rest = lines.slice(start + 1)
+  const end = rest.findIndex((line) => /^##\s+/.test(line))
+  return (end === -1 ? rest : rest.slice(0, end)).some((line) => {
     const trimmed = line.trim()
-    if (trimmed === '') continue
-    if (trimmed.startsWith('<!--') || trimmed.startsWith('-->') || trimmed.startsWith('<!')) continue
+    if (trimmed === '') return false
+    if (trimmed.startsWith('<!--') || trimmed.startsWith('-->') || trimmed.startsWith('<!')) return false
     // A table separator alone is not content; anything else counts.
-    if (/^\|[\s|:-]+\|$/.test(trimmed)) continue
-    return true
-  }
-  return false
+    return !/^\|[\s|:-]+\|$/.test(trimmed)
+  })
 }
 
 const doneHasContent = sectionBodyHasContent({ headingPattern: /^##\s+.*\bdone\b/i })

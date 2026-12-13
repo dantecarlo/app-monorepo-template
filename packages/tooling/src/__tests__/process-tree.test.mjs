@@ -30,7 +30,8 @@ const isRunning = ({ pid }) => {
 }
 
 const endedWithin = async ({ pids }) => {
-  for (let waited = 0; waited < ENDED_WITHIN_MS; waited += POLL_MS) {
+  const waited = { ms: 0 }
+  for (; waited.ms < ENDED_WITHIN_MS; waited.ms += POLL_MS) {
     if (pids.every((pid) => !isRunning({ pid }))) return true
     await sleep(POLL_MS)
   }

@@ -121,12 +121,13 @@ for (const name of specs) {
     `${name.replace(/\.[^.]+\.json$/, '')}.html`
   )
 
-  let before = null
-  try {
-    before = readFileSync(outPath, 'utf8')
-  } catch {
-    before = null
-  }
+  const before = (() => {
+    try {
+      return readFileSync(outPath, 'utf8')
+    } catch {
+      return null
+    }
+  })()
 
   // Every render lands in a scratch directory, never beside the spec:
   //   - a check that wrote over the committed file would quietly repair the

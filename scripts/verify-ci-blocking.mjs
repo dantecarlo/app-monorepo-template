@@ -61,13 +61,13 @@ const opensBlock = ({ line }) => {
 // skipping the text of a block scalar.
 const keysOf = ({ first, lines }) => {
   const found = []
-  let blockIndent = null
+  const block = { indent: null }
   lines.forEach((line, index) => {
-    if (blockIndent !== null) {
-      if (line.trim() === '' || indentOf({ line }) > blockIndent) return
-      blockIndent = null
+    if (block.indent !== null) {
+      if (line.trim() === '' || indentOf({ line }) > block.indent) return
+      block.indent = null
     }
-    if (opensBlock({ line })) blockIndent = keyColumnOf({ line })
+    if (opensBlock({ line })) block.indent = keyColumnOf({ line })
     const match = line.match(KEY)
     if (match) {
       found.push({
@@ -85,24 +85,24 @@ const keysOf = ({ first, lines }) => {
  */
 export const yamlBlocksOf = ({ text }) => {
   const blocks = []
-  let open = null
+  const scan = { open: null }
   text.split(LINE_BREAK).forEach((line, index) => {
-    if (open === null) {
+    if (scan.open === null) {
       const fence = YAML_FENCE.exec(line)
       if (fence !== null) {
-        open = { fence: fence.groups.fence, first: index + 2, lines: [] }
+        scan.open = { fence: fence.groups.fence, first: index + 2, lines: [] }
       }
       return
     }
-    if (FENCE.exec(line)?.groups.fence === open.fence) {
-      blocks.push(open)
-      open = null
+    if (FENCE.exec(line)?.groups.fence === scan.open.fence) {
+      blocks.push(scan.open)
+      scan.open = null
       return
     }
-    open.lines.push(line)
+    scan.open.lines.push(line)
   })
   // A fence never closed runs to the end of the doc, as Markdown reads it.
-  return open === null ? blocks : [...blocks, open]
+  return scan.open === null ? blocks : [...blocks, scan.open]
 }
 
 const findingsOf = ({ keys, path }) =>

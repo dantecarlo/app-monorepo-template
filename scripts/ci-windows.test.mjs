@@ -46,15 +46,13 @@ export const windowsOnlyTests = ({ root }) =>
 
 /** The `run:` commands of one job of a workflow, in order. */
 export const jobCommands = ({ job, workflow }) => {
-  const commands = []
-  let inJob = false
-  for (const line of workflow.split(/\r?\n/u)) {
+  const state = { inJob: false }
+  return workflow.split(/\r?\n/u).flatMap((line) => {
     const start = JOB_START.exec(line)
-    if (start !== null) inJob = start.groups.name === job
-    const run = inJob ? RUN.exec(line) : null
-    if (run !== null) commands.push(run.groups.command.trim())
-  }
-  return commands
+    if (start !== null) state.inJob = start.groups.name === job
+    const run = state.inJob ? RUN.exec(line) : null
+    return run === null ? [] : [run.groups.command.trim()]
+  })
 }
 
 // The files one `node --test` argument names: itself, or the matches of a

@@ -101,16 +101,19 @@ const STATUS_ARGS = Object.freeze([
 // its new path, then its old one.
 export const changedPaths = ({ porcelain }) => {
   const fields = porcelain.split('\0').filter((field) => field !== '')
-  const paths = []
-  for (let index = 0; index < fields.length; index += 1) {
-    const field = fields[index]
-    paths.push(field.slice(3))
-    if (/[RC]/u.test(field.slice(0, 2))) {
-      index += 1
-      paths.push(fields[index])
-    }
-  }
-  return paths
+  return fields.reduce(
+    (walk, field) => {
+      if (walk.renamed) {
+        walk.paths.push(field)
+        walk.renamed = false
+      } else {
+        walk.paths.push(field.slice(3))
+        walk.renamed = /[RC]/u.test(field.slice(0, 2))
+      }
+      return walk
+    },
+    { paths: [], renamed: false }
+  ).paths
 }
 
 const backArgs = ({ original }) =>
@@ -351,7 +354,7 @@ export const runUpdaters = ({
   }
 
   const tally = { current: 0, failed: 0, outdated: 0, skipped: 0 }
-  let session = null
+  const prepared = { session: null }
   for (const entry of updaters.filter(
     ({ id }) => only === undefined || id === only
   )) {
@@ -381,9 +384,9 @@ export const runUpdaters = ({
       continue
     }
     try {
-      session ??= prepare({ env, gh, git })
+      prepared.session ??= prepare({ env, gh, git })
       print(
-        `updaters: ${entry.id} ${propose({ entry, env, gh, git, policy: context.policy, session, sh })}`
+        `updaters: ${entry.id} ${propose({ entry, env, gh, git, policy: context.policy, session: prepared.session, sh })}`
       )
     } catch (error) {
       if (!(error instanceof StepFailed)) throw error

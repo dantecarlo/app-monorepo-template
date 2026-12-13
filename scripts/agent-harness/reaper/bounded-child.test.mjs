@@ -32,12 +32,11 @@ const isRunning = ({ pid }) => {
   }
 }
 
-const endedWithin = async ({ pids }) => {
-  for (let waited = 0; waited < ENDED_WITHIN_MS; waited += POLL_MS) {
-    if (pids.every((pid) => !isRunning({ pid }))) return true
-    await sleep(POLL_MS)
-  }
-  return false
+const endedWithin = async ({ pids, waited = 0 }) => {
+  if (waited >= ENDED_WITHIN_MS) return false
+  if (pids.every((pid) => !isRunning({ pid }))) return true
+  await sleep(POLL_MS)
+  return endedWithin({ pids, waited: waited + POLL_MS })
 }
 
 // A child that never ends on its own.
@@ -126,7 +125,7 @@ test(
       "a POSIX child keeps its signal alone; CI's windows-process-trees job runs this"
   },
   async () => {
-    let pids = []
+    const started = { pids: [] }
     try {
       const result = await runBounded({
         args: ['-e', PARENT_SOURCE],
@@ -135,11 +134,11 @@ test(
       })
       const grandchild = Number(result.stdout.trim())
       assert.ok(Number.isInteger(grandchild) && grandchild > 0, result.stdout)
-      pids = [result.pid, grandchild]
+      started.pids = [result.pid, grandchild]
       assert.equal(result.timedOut, true)
-      assert.equal(await endedWithin({ pids }), true)
+      assert.equal(await endedWithin({ pids: started.pids }), true)
     } finally {
-      pids.filter((pid) => isRunning({ pid })).forEach((pid) => process.kill(pid))
+      started.pids.filter((pid) => isRunning({ pid })).forEach((pid) => process.kill(pid))
     }
   }
 )

@@ -515,14 +515,19 @@ const main = () => {
     process.exitCode = 1
     return
   }
-  let context
-  try {
-    context = collectContext({ root })
-  } catch (error) {
-    console.error(`verify-tests: ${error.message}`)
+  const collected = (() => {
+    try {
+      return { context: collectContext({ root }) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in collected) {
+    console.error(`verify-tests: ${collected.error.message}`)
     process.exitCode = 1
     return
   }
+  const { context } = collected
   const { tests } = classifyTests(context)
   const { units } = missingTests(context)
   reportGate({

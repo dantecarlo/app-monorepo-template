@@ -109,13 +109,13 @@ test('a second sync over a converged tree writes the same bytes', () => {
 })
 
 test('a generator that throws leaves the checker unrun', () => {
-  let checked = false
+  const run = { checked: false }
 
   assert.throws(
     () =>
       runSync({
         check: () => {
-          checked = true
+          run.checked = true
           return converged()
         },
         generate: () => {
@@ -126,7 +126,7 @@ test('a generator that throws leaves the checker unrun', () => {
     /adapter=codex/
   )
   assert.equal(
-    checked,
+    run.checked,
     false,
     'an unmapped semantic must stop the run naming the field, never fall ' +
       'through to a check that would judge a half-written tree'

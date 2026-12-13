@@ -646,7 +646,7 @@ const MAX_ENTRIES = 500_000
 export const walkOrphan = ({ limit = MAX_ENTRIES, path }) => {
   const found = { atl: [], files: [], git: false, newest: 0 }
   const pending = [{ directory: path, relative: '' }]
-  let seen = 0
+  const walked = { seen: 0 }
   try {
     found.newest = lstatSync(path).mtimeMs
   } catch {
@@ -654,18 +654,20 @@ export const walkOrphan = ({ limit = MAX_ENTRIES, path }) => {
   }
   while (pending.length > 0) {
     const { directory, relative } = pending.pop()
-    let entries
-    try {
-      entries = readdirSync(directory, { withFileTypes: true })
-    } catch {
-      return null
-    }
+    const entries = (() => {
+      try {
+        return readdirSync(directory, { withFileTypes: true })
+      } catch {
+        return null
+      }
+    })()
+    if (entries === null) return null
     if (entries.length === 0 && relative !== '') {
       found.files.push({ path: `${relative}/`, regular: false })
     }
     for (const entry of entries) {
-      seen += 1
-      if (seen > limit) return null
+      walked.seen += 1
+      if (walked.seen > limit) return null
       if (entry.name === '.git') return { ...found, git: true }
       const child = join(directory, entry.name)
       const below = relative === '' ? entry.name : `${relative}/${entry.name}`
@@ -971,13 +973,18 @@ const installIn = async ({ root, seconds }) => {
 const installAfter = async ({ dryRun, env, main, root }) => {
   if (!main.lockChanged) return undefined
   if (dryRun ? main.detail !== undefined : !main.moved) return undefined
-  let seconds
-  try {
-    seconds = installSecondsFrom({ env })
-  } catch (error) {
+  const bound = (() => {
+    try {
+      return { seconds: installSecondsFrom({ env }) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in bound) {
     const verb = dryRun ? 'would not run' : 'was not run'
-    return { state: 'failed', why: `${verb}: ${error.message}` }
+    return { state: 'failed', why: `${verb}: ${bound.error.message}` }
   }
+  const { seconds } = bound
   return dryRun ? { state: 'would' } : installIn({ root, seconds })
 }
 

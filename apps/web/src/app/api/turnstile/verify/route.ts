@@ -12,11 +12,11 @@ interface IVerifyRequestBody {
 export const POST = async (
   request: NextRequest
 ): Promise<NextResponse> => {
-  let body: IVerifyRequestBody
+  const body = await (request.json() as Promise<IVerifyRequestBody>).catch(
+    () => undefined
+  )
 
-  try {
-    body = (await request.json()) as IVerifyRequestBody
-  } catch {
+  if (body === undefined) {
     return NextResponse.json(
       { success: false },
       { headers: NO_STORE_HEADERS, status: BAD_REQUEST_STATUS }

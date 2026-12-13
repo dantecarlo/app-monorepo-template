@@ -16,13 +16,13 @@ export const selectToasts = (s: IToastState): IToast[] => s.toasts
 export const selectAddToast = (s: IToastState) => s.add
 export const selectRemoveToast = (s: IToastState) => s.remove
 
-let nextId = 1
+const idCounter = { next: 1 }
 const AUTO_DISMISS_MS = 4_000
 
 export const useToastStore = createAppStore<IToastState>({
   initializer: ({ set }) => ({
     add(payload) {
-      const id = String(nextId++)
+      const id = String(idCounter.next++)
       set((s) => ({ toasts: [...s.toasts, { ...payload, id }] }))
       setTimeout(
         () =>

@@ -26,24 +26,22 @@ const findBundlesForPlatform = (platform) => {
   return results
 }
 
-let failed = false
-
-for (const platform of PLATFORMS) {
+const failed = PLATFORMS.map((platform) => {
   const bundles = findBundlesForPlatform(platform)
   if (bundles.length === 0) {
     console.error(
       `[assert-expo-export] FAIL: no .hbc or .bundle found for platform "${platform}" under ${join(DIST_DIR, '_expo', 'static', 'js', platform)}`
     )
-    failed = true
-  } else {
-    console.log(
-      `[assert-expo-export] OK: ${platform} — ${bundles.length} bundle file(s) found`
-    )
-    for (const b of bundles) {
-      console.log(`  ${b}`)
-    }
+    return true
   }
-}
+  console.log(
+    `[assert-expo-export] OK: ${platform} — ${bundles.length} bundle file(s) found`
+  )
+  bundles.forEach((b) => {
+    console.log(`  ${b}`)
+  })
+  return false
+}).some(Boolean)
 
 if (failed) {
   process.exit(1)

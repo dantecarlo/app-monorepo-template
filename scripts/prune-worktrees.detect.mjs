@@ -619,12 +619,15 @@ const isLeftover = (record) =>
 // The records of a leftover record file's `text` ({ records }), or why it
 // cannot be read ({ problem }).
 export const parseLeftovers = ({ text }) => {
-  let records
-  try {
-    records = JSON.parse(text)
-  } catch (error) {
-    return { problem: error.message }
-  }
+  const parsed = (() => {
+    try {
+      return { records: JSON.parse(text) }
+    } catch (error) {
+      return { problem: error.message }
+    }
+  })()
+  if ('problem' in parsed) return parsed
+  const { records } = parsed
   return Array.isArray(records) && records.every(isLeftover)
     ? { records }
     : { problem: NOT_LEFTOVERS }

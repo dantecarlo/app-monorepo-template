@@ -170,12 +170,13 @@ const flowValue = ({ children, line, raw }) => {
 // string, null, or NESTED for an indented mapping or list it does not read.
 export const parseFrontmatter = ({ lines, offset = 0 }) => {
   const fields = {}
-  let index = 0
-  while (index < lines.length) {
+  const cursor = { index: 0 }
+  while (cursor.index < lines.length) {
+    const { index } = cursor
     const line = lines[index]
     const number = offset + index + FIRST_LINE
     if (isBlank({ line }) || COMMENT_LINE.test(line)) {
-      index += 1
+      cursor.index += 1
       continue
     }
     const match = line.match(KEY_LINE)
@@ -188,19 +189,19 @@ export const parseFrontmatter = ({ lines, offset = 0 }) => {
     if (Object.hasOwn(fields, key))
       refuse({ line: number, reason: `the key ${key} appears twice` })
     const raw = (match.groups.raw ?? '').trim()
-    let end = index + 1
-    while (
-      end < lines.length &&
-      (isBlank({ line: lines[end] }) || /^\s/u.test(lines[end]))
-    ) {
-      if (TAB_INDENT.test(lines[end])) {
+    const stop = lines.findIndex(
+      (candidate, at) =>
+        at > index && !(isBlank({ line: candidate }) || /^\s/u.test(candidate))
+    )
+    const end = stop === NOT_FOUND ? lines.length : stop
+    lines.slice(index + 1, end).forEach((child, at) => {
+      if (TAB_INDENT.test(child)) {
         refuse({
-          line: offset + end + FIRST_LINE,
+          line: offset + index + 1 + at + FIRST_LINE,
           reason: 'a tab indents the line'
         })
       }
-      end += 1
-    }
+    })
     const children = lines.slice(index + 1, end)
     const block = raw.match(BLOCK_HEADER)
     if (block) {
@@ -217,7 +218,7 @@ export const parseFrontmatter = ({ lines, offset = 0 }) => {
     } else {
       fields[key] = flowValue({ children, line: number, raw })
     }
-    index = end
+    cursor.index = end
   }
   return fields
 }
@@ -296,11 +297,16 @@ const judgeSkill = ({ folder, path, text, vendored }) => {
       })
     ]
   }
-  let fields
-  try {
-    fields = parseFrontmatter({ lines: head, offset: 1 })
-  } catch (error) {
-    if (!(error instanceof FrontmatterError)) throw error
+  const read = (() => {
+    try {
+      return { fields: parseFrontmatter({ lines: head, offset: 1 }) }
+    } catch (error) {
+      if (!(error instanceof FrontmatterError)) throw error
+      return { error }
+    }
+  })()
+  if ('error' in read) {
+    const { error } = read
     return [
       {
         detail: `${path}:${error.line}: its frontmatter does not parse: ${error.message}`,
@@ -309,6 +315,7 @@ const judgeSkill = ({ folder, path, text, vendored }) => {
       }
     ]
   }
+  const { fields } = read
   return [
     ...(fields.name === folder
       ? []

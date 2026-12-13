@@ -55,12 +55,13 @@ const TOUCHED_FLAG = '--touched-by'
 const toPosix = ({ path }) => path.split(sep).join('/')
 
 const walkDocs = ({ directory }) => {
-  let entries = []
-  try {
-    entries = readdirSync(directory)
-  } catch {
-    return []
-  }
+  const entries = (() => {
+    try {
+      return readdirSync(directory)
+    } catch {
+      return []
+    }
+  })()
   return entries.flatMap((entry) => {
     const path = join(directory, entry)
     return statSync(path).isDirectory()
@@ -129,18 +130,17 @@ const main = () => {
   const birth = birthOf({ root })
   const measured = measureDocDrift({ root })
   const all = collectDocDrift({ measured })
-  let findings = all
-  if (ref !== undefined) {
-    const touched = touchedFiles({ ref, root })
-    if (touched === null) {
-      console.log(
-        `  WARN ${TOUCHED_FLAG}: ${ref} is not a revision of this repository`
-      )
-      process.exitCode = 1
-      return
-    }
-    findings = selectTouched({ findings: all, touched })
+  const touched =
+    ref === undefined ? undefined : touchedFiles({ ref, root })
+  if (touched === null) {
+    console.log(
+      `  WARN ${TOUCHED_FLAG}: ${ref} is not a revision of this repository`
+    )
+    process.exitCode = 1
+    return
   }
+  const findings =
+    touched === undefined ? all : selectTouched({ findings: all, touched })
   const stale = findings.filter(({ kind }) => kind === DRIFT_KIND.stale)
   findings.forEach(({ changed, detail, kind }) => {
     const sample =

@@ -36,10 +36,10 @@ const EXIT_FAILED = 1
 
 const scratch = mkdtempSync(join(tmpdir(), 'reap-test-'))
 after(() => rmSync(scratch, { recursive: true }))
-let lockCount = 0
+const lockCounter = { count: 0 }
 const freshLockPath = () => {
-  lockCount += 1
-  return join(scratch, `reap-${lockCount}.lock`)
+  lockCounter.count += 1
+  return join(scratch, `reap-${lockCounter.count}.lock`)
 }
 
 const cim = ({ ago = HOUR_MS, command, mb = 10, name = 'node.exe', pid, ppid }) => ({

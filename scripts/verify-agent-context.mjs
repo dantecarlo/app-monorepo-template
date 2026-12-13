@@ -369,18 +369,22 @@ const readDeclared = ({ root }) => {
       ]
     }
   }
-  let parsed
-  try {
-    parsed = JSON.parse(readFileSync(absolute, 'utf8'))
-  } catch (error) {
+  const read = (() => {
+    try {
+      return { parsed: JSON.parse(readFileSync(absolute, 'utf8')) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in read) {
     return {
       declared: null,
       problems: [
-        { path: CONTEXT_FILE, reason: `does not parse: ${error.message}` }
+        { path: CONTEXT_FILE, reason: `does not parse: ${read.error.message}` }
       ]
     }
   }
-  const declared = parsed?.agents
+  const declared = read.parsed?.agents
   return declared !== null &&
     typeof declared === 'object' &&
     !Array.isArray(declared)

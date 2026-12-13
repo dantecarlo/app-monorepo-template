@@ -61,65 +61,62 @@ export const parseSpec = ({ text }) => {
   const sections = []
   const requirements = []
   const governed = []
-  let prefix = null
-  let section = null
-  let requirement = null
-  let scenario = null
+  const open = { prefix: null, requirement: null, scenario: null, section: null }
 
   lines.forEach((line, index) => {
     const lineNumber = index + 1
     const governsMatch = line.match(GOVERNS)
     if (governsMatch) governed.push(governsMatch.groups.value)
     const prefixMatch = line.match(PREFIX_LINE)
-    if (prefixMatch) prefix = prefixMatch.groups.prefix
+    if (prefixMatch) open.prefix = prefixMatch.groups.prefix
 
     const sectionMatch = line.match(SECTION)
     if (sectionMatch) {
-      section = sectionMatch.groups.title
-      sections.push(section)
-      requirement = null
-      scenario = null
+      open.section = sectionMatch.groups.title
+      sections.push(open.section)
+      open.requirement = null
+      open.scenario = null
       return
     }
 
     const requirementMatch = line.match(REQUIREMENT)
     if (requirementMatch) {
-      requirement = {
+      open.requirement = {
         body: [],
         id: requirementMatch.groups.id,
         line: lineNumber,
         scenarios: [],
-        section
+        section: open.section
       }
-      requirements.push(requirement)
-      scenario = null
+      requirements.push(open.requirement)
+      open.scenario = null
       return
     }
 
-    if (requirement === null) return
+    if (open.requirement === null) return
 
     const scenarioMatch = line.match(SCENARIO)
     if (scenarioMatch) {
-      scenario = {
+      open.scenario = {
         line: lineNumber,
         name: scenarioMatch.groups.name,
         steps: new Set(),
         tests: []
       }
-      requirement.scenarios.push(scenario)
+      open.requirement.scenarios.push(open.scenario)
       return
     }
 
-    if (scenario === null) {
-      requirement.body.push(line)
+    if (open.scenario === null) {
+      open.requirement.body.push(line)
       return
     }
 
     const stepMatch = line.match(STEP)
-    if (stepMatch) scenario.steps.add(stepMatch.groups.keyword)
+    if (stepMatch) open.scenario.steps.add(stepMatch.groups.keyword)
     const testMatch = line.match(TEST_LINE)
     if (testMatch) {
-      scenario.tests.push({
+      open.scenario.tests.push({
         line: lineNumber,
         value: testMatch.groups.value
       })
@@ -128,7 +125,7 @@ export const parseSpec = ({ text }) => {
 
   const governs =
     governed.length === 0 ? null : governed.join(GOVERNS_SEPARATOR)
-  return { governs, prefix, requirements, sections }
+  return { governs, prefix: open.prefix, requirements, sections }
 }
 
 // A test line names a test file (and optionally a title in it) or says

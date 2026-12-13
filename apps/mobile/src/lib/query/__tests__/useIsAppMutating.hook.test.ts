@@ -23,7 +23,9 @@ const ITEMS_KEY = toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] })
 
 describe('useIsAppMutating', () => {
   test('is true while a mutation of exactly that key runs, and false once it settles', async () => {
-    let finish: (value: string) => void = () => undefined
+    const pending: { finish: (value: string) => void } = {
+      finish: () => undefined
+    }
     const { result } = renderHook(
       () => ({
         exact: useIsAppMutating({ key: SAVE_KEY }),
@@ -32,7 +34,7 @@ describe('useIsAppMutating', () => {
           key: SAVE_KEY,
           mutation: () =>
             new Promise<string>((resolve) => {
-              finish = resolve
+              pending.finish = resolve
             })
         })
       }),
@@ -46,7 +48,7 @@ describe('useIsAppMutating', () => {
     await waitFor(() => expect(result.current.exact).toBe(true))
     expect(result.current.prefix).toBe(false)
 
-    act(() => finish('ok'))
+    act(() => pending.finish('ok'))
 
     await waitFor(() => expect(result.current.exact).toBe(false))
   })

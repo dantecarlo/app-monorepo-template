@@ -73,13 +73,13 @@ const opensBlock = ({ line }) => {
 // opens it, `- name: >-` included, whose key starts past the dash.
 export const usesOf = ({ text }) => {
   const found = []
-  let blockIndent = null
+  const block = { indent: null }
   text.split(LINE_BREAK).forEach((line, index) => {
-    if (blockIndent !== null) {
-      if (line.trim() === '' || indentOf({ line }) > blockIndent) return
-      blockIndent = null
+    if (block.indent !== null) {
+      if (line.trim() === '' || indentOf({ line }) > block.indent) return
+      block.indent = null
     }
-    if (opensBlock({ line })) blockIndent = keyColumnOf({ line })
+    if (opensBlock({ line })) block.indent = keyColumnOf({ line })
     const match = line.match(USES_LINE)
     if (match) {
       found.push({

@@ -25,13 +25,13 @@ export const selectRemoveToast = (s: IToastState) => s.remove
 // Store
 // ---------------------------------------------------------------------------
 
-let nextId = 1
+const idCounter = { next: 1 }
 const AUTO_DISMISS_MS = 4_000
 
 export const useToastStore = createAppStore<IToastState>({
   initializer: ({ set }) => ({
     add(payload) {
-      const id = String(nextId++)
+      const id = String(idCounter.next++)
       const toast: IToast = { ...payload, id }
       set((s) => ({ toasts: [...s.toasts, toast] }))
 

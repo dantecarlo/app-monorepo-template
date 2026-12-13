@@ -50,15 +50,20 @@ const normalize = (text) => text.replace(/\r\n/gu, '\n')
 
 export const collectContext = ({ root }) => {
   const packageDir = join(root, PACKAGE)
-  let rendered
-  try {
-    rendered = renderOutputs({ tokens: loadTokens({ packageDir }) })
-  } catch (error) {
+  const attempt = (() => {
+    try {
+      return { rendered: renderOutputs({ tokens: loadTokens({ packageDir }) }) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in attempt) {
     return {
-      error: `${SOURCES.tokens}: the generator cannot render it (${error.message.split('\n')[0]})`,
+      error: `${SOURCES.tokens}: the generator cannot render it (${attempt.error.message.split('\n')[0]})`,
       outputs: []
     }
   }
+  const { rendered } = attempt
   return {
     outputs: rendered.map(({ content, path }) => {
       const file = join(packageDir, path)

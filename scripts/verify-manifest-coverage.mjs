@@ -101,19 +101,26 @@ const trackedFiles = () => {
 // The registry is read here, not in the engine, so a registry that cannot
 // be read is a finding with its reason, never a skipped check.
 const registryOwnerFindings = ({ manifest }) => {
-  let registry
-  try {
-    registry = JSON.parse(
-      readFileSync(resolve(REPO_ROOT, REGISTRY_FILE), 'utf8')
-    )
-  } catch (error) {
+  const read = (() => {
+    try {
+      return {
+        registry: JSON.parse(
+          readFileSync(resolve(REPO_ROOT, REGISTRY_FILE), 'utf8')
+        )
+      }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in read) {
     return {
       entries: 0,
       unowned: [
-        { detail: `cannot be read: ${error.message}`, name: REGISTRY_FILE }
+        { detail: `cannot be read: ${read.error.message}`, name: REGISTRY_FILE }
       ]
     }
   }
+  const { registry } = read
   return {
     entries: Array.isArray(registry?.packages)
       ? registry.packages.length
@@ -129,13 +136,14 @@ const REGION_WORD = /region/iu
 const NUL_BYTE = 0
 const regionTexts = ({ files }) =>
   files.flatMap((path) => {
-    let buffer
-    try {
-      buffer = readFileSync(resolve(REPO_ROOT, path))
-    } catch {
-      return []
-    }
-    if (buffer.includes(NUL_BYTE)) return []
+    const buffer = (() => {
+      try {
+        return readFileSync(resolve(REPO_ROOT, path))
+      } catch {
+        return null
+      }
+    })()
+    if (buffer === null || buffer.includes(NUL_BYTE)) return []
     const text = buffer.toString('utf8')
     return REGION_WORD.test(text) ? [{ path, text }] : []
   })

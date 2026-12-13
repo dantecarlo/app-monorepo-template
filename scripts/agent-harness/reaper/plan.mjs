@@ -87,27 +87,21 @@ const watchSpan = ({ token }) => {
 // Where an interpreter's script is among `rest`, where its own arguments
 // start, and whether a flag before it runs it in watch mode: inline code is
 // no script.
-const scriptOf = ({ rest }) => {
-  let at = 0
-  let watch = false
-  while (at < rest.length) {
-    const token = rest[at]
-    const span = watchSpan({ token })
-    if (INLINE_FLAGS.has(token)) return { next: at + 2, script: null, watch }
-    if (INLINE_ATTACHED.test(token)) {
-      return { next: at + 1, script: null, watch }
-    }
-    if (token === MODULE_FLAG) {
-      return { next: at + 2, script: rest[at + 1] ?? null, watch }
-    }
-    if (span > 0) {
-      watch = true
-      at += span
-    } else if (VALUE_FLAGS.has(token)) at += 2
-    else if (token.startsWith('-')) at += 1
-    else return { next: at + 1, script: normalized({ path: token }), watch }
+const scriptOf = ({ at = 0, rest, watch = false }) => {
+  if (at >= rest.length) return { next: rest.length, script: null, watch }
+  const token = rest[at]
+  const span = watchSpan({ token })
+  if (INLINE_FLAGS.has(token)) return { next: at + 2, script: null, watch }
+  if (INLINE_ATTACHED.test(token)) {
+    return { next: at + 1, script: null, watch }
   }
-  return { next: rest.length, script: null, watch }
+  if (token === MODULE_FLAG) {
+    return { next: at + 2, script: rest[at + 1] ?? null, watch }
+  }
+  if (span > 0) return scriptOf({ at: at + span, rest, watch: true })
+  if (VALUE_FLAGS.has(token)) return scriptOf({ at: at + 2, rest, watch })
+  if (token.startsWith('-')) return scriptOf({ at: at + 1, rest, watch })
+  return { next: at + 1, script: normalized({ path: token }), watch }
 }
 
 /**
@@ -260,11 +254,12 @@ const treeOf = ({ index, root }) => {
 // The reaper and every ancestor that holds it.
 const ancestryOf = ({ index, selfPid }) => {
   const pids = new Set()
-  let process = index.byPid.get(selfPid)
-  while (process !== undefined && !pids.has(process.pid)) {
+  const climb = ({ process }) => {
+    if (process === undefined || pids.has(process.pid)) return
     pids.add(process.pid)
-    process = index.parentOf.get(process.pid)
+    climb({ process: index.parentOf.get(process.pid) })
   }
+  climb({ process: index.byPid.get(selfPid) })
   pids.add(selfPid)
   return pids
 }

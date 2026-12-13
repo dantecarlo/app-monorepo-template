@@ -66,21 +66,25 @@ const exists = (filePath) => {
 }
 
 const walkFiles = (dir, predicate, results = []) => {
-  let entries
-  try {
-    entries = readdirSync(resolve(REPO_ROOT, dir))
-  } catch {
-    return results
-  }
+  const entries = (() => {
+    try {
+      return readdirSync(resolve(REPO_ROOT, dir))
+    } catch {
+      return null
+    }
+  })()
+  if (entries === null) return results
   for (const entry of entries) {
     const rel = `${dir}/${entry}`
     const abs = resolve(REPO_ROOT, rel)
-    let stat
-    try {
-      stat = statSync(abs)
-    } catch {
-      continue
-    }
+    const stat = (() => {
+      try {
+        return statSync(abs)
+      } catch {
+        return null
+      }
+    })()
+    if (stat === null) continue
     if (stat.isDirectory()) {
       const skip = ['node_modules', '.next', '.turbo', 'dist', 'coverage']
       if (skip.includes(entry)) continue
@@ -123,7 +127,7 @@ const isSecretShaped = (varName) => {
 
 const envExampleFiles = walkFiles('.', (name) => name === '.env.example')
 
-let check39Pass = true
+const failuresBefore39 = failures.length
 for (const envFile of envExampleFiles) {
   const text = readText(envFile)
   if (!text) continue
@@ -134,11 +138,10 @@ for (const envFile of envExampleFiles) {
     if (!varName.startsWith('NEXT_PUBLIC_') && !varName.startsWith('EXPO_PUBLIC_')) continue
     if (isSecretShaped(varName)) {
       fail('39', envFile, `Secret-shaped key in public namespace: ${varName}`)
-      check39Pass = false
     }
   }
 }
-if (check39Pass) {
+if (failures.length === failuresBefore39) {
   if (envExampleFiles.length === 0) {
     pass('39', 'No .env.example files found — nothing to check')
   } else {
@@ -191,14 +194,13 @@ if (!exists(nextConfigPath)) {
     'Referrer-Policy',
     'Permissions-Policy'
   ]
-  let allPresent = true
-  for (const header of REQUIRED_HEADERS) {
-    if (!text.includes(header)) {
-      fail('41', nextConfigPath, `Required security header missing: ${header}`)
-      allPresent = false
-    }
-  }
-  if (allPresent) {
+  const missingHeaders = REQUIRED_HEADERS.filter(
+    (header) => !text.includes(header)
+  )
+  missingHeaders.forEach((header) => {
+    fail('41', nextConfigPath, `Required security header missing: ${header}`)
+  })
+  if (missingHeaders.length === 0) {
     pass('41', `All ${REQUIRED_HEADERS.length} required security headers present in next.config.ts`)
   }
 }

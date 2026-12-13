@@ -43,15 +43,14 @@ export const renderTree = ({ entries }) => {
   for (const { note, path } of entries) {
     const parts = path.split('/').filter((part) => part !== '')
     const isFolder = path.endsWith('/')
-    let level = top
-    parts.forEach((part, index) => {
+    parts.reduce((level, part, index) => {
       const last = index === parts.length - 1
       const name = last && !isFolder ? part : `${part}/`
       if (!level.has(name)) level.set(name, { children: new Map() })
       const node = level.get(name)
       if (last && note !== undefined) node.note = note
-      level = node.children
-    })
+      return node.children
+    }, top)
   }
   /** @type {string[]} */
   const out = []
@@ -88,25 +87,32 @@ export const readFrontmatter = ({ text }) => {
   /** @type {Record<string, string>} */
   const values = {}
   const lines = body.split(/\r?\n/u)
-  for (let index = 0; index < lines.length; index += 1) {
+  /** @param {{ index: number }} cursor */
+  const read = ({ index }) => {
+    if (index >= lines.length) return
     const match = lines[index].match(KEY_LINE)
-    if (match?.groups === undefined) continue
+    if (match?.groups === undefined) {
+      read({ index: index + 1 })
+      return
+    }
     const { key } = match.groups
     const value = (match.groups.value ?? '').trim()
     if (!BLOCK_SCALAR.test(value)) {
       values[key] = value.replace(/^(["'])(.*)\1$/u, '$2')
-      continue
+      read({ index: index + 1 })
+      return
     }
-    /** @type {string[]} */
-    const block = []
-    while (index + 1 < lines.length && /^(\s|$)/u.test(lines[index + 1])) {
-      index += 1
-      block.push(lines[index].trim())
-    }
-    values[key] = block
+    const rest = lines.slice(index + 1)
+    const stop = rest.findIndex((line) => !/^(\s|$)/u.test(line))
+    const end = stop === -1 ? lines.length : index + 1 + stop
+    values[key] = lines
+      .slice(index + 1, end)
+      .map((line) => line.trim())
       .filter((line) => line !== '')
       .join(value.startsWith('|') ? '\n' : ' ')
+    read({ index: end })
   }
+  read({ index: 0 })
   return values
 }
 

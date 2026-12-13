@@ -503,13 +503,15 @@ export const repeatedKeysOf = ({ text }) => {
       cursor.at += 1
       return
     }
-    for (let index = 0; ; index += 1) {
+    const readFrom = ({ index }) => {
       member({ index })
       skipSpace()
       const separator = peek()
       cursor.at += 1
       if (separator === close) return
+      readFrom({ index: index + 1 })
     }
+    readFrom({ index: 0 })
   }
   const readObject = ({ path }) => {
     const seen = new Set()
