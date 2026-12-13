@@ -194,8 +194,9 @@ The rule files this change writes, which its `approval.json` lists on the owner'
 
 - `eslint.config.mjs`, `eslint.rules.mjs` and `eslint-local-rules/**`: the rules, their
   detectors, cases and fixtures.
-- the gates: scripts/verify-no-force.mjs and scripts/verify-no-force.test.mjs (new),
-  `scripts/verify-structure.mjs` and `scripts/verify-structure.test.mjs`.
+- the gates, `scripts/verify-*`: the new scripts/verify-no-force.mjs and its test,
+  `scripts/verify-structure.mjs` for ARCH-11, and every other gate script the purge of the
+  hardening rules rewrites (a `let`, a loop, a constant or a parameter list).
 - the contracts: `.agents/contracts/gates.json`, `.agents/contracts/architecture.json`, and
   `.agents/contracts/dependencies.json` for the tooling package's new export.
 - `.claude/skills/**`: the eight scaffolding skills, `arch`, the four skills whose fences the
