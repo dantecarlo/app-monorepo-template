@@ -16,7 +16,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { REPO_ROOT } from './claude-hook.fixtures.mjs'
+import { REPO_ROOT, withCheckout } from './claude-hook.fixtures.mjs'
 import plugin, { writeGuardPlugin } from './opencode-plugin.mjs'
 import { atCheckout, OPENCODE } from './runtime.fixtures.mjs'
 
@@ -68,9 +68,18 @@ const contextFor = ({ answer = 'once', sessions }) => {
   return { ctx, prompts, registered, sessionReads }
 }
 
-// Runs `recorded` through a freshly set-up plugin.
-const run = async ({ answer, recorded, sessions, under = plugin }) => {
-  const { event, session } = atCheckout({ root: REPO_ROOT, value: recorded })
+// Runs `recorded` through a freshly set-up plugin, its paths read in `root`:
+// a scratch checkout with no open SDD change (withCheckout) when the answer
+// depends on what no approval covers, so no open change of this one
+// decides it.
+const run = async ({
+  answer,
+  recorded,
+  root = REPO_ROOT,
+  sessions,
+  under = plugin
+}) => {
+  const { event, session } = atCheckout({ root, value: recorded })
   const stand = contextFor({ answer, sessions: sessions ?? [session] })
   await under.setup(stand.ctx)
   const before = stand.registered.get('tool.execute.before')
@@ -98,31 +107,43 @@ test('a validator subagent writing into the repository is refused', async () => 
 for (const name of ['writeRule', 'patchRule']) {
   test(`the main session's ${name} asks the human, and runs once they allow it`, async () => {
     const recorded = OPENCODE[name]
-    const { outcome, prompts } = await run({ recorded })
-    await outcome
-    assert.equal(prompts.length, 1)
-    const [{ evaluation, request }] = prompts
-    assert.equal(request.action, ACTION)
-    assert.equal(request.sessionID, recorded.event.sessionID)
-    assert.equal(request.agent, 'build')
-    assert.deepEqual(request.source, {
-      id: recorded.event.id,
-      messageID: recorded.event.messageID,
-      type: 'tool'
+    await withCheckout({
+      use: async ({ root }) => {
+        const { outcome, prompts } = await run({ recorded, root })
+        await outcome
+        assert.equal(prompts.length, 1)
+        const [{ evaluation, request }] = prompts
+        assert.equal(request.action, ACTION)
+        assert.equal(request.sessionID, recorded.event.sessionID)
+        assert.equal(request.agent, 'build')
+        assert.deepEqual(request.source, {
+          id: recorded.event.id,
+          messageID: recorded.event.messageID,
+          type: 'tool'
+        })
+        assert.deepEqual(request.save, [])
+        assert.deepEqual(request.resources, ['AGENTS.md'])
+        assert.equal(evaluation.effect, 'ask')
+        assert.match(
+          evaluation.message,
+          /"A rule is not edited to fit the work"/u
+        )
+      }
     })
-    assert.deepEqual(request.save, [])
-    assert.deepEqual(request.resources, ['AGENTS.md'])
-    assert.equal(evaluation.effect, 'ask')
-    assert.match(evaluation.message, /"A rule is not edited to fit the work"/u)
   })
 }
 
 test("the main session's write of a rule file is rejected when the human says no", async () => {
-  const { outcome } = await run({
-    answer: 'reject',
-    recorded: OPENCODE.writeRule
+  await withCheckout({
+    use: async ({ root }) => {
+      const { outcome } = await run({
+        answer: 'reject',
+        recorded: OPENCODE.writeRule,
+        root
+      })
+      await assert.rejects(outcome, /rejected: .*AGENTS\.md/u)
+    }
   })
-  await assert.rejects(outcome, /rejected: .*AGENTS\.md/u)
 })
 
 for (const name of ['editNotes', 'statusInDocs']) {

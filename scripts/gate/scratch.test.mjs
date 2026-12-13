@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
 // Companion for scratch. `withScratchTree` creates its root, so it removes
-// it with no `force`: the root is gone after `use` however `use` ends, and a
-// root that something else already removed is an error, never passed over.
+// it with no `force`: the root is gone after `use` however `use` ends, an
+// async `use` included once its promise settles, and a root that something
+// else already removed is an error, never passed over.
 //
 // Usage:
 //   node --test scripts/gate/scratch.test.mjs
@@ -65,6 +66,41 @@ test('a use that throws reaches the caller, and the root is gone after it', () =
           throw thrown
         }
       }),
+    (error) => error === thrown
+  )
+  assert.equal(existsSync(seen), false)
+})
+
+test('an async use still reads its root after it awaits, and the root is gone once it settles', async () => {
+  let seen = ''
+  const result = await withScratchTree({
+    files: { 'a/b.txt': 'b\n' },
+    prefix: PREFIX,
+    use: async ({ root }) => {
+      seen = root
+      await new Promise((resolve) => setImmediate(resolve))
+      return readFileSync(join(root, 'a', 'b.txt'), 'utf8')
+    }
+  })
+
+  assert.equal(result, 'b\n')
+  assert.equal(existsSync(seen), false)
+})
+
+test('an async use that rejects reaches the caller, and the root is gone after it', async () => {
+  let seen = ''
+  const thrown = new Error('use failed')
+
+  await assert.rejects(
+    withScratchTree({
+      files: {},
+      prefix: PREFIX,
+      use: async ({ root }) => {
+        seen = root
+        await new Promise((resolve) => setImmediate(resolve))
+        throw thrown
+      }
+    }),
     (error) => error === thrown
   )
   assert.equal(existsSync(seen), false)

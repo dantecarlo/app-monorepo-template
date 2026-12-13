@@ -20,7 +20,7 @@ import { test } from 'node:test'
 import { gitFreeEnv } from '../../git-free-env.mjs'
 import { withScratchTree } from '../../gate/scratch.mjs'
 import { readHookSource, renderCodexHooks } from '../hooks-projection.mjs'
-import { REPO_ROOT } from './claude-hook.fixtures.mjs'
+import { REPO_ROOT, withCheckout } from './claude-hook.fixtures.mjs'
 import { answer } from './codex-hook.mjs'
 import { atCheckout, CODEX } from './runtime.fixtures.mjs'
 
@@ -32,7 +32,9 @@ const command = (() => {
   const entries = JSON.parse(
     renderCodexHooks({ hooks: readHookSource({ root: REPO_ROOT }) })
   ).hooks.PreToolUse
-  const entry = entries.find(({ hooks }) => hooks[0].command.includes(SCRIPT))
+  const entry = entries.find(({ hooks }) =>
+    hooks[0].command.includes(SCRIPT)
+  )
   assert.equal(entry.matcher, 'Bash|apply_patch')
   return entry.hooks[0].command
 })()
@@ -47,11 +49,15 @@ const runCodexHook = ({ cwd = REPO_ROOT, input }) =>
   })
 
 // What the hook printed, after it exited 0 with nothing on stderr: the
-// hookSpecificOutput of a deny, or null.
-const verdictOf = ({ cwd, payload }) => {
+// hookSpecificOutput of a deny, or null. The hook runs from `cwd`, a folder
+// of this checkout, as Codex runs it; the payload's paths sit in `root`, a
+// scratch checkout with no open SDD change (withCheckout) when the answer
+// depends on what no approval covers, so no open change of this one
+// decides it.
+const verdictOf = ({ cwd, payload, root = REPO_ROOT }) => {
   const run = runCodexHook({
     cwd,
-    input: JSON.stringify(atCheckout({ root: REPO_ROOT, value: payload }))
+    input: JSON.stringify(atCheckout({ root, value: payload }))
   })
   assert.equal(run.status, 0, run.stderr)
   assert.equal(run.stderr, '')
@@ -69,13 +75,20 @@ test('END TO END: a validator subagent writing into the repository from Bash is 
 })
 
 test('END TO END: the main session patching AGENTS.md is refused, because Codex cannot ask', () => {
-  const output = verdictOf({ payload: CODEX.patchRule })
-  assert.match(output.permissionDecisionReason, /AGENTS\.md/u)
-  assert.match(
-    output.permissionDecisionReason,
-    /"A rule is not edited to fit the work"/u
-  )
-  assert.match(output.permissionDecisionReason, /Codex CLI cannot ask/u)
+  withCheckout({
+    use: ({ root }) => {
+      const output = verdictOf({ payload: CODEX.patchRule, root })
+      assert.match(output.permissionDecisionReason, /AGENTS\.md/u)
+      assert.match(
+        output.permissionDecisionReason,
+        /"A rule is not edited to fit the work"/u
+      )
+      assert.match(
+        output.permissionDecisionReason,
+        /Codex CLI cannot ask/u
+      )
+    }
+  })
 })
 
 test('END TO END: the main session patching a file no rule names, and running git status, gets nothing', () => {
@@ -84,11 +97,19 @@ test('END TO END: the main session patching a file no rule names, and running gi
 })
 
 test('END TO END: the hook finds the checkout from a session folder below its root', () => {
-  const output = verdictOf({
-    cwd: join(REPO_ROOT, 'docs'),
-    payload: CODEX.patchRule
+  withCheckout({
+    use: ({ root }) => {
+      const output = verdictOf({
+        cwd: join(REPO_ROOT, 'docs'),
+        payload: CODEX.patchRule,
+        root
+      })
+      assert.match(
+        output.permissionDecisionReason,
+        /Codex CLI cannot ask/u
+      )
+    }
   })
-  assert.match(output.permissionDecisionReason, /Codex CLI cannot ask/u)
 })
 
 test('END TO END: a patch that names no file is refused, since the guard cannot read it', () => {
@@ -104,7 +125,10 @@ test('END TO END: stdin that is not a JSON object is refused', () => {
     assert.equal(run.status, 0, run.stderr)
     const output = JSON.parse(run.stdout).hookSpecificOutput
     assert.equal(output.permissionDecision, 'deny')
-    assert.match(output.permissionDecisionReason, /cannot read its payload/u)
+    assert.match(
+      output.permissionDecisionReason,
+      /cannot read its payload/u
+    )
   }
 })
 
