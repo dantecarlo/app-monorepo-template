@@ -1,0 +1,987 @@
+# Delta: harness/literals
+
+> **Change:** `2026-12-05-no-magic-strings`
+
+A new living spec. At archive it is written from `openspec/templates/spec.md` with the ID prefix
+`LIT`, governing `eslint-local-rules/literal.detect.mjs`, `scripts/report-literals.mjs`,
+`scripts/verify-i18n-keys.mjs`, `scripts/i18n-move-key.mjs` and `scripts/verify-snippets.mjs`,
+and derived from `docs/code-standards.md` §7 and §15.1. Its row joins the table of
+`openspec/README.md` § 2.1. It is apart from harness/lint-rules on purpose: that spec holds the
+lint hardening of the same wave, and this one the literal family.
+
+Its purpose: every literal value of the source lives where its kind belongs, and an agent that
+writes one elsewhere is told where, in the report itself. The family has four members, one rule
+each, over one classifier that gives every literal exactly one kind:
+
+| Member                              | Kinds                                    | Owner rule                 |
+| ----------------------------------- | ---------------------------------------- | -------------------------- |
+| No magic values                     | strings and numbers outside their owner | `local/no-magic-value`     |
+| No magic values (visual)            | a raw colour                             | `local/style-token-values` |
+| No literal UI strings               | user-facing copy                         | `local/no-ui-literal`      |
+| Translation keys mirror their owner | a catalog node, leaf or key              | `pnpm verify:i18n-keys`    |
+
+No layer, folder, home, seam, token source, catalog or key root of the repository is written in
+the classifier or the gate. They read the layers and their blocks from
+`.agents/contracts/architecture.json`, through the questions of LIT-28 that its one reader
+`eslint-local-rules/architecture.detect.mjs` answers, and every other repository path from the
+literals contract, `literals.json` (LIT-27). A rule that takes a kind or a declaration over says
+so in the config block that turns it on (LIT-29). What the classifier does hold is syntax: the
+file suffixes and test-file patterns of code-standards §3, which every local rule reads, and the
+sets of LIT-18. The template's values are named below where a requirement needs one; a
+repository with other contracts gets its own owners and destinations.
+
+Every lint case below lints a source under the path it stands for, as the other cases files of
+`eslint-local-rules/` do. A scenario whose title starts "refuses" expects one report, by the rule
+that owns that kind (LIT-20), and the report names the kind and its fix (LIT-22).
+
+## ADDED Requirements
+
+### Requirement: LIT-01 — A string outside the allowed contexts fails lint
+
+`local/no-magic-value` SHALL report, at `error`, every string literal, every template literal
+whose text parts are not all empty, and every JSX text child that is not blank, in the non-test
+source of an app or a package, that sits in none of the contexts LIT-03 to LIT-12 allow, and that
+no other rule owns by LIT-20: not a raw colour (LIT-13), not anything `local/no-ui-literal`
+reports, whatever its position (LIT-14), and not a literal of a kind or a declaration handed over
+for that file (LIT-29).
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a JSX prop value
+
+- **GIVEN** `<Button variant="primary" />` in a component of a screen of the web app
+- **WHEN** the file is linted
+- **THEN** the value is reported as a JSX prop
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a literal JSX prop value"
+
+#### Scenario: a class string outside a style file
+
+- **GIVEN** `className="flex-none"` in a component, and `cn('px-2', x)` in a hook
+- **WHEN** each file is linted
+- **THEN** each class string is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a class string outside a style file"
+
+#### Scenario: a glyph as a JSX text child
+
+- **GIVEN** `<Text>×</Text>` in a component
+- **WHEN** the file is linted
+- **THEN** the glyph is reported as a value, and `<Text>{label}</Text>` is not
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a glyph written as a JSX text child"
+
+#### Scenario: a comparison and a switch case
+
+- **GIVEN** `status === 'active'` and `case 'archived':` in an adapter
+- **WHEN** the file is linted
+- **THEN** both literals are reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a literal compared or switched on"
+
+#### Scenario: an object value, a default and a fallback
+
+- **GIVEN** `{ kind: 'inbox' }`, `({ tone = 'neutral' })` and `value ?? 'none'` in a component
+- **WHEN** the file is linted
+- **THEN** the three literals are reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a literal object value, default or fallback"
+
+#### Scenario: the domain kinds
+
+- **GIVEN** `router.push('/items')`, `storage.getItem('app.theme')`,
+  `addEventListener('keydown', h)`, `new Error('not configured')`, `{ code: 'NOT_FOUND' }`,
+  `console.warn('no consent')` and `process.env['SUPABASE_URL']` in a lib seam
+- **WHEN** the file is linted
+- **THEN** each is reported with its kind: route path, storage key, event name, error message,
+  error code, log message, env var name
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a route path, a storage key, an event name, an error, a log message and an env var name"
+
+#### Scenario: a template literal
+
+- **GIVEN** `` `${base}/items` `` and `` `${a}${b}` `` in a helper
+- **WHEN** the file is linted
+- **THEN** the first is reported and the second, whose text parts are all empty, is not
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a template literal with text, and passes one made only of substitutions"
+
+#### Scenario: a string in a function's own const
+
+- **GIVEN** `const prefix = 'ph_'` inside a function of a `*.helper.ts`
+- **WHEN** the file is linted
+- **THEN** the literal is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a string in a function's own const"
+
+#### Scenario: a literal type written inline
+
+- **GIVEN** `useState<'idle' | 'busy'>()` in a hook, and a parameter typed `{ mode: 'light' | 'dark' }`
+- **WHEN** each file is linted
+- **THEN** each literal type is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a literal type written inline outside a type file"
+
+#### Scenario: a CSS value outside a style file
+
+- **GIVEN** `{ width: '100%' }` in a component and `fill="none"` on an SVG element
+- **WHEN** the file is linted
+- **THEN** both are reported (open question Q3)
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a CSS value outside a style file"
+
+#### Scenario: a vendor prop value
+
+- **GIVEN** `<Modal animationType="fade" />` in a mobile `ui/` block, and `Platform.OS === 'ios'`
+- **WHEN** the file is linted
+- **THEN** both are reported (open question Q4)
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a vendor's own string outside its seam's constant file"
+
+### Requirement: LIT-02 — A number outside the allowed contexts fails lint
+
+`local/no-magic-value` SHALL report, at `error`, every numeric literal of the non-test source of
+an app or a package that sits in none of the contexts LIT-03 to LIT-08 allow and belongs to no
+declaration another rule owns (LIT-20), object property values included. It SHALL NOT report
+`-1`, `0`, `1` or `2`, an array index, or the index of an indexed access type, in JSX as anywhere
+else. It follows the recommendation of open question Q7.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: an object value and a function's own const
+
+- **GIVEN** `{ opacity: 0.7 }` in a component and `const staleTimeMs = 30_000` inside a function
+- **WHEN** each file is linted
+- **THEN** both numbers are reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a number as an object value or in a function's own const"
+
+#### Scenario: a number in a JSX expression container
+
+- **GIVEN** `<Icon size={28} />` and `<Text numberOfLines={1} />` in a component
+- **WHEN** the file is linted
+- **THEN** `28` is reported and `1` is not
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a number in JSX past the -1 to 2 that pass everywhere"
+
+#### Scenario: the numbers that pass
+
+- **GIVEN** `items[3]`, `list.at(-1)`, `count + 1` and `type Second = Pair[1]` in a helper
+- **WHEN** the file is linted
+- **THEN** nothing is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes -1 to 2, an array index and a type index"
+
+### Requirement: LIT-03 — Import and export specifiers pass
+
+`local/no-magic-value` SHALL NOT report the specifier of an `import`, an `export … from`, an
+`import()`, a `require()`, a `vi.mock` or `vi.importActual`, an `import('…')` type, or a
+`declare module`.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: every module specifier
+
+- **GIVEN** one of each in a component
+- **WHEN** the file is linted
+- **THEN** nothing is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes every module specifier"
+
+### Requirement: LIT-04 — A value inside a constant file passes
+
+`local/no-magic-value` SHALL NOT report a string or a number in a file named `*.constant.ts`,
+`*.constant.tsx`, `*.constant.mts` or `*.constant.mjs`. A raw colour there stays refused by
+LIT-13, and copy in a file of the contract's `ui` layer by LIT-14.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a constant file
+
+- **GIVEN** `export const BUTTON_VARIANT = { PRIMARY: 'primary' } as const` and
+  `export const TOAST_DURATION_MS = 4_000` in a `*.constant.ts`
+- **WHEN** the file is linted
+- **THEN** `local/no-magic-value` reports nothing
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a value inside a constant file"
+
+### Requirement: LIT-05 — A literal type inside a type file passes
+
+`local/no-magic-value` SHALL NOT report a string or number literal in a type position of a file
+named `*.type.ts` or `*.type.mts`: a union, a property's type, a `Pick` or `Omit` key, a template
+literal type.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a type file
+
+- **GIVEN** `export type StatusType = 'active' | 'archived'`, `Pick<IItem, 'title'>` and
+  `type PageSizeType = 10 | 20` in a `*.type.ts`
+- **WHEN** the file is linted
+- **THEN** nothing is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a literal type inside a type file"
+
+### Requirement: LIT-06 — A value inside a style file passes
+
+`local/no-magic-value` SHALL NOT report a string or a number in a file named `*.style.ts` or
+`*.style.tsx`, or under the token source the literals contract names (`packages/tokens/src` in the
+template). What a style file holds is judged by the styling rules.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a style file
+
+- **GIVEN** `export const ROOT = 'flex items-center gap-2'` and `{ opacity: 0.7 }` in a
+  `*.style.ts`
+- **WHEN** the file is linted
+- **THEN** `local/no-magic-value` reports nothing
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a value inside a style file"
+
+### Requirement: LIT-07 — A typed translation key passes
+
+`local/no-magic-value` SHALL NOT report the first argument of a call to `t` when `t` is bound by
+destructuring, or reached as a member, of the value a function imported from the translator seam
+the literals contract names (`@/lib/i18n/` in the template) returns. The compiler holds that argument to `TranslationKeyType`. It SHALL
+report the same call when `t` comes from anywhere else.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: the seam's translator
+
+- **GIVEN** `const { t } = useAppTranslator()`, imported from `@/lib/i18n/useAppTranslator.hook`,
+  and `t('helper.cancel')`
+- **WHEN** the file is linted
+- **THEN** nothing is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a key given to the t of the i18n seam's translator"
+
+#### Scenario: another function named t
+
+- **GIVEN** `const t = (key) => key` declared in the file, and `t('helper.cancel')`
+- **WHEN** the file is linted
+- **THEN** the key is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a key given to a t that is not the seam's translator"
+
+### Requirement: LIT-08 — A test is not judged
+
+No rule of the family SHALL apply to a file named `*.test.*` or `*.spec.*`, or to a file under
+`__tests__/`, `__mocks__/` or `src/test/`.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a test file
+
+- **GIVEN** `expect(screen.getByText('Inbox'))`, `'#ff0000'` and `{ retries: 3 }` in
+  `__tests__/Inbox.component.test.tsx` of an app
+- **WHEN** the repository's config lints it
+- **THEN** no rule of the family reports anything
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a test file is not judged by the literal rules"
+
+### Requirement: LIT-09 — A literal the language or the framework reads statically passes
+
+`local/no-magic-value` SHALL NOT report a directive prologue (`'use client'`), an operand of a
+comparison with a `typeof` expression, or the initializer of an exported Next.js route segment
+config (`dynamic`, `dynamicParams`, `revalidate`, `fetchCache`, `runtime`, `preferredRegion`,
+`maxDuration`) in a file of the contract's route layer, or of `config` in a root file the
+contract lists (`middleware.ts` in the template, `proxy.ts` where a contract lists it). It SHALL
+judge the values of `metadata`, `viewport` and Expo Router's `unstable_settings` as any other:
+harness/lint-rules lets a route file declare them (LINT-06), and none is read statically, so a
+title comes from the catalog and a value from a constant. It follows the recommendation of open
+question Q5.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a directive
+
+- **GIVEN** `'use client'` as the first statement of a component
+- **WHEN** the file is linted
+- **THEN** nothing is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a directive prologue"
+
+#### Scenario: a typeof comparison
+
+- **GIVEN** `typeof value === 'string'` in a helper
+- **WHEN** the file is linted
+- **THEN** nothing is reported, and `value === 'string'` is
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes the operand of a typeof comparison only"
+
+#### Scenario: a segment config, a root file's config and metadata
+
+- **GIVEN** `export const revalidate = 60` in a route file, `export const config = { matcher: ['/((?!_next).*)'] }`
+  in `apps/web/src/middleware.ts`, the same `config` in a helper of the routing seam, and
+  `export const metadata = { title: 'Items' }` in a route file
+- **WHEN** each file is linted
+- **THEN** the first two pass, and the helper's `config` and the metadata title are reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a statically read framework export in its contract file only"
+
+### Requirement: LIT-10 — The closed accessibility vocabulary passes
+
+`local/no-magic-value` SHALL NOT report the literal value of a `role` or `accessibilityRole`
+attribute, or of an `aria-*` attribute whose WAI-ARIA value type, as `aria-query` lists it, is a
+token, a token list, a boolean or a tristate. A free-text attribute (`aria-label`,
+`aria-valuetext`, `aria-roledescription`, `aria-placeholder`) is copy, judged by LIT-14. It
+follows the recommendation of open question Q1.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a role and a token attribute
+
+- **GIVEN** `<div aria-live="polite" role="status" />` and `<Pressable accessibilityRole="button" />`
+- **WHEN** the file is linted
+- **THEN** nothing is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a role and a token aria attribute"
+
+### Requirement: LIT-11 — A token of a closed platform vocabulary passes
+
+`local/no-magic-value` SHALL NOT report the literal value of an attribute whose vocabulary the
+HTML or React Native platform closes and React types, when the value is one of that
+vocabulary's tokens, whatever element carries it; the value check, not the element, decides:
+
+- HTML: `type` of a button or an input, `autoComplete`, `inputMode`, `enterKeyHint`, `target`
+  and `rel`;
+- React Native's `TextInput`: `keyboardType`, `autoCapitalize`, `textContentType` and
+  `returnKeyType`.
+
+It SHALL report a value outside that vocabulary under the same name, such as `<Chip type="warning" />`.
+It follows the recommendation of open question Q2.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: platform tokens and a value outside them
+
+- **GIVEN** `<button type="button" />`, `<Button type="submit" />`, `<a rel="noopener" target="_blank" />`,
+  `<TextInput keyboardType="email-address" />` and `<Chip type="warning" />`
+- **WHEN** the file is linted
+- **THEN** only `warning` is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a token of a closed platform vocabulary, and refuses another value under the same name"
+
+### Requirement: LIT-12 — The empty string and the JSX space pass
+
+`local/no-magic-value` SHALL NOT report the empty string `''`, or `' '` as the whole expression of
+a JSX child container (`{' '}`, the JSX idiom for a space between inline elements). It SHALL
+report any other string made only of whitespace or separators, a template literal's text
+included. It follows the recommendation of open question Q6.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: an empty string, the JSX space and a separator
+
+- **GIVEN** `text.replace(PATTERN, '')`, `<Text>{name}{' '}{age}</Text>` and `` `${a} / ${b}` `` in a
+  component
+- **WHEN** the file is linted
+- **THEN** `''` and `{' '}` pass, and the separator is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes the empty string and the JSX space, and refuses a separator"
+
+### Requirement: LIT-13 — A raw colour lives only in the tokens
+
+`local/style-token-values` SHALL report, at `error`, a string that is a hex colour or a colour
+function (`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`)
+in every non-test source file of an app or a package outside the token source the literals
+contract names (`packages/tokens/src` in the template): views and style files as today, and
+constant files, helpers, hooks and package modules too. A module-scope constant whose value is a
+raw colour is this rule's alone (LIT-20).
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a brand colour in a constant file
+
+- **GIVEN** `export const GOOGLE_BLUE = '#4285F4'` in a `ui/` block's `*.constant.ts`
+- **WHEN** the file is linted
+- **THEN** `local/style-token-values` reports it, and `local/no-magic-value` does not
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a raw colour in a constant file"
+
+#### Scenario: a colour in a package and in the tokens
+
+- **GIVEN** `'rgba(0, 0, 0, 0.5)'` in a module of a package, and the same string in
+  `packages/tokens/src`
+- **WHEN** each file is linted
+- **THEN** the first is reported and the second is not
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a raw colour in any package but the tokens"
+
+### Requirement: LIT-14 — User-facing copy comes from the catalogs
+
+`local/no-ui-literal` SHALL report, at `error`, in every `.tsx` file of an app and in the `.ts`
+files of the copy layer the literals contract names (the `ui` layer in the template), except
+tests and `*.style.ts`, a value that holds a word of two or more letters and is:
+
+- a JSX text child, or a string child of a JSX expression container;
+- the literal value of `accessibilityHint`, `accessibilityLabel`, `alt`, `aria-description`,
+  `aria-label`, `aria-placeholder`, `aria-roledescription`, `aria-valuetext`, `label`,
+  `placeholder` or `title`;
+- in a copy layer file, a default parameter, object property or variable whose name ends in
+  `label`, `title`, `message`, `text`, `placeholder`, `hint`, `description`, `heading` or
+  `caption`, the match ignoring case, when the value reads as copy (it starts with a capital and a
+  lowercase letter, holds whitespace, or holds a non-ASCII character). A default parameter is
+  judged by its name, as a property or a variable is; where Certifipago's merged rule judges
+  default parameters by its own option (`always: true`), its adoption records that difference.
+
+These are the semantics of Certifipago's `local/no-ui-literal`, but for its set of untranslated
+values, which this rule does not have. What the set exempted, text every locale writes alike (the
+product's name, a language's own name), is a catalog entry like any other text, under the
+`brand` root: a view reads it through the translator (`t('brand.appName')`), and a context no
+translator reaches reads `APP_NAME`, which `packages/i18n` derives from that same entry (I18N-06,
+as the sequel change of Q9 amends it from `app.name` to `brand.appName`). A literal that writes
+such a text is reported as copy, with no exemption and no suggestion (LIT-23). A module-scope
+constant whose value is copy is this rule's alone (LIT-20).
+
+This rule and LIT-01 call one predicate of the classifier, so what this rule does not report is
+never dropped: a file or an attribute a repository's copy rule skips (Certifipago's video
+attributes) is not copy, and `local/no-magic-value` judges it.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a JSX text and a copy attribute
+
+- **GIVEN** `<Text>Inbox</Text>` and `<button aria-label="Close" />` in a component
+- **WHEN** the file is linted
+- **THEN** `local/no-ui-literal` reports both, and `local/no-magic-value` reports neither
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a JSX text and a copy attribute as copy"
+
+#### Scenario: a copy default in a ui block
+
+- **GIVEN** `({ emptyLabel = 'Nothing here' })` in a `ui/` component and
+  `export const SUBMIT_LABEL = 'Save'` in that block's `*.constant.ts`
+- **WHEN** each file is linted
+- **THEN** both are reported as copy
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a copy default and a copy constant in a ui block"
+
+#### Scenario: the product's name written in a view
+
+- **GIVEN** `<Text>App</Text>` in a component, where the catalog's product name is `App`
+- **WHEN** the file is linted
+- **THEN** it is reported as copy, with no exemption and no suggestion
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "exempts no copy value, the product's name included"
+
+### Requirement: LIT-15 — Every catalog node hangs from the block that owns it
+
+`pnpm verify:i18n-keys` SHALL fail on a catalog of the catalog folder the literals contract names
+(`packages/i18n/src/locales/` in the template) holding a node whose root is neither the id of a
+layer the layer contract gives blocks nor a key root the literals contract names for text no
+block owns (`helper` and `brand` in the template), or whose next segment names no block of that
+layer in any app. For the template's contracts the block roots are `screens`, `providers`,
+`containers`, `templates`, `ui`, `services` and `lib`; a block's child that holds blocks continues
+the path, as `screens.<Screen>.components.<Component>`. It follows the recommendation of open question Q9 for
+when it joins `pnpm validate`.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a node with no owner
+
+- **GIVEN** a planted tree whose catalog holds `items.title`, `screens.Gone.title`,
+  `templates.AuthTemplate.title`, `providers.Theme.label` and `services.Auth.error.rateLimited`,
+  and whose app has the template `AuthTemplate`, the service `Auth`, no screen `Gone` and no
+  provider `Theme`
+- **WHEN** the gate runs over it with `--root`
+- **THEN** it reports `items.title`, `screens.Gone.title` and `providers.Theme.label`, each with
+  the owner it lacks, and exits 1
+- **Test:** `scripts/verify-i18n-keys.test.mjs` › "refuses a node whose root or block the contract does not hold"
+
+#### Scenario: another contract
+
+- **GIVEN** a planted tree whose contract names a block layer `features` and whose catalog holds
+  `features.Billing.title` with an app folder for that block
+- **WHEN** the gate runs over it with `--root`
+- **THEN** nothing is reported
+- **Test:** `scripts/verify-i18n-keys.test.mjs` › "reads the roots from the repository's contract"
+
+### Requirement: LIT-16 — No catalog key is unused
+
+`pnpm verify:i18n-keys` SHALL fail on a catalog leaf whose full path no non-test source file of
+an app or a package names as a string literal, and that no template literal's leading text is a
+prefix of.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: an unused and a dynamic key
+
+- **GIVEN** a planted catalog with `helper.retry`, used nowhere, and
+  `screens.ItemsDashboard.status.active`, reached by `` t(`screens.ItemsDashboard.status.${status}`) ``
+- **WHEN** the gate runs over it with `--root`
+- **THEN** it reports `helper.retry` only
+- **Test:** `scripts/verify-i18n-keys.test.mjs` › "refuses an unused key and passes one a template literal reaches"
+
+### Requirement: LIT-17 — A catalog's casing follows from its owners
+
+`pnpm verify:i18n-keys` SHALL fail on a segment that breaks the casing: a block segment takes
+the casing the contract gives its layer's blocks (PascalCase or kebab-case); every other segment
+is camelCase, except a numeric index (`byCode.404`) and a snake_case enum value copied from the
+database (`status.past_due`).
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a wrongly cased segment
+
+- **GIVEN** a planted catalog with `screens.itemsDashboard.title`, `lib.Routing.label` and
+  `helper.Retry-Label`, where the contract gives screens PascalCase and lib kebab-case
+- **WHEN** the gate runs over it with `--root`
+- **THEN** it reports all three, and passes `helper.error.byCode.404`
+- **Test:** `scripts/verify-i18n-keys.test.mjs` › "refuses a segment cased against the contract and passes the two exceptions"
+
+### Requirement: LIT-18 — No allowlist of the project's values
+
+The rules of the family SHALL take no option and read no list of exempted project values or
+paths. The classifier SHALL hold two kinds of set, and no other:
+
+- **The vocabularies a platform closes**, which pass a literal: the WAI-ARIA value types
+  `aria-query` gives (LIT-10), the HTML and React Native tokens of LIT-11, and the names of the
+  statically read framework exports of LIT-09. A test pins each to its platform's reference.
+- **The kind-detection sets**, which only choose a refused literal's kind and so its message and
+  destination: the storage, event, router, header, class-helper and log callees (the log set
+  includes the template's console seam, `hostConsole`), and the copy attributes and names of
+  LIT-14. None passes a literal: one that no set names is still refused, as kind `other`.
+
+A hand-over (LIT-29) is no exemption either: it moves a literal to the rule whose detector
+reports it, and that rule still refuses it. Whether a disable comment silences a rule is
+harness/lint-rules' to decide, not this spec's.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: the schemas
+
+- **GIVEN** the local plugin
+- **WHEN** the `meta.schema` of `no-magic-value` and `no-ui-literal` is read
+- **THEN** each accepts no option
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "the literal rules take no option"
+
+#### Scenario: the platform vocabularies
+
+- **GIVEN** the classifier's platform vocabularies
+- **WHEN** they are compared with the HTML, React Native and Next.js references they cite
+- **THEN** each token is one of its platform's
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "every platform vocabulary is that platform's own"
+
+#### Scenario: a literal no kind-detection set names
+
+- **GIVEN** `audit.record('item-archived')` in a helper, a callee no kind-detection set names
+- **WHEN** the file is linted
+- **THEN** the literal is reported, as kind `other`
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a literal no kind-detection set names is still refused"
+
+### Requirement: LIT-19 — Every app and package is judged by pattern
+
+The ESLint config SHALL wire `local/no-magic-value` and `local/style-token-values` over
+`apps/*/src/**` and `packages/*/src/**`, and `local/no-ui-literal` over `apps/*/src/**`, for
+`ts`, `tsx`, `mts`, `mjs`, `js` and `jsx` files, with no app or package named, so one added later
+is judged with no config change (code-standards §24).
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a new app and a new package
+
+- **GIVEN** the fixture app and the fixture package under `eslint-local-rules/__fixtures__/`,
+  each with a module that holds `variant="primary"`, `'#ff0000'` and, in the app,
+  `<Text>Inbox</Text>`
+- **WHEN** the config built for that folder lints them
+- **THEN** each literal is reported by the rule that owns its kind
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a new app and a new package inherit the literal rules"
+
+### Requirement: LIT-20 — Each literal kind has one owner
+
+The classifier SHALL give every literal one kind, and each SHALL be reported by one rule only,
+the first row that holds it deciding:
+
+| Order | What                                                                 | Owner                                         |
+| ----- | -------------------------------------------------------------------- | --------------------------------------------- |
+| 1     | A raw colour outside the token source, a module-scope constant's value included (LIT-13, LIT-06) | `local/style-token-values` |
+| 2     | Copy, as `local/no-ui-literal`'s own predicate finds it, a module-scope constant's value included | `local/no-ui-literal` |
+| 3     | A module-scope constant that `local/constant-placement`'s own detector reports for the file, its other literals included, where its hand-over is declared (LIT-29) | `local/constant-placement` (harness/lint-rules, LINT-06) |
+| 4     | A declaration that the type placement rule's own detector reports for the file, its literal types included, where its hand-over is declared: in the template a type, interface or enum (LINT-08) | `local/type-placement` |
+| 5     | A literal that a handed-over kind's rule detects for the file, such as Certifipago's route paths to `local/no-route-literal` (LIT-29) | that rule |
+| 6     | Every other string and number                                        | `local/no-magic-value`                        |
+
+Rows 1 and 2 come first because their fix is final: a colour goes to a token and copy to the
+catalog, so moving their constant into a constant file first would only be refused again. For
+row 3 to leave rows 1 and 2 one report, `local/constant-placement` SHALL ask this classifier and
+leave a declaration whose value it gives to rows 1 or 2; that is a change to LINT-06, written as
+a delta of harness/lint-rules once that spec is living (`tasks.md` T20). Rows 3 to 5 take only
+what their rule's own detector reports: whatever that rule exempts or skips (a framework constant
+it passes by name, a call it does not call a constant, a declaration it leaves) falls through to
+the next row and, at the end, to row 6. Where a placement rule is off, its declarations fall to
+row 6.
+
+Inside `apps/*/src/**` and `packages/*/src/**`, where `local/no-magic-value` runs, the config SHALL
+NOT carry the core `no-magic-numbers` rule or its `@typescript-eslint` twin; outside those globs
+(the root scripts, the lint rules, the tooling) the core rule stays as it is. The config SHALL NOT
+carry the `no-restricted-syntax` selector of numbers in JSX expression containers or
+`local/no-inline-tailwind-classname`, and `scripts/verify-maps.mjs` SHALL NOT carry checks (B) and
+(C), whose scan is the same `src` globs.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: one literal, one report
+
+- **GIVEN** a `ui` component holding a value of every kind of LIT-01, LIT-02, LIT-13 and LIT-14,
+  a module-scope `const RETRY = 3`, `const BRAND = '#fff'` and `const SUBMIT_LABEL = 'Save'`, and an
+  `interface` with a literal type, in a file where both placement rules are on
+- **WHEN** the repository's config lints it
+- **THEN** each literal or declaration has exactly one report, by the owner the table names:
+  `BRAND` by `local/style-token-values` and `SUBMIT_LABEL` by `local/no-ui-literal` alone
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "every literal is reported by one rule only"
+
+#### Scenario: the core rule kept outside the source globs
+
+- **GIVEN** the repository's config, `scripts/sample.mjs` holding `setTimeout(run, 800)`, and an
+  app component holding the same line
+- **WHEN** each is linted
+- **THEN** the script is reported by `no-magic-numbers`, and the component by
+  `local/no-magic-value` alone
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "the core no-magic-numbers stays outside the source globs"
+
+#### Scenario: the retired checks
+
+- **GIVEN** the local plugin and a tree whose component holds `'#ff0000'` and
+  `setTimeout(run, 800)`
+- **WHEN** its rules are listed and `verify:maps` runs over the tree with `--root`
+- **THEN** neither the JSX number selector nor `no-inline-tailwind-classname` is configured, and
+  `verify:maps` reports neither literal
+- **Test:** `scripts/verify-maps.test.mjs` › "leaves numbers and colours to the literal rules"
+
+### Requirement: LIT-21 — The report measures a backlog with the rules' own classifier
+
+`pnpm report:literals` SHALL print, for the non-test source of every app and package, each kind
+of LIT-01, LIT-02, LIT-13 and LIT-14 with its count, its files and its destination, the values
+two or more owners of one app or package repeat, and, per rule a hand-over names (LIT-29), the
+literals handed to it, since every rule turns on only at zero. It SHALL classify with the classifier
+the rules use, write nothing and exit 0 whatever it finds: the rules are the gate.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a planted literal of every kind
+
+- **GIVEN** a tree whose app source holds one literal of every kind and one of every allowed
+  context
+- **WHEN** the report runs over it with `--root`
+- **THEN** each kind is counted once, under its destination
+- **Test:** `scripts/report-literals.test.mjs` › "counts a planted literal of every kind under its destination"
+
+#### Scenario: the report and the rules agree
+
+- **GIVEN** the same tree
+- **WHEN** the report runs and ESLint lints it with the repository's config
+- **THEN** the report's refused literals are exactly the rules' reports, by file and line
+- **Test:** `scripts/report-literals.test.mjs` › "counts as refused exactly what the rules report"
+
+### Requirement: LIT-22 — Every finding names its fix, resolved from the contracts
+
+Each report of the family SHALL name the literal's kind and where it goes, resolved from the
+repository's contracts, never from text the classifier holds:
+
+- `local/no-magic-value`, for a file of an app: the home `.agents/contracts/literals.json` gives
+  the kind, when it gives one; else the owner the layer contract gives the file: its block's
+  folder, a block child's folder, its own folder when its layer allows a constant file, or the
+  layer that holds constants only when it does not; a value two or more blocks of one app use goes
+  to that layer too; a literal type goes to the sibling type file;
+- `local/no-magic-value`, for a file of a package, which no layer contract describes: the constant
+  file named after the file, beside it (`<name>.constant.ts`, or `<name>.constant.mjs` beside a
+  plain `.mjs` module), as LINT-06 names it; a literal type goes to `<name>.type.ts`;
+- `local/style-token-values`: the token to read, or that a token is added to the token source the
+  literals contract names when none carries the value;
+- `local/no-ui-literal`: the catalog key path the text takes under its owner (LIT-15), in every
+  locale, read through the translator hook the literals contract names;
+- `pnpm verify:i18n-keys`: the owner path a node moves to, the key to delete from every catalog,
+  or the segment to recase.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a magic value
+
+- **GIVEN** `status === 'active'` in `apps/web/src/services/Items/Items.adapter.ts`
+- **WHEN** the file is linted
+- **THEN** the message names `apps/web/src/services/Items/items.constant.ts`
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a magic-value report names the owner the layer contract gives"
+
+#### Scenario: a package's value
+
+- **GIVEN** `code === 'PGRST116'` in `packages/supabase/src/mapSupabaseError.adapter.ts`, and
+  `'SIGTERM'` in `packages/tooling/src/process-tree.mjs`
+- **WHEN** each file is linted
+- **THEN** the messages name the constant file beside each, `mapSupabaseError.constant.ts` and
+  `process-tree.constant.mjs`
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a package's value goes to the constant file beside it"
+
+#### Scenario: a kind with a home
+
+- **GIVEN** a planted `literals.json` whose `homes` give `route-path` the file
+  `lib/routing/routes.constant.ts`, and `router.push('/items')` in a screen
+- **WHEN** the file is linted
+- **THEN** the message names that file under the screen's app
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a report names the home the literals contract gives its kind"
+
+#### Scenario: a store's value
+
+- **GIVEN** `status: 'idle'` in a store, whose layer allows no constant file
+- **WHEN** the file is linted
+- **THEN** the message names the folder of the layer that holds constants only
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a store's value goes to the contract's layer of constants"
+
+#### Scenario: a raw colour
+
+- **GIVEN** `'#4285F4'` in a constant file
+- **WHEN** the file is linted
+- **THEN** the message says to read a colour token, and to add one to the contract's token source,
+  `packages/tokens/src` in the template, when none carries the value
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a raw-colour report names the token source of the literals contract"
+
+#### Scenario: copy
+
+- **GIVEN** `<Text>Inbox</Text>` in `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx`
+- **WHEN** the file is linted
+- **THEN** the message names the key path `screens.ItemsDashboard.<key>` and the contract's
+  translator hook, `useAppTranslator` in the template
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a copy report names the owner's key path and the contract's translator hook"
+
+#### Scenario: a catalog finding
+
+- **GIVEN** the planted catalog of LIT-15
+- **WHEN** the gate runs over it with `--root`
+- **THEN** the finding for `items.title` names the owner paths of the blocks that use it
+- **Test:** `scripts/verify-i18n-keys.test.mjs` › "a catalog finding names the owner path"
+
+### Requirement: LIT-23 — A fix is offered where it cannot change meaning
+
+The family SHALL offer a fix only where the result means what the source meant:
+
+- `local/no-magic-value` SHALL offer an ESLint suggestion, never an autofix, when exactly one
+  exported constant of the destination LIT-22 resolves, or of the owner path above it, holds the
+  same value: it replaces the literal with that constant and adds its import. With none, or with
+  two or more, it offers nothing.
+- `local/style-token-values` SHALL offer a suggestion when exactly one colour token of the token
+  source the literals contract names holds the same value.
+- `local/no-ui-literal` SHALL offer none, as open question Q8 recommends: new copy needs a text in
+  every locale, and a constant such as `APP_NAME` is derived from the catalog, so no syntactic
+  read of a constant file learns its text.
+- `pnpm i18n:move-key <from> <to>` SHALL move a key, or a node with its leaves, in every catalog
+  and rewrite every literal that names it; `pnpm verify:i18n-keys` SHALL print, for an unused
+  key, the deletion it would make, and apply nothing.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: one constant holds the value
+
+- **GIVEN** `<Button variant="primary" />` in a screen, and `BUTTON_VARIANT.PRIMARY = 'primary'`
+  exported by the Button block, and a second literal whose value two constants hold
+- **WHEN** the file is linted
+- **THEN** the first report suggests `BUTTON_VARIANT.PRIMARY` with its import, and the second
+  suggests nothing
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "suggests the one constant that holds the value, and nothing when two do"
+
+#### Scenario: one token holds the colour
+
+- **GIVEN** a raw colour that exactly one colour token holds, and one no token holds
+- **WHEN** the file is linted
+- **THEN** the first report suggests that token and the second suggests nothing
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "suggests the one token that holds the colour"
+
+#### Scenario: copy
+
+- **GIVEN** `<Text>Inbox</Text>` and `<Text>App</Text>`, where the catalog's product name is `App`
+- **WHEN** the file is linted
+- **THEN** neither report carries a suggestion or a fix
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "offers no fix for copy"
+
+#### Scenario: a key moved
+
+- **GIVEN** a planted tree whose catalogs hold `items.title` and whose screen calls
+  `t('items.title')`
+- **WHEN** `i18n-move-key` moves it to `screens.ItemsDashboard.title`
+- **THEN** every catalog holds the new path with its old value, the call names it, and the old
+  path is gone
+- **Test:** `scripts/i18n-move-key.test.mjs` › "moves a key in every catalog and at every literal call site"
+
+#### Scenario: an unused key
+
+- **GIVEN** the planted catalog of LIT-16
+- **WHEN** the gate runs over it with `--root`
+- **THEN** it prints the deletion of `helper.retry` from every catalog and leaves the catalogs as
+  they were
+- **Test:** `scripts/verify-i18n-keys.test.mjs` › "prints the deletion of an unused key and applies nothing"
+
+### Requirement: LIT-24 — The scaffolding skills write code the family accepts
+
+`pnpm verify:snippets` SHALL lint every TypeScript code block of the `component`, `screen`,
+`service`, `feature`, `store`, `lib`, `modify` and `test` skills that follows a heading naming a
+file, with its placeholders filled and at that file's path in a fixture app, and SHALL fail when
+any rule of the family reports it. A block whose first line starts `// WRONG` is skipped. A skill
+that writes catalog keys SHALL write them under the block's owner path, which the same command
+checks with the keys gate.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a skill snippet with a literal of each lint rule
+
+- **GIVEN** a planted skill whose component snippet holds `variant="primary"`, `'#ff0000'` and
+  `<Text>Inbox</Text>`
+- **WHEN** `verify:snippets` runs over it with `--root`
+- **THEN** it fails and names the skill, the file and each of the three reports
+- **Test:** `scripts/verify-snippets.test.mjs` › "fails a skill snippet a literal rule reports"
+
+#### Scenario: the eight skills
+
+- **GIVEN** the repository's eight scaffolding skills
+- **WHEN** `verify:snippets` runs
+- **THEN** it reports zero findings
+- **Test:** `scripts/verify-snippets.test.mjs` › "the scaffolding skills hold no literal finding"
+
+#### Scenario: a skill that writes keys outside their owner
+
+- **GIVEN** a planted skill whose catalog snippet adds `items.title` for a screen `Items`
+- **WHEN** `verify:snippets` runs over it with `--root`
+- **THEN** it fails, naming `screens.Items.title`
+- **Test:** `scripts/verify-snippets.test.mjs` › "fails a skill that writes a key outside its owner"
+
+### Requirement: LIT-25 — Every kind has a recipe the rules prove
+
+`docs/code-standards.md` §7 SHALL hold, for every refused kind of the family, a `// WRONG — <kind>`
+code block and a `// RIGHT — <kind>` code block; the catalog kinds sit in §15.1. `pnpm
+verify:snippets` SHALL lint each: a WRONG block must be reported with that kind and a RIGHT block
+must have no report. The `arch` skill SHALL point to §7 for literals.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a recipe that does not fail
+
+- **GIVEN** a planted §7 whose `// WRONG — route-path` block holds `ROUTE.ITEMS`
+- **WHEN** `verify:snippets` runs over it with `--root`
+- **THEN** it fails: the WRONG block is not reported with its kind
+- **Test:** `scripts/verify-snippets.test.mjs` › "fails a WRONG recipe the rules do not report with its kind"
+
+#### Scenario: a kind with no recipe
+
+- **GIVEN** a planted §7 with no block for `storage-key`
+- **WHEN** `verify:snippets` runs over it with `--root`
+- **THEN** it fails and names the kind
+- **Test:** `scripts/verify-snippets.test.mjs` › "fails a refused kind with no recipe"
+
+#### Scenario: the arch skill points to the recipes
+
+- **GIVEN** the `arch` skill
+- **WHEN** `verify:snippets` runs
+- **THEN** the skill cites `docs/code-standards.md` §7
+- **Test:** `scripts/verify-snippets.test.mjs` › "the arch skill points to the literal recipes"
+
+### Requirement: LIT-26 — One file can be checked alone
+
+Linting one file with `pnpm exec eslint <file>` SHALL report for it exactly what linting the
+repository reports for it. `pnpm verify:i18n-keys --file <file>` SHALL report only the findings of
+the keys that file names or the block it belongs to owns. `docs/code-standards.md` §7 SHALL name
+both commands.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a component linted alone
+
+- **GIVEN** a fixture app's component holding one literal of each lint-owned family
+- **WHEN** it is linted alone and as part of the fixture app
+- **THEN** both runs report the same findings for it
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a file linted alone reports what the whole run reports for it"
+
+#### Scenario: the keys of one file
+
+- **GIVEN** the planted tree of LIT-15 and one of its screens
+- **WHEN** the gate runs with `--file` on that screen
+- **THEN** it reports the findings of that screen's keys only
+- **Test:** `scripts/verify-i18n-keys.test.mjs` › "--file reports only the keys that file names or its block owns"
+
+### Requirement: LIT-27 — A repository names its literal paths in its literals contract
+
+The literals contract, `literals.json` beside the layer contract in `.agents/contracts/`, SHALL
+hold every repository path the family reads, and nothing else:
+
+| Field            | What                                                              | The template's value                        |
+| ---------------- | ----------------------------------------------------------------- | ------------------------------------------- |
+| `homes`          | per refused kind, the file under an app's `src/` every value of that kind goes to | `route-path`: `lib/routing/routes.constant.ts` |
+| `tokenSource`    | the folder whose literals are the design tokens                   | `packages/tokens/src`                       |
+| `translatorSeam` | the import prefix of the module that hands out the translator     | `@/lib/i18n/`                               |
+| `translatorHook` | the name of the function a view calls for its translator, which messages name | `useAppTranslator`              |
+| `catalogs`       | the folder of the translation catalogs, the default language's first | `packages/i18n/src/locales`              |
+| `sharedKeyRoots` | the catalog roots no block owns, each with what it holds          | `helper`, `brand`                           |
+| `copyLayer`      | the layer id whose `.ts` files are judged for copy defaults       | `ui`                                        |
+
+The classifier, the keys gate and the report SHALL read it through one reader, and fail closed,
+naming the file, when it is unreadable, lacks a field, or names a kind the classifier does not
+have.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: an unknown kind
+
+- **GIVEN** a planted literals contract whose `homes` name the kind `colour-name`
+- **WHEN** the classifier reads it
+- **THEN** every rule of the family reports one finding naming the file and the kind
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "fails closed on a literals contract that names an unknown kind"
+
+#### Scenario: another repository's paths
+
+- **GIVEN** a planted tree whose literals contract names `design/tokens` as its token source and
+  `@/i18n/` as its translator seam
+- **WHEN** a raw colour under `design/tokens` and `t('helper.cancel')` from a translator of
+  `@/i18n/` are linted
+- **THEN** neither is reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "reads the token source and the translator seam from the literals contract"
+
+### Requirement: LIT-28 — The family asks the layer contract a fixed set of questions
+
+The classifier, the keys gate and the report SHALL learn a repository's layout only by asking its
+layer contract's reader these questions, which an adopting repository answers for its own schema:
+
+| Question                                                                  | Used by         |
+| ------------------------------------------------------------------------- | --------------- |
+| the layer, block and child block a file of an app's `src/` sits in        | LIT-22, LIT-26  |
+| whether a layer allows a constant file                                    | LIT-22          |
+| the layer that holds constants only, among those a layer may import       | LIT-22          |
+| the layers that hold blocks, with each one's block casing and children    | LIT-15, LIT-17  |
+| the blocks of a layer, across every app                                   | LIT-15          |
+| the layer whose tree is the framework's routes                            | LIT-09          |
+| the root files of an app's `src/`                                         | LIT-09          |
+| the folder of a layer named by id                                         | LIT-14          |
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a reader that answers only these
+
+- **GIVEN** a planted reader that answers these questions for a contract of another schema, and
+  throws on any other
+- **WHEN** the classifier and the keys gate run over a planted tree with it
+- **THEN** they report what they report with the template's reader, and nothing throws
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "runs on a reader that answers only the questions of the family"
+
+### Requirement: LIT-29 — A rule takes over only what its own detector reports, where it is on
+
+A rule outside the family takes over a declaration (a module-scope constant, a type declaration)
+or a kind of literal (such as a route path) only in a file where the config turns it on, and only
+what that rule itself reports there. The config block that turns such a rule on SHALL say so in
+its shared settings, `settings.literals.handOver`, over the same files: the rule, and its
+detector, the exported function the rule itself calls to find what it reports (for example the
+`findMisplacedConstants` of a constant placement rule, or a route rule's detector, which matches
+a value and reads a template literal's first quasi as the rule does). The classifier
+SHALL call that same detector for the file and leave to the rule exactly the declarations and
+literals it returns. A literal the detector does not return, because the rule exempts or skips it,
+SHALL fall through to the family. In a file no entry covers, nothing is handed over. Handing over
+moves ownership; it exempts nothing (LIT-18).
+
+Every config block that turns on a rule a hand-over entry names SHALL carry an entry for that
+rule over the same files, and every entry SHALL name a detector its rule exports. A case of the
+config's own cases checks both over the config built for the repository.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a placement rule on in some files only
+
+- **GIVEN** a config that turns `local/constant-placement` on, with its hand-over entry, for
+  `src/screens/**` only, and `const PREFIX = 'ph_'` at module scope in a screen and in a helper
+- **WHEN** both files are linted
+- **THEN** the screen's constant is reported by `local/constant-placement` alone, and the helper's
+  literal by `local/no-magic-value`
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "hands a declaration over only where its placement rule is on"
+
+#### Scenario: what the placement rule exempts falls through
+
+- **GIVEN** placement on with its hand-over for a route file that holds
+  `export const metadata = { title: 'Items' }`, and a helper that holds `const x = fn('a')`, where
+  the rule's detector passes `metadata` by name and does not call a call's result a constant
+- **WHEN** both files are linted
+- **THEN** `'Items'` and `'a'` are each reported once, by the family (LIT-09), and nothing by the
+  placement rule
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a declaration the placement detector exempts falls through to the family"
+
+#### Scenario: a route rule's own detector
+
+- **GIVEN** a hand-over entry that gives a planted route rule's detector, which matches `/items`
+  by the app's route tree, reads a template literal's first quasi, and exempts a `*_ROUTE_PREFIX`
+  declaration; and `router.push('/items')`, `{ href: '/items' }`, `` `/items/${id}` ``,
+  `'/api/health'` and `const ITEMS_ROUTE_PREFIX = '/items'` in a component
+- **WHEN** the planted rule and `local/no-magic-value` lint it
+- **THEN** the first three are reported by the route rule alone, and `'/api/health'` and the
+  prefix by `local/no-magic-value` alone
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "hands over exactly what the owner's own detector reports, and nothing it exempts"
+
+#### Scenario: a block that turns an owner on with no hand-over
+
+- **GIVEN** a planted config with one block that turns `local/constant-placement` on with its
+  entry, and a second block that turns it on for other files without one
+- **WHEN** the hand-over case runs over it
+- **THEN** it fails and names the second block, and over the repository's own config it passes
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "every block that turns an owner rule on carries its hand-over entry"
