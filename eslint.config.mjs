@@ -30,6 +30,7 @@ import {
   DATA_ACCESS_OVERRIDES,
   DEPENDENCY_SEAM_OVERRIDE,
   DTS_FILE_OVERRIDE,
+  HARDENING_OVERRIDE,
   HOOK_FILE_OVERRIDE,
   LOGIC_IN_HOOK_OVERRIDE,
   NO_DYNAMIC_INNER_HTML_OVERRIDE,
@@ -375,6 +376,9 @@ export const createConfig = ({
     TESTING_LIBRARY_ALLOWED_OVERRIDE,
     // Every package inside its seam, over apps/* and packages/* by pattern.
     DEPENDENCY_SEAM_OVERRIDE,
+    // The hardening rules (harness/lint-rules), over every app, package and
+    // the root tooling by pattern.
+    HARDENING_OVERRIDE,
     // The data access layers: services, adapters, ids and seam types.
     ...DATA_ACCESS_OVERRIDES,
     // Every name a wrapper owns inside that wrapper, judged by the ui blocks

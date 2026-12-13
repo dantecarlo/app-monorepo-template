@@ -692,6 +692,31 @@ export const DEPENDENCY_SEAM_OVERRIDE = {
 }
 
 // ---------------------------------------------------------------------------
+// The hardening rules of harness/lint-rules (LINT-01), at error on every
+// JavaScript and TypeScript file of every app and package and of the root
+// tooling, by pattern, so an app or package added later is judged with no
+// change here. `pnpm lint:tooling` lints the root tooling, which no
+// workspace's lint reaches. Each rule joins HARDENING_RULES only once the tree
+// passes it (openspec/changes/2026-12-05-lint-hardening/tasks.md).
+// ---------------------------------------------------------------------------
+export const HARDENING_FILES = [
+  `apps/*/**/*.${SEAM_EXTENSIONS}`,
+  `packages/*/**/*.${SEAM_EXTENSIONS}`,
+  `scripts/**/*.${SEAM_EXTENSIONS}`,
+  'eslint-local-rules/**/*.mjs',
+  '.claude/**/*.mjs',
+  '*.mjs'
+]
+
+export const HARDENING_RULES = {}
+
+export const HARDENING_OVERRIDE = {
+  files: HARDENING_FILES,
+  plugins: { local: localRules },
+  rules: HARDENING_RULES
+}
+
+// ---------------------------------------------------------------------------
 // The data access layers (code-standards §6, §14 and §19; change
 // 2026-12-03-data-access-layered-queries), each at error with no allowlist:
 // a service is one runner call that names its error; a hook or a view hands

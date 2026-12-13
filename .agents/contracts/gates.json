@@ -149,6 +149,13 @@
       "cost": "minutes"
     },
     {
+      "id": "lint:tooling",
+      "capability": "core",
+      "stage": "workspace",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "verify:tests:test",
       "capability": "core",
       "stage": "repository",

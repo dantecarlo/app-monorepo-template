@@ -357,6 +357,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `verify:dependency-seams:test` | preflight | standard | seconds |
 | `verify:dependency-seams` | preflight | standard | seconds |
 | `turbo` | workspace | standard | minutes |
+| `lint:tooling` | workspace | standard | seconds |
 | `verify:tests:test` | repository | standard | seconds |
 | `verify:tests` | repository | standard | instant |
 | `tests:into-blocks:test` | repository | standard | seconds |
