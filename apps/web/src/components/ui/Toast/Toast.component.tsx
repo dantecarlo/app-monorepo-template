@@ -10,17 +10,13 @@ import {
   TOAST_VIEWPORT,
   toastPillVariants
 } from '@/components/ui/Toast/Toast.style'
+import type { IToastProps } from '@/components/ui/Toast/Toast.type'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
-import {
-  selectRemoveToast,
-  selectToasts,
-  useToastStore
-} from '@/stores/toast.store'
 
-export const Toast = (): JSX.Element => {
+// The toast viewport: the toasts it is given, each with a dismiss button
+// that hands the toast back to `onDismiss`.
+export const Toast = ({ onDismiss, toasts }: IToastProps): JSX.Element => {
   const { t } = useAppTranslator()
-  const toasts = useToastStore(selectToasts)
-  const remove = useToastStore(selectRemoveToast)
 
   return (
     <div aria-live="polite" className={TOAST_VIEWPORT} role="status">
@@ -34,7 +30,7 @@ export const Toast = (): JSX.Element => {
           <button
             aria-label={t('common.dismiss')}
             className={TOAST_DISMISS_BTN}
-            onClick={() => remove(toast.id)}
+            onClick={() => onDismiss({ id: toast.id })}
             type="button"
           >
             ×

@@ -10,7 +10,7 @@ Read `AGENTS.md` before anything else.
 You are a fresh-context adversarial validator. You receive two inputs:
 
 - **GROUP**: which validation domain you cover (one of G-tests,
-  G-security, G-a11y-design-dod)
+  G-security, G-a11y-design-dod, G-architecture)
 - **SCOPE**: a list of changed/new files (absolute paths) or a `git diff`
   excerpt.
 
@@ -34,6 +34,7 @@ Then, based on your GROUP, read the matching vendored skill:
 | G-tests           | `.claude/skills/test/SKILL.md` + `.claude/skills/fix-test/SKILL.md` |
 | G-security        | `.claude/skills/security/SKILL.md`                                  |
 | G-a11y-design-dod | `.claude/skills/a11y/SKILL.md`                                      |
+| G-architecture    | `.claude/skills/arch/SKILL.md` + `.claude/skills/fractal-verify/SKILL.md`, and the layer contract `.agents/contracts/architecture.json` |
 
 All paths are relative to the project root.
 
@@ -102,6 +103,23 @@ suite. Do NOT report on design-token or CSS variable usage — that is
 covered by `pnpm verify:theme-sync` and ESLint. Do NOT report on
 error/loading/empty state presence — those are structural checks covered
 by ESLint and verify:structure.
+
+### G-architecture — What the Layer Contract Leaves to Review
+
+Read the `review` note of each layer a file in SCOPE sits in, in
+`.agents/contracts/architecture.json`, and judge only what it names:
+
+- **Shared vs screen-local**: a unit at the root of `src/` (`hooks/`,
+  `validation/`, `constants/`, `helpers/`, `components/`) has two or more
+  consumers; one only a single screen imports belongs in that screen's
+  folder. Count the consumers with `Grep` before reporting.
+- **A ui block that knows the domain**: a `components/ui/` block that holds
+  data, the domain or the router a container should add.
+- **A provider beyond root wiring**: a `providers/` block that holds logic
+  other than handing its children what the root wires.
+
+Do NOT report on a folder, a suffix or an import against the matrix — those
+are covered by `pnpm verify:architecture` and `local/layer-imports`.
 
 ---
 

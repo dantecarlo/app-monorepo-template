@@ -10,7 +10,7 @@ vi.mock('@/lib/observability/observability.adapter', () => ({
 }))
 
 import GlobalError from '@/app/global-error'
-import { LOCALE_COOKIE_NAME } from '@/i18n/i18n.constant'
+import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
 import { BOUNDARY_ERROR_SOURCE } from '@/lib/observability/observability.constant'
 import { render, screen } from '@/test/test.helper'
 

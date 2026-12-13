@@ -32,6 +32,7 @@ import {
   DTS_FILE_OVERRIDE,
   HOOK_FILE_OVERRIDE,
   LOGIC_IN_HOOK_OVERRIDE,
+  NO_DYNAMIC_INNER_HTML_OVERRIDE,
   REACT_RULES,
   RSC_ASYNC_SCREEN_OVERRIDE,
   PURE_DOMAIN_ADAPTER_OVERRIDE,
@@ -44,6 +45,7 @@ import {
   TOKENS_SOURCE_OVERRIDE,
   TW4_NAMED_WIDTH_OVERRIDE,
   UI_COMPONENT_OVERRIDE,
+  layerImportsOverride,
   screenTemplatesOverride,
   UI_FOLDER_CASING_RULES,
   wrappedImportOverride
@@ -308,7 +310,7 @@ export const createConfig = ({
     },
 
     // -----------------------------------------------------------------------
-    // Every app: the casing of its components/ui and components/templates blocks.
+    // Every app: the casing of its components/ui, providers and templates blocks.
     // -----------------------------------------------------------------------
     {
       files: [APP_SOURCES],
@@ -380,7 +382,12 @@ export const createConfig = ({
     wrappedImportOverride({ workspaceRoot }),
     // Every track call's literal property keys, over the apps' source.
     ANALYTICS_PROPERTY_OVERRIDE,
+    // Every dangerouslySetInnerHTML built from literals and constants only,
+    // over apps/* and packages/* by pattern.
+    NO_DYNAMIC_INNER_HTML_OVERRIDE,
     screenTemplatesOverride({ workspaceRoot }),
+    // The import matrix of the layer contract, over every app.
+    layerImportsOverride({ workspaceRoot }),
     DTS_FILE_OVERRIDE,
 
     // Prettier must be last to disable conflicting rules.

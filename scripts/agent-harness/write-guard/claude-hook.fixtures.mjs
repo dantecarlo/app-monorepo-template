@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // claude-hook.fixtures — what the end-to-end suites of the Claude Code hook
-// share: where the hook and this checkout are, the variable that once
+// share: where the hook and this checkout are, a scratch checkout no open
+// SDD change of this one reaches, the variable that once
 // switched the guard off, the spawn that runs the real hook in this
 // process's environment and checks it exits 0, writes nothing on stderr and
 // never prints allow, and the PreToolUse payloads of a file tool and of a
@@ -11,6 +12,8 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { withScratchTree } from '../../gate/scratch.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const HOOK = join(HERE, 'claude-hook.mjs')
@@ -30,6 +33,26 @@ export const RETIRED_GUARD_VARIABLE = Object.freeze({
   value: 'off',
   variable: 'ATL_WRITE_GUARD'
 })
+
+// The checkout a case writes into when its answer depends on what no
+// approval covers: a scratch tree with its own `.git`, the rule files the
+// cases name and no open SDD change. This checkout's own rule files are
+// judged against its live `openspec/changes/`, so an open change whose
+// approval lists AGENTS.md would turn such a case's ask into silence.
+const CHECKOUT_FILES = Object.freeze({
+  '.claude/skills/sdd/SKILL.md': '# sdd\n',
+  '.git/HEAD': 'ref: refs/heads/main\n',
+  'AGENTS.md': '# AGENTS\n',
+  'README.md': '# README\n',
+  'scripts/verify-probe.mjs': '\n'
+})
+
+export const withCheckout = ({ use }) =>
+  withScratchTree({
+    files: CHECKOUT_FILES,
+    prefix: 'write-guard-checkout-',
+    use
+  })
 
 // What the hook prints, after it exits 0 with nothing on stderr.
 export const rawHookOutput = ({ env = {}, hook = HOOK, input }) => {
@@ -67,10 +90,15 @@ export const payloadFor = ({
     tool_name: tool
   })
 
-export const shellPayload = ({ agent, command, tool = 'Bash' }) =>
+export const shellPayload = ({
+  agent,
+  command,
+  cwd = REPO_ROOT,
+  tool = 'Bash'
+}) =>
   JSON.stringify({
     ...(agent === undefined ? {} : { agent_type: agent }),
-    cwd: REPO_ROOT,
+    cwd,
     hook_event_name: 'PreToolUse',
     session_id: 'write-guard-test',
     tool_input: { command },
