@@ -708,7 +708,11 @@ export const HARDENING_FILES = [
   '*.mjs'
 ]
 
-export const HARDENING_RULES = {}
+export const HARDENING_RULES = {
+  // local/no-inline-directive owns TypeScript directives too.
+  '@typescript-eslint/ban-ts-comment': 'off',
+  'local/no-inline-directive': 'error'
+}
 
 export const HARDENING_OVERRIDE = {
   files: HARDENING_FILES,

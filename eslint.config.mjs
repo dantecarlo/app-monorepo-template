@@ -247,6 +247,9 @@ export const createConfig = ({
 
   return defineConfig([
     { ignores: IGNORES },
+    // No comment changes a rule (harness/lint-rules LINT-02):
+    // local/no-inline-directive reports each one at error.
+    { linterOptions: { noInlineConfig: true } },
     eslint.configs.recommended,
     ...tseslint.configs.recommended,
 

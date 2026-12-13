@@ -28,6 +28,7 @@ import {
 } from './analytics-property.detect.mjs'
 import { innerHtmlValueOf, isConstantValue } from './inner-html.detect.mjs'
 import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
+import { noInlineDirective } from './no-inline-directive.rule.mjs'
 import { SRC_ALIAS, toSrcAlias } from './package-src-alias.detect.mjs'
 import { collectTopLevelViolations } from './suffix-contract.detect.mjs'
 import { readFileSync } from 'node:fs'
@@ -1621,6 +1622,7 @@ const plugin = {
     'no-dynamic-inner-html': noDynamicInnerHtml,
     'no-inline-tailwind-classname': noInlineTailwindClassname,
     'no-empty-id-fallback': noEmptyIdFallback,
+    'no-inline-directive': noInlineDirective,
     'no-justifying-comment': noJustifyingComment,
     'no-non-ascii-identifier': noNonAsciiIdentifier,
     'package-src-alias': packageSrcAlias,

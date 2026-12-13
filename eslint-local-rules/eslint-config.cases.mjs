@@ -138,6 +138,19 @@ const FAMILY_CASES = [
       ]
     },
     name: 'a new app inherits the inner-HTML rule'
+  },
+  {
+    // noInlineConfig turns the directive into a warning of its own (no rule
+    // id), and the rules it names still report.
+    expected: {
+      [inFixture('helpers/silenced.helper.ts')]: [
+        `${WARNING} null`,
+        `${ERROR} func-style`,
+        `${ERROR} local/no-inline-directive`,
+        `${ERROR} no-restricted-syntax`
+      ]
+    },
+    name: 'an inline directive is refused and silences nothing'
   }
 ]
 

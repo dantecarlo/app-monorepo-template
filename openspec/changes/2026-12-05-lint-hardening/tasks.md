@@ -11,7 +11,7 @@ of its own:
 No rule is turned on over code that still breaks it, and no allowlist is written. The five
 deliverables of the owner's rule of 2026-12-05 07:57 are T13 to T17, each with its own test.
 
-- [ ] T1 — `pnpm lint:tooling` and its gate step; the root tooling block of `eslint.config.mjs` ready to take this unit's rules, with none on yet; the fixture case for a new app and the tooling case planted red · Requirements: LINT-01 · Commit: —
+- [x] T1 — `pnpm lint:tooling` and its gate step; the root tooling block of `eslint.config.mjs` ready to take this unit's rules, with none on yet; the fixture case for a new app and the tooling case planted red · Requirements: LINT-01 · Commit: 1e199755
 - [ ] T2 — `local/no-inline-directive` and its detector, planted red; `noInlineConfig` and `ban-ts-comment` off; the census finds no site, so it goes straight on · Requirements: LINT-02 · Commit: —
 - [ ] T3 — `react/jsx-props-no-spreading` case for a `ui/` block, planted red; the 9 `ui/` blocks and the 4 web tests name the props they hand on; `UI_COMPONENT_OVERRIDE` removed · Requirements: LINT-03 · Commit: —
 - [ ] T4 — `local/no-let` and `no-var` in the base rules, planted red; purge of the 187 production and 44 test `let`s by area; on · Requirements: LINT-04 · Commit: —

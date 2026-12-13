@@ -36,6 +36,7 @@ import {
 import { registerLayerImportsCases } from './layer-imports.cases.mjs'
 import localRules from './index.mjs'
 import { registerNoDynamicInnerHtmlCases } from './no-dynamic-inner-html.cases.mjs'
+import { registerNoInlineDirectiveCases } from './no-inline-directive.cases.mjs'
 import { toSrcAlias } from './package-src-alias.detect.mjs'
 import {
   FILE_KIND,
@@ -1049,3 +1050,5 @@ registerAnalyticsPropertyCases()
 // Markup from data (code-standards §21): a dangerouslySetInnerHTML built only
 // from literals and constants.
 registerNoDynamicInnerHtmlCases()
+
+registerNoInlineDirectiveCases()
