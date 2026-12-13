@@ -1,8 +1,8 @@
 import { AuthFieldKindEnum } from '@app/ui-contracts'
 
-import { AuthTemplate } from '@/components/templates/AuthTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useLoginForm } from '@/screens/Login/hooks/useLoginForm.hook'
+import { AuthTemplate } from '@/templates/AuthTemplate'
 
 export const LoginScreen = () => {
   const { t } = useAppTranslator()

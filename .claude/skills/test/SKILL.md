@@ -45,6 +45,11 @@ A unit's test sits in the `__tests__/` of the unit's own folder and carries its 
 
 <!-- endregion web-next -->
 
+- A root provider, `providers/<Name>/<Name>.provider.tsx`, and a vendor provider of `lib/`,
+  such as `lib/query/AppQueryProvider.provider.tsx`, are tested by
+  `__tests__/<Name>.provider.test.tsx` in their own folder: `pnpm verify:tests` reports a
+  provider with no test, as it does a component. The test renders the provider around what it
+  hands its children and asserts that handover (Type A).
 - An Expo Router route test is named after its route file as `<route>.route.test.tsx`
   (`index.tsx` by `index.route.test.tsx`).
 - The test reaches its unit through the alias (`@/stores/auth.store`), never `../`.

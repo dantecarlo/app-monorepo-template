@@ -1,0 +1,289 @@
+{
+  "$comment": "The layer contract of every app's src/ (decision 32 of docs/INIT_AND_HARNESS_PLAN.md; ADR 0007), the one layer list. Per layer: id; folder, under the app's src/; holds, one line; block, the shape of its blocks when the layer holds blocks (casing PascalCase or kebab-case, entry with {Name} for the block's folder name or null when the barrel is the entry, barrel, and children, the child folders a block may hold, each null for a plain folder or the shape of the blocks it holds); free, true when the layer's tree takes its framework's names (a route, a mock) and nothing below it is judged; suffixes, the file suffixes the layer allows, index.ts being every block's barrel; imports, the layers its files may import through @/, * for every layer; own, how far a file reaches its own layer: any, block (its own block only) or none; review, what no rule reads, for review and G-architecture. rootFiles names the files allowed at the root of src/, with their imports. A layer whose folder sits inside another's (components/ui inside components) is matched first. verify:architecture holds the contract's shape, every folder and file under src/ and the generated blocks of the architecture docs to it; verify:structure reads its block layers from it; local/layer-imports reads the import matrix; the layers generator of scripts/docs-generators writes the tree and the matrix from it. Changing it changes every reader, so it is a rule file the write guard asks about. See docs/architecture/shared.md.",
+  "rootFiles": [
+    {
+      "name": "middleware.ts",
+      "holds": "the Next.js middleware, where Next.js loads it",
+      "imports": ["lib", "helpers", "constants"]
+    }
+  ],
+  "layers": [
+    {
+      "id": "app",
+      "folder": "app",
+      "holds": "routes only; each renders one screen (Next App Router, Expo Router)",
+      "free": true,
+      "imports": [
+        "screens",
+        "providers",
+        "containers",
+        "ui",
+        "hooks",
+        "services",
+        "stores",
+        "lib",
+        "validation",
+        "helpers",
+        "constants"
+      ],
+      "own": "any",
+      "review": "a route renders one screen and binds what the screen is handed; logic beyond that wiring belongs to the screen or its hooks"
+    },
+    {
+      "id": "screens",
+      "folder": "screens",
+      "holds": "one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only",
+      "block": {
+        "casing": "PascalCase",
+        "entry": "{Name}.screen.tsx",
+        "barrel": true,
+        "children": {
+          "components": {
+            "casing": "PascalCase",
+            "entry": "{Name}.component.tsx",
+            "barrel": true,
+            "children": {}
+          },
+          "hooks": null,
+          "models": null
+        }
+      },
+      "suffixes": [
+        ".screen.tsx",
+        ".component.tsx",
+        ".hook.ts",
+        ".style.ts",
+        ".type.ts",
+        ".constant.ts",
+        ".helper.ts"
+      ],
+      "imports": [
+        "templates",
+        "containers",
+        "ui",
+        "hooks",
+        "services",
+        "stores",
+        "lib",
+        "validation",
+        "helpers",
+        "constants"
+      ],
+      "own": "block",
+      "review": "a unit only this screen uses stays in its folder; one a second screen needs moves to the root layer it belongs to"
+    },
+    {
+      "id": "providers",
+      "folder": "providers",
+      "holds": "root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary",
+      "block": {
+        "casing": "PascalCase",
+        "entry": "{Name}.provider.tsx",
+        "barrel": true,
+        "children": {}
+      },
+      "suffixes": [
+        ".provider.tsx",
+        ".hook.ts",
+        ".style.ts",
+        ".type.ts",
+        ".constant.ts",
+        ".helper.ts"
+      ],
+      "imports": [
+        "ui",
+        "hooks",
+        "services",
+        "stores",
+        "lib",
+        "helpers",
+        "constants"
+      ],
+      "own": "block",
+      "review": "a provider holds only root wiring; a vendor's provider stays in its lib folder"
+    },
+    {
+      "id": "containers",
+      "folder": "components",
+      "holds": "renders a ui block and adds what the block must not know: data, domain, router",
+      "block": {
+        "casing": "PascalCase",
+        "entry": "{Name}.component.tsx",
+        "barrel": true,
+        "children": {}
+      },
+      "suffixes": [
+        ".component.tsx",
+        ".hook.ts",
+        ".style.ts",
+        ".type.ts",
+        ".constant.ts",
+        ".helper.ts"
+      ],
+      "imports": [
+        "ui",
+        "hooks",
+        "services",
+        "stores",
+        "lib",
+        "validation",
+        "helpers",
+        "constants"
+      ],
+      "own": "any",
+      "review": "a container renders the ui block it is named after and adds only what that block must not know; its look stays in the block"
+    },
+    {
+      "id": "templates",
+      "folder": "templates",
+      "holds": "what a screen renders at its root, on its @app/ui-contracts contract (decision 0004)",
+      "block": {
+        "casing": "PascalCase",
+        "entry": "{Name}.component.tsx",
+        "barrel": true,
+        "children": {
+          "hooks": null,
+          "models": null
+        }
+      },
+      "suffixes": [
+        ".component.tsx",
+        ".hook.ts",
+        ".style.ts",
+        ".type.ts",
+        ".constant.ts",
+        ".helper.ts"
+      ],
+      "imports": ["ui", "helpers"],
+      "own": "any",
+      "review": "a template positions ui blocks and reads only its props; local/template-imports-ui holds its imports finer than this row"
+    },
+    {
+      "id": "ui",
+      "folder": "components/ui",
+      "holds": "the look and the kit: presentational blocks",
+      "block": {
+        "casing": "PascalCase",
+        "entry": "{Name}.component.tsx",
+        "barrel": true,
+        "children": {}
+      },
+      "suffixes": [
+        ".component.tsx",
+        ".hook.ts",
+        ".style.ts",
+        ".type.ts",
+        ".constant.ts",
+        ".helper.ts"
+      ],
+      "imports": ["lib", "helpers", "constants"],
+      "own": "any",
+      "review": "a ui block holds no domain: what a block must not know (data, domain, router) a container adds"
+    },
+    {
+      "id": "hooks",
+      "folder": "hooks",
+      "holds": "hooks two or more screens share",
+      "suffixes": [".hook.ts", ".type.ts", ".constant.ts", ".helper.ts"],
+      "imports": [
+        "services",
+        "stores",
+        "lib",
+        "validation",
+        "helpers",
+        "constants"
+      ],
+      "own": "any",
+      "review": "a hook at the root has two or more consumers; one only a screen uses lives in that screen's hooks/"
+    },
+    {
+      "id": "services",
+      "folder": "services",
+      "holds": "one folder per domain: service, adapter, the domain's types and constants (ADR 0006)",
+      "block": {
+        "casing": "PascalCase",
+        "entry": null,
+        "barrel": true,
+        "children": {}
+      },
+      "suffixes": [
+        ".service.ts",
+        ".adapter.ts",
+        ".type.ts",
+        ".constant.ts",
+        ".helper.ts"
+      ],
+      "imports": ["lib", "helpers", "constants"],
+      "own": "block",
+      "review": "a service is one runner call; verify:pairing holds the service and adapter pair"
+    },
+    {
+      "id": "stores",
+      "folder": "stores",
+      "holds": "app state slices, each through createAppStore",
+      "suffixes": [".store.ts"],
+      "imports": ["lib", "helpers", "constants"],
+      "own": "none",
+      "review": "a store holds cross-feature state only; a hook combines two stores, a store never imports another"
+    },
+    {
+      "id": "lib",
+      "folder": "lib",
+      "holds": "one wrapper per vendor or framework concern; its vendor provider stays here",
+      "block": {
+        "casing": "kebab-case",
+        "entry": null,
+        "barrel": false,
+        "children": {}
+      },
+      "suffixes": [
+        ".adapter.ts",
+        ".provider.tsx",
+        ".config.ts",
+        ".hook.ts",
+        ".type.ts",
+        ".constant.ts",
+        ".helper.ts"
+      ],
+      "imports": ["helpers", "constants"],
+      "own": "any",
+      "review": "a lib folder wraps one vendor or framework concern behind the project's own types; app state reaches it only as an argument"
+    },
+    {
+      "id": "validation",
+      "folder": "validation",
+      "holds": "zod schemas two or more screens share",
+      "suffixes": [".schema.ts", ".type.ts", ".constant.ts"],
+      "imports": ["helpers", "constants"],
+      "own": "any",
+      "review": "a schema at the root has two or more consumers"
+    },
+    {
+      "id": "helpers",
+      "folder": "helpers",
+      "holds": "pure helpers and layout.style.ts",
+      "suffixes": [".helper.ts", ".style.ts", ".type.ts", ".constant.ts"],
+      "imports": ["constants"],
+      "own": "any",
+      "review": "a helper is pure and shared; one a single block uses lives in that block"
+    },
+    {
+      "id": "constants",
+      "folder": "constants",
+      "holds": "constants two or more screens share; created with the first one",
+      "suffixes": [".constant.ts", ".type.ts"],
+      "imports": [],
+      "own": "any",
+      "review": "a constant here has two or more consumers; one a single screen uses lives in screens/<S>/<S>.constant.ts (docs/architecture/mobile.md section 3)"
+    },
+    {
+      "id": "test",
+      "folder": "test",
+      "holds": "setup, test helpers, MSW and native-module mocks",
+      "free": true,
+      "imports": ["*"],
+      "own": "any",
+      "review": "test infrastructure only; a test of a unit lives in that unit's __tests__/"
+    }
+  ]
+}

@@ -19,7 +19,7 @@
 > **Derived from:** `docs/e2e.md`, `docs/responsive.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
+> **Verified against the code:** 2026-12-07 at `2c5990a7`
 
 ## Purpose
 
@@ -57,7 +57,7 @@ spec.
 The mobile app SHALL render the items dashboard at the root route (/) and the login screen at
 /login, under one root stack that checks no session before either renders.
 
-**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `apps/mobile/src/app/_layout.tsx:41-50`
+**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `apps/mobile/src/app/_layout.tsx:43-52`
 
 #### Scenario: the root route shows the dashboard
 
@@ -88,7 +88,7 @@ Montserrat fonts have loaded or failed to load: `useAppBootstrap` of
 `useAppBootstrap.constant.ts` names (Inter 400 and 500, Montserrat 400 to 800), hides the splash
 screen once they settle, and tells the root layout when it may render.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/useAppBootstrap.hook.ts:14-24`, `apps/mobile/src/lib/bootstrap/useAppBootstrap.constant.ts:14-22`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:32-36`
+**Evidence:** `apps/mobile/src/lib/bootstrap/useAppBootstrap.hook.ts:14-24`, `apps/mobile/src/lib/bootstrap/useAppBootstrap.constant.ts:14-22`, `apps/mobile/src/app/_layout.tsx:25`, `apps/mobile/src/app/_layout.tsx:33-38`
 
 #### Scenario: the faces the app loads
 
@@ -166,7 +166,7 @@ dark status bar glyphs under the light theme and light glyphs under the dark one
 routes in a view that carries the active theme's `themeVars` from packages/tokens, through
 NativeWind's `vars()`.
 
-**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.hook.ts:17`, `apps/mobile/src/lib/theme/useRootTheme.hook.ts:24`, `apps/mobile/src/app/_layout.tsx:31`, `apps/mobile/src/app/_layout.tsx:42`
+**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.hook.ts:17`, `apps/mobile/src/lib/theme/useRootTheme.hook.ts:24`, `apps/mobile/src/app/_layout.tsx:32`, `apps/mobile/src/app/_layout.tsx:44`
 
 #### Scenario: the light theme is active
 
@@ -566,7 +566,7 @@ The mobile app SHALL add an error toast with the resolved message when a mutatio
 useAppMutation fails, and a success toast when it succeeds with a success message given, then
 run the caller's own callback.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:44-79`, `apps/mobile/src/lib/query/mutationCallbacks.adapter.ts:13-29`
+**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:45-80`, `apps/mobile/src/lib/query/mutationCallbacks.adapter.ts:13-29`
 
 #### Scenario: a failing mutation
 
@@ -594,7 +594,7 @@ run the caller's own callback.
 The mobile app SHALL drop each toast from the toast store 4 seconds after it is added, or
 earlier when it is removed by its id.
 
-**Evidence:** `apps/mobile/src/stores/toast.store.ts:27-45`
+**Evidence:** `apps/mobile/src/stores/toast.store.ts:20-38`
 
 #### Scenario: no one dismisses the toast
 
@@ -713,7 +713,7 @@ gateway of its root layout returns (MOBILE-83) with the status authenticated or 
 and keep both in step with every later auth state change until unmount.
 
 
-**Evidence:** `apps/mobile/src/components/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:41`
+**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:12-30`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:45`
 
 #### Scenario: before the gateway answers
 
@@ -727,7 +727,7 @@ and keep both in step with every later auth state change until unmount.
 - **GIVEN** an auth gateway
 - **WHEN** the auth provider renders with it
 - **THEN** the bootstrap runs with that gateway
-- **Test:** `apps/mobile/src/components/AuthProvider/__tests__/AuthProvider.component.test.tsx` › "calls getSession on mount via bootstrap"
+- **Test:** `apps/mobile/src/providers/AuthProvider/__tests__/AuthProvider.provider.test.tsx` › "calls getSession on mount via bootstrap"
 
 #### Scenario: a stored session exists
 
@@ -803,7 +803,7 @@ The mobile app's web export SHALL render the root route in a centred column at m
 with no horizontal overflow and every interactive control that is not fixed or sticky inside the
 viewport, at 390, 768, 1280 and 1920 px wide.
 
-**Evidence:** `apps/mobile/src/helpers/layout.style.ts:12-16`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplate.style.ts:10-18`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:18-26`, `apps/mobile/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:24-45`
+**Evidence:** `apps/mobile/src/helpers/layout.style.ts:12-16`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplate.style.ts:10-18`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:18-26`, `apps/mobile/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:24-45`
 
 #### Scenario: the four viewport widths
 
@@ -855,7 +855,7 @@ The mobile app SHALL mount the toast viewport in the root layout, over every rou
 toast of the toast store as an alert with its message and a dismiss control, labelled with the
 `common.dismiss` message of the active language, that removes it.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:51`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:13-52`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:42`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:53`, `apps/mobile/src/components/Toast/Toast.component.tsx:10-17`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:12-47`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:38`
 
 #### Scenario: a toast is added while a route is shown
 
@@ -869,7 +869,7 @@ toast of the toast store as an alert with its message and a dismiss control, lab
 - **GIVEN** one toast in the viewport
 - **WHEN** its dismiss control is pressed
 - **THEN** the toast is shown in an alert, and after the press it is gone
-- **Test:** `apps/mobile/src/components/ui/Toast/__tests__/Toast.component.test.tsx` › "removes a toast when its dismiss control is pressed"
+- **Test:** `apps/mobile/src/components/Toast/__tests__/Toast.component.test.tsx` › "removes a toast when its dismiss control is pressed"
 
 #### Scenario: the dismiss label in another language
 
@@ -886,22 +886,22 @@ the theme background and a retry control that re-renders the route, and reportin
 caught to the observability port once, through `reportBoundaryError` under
 `src/lib/observability/`, however often it renders.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:22`, `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx:14`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/mobile/src/components/ui/Screen/Screen.component.tsx:25`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:23`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:14`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/mobile/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/mobile/src/components/ui/Screen/Screen.component.tsx:25`
 
 #### Scenario: a route crashes while rendering
 
 - **GIVEN** a route throws while rendering
 - **WHEN** the root error boundary renders and its retry control is pressed
 - **THEN** the generic error title and message are shown in an alert, and the route is re-rendered once
-- **Test:** `apps/mobile/src/components/RootErrorBoundary/__tests__/RootErrorBoundary.component.test.tsx` › "renders the generic error state for a render crash"
-- **Test:** `apps/mobile/src/components/RootErrorBoundary/__tests__/RootErrorBoundary.component.test.tsx` › "calls retry when the retry control is pressed"
+- **Test:** `apps/mobile/src/providers/RootErrorBoundary/__tests__/RootErrorBoundary.provider.test.tsx` › "renders the generic error state for a render crash"
+- **Test:** `apps/mobile/src/providers/RootErrorBoundary/__tests__/RootErrorBoundary.provider.test.tsx` › "calls retry when the retry control is pressed"
 
 #### Scenario: the crash is reported
 
 - **GIVEN** the root error boundary holding a caught error
 - **WHEN** it renders, and renders again with the same error
 - **THEN** the observability port captures that error once, with the boundary source
-- **Test:** `apps/mobile/src/components/RootErrorBoundary/__tests__/RootErrorBoundary.component.test.tsx` › "reports the crash to observability once"
+- **Test:** `apps/mobile/src/providers/RootErrorBoundary/__tests__/RootErrorBoundary.provider.test.tsx` › "reports the crash to observability once"
 
 #### Scenario: the report helper
 
@@ -925,7 +925,7 @@ component blocks in a component block (`src/components/ui/`, or a screen's own `
 their NativeWind classes, StyleSheet entries and style slots carry only layout, spacing, size,
 position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx:10`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:740`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
 
 #### Scenario: a screen StyleSheet entry carries a colour
 
@@ -1362,7 +1362,7 @@ device's key-value storage, keeping every other value and rejecting nothing; no 
 launch without a key, removes them. In `memory` mode it SHALL construct PostHog with `persistence: 'memory'`, so it captures but
 keeps nothing on the device. Each mode adds nothing else to the `granted` options.
 
-**Evidence:** `apps/mobile/src/lib/posthog/posthogClient.constant.ts:53-57`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:19-38`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:52-55`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:117-147`, `apps/mobile/src/lib/posthog/sdkStorage.adapter.ts:1-32`, `apps/mobile/src/lib/posthog/sdkStorage.constant.ts:1-10`, `.agents/contracts/dependencies.json:303-309`
+**Evidence:** `apps/mobile/src/lib/posthog/posthogClient.constant.ts:53-57`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:19-38`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:52-55`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:117-147`, `apps/mobile/src/lib/posthog/sdkStorage.adapter.ts:1-32`, `apps/mobile/src/lib/posthog/sdkStorage.constant.ts:1-10`, `.agents/contracts/dependencies.json:299-305`
 
 #### Scenario: `opt-in` before a grant
 
@@ -1730,7 +1730,7 @@ device through it, the theme choice under app.theme and the language choice unde
 included, and SHALL import AsyncStorage only there, the seam the dependency registry names for
 it.
 
-**Evidence:** `apps/mobile/src/lib/storage/keyValueStorage.adapter.ts:13-22`, `apps/mobile/src/lib/storage/index.ts:1`, `apps/mobile/src/lib/theme/theme.config.ts:23`, `apps/mobile/src/lib/i18n/i18n.config.ts:32`, `.agents/contracts/dependencies.json:130-133`
+**Evidence:** `apps/mobile/src/lib/storage/keyValueStorage.adapter.ts:13-22`, `apps/mobile/src/lib/storage/index.ts:1`, `apps/mobile/src/lib/theme/theme.config.ts:23`, `apps/mobile/src/lib/i18n/i18n.config.ts:32`, `.agents/contracts/dependencies.json:126-129`
 
 #### Scenario: a value on the device
 
@@ -1806,7 +1806,7 @@ expo-localization only in `apps/mobile/src/lib/i18n/**`; every other file, tests
 reaches translation through `@/lib/i18n/…`, and a test of any other unit mocks that module or
 renders through `renderWithI18n`, never one of those libraries.
 
-**Evidence:** `.agents/contracts/dependencies.json:82-111`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `.agents/contracts/dependencies.json:82-107`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: a block outside the seam imports react-i18next
 
@@ -1880,7 +1880,7 @@ inferred from the arguments, an option left out SHALL keep the query client's de
 SHALL return the same result object while none of its fields changed, and no type of TanStack
 Query is part of either, nor of any public type of `apps/mobile/src/lib/query/` (SEAM-17).
 
-**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:23-57`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:23-72`, `apps/mobile/src/lib/query/useAppMutation.type.ts:36-78`, `apps/mobile/src/lib/query/useAppMutation.hook.ts:24-85`
+**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:23-57`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:23-72`, `apps/mobile/src/lib/query/useAppMutation.type.ts:36-78`, `apps/mobile/src/lib/query/useAppMutation.hook.ts:25-86`
 
 #### Scenario: a query's result
 
@@ -2019,14 +2019,14 @@ SHALL give every hook `useIsAppMutating`, true while a mutation whose key equals
 handed runs, and false for a mutation under a longer key and once that mutation settled. A hook
 SHALL refresh data after a write only through the `invalidates` of its mutation (MOBILE-91).
 
-**Evidence:** `apps/mobile/src/lib/query/AppQueryProvider.component.tsx:11-17`, `apps/mobile/src/lib/query/appQueryClient.type.ts:10-12`, `apps/mobile/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/mobile/src/lib/query/useIsAppMutating.hook.ts:9-10`
+**Evidence:** `apps/mobile/src/lib/query/AppQueryProvider.provider.tsx:13-22`, `apps/mobile/src/lib/query/appQueryClient.type.ts:10-12`, `apps/mobile/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/mobile/src/lib/query/useIsAppMutating.hook.ts:9-10`
 
 #### Scenario: the provider
 
 - **GIVEN** `AppQueryProvider` handed a query client
 - **WHEN** a hook inside it runs a query through `useAppQuery`
 - **THEN** the query's data is cached in that client
-- **Test:** `apps/mobile/src/lib/query/__tests__/AppQueryProvider.component.test.tsx` › "gives its tree the query client it is handed"
+- **Test:** `apps/mobile/src/lib/query/__tests__/AppQueryProvider.provider.test.tsx` › "gives its tree the query client it is handed"
 
 #### Scenario: the opaque client
 
@@ -2095,7 +2095,7 @@ layout, the hooks, the stores and their tests included, reaches them through `@/
 `createAppStore`, and a test of any other unit renders through `createQueryWrapper` of
 `apps/mobile/src/test/query.helper.tsx` or mocks the project module.
 
-**Evidence:** `.agents/contracts/dependencies.json:113-117`, `.agents/contracts/dependencies.json:119-122`
+**Evidence:** `.agents/contracts/dependencies.json:109-113`, `.agents/contracts/dependencies.json:115-118`
 
 #### Scenario: a file outside the seams imports either library
 
@@ -2116,7 +2116,7 @@ point, a style, an accessibility label and children, and renders them through
 SHALL render it, and only `src/components/ui/Gradient/Gradient.component.tsx` SHALL import
 `expo-linear-gradient`, tests included.
 
-**Evidence:** `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:1`, `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:15`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.component.tsx:12`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:46`, `apps/mobile/src/components/ui/Toggle/Toggle.component.tsx:31`, `.agents/contracts/dependencies.json:199-204`
+**Evidence:** `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:1`, `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:15`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.component.tsx:12`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:46`, `apps/mobile/src/components/ui/Toggle/Toggle.component.tsx:31`, `.agents/contracts/dependencies.json:195-200`
 
 #### Scenario: a gradient renders
 
@@ -2150,13 +2150,14 @@ SHALL render it, and only `src/components/ui/Gradient/Gradient.component.tsx` SH
 ### Requirement: MOBILE-72 — The status bar renders through the ui StatusBar block
 
 The mobile app SHALL set the status bar's glyphs through the `StatusBar` block of
-`src/components/ui/StatusBar/`, whose style is its own `StatusBarStyleType`, dark or light, and
-which renders it through `expo-status-bar`; the root layout SHALL render it with the style
-`useRootTheme` derives (MOBILE-05), typed by that union, and only
+`src/components/ui/StatusBar/`, whose style is `StatusBarStyleType`, dark or light, which the
+theme seam `src/lib/theme/` declares beside `useRootTheme`, and which renders it through
+`expo-status-bar`; the root layout SHALL render it with the style `useRootTheme` derives
+(MOBILE-05), typed by that union, and only
 `src/components/ui/StatusBar/StatusBar.component.tsx` SHALL import `expo-status-bar`, tests
 included.
 
-**Evidence:** `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:2`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:43`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:8`, `.agents/contracts/dependencies.json:226-231`
+**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.type.ts:4`, `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:45`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:9`, `.agents/contracts/dependencies.json:222-227`
 
 #### Scenario: the block sets the glyphs
 
@@ -2165,12 +2166,12 @@ included.
 - **THEN** the status bar it draws receives that style
 - **Test:** `apps/mobile/src/components/ui/StatusBar/__tests__/StatusBar.component.test.tsx` › "sets the status bar to the glyph style it is given"
 
-#### Scenario: the block's own style type
+#### Scenario: the style type of the theme seam
 
-- **GIVEN** the props of the `StatusBar` block
-- **WHEN** the type of its style is read
-- **THEN** it is `StatusBarStyleType`, the union of dark and light
-- **Test:** `apps/mobile/src/components/ui/StatusBar/__tests__/StatusBar.component.test.tsx` › "takes its own glyph style"
+- **GIVEN** the props of the `StatusBar` block and the result of `useRootTheme`
+- **WHEN** the type of the block's style and of the derived style are read
+- **THEN** both are `StatusBarStyleType` of `src/lib/theme/`, the union of dark and light
+- **Test:** `apps/mobile/src/components/ui/StatusBar/__tests__/StatusBar.component.test.tsx` › "takes the glyph style of the theme seam"
 
 #### Scenario: a file outside the block imports the status bar
 
@@ -2189,7 +2190,7 @@ The mobile app SHALL apply a theme to NativeWind's live color scheme, without st
 theme; the theme config SHALL apply the start-up theme and a chosen one through it, and a block's
 or a route's test SHALL switch the theme through it, never through `nativewind`.
 
-**Evidence:** `apps/mobile/src/lib/theme/colorScheme.adapter.ts:10`, `apps/mobile/src/lib/theme/colorScheme.adapter.ts:11`, `apps/mobile/src/lib/theme/theme.config.ts:24`, `apps/mobile/src/lib/theme/theme.config.ts:46`, `apps/mobile/src/components/ui/Text/__tests__/Text.component.test.tsx:67`, `apps/mobile/src/app/__tests__/layout.route.test.tsx:90`, `.agents/contracts/dependencies.json:158-166`
+**Evidence:** `apps/mobile/src/lib/theme/colorScheme.adapter.ts:10`, `apps/mobile/src/lib/theme/colorScheme.adapter.ts:11`, `apps/mobile/src/lib/theme/theme.config.ts:24`, `apps/mobile/src/lib/theme/theme.config.ts:46`, `apps/mobile/src/components/ui/Text/__tests__/Text.component.test.tsx:67`, `apps/mobile/src/app/__tests__/layout.route.test.tsx:135`, `.agents/contracts/dependencies.json:154-162`
 
 #### Scenario: a theme is applied
 
@@ -2235,13 +2236,13 @@ The mobile app SHALL hold the native splash screen when the root layout loads, t
 `holdSplashScreen` of `src/lib/bootstrap/splashScreen.adapter.ts`, load its fonts and hide the
 splash through `useAppBootstrap` of `src/lib/bootstrap/useAppBootstrap.hook.ts` (MOBILE-02), and
 give its tree the device's safe area through `AppSafeAreaProvider` of
-`src/lib/bootstrap/AppSafeAreaProvider.component.tsx`. Only `splashScreen.adapter.ts` SHALL import
+`src/lib/bootstrap/AppSafeAreaProvider.provider.tsx`. Only `splashScreen.adapter.ts` SHALL import
 `expo-splash-screen`, only `useAppBootstrap.constant.ts`, which names the faces, and
 `useAppBootstrap.hook.ts`, which loads them, the `@expo-google-fonts` packages, and only
-`AppSafeAreaProvider.component.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
+`AppSafeAreaProvider.provider.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
 root layout imports project modules only and its test mocks project modules, never a vendor.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:24`, `apps/mobile/src/app/_layout.tsx:39`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.component.tsx:11-15`, `.agents/contracts/dependencies.json:157-163`, `.agents/contracts/dependencies.json:164-172`, `.agents/contracts/dependencies.json:173-182`, `.agents/contracts/dependencies.json:245-254`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:25`, `apps/mobile/src/app/_layout.tsx:45`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:153-159`, `.agents/contracts/dependencies.json:160-168`, `.agents/contracts/dependencies.json:169-178`, `.agents/contracts/dependencies.json:241-250`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: the splash screen is held, then hidden
 
@@ -2263,7 +2264,7 @@ root layout imports project modules only and its test mocks project modules, nev
 - **GIVEN** a tree
 - **WHEN** `AppSafeAreaProvider` renders around it
 - **THEN** the tree renders inside the device's safe-area provider
-- **Test:** `apps/mobile/src/lib/bootstrap/__tests__/AppSafeAreaProvider.component.test.tsx` › "renders its tree inside the device's safe-area provider"
+- **Test:** `apps/mobile/src/lib/bootstrap/__tests__/AppSafeAreaProvider.provider.test.tsx` › "renders its tree inside the device's safe-area provider"
 
 #### Scenario: the root layout or its test reaches a vendor
 
@@ -2286,7 +2287,7 @@ whose sign-in rejects naming both settings; it SHALL list that gateway in the `s
 `src/lib/auth/authGateway.adapter.ts` (MOBILE-83); only the `*.adapter.ts` files of
 `src/lib/supabase/` SHALL import `@app/supabase`, tests included.
 
-**Evidence:** `apps/mobile/src/lib/supabase/authGateway.adapter.ts:11-12`, `apps/mobile/src/lib/supabase/authGateway.adapter.ts:20-22`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:4-15`, `.agents/contracts/dependencies.json:317-322`
+**Evidence:** `apps/mobile/src/lib/supabase/authGateway.adapter.ts:11-12`, `apps/mobile/src/lib/supabase/authGateway.adapter.ts:20-22`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:4-15`, `.agents/contracts/dependencies.json:313-318`
 
 #### Scenario: the gateway over the app's client
 
@@ -2368,7 +2369,7 @@ import `Text` from `react-native`. The same SHALL hold for every `react-native` 
 of `src/components/ui/` is named after: `Modal` is imported only under `src/components/ui/Modal/`,
 and `Button` and `StatusBar` of `react-native` by no file.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1020-1073`, `eslint.rules.mjs:769-776`, `.agents/contracts/dependencies.json:3`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:334-359`, `eslint-local-rules/index.mjs:1027-1080`, `eslint.rules.mjs:778-785`, `.agents/contracts/dependencies.json:3`
 
 #### Scenario: the blocks keep the text they show
 
@@ -2386,7 +2387,7 @@ and `Button` and `StatusBar` of `react-native` by no file.
   is pressed
 - **THEN** the toast goes, the busy indicator is labelled in the active language, and the
   boundary shows the project's error state and then its children again
-- **Test:** `apps/mobile/src/components/ui/Toast/__tests__/Toast.component.test.tsx` › "removes a toast when its dismiss control is pressed"
+- **Test:** `apps/mobile/src/components/Toast/__tests__/Toast.component.test.tsx` › "removes a toast when its dismiss control is pressed"
 - **Test:** `apps/mobile/src/components/ui/Button/__tests__/Button.component.test.tsx` › "labels its busy indicator in the active language"
 - **Test:** `apps/mobile/src/components/ui/AsyncBoundary/__tests__/AsyncBoundary.component.test.tsx` › "renders the project's error state when a child throws, and its children again after a retry"
 
@@ -2416,7 +2417,7 @@ use `expo-router`'s layout components and types directly. The app calls no hook 
 `src/lib/routing/` holds no module: the root layout renders `Stack`, and the root error boundary
 is typed by `ErrorBoundaryProps`.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:5`, `apps/mobile/src/components/RootErrorBoundary/RootErrorBoundary.component.tsx:1`, `.agents/contracts/dependencies.json:36`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:5`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:1`, `.agents/contracts/dependencies.json:36`
 
 #### Scenario: the root layout uses expo-router directly
 
@@ -2526,7 +2527,7 @@ gateway whose session is none and whose sign-in rejects.
 
 <!-- region supabase -->
 
-**Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:12-21`, `apps/mobile/src/app/_layout.tsx:11`, `apps/mobile/src/app/_layout.tsx:41`
+**Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:12-21`, `apps/mobile/src/app/_layout.tsx:10`, `apps/mobile/src/app/_layout.tsx:45`
 
 <!-- endregion supabase -->
 
@@ -2602,7 +2603,7 @@ of the sign-in screen; `BulletList`, short statements in one list, which an info
 bullets renders; and `StatusMessage` with a `tone` of `success`, `info`, `wall`, `empty`
 or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
-**Evidence:** `apps/mobile/src/components/ui/Screen/Screen.component.tsx:12-47`, `apps/mobile/src/components/ui/ScreenScroll/ScreenScroll.component.tsx:10-37`, `apps/mobile/src/components/ui/ScreenList/ScreenList.component.tsx:12-52`, `apps/mobile/src/components/ui/ScreenHeader/ScreenHeader.style.ts:9-13`, `apps/mobile/src/components/ui/StatusMessage/StatusMessage.constant.ts:2-20`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.style.ts:31-33`, `.agents/contracts/dependencies.json:246-253`
+**Evidence:** `apps/mobile/src/components/ui/Screen/Screen.component.tsx:12-47`, `apps/mobile/src/components/ui/ScreenScroll/ScreenScroll.component.tsx:10-37`, `apps/mobile/src/components/ui/ScreenList/ScreenList.component.tsx:12-52`, `apps/mobile/src/components/ui/ScreenHeader/ScreenHeader.style.ts:9-13`, `apps/mobile/src/components/ui/StatusMessage/StatusMessage.constant.ts:2-20`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.style.ts:31-33`, `.agents/contracts/dependencies.json:242-249`
 
 #### Scenario: a status message per tone
 
@@ -2648,47 +2649,47 @@ or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
 ### Requirement: MOBILE-86 — One base template positions a screen
 
-`src/components/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
+`src/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
 `Content`, `List` and `Footer`, each positioning the `ui/` blocks of MOBILE-85 with no look of its
 own: `Header` elevates once the content scrolls, `Content` is a `scroll` or `static` region,
 `List` renders `ScreenList` with its data state, and `Footer` is `docked` or `floating`, a
 floating footer leaving room under the content with no prop on `Content`.
 
-**Evidence:** `apps/mobile/src/components/templates/ScreenTemplate/index.ts:1-12`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:10-34`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:11-23`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:5-26`, `apps/mobile/src/components/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-34`
+**Evidence:** `apps/mobile/src/templates/ScreenTemplate/index.ts:1-12`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:10-34`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:11-23`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:5-26`, `apps/mobile/src/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-34`
 
 #### Scenario: a screen with a header and content
 
 - **GIVEN** a `Root` with a `Header` titled "Items" and a `Content` holding a paragraph
 - **WHEN** it renders
 - **THEN** the heading "Items" and the paragraph are shown
-- **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
+- **Test:** `apps/mobile/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
 
 #### Scenario: a floating footer clears the content
 
 - **GIVEN** a `Root` with a `Content` and a `Footer` whose `variant` is `floating`
 - **WHEN** it renders
 - **THEN** the content leaves room at its bottom for the footer
-- **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
+- **Test:** `apps/mobile/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
 
 #### Scenario: a list part in error
 
 - **GIVEN** a `List` with a header and an `error` data state with an `onRetry`
 - **WHEN** it renders and the retry is pressed
 - **THEN** the header and the error are shown, and `onRetry` is called once
-- **Test:** `apps/mobile/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
+- **Test:** `apps/mobile/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
 
 <!-- region screen-templates -->
 
 ### Requirement: MOBILE-87 — The info and status presets are filled only by props
 
-`src/components/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
-footer with a meta line and a primary action) and `src/components/templates/StatusTemplate` (a
+`src/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
+footer with a meta line and a primary action) and `src/templates/StatusTemplate` (a
 `tone` of `success`, `info` or `wall`, a heading, a message, an illustration slot, a primary
 and an optional secondary action in a docked footer) SHALL be built on `ScreenTemplate`, take
 their props from `@app/ui-contracts`, render only what their props carry, and each be rendered
 by a demo screen of the app.
 
-**Evidence:** `apps/mobile/src/components/templates/InfoTemplate/InfoTemplate.component.tsx:8-42`, `apps/mobile/src/components/templates/StatusTemplate/StatusTemplate.component.tsx:12-52`, `apps/mobile/src/screens/About/About.screen.tsx:4-17`, `apps/mobile/src/screens/UpdateWall/UpdateWall.screen.tsx:7-19`
+**Evidence:** `apps/mobile/src/templates/InfoTemplate/InfoTemplate.component.tsx:8-42`, `apps/mobile/src/templates/StatusTemplate/StatusTemplate.component.tsx:12-52`, `apps/mobile/src/screens/About/About.screen.tsx:4-17`, `apps/mobile/src/screens/UpdateWall/UpdateWall.screen.tsx:7-19`
 
 #### Scenario: an info screen from props
 
@@ -2696,31 +2697,31 @@ by a demo screen of the app.
   and "1.2.3", and a bullets section
 - **WHEN** it renders
 - **THEN** the hero, the section heading, the label, the value and each bullet are shown
-- **Test:** `apps/mobile/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
+- **Test:** `apps/mobile/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
 
 #### Scenario: an info link
 
 - **GIVEN** an `InfoTemplate` with a links section holding "Privacy"
 - **WHEN** the link is pressed
 - **THEN** its handler is called once
-- **Test:** `apps/mobile/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
+- **Test:** `apps/mobile/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
 
 #### Scenario: a wall with its action
 
 - **GIVEN** a `StatusTemplate` with `tone` `wall`, a heading, a message and a primary action
 - **WHEN** the primary action is pressed
 - **THEN** its handler is called once, and no back or close control is rendered
-- **Test:** `apps/mobile/src/components/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
+- **Test:** `apps/mobile/src/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
 
 <!-- endregion screen-templates -->
 
 ### Requirement: MOBILE-88 — A route renders one screen, and every screen renders a template
 
 Every route entry under `src/app/` SHALL render exactly one screen, and every
-`src/screens/**/*.screen.tsx` SHALL render a template of `src/components/templates/` at its root,
+`src/screens/**/*.screen.tsx` SHALL render a template of `src/templates/` at its root,
 its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
 
-**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `eslint-local-rules/screen-templates.detect.mjs:374-435`
+**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `eslint-local-rules/screen-templates.detect.mjs:402-461`
 
 #### Scenario: the index route
 
@@ -2749,7 +2750,7 @@ render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx`
 `react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
 the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 
-**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:12-81`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:216-223`, `eslint-local-rules/data-state.detect.mjs:427-462`
+**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:12-81`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:448-483`
 
 #### Scenario: the project's fallback for each state
 
@@ -2794,7 +2795,7 @@ query is a function, it SHALL run with the input the function closes over. No so
 app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
 `?? ''` or `|| ''`, so a query never runs with an invented id.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:50-58`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1456-1480`, `eslint.rules.mjs:715-720`
+**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:50-58`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1463-1487`, `eslint.rules.mjs:724-729`
 
 #### Scenario: a query passed as undefined
 
@@ -2830,7 +2831,7 @@ The mobile app SHALL, when a mutation made through `useAppMutation` succeeds, in
 its `invalidates` lists, a key matching each cached query it is a prefix of, before the caller's
 `onSuccess` runs; a mutation that fails SHALL invalidate none.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:67-78`
+**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:68-79`
 
 #### Scenario: a mutation succeeds and then one fails
 
@@ -2856,7 +2857,7 @@ Both catalogs SHALL hold the `items.error.fetch` message:
 
 <!-- endregion i18n -->
 
-**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-25`, `apps/mobile/src/services/Items/items.constant.ts:33-36`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1362-1402`, `eslint.rules.mjs:699-704`
+**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-25`, `apps/mobile/src/services/Items/items.constant.ts:33-36`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1369-1409`, `eslint.rules.mjs:707-712`
 
 #### Scenario: the items source answers an error
 
@@ -2882,7 +2883,7 @@ it maps in its own `*.type.ts`, so no service imports a screen; no folder under
 (`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
 property of a lib/query wrapper.
 
-**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1413-1446`, `eslint.rules.mjs:705-714`
+**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1420-1453`, `eslint.rules.mjs:713-723`
 
 #### Scenario: a services folder under a screen
 
@@ -2911,6 +2912,30 @@ property of a lib/query wrapper.
 - **WHEN** ESLint runs
 - **THEN** `local/adapter-only-in-wrapper` reports it, and `adapter: adaptItems` passes
 - **Test:** `eslint-local-rules/data-access.cases.mjs` › "adapter-only-in-wrapper refuses an adapter a hook calls by hand"
+
+### Requirement: MOBILE-94 — A mutation's toast reaches the toast store through the root's notifier
+
+The mobile app SHALL hand each toast `useAppMutation` raises, an error with its resolved message
+or a success with its success message, to the notifier its root layout gives `AppQueryProvider`,
+which it binds to the toast store, so `src/lib/query/` imports no store (harness/architecture
+ARCH-04).
+
+**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:41-75`, `apps/mobile/src/lib/query/useAppQueryNotifier.hook.ts:8-14`, `apps/mobile/src/lib/query/AppQueryProvider.provider.tsx:19`, `apps/mobile/src/app/_layout.tsx:44`
+
+#### Scenario: the hook and the notifier it is given
+
+- **GIVEN** `useAppMutation` rendered under an `AppQueryProvider` given a notifier, and a mutation
+  that rejects with an `AppError`
+- **WHEN** the mutation runs
+- **THEN** the notifier receives one error toast with the error's resolved message
+- **Test:** `apps/mobile/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "a failed mutation hands its error toast to the provider's notifier"
+
+#### Scenario: the root binds the notifier to the toast store
+
+- **GIVEN** the root layout
+- **WHEN** a mutation under it fails
+- **THEN** the toast store holds one error toast with its message
+- **Test:** `apps/mobile/src/app/__tests__/layout.route.test.tsx` › "the root layout queues a mutation's toast in the toast store"
 
 ## Open questions
 

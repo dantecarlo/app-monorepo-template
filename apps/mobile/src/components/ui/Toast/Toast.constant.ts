@@ -1,5 +1,5 @@
+import type { ToastVariantType } from '@/constants/toast.type'
 import { createThemedValues } from '@/lib/theme/createThemedStyles.helper'
-import type { ToastVariantType } from '@/stores/toast.store'
 
 export const TOAST_BOTTOM_OFFSET = 32
 export const TOAST_DOT_SIZE = 8

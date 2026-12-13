@@ -7,8 +7,8 @@ import { DEFAULT_THEME } from '@app/tokens'
 import type { ComponentProps } from 'react'
 
 import RouteError from '@/app/error'
-import { useCookieLanguage } from '@/i18n/useCookieLanguage.hook'
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
+import { useCookieLanguage } from '@/lib/i18n/useCookieLanguage.hook'
 
 type GlobalErrorPropsType = ComponentProps<typeof RouteError>
 
