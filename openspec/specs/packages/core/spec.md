@@ -735,7 +735,7 @@ The core package SHALL reach the host console only through `hostConsole`, which 
 The core package SHALL import, in its production files, nothing from outside itself: no
 package, no `@/` alias, no `#` key but `#src/`, and no `node:` builtin.
 
-**Evidence:** `eslint-local-rules/index.mjs:534-561`, `eslint.config.mjs:303-305`,
+**Evidence:** `eslint-local-rules/index.mjs:541-568`, `eslint.config.mjs:304-306`,
 `packages/core/package.json:12-14`
 
 #### Scenario: a framework import
@@ -1029,6 +1029,6 @@ it, so an `AppError` the port names passes through unchanged.
 
 ## Open questions
 
-- **Q4** — `docs/code-standards.md:761` has services throw an `AppError` with a `messageKey`, a
+- **Q4** — `docs/code-standards.md:768` has services throw an `AppError` with a `messageKey`, a
   `code` and an optional `cause`, but `packages/core/src/errors/AppError.helper.ts:4` makes
   `messageKey` optional too. See CORE-01.

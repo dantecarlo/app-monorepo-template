@@ -2,9 +2,9 @@
 
 import { StatusTemplateToneEnum } from '@app/ui-contracts'
 
-import { StatusTemplate } from '@/components/templates/StatusTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useUpdateWall } from '@/screens/UpdateWall/hooks/useUpdateWall.hook'
+import { StatusTemplate } from '@/templates/StatusTemplate'
 
 export const UpdateWallScreen = () => {
   const { t } = useAppTranslator()

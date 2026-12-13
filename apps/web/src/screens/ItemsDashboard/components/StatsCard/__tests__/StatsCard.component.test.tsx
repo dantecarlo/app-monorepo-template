@@ -1,7 +1,7 @@
 import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test } from 'vitest'
 
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { StatsCard } from '@/screens/ItemsDashboard/components/StatsCard/StatsCard.component'
 import { withCopy } from '@/test/intl.helper'
 import { render, screen } from '@/test/test.helper'

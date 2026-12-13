@@ -3,7 +3,7 @@
 // screen-templates — the generator of the catalog tables of
 // docs/architecture/screen-templates.md (TMPL-01, UIC-02).
 //
-// A template is a folder under `apps/<app>/src/components/templates/`, and
+// A template is a folder under `apps/<app>/src/templates/`, and
 // its parts are the components its `index.ts` exports. The TypeScript
 // compiler reads each app with its own tsconfig, so an alias, an
 // intersection, `extends` or `Pick` resolves to the props it really takes.
@@ -18,15 +18,30 @@
 
 import { existsSync, readdirSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import ts from 'typescript'
+
+import {
+  layerById,
+  readArchitecture
+} from '../../eslint-local-rules/architecture.detect.mjs'
 
 export const SCREEN_TEMPLATES_DOCUMENT =
   'docs/architecture/screen-templates.md'
 export const SCREEN_TEMPLATES_ID = 'screen-templates'
 
 export const APPS = Object.freeze(['web', 'mobile'])
-const TEMPLATES_FOLDER = 'src/components/templates'
+// The folder of the templates layer, read from this repository's layer
+// contract (decision 32): the generator keeps no folder name of its own.
+const TEMPLATES_FOLDER = `src/${
+  layerById({
+    contract: readArchitecture({
+      root: fileURLToPath(new URL('../..', import.meta.url))
+    }),
+    id: 'templates'
+  })?.folder
+}`
 const CONTRACTS_FOLDER = 'packages/ui-contracts/src'
 const BARREL = 'index.ts'
 const TSCONFIG = 'tsconfig.json'
@@ -206,9 +221,9 @@ const blockOf = ({ apps, name }) => {
 // The blocks of every template of the apps it reads, and the findings: the
 // apps it is given, every app present under `root` when it is given none.
 export const generateScreenTemplates = ({ apps: read = APPS, root }) => {
-  const apps = read.filter((app) =>
-    existsSync(join(root, 'apps', app))
-  ).map((app) => ({ app, templates: readAppTemplates({ app, root }) }))
+  const apps = read
+    .filter((app) => existsSync(join(root, 'apps', app)))
+    .map((app) => ({ app, templates: readAppTemplates({ app, root }) }))
   const names = [
     ...new Set(apps.flatMap(({ templates }) => [...templates.keys()]))
   ].sort()

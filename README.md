@@ -71,20 +71,20 @@ app-monorepo-template/
 │
 └── apps/
     ├── web/       # @app/web — Next.js 15 (App Router)
-    │   └── src/
+    │   └── src/                     # the layers of .agents/contracts/architecture.json (ADR 0007)
     │       ├── app/                 # routing only (layout, page, providers)
     │       ├── screens/ItemsDashboard/   # example FRACTAL screen (the pattern to copy)
     │       │   ├── ItemsDashboard.screen.tsx · index.ts
     │       │   ├── components/ItemCard/   · hooks/useItems.hook.ts · models/Item.type.ts
-    │       ├── components/ui/{Button,Chip,GlassCard}   # shared UI
-    │       ├── services/            # transversal services + adapters (items.service + Items.adapter)
-    │       ├── helpers/ · lib/{query,supabase} · stores/ · test/{mocks}
+    │       ├── providers/ · templates/ · components/{Toast,ui/{Button,Chip,GlassCard}}
+    │       ├── services/Items/      # one folder per domain: service + adapter + types + barrel
+    │       ├── helpers/ · constants/ · validation/ · lib/{query,supabase,…} · stores/ · test/{mocks}
     │
     └── mobile/    # @app/mobile — Expo + expo-router (src/app) + NativeWind
         └── src/
             ├── app/                 # expo-router file-based routes (src/app, not root app/)
             ├── screens/ItemsDashboard/   # same fractal anatomy as web
-            ├── services/ · helpers/ · lib/{query,supabase} · stores/ · test/{mocks}
+            ├── providers/ · templates/ · components/ · services/ · hooks/ · lib/ · stores/ · test/
 ```
 
 ---

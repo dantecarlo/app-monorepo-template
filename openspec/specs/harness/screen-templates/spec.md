@@ -8,7 +8,7 @@
 <!-- endregion screen-templates -->
 > **ID prefix:** `TMPL`
 > **Derived from:** `docs/decisions/0004-screens-are-templates.md`, `docs/architecture/screen-templates.md`, `docs/code-standards.md`, `docs/manifest.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-04 at `4eb1e537`
+> **Verified against the code:** 2026-12-07 at `2c5990a7`
 
 ## Purpose
 
@@ -31,7 +31,7 @@ present under the root when none is given), the props only that app adds; the pa
 decision tree a screen walks by hand, so a stale table or a template that does not take its
 contract fails `pnpm docs:generate --check`.
 
-**Evidence:** `scripts/docs-generators/screen-templates.mjs:86-149`, `scripts/docs-generators/screen-templates.mjs:178-204`, `scripts/docs-generators/screen-templates.mjs:206-229`, `scripts/docs-generate.mjs:114-119`, `docs/architecture/screen-templates.md:38-51`
+**Evidence:** `scripts/docs-generators/screen-templates.mjs:101-164`, `scripts/docs-generators/screen-templates.mjs:193-219`, `scripts/docs-generators/screen-templates.mjs:221-244`, `scripts/docs-generate.mjs:114-119`, `docs/architecture/screen-templates.md:38-51`
 
 #### Scenario: the templates of both apps
 
@@ -56,14 +56,14 @@ contract fails `pnpm docs:generate --check`.
 
 ### Requirement: TMPL-02 — A screen renders only templates
 
-`local/screen-imports-templates` SHALL report, at `error`, in an app that has a
-`src/components/templates/` folder, a `*.screen.tsx` under `src/screens/` that: exports no
-component it can find (a function, `memo` or `forwardRef` of one, `export { X }` or
-`export default X`); imports from `@/components/` anything but a template; returns anything but a
-template element or `null`; or renders an element that is not a template's, its own
-`components/`, `Suspense` or a fragment.
+`local/screen-imports-templates` SHALL report, at `error`, in an app that has a `src/templates/`
+folder, the folder of the templates layer of `.agents/contracts/architecture.json`, a `*.screen.tsx`
+under `src/screens/` that: exports no component it can find (a function, `memo` or `forwardRef`
+of one, `export { X }` or `export default X`); imports anything from `@/components/`, where no
+template lives; returns anything but a template element or `null`; or renders an element that is
+not a template's, its own `components/`, `Suspense` or a fragment.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:248-257`, `eslint-local-rules/screen-templates.detect.mjs:374-435`, `eslint-local-rules/index.mjs:1232-1265`, `eslint.rules.mjs:787-795`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:276-285`, `eslint-local-rules/screen-templates.detect.mjs:402-461`, `eslint-local-rules/index.mjs:1239-1272`, `eslint.rules.mjs:796-804`
 
 #### Scenario: a screen that reaches ui directly
 
@@ -102,20 +102,20 @@ template element or `null`; or renders an element that is not a template's, its 
 
 #### Scenario: an app with no templates folder
 
-- **GIVEN** an app with no `src/components/templates/` folder and a screen that imports `ui/`
+- **GIVEN** an app with no `src/templates/` folder and a screen that imports `ui/`
 - **WHEN** the rule runs
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "an app without templates is not judged"
 
 ### Requirement: TMPL-03 — A template imports only ui
 
-`local/template-imports-ui` SHALL report, at `error`, a file anywhere under
-`src/components/templates/`, a template's `hooks/` and `models/` included, that imports anything
-but `@/components/ui/*`, its own template's files, another template through its barrel, `react`,
+`local/template-imports-ui` SHALL report, at `error`, a file anywhere under `src/templates/`, a
+template's `hooks/` and `models/` included, that imports anything but `@/components/ui/*`, its
+own template's files, another template through its barrel (`@/templates/<Name>`), `react`,
 `@app/ui-contracts`, the tokens, the layout constants, `View`, `StyleSheet` or `Platform` of
 `react-native`, or a type.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:45-61`, `eslint-local-rules/screen-templates.detect.mjs:142-163`, `eslint-local-rules/index.mjs:1267-1295`, `eslint.rules.mjs:787-795`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:68-89`, `eslint-local-rules/screen-templates.detect.mjs:170-191`, `eslint-local-rules/index.mjs:1274-1302`, `eslint.rules.mjs:796-804`
 
 #### Scenario: a template that reads data
 
@@ -133,7 +133,7 @@ but `@/components/ui/*`, its own template's files, another template through its 
 
 #### Scenario: a preset on the base template
 
-- **GIVEN** an `InfoTemplate` that imports `@/components/templates/ScreenTemplate`
+- **GIVEN** an `InfoTemplate` that imports `@/templates/ScreenTemplate`
 - **WHEN** the rule runs
 - **THEN** it reports nothing, while an import of `ScreenTemplate/ScreenTemplate.style` is still reported
 - **Test:** `eslint-local-rules/screen-templates.cases.mjs` › "a preset that builds on the base template through its barrel passes"
@@ -151,7 +151,7 @@ The `screen` skill SHALL walk the catalog's decision tree and name the template 
 renders before it writes a file, and send a screen no template fits to the `component` skill,
 which adds the template with its contract in the same change.
 
-**Evidence:** `.claude/skills/screen/SKILL.md:28-49`, `.claude/skills/component/SKILL.md:74-93`
+**Evidence:** `.claude/skills/screen/SKILL.md:28-49`, `.claude/skills/component/SKILL.md:82-101`
 
 #### Scenario: a new screen
 
@@ -170,7 +170,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:506-556`, `template.manifest.json:769-816`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:509-559`, `template.manifest.json:772-819`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
@@ -189,7 +189,7 @@ capability is pruned no kept file imports a preset.
 that prop to no element, neither `AsyncBoundary` nor the block that renders it there.
 `ui/AsyncBoundary` is the renderer, so it draws the state instead of handing it on.
 
-**Evidence:** `eslint-local-rules/data-state.detect.mjs:318-336`, `eslint-local-rules/data-state.detect.mjs:427-462`, `eslint-local-rules/index.mjs:1315-1351`, `eslint.rules.mjs:787-795`
+**Evidence:** `eslint-local-rules/data-state.detect.mjs:339-357`, `eslint-local-rules/data-state.detect.mjs:448-483`, `eslint-local-rules/index.mjs:1322-1358`, `eslint.rules.mjs:796-804`
 
 #### Scenario: loading and error flags
 
@@ -237,7 +237,7 @@ fail, as a step of the gate, naming every stale block. How a generator names sev
 and the generators that list the skills, the agents and the gate steps, are DOCDRIFT-05 and
 DOCDRIFT-06 (harness/doc-drift).
 
-**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:19-24`, `.agents/contracts/gates.json:486-491`
+**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`, `.agents/contracts/gates.json:493-498`
 
 #### Scenario: hand text around a table
 

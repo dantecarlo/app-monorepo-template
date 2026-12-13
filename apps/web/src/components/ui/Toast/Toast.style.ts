@@ -1,5 +1,5 @@
 import { tv } from '@/components/ui/variants.helper'
-import type { ToastVariantType } from '@/stores/toast.store'
+import type { ToastVariantType } from '@/constants/toast.type'
 
 export const TOAST_VIEWPORT =
   'pointer-events-none fixed inset-x-0 bottom-0 z-50 ' +

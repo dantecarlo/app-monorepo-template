@@ -2,15 +2,8 @@
 // actions and 4-second dismissal, written more compactly; both apps create
 // their stores through their own createAppStore.
 
+import type { IToast } from '@/constants/toast.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
-
-export type ToastVariantType = 'success' | 'error' | 'info' | 'warning'
-
-export interface IToast {
-  id: string
-  message: string
-  variant: ToastVariantType
-}
 
 interface IToastState {
   add: (payload: Omit<IToast, 'id'>) => void
