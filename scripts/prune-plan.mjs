@@ -25,11 +25,12 @@ import {
   readRepositoryFile,
   REPOSITORY_MANIFEST
 } from './prune-boundary.repository.mjs'
-
-const REGION_WORD = 'region '
-const LINE_BREAK = '\n'
-const INDENT = '  '
-const FAILURE_STATUS = 1
+import {
+  FAILURE_STATUS,
+  INDENT,
+  LINE_BREAK,
+  REGION_WORD
+} from './prune-plan.constant.mjs'
 
 // The capabilities a selection keeps and prunes. One argument that names a
 // preset is that preset; any other list names the capabilities to keep.

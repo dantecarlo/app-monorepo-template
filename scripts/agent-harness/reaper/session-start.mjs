@@ -24,27 +24,20 @@
 //   node "${CLAUDE_PROJECT_DIR}/scripts/agent-harness/reaper/session-start.mjs"
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {
+  EXIT_OK,
+  FALLBACK_BOUND_SECONDS,
+  HUNG_CHECK,
+  LABEL,
+  MARGIN_MS,
+  MCP_LABEL,
+  MS_PER_SECOND,
+  OWN_ROOT,
+  SESSION_ARGV
+} from './session-start.constant.mjs'
+export { SESSION_ARGV } from './session-start.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const OWN_ROOT = resolve(HERE, '..', '..', '..')
-const LABEL = 'reap'
-const MCP_LABEL = 'mcp-check'
-const MS_PER_SECOND = 1000
-// The reaper ends itself at its bound; this margin is the hook's own last
-// word past it, well inside the 15 s hook timeout.
-const MARGIN_MS = 1000
 const TIMED_OUT = Symbol('timed out')
-// The reaper's bound when its contract does not load: the one the committed
-// contract holds, so the check is bounded even then.
-const FALLBACK_BOUND_SECONDS = 8
-const HUNG_CHECK =
-  `${MCP_LABEL}: the session-start MCP check outlasted the hook's budget, ` +
-  'so the reaper did not run; the session goes on'
-const EXIT_OK = 0
-
-export const SESSION_ARGV = Object.freeze(['--kill', '--quiet'])
 
 /** The contract of this checkout and the reaper's entry point. */
 export const loadReaper = async () => {

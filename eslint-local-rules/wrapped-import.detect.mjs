@@ -33,25 +33,22 @@ import { readdirSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
 import { isInScope, unitPathsOf } from './dependency-seam.detect.mjs'
-
-const PRIMITIVE_PACKAGE = 'react-native'
-const ROUTER_PACKAGE = 'expo-router'
-
-export const WRAPPED_FINDING = Object.freeze({
-  HOOK_OUTSIDE_ROUTING: 'hookOutsideRouting',
-  PRIMITIVE_OUTSIDE_BLOCK: 'primitiveOutsideBlock',
-  WHOLE_MODULE: 'wholeModule'
-})
-
-const UI_FOLDER = 'src/components/ui'
-const ROUTING_FOLDER = 'src/lib/routing'
-const ROUTER_HOOK_RE = /^use[A-Z]/u
-const ROUTER_OBJECT = 'router'
-const APP_RE = /^(?<app>apps\/[^/]+)\//u
-const MISSING_DIRECTORY = 'ENOENT'
-
-// The `vi` helpers that replace a module, and so its names.
-const VI_REPLACING_HELPERS = new Set(['doMock', 'mock'])
+import {
+  APP_RE,
+  FACTORY_TYPES,
+  MISSING_DIRECTORY,
+  PASS_THROUGH_TYPES,
+  PRIMITIVE_PACKAGE,
+  ROUTER_HOOK_RE,
+  ROUTER_OBJECT,
+  ROUTER_PACKAGE,
+  ROUTING_FOLDER,
+  UI_FOLDER,
+  UNWRAPPED_TYPES,
+  VI_REPLACING_HELPERS,
+  WRAPPED_FINDING
+} from './wrapped-import.constant.mjs'
+export { WRAPPED_FINDING } from './wrapped-import.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // The ui blocks of an app, read from disk
@@ -119,12 +116,6 @@ const isViCall = ({ helpers, node }) =>
 const isRequireCall = (node) =>
   node.callee.type === 'Identifier' && node.callee.name === 'require'
 
-const UNWRAPPED_TYPES = new Set([
-  'TSAsExpression',
-  'TSSatisfiesExpression',
-  'TSTypeAssertion'
-])
-
 const unwrap = (node) =>
   UNWRAPPED_TYPES.has(node?.type) ? unwrap(node.expression) : node
 
@@ -140,11 +131,6 @@ const returnedObject = (factory) => {
   const object = unwrap(returns.at(-1)?.argument)
   return object?.type === 'ObjectExpression' ? object : null
 }
-
-const FACTORY_TYPES = new Set([
-  'ArrowFunctionExpression',
-  'FunctionExpression'
-])
 
 // The names a mock factory replaces, or null when they cannot be read: no
 // factory, a factory that is not a function literal, a returned value that
@@ -163,12 +149,6 @@ const factoryNames = (factory) => {
   }
   return names
 }
-
-// The names a dynamic `import()` or a `require()` hands its code: the keys
-// of an object pattern it is destructured into (`const { A } = await
-// import('x')`), or the one property read off it (`require('x').A`); null
-// for anything else, a rest element or a computed key included.
-const PASS_THROUGH_TYPES = new Set(['AwaitExpression', 'ChainExpression'])
 
 const namesTakenFrom = ({ ancestors, node }) => {
   const parentIndex = ancestors.findLastIndex(

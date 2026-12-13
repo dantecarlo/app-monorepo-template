@@ -13,49 +13,34 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, sep } from 'node:path'
-
-export const ARCHITECTURE_CONTRACT_FILE =
-  '.agents/contracts/architecture.json'
-
-export const APPS_DIR = 'apps'
-export const SRC_DIR = 'src'
-
-// Folders no source tree holds: build output and installed packages.
-const IGNORED_DIRS = new Set([
-  '.expo',
-  '.next',
-  '.turbo',
-  'coverage',
-  'dist',
-  'node_modules'
-])
-
-// Every layer the import list `*` stands for.
-export const ANY_LAYER = '*'
-
-export const OWN_SCOPE = Object.freeze({
-  ANY: 'any',
-  BLOCK: 'block',
-  NONE: 'none'
-})
-
-export const CASING = Object.freeze({
-  KEBAB: 'kebab-case',
-  PASCAL: 'PascalCase'
-})
-
-const CASING_PATTERN = Object.freeze({
-  [CASING.KEBAB]: /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u,
-  [CASING.PASCAL]: /^[A-Z][A-Za-z0-9]*$/u
-})
-
-// The barrel every block may hold.
-export const BARREL_FILE = 'index.ts'
-
-// The folder every unit may keep its tests in.
-export const TESTS_FOLDER = '__tests__'
-
-const NAME_TOKEN = '{Name}'
+import {
+  ALIAS_PREFIX,
+  ANY_LAYER,
+  APPS_DIR,
+  APP_SRC_RE,
+  ARCHITECTURE_CONTRACT_FILE,
+  BARREL_FILE,
+  CASING_PATTERN,
+  IGNORED_DIRS,
+  LAYER_FINDING,
+  NAME_TOKEN,
+  OWN_SCOPE,
+  SRC_DIR,
+  TESTS_FOLDER,
+  TREE_RULE
+} from './architecture.constant.mjs'
+export {
+  ANY_LAYER,
+  APPS_DIR,
+  ARCHITECTURE_CONTRACT_FILE,
+  BARREL_FILE,
+  CASING,
+  LAYER_FINDING,
+  OWN_SCOPE,
+  SRC_DIR,
+  TESTS_FOLDER,
+  TREE_RULE
+} from './architecture.constant.mjs'
 
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 
@@ -218,13 +203,6 @@ export const layerById = ({ contract, id }) =>
 // ---------------------------------------------------------------------------
 // The tree of an app's src/
 // ---------------------------------------------------------------------------
-
-export const TREE_RULE = Object.freeze({
-  CHILD: 'child-folder-not-allowed',
-  FILE: 'file-outside-contract',
-  FOLDER: 'folder-outside-contract',
-  SUFFIX: 'suffix-not-allowed'
-})
 
 const isUnderTests = ({ segments }) => segments.includes(TESTS_FOLDER)
 
@@ -433,17 +411,6 @@ export const readApps = ({ root }) =>
 // ---------------------------------------------------------------------------
 // The import matrix (local/layer-imports)
 // ---------------------------------------------------------------------------
-
-export const LAYER_FINDING = Object.freeze({
-  LAYER: 'layerImport',
-  OWN: 'ownLayerImport',
-  UNKNOWN: 'unknownLayerImport'
-})
-
-const ALIAS_PREFIX = '@/'
-
-// `{ app, srcPath }` of a repository path under an app's src/, or null.
-const APP_SRC_RE = /^(?<app>apps\/[^/]+)\/src\/(?<srcPath>.+)$/u
 
 export const appSrcOf = ({ path }) => {
   const groups = APP_SRC_RE.exec(path)?.groups

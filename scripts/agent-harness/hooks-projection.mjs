@@ -19,26 +19,20 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-
-export const HOOKS_SOURCE = '.agents/hooks.json'
-export const CLAUDE_SETTINGS = '.claude/settings.json'
-
-const SETTINGS_SCHEMA =
-  'https://json.schemastore.org/claude-code-settings.json'
-const JSON_INDENT = 2
-// docs/model-selection.md; a project overrides it in .claude/settings.local.json.
-const OUTPUT_STYLE = 'Concise'
-
-// The schema is CLOSED, as the agent sources' is: exactly these keys, each
-// required, but the events of MATCHER_OPTIONAL may leave the matcher out.
-const HOOK_KEYS = ['event', 'matcher', 'name', 'script', 'timeout']
-const EVENTS = ['PreToolUse', 'SessionStart']
-const MATCHER_OPTIONAL = ['SessionStart']
-const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
-// A repository-relative script under scripts/, with nothing a quoted shell
-// argument would end on and no `..` segment.
-const SCRIPT = /^scripts\/(?:[\w.-]+\/)*[\w.-]+\.mjs$/u
-const PARENT_SEGMENT = /(?:^|\/)\.\.(?:\/|$)/u
+import {
+  CLAUDE_SETTINGS,
+  EVENTS,
+  HOOKS_SOURCE,
+  HOOK_KEYS,
+  JSON_INDENT,
+  MATCHER_OPTIONAL,
+  NAME,
+  OUTPUT_STYLE,
+  PARENT_SEGMENT,
+  SCRIPT,
+  SETTINGS_SCHEMA
+} from './hooks-projection.constant.mjs'
+export { CLAUDE_SETTINGS, HOOKS_SOURCE } from './hooks-projection.constant.mjs'
 
 const problemOf = ({ hook }) => {
   if (hook === null || typeof hook !== 'object' || Array.isArray(hook)) {

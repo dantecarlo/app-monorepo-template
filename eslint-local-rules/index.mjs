@@ -31,7 +31,7 @@ import { noLoop } from './no-loop.rule.mjs'
 import { singleObjectParams } from './single-object-params.rule.mjs'
 import { testEachTitle } from './test-each-title.rule.mjs'
 import { typePlacement } from './type-placement.rule.mjs'
-import { SRC_ALIAS, toSrcAlias } from './package-src-alias.detect.mjs'
+import { toSrcAlias } from './package-src-alias.detect.mjs'
 import { collectTopLevelViolations } from './suffix-contract.detect.mjs'
 import { readFileSync } from 'node:fs'
 import {
@@ -44,7 +44,6 @@ import {
   tokenValuesScope
 } from './style-positioning.detect.mjs'
 import { isOutsideUiKit, isUiKitSource } from './ui-kit.detect.mjs'
-import { fileURLToPath } from 'node:url'
 import {
   collectSeamViolations,
   indexRegistry,
@@ -86,14 +85,22 @@ import {
   collectWrappedViolations,
   createUiBlockReader
 } from './wrapped-import.detect.mjs'
+import {
+  ASCII_MAX_CODE_POINT,
+  CORE_OWN_PREFIXES,
+  DERIVATION_METHODS,
+  HANDLER_VAR_RE,
+  LOOK_HOME,
+  NO_SEAM,
+  ON_HANDLER_ATTR_RE,
+  SEAM_ROOT,
+  USE_STATE_NAME,
+  WORKSPACE_ROOT_SCHEMA
+} from './index.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-// The last code point of ASCII: a name with a character above it is not
-// ASCII.
-const ASCII_MAX_CODE_POINT = 0x7f
 
 const hasNonAsciiCharacter = (name) =>
   [...name].some(
@@ -208,24 +215,6 @@ const noNonAsciiIdentifier = {
 // Both rules ONLY run on files the config scopes to them (the component/screen
 // override globs); they do not self-filter by filename so the override stays
 // the single source of scope truth (matching the other local rules).
-
-const USE_STATE_NAME = 'useState'
-
-// Array methods that PRODUCE a new shape when their result is captured. .find
-// returns a single element (not a new collection) and is intentionally omitted:
-// `const x = list.find(...)` is a lookup, not a view-model transform.
-const DERIVATION_METHODS = new Set([
-  'filter',
-  'flatMap',
-  'map',
-  'reduce',
-  'sort'
-])
-
-// Handler attribute names look like onPress / onClick / onChange (on + Cap).
-const ON_HANDLER_ATTR_RE = /^on[A-Z]/
-// Handler variable names look like handleSubmit / onSelect.
-const HANDLER_VAR_RE = /^(handle|on)[A-Z]/
 
 // True when a function body (arrow or block) contains control-flow branching,
 // 2+ statements, or an await — i.e. it carries behaviour, not a single
@@ -426,8 +415,6 @@ const singleUseState = {
 // specifier are judged like imports. Vendors enter through ports implemented
 // OUTSIDE core.
 // ---------------------------------------------------------------------------
-
-const CORE_OWN_PREFIXES = [SRC_ALIAS, './', '../']
 
 const literalSource = ({ node }) =>
   node.source?.type === 'Literal' && typeof node.source.value === 'string'
@@ -713,9 +700,6 @@ const styleRule = ({ collect, meta, rule, scopeOf }) => ({
   meta
 })
 
-const LOOK_HOME =
-  "Render the component block that owns this look (components/ui, or a block in the screen's own components/), or add it there as a variant (AGENTS.md § Styling lives in the components)."
-
 const stylePositionsOnly = styleRule({
   collect: collectPositioningViolations,
   meta: {
@@ -813,10 +797,8 @@ const uiKitBoundary = {
 // whichever folder ESLint runs from.
 // ---------------------------------------------------------------------------
 
-const SEAM_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SEAM_INPUTS = readSeamInputs({ root: SEAM_ROOT })
 const SEAM_INDEX = indexRegistry({ registry: SEAM_INPUTS.registry })
-const NO_SEAM = 'no file yet'
 
 const dependencySeam = {
   create(context) {
@@ -1075,14 +1057,6 @@ const templatesUnder = ({ root }) => {
   }
   return TEMPLATES_READERS.get(root)
 }
-
-const WORKSPACE_ROOT_SCHEMA = [
-  {
-    additionalProperties: false,
-    properties: { workspaceRoot: { type: 'string' } },
-    type: 'object'
-  }
-]
 
 // The repository path of the linted file, once its app has templates.
 const templatedPathOf = (context) => {

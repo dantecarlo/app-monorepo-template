@@ -12,18 +12,16 @@
 // or a range the file must have.
 // ---------------------------------------------------------------------------
 
-const DOCS_ROOT = 'docs/'
-// A repository path, with an optional `:line` or `:from-to`.
-const CITATION =
-  /^(?<path>[\w.@-][\w.@/-]*?)(?::(?<from>\d+)(?:-(?<to>\d+))?)?$/u
-const BACKTICKED = /`(?<token>[^`\n]+)`/gu
-const FENCE = /^\s*(?:`{3,}|~{3,})/u
-const SKILL_FILE = /^\.claude\/skills\/[^/]+\/SKILL\.md$/u
-const SPEC_FILE = /^openspec\/specs\/.+\/spec\.md$/u
-// What is history or a snapshot, and is never read: an audit, an ADR, an
-// archived change.
-const OUTSIDE = Object.freeze(['docs/audits/', 'docs/decisions/'])
-const ROOT_DOCS = Object.freeze(['AGENTS.md', 'README.md'])
+import {
+  BACKTICKED,
+  CITATION,
+  DOCS_ROOT,
+  FENCE,
+  OUTSIDE,
+  ROOT_DOCS,
+  SKILL_FILE,
+  SPEC_FILE
+} from './doc-paths.constant.mjs'
 
 // Whether a repository-relative path (forward slashes) is read by the check:
 // the Markdown under docs/ beyond its audits and ADRs, AGENTS.md, README.md,

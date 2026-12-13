@@ -16,30 +16,29 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const FIRST_LINE = 1
-const LINE_BREAK = /\r?\n/u
-const WORKFLOWS = '.github/workflows'
-const WORKFLOW_FILE = /\.ya?ml$/u
-const DOCS = 'docs'
-const DOC_FILE = /\.md$/u
-// A fence that opens a yaml block (```yaml, ~~~yml), and any fence.
-const YAML_FENCE = /^\s*(?<fence>```|~~~)\s*ya?ml\b/iu
-const FENCE = /^\s*(?<fence>```|~~~)/u
-const KEY = /^\s*(?:-\s+)?(?<quote>["']?)continue-on-error\k<quote>\s*:(?<value>.*)$/u
-const COMMENT = /(?:^|\s+)#.*$/u
-const QUOTED = /^(?<quote>["'])(?<inner>.*)\k<quote>$/u
-const OFF = 'false'
-const BLOCK_SCALAR = /:\s*[|>][-+\d]*$/u
-const INDENT = /^\s*/u
-const KEY_START = /^\s*(?:-\s+)?/u
+import {
+  BLOCK_SCALAR,
+  COMMENT,
+  DOCS,
+  DOC_FILE,
+  FENCE,
+  FIRST_LINE,
+  HERE,
+  INDENT,
+  KEY,
+  KEY_START,
+  LINE_BREAK,
+  NOT_FOUND,
+  OFF,
+  QUOTED,
+  ROOT_FLAG,
+  WORKFLOWS,
+  WORKFLOW_FILE,
+  YAML_FENCE
+} from './verify-ci-blocking.constant.mjs'
 
 const indentOf = ({ line }) => line.match(INDENT)[0].length
 

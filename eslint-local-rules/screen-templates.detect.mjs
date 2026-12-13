@@ -33,18 +33,23 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { layerById, readArchitecture } from './architecture.detect.mjs'
+import {
+  APP_RE,
+  COMPONENTS_SOURCE_RE,
+  COMPONENT_WRAPPERS,
+  LAYOUT_NAMES,
+  LAYOUT_PACKAGE,
+  MISSING_DIRECTORY,
+  REACT_ELEMENTS,
+  REACT_PACKAGE,
+  SCREEN_RE,
+  TEMPLATES_LAYER,
+  TEMPLATE_FINDING,
+  TEMPLATE_SOURCES,
+  UI_SOURCE_RE
+} from './screen-templates.constant.mjs'
+export { TEMPLATE_FINDING } from './screen-templates.constant.mjs'
 
-export const TEMPLATE_FINDING = Object.freeze({
-  SCREEN_ELEMENT: 'screenElement',
-  SCREEN_IMPORTS_COMPONENT: 'screenImportsComponent',
-  SCREEN_WITHOUT_COMPONENT: 'screenWithoutComponent',
-  SCREEN_WITHOUT_TEMPLATE: 'screenWithoutTemplate',
-  TEMPLATE_IMPORT: 'templateImport'
-})
-
-// The folder of the templates layer, read from this repository's layer
-// contract; a contract with no templates layer fails the load.
-const TEMPLATES_LAYER = 'templates'
 const TEMPLATES_LAYER_FOLDER = layerById({
   contract: readArchitecture({
     root: fileURLToPath(new URL('..', import.meta.url))
@@ -61,39 +66,16 @@ const escapeRegExp = (text) =>
 const TEMPLATES_PATTERN = escapeRegExp(TEMPLATES_LAYER_FOLDER)
 
 const TEMPLATES_FOLDER = `src/${TEMPLATES_LAYER_FOLDER}`
-const MISSING_DIRECTORY = 'ENOENT'
-const APP_RE = /^(?<app>apps\/[^/]+)\/src\//u
-const SCREEN_RE =
-  /^(?!.*\/__tests__\/)apps\/[^/]+\/src\/(?<folder>screens(?:\/.+)?)\/[^/]+\.screen\.tsx$/u
 const TEMPLATE_FILE_RE = new RegExp(
   String.raw`^apps\/[^/]+\/src\/${TEMPLATES_PATTERN}\/(?<template>[^/]+)\/(?!(?:.*\/)?__tests__\/).+\.tsx?$`,
   'u'
 )
-const UI_SOURCE_RE = /^@\/components\/ui(?:\/|$)/u
-const COMPONENTS_SOURCE_RE = /^@\/components(?:\/|$)/u
 const TEMPLATES_PREFIX = `@/${TEMPLATES_LAYER_FOLDER}/`
 // Another template, by its barrel only: never one of its files.
 const TEMPLATE_BARREL_RE = new RegExp(
   String.raw`^@\/${TEMPLATES_PATTERN}\/[^/]+$`,
   'u'
 )
-
-// What a template may import besides ui blocks and its own files.
-const TEMPLATE_SOURCES = new Set([
-  '@/helpers/layout.style',
-  '@app/tokens',
-  '@app/ui-contracts',
-  'react'
-])
-const LAYOUT_PACKAGE = 'react-native'
-const LAYOUT_NAMES = new Set(['Platform', 'StyleSheet', 'View'])
-
-// What a screen may render besides template elements and its own
-// components: React's own wrappers, imported from react.
-const REACT_PACKAGE = 'react'
-const REACT_ELEMENTS = new Set(['Fragment', 'Suspense'])
-// The wrappers a component may be exported through.
-const COMPONENT_WRAPPERS = new Set(['forwardRef', 'memo'])
 
 // ---------------------------------------------------------------------------
 // Whether an app has templates, read from disk

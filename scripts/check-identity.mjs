@@ -24,22 +24,19 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
-import {
-  isTemplateCheckout,
-  TEMPLATE_IDENTITY
-} from './template-identity.mjs'
+import { isTemplateCheckout } from './template-identity.mjs'
 import { HARNESS_CONFIG } from './verify-harness-config.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const TEMPLATE_NAME = TEMPLATE_IDENTITY.product
-const TEMPLATE_SCOPE = `${TEMPLATE_IDENTITY.packageScope}/`
-const TEMPLATE_PATH_KEY = `${TEMPLATE_SCOPE}*`
-const TEMPLATE_BUNDLE = 'com.app.template'
+import {
+  HERE,
+  NOT_FOUND,
+  ROOT_FLAG,
+  TEMPLATE_BUNDLE,
+  TEMPLATE_NAME,
+  TEMPLATE_PATH_KEY,
+  TEMPLATE_SCOPE
+} from './check-identity.constant.mjs'
 
 const readRoot = () => {
   const index = process.argv.indexOf(ROOT_FLAG)

@@ -26,12 +26,23 @@ import {
   layerById,
   readArchitecture
 } from '../../eslint-local-rules/architecture.detect.mjs'
+import {
+  APPS,
+  BARREL,
+  CONTRACTS_FOLDER,
+  MIN_COLUMN,
+  NONE,
+  POSIX_SEPARATOR,
+  SCREEN_TEMPLATES_DOCUMENT,
+  SCREEN_TEMPLATES_ID,
+  TSCONFIG
+} from './screen-templates.constant.mjs'
+export {
+  APPS,
+  SCREEN_TEMPLATES_DOCUMENT,
+  SCREEN_TEMPLATES_ID
+} from './screen-templates.constant.mjs'
 
-export const SCREEN_TEMPLATES_DOCUMENT =
-  'docs/architecture/screen-templates.md'
-export const SCREEN_TEMPLATES_ID = 'screen-templates'
-
-export const APPS = Object.freeze(['web', 'mobile'])
 // The folder of the templates layer, read from this repository's layer
 // contract (decision 32): the generator keeps no folder name of its own.
 const TEMPLATES_FOLDER = `src/${
@@ -42,12 +53,6 @@ const TEMPLATES_FOLDER = `src/${
     id: 'templates'
   })?.folder
 }`
-const CONTRACTS_FOLDER = 'packages/ui-contracts/src'
-const BARREL = 'index.ts'
-const TSCONFIG = 'tsconfig.json'
-const NONE = '—'
-const POSIX_SEPARATOR = '/'
-const MIN_COLUMN = 3
 
 const toPosix = (path) => path.split(sep).join(POSIX_SEPARATOR)
 

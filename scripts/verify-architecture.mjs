@@ -17,9 +17,9 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { argv } from 'node:process'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 
 import {
   contractFindings,
@@ -35,9 +35,7 @@ import {
   layerBlocks
 } from './docs-generators/layers.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const REGENERATE_HINT = 'run `pnpm docs:generate` and commit the result'
+import { REGENERATE_HINT, REPO_ROOT } from './verify-architecture.constant.mjs'
 
 // The architecture docs of the layers generator under `root`, with their
 // text; a doc a pruned capability removed is left out.

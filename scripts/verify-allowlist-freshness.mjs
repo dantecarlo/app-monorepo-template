@@ -22,46 +22,24 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import tseslint from 'typescript-eslint'
 
 import {
-  collectPositioningViolations,
-  collectTokenValueViolations,
-  positionsOnlyScope,
-  STYLE_ALLOWLIST_FILE,
-  STYLE_RULE,
-  tokenValuesScope
+  STYLE_ALLOWLIST_FILE
 } from '../eslint-local-rules/style-positioning.detect.mjs'
 import { listApps } from './eslint-config.detect.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-
-const SOURCE_FOLDER = 'src'
-const SKIPPED_DIRS = new Set(['node_modules', '.expo', '.next'])
-
-export const RULES = Object.freeze({
-  [STYLE_RULE.POSITIONS_ONLY]: {
-    collect: collectPositioningViolations,
-    scopeOf: positionsOnlyScope
-  },
-  [STYLE_RULE.TOKEN_VALUES]: {
-    collect: collectTokenValueViolations,
-    scopeOf: tokenValuesScope
-  }
-})
-
-export const FINDING_KIND = Object.freeze({
-  duplicate: 'duplicate',
-  malformed: 'malformed',
-  stale: 'stale',
-  unlisted: 'unlisted'
-})
+import {
+  FINDING_KIND,
+  REPO_ROOT,
+  RULES,
+  SKIPPED_DIRS,
+  SOURCE_FOLDER
+} from './verify-allowlist-freshness.constant.mjs'
+export { FINDING_KIND, RULES } from './verify-allowlist-freshness.constant.mjs'
 
 // The app sources both rules read: the TypeScript files under the src/ of
 // every app the ESLint config reads (scripts/eslint-config.detect.mjs).

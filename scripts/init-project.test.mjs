@@ -32,6 +32,9 @@ const KEPT_AS_IS = [
   'scripts/init-project.mjs',
   'scripts/init-project.test.mjs',
   'scripts/template-identity.mjs',
+  'scripts/check-identity.constant.mjs',
+  'scripts/init-project.constant.mjs',
+  'scripts/template-identity.constant.mjs',
   'pnpm-lock.yaml'
 ]
 

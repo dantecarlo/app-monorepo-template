@@ -1,11 +1,10 @@
 import { readdirSync, existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { join, dirname } from 'node:path'
-
-const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
-const DIST_DIR = join(REPO_ROOT, 'apps', 'mobile', 'dist')
-const PLATFORMS = ['ios', 'android']
-const BUNDLE_EXTENSIONS = ['.hbc', '.bundle']
+import { join } from 'node:path'
+import {
+  BUNDLE_EXTENSIONS,
+  DIST_DIR,
+  PLATFORMS
+} from './assert-expo-export.constant.mjs'
 
 const findBundlesForPlatform = (platform) => {
   const results = []

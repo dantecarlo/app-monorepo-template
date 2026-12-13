@@ -36,8 +36,7 @@
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -47,35 +46,24 @@ import {
   ruleFor
 } from './agent-harness/write-guard/policy.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const PACKAGE_FILE = 'package.json'
-
-export const UPDATERS_FILE = '.agents/contracts/updaters.json'
-
-// Where an updater runs: in the scheduled CI workflow, on a person's
-// machine, or both.
-export const PLACES = Object.freeze(['ci', 'local'])
-
-export const UPDATER_KEYS = Object.freeze([
-  'command',
-  'id',
-  'network',
-  'proposal',
-  'runsIn',
-  'secrets',
-  'verify',
-  'writes'
-])
-
-const REGISTRY_KEYS = Object.freeze(['$comment', 'updaters'])
-const NAME_KEYS = Object.freeze(['network', 'secrets'])
-const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
-const SCRIPT_COMMAND = /^pnpm (?<script>\S+)$/u
-const WILDCARD = /[*?[\]{}!]/u
-// Repository-relative, written with forward slashes: no leading slash or
-// backslash, no drive letter, no `..` segment, no backslash anywhere.
-const LEAVES_REPOSITORY = /^\/|^[a-zA-Z]:|(?:^|\/)\.\.(?:\/|$)|\\/u
+import {
+  KEBAB,
+  LEAVES_REPOSITORY,
+  NAME_KEYS,
+  PACKAGE_FILE,
+  PLACES,
+  REGISTRY_KEYS,
+  REPO_ROOT,
+  SCRIPT_COMMAND,
+  UPDATERS_FILE,
+  UPDATER_KEYS,
+  WILDCARD
+} from './verify-updaters.constant.mjs'
+export {
+  PLACES,
+  UPDATERS_FILE,
+  UPDATER_KEYS
+} from './verify-updaters.constant.mjs'
 
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 

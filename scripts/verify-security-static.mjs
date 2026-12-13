@@ -36,13 +36,17 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 import { judgeRouteCache } from './route-cache.detect.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
+import {
+  REPO_ROOT,
+  WEB_APP_DIR,
+  checkIds,
+  middlewarePath,
+  nextConfigPath,
+  sentryFiles
+} from './verify-security-static.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -156,7 +160,6 @@ if (failures.length === failuresBefore39) {
 // CHECK 40 — middleware wires originGuard.assertTrustedOrigin
 // ---------------------------------------------------------------------------
 
-const middlewarePath = 'apps/web/src/middleware.ts'
 if (!exists(middlewarePath)) {
   fail('40', middlewarePath, 'File not found — origin-lock middleware is missing')
 } else {
@@ -183,7 +186,6 @@ if (!exists(middlewarePath)) {
 // CHECK 41 — required security headers in next.config.ts
 // ---------------------------------------------------------------------------
 
-const nextConfigPath = 'apps/web/next.config.ts'
 if (!exists(nextConfigPath)) {
   fail('41', nextConfigPath, 'File not found — next.config.ts is missing')
 } else {
@@ -208,11 +210,6 @@ if (!exists(nextConfigPath)) {
 // ---------------------------------------------------------------------------
 // CHECK 42 (partial) — scrubPII at Sentry beforeSend
 // ---------------------------------------------------------------------------
-
-const sentryFiles = [
-  'apps/web/sentry.client.config.ts',
-  'apps/web/sentry.server.config.ts'
-]
 
 const webDependencies = (() => {
   try {
@@ -256,7 +253,6 @@ for (const sentryFile of sentryInstalled ? sentryFiles : []) {
 // CHECK 46 (partial) — every route handler declares its cache
 // ---------------------------------------------------------------------------
 
-const WEB_APP_DIR = 'apps/web'
 const routeCache = judgeRouteCache({
   appDir: WEB_APP_DIR,
   files: walkFiles(WEB_APP_DIR, () => true),
@@ -270,8 +266,7 @@ routeCache.passes.forEach(({ detail }) => pass('46', detail))
 // Report
 // ---------------------------------------------------------------------------
 
-const checkIds = ['39', '40', '41', '42', '46']
-const failedChecks = [...new Set(failures.map((f) => f.check))]
+const failedChecks = Array.from(new Set(failures.map((f) => f.check)))
 const passedChecks = checkIds.filter((id) => !failedChecks.includes(id))
 
 console.log('\nverify-security-static results:')

@@ -23,14 +23,12 @@ import { dirname, join, resolve } from 'node:path'
 
 import { gitFreeEnv } from './git-free-env.mjs'
 import { HARNESS_CONFIG } from './verify-harness-config.mjs'
-
-// The identity block of the template itself, as .agents/harness.config.json
-// holds it before `pnpm run init` names a project.
-export const TEMPLATE_IDENTITY = Object.freeze({
-  packageScope: '@app',
-  product: 'app-monorepo-template',
-  repository: 'dantecarlo/app-monorepo-template'
-})
+import {
+  GITHUB_REPOSITORY,
+  ORIGIN_URL,
+  TEMPLATE_IDENTITY
+} from './template-identity.constant.mjs'
+export { TEMPLATE_IDENTITY } from './template-identity.constant.mjs'
 
 const isRecord = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -54,13 +52,6 @@ export const identityOf = ({ root }) => {
     return null
   }
 }
-
-// `owner/name` at the end of a GitHub remote URL, in each of its spellings:
-// https://github.com/o/n(.git), git@github.com:o/n(.git),
-// ssh://git@github.com/o/n(.git).
-const GITHUB_REPOSITORY =
-  /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/iu
-const ORIGIN_URL = ['config', '--get', 'remote.origin.url']
 
 // The `owner/name`, in lower case, that the origin remote of the checkout at
 // `root` points at on GitHub; null when it has none, points elsewhere or

@@ -46,8 +46,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -56,8 +55,12 @@ import {
   analyzeRegistryOwners,
   REGISTRY_FILE
 } from './manifest.mjs'
+import {
+  HERE,
+  NUL_BYTE,
+  REGION_WORD
+} from './verify-manifest-coverage.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
 const { values } = parseArgs({
   options: { root: { default: resolve(HERE, '..'), type: 'string' } }
 })
@@ -129,11 +132,6 @@ const registryOwnerFindings = ({ manifest }) => {
   }
 }
 
-// The text of every tracked file that may hold a region. A binary file (one
-// with a NUL byte) holds none, and a file without the word, in any case,
-// cannot: a capitalised near-miss marker is still read, and reported.
-const REGION_WORD = /region/iu
-const NUL_BYTE = 0
 const regionTexts = ({ files }) =>
   files.flatMap((path) => {
     const buffer = (() => {

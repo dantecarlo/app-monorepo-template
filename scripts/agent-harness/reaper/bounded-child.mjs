@@ -15,9 +15,7 @@
 import { spawn as nodeSpawn } from 'node:child_process'
 
 import { signalProcessTree } from '@app/tooling/process-tree'
-
-const STOP_SIGNAL = 'SIGTERM'
-const ENCODING = 'utf8'
+import { ENCODING, STOP_SIGNAL } from './bounded-child.constant.mjs'
 
 /**
  * Runs `command` with `args`, its stdout and stderr captured, for at most

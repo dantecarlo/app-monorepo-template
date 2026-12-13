@@ -6,18 +6,19 @@
 // review, and the plan a dry run prints. It runs nothing.
 // ---------------------------------------------------------------------------
 
-export const BRANCH_PREFIX = 'updates/'
-export const RULE_PROPOSAL_LABEL = 'rule-proposal'
-export const LABEL_COLOR = 'b60205'
-export const LABEL_DESCRIPTION =
-  'An updater proposes a rule change; the owner decides it'
-
-const COMMIT_WIDTH = 100
-
-// The LAW of AGENTS.md a rule proposal quotes, word for word.
-const LAW = 'A rule is not edited to fit the work'
-const LAW_TEXT =
-  'They change only when the owner asks for that change, in words, as the request.'
+import {
+  BRANCH_PREFIX,
+  COMMIT_WIDTH,
+  LAW,
+  LAW_TEXT,
+  RULE_PROPOSAL_LABEL
+} from './messages.constant.mjs'
+export {
+  BRANCH_PREFIX,
+  LABEL_COLOR,
+  LABEL_DESCRIPTION,
+  RULE_PROPOSAL_LABEL
+} from './messages.constant.mjs'
 
 const wrap = ({ text }) =>
   text.split(' ').reduce((lines, word) => {

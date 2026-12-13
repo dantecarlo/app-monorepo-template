@@ -17,7 +17,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { join, relative, sep } from 'node:path'
 
 import { findPruneLeaks } from '../packages/tooling/src/prune-boundary.mjs'
 import { gitFreeEnv } from './git-free-env.mjs'
@@ -28,16 +28,17 @@ import {
   matchesAny,
   parseRegions
 } from './manifest.mjs'
-
-export const REPO_ROOT = resolve(import.meta.dirname, '..')
-
-const MANIFEST_FILE = 'template.manifest.json'
-const SPEC_ROOT = 'openspec/specs/'
-const REGISTRY_KIND = 'registry-'
-const ALIASED_IMPORT = /import \{ \w+ as (\w+) \}/u
-const LINE_BREAK = /\r?\n/u
-const NEWLINE = '\n'
-const POSIX_SEPARATOR = '/'
+import {
+  ALIASED_IMPORT,
+  LINE_BREAK,
+  MANIFEST_FILE,
+  NEWLINE,
+  POSIX_SEPARATOR,
+  REGISTRY_KIND,
+  REPO_ROOT,
+  SPEC_ROOT
+} from './prune-boundary.constant.mjs'
+export { REPO_ROOT } from './prune-boundary.constant.mjs'
 
 export const readRepositoryFile = ({ path }) =>
   readFileSync(join(REPO_ROOT, path), 'utf8')

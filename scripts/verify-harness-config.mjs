@@ -35,71 +35,35 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const SINGULAR = 1
-
-export const HARNESS_CONFIG = '.agents/harness.config.json'
-export const HARNESS_CONFIG_SCHEMA =
-  '.agents/contracts/harness-config.schema.json'
-
-// Where the merge policy lives, read by the ticket skills (verify-skills).
-export const MERGE_POLICY_KEY = 'delivery.mergePolicy'
-
-export const FINDING_KIND = Object.freeze({
-  duplicate: 'duplicate-key',
-  forbidden: 'forbidden',
-  keyword: 'keyword',
-  missing: 'missing',
-  open: 'open-object',
-  required: 'required',
-  type: 'type',
-  unknownKey: 'unknown-key',
-  unreadable: 'unreadable',
-  value: 'value'
-})
-
-// What each file is for, said when it is gone.
-const MISSING_WHY = {
-  [HARNESS_CONFIG]:
-    "the project's harness settings (its workflow, merge policy and " +
-    'backend) and its identity are recorded nowhere else',
-  [HARNESS_CONFIG_SCHEMA]:
-    'nothing says which settings the harness config may hold'
-}
-
-// The keywords this gate reads. Annotations say something to the reader and
-// judge nothing; every other keyword in the schema is a finding.
-const ANNOTATIONS = [
-  '$comment',
-  '$schema',
-  'default',
-  'description',
-  'title'
-]
-const ASSERTIONS = [
-  'additionalProperties',
-  'const',
-  'else',
-  'enum',
-  'if',
-  'items',
-  'minLength',
-  'properties',
-  'required',
-  'then',
-  'type'
-]
-const KEYWORDS = [...ANNOTATIONS, ...ASSERTIONS]
-const BRANCHES = ['if', 'then', 'else']
-const ROOT_POINTER = '#'
-const CLOSED = '"additionalProperties": false'
+import {
+  BRANCHES,
+  CLOSED,
+  ESCAPE,
+  ESCAPE_WIDTH,
+  FINDING_KIND,
+  HARNESS_CONFIG,
+  HARNESS_CONFIG_SCHEMA,
+  HERE,
+  JSON_SPACE,
+  KEYWORDS,
+  MERGE_POLICY_KEY,
+  MISSING_WHY,
+  NOT_FOUND,
+  QUOTE,
+  ROOT_FLAG,
+  ROOT_POINTER,
+  SINGULAR,
+  VALUE_END
+} from './verify-harness-config.constant.mjs'
+export {
+  FINDING_KIND,
+  HARNESS_CONFIG,
+  HARNESS_CONFIG_SCHEMA,
+  MERGE_POLICY_KEY
+} from './verify-harness-config.constant.mjs'
 
 const isRecord = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -457,14 +421,6 @@ const judgeValue = ({ path, reason, schema, value }) => {
 }
 
 // --- Repeated keys -----------------------------------------------------------
-
-// JSON whitespace, the characters a number or a literal ends at, and the
-// width of an escape's first two characters, which the scan steps over.
-const JSON_SPACE = [' ', '\t', '\n', '\r']
-const VALUE_END = [',', ']', '}']
-const QUOTE = '"'
-const ESCAPE = '\\'
-const ESCAPE_WIDTH = 2
 
 // Every key path a JSON text gives more than once in one object, once each.
 // JSON.parse keeps the last value of a repeated key, while a reader of the

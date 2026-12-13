@@ -91,6 +91,18 @@ const registerPlacementCases = () =>
         code: "export const rule = { create() { return {} }, meta: { type: 'problem' } }",
         filename: SCRIPT,
         name: 'an object that holds a function is behaviour, not a constant'
+      },
+      {
+        code: [
+          'const offenders = []',
+          'const state = { current: null }',
+          'export const note = ({ item }) => {',
+          '  offenders.push(item)',
+          '  state.current = item',
+          '}'
+        ].join('\n'),
+        filename: SCRIPT,
+        name: 'a literal the module writes into is state, not a constant'
       }
     ]
   })
@@ -132,6 +144,12 @@ const registerCaseCases = () =>
         ],
         name: 'an exported binding gets a suggestion, not a fix',
         output: null
+      },
+      {
+        code: 'const OFFENDERS = []\nexport const note = ({ item }) => OFFENDERS.push(item)',
+        errors: [{ data: { expected: 'offenders', name: 'OFFENDERS' }, messageId: 'runtimeValue' }],
+        name: 'state a module writes into is named in camelCase',
+        output: 'const offenders = []\nexport const note = ({ item }) => offenders.push(item)'
       },
       {
         code: 'const retries = 3\nexport const read = () => ({ retries })',

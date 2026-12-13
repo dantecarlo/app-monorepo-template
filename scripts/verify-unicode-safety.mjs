@@ -23,48 +23,26 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
 import { gitFreeEnv } from './git-free-env.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const PATH_SEPARATOR = '\0'
-const GIT_OUTPUT_LIMIT = 64 * 1024 * 1024
-const NUL_BYTE = 0
-const LINE_BREAK = '\n'
-const HEX_RADIX = 16
-const CODE_POINT_DIGITS = 4
-const FIRST_POSITION = 1
-
-const KIND = Object.freeze({
-  direction: 'a direction embedding, override or isolate',
-  filler: 'an invisible filler',
-  tag: 'a tag character',
-  zeroWidth: 'a zero-width character'
-})
-
-// The refused characters, as inclusive ranges in the order the claims name
-// them; a single character is a range of one.
-const INVISIBLE = [
-  { first: 0x200b, kind: KIND.zeroWidth, last: 0x200d },
-  { first: 0x2060, kind: KIND.zeroWidth, last: 0x2060 },
-  { first: 0xfeff, kind: KIND.zeroWidth, last: 0xfeff },
-  { first: 0x202a, kind: KIND.direction, last: 0x202e },
-  { first: 0x2066, kind: KIND.direction, last: 0x2069 },
-  { first: 0xe0000, kind: KIND.tag, last: 0xe007f },
-  { first: 0x115f, kind: KIND.filler, last: 0x1160 },
-  { first: 0x3164, kind: KIND.filler, last: 0x3164 },
-  { first: 0xffa0, kind: KIND.filler, last: 0xffa0 }
-]
-
-// The zero-width joiner builds an emoji sequence, and a translation catalog
-// may hold one in its copy.
-const JOINER = 0x200d
-const JOINER_HOME = 'packages/i18n/src/locales/'
+import {
+  CODE_POINT_DIGITS,
+  FIRST_POSITION,
+  GIT_OUTPUT_LIMIT,
+  HERE,
+  HEX_RADIX,
+  INVISIBLE,
+  JOINER,
+  JOINER_HOME,
+  KIND,
+  LINE_BREAK,
+  NOT_FOUND,
+  NUL_BYTE,
+  PATH_SEPARATOR,
+  ROOT_FLAG
+} from './verify-unicode-safety.constant.mjs'
 
 const hexOf = ({ codePoint }) =>
   codePoint.toString(HEX_RADIX).toUpperCase().padStart(CODE_POINT_DIGITS, '0')

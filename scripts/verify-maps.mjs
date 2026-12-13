@@ -54,18 +54,28 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import tsModule from 'typescript'
 
 import { listApps } from './eslint-config.detect.mjs'
+import {
+  GLOBAL_MAP,
+  HEX_COLOR_RE,
+  HEX_EXEMPT_PATH_SEGMENTS,
+  IGNORED_DIRS,
+  LINK_TARGET,
+  LITERAL_EXEMPT_SUFFIXES,
+  NUMBER_ALLOWLIST,
+  PATH_ROOTS,
+  PATH_TOKEN,
+  REPO_ROOT,
+  SCANNED_SUFFIXES,
+  TEST_INFRA_SEGMENTS
+} from './verify-maps.constant.mjs'
 
 const ts = tsModule.default ?? tsModule
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -73,64 +83,13 @@ const { positionals, values } = parseArgs({
 })
 const ROOT = resolve(values.root)
 
-const GLOBAL_MAP = 'docs/maps/global-map.md'
-
-// Files where literals ARE the point — exempt from the literal audit.
-const LITERAL_EXEMPT_SUFFIXES = ['.constant.ts', '.style.ts']
-
-// Source suffixes scanned for inline literals.
-const SCANNED_SUFFIXES = [
-  '.component.tsx',
-  '.screen.tsx',
-  '.provider.tsx',
-  '.hook.ts',
-  '.service.ts',
-  '.adapter.ts',
-  '.store.ts',
-  '.helper.ts',
-  '.type.ts'
-]
-
-// Numeric literals that never count as "magic" — mirrors the ESLint
-// MAGIC_NUMBER_ALLOWLIST in eslint.rules.mjs.
-const NUMBER_ALLOWLIST = new Set([-1, 0, 1, 2])
-
-// Color string regex — strict #RGB / #RRGGBB hex literals plus rgb(), rgba(),
-// hsl(), and hsla() color-function calls (anchored full match).
-const HEX_COLOR_RE =
-  /^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})|rgba?\([^)]+\)|hsla?\([^)]+\))$/
-
-// Path segments that mark hex-exempt paths (tokens are the design source of
-// truth; hex inside them is not a leak, it IS the value).
-const HEX_EXEMPT_PATH_SEGMENTS = ['packages/tokens/src']
-
 const isHexExemptPath = (absPath) => {
   const normalized = absPath.replaceAll('\\', '/')
   return HEX_EXEMPT_PATH_SEGMENTS.some((seg) => normalized.includes(seg))
 }
 
-// Directories never walked.
-const IGNORED_DIRS = new Set([
-  '.expo',
-  '.git',
-  '.next',
-  '.turbo',
-  'coverage',
-  'dist',
-  'node_modules'
-])
-
-// Path segments that mark test / test-infra files — exempt from the literal
-// audit (fixtures and assertions legitimately carry literals).
-const TEST_INFRA_SEGMENTS = ['__tests__', '__mocks__', '/test/']
-
-// The apps, and the sources the literal audit scans: every app's src/ and
-// every package.
-const APP_ROOTS = listApps({ root: ROOT })
-const DEFAULT_SCAN_ROOTS = [
-  ...APP_ROOTS.map((app) => `${app}/src`),
-  'packages'
-]
+// The apps of the workspace.
+const appRoots = listApps({ root: ROOT })
 
 const toRepoRel = (absPath) => absPath.replace(`${ROOT}/`, '')
 
@@ -153,20 +112,6 @@ const exists = (repoRelPath) => {
 // ---------------------------------------------------------------------------
 // Check (A) — map-path integrity.
 // ---------------------------------------------------------------------------
-
-// A backtick token is treated as a referenced path ONLY when it is rooted at a
-// real top-level repo directory (e.g. `apps/<app>/src/...`, `packages/...`).
-// This deliberately ignores: bare suffix descriptors used in table columns
-// (`.cjs`, `.helper.ts`), partial folder fragments (`src/`, `hooks/`), aliases
-// (`@app/*`), globs, and prose backticks (`yes`, `useAppQuery`) — none of which
-// are resolvable repo paths.
-const PATH_TOKEN = /`([^`\n]+)`/g
-
-// Top-level repo dirs a referenced path must start with to be verified.
-const PATH_ROOTS = ['apps/', 'packages/', 'docs/', 'scripts/', '.claude/']
-
-// Markdown link targets like [text](docs/foo.md) are also verified.
-const LINK_TARGET = /\]\(([^)]+)\)/g
 
 const looksLikePath = (token) => {
   if (token.includes('*')) return false // glob / alias root, not a real path
@@ -398,7 +343,7 @@ const listPascalDirs = ({ parentPath }) => {
 const verifyReverseMapCoverage = ({ mapContent }) => {
   const uncovered = []
 
-  for (const appRoot of APP_ROOTS) {
+  for (const appRoot of appRoots) {
     for (const subdir of ['services', 'screens']) {
       const parentPath = resolve(ROOT, appRoot, 'src', subdir)
       const domains = listPascalDirs({ parentPath })
@@ -420,7 +365,11 @@ const verifyReverseMapCoverage = ({ mapContent }) => {
 // Run.
 // ---------------------------------------------------------------------------
 
-const scanRoots = positionals.length ? positionals : DEFAULT_SCAN_ROOTS
+// The sources the literal audit scans by default: every app's src/ and every
+// package.
+const scanRoots = positionals.length
+  ? positionals
+  : [...appRoots.map((app) => `${app}/src`), 'packages']
 
 const map = verifyMapPaths()
 const literals = auditLiterals(scanRoots)

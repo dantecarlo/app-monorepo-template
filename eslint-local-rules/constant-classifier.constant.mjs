@@ -52,6 +52,33 @@ export const CONSTANT_IDENTIFIERS = new Set(['Infinity', 'NaN', 'undefined'])
 // an enum of a type file.
 export const CONSTANT_MODULE = /\.(?:constant|style)(?:\.[cm]?[jt]s)?$/u
 
+// The methods that change the value they are called on: a binding called
+// through one is state, never a constant (the owner's decision 6).
+export const MUTATING_METHODS = new Set([
+  'add',
+  'clear',
+  'copyWithin',
+  'delete',
+  'fill',
+  'pop',
+  'push',
+  'reverse',
+  'set',
+  'shift',
+  'sort',
+  'splice',
+  'unshift'
+])
+
+// The AST keys that point back up or at a position, never at a child.
+export const NON_CHILD_KEYS = new Set([
+  'comments',
+  'loc',
+  'parent',
+  'range',
+  'tokens'
+])
+
 export const ALL_CAPS = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u
 
 export const ENUM_NAME = /Enum$/u

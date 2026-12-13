@@ -9,22 +9,14 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-
-const FRONTMATTER_DELIMITER = '---\n'
-const SOURCE_SUFFIX = '.agent.md'
-
-// The schema is CLOSED: exactly these keys, no more, no fewer. An unknown key
-// is a hard failure naming the field — never a warning, never a best-effort
-// render.
-const REQUIRED_FIELDS = ['description', 'model', 'name', 'tools']
-
-// A deliberately tiny reader for the only YAML shapes these sources use:
-// `key: value` and `key: >` followed by an indented folded block. Pulling in a
-// full YAML parser to read four keys would add a dependency the harness has to
-// trust, and this refuses anything it does not recognize instead of guessing.
-const FIELD_RE = /^([a-z][a-zA-Z0-9_-]*):[ \t]*(.*)$/
-const FOLD_MARKERS = ['>', '|']
-const INDENTED_RE = /^\s+\S/
+import {
+  FIELD_RE,
+  FOLD_MARKERS,
+  FRONTMATTER_DELIMITER,
+  INDENTED_RE,
+  REQUIRED_FIELDS,
+  SOURCE_SUFFIX
+} from './neutral-source.constant.mjs'
 
 // Read in one pass into records, then interpret them. A blank line closes an
 // open fold, and an indented line outside one fails FIELD_RE and trips the

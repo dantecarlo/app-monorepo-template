@@ -17,17 +17,18 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-
-export const CONTRACT = '.agents/contracts/process-reaper.json'
-
-const TOP_KEYS = ['$comment', 'boundSeconds', 'families', 'graceSeconds', 'spare']
-const FAMILY_KEYS = ['id', 'match', 'what', 'wrapper']
-const REQUIRED_TEXT_KEYS = ['id', 'what']
-const MATCH_KEYS = ['args', 'exe', 'script']
-const SECONDS_KEYS = ['boundSeconds', 'graceSeconds']
-const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
-const PATTERN_FLAGS = 'iu'
-const FAMILIES = 'families'
+import {
+  CONTRACT,
+  FAMILIES,
+  FAMILY_KEYS,
+  ID,
+  MATCH_KEYS,
+  PATTERN_FLAGS,
+  REQUIRED_TEXT_KEYS,
+  SECONDS_KEYS,
+  TOP_KEYS
+} from './contract.constant.mjs'
+export { CONTRACT } from './contract.constant.mjs'
 
 const refuse = ({ problem }) => {
   throw new Error(`${CONTRACT}: ${problem}`)

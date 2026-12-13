@@ -7,16 +7,19 @@
 // a tree is sorted, no line ends in a space and the line ending is LF.
 // ---------------------------------------------------------------------------
 
-const CELL_BREAK = /\s*\r?\n\s*/gu
-const PIPE = /\|/gu
+import {
+  BLOCK_SCALAR,
+  CELL_BREAK,
+  FRONTMATTER,
+  KEY_LINE,
+  PIPE,
+  TREE_BRANCH,
+  TREE_GAP,
+  TREE_LAST,
+  TREE_PIPE
+} from './render.constant.mjs'
+
 const ESCAPED_PIPE = String.fromCharCode(92, 124)
-const FRONTMATTER = /^---\r?\n(?<body>[\s\S]*?)\r?\n---(?:\r?\n|$)/u
-const KEY_LINE = /^(?<key>[A-Za-z][\w-]*):(?:\s+(?<value>.*))?$/u
-const BLOCK_SCALAR = /^[>|][+-]?$/u
-const TREE_BRANCH = '├── '
-const TREE_LAST = '└── '
-const TREE_PIPE = '│   '
-const TREE_GAP = '    '
 
 const cell = (/** @type {string} */ text) =>
   text.replace(CELL_BREAK, ' ').replace(PIPE, ESCAPED_PIPE).trim()

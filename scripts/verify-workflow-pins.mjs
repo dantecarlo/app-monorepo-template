@@ -21,35 +21,27 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const FIRST_LINE = 1
-const LINE_BREAK = /\r?\n/u
-const WORKFLOWS = '.github/workflows'
-const WORKFLOW_FILE = /\.ya?ml$/u
-const REF_SEPARATOR = '@'
-
-// A `uses:` key, as a step's first key (`- uses:`) or as a job's, its name
-// bare or quoted.
-const USES_LINE = /^\s*(?:-\s+)?(?<quote>["']?)uses\k<quote>:(?<value>.*)$/u
-// A YAML comment: a `#` that opens the value or follows a space.
-const COMMENT = /(?:^|\s+)#.*$/u
-const QUOTED = /^(?<quote>["'])(?<inner>.*)\k<quote>$/u
-// A key whose value is a block scalar, `|` or `>` with its indicators, once
-// the line's comment is stripped: the lines indented past the key's column
-// are its text.
-const BLOCK_SCALAR = /:\s*[|>][-+\d]*$/u
-const INDENT = /^\s*/u
-// Where a line's key starts: past its indent and a sequence dash, if any.
-const KEY_START = /^\s*(?:-\s+)?/u
-const FULL_SHA = /^[\da-f]{40}$/u
-const EXEMPT_PREFIXES = ['./', 'docker://']
+import {
+  BLOCK_SCALAR,
+  COMMENT,
+  EXEMPT_PREFIXES,
+  FIRST_LINE,
+  FULL_SHA,
+  HERE,
+  INDENT,
+  KEY_START,
+  LINE_BREAK,
+  NOT_FOUND,
+  QUOTED,
+  REF_SEPARATOR,
+  ROOT_FLAG,
+  USES_LINE,
+  WORKFLOWS,
+  WORKFLOW_FILE
+} from './verify-workflow-pins.constant.mjs'
 
 const indentOf = ({ line }) => line.match(INDENT)[0].length
 

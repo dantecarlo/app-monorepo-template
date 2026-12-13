@@ -22,30 +22,27 @@
 // ---------------------------------------------------------------------------
 
 import { randomUUID } from 'node:crypto'
-import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { removePath } from '@app/tooling/remove-path'
+import {
+  BEING_DELETED,
+  ENCODING,
+  EXISTS,
+  GONE,
+  GUARD_SUFFIX,
+  HELD_AT_MOST_MS,
+  LEADING_PID,
+  NODE_FS,
+  NO_SUCH_PROCESS,
+  UNREADABLE_CODES
+} from './lock.constant.mjs'
 
 export const LOCK_PATH = join(tmpdir(), 'atl-process-reaper.lock')
 
-const HELD_AT_MOST_MS = 3_600_000
-const GUARD_SUFFIX = '.guard'
-const ENCODING = 'utf8'
-const EXISTS = 'EEXIST'
-const GONE = 'ENOENT'
-const NO_SUCH_PROCESS = 'ESRCH'
-// On Windows an open of a file another run is deleting fails with EPERM, as
-// that run releases its lock, and so does one whose permissions deny it; on
-// POSIX a denied read fails with EACCES.
-const BEING_DELETED = 'EPERM'
-const DENIED = 'EACCES'
-const UNREADABLE_CODES = new Set([BEING_DELETED, DENIED])
 // What a read finds in a file that exists and cannot be read.
 const UNREADABLE = Symbol('unreadable')
-const LEADING_PID = /^(\d+)(?:\n|$)/u
-const NODE_FS = Object.freeze({ readFileSync, rmSync, statSync, writeFileSync })
 
 /**
  * Whether the holder the lock `text` names still runs: false only when no

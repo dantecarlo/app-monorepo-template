@@ -1,16 +1,16 @@
 import { spawn } from 'node:child_process'
 
-import { signalProcessTree, TREE_SPAWN_OPTIONS } from '@app/tooling/process-tree'
+import { signalProcessTree } from '@app/tooling/process-tree'
+import {
+  BASE_URL,
+  KNOWN_MARKER,
+  MAX_RETRIES,
+  RETRY_INTERVAL_MS,
+  SERVER_OPTIONS,
+  START_ARGS
+} from './smoke-web-render.constant.mjs'
 
-const PORT = 3000
-const BASE_URL = `http://localhost:${PORT}`
-const MAX_RETRIES = 30
-const RETRY_INTERVAL_MS = 1000
-// The root layout writes data-theme on <html>; a Next error page does not.
-const KNOWN_MARKER = 'data-theme='
 const IS_WINDOWS = process.platform === 'win32'
-const START_ARGS = ['--filter', '@app/web', 'start']
-const SERVER_OPTIONS = { ...TREE_SPAWN_OPTIONS, stdio: ['ignore', 'inherit', 'inherit'] }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 

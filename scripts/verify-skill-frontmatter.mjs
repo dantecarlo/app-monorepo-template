@@ -32,47 +32,39 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
+import {
+  BLOCK_HEADER,
+  COMMENT_LINE,
+  DESCRIPTION_LIMIT,
+  DOUBLE_QUOTED,
+  FINDING_KIND,
+  FIRST_LINE,
+  FOLDED,
+  FRONTMATTER_FENCE,
+  HERE,
+  INDENT,
+  KEEP,
+  KEY_LINE,
+  LINE_BREAK,
+  LOCK_FILE,
+  MAPPING_INSIDE,
+  NOT_FOUND,
+  PLAIN_FORBIDDEN_START,
+  ROOT_FLAG,
+  SINGLE_QUOTED,
+  SKILLS_ROOT,
+  SKILL_FILE,
+  STRIP,
+  TAB_INDENT,
+  TRAILING_COMMENT,
+  TRIGGERS
+} from './verify-skill-frontmatter.constant.mjs'
+export { FINDING_KIND } from './verify-skill-frontmatter.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const FIRST_LINE = 1
-const FRONTMATTER_FENCE = '---'
-const LINE_BREAK = /\r?\n/u
-const SKILLS_ROOT = '.claude/skills'
-const SKILL_FILE = 'SKILL.md'
-const LOCK_FILE = '.claude/skills-lock.json'
-const DESCRIPTION_LIMIT = 1024
-const TRIGGERS = ['USE WHEN:', 'DO NOT USE:']
-
-const KEY_LINE = /^(?<key>[A-Za-z_][\w-]*):(?:[ \t]+(?<raw>.*))?$/u
-const BLOCK_HEADER = /^(?<style>[|>])(?<chomp>[-+]?)(?:\s+#.*)?$/u
-const COMMENT_LINE = /^\s*#/u
-const TRAILING_COMMENT = /\s+#.*$/u
-const INDENT = /^ */u
-const TAB_INDENT = /^ *\t/u
-const PLAIN_FORBIDDEN_START = /^[[\]{}&*!|>'"%@`,]/u
-const MAPPING_INSIDE = /:(?:\s|$)/u
-const DOUBLE_QUOTED = /^"(?<inner>.*)"$/u
-const SINGLE_QUOTED = /^'(?<inner>.*)'$/u
-const FOLDED = '>'
-const STRIP = '-'
-const KEEP = '+'
 const NESTED = Symbol('nested')
-
-export const FINDING_KIND = Object.freeze({
-  description: 'description',
-  frontmatter: 'frontmatter',
-  length: 'length',
-  lock: 'lock',
-  name: 'name',
-  parse: 'parse',
-  trigger: 'trigger'
-})
 
 class FrontmatterError extends Error {
   constructor({ line, reason }) {

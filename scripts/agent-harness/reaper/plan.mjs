@@ -27,51 +27,23 @@
 // ---------------------------------------------------------------------------
 
 import { posix } from 'node:path'
-
-const WINDOWS = 'win32'
-const INIT_PID = 1
-// The processes POSIX reparents an orphan to besides pid 1: a user's
-// systemd and the init of a WSL session.
-const SUBREAPERS = [/^(?:\S*\/)?systemd\s+--user\b/u, /^\/init\b/u]
-const MS_PER_SECOND = 1000
-const BYTES_PER_MB = 1_048_576
-
-// The interpreters whose script is part of the entry, and their flags that
-// take the next argument as their value, run inline code, or name a module.
-const INTERPRETER = /(?:^|\/)(?:node(?:js)?|python[\d.]*w?)(?:\.exe)?$/iu
-const VALUE_FLAGS = new Set([
-  '-C',
-  '-W',
-  '-X',
-  '-r',
-  '--conditions',
-  '--experimental-loader',
-  '--import',
-  '--loader',
-  '--require'
-])
-const INLINE_FLAGS = new Set(['-c', '-e', '-p', '--eval', '--print'])
-// An inline-code flag with its code attached: `--eval=<code>`,
-// `--print=<code>`, or `-c`, `-e` or `-p` run together with it.
-const INLINE_ATTACHED = /^(?:--(?:eval|print)=|-[cep].)/u
-const MODULE_FLAG = '-m'
-// node's watch mode: its flags before the script. `--watch=<value>` is
-// watch mode whatever its value, and `--watch-path` takes the next argument
-// as its value, or its value inline after `=`. A flag that only starts like
-// one, `--watch-preserve-output`, starts no watch mode.
-const WATCH_FLAG = /^--watch(?:-path)?(?:=|$)/u
-const WATCH_PATH_FLAG = '--watch-path'
-// One argument of a command line: a double-quoted run, or a run of
-// anything but whitespace.
-const ARGUMENT = /"([^"]*)"|(\S+)/gu
-
-export const KEPT = Object.freeze({
-  AGELESS: 'a process in it has a start time the listing cannot read',
-  ANCESTRY: 'it holds the reaper or one of its ancestors',
-  SPARED: 'it holds a process the contract spares',
-  WATCH: 'a process in it runs in watch mode',
-  YOUNG: 'a process in it is younger than the grace period'
-})
+import {
+  ARGUMENT,
+  BYTES_PER_MB,
+  INIT_PID,
+  INLINE_ATTACHED,
+  INLINE_FLAGS,
+  INTERPRETER,
+  KEPT,
+  MODULE_FLAG,
+  MS_PER_SECOND,
+  SUBREAPERS,
+  VALUE_FLAGS,
+  WATCH_FLAG,
+  WATCH_PATH_FLAG,
+  WINDOWS
+} from './plan.constant.mjs'
+export { KEPT } from './plan.constant.mjs'
 
 const normalized = ({ path }) => posix.normalize(path.replaceAll('\\', '/'))
 

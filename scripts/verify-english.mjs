@@ -16,8 +16,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { dirname, extname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { extname, join, resolve } from 'node:path'
 
 import {
   ALLOWLIST_PATH,
@@ -27,27 +26,13 @@ import {
 } from './english.detect.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
 import { gitFreeEnv } from './git-free-env.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-const PATH_SEPARATOR = '\0'
-const GIT_OUTPUT_LIMIT = 64 * 1024 * 1024
-const BINARY_EXTENSIONS = new Set([
-  '.gif',
-  '.ico',
-  '.jpeg',
-  '.jpg',
-  '.mp4',
-  '.otf',
-  '.pdf',
-  '.png',
-  '.ttf',
-  '.webm',
-  '.webp',
-  '.woff',
-  '.woff2',
-  '.zip'
-])
+import {
+  BINARY_EXTENSIONS,
+  GIT_OUTPUT_LIMIT,
+  HERE,
+  PATH_SEPARATOR,
+  REPO_ROOT
+} from './verify-english.constant.mjs'
 
 export const gate = defineGate({
   claims:

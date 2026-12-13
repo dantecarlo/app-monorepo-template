@@ -151,9 +151,18 @@ const write = ({ path, root, text }) => {
   writeFileSync(target, text)
 }
 
+// The constant file beside a module, `<stem>.constant.mjs`, which it imports.
+const constantFileOf = ({ path }) =>
+  join(dirname(path), `${path.split(/[\\/]/u).at(-1).split('.')[0]}.constant.mjs`)
+
+// A module, with the constant file beside it when it has one.
 const copy = ({ from, root, to = from }) => {
   mkdirSync(dirname(join(root, to)), { recursive: true })
   copyFileSync(join(REPO_ROOT, from), join(root, to))
+  const constants = constantFileOf({ path: from })
+  if (from.endsWith('.mjs') && existsSync(join(REPO_ROOT, constants))) {
+    copyFileSync(join(REPO_ROOT, constants), join(root, constantFileOf({ path: to })))
+  }
 }
 
 // A scratch tree holding the launcher, the reader and the reaper modules it

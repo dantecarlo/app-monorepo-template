@@ -16,37 +16,22 @@
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const PII_KEYS_FILE = resolve(
-  HERE,
-  '..',
-  'packages/core/src/utils/scrubPII.helper.ts'
-)
-
-const TRACK_METHOD = 'track'
-const PROPERTIES_KEY = 'properties'
-
-const PII_KEYS_DECLARATION =
-  /export const PII_KEYS\b[^=]*=\s*new Set\(\[([^\]]*)\]\)/u
-const QUOTED_KEY = /'([^']+)'/gu
-const LINE_COMMENT = /\/\/[^\n]*/gu
-const LIST_PUNCTUATION = /[\s,]/gu
-const UNREAD_SHOWN = 40
-const NON_ALPHANUMERIC = /[^a-z0-9]/gu
-
-const AMOUNT = 'amount'
-
-export const ORIGIN_KEYS = Object.freeze([
-  'distribution',
-  'environment',
-  'is_internal',
-  'surface'
-])
-
-const SNAKE_CASE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u
+import {
+  AMOUNT,
+  LINE_COMMENT,
+  LIST_PUNCTUATION,
+  NON_ALPHANUMERIC,
+  ORIGIN_KEYS,
+  PII_KEYS_DECLARATION,
+  PII_KEYS_FILE,
+  PROPERTIES_KEY,
+  QUOTED_KEY,
+  SNAKE_CASE,
+  TRACK_METHOD,
+  TYPE_WRAPPERS,
+  UNREAD_SHOWN
+} from './analytics-property.constant.mjs'
+export { ORIGIN_KEYS } from './analytics-property.constant.mjs'
 
 export const normalizeKey = (key) =>
   key.toLowerCase().replace(NON_ALPHANUMERIC, '')
@@ -105,14 +90,6 @@ const keyNameOf = (property) => {
     return property.key.value
   return null
 }
-
-const TYPE_WRAPPERS = new Set([
-  'ChainExpression',
-  'TSAsExpression',
-  'TSNonNullExpression',
-  'TSSatisfiesExpression',
-  'TSTypeAssertion'
-])
 
 // The expression under any cast, satisfies, non-null assertion or optional
 // chain.

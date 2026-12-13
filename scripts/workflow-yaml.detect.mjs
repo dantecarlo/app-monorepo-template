@@ -11,32 +11,27 @@
 // and complex keys are not resolved: their text is read as written.
 // ---------------------------------------------------------------------------
 
-const NOT_FOUND = -1
-const FIRST_LINE = 1
-const NO_COLUMN = -1
-const LINE_BREAK = /\r?\n/u
-
-// The reader's grammar: a list item, a key (bare or quoted) and its rest, a
-// YAML comment (a `#` that opens the text or follows a space), a quoted
-// scalar, a block scalar indicator and a document marker.
-const INDENT = /^ */u
-const ITEM = /^-(?: +|$)/u
-const KEY =
-  /^(?<key>"[^"]*"|'[^']*'|[^\s"'#?:[\]{},&*!|>%@`][^:#]*?)\s*:(?: +(?<rest>.*)|$)/u
-const COMMENT = /(?:^|\s+)#.*$/u
-const QUOTED = /^(?<quote>["'])(?<inner>.*)\k<quote>$/su
-const BLOCK_SCALAR = /^[|>][-+\d]*$/u
-const DOCUMENT_MARKER = /^(?:---|\.\.\.)\s*$/u
-const OPENERS = new Set(['[', '{'])
-const CLOSERS = new Set([']', '}'])
-const FLOW_MAPPING = /^\{(?<body>.*)\}$/su
-const FLOW_SEQUENCE = /^\[(?<body>.*)\]$/su
-const ENTRY_SEPARATOR = ','
-const PAIR_SEPARATOR = /:\s+|:$/u
-// A quoted scalar or an expression: text whose brackets and commas are not
-// flow syntax. A flow token is one of those, or any one character.
-const OPAQUE = /"[^"]*"|'[^']*'|\$\{\{.*?\}\}/gsu
-const FLOW_TOKEN = /"[^"]*"|'[^']*'|\$\{\{.*?\}\}|[\s\S]/gsu
+import {
+  BLOCK_SCALAR,
+  CLOSERS,
+  COMMENT,
+  DOCUMENT_MARKER,
+  ENTRY_SEPARATOR,
+  FIRST_LINE,
+  FLOW_MAPPING,
+  FLOW_SEQUENCE,
+  FLOW_TOKEN,
+  INDENT,
+  ITEM,
+  KEY,
+  LINE_BREAK,
+  NOT_FOUND,
+  NO_COLUMN,
+  OPAQUE,
+  OPENERS,
+  PAIR_SEPARATOR,
+  QUOTED
+} from './workflow-yaml.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // The reader: a workflow's text as a tree of keys and list items.

@@ -20,6 +20,8 @@ import {
   CONSTANT_MODULE,
   ENUM_NAME,
   FUNCTION_TYPES,
+  MUTATING_METHODS,
+  NON_CHILD_KEYS,
   PURE_CALLS,
   PURE_CONSTRUCTORS,
   TRANSPARENT_TYPES,
@@ -159,6 +161,53 @@ const importVerdict = ({ specifier, source }) =>
     ? VERDICT.CONSTANT
     : VERDICT.RUNTIME
 
+const childrenOf = ({ node }) =>
+  Object.entries(node)
+    .filter(([key]) => !NON_CHILD_KEYS.has(key))
+    .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
+    .filter((value) => typeof value?.type === 'string')
+
+const nodesOf = ({ node }) => [
+  node,
+  ...childrenOf({ node }).flatMap((child) => nodesOf({ node: child }))
+]
+
+// The name a write reaches through: `X.y = …`, `X[k] += …`, `X.y++`,
+// `delete X.y`, `X.push(…)`, `Object.assign(X, …)`.
+const writtenRoot = ({ node }) => {
+  if (node.type === 'AssignmentExpression' || node.type === 'UpdateExpression') {
+    const target = node.type === 'AssignmentExpression' ? node.left : node.argument
+    return target.type === 'MemberExpression' ? rootOf({ node: target }) : null
+  }
+  if (node.type === 'UnaryExpression' && node.operator === 'delete') {
+    return node.argument.type === 'MemberExpression'
+      ? rootOf({ node: node.argument })
+      : null
+  }
+  if (node.type !== 'CallExpression') return null
+  const { callee } = node
+  if (calleeName({ callee }) === 'Object.assign') {
+    return node.arguments[0] === undefined
+      ? null
+      : rootOf({ node: node.arguments[0] })
+  }
+  return callee.type === 'MemberExpression' &&
+    !callee.computed &&
+    callee.property.type === 'Identifier' &&
+    MUTATING_METHODS.has(callee.property.name)
+    ? rootOf({ node: callee.object })
+    : null
+}
+
+// Every name the module writes into after binding it: its state.
+const mutatedNamesOf = ({ program }) =>
+  new Set(
+    nodesOf({ node: program })
+      .map((node) => writtenRoot({ node }))
+      .filter((root) => root?.type === 'Identifier')
+      .map(({ name }) => name)
+  )
+
 const declarationsOf = ({ statement }) =>
   statement.type === 'ExportNamedDeclaration' && statement.declaration !== null
     ? [statement.declaration]
@@ -170,6 +219,7 @@ const declarationsOf = ({ statement }) =>
  */
 export const classifyModule = ({ program }) => {
   const verdicts = new Map()
+  const mutated = mutatedNamesOf({ program })
   const verdictOf = ({ name }) => verdicts.get(name) ?? VERDICT.RUNTIME
   program.body
     .filter((statement) => statement.type === 'ImportDeclaration')
@@ -193,7 +243,11 @@ export const classifyModule = ({ program }) => {
         .filter(() => declaration.kind === 'const')
         .filter((declarator) => declarator.id.type === 'Identifier')
         .map((declarator) => {
-          const verdict = classifyValue({ node: declarator.init, verdictOf })
+          const value = classifyValue({ node: declarator.init, verdictOf })
+          const verdict =
+            value === VERDICT.CONSTANT && mutated.has(declarator.id.name)
+              ? VERDICT.RUNTIME
+              : value
           verdicts.set(declarator.id.name, verdict)
           return { declaration, declarator, verdict }
         })

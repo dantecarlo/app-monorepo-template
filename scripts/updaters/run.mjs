@@ -53,8 +53,7 @@
 // ---------------------------------------------------------------------------
 
 import { spawnSync } from 'node:child_process'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -84,18 +83,13 @@ import {
   must,
   StepFailed
 } from './steps.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const DEFAULT_WHERE = 'local'
-const DETACHED = 'HEAD'
-const MAX_BUFFER = 64 * 1024 * 1024
-
-const STATUS_ARGS = Object.freeze([
-  'status',
-  '--porcelain=v1',
-  '-z',
-  '--untracked-files=all'
-])
+import {
+  DEFAULT_WHERE,
+  DETACHED,
+  MAX_BUFFER,
+  REPO_ROOT,
+  STATUS_ARGS
+} from './run.constant.mjs'
 
 // Every path of `git status --porcelain=v1 -z`: a rename or a copy names
 // its new path, then its old one.

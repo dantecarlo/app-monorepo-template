@@ -29,8 +29,7 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative, resolve, sep } from 'node:path'
 
 import {
   collectDocDrift,
@@ -45,12 +44,14 @@ import {
   lines,
   measureFiles
 } from './report-spec-drift.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const DOCS_FOLDER = 'docs'
-const SAMPLE_SIZE = 5
-const ROOT_FLAG = '--root'
-const TOUCHED_FLAG = '--touched-by'
+import {
+  DOCS_FOLDER,
+  HERE,
+  ROOT_FLAG,
+  SAMPLE_SIZE,
+  SYNC_HINT,
+  TOUCHED_FLAG
+} from './report-doc-drift.constant.mjs'
 
 const toPosix = ({ path }) => path.split(sep).join('/')
 
@@ -117,10 +118,6 @@ const readFlag = ({ flag }) => {
   const index = process.argv.indexOf(flag)
   return index === -1 ? undefined : process.argv[index + 1]
 }
-
-const SYNC_HINT =
-  'read the code it governs, correct what disagrees, and move its ' +
-  '"Verified against the code" line to the current commit'
 
 const main = () => {
   const root = resolve(

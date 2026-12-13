@@ -31,43 +31,35 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
 import { collectContext as collectSkills } from './verify-skill-frontmatter.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const FIRST_LINE = 1
-const AGENTS_FILE = 'AGENTS.md'
-const PACKAGE_FILE = 'package.json'
-const SKILLS_ROOT = '.claude/skills'
-const SKILL_FILE = 'SKILL.md'
-const ROUTER_HEADING = /^## Router\b/u
-const SECTION_HEADING = /^## /u
-const PHASE_HEADING = /^### (?<phase>.+)$/u
-const TABLE_LINE = /^\s*\|/u
-const DELIMITER_CELL = /^:?-+:?$/u
-const CELL_SEPARATOR = /(?<!\\)\|/u
-const ESCAPED_PIPE = /\\\|/gu
-const LINE_BREAK = /\r?\n/u
-const CODE_SPAN = /`(?<name>[^`]+)`/gu
-const LOAD_SKILL = 'Load skill'
-const VALIDATED_BY = 'Validated by'
-const NO_GATE = 'review'
-const ROUTER_LABEL = 'Router'
-
-export const FINDING_KIND = Object.freeze({
-  agents: 'agents',
-  dead: 'dead',
-  package: 'package',
-  router: 'router',
-  script: 'script',
-  table: 'table',
-  unrouted: 'unrouted'
-})
+import {
+  AGENTS_FILE,
+  CELL_SEPARATOR,
+  CODE_SPAN,
+  DELIMITER_CELL,
+  ESCAPED_PIPE,
+  FINDING_KIND,
+  FIRST_LINE,
+  HERE,
+  LINE_BREAK,
+  LOAD_SKILL,
+  NOT_FOUND,
+  NO_GATE,
+  PACKAGE_FILE,
+  PHASE_HEADING,
+  ROOT_FLAG,
+  ROUTER_HEADING,
+  ROUTER_LABEL,
+  SECTION_HEADING,
+  SKILLS_ROOT,
+  SKILL_FILE,
+  TABLE_LINE,
+  VALIDATED_BY
+} from './verify-router-coverage.constant.mjs'
+export { FINDING_KIND } from './verify-router-coverage.constant.mjs'
 
 const finding = ({ detail, kind, path }) => ({
   detail: `${path}: ${detail}`,

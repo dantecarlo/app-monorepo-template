@@ -32,24 +32,22 @@
 //   node scripts/agent-harness/reaper/reap.mjs --json | --quiet
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import { loadContract } from './contract.mjs'
 import { holderRuns, LOCK_PATH, lockHolder, takeLock } from './lock.mjs'
 import { planReap } from './plan.mjs'
 import { endTrees, listProcesses } from './platform.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-export const OWN_ROOT = resolve(HERE, '..', '..', '..')
-
-const LABEL = 'reap'
-const OPTIONS = ['--dry-run', '--json', '--kill', '--quiet']
-const USAGE = 'use --dry-run (the default), --kill, --json or --quiet'
-const EXIT = Object.freeze({ FAILED: 1, OK: 0 })
-const MS_PER_SECOND = 1000
-const SECONDS = Object.freeze({ day: 86_400, hour: 3600, minute: 60 })
-const MIN_TIMEOUT_MS = 1
+import {
+  CHANGED,
+  EXIT,
+  LABEL,
+  MIN_TIMEOUT_MS,
+  MS_PER_SECOND,
+  OPTIONS,
+  OWN_ROOT,
+  SECONDS,
+  USAGE
+} from './reap.constant.mjs'
+export { OWN_ROOT } from './reap.constant.mjs'
 
 const optionsFrom = ({ argv }) => {
   const unknown = argv.filter((arg) => !OPTIONS.includes(arg))
@@ -131,8 +129,6 @@ const reportDryRun = ({ contract, options, plan, stdout }) => {
       `${plan.totalMb} MB; pnpm reap:kill ends them`
   )
 }
-
-const CHANGED = 'its pid no longer names the process it planned to end'
 
 const reportKill = ({
   changed,

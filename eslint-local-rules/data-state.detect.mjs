@@ -35,16 +35,25 @@ import { layerById, readArchitecture } from './architecture.detect.mjs'
 import { join } from 'node:path'
 
 import tseslint from 'typescript-eslint'
+import {
+  CONTRACTS_FOLDER,
+  DATA_STATE_FINDING,
+  DATA_STATE_TYPE,
+  EMPTY,
+  FLAG_NAMES,
+  FUNCTION_TYPES,
+  JSX_RE,
+  JUDGED_LAYERS,
+  KEY_FILTERS,
+  KEY_PRESERVING,
+  MAX_FLAGS,
+  MISSING_DIRECTORY,
+  RENDERER_RE,
+  SOURCE_RE,
+  TESTS_FOLDER
+} from './data-state.constant.mjs'
+export { DATA_STATE_FINDING } from './data-state.constant.mjs'
 
-export const DATA_STATE_FINDING = Object.freeze({
-  DROPPED: 'dataStateDropped',
-  FLAGS: 'dataStateFlags'
-})
-
-// The layers whose blocks draw or hand on a data state, their folders read
-// from this repository's layer contract: the containers and ui blocks under
-// components/, the screens, the templates and the providers.
-const JUDGED_LAYERS = ['containers', 'screens', 'templates', 'providers']
 const CONTRACT = readArchitecture({
   root: fileURLToPath(new URL('..', import.meta.url))
 })
@@ -60,32 +69,7 @@ const SCOPE_RE = new RegExp(
   String.raw`^(?!.*\/__tests__\/)(?<app>apps\/[^/]+)\/src\/(?:${JUDGED_FOLDERS.join('|')})\/.+\.tsx?$`,
   'u'
 )
-// The renderer of a data state: it draws the state rather than handing it on.
-const RENDERER_RE = /^apps\/[^/]+\/src\/components\/ui\/AsyncBoundary\//u
-const FLAG_NAMES = new Set(['isEmpty', 'isError', 'isLoading'])
-const MAX_FLAGS = 1
-const DATA_STATE_TYPE = 'DataStateType'
 const APP_FOLDERS = JUDGED_FOLDERS.map((folder) => `src/${folder}`)
-const CONTRACTS_FOLDER = 'packages/ui-contracts/src'
-const SOURCE_RE = /\.tsx?$/u
-const JSX_RE = /\.tsx$/u
-const TESTS_FOLDER = '__tests__'
-const MISSING_DIRECTORY = 'ENOENT'
-
-// The utility types that keep a type's keys, and those that filter them.
-const KEY_PRESERVING = new Set([
-  'NonNullable',
-  'Partial',
-  'Readonly',
-  'Required'
-])
-const KEY_FILTERS = Object.freeze({ Omit: false, Pick: true })
-
-const FUNCTION_TYPES = new Set([
-  'ArrowFunctionExpression',
-  'FunctionDeclaration',
-  'FunctionExpression'
-])
 
 export const dataStateAppOf = ({ path }) =>
   SCOPE_RE.exec(path)?.groups?.app ?? null
@@ -156,8 +140,6 @@ const literalKeysOf = (type) => {
   const value = type?.type === 'TSLiteralType' ? type.literal.value : null
   return typeof value === 'string' ? [value] : []
 }
-
-const EMPTY = Object.freeze({ bases: [], members: new Set() })
 
 const merged = (descriptions) => ({
   bases: descriptions.flatMap((description) => description.bases),

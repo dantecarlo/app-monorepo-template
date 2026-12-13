@@ -30,28 +30,17 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-const DIAGRAM_DIR = resolve(REPO_ROOT, 'docs/diagrams')
-const ARCHIFY = resolve(
+import { basename, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import {
+  ARCHIFY,
+  DIAGRAM_DIR,
   REPO_ROOT,
-  '.claude/skills/archify/bin/archify.mjs'
-)
+  TOKEN_BRIDGE,
+  UPDATE_CHECK_DISABLED
+} from './build-diagrams.constant.mjs'
 
 const CHECK_ONLY = process.argv.includes('--check')
-const UPDATE_CHECK_DISABLED = 'ARCHIFY_UPDATE_CHECK_DISABLED'
-
-// The bridge between the renderer's variables and packages/tokens. Keep this
-// table small: a variable that is not listed keeps the renderer's own value,
-// which is the correct default for anything the design system does not own.
-const TOKEN_BRIDGE = {
-  '--accent': 'accent',
-  '--bg': 'bgBase',
-  '--text': 'textPrimary'
-}
 
 // Imports the token module itself (Node strips its type annotations), so a
 // value is read by its path in the object, never by the first text match.

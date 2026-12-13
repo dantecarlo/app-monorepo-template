@@ -21,20 +21,19 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { DEPENDENCY_FIELDS } from './dependency-seams.detect.mjs'
-
-// The folders whose children are the workspace's packages.
-export const WORKSPACE_GROUPS = Object.freeze(['apps', 'packages'])
-export const MANIFEST_FILE = 'package.json'
-
-export const APPS_GROUP = 'apps'
-const WORKSPACE_MANIFEST_DEPTH = 3
-
-// The frameworks an app may declare, each with its own block in the config.
-const FRAMEWORK = Object.freeze({
-  EXPO: 'expo',
-  NEXT: 'next',
-  REACT: 'react'
-})
+import {
+  APPS_GROUP,
+  APP_ONLY_FRAMEWORKS,
+  FRAMEWORK,
+  MANIFEST_FILE,
+  WORKSPACE_GROUPS,
+  WORKSPACE_MANIFEST_DEPTH
+} from './eslint-config.constant.mjs'
+export {
+  APPS_GROUP,
+  MANIFEST_FILE,
+  WORKSPACE_GROUPS
+} from './eslint-config.constant.mjs'
 
 // `apps/<app>/package.json` or `packages/<package>/package.json`: the
 // manifest of a workspace package, as a repository-relative path.
@@ -113,10 +112,6 @@ export const listApps = ({ root }) =>
   listWorkspaces({ root })
     .filter(({ group }) => group === APPS_GROUP)
     .map(({ dir }) => dir)
-
-// The frameworks whose block an app alone takes: their file names belong to
-// an app's router. React is every workspace's.
-const APP_ONLY_FRAMEWORKS = new Set([FRAMEWORK.EXPO, FRAMEWORK.NEXT])
 
 // `{ expo, next, react }`: the apps that declare expo, the apps that
 // declare next, and every app and package that declares react, in any

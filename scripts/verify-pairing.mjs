@@ -25,26 +25,17 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, statSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, join, relative, resolve, sep } from 'node:path'
 import { argv } from 'node:process'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-
-const PASCAL_CASE_RE = /^[A-Z][A-Za-z0-9]*$/u
-
-const SERVICES_DIR = 'services'
-
-const IGNORED_DIRS = new Set([
-  '.next',
-  '.turbo',
-  'node_modules',
-  'dist',
-  'coverage'
-])
+import {
+  IGNORED_DIRS,
+  PASCAL_CASE_RE,
+  REPO_ROOT,
+  SERVICES_DIR
+} from './verify-pairing.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // Helpers
