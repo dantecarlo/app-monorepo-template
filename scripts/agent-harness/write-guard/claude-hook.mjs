@@ -81,14 +81,8 @@ const renderVerdict = ({ verdict }) =>
   })
 
 const engineVerdict = async ({ payload }) => {
-  const { decide } = await import('./decide.mjs')
-  const { liveHost } = await import('./paths.mjs')
-  const { loadGuardFiles } = await import('./policy.mjs')
-  return decide({
-    ...loadGuardFiles({ root: OWN_ROOT }),
-    host: liveHost({ ownRoot: OWN_ROOT }),
-    payload
-  })
+  const { judgeCalls } = await import('./engine.mjs')
+  return judgeCalls({ calls: [payload], ownRoot: OWN_ROOT })
 }
 
 const crashVerdict = ({ error, payload }) => ({

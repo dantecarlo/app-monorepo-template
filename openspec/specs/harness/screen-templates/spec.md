@@ -170,7 +170,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:509-559`, `template.manifest.json:772-819`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:511-561`, `template.manifest.json:776-823`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
