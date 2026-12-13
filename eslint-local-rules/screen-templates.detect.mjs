@@ -50,30 +50,30 @@ import {
 } from './screen-templates.constant.mjs'
 export { TEMPLATE_FINDING } from './screen-templates.constant.mjs'
 
-const TEMPLATES_LAYER_FOLDER = layerById({
+const templatesLayerFolder = layerById({
   contract: readArchitecture({
     root: fileURLToPath(new URL('..', import.meta.url))
   }),
   id: TEMPLATES_LAYER
 })?.folder
-if (!TEMPLATES_LAYER_FOLDER) {
+if (!templatesLayerFolder) {
   throw new Error(
     'screen-templates: .agents/contracts/architecture.json names no templates layer'
   )
 }
 const escapeRegExp = (text) =>
   text.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')
-const TEMPLATES_PATTERN = escapeRegExp(TEMPLATES_LAYER_FOLDER)
+const templatesPattern = escapeRegExp(templatesLayerFolder)
 
-const TEMPLATES_FOLDER = `src/${TEMPLATES_LAYER_FOLDER}`
-const TEMPLATE_FILE_RE = new RegExp(
-  String.raw`^apps\/[^/]+\/src\/${TEMPLATES_PATTERN}\/(?<template>[^/]+)\/(?!(?:.*\/)?__tests__\/).+\.tsx?$`,
+const templatesFolder = `src/${templatesLayerFolder}`
+const templateFileRe = new RegExp(
+  String.raw`^apps\/[^/]+\/src\/${templatesPattern}\/(?<template>[^/]+)\/(?!(?:.*\/)?__tests__\/).+\.tsx?$`,
   'u'
 )
-const TEMPLATES_PREFIX = `@/${TEMPLATES_LAYER_FOLDER}/`
+const templatesPrefix = `@/${templatesLayerFolder}/`
 // Another template, by its barrel only: never one of its files.
-const TEMPLATE_BARREL_RE = new RegExp(
-  String.raw`^@\/${TEMPLATES_PATTERN}\/[^/]+$`,
+const templateBarrelRe = new RegExp(
+  String.raw`^@\/${templatesPattern}\/[^/]+$`,
   'u'
 )
 
@@ -89,7 +89,7 @@ export const createTemplatesReader = ({ root }) => {
   return (appDir) => {
     if (!cache.has(appDir)) {
       try {
-        readdirSync(join(root, appDir, TEMPLATES_FOLDER))
+        readdirSync(join(root, appDir, templatesFolder))
         cache.set(appDir, true)
       } catch (error) {
         if (error?.code !== MISSING_DIRECTORY) throw error
@@ -105,7 +105,7 @@ export const appOf = ({ path }) => APP_RE.exec(path)?.groups?.app ?? null
 export const isScreenFile = ({ path }) => SCREEN_RE.test(path)
 
 export const templateOf = ({ path }) =>
-  TEMPLATE_FILE_RE.exec(path)?.groups?.template ?? null
+  templateFileRe.exec(path)?.groups?.template ?? null
 
 // The alias prefix of a screen's own components: `@/screens/About/components/`
 // for `apps/web/src/screens/About/About.screen.tsx`.
@@ -153,8 +153,8 @@ const isAllowedTemplateImport = ({ statement, template }) => {
   const source = statement.source.value
   if (isTypeOnly(statement)) return true
   if (UI_SOURCE_RE.test(source)) return true
-  if (source.startsWith(`${TEMPLATES_PREFIX}${template}/`)) return true
-  if (TEMPLATE_BARREL_RE.test(source)) return true
+  if (source.startsWith(`${templatesPrefix}${template}/`)) return true
+  if (templateBarrelRe.test(source)) return true
   if (TEMPLATE_SOURCES.has(source)) return true
   if (source === LAYOUT_PACKAGE) return isAllowedLayoutImport(statement)
   return false
@@ -403,7 +403,7 @@ export const collectScreenViolations = ({ path, program }) => {
     ]
   }
   const templates = bindingsOf({
-    accepts: (source) => source.startsWith(TEMPLATES_PREFIX),
+    accepts: (source) => source.startsWith(templatesPrefix),
     program
   })
   const ownPrefix = ownComponentsPrefixOf({ path })

@@ -17,7 +17,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { runBounded } from './bounded-child.mjs'
 
-const IS_WINDOWS = process.platform === 'win32'
+const isWindows = process.platform === 'win32'
 const POLL_MS = 100
 const ENDED_WITHIN_MS = 10_000
 const SHORT_BOUND_MS = 50
@@ -110,7 +110,7 @@ test('a command that cannot start resolves with its error', async () => {
 })
 
 // A parent that starts a long-lived child, prints the child's pid, waits.
-const PARENT_SOURCE = [
+const parentSource = [
   "const { spawn } = require('node:child_process')",
   "const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })",
   'console.log(child.pid)',
@@ -121,14 +121,14 @@ test(
   'on Windows a child stopped at its bound takes the process it started with it',
   {
     skip:
-      !IS_WINDOWS &&
+      !isWindows &&
       "a POSIX child keeps its signal alone; CI's windows-process-trees job runs this"
   },
   async () => {
     const started = { pids: [] }
     try {
       const result = await runBounded({
-        args: ['-e', PARENT_SOURCE],
+        args: ['-e', parentSource],
         command: process.execPath,
         timeoutMs: TREE_BOUND_MS
       })

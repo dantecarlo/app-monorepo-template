@@ -55,14 +55,14 @@ const zod = (seam = ['apps/*/src/validation/**']) => ({
   name: 'zod',
   seam
 })
-const vitest = { category: 'build', name: 'vitest', seam: [TESTS] }
+const VITEST = { category: 'build', name: 'vitest', seam: [TESTS] }
 const nativewind = (seam) => ({
   category: 'infra',
   name: 'nativewind',
   seam
 })
 
-const BASE_ENTRIES = [core('react'), zod(), vitest]
+const BASE_ENTRIES = [core('react'), zod(), VITEST]
 
 const BASE_FILES = {
   'apps/web/package.json': JSON.stringify({
@@ -163,7 +163,7 @@ const ZOD_IN_SCREEN = { [SCREEN]: "import { z } from 'zod'" }
 // The only manifest that declares react and zod, cut off mid-object.
 const BROKEN_MANIFEST = '{ "dependencies": { "react": "1", "zod": '
 
-export const CASES = [
+export const cases = [
   {
     context: walk(),
     expected: 0,
@@ -224,7 +224,7 @@ export const CASES = [
     context: walk({
       entries: [
         core('react'),
-        vitest,
+        VITEST,
         { category: 'build', name: 'node:*', seam: [TESTS] }
       ],
       files: {
@@ -245,7 +245,7 @@ export const CASES = [
       entries: [
         core('react'),
         zod(['apps/*/src/validation/**', 'apps/*/src/lib/store/**']),
-        vitest
+        VITEST
       ]
     }),
     expected: 1,
@@ -275,7 +275,7 @@ export const CASES = [
   },
   {
     context: walk({
-      entries: [core('react'), { category: 'infra', name: 'zod' }, vitest]
+      entries: [core('react'), { category: 'infra', name: 'zod' }, VITEST]
     }),
     expected: 1,
     name: 'a non-core entry without a seam is malformed'
@@ -285,7 +285,7 @@ export const CASES = [
       entries: [
         core('react'),
         { category: 'library', name: 'zod', seam: [] },
-        vitest
+        VITEST
       ]
     }),
     expected: 1,
@@ -298,21 +298,21 @@ export const CASES = [
   },
   {
     context: walk({
-      entries: [{ ...core('react'), seam: [SCREEN] }, zod(), vitest]
+      entries: [{ ...core('react'), seam: [SCREEN] }, zod(), VITEST]
     }),
     expected: 1,
     name: 'a core entry with a seam is malformed'
   },
   {
     context: walk({
-      entries: [core('react'), { ...zod(), types: 'everywhere' }, vitest]
+      entries: [core('react'), { ...zod(), types: 'everywhere' }, VITEST]
     }),
     expected: 1,
     name: 'an entry whose types are neither seam nor anywhere is malformed'
   },
   {
     context: walk({
-      entries: [core('react'), { ...zod(), module: 'web' }, vitest]
+      entries: [core('react'), { ...zod(), module: 'web' }, VITEST]
     }),
     expected: 1,
     name: 'an entry with a key the registry does not define is malformed'
@@ -329,7 +329,7 @@ export const CASES = [
   },
   {
     context: walk({
-      entries: [core('react'), { ...zod(), note: 3 }, vitest]
+      entries: [core('react'), { ...zod(), note: 3 }, VITEST]
     }),
     expected: 1,
     name: 'an entry whose note is not text is malformed'
@@ -339,7 +339,7 @@ export const CASES = [
       entries: [
         { ...core('react'), owner: 'core' },
         { ...zod(), owner: 'web-next' },
-        { ...vitest, owner: 'core' }
+        { ...VITEST, owner: 'core' }
       ]
     }),
     expected: 0,
@@ -347,7 +347,7 @@ export const CASES = [
   },
   {
     context: walk({
-      entries: [core('react'), zod(), { ...vitest, seam: 'apps/**' }]
+      entries: [core('react'), zod(), { ...VITEST, seam: 'apps/**' }]
     }),
     expected: 1,
     name: 'an entry whose seam is not an array of globs is malformed'
@@ -535,7 +535,7 @@ const checks = [
     name: 'an entry whose owner is not text is malformed',
     run: () => {
       const findings = findingsOf({
-        entries: [core('react'), { ...zod(), owner: 7 }, vitest]
+        entries: [core('react'), { ...zod(), owner: 7 }, VITEST]
       })
       assert.equal(findings.length, 1)
       assert.equal(findings[0].kind, FINDING_KIND.registryMalformed)
@@ -637,7 +637,7 @@ const checks = [
         entries: [
           core('react'),
           { category: 'infra', name: 'zod' },
-          vitest
+          VITEST
         ],
         files: ZOD_IN_SCREEN
       })
@@ -699,7 +699,7 @@ const checks = [
   {
     name: 'every case fails against a blinded gate',
     run: () => {
-      const failing = CASES.filter(({ expected }) => expected > 0)
+      const failing = cases.filter(({ expected }) => expected > 0)
       assert.equal(
         runCases({ cases: failing, gate: blindGate({ gate }) }).length,
         failing.length
@@ -708,4 +708,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

@@ -64,7 +64,7 @@ const serverOf = ({
   version
 })
 
-const CATALOG_TEXT = JSON.stringify({
+const catalogText = JSON.stringify({
   servers: [
     serverOf({
       area: 'web',
@@ -117,7 +117,7 @@ const row = ({
 }
 
 const packages = () =>
-  mcpPackagesOf({ catalogText: CATALOG_TEXT }).packages
+  mcpPackagesOf({ catalogText: catalogText }).packages
 
 const groupOfRow = (fields) =>
   groupOf({ packages: packages(), process: row(fields) })
@@ -291,7 +291,7 @@ test('the report names the Windows lister and prints one line per group, the tot
   ]
 
   const run = await runMeasure({
-    catalogText: CATALOG_TEXT,
+    catalogText: catalogText,
     list: listOf({ processes }),
     platform: 'win32'
   })
@@ -308,7 +308,7 @@ test('the report names the Windows lister and prints one line per group, the tot
 
 test('the report names the POSIX lister, and a machine with no MCP server prints a zero total', async () => {
   const run = await runMeasure({
-    catalogText: CATALOG_TEXT,
+    catalogText: catalogText,
     list: listOf({
       processes: [row({ command: '/sbin/init', name: 'init' })]
     }),
@@ -325,14 +325,14 @@ test('the report names the POSIX lister, and a machine with no MCP server prints
 
 test('a list that cannot be read exits 1 with one stderr line and no report', async () => {
   const failing = await runMeasure({
-    catalogText: CATALOG_TEXT,
+    catalogText: catalogText,
     list: async () => {
       throw new Error('ps exited 1: no output')
     },
     platform: 'darwin'
   })
   const empty = await runMeasure({
-    catalogText: CATALOG_TEXT,
+    catalogText: catalogText,
     list: listOf({ processes: [] }),
     platform: 'win32'
   })

@@ -45,9 +45,9 @@ const readRoot = () => {
     : resolve(process.argv[index + 1])
 }
 
-const REPO_ROOT = readRoot()
+const repoRoot = readRoot()
 
-if (isTemplateCheckout({ root: REPO_ROOT })) {
+if (isTemplateCheckout({ root: repoRoot })) {
   console.log(
     `check-identity: OK — ${HARNESS_CONFIG} names the template itself ` +
       `(${TEMPLATE_NAME}), which carries the template identity by design; ` +
@@ -60,7 +60,7 @@ if (isTemplateCheckout({ root: REPO_ROOT })) {
 const readJson = ({ path }) => {
   try {
     return JSON.parse(
-      readFileSync(resolve(REPO_ROOT, path), 'utf8')
+      readFileSync(resolve(repoRoot, path), 'utf8')
     )
   } catch {
     return null
@@ -69,7 +69,7 @@ const readJson = ({ path }) => {
 
 const exists = ({ path }) => {
   try {
-    statSync(resolve(REPO_ROOT, path))
+    statSync(resolve(repoRoot, path))
     return true
   } catch {
     return false
@@ -141,7 +141,7 @@ if (tsconfig?.compilerOptions?.paths?.[TEMPLATE_PATH_KEY]) {
 
 const collectPackageJsonPaths = ({ roots }) =>
   roots.flatMap((root) => {
-    const rootAbs = resolve(REPO_ROOT, root)
+    const rootAbs = resolve(repoRoot, root)
     const entries = (() => {
       try {
         return readdirSync(rootAbs)

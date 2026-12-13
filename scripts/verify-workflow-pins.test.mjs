@@ -33,7 +33,7 @@ const CI = '.github/workflows/ci.yml'
 const RELEASE = '.github/workflows/release.yaml'
 const SHA = '11d5960a326750d5838078e36cf38b85af677262'
 const OTHER_SHA = '49933ea5288caeca8642d1e84afbd3f7d6820020'
-const SHORT_SHA = SHA.slice(0, 7)
+const shortSha = SHA.slice(0, 7)
 const PINNED_STEP = `      - uses: actions/checkout@${SHA} # v4.4.0`
 
 // A workflow every `uses:` of which is pinned: a step with its tag as a
@@ -65,7 +65,7 @@ const workflows =
 const one = ({ step }) =>
   workflows({ files: { [CI]: workflowWith({ step }) } })
 
-export const CASES = [
+export const cases = [
   {
     context: workflows({ files: { [CI]: workflowWith() } }),
     expected: 0,
@@ -82,7 +82,7 @@ export const CASES = [
     name: 'a uses: pinned to a branch is refused'
   },
   {
-    context: one({ step: `      - uses: actions/checkout@${SHORT_SHA}` }),
+    context: one({ step: `      - uses: actions/checkout@${shortSha}` }),
     expected: 1,
     name: 'a uses: pinned to a short SHA is refused'
   },
@@ -225,7 +225,7 @@ const checks = [
   {
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
-      const failures = runCases({ cases: CASES, gate: blindGate({ gate }) })
+      const failures = runCases({ cases, gate: blindGate({ gate }) })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
     }
   },
@@ -254,4 +254,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

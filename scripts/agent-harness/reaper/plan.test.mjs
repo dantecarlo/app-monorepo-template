@@ -17,9 +17,9 @@ import { loadContract } from './contract.mjs'
 import { KEPT, planReap } from './plan.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const CONTRACT = loadContract({ root: resolve(HERE, '..', '..', '..') })
+const contract = loadContract({ root: resolve(HERE, '..', '..', '..') })
 
-const NOW = Date.UTC(2026, 10, 20, 12, 0, 0)
+const now = Date.UTC(2026, 10, 20, 12, 0, 0)
 const MS_PER_SECOND = 1000
 const BYTES_PER_MB = 1_048_576
 const HOUR = 3600
@@ -46,7 +46,7 @@ const proc = ({ ago = HOUR, command, mb = 10, name = 'node.exe', pid, ppid }) =>
   name,
   pid,
   ppid,
-  startMs: ago === null ? null : NOW - ago * MS_PER_SECOND
+  startMs: ago === null ? null : now - ago * MS_PER_SECOND
 })
 
 // The session the reaper runs in: explorer, the session, its shell and the
@@ -67,7 +67,7 @@ const npxTree = ({ ppid = 7, serverAgo = HOUR } = {}) => [
 ]
 
 const plan = ({ platform = WINDOWS, processes }) =>
-  planReap({ contract: CONTRACT, now: NOW, platform, processes, selfPid: SELF })
+  planReap({ contract: contract, now: now, platform, processes, selfPid: SELF })
 
 const rootsOf = ({ platform, processes }) =>
   plan({ platform, processes }).candidates.map(({ family, pid }) => ({ family, pid }))
@@ -81,7 +81,7 @@ test('an orphan of a family is a candidate with its whole tree', () => {
       mb: 175,
       pid: 10,
       pids: [10, 11, 12],
-      startMs: NOW - HOUR * MS_PER_SECOND,
+      startMs: now - HOUR * MS_PER_SECOND,
       strayChild: false,
       via: 'npx-cli.js'
     }
@@ -154,8 +154,8 @@ test('an orphan outside every family is never touched', () => {
 test('a live MSYS shell that runs pnpm turbo run dev is never a candidate, whatever its text', () => {
   assert.deepEqual(
     planReap({
-      contract: CONTRACT,
-      now: NOW,
+      contract: contract,
+      now: now,
       platform: WINDOWS,
       processes: [
         proc({ ago: 900, command: '"C:\\Git\\usr\\bin\\sh.exe" /c/u/pnpm turbo run dev', name: 'sh.exe', pid: 70, ppid: 69 }),
@@ -348,7 +348,7 @@ test('a wrapper whose only child is reapable is a candidate, its console aside',
       mb: 190,
       pid: 20,
       pids: [20, 21, 22, 23, 24, 25],
-      startMs: NOW - HOUR * MS_PER_SECOND,
+      startMs: now - HOUR * MS_PER_SECOND,
       strayChild: false,
       via: 'cmd.exe'
     }

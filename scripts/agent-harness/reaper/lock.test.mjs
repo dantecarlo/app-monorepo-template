@@ -25,7 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { holderRuns, takeLock } from './lock.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const LOCK_MODULE = pathToFileURL(join(HERE, 'lock.mjs')).href
+const lockModule = pathToFileURL(join(HERE, 'lock.mjs')).href
 const MS_PER_SECOND = 1000
 const STALLED_SECONDS = 31
 const PAST_AN_HOUR_SECONDS = 3660
@@ -33,8 +33,8 @@ const PAST_AN_HOUR_MS = PAST_AN_HOUR_SECONDS * MS_PER_SECOND
 const GUARD_SUFFIX = '.guard'
 const ESRCH = 'ESRCH'
 const EPERM = 'EPERM'
-const RUNS = () => true
-const ENDED = () => false
+const runs = () => true
+const ended = () => false
 
 const scratch = nodeFs.mkdtempSync(join(tmpdir(), 'reaper-lock-test-'))
 after(() => nodeFs.rmSync(scratch, { recursive: true }))
@@ -122,7 +122,7 @@ test("two runs that find the same lock's holder ended never both take it", () =>
   const fs = racingFs({
     onStat: () => {
       taken.second = takeLock({
-        holderRunning: ENDED,
+        holderRunning: ended,
         path,
         token: tokenOf({ token: 'token-b' })
       })
@@ -131,7 +131,7 @@ test("two runs that find the same lock's holder ended never both take it", () =>
   })
   const first = takeLock({
     fs,
-    holderRunning: ENDED,
+    holderRunning: ended,
     path,
     token: tokenOf({ token: 'token-a' })
   })
@@ -167,13 +167,13 @@ test('a guard left by a reaper that died is removed, and the next run takes the 
   writeAged({ path, text: '4242\n' })
   writeAged({ path: guard, text: '4343\ndead-guard\n' })
   assert.equal(
-    takeLock({ holderRunning: ENDED, path, token: tokenOf({ token: 'token-a' }) }),
+    takeLock({ holderRunning: ended, path, token: tokenOf({ token: 'token-a' }) }),
     null
   )
   assert.equal(read({ path: guard }), null, 'the dead guard is gone')
   assert.equal(read({ path }), '4242\n', 'that run took nothing')
   const next = takeLock({
-    holderRunning: ENDED,
+    holderRunning: ended,
     path,
     token: tokenOf({ token: 'token-b' })
   })
@@ -195,7 +195,7 @@ test('a guard whose holder ended is removed only while it holds what the run rea
     path: guard
   })
   assert.equal(
-    takeLock({ fs, holderRunning: ENDED, path, token: tokenOf({ token: 'token-a' }) }),
+    takeLock({ fs, holderRunning: ended, path, token: tokenOf({ token: 'token-a' }) }),
     null
   )
   assert.equal(read({ path: guard }), '4444\nguard-c\n', "the other run's guard stays")
@@ -206,7 +206,7 @@ test('a lock whose holder still runs is not taken over before an hour, however l
   const path = freshLockPath()
   writeAged({ path, text: 'other\nreaper\n' })
   assert.equal(
-    takeLock({ holderRunning: RUNS, path, token: tokenOf({ token: 'token-b' }) }),
+    takeLock({ holderRunning: runs, path, token: tokenOf({ token: 'token-b' }) }),
     null
   )
   assert.equal(read({ path }), 'other\nreaper\n')
@@ -216,7 +216,7 @@ test('a lock held for over an hour is taken over even when a process holds its p
   const path = freshLockPath()
   writeAged({ path, seconds: PAST_AN_HOUR_SECONDS, text: 'other\nreaper\n' })
   const lock = takeLock({
-    holderRunning: RUNS,
+    holderRunning: runs,
     path,
     token: tokenOf({ token: 'token-a' })
   })
@@ -277,7 +277,7 @@ const holderArgs = ({ path, token }) => [
   '--input-type=module',
   '-e',
   HOLDER,
-  LOCK_MODULE,
+  lockModule,
   path,
   token
 ]
@@ -357,7 +357,7 @@ test('an unreadable lock reads as held for an hour, and is taken over after', ()
     assert.equal(
       takeLock({
         fs,
-        holderRunning: ENDED,
+        holderRunning: ended,
         path: recent,
         token: tokenOf({ token: 'token-a' })
       }),
@@ -378,7 +378,7 @@ test('an unreadable lock reads as held for an hour, and is taken over after', ()
     })
     const lock = takeLock({
       fs,
-      holderRunning: RUNS,
+      holderRunning: runs,
       path: old,
       token: tokenOf({ token: 'token-b' })
     })
@@ -415,7 +415,7 @@ test('an unreadable guard older than an hour is removed, and the next run takes 
   assert.equal(
     takeLock({
       fs,
-      holderRunning: ENDED,
+      holderRunning: ended,
       path,
       token: tokenOf({ token: 'token-a' })
     }),
@@ -425,7 +425,7 @@ test('an unreadable guard older than an hour is removed, and the next run takes 
   assert.equal(read({ path }), '4242\n', 'that run took nothing')
   const next = takeLock({
     fs,
-    holderRunning: ENDED,
+    holderRunning: ended,
     path,
     token: tokenOf({ token: 'token-b' })
   })

@@ -34,8 +34,8 @@ const GATE = join(HERE, 'verify-updaters.mjs')
 const FAILED = 1
 const PASSED = 0
 
-const POLICY_TEXT = readFileSync(join(REPO_ROOT, POLICY_FILE), 'utf8')
-const POLICY = JSON.parse(POLICY_TEXT)
+const policyText = readFileSync(join(REPO_ROOT, POLICY_FILE), 'utf8')
+const writeGuardPolicy = JSON.parse(policyText)
 
 const SCRIPTS = {
   'mcp:docs': 'node scripts/update-mcp-docs.mjs',
@@ -61,7 +61,7 @@ const without = ({ key }) =>
 const context =
   ({
     entries = [ENTRY],
-    policy = POLICY,
+    policy = writeGuardPolicy,
     registry,
     scripts = SCRIPTS
   } = {}) =>
@@ -73,7 +73,7 @@ const context =
 
 const withFields = ({ fields }) => [{ ...ENTRY, ...fields }]
 
-export const CASES = [
+export const cases = [
   {
     context: context(),
     expected: 0,
@@ -288,7 +288,7 @@ const runGate = ({ files }) =>
   })
 
 const treeOf = ({ entries }) => ({
-  [POLICY_FILE]: POLICY_TEXT,
+  [POLICY_FILE]: policyText,
   [UPDATERS_FILE]: JSON.stringify({ updaters: entries }, null, 2),
   'package.json': JSON.stringify({ scripts: SCRIPTS })
 })
@@ -415,7 +415,7 @@ const checks = [
   {
     name: 'every red case fails against a blinded gate',
     run: () => {
-      const red = CASES.filter(({ expected }) => expected > 0)
+      const red = cases.filter(({ expected }) => expected > 0)
       assert.equal(
         runCases({ cases: red, gate: blindGate({ gate }) }).length,
         red.length
@@ -424,4 +424,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

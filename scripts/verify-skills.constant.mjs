@@ -304,7 +304,7 @@ export const BRING_IT_CURRENT = '## Bring it current'
 
 export const BACK_FROM_READY = 'Ready to merge → Changes requested'
 
-export const noBringCurrent = {
+export const NO_BRING_CURRENT = {
   text: BRING_CURRENT_MESSAGE,
   why:
     'QA brings a pull request current once, before Ready to merge, and every ' +
@@ -560,7 +560,7 @@ export const SKILL_CONTRACTS = [
           'the architect has the dev session bring a queued pull request ' +
           'current and sends a conflict or a red check back to it'
       },
-      noBringCurrent
+      NO_BRING_CURRENT
     ],
     headings: [
       QA_CHECKOUT_STEP,

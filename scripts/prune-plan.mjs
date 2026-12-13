@@ -23,7 +23,7 @@ import {
   listRepositoryFiles,
   prunedFilesOf,
   readRepositoryFile,
-  REPOSITORY_MANIFEST
+  repositoryManifest
 } from './prune-boundary.repository.mjs'
 import {
   FAILURE_STATUS,
@@ -120,7 +120,7 @@ if (isMain()) {
   try {
     const selection = selectionOf({
       args: process.argv.slice(2),
-      manifest: REPOSITORY_MANIFEST
+      manifest: repositoryManifest
     })
     const plan = planOf({ unchosen: selection.unchosen })
     console.log(renderPlan({ ...selection, plan }))

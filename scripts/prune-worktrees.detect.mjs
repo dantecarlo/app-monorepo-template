@@ -104,8 +104,8 @@ export const installSecondsFrom = ({ env }) =>
     variable: INSTALL_SECONDS_VARIABLE
   })
 
-const INSTALL_LINE = `pnpm ${INSTALL_ARGS.join(' ')}`
-const RETRY_COMMAND = INSTALL_LINE
+const installCommand = `pnpm ${INSTALL_ARGS.join(' ')}`
+const retryCommand = installCommand
 
 // The command and arguments that run the install: through cmd.exe on
 // Windows, where pnpm is a `.cmd` only a shell starts, and `pnpm` itself
@@ -416,15 +416,15 @@ const installLine = ({ dryRun, install, main, quiet }) => {
   if (install.state === 'failed') {
     const changed = dryRun ? 'changes with the fast-forward' : 'changed'
     return (
-      `${LABEL}: ${LOCKFILE} ${changed} and ${INSTALL_LINE} ${install.why}; ` +
-      `run \`${RETRY_COMMAND}\` ${where}`
+      `${LABEL}: ${LOCKFILE} ${changed} and ${installCommand} ${install.why}; ` +
+      `run \`${retryCommand}\` ${where}`
     )
   }
   if (quiet) return null
   return install.state === 'would'
     ? `${LABEL}: ${LOCKFILE} changes with the fast-forward, so it would ` +
-        `run ${INSTALL_LINE} ${where}`
-    : `${LABEL}: ${LOCKFILE} changed, so it ran ${INSTALL_LINE} ${where}`
+        `run ${installCommand} ${where}`
+    : `${LABEL}: ${LOCKFILE} changed, so it ran ${installCommand} ${where}`
 }
 
 // The line an install that rewrote the lockfile in the main checkout adds,
@@ -432,7 +432,7 @@ const installLine = ({ dryRun, install, main, quiet }) => {
 // a checkout other worktrees share has wiped other sessions' work.
 const rewroteLine = ({ install, main }) =>
   install?.rewrote
-    ? `${LABEL}: ${INSTALL_LINE} rewrote ${LOCKFILE} in ${main.path}; ` +
+    ? `${LABEL}: ${installCommand} rewrote ${LOCKFILE} in ${main.path}; ` +
       'commit it on a branch, or run ' +
       `\`git restore --source=HEAD -- ${LOCKFILE}\` (this discards the ` +
       "install's lockfile change)"

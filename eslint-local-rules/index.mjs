@@ -675,14 +675,14 @@ const readStyleAllowlist = () => {
   }
 }
 
-const STYLE_ALLOWLIST = readStyleAllowlist()
+const styleAllowlist = readStyleAllowlist()
 
 const styleRule = ({ collect, meta, rule, scopeOf }) => ({
   create(context) {
     const scope = scopeOf(context.filename ?? context.getFilename())
     if (!scope) return {}
     if (
-      isAllowlisted({ allowlist: STYLE_ALLOWLIST, path: scope.path, rule })
+      isAllowlisted({ allowlist: styleAllowlist, path: scope.path, rule })
     ) {
       return {}
     }
@@ -797,8 +797,8 @@ const uiKitBoundary = {
 // whichever folder ESLint runs from.
 // ---------------------------------------------------------------------------
 
-const SEAM_INPUTS = readSeamInputs({ root: SEAM_ROOT })
-const SEAM_INDEX = indexRegistry({ registry: SEAM_INPUTS.registry })
+const seamInputs = readSeamInputs({ root: SEAM_ROOT })
+const seamIndex = indexRegistry({ registry: seamInputs.registry })
 
 const dependencySeam = {
   create(context) {
@@ -810,8 +810,8 @@ const dependencySeam = {
     return {
       Program(program) {
         for (const { entry, kind, node, source } of collectSeamViolations({
-          allowlist: SEAM_INPUTS.allowlist,
-          index: SEAM_INDEX,
+          allowlist: seamInputs.allowlist,
+          index: seamIndex,
           path,
           program
         })) {
@@ -857,13 +857,13 @@ const dependencySeam = {
 // this plugin's repository, as local/dependency-seam takes it.
 // ---------------------------------------------------------------------------
 
-const UI_BLOCK_READERS = new Map()
+const uiBlockReaders = new Map()
 
 const uiBlocksUnder = ({ root }) => {
-  if (!UI_BLOCK_READERS.has(root)) {
-    UI_BLOCK_READERS.set(root, createUiBlockReader({ root }))
+  if (!uiBlockReaders.has(root)) {
+    uiBlockReaders.set(root, createUiBlockReader({ root }))
   }
-  return UI_BLOCK_READERS.get(root)
+  return uiBlockReaders.get(root)
 }
 
 const wrappedImport = {
@@ -886,7 +886,7 @@ const wrappedImport = {
           blocksOf: uiBlocksUnder({ root: workspaceRoot }),
           path,
           program,
-          testInfrastructure: SEAM_INDEX.testInfrastructure
+          testInfrastructure: seamIndex.testInfrastructure
         })) {
           context.report({
             data: { name, owner, source },
@@ -1049,13 +1049,13 @@ const noDynamicInnerHtml = {
 // the config passes (the repository by default), once per app per lint run.
 // ---------------------------------------------------------------------------
 
-const TEMPLATES_READERS = new Map()
+const templatesReaders = new Map()
 
 const templatesUnder = ({ root }) => {
-  if (!TEMPLATES_READERS.has(root)) {
-    TEMPLATES_READERS.set(root, createTemplatesReader({ root }))
+  if (!templatesReaders.has(root)) {
+    templatesReaders.set(root, createTemplatesReader({ root }))
   }
-  return TEMPLATES_READERS.get(root)
+  return templatesReaders.get(root)
 }
 
 // The repository path of the linted file, once its app has templates.
@@ -1144,13 +1144,13 @@ const templateImportsUi = {
 // default), once per app per lint run.
 // ---------------------------------------------------------------------------
 
-const DECLARATION_READERS = new Map()
+const declarationReaders = new Map()
 
 const declarationsUnder = ({ root }) => {
-  if (!DECLARATION_READERS.has(root)) {
-    DECLARATION_READERS.set(root, createDeclarationReader({ root }))
+  if (!declarationReaders.has(root)) {
+    declarationReaders.set(root, createDeclarationReader({ root }))
   }
-  return DECLARATION_READERS.get(root)
+  return declarationReaders.get(root)
 }
 
 const dataStateContract = {
@@ -1340,7 +1340,7 @@ const seamTypeVendorFree = {
     return {
       Program(program) {
         collectSeamTypeVendorImports({
-          index: SEAM_INDEX,
+          index: seamIndex,
           program
         }).forEach(({ category, node, source }) =>
           context.report({
@@ -1375,13 +1375,13 @@ const seamTypeVendorFree = {
 // by default), once per lint run; a file under __tests__/ is not judged.
 // ---------------------------------------------------------------------------
 
-const ARCHITECTURE_READS = new Map()
+const architectureReads = new Map()
 
 const architectureAt = ({ root }) => {
-  if (!ARCHITECTURE_READS.has(root)) {
-    ARCHITECTURE_READS.set(root, readArchitecture({ root }))
+  if (!architectureReads.has(root)) {
+    architectureReads.set(root, readArchitecture({ root }))
   }
-  return ARCHITECTURE_READS.get(root)
+  return architectureReads.get(root)
 }
 
 const layerImports = {

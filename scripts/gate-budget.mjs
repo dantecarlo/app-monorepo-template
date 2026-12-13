@@ -59,7 +59,7 @@ const isPattern = ({ source }) =>
   !new RegExp(source, UNICODE).test('')
 
 // Each field of the budget, and what it is when it is wrong.
-const BUDGET_RULES = Object.freeze({
+const budgetRules = Object.freeze({
   commands: ({ value }) =>
     Array.isArray(value) &&
     value.length > 0 &&
@@ -110,7 +110,7 @@ const budgetOf = ({ configPath, configText }) => {
   ) {
     return named([`\`${BUDGET_KEY}\` is not an object`])
   }
-  const problems = Object.entries(BUDGET_RULES).flatMap(
+  const problems = Object.entries(budgetRules).flatMap(
     ([field, rule]) => {
       const setting = `\`${BUDGET_KEY}.${field}\``
       if (!Object.hasOwn(budget, field)) return [`${setting} is missing`]

@@ -20,7 +20,7 @@ import { REPO_ROOT } from './verify-no-force.constant.mjs'
 
 const files = ({ list }) => () => ({ files: list })
 
-export const CASES = [
+export const cases = [
   {
     context: files({
       list: [
@@ -142,8 +142,8 @@ const checks = [
     name: 'the cases fail against a blind gate',
     run: () =>
       assert.equal(
-        runCases({ cases: CASES, gate: blindGate({ gate }) }).length,
-        CASES.filter(({ expected }) => expected > 0).length
+        runCases({ cases, gate: blindGate({ gate }) }).length,
+        cases.filter(({ expected }) => expected > 0).length
       )
   },
   {
@@ -187,4 +187,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

@@ -182,16 +182,21 @@ script, beside its owner (decision 7).
 
 The classifier SHALL follow the owner's decision 1 and option C:
 - **A constant:** a data literal, a literal that holds a call, an alias of a constant, an
-  expression of constants only, a path built only from constants and `import.meta.url`, and a
-  `new Set` or `new Map` whose every argument is a constant (the owner, 2026-12-05 09:01).
+  expression of constants only, a path built only from constants and `import.meta.url`, a
+  `JSON.stringify` of constants, and a `new Set` or `new Map` whose every argument is a constant
+  (the owner, 2026-12-05 09:01).
+- **State, not a constant:** a binding the module writes into after binding it (`x.push(…)`,
+  `x.y = …`, `Object.assign(x, …)`), a `{ current }` holder among them (the owner's decision 6).
 - **Not a constant:** a call result, a property of a call result, a function, and an object
   or array that holds a function anywhere, which is behaviour (an object made only of
   functions, a service, among them; an ESLint rule object, whose `create` is a function, too).
 
 Test files keep their fixtures (decision 3): this rule does not judge a test or a `*.cases.mjs`
 file. A framework constant passes by name, only in the route files of its framework (decision 9):
-- Next's route segment config, `metadata` and `viewport` under `src/app/`;
-- `config` in a Next middleware or proxy;
+- Next's route segment config, `metadata`, `viewport`, its route handlers (`GET`, `POST` and the
+  other HTTP methods) and generators (`generateMetadata`, `generateStaticParams`,
+  `generateViewport`) under `src/app/`;
+- `middleware`, `proxy` and their `config` in a Next middleware or proxy;
 - Expo Router's `unstable_settings`.
 
 The rule replaces the constant half of `local/suffix-contract`.
@@ -321,7 +326,15 @@ A positional parameter SHALL pass only where its signature is dictated by its ca
   such as an ESLint rule's visitors. The place is local/dependency-seam's: it refuses a package
   import outside the package's seam in `.agents/contracts/dependencies.json`, so a package import
   this rule reads is in its seam (Certifipago #960, by place and type);
-- **by use:** a function bound to a name whose every use is one of those places.
+- **by use:** a function bound to a name whose every use is one of those places;
+- **by the language or the framework:** a type predicate (`value is T`), which names its
+  parameter; an export a framework reads by name from its route file (a Next route handler such
+  as `POST`, `middleware`, `generateMetadata`); a method of a class that extends a package's class
+  or stands where its caller dictates it (a class a `vi.mock` factory returns);
+- **by stand-in:** every function of a vendor stand-in, a module under an app's `src/test/mocks/`
+  or a `__mocks__` folder that the test runner loads in place of a package, whose signatures and
+  export names are the vendor's (the owner's option B: vendor mocks). `local/constant-case`
+  leaves its export names as the vendor spells them.
 
 A workspace package of ours (`@app/*`) dictates nothing. It SHALL keep no list of names:
 `THIRD_PARTY_CALLBACK_NAMES` and `EVENT_PARAM_RE` go. Its message SHALL name the fix:

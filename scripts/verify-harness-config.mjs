@@ -83,7 +83,7 @@ const isNumber = ({ value }) => Number.isFinite(value)
 // The types a schema may give, how each is tested, and how it reads. A
 // number's range is not read here (no `minimum`): the gate budget's ranges
 // are scripts/gate-budget.mjs's to judge.
-const TYPES = {
+const types = {
   array: { name: 'a list', test: isList },
   integer: { name: 'a whole number', test: isWholeNumber },
   number: { name: 'a number', test: isNumber },
@@ -204,12 +204,12 @@ const judgeSchema = ({ branch = false, pointer, schema }) => {
       })
     )
   const type =
-    Object.hasOwn(schema, 'type') && !Object.hasOwn(TYPES, schema.type)
+    Object.hasOwn(schema, 'type') && !Object.hasOwn(types, schema.type)
       ? [
           schemaFinding({
             detail:
               `${pointer} gives the type ${JSON.stringify(schema.type)}; ` +
-              `verify-harness-config reads ${listOf({ items: Object.keys(TYPES) })}`,
+              `verify-harness-config reads ${listOf({ items: Object.keys(types) })}`,
             kind: FINDING_KIND.keyword
           })
         ]
@@ -270,13 +270,13 @@ const judgeSchema = ({ branch = false, pointer, schema }) => {
 // --- The config, judged by the schema ---------------------------------------
 
 const judgeType = ({ path, schema, value }) =>
-  !Object.hasOwn(schema, 'type') || TYPES[schema.type].test({ value })
+  !Object.hasOwn(schema, 'type') || types[schema.type].test({ value })
     ? []
     : [
         configFinding({
           detail:
             `${settingOf({ path })} is ${describeValue({ value })}; it is ` +
-            TYPES[schema.type].name,
+            types[schema.type].name,
           kind: FINDING_KIND.type
         })
       ]

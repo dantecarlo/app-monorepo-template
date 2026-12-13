@@ -40,7 +40,7 @@ import {
   UPDATE_CHECK_DISABLED
 } from './build-diagrams.constant.mjs'
 
-const CHECK_ONLY = process.argv.includes('--check')
+const checkOnly = process.argv.includes('--check')
 
 // Imports the token module itself (Node strips its type annotations), so a
 // value is read by its path in the object, never by the first text match.
@@ -147,7 +147,7 @@ for (const name of specs) {
         // `## In this repository`): this keeps `deliver` from starting its
         // update check at all.
         env: { ...process.env, [UPDATE_CHECK_DISABLED]: '1' },
-        stdio: CHECK_ONLY ? 'pipe' : 'inherit'
+        stdio: checkOnly ? 'pipe' : 'inherit'
       }
     )
 
@@ -155,12 +155,12 @@ for (const name of specs) {
       html: readFileSync(renderPath, 'utf8'),
       tokens
     })
-    if (!CHECK_ONLY) writeFileSync(outPath, painted)
+    if (!checkOnly) writeFileSync(outPath, painted)
 
     // Compare line-ending agnostic: with core.autocrlf a Windows checkout
     // holds the committed file as CRLF while the renderer emits LF.
     const normalize = (text) => (text ?? '').replace(/\r\n/g, '\n')
-    if (CHECK_ONLY && normalize(before) !== normalize(painted)) {
+    if (checkOnly && normalize(before) !== normalize(painted)) {
       stale.push(outPath)
     }
   } finally {
@@ -168,7 +168,7 @@ for (const name of specs) {
   }
 }
 
-if (CHECK_ONLY && stale.length > 0) {
+if (checkOnly && stale.length > 0) {
   console.error(
     `\nbuild-diagrams: FAIL — ${stale.length} diagram(s) are stale:\n` +
       stale.map((p) => `  ${relative(REPO_ROOT, p)}`).join('\n') +

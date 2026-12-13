@@ -15,7 +15,7 @@ import {
   context
 } from './verify-specs.fixtures.mjs'
 
-export const CHANGE_CASES = [
+export const changeCases = [
   {
     context: () => context({ changes: [change({ name: 'a-change' })] }),
     expected: 1,

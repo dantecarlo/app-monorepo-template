@@ -70,7 +70,7 @@ const skills =
 const one = ({ head, name, vendored }) =>
   skills({ entries: [{ text: skillText({ head, name }) }], vendored })
 
-export const CASES = [
+export const cases = [
   {
     context: one({ head: folded({}) }),
     expected: 0,
@@ -328,7 +328,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -383,4 +383,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

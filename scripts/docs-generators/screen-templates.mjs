@@ -45,7 +45,7 @@ export {
 
 // The folder of the templates layer, read from this repository's layer
 // contract (decision 32): the generator keeps no folder name of its own.
-const TEMPLATES_FOLDER = `src/${
+const templatesFolder = `src/${
   layerById({
     contract: readArchitecture({
       root: fileURLToPath(new URL('../..', import.meta.url))
@@ -124,7 +124,7 @@ const propsOfPart = ({ checker, contractsDir, symbol }) => {
 // Every template of one app: its parts, each with its props.
 export const readAppTemplates = ({ app, root }) => {
   const appDir = join(root, 'apps', app)
-  const templatesDir = join(appDir, TEMPLATES_FOLDER)
+  const templatesDir = join(appDir, templatesFolder)
   const names = templateFoldersOf({ dir: templatesDir })
   if (names.length === 0) return new Map()
   const parsed = parsedConfigOf({ configPath: join(appDir, TSCONFIG) })

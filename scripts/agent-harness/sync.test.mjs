@@ -22,7 +22,7 @@ const OUTPUTS = 14
 
 const converged = () => ({ failures: [], outputs: OUTPUTS })
 
-const SOURCE = [
+const source = [
   '---',
   'name: scratch-agent',
   'description: A scratch agent used only by these tests.',
@@ -135,7 +135,7 @@ test('a generator that throws leaves the checker unrun', () => {
 
 test('a sync with the real writer and checker converges over a fresh tree', () => {
   withScratchTree({
-    files: { '.agents/agents/scratch-agent.agent.md': SOURCE },
+    files: { '.agents/agents/scratch-agent.agent.md': source },
     prefix: 'agent-harness-sync-',
     use: ({ root }) => {
       const result = runSync({

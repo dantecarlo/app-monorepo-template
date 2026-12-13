@@ -244,7 +244,7 @@ const NOT_EXACT =
   'which is not an exact version: a catalog version is one release, such ' +
   'as 1\\.2\\.3, never a range, `latest` or a tag'
 
-export const CASES = [
+export const cases = [
   {
     context: walk({}),
     expected: 0,
@@ -839,10 +839,10 @@ const detailsOf = (findings) =>
   findings.map((finding) => finding.detail ?? finding).join('\n')
 
 // The tests register only while this file is the entry point, as under
-// `node --test`, so another script can import CASES without running them.
+// `node --test`, so another script can import cases without running them.
 const register = import.meta.main ? test : () => undefined
 
-CASES.forEach(({ context, expected, name, patterns = [] }) =>
+cases.forEach(({ context, expected, name, patterns = [] }) =>
   register(name, () => {
     const details = detailsOf(gate.run(context()))
     assert.equal(
@@ -894,7 +894,7 @@ register('the gate makes no network request', () => {
     throw new Error('the gate reached fetch')
   }
   try {
-    CASES.forEach(({ context }) => gate.run(context()))
+    cases.forEach(({ context }) => gate.run(context()))
   } finally {
     globalThis.fetch = realFetch
   }
@@ -902,7 +902,7 @@ register('the gate makes no network request', () => {
 })
 
 register('every case fails against a blinded gate', () => {
-  const red = CASES.filter(({ expected }) => expected > 0)
+  const red = cases.filter(({ expected }) => expected > 0)
   const failures = runCases({ cases: red, gate: blindGate({ gate }) })
   assert.equal(failures.length, red.length)
 })

@@ -16,7 +16,7 @@
 //               every profile, strict only under strict
 //   cost        instant, seconds or minutes: what one run takes, declared
 //   blind       on the one step that blinds a gate: exported-cases, its
-//               companion exports CASES, which scripts/validate.test.mjs
+//               companion exports cases, which scripts/validate.test.mjs
 //               re-runs against `blindGate`; they must then fail
 //
 // Every root script named `verify:*` or `*:test` is a step, or an entry of
@@ -53,7 +53,7 @@ export {
   STAGES
 } from './registry.constant.mjs'
 
-const BLINDS = Object.values(BLIND)
+const blinds = Object.values(BLIND)
 
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 
@@ -105,7 +105,7 @@ const stepProblems = ({ capabilities, entry, name, scripts }) => {
       ? []
       : oneOf({
           field: 'blind',
-          known: BLINDS,
+          known: blinds,
           name,
           value: entry.blind
         })),

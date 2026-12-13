@@ -38,8 +38,8 @@ import { runUpdaters } from './run.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '../..')
 const RUNNER = join(HERE, 'run.mjs')
-const POLICY_TEXT = readFileSync(join(REPO_ROOT, POLICY_FILE), 'utf8')
-const POLICY = JSON.parse(POLICY_TEXT)
+const policyText = readFileSync(join(REPO_ROOT, POLICY_FILE), 'utf8')
+const policy = JSON.parse(policyText)
 
 const PASSED = 0
 const FAILED = 1
@@ -83,7 +83,7 @@ const SKILLS = {
 }
 
 const contextOf = ({ updaters = [MCP_DOCS] } = {}) => ({
-  policy: POLICY,
+  policy: policy,
   registry: { updaters },
   scripts: SCRIPTS
 })
@@ -226,9 +226,9 @@ const callNamed = ({ fake, tool, words }) =>
       words.every((word, index) => call.args[index] === word)
   )
 
-const STATUS = `git ${STATUS_ARGS.join(' ')}`
+const status = `git ${STATUS_ARGS.join(' ')}`
 const PREPARE = [
-  STATUS,
+  status,
   'git rev-parse --abbrev-ref HEAD',
   'gh repo view --json defaultBranchRef --jq .defaultBranchRef.name'
 ]
@@ -346,7 +346,7 @@ test('an out-of-date updater opens one pull request from updates/<id>', () => {
     ...PREPARE,
     ...switchTo({ id: 'mcp-docs' }),
     'sh pnpm mcp:docs',
-    STATUS,
+    status,
     'sh pnpm verify:mcp-docs',
     ...commitAndPush({ id: 'mcp-docs' }),
     `gh pr create --base ${BASE} --head updates/mcp-docs --title chore(updates): run the mcp-docs updater --body ${BODY}`,
@@ -413,7 +413,7 @@ test('an update that changes nothing commits nothing and opens nothing', () => {
     ...PREPARE,
     ...switchTo({ id: 'mcp-docs' }),
     'sh pnpm mcp:docs',
-    STATUS,
+    status,
     `git checkout ${BASE}`
   ])
   assert.ok(
@@ -433,7 +433,7 @@ test('a working tree with changes is refused before any branch moves', () => {
   const result = runWith({ fake, where: 'ci' })
 
   assert.equal(result.code, FAILED)
-  assert.deepEqual(linesOf({ fake }), ['sh pnpm mcp:docs --check', STATUS])
+  assert.deepEqual(linesOf({ fake }), ['sh pnpm mcp:docs --check', status])
   assert.match(
     result.errors.join('\n'),
     /the working tree has changes \(apps\/web\/src\/app\/page\.tsx\)/u
@@ -555,7 +555,7 @@ test('a failing verify command commits nothing and opens nothing', () => {
     ...PREPARE,
     ...switchTo({ id: 'mcp-docs' }),
     'sh pnpm mcp:docs',
-    STATUS,
+    status,
     'sh pnpm verify:mcp-docs'
   ])
   assert.match(
@@ -580,7 +580,7 @@ test('an existing updates/<id> gets the default branch merged in and the update 
     ...PREPARE,
     ...mergeInto({ id: 'mcp-docs' }),
     'sh pnpm mcp:docs',
-    STATUS,
+    status,
     'sh pnpm verify:mcp-docs',
     ...commitAndPush({ id: 'mcp-docs' }),
     `gh pr edit 7 --title chore(updates): run the mcp-docs updater --body ${BODY}`,
@@ -680,7 +680,7 @@ test('a dry run prints the plan and runs no git or gh', () => {
 const runRunner = ({ args, updaters }) =>
   withScratchTree({
     files: {
-      [POLICY_FILE]: POLICY_TEXT,
+      [POLICY_FILE]: policyText,
       [UPDATERS_FILE]: JSON.stringify({ updaters }),
       'package.json': JSON.stringify({ scripts: SCRIPTS })
     },

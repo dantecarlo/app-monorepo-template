@@ -136,7 +136,7 @@ export const gate = {
   run: (context) => judgeRouteCache(context).failures
 }
 
-export const CASES = [
+export const cases = [
   {
     context: () => contextOf({}),
     expected: 0,
@@ -258,7 +258,7 @@ export const CASES = [
 ]
 
 registerCases({
-  cases: CASES,
+  cases,
   checks: [
     {
       name: '#46 counts the server routes it found and the ones it judged',

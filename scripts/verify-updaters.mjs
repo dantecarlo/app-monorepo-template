@@ -72,8 +72,8 @@ const isObject = (value) =>
 
 const quoted = (value) => JSON.stringify(value)
 
-const KEY_LIST = UPDATER_KEYS.join(', ')
-const KEY_SENTENCE = `${UPDATER_KEYS.slice(0, -1).join(', ')} and ${UPDATER_KEYS.at(-1)}`
+const keyList = UPDATER_KEYS.join(', ')
+const keySentence = `${UPDATER_KEYS.slice(0, -1).join(', ')} and ${UPDATER_KEYS.at(-1)}`
 
 // The root script a `pnpm <script>` command runs, or null for any other
 // command.
@@ -191,10 +191,10 @@ const entryProblems = ({ entry, policy, policyReadable, scripts }) => {
       .filter((key) => !UPDATER_KEYS.includes(key))
       .map(
         (key) =>
-          `key ${quoted(key)} is not one an updater knows (${KEY_LIST})`
+          `key ${quoted(key)} is not one an updater knows (${keyList})`
       ),
     ...UPDATER_KEYS.filter((key) => !has(key)).map(
-      (key) => `has no ${key}; every updater declares ${KEY_SENTENCE}`
+      (key) => `has no ${key}; every updater declares ${keySentence}`
     ),
     ...(has('id') && !(isText(entry.id) && KEBAB.test(entry.id))
       ? [

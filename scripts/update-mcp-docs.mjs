@@ -309,7 +309,7 @@ const summaryOf = ({ found, previous, released, server }) => {
   }
 }
 
-const NOTE = Object.freeze({
+const note = Object.freeze({
   [CHANGE.new]: () => 'new in the block',
   [CHANGE.released]: ({ from }) => `was ${from}`,
   [CHANGE.unchanged]: () => 'unchanged'
@@ -319,7 +319,7 @@ const describe = ({ summary }) => {
   if (summary.change === CHANGE.notOnNpm)
     return `mcp-docs: ${summary.name} is not on npm; no version to check`
   if (summary.change === CHANGE.failed) return null
-  return `mcp-docs: ${summary.name} ${summary.package} ${summary.latest} (${NOTE[summary.change](summary)})`
+  return `mcp-docs: ${summary.name} ${summary.package} ${summary.latest} (${note[summary.change](summary)})`
 }
 
 const reviewsOf = ({ plan, server }) =>

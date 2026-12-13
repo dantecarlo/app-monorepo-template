@@ -19,10 +19,10 @@ import {
   TREE_PIPE
 } from './render.constant.mjs'
 
-const ESCAPED_PIPE = String.fromCharCode(92, 124)
+const escapedPipe = String.fromCharCode(92, 124)
 
 const cell = (/** @type {string} */ text) =>
-  text.replace(CELL_BREAK, ' ').replace(PIPE, ESCAPED_PIPE).trim()
+  text.replace(CELL_BREAK, ' ').replace(PIPE, escapedPipe).trim()
 
 /**
  * A Markdown table: `header` cells, then one row per entry of `rows`.

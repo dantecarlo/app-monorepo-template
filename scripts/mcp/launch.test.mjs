@@ -102,7 +102,7 @@ const FIXTURE_ENTRY = join(
 )
 // The fixture server: it records what it ran with and whether the reaper's
 // stand-in had run, then ends.
-const FIXTURE_SOURCE = [
+const fixtureSource = [
   "import { existsSync, writeFileSync } from 'node:fs'",
   'writeFileSync(',
   '  process.env.FIXTURE_RECORD,',
@@ -189,7 +189,7 @@ const treeOf = ({ catalog, installed = false, reaper = 'records' }) => {
         to: `node_modules/@app/tooling/${file}`
       })
     )
-    write({ path: FIXTURE_ENTRY, root, text: FIXTURE_SOURCE })
+    write({ path: FIXTURE_ENTRY, root, text: fixtureSource })
   }
   return root
 }

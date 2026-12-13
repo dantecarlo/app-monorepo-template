@@ -211,7 +211,7 @@ const declarationKind = (key) => {
 // and a nested object or array value (`shadowOffset`, `transform`) is itself
 // made of declarations. A tailwind-variants `variants` map or a StyleSheet
 // entry map is not one, so its strings stay class lists.
-const STYLE_OBJECTS = new WeakMap()
+const styleObjects = new WeakMap()
 
 const isStyleValue = (value) => {
   const node = unwrap(value)
@@ -224,7 +224,7 @@ const isStyleValue = (value) => {
 
 const isStyleObject = (node) => {
   if (node?.type !== 'ObjectExpression') return false
-  if (STYLE_OBJECTS.has(node)) return STYLE_OBJECTS.get(node)
+  if (styleObjects.has(node)) return styleObjects.get(node)
   const verdict =
     node.properties.length > 0 &&
     node.properties.every(
@@ -235,7 +235,7 @@ const isStyleObject = (node) => {
         declarationKind(keyName(property)) !== null &&
         isStyleValue(property.value)
     )
-  STYLE_OBJECTS.set(node, verdict)
+  styleObjects.set(node, verdict)
   return verdict
 }
 

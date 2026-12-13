@@ -39,10 +39,10 @@ import {
   UNREADABLE_CODES
 } from './lock.constant.mjs'
 
-export const LOCK_PATH = join(tmpdir(), 'atl-process-reaper.lock')
+export const lockPath = join(tmpdir(), 'atl-process-reaper.lock')
 
 // What a read finds in a file that exists and cannot be read.
-const UNREADABLE = Symbol('unreadable')
+const unreadable = Symbol('unreadable')
 
 /**
  * Whether the holder the lock `text` names still runs: false only when no
@@ -79,7 +79,7 @@ const readOrNull = ({ fs, path }) => {
     return fs.readFileSync(path, ENCODING)
   } catch (error) {
     if (error.code === GONE) return null
-    if (UNREADABLE_CODES.has(error.code)) return UNREADABLE
+    if (UNREADABLE_CODES.has(error.code)) return unreadable
     throw error
   }
 }
@@ -92,7 +92,7 @@ const isTakeable = ({ fs, holderRunning, now, path, text }) => {
     const age = now() - fs.statSync(path).mtimeMs
     return (
       age > HELD_AT_MOST_MS ||
-      (text !== UNREADABLE && !holderRunning({ text }))
+      (text !== unreadable && !holderRunning({ text }))
     )
   } catch (error) {
     if (error.code === GONE) return true
@@ -161,7 +161,7 @@ const takeOver = ({ fs, holderRunning, now, path, seen, text }) => {
 export const lockHolder = ({
   fs = NODE_FS,
   now = Date.now,
-  path = LOCK_PATH
+  path = lockPath
 } = {}) => {
   const text = readOrNull({ fs, path })
   const pid =
@@ -190,7 +190,7 @@ export const takeLock = ({
   fs = NODE_FS,
   holderRunning = holderRuns,
   now = Date.now,
-  path = LOCK_PATH,
+  path = lockPath,
   token = randomUUID
 } = {}) => {
   const text = `${process.pid}\n${token()}\n`

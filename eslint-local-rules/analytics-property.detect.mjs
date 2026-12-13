@@ -58,20 +58,20 @@ export const readPiiKeys = ({ file, source }) => {
   return keys
 }
 
-export const ANALYTICS_PII_KEYS = Object.freeze(
+export const analyticsPiiKeys = Object.freeze(
   readPiiKeys({
     file: PII_KEYS_FILE,
     source: readFileSync(PII_KEYS_FILE, 'utf8')
   })
 )
 
-const NORMALIZED_PII_KEYS = new Set(ANALYTICS_PII_KEYS.map(normalizeKey))
+const normalizedPiiKeys = new Set(analyticsPiiKeys.map(normalizeKey))
 
 export const isPiiPropertyKey = ({ key, piiKeys = null }) => {
   const normalized = normalizeKey(key)
   const listed =
     piiKeys === null
-      ? NORMALIZED_PII_KEYS
+      ? normalizedPiiKeys
       : new Set(piiKeys.map(normalizeKey))
   return listed.has(normalized) || normalized.endsWith(AMOUNT)
 }

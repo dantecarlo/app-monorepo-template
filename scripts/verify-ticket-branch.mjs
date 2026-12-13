@@ -89,7 +89,7 @@ const quote = ({ value }) => JSON.stringify(value)
 
 // Each returns null for a valid value, or the clause that says what is
 // wrong with it, written after the field's name.
-const FIELD_RULES = {
+const fieldRules = {
   branchTypes: ({ value }) =>
     Array.isArray(value) &&
     value.length > 0 &&
@@ -213,7 +213,7 @@ const parseBlock = ({ block }) => {
           `the ${IDENTITY_INFO} block has no field ${field}; it holds ${fieldList}`
         ]
       }
-      const reason = FIELD_RULES[field]({ value: value[field] })
+      const reason = fieldRules[field]({ value: value[field] })
       return reason === null
         ? []
         : [`the ${IDENTITY_INFO} block's ${field} ${reason}`]
@@ -290,7 +290,7 @@ export const resolveIdentity = ({ flags = {}, layer = null } = {}) => {
   )
   const fromFlags = given.map(([field, flag]) => {
     const value = flagValue({ field, text: flags[flagKey({ field })] })
-    return { field, flag, reason: FIELD_RULES[field]({ value }), value }
+    return { field, flag, reason: fieldRules[field]({ value }), value }
   })
   const findings = [
     ...fromLayer.findings,

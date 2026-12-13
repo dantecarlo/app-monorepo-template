@@ -64,8 +64,8 @@ import {
 const { values } = parseArgs({
   options: { root: { default: resolve(HERE, '..'), type: 'string' } }
 })
-const REPO_ROOT = resolve(values.root)
-const MANIFEST_PATH = resolve(REPO_ROOT, 'template.manifest.json')
+const repoRoot = resolve(values.root)
+const manifestPath = resolve(repoRoot, 'template.manifest.json')
 
 const fail = ({ message }) => {
   console.error(`\nverify-manifest-coverage: FAIL — ${message}\n`)
@@ -74,7 +74,7 @@ const fail = ({ message }) => {
 
 const readManifest = () => {
   try {
-    return JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'))
+    return JSON.parse(readFileSync(manifestPath, 'utf8'))
   } catch (error) {
     fail({
       message: `cannot read template.manifest.json\n  ${error.message}`
@@ -88,7 +88,7 @@ const readManifest = () => {
 const trackedFiles = () => {
   try {
     return execFileSync('git', ['ls-files'], {
-      cwd: REPO_ROOT,
+      cwd: repoRoot,
       encoding: 'utf8'
     })
       .split('\n')
@@ -108,7 +108,7 @@ const registryOwnerFindings = ({ manifest }) => {
     try {
       return {
         registry: JSON.parse(
-          readFileSync(resolve(REPO_ROOT, REGISTRY_FILE), 'utf8')
+          readFileSync(resolve(repoRoot, REGISTRY_FILE), 'utf8')
         )
       }
     } catch (error) {
@@ -136,7 +136,7 @@ const regionTexts = ({ files }) =>
   files.flatMap((path) => {
     const buffer = (() => {
       try {
-        return readFileSync(resolve(REPO_ROOT, path))
+        return readFileSync(resolve(repoRoot, path))
       } catch {
         return null
       }

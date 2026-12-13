@@ -10,7 +10,7 @@ import {
   START_ARGS
 } from './smoke-web-render.constant.mjs'
 
-const IS_WINDOWS = process.platform === 'win32'
+const isWindows = process.platform === 'win32'
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -31,7 +31,7 @@ const pollUntilReady = async ({ attempt = 1 } = {}) => {
 
 // Windows ships pnpm as `pnpm.cmd`, which only a shell can start; the command is
 // one fixed string, so nothing from outside reaches the shell.
-const server = IS_WINDOWS
+const server = isWindows
   ? spawn(['pnpm', ...START_ARGS].join(' '), { ...SERVER_OPTIONS, shell: true })
   : spawn('pnpm', START_ARGS, { ...SERVER_OPTIONS, shell: false })
 

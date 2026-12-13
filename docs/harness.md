@@ -323,7 +323,7 @@ cannot read; the `sdd` prune drops its six steps and keeps the rest in order;
 every capability's prune, with the scripts it unsets, leaves a registry the
 pruned `package.json` runs and no step running a file it removes; and every
 gate the run reaches is blinded by exactly one step, whose companion's exported
-`CASES` fail against `blindGate`, run as a git hook would run them.
+`cases` fail against `blindGate`, run as a git hook would run them.
 
 > **Pending merge.** The harness-config branch (unit 4.1b) adds
 > `verify:harness-config` to the old chain. It gets its registry entry when the
@@ -1589,7 +1589,7 @@ which is worse than not having it.
 7. **Register it in `.agents/contracts/gates.json`**, never in a command
    chain: a step at its place in its stage, with the capability whose prune
    removes it, its profile and its cost, and `blind: "exported-cases"` on the
-   one step that runs a `defineGate` gate, whose companion exports `CASES`
+   one step that runs a `defineGate` gate, whose companion exports `cases`
    and registers its tests only as the entry point (`registerCases`).
    `pnpm validate --list` shows where it runs.
 8. **Document it** — this file, its §21 row in `docs/code-standards.md`, and

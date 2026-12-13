@@ -41,7 +41,7 @@ const OUTPUT_PATH = '.claude/agents/scratch-agent.md'
 const TEMPORARY_SUFFIX = '.generating'
 const EXIT_FAILURE = 1
 
-const SOURCE = [
+const sourceFixture = [
   '---',
   'name: scratch-agent',
   'description: A scratch agent used only by these tests.',
@@ -58,7 +58,7 @@ const SOURCE = [
 const readText = ({ path, root }) =>
   readFileSync(resolve(root, path), 'utf8').replaceAll('\r\n', '\n')
 
-const inScratch = ({ source = SOURCE, use }) =>
+const inScratch = ({ source = sourceFixture, use }) =>
   withScratchTree({
     files: { [SOURCE_PATH]: source },
     prefix: 'agent-harness-projection-',
@@ -83,7 +83,7 @@ const sha256 = ({ value }) =>
 test('a folded description is read as one line, and the body is kept whole', () => {
   const { body, fields } = parseNeutralSource({
     path: SOURCE_PATH,
-    text: SOURCE.replace(
+    text: sourceFixture.replace(
       'description: A scratch agent used only by these tests.',
       'description: >\n  A scratch agent\n  used only by these tests.'
     )
@@ -117,7 +117,7 @@ test('the Claude projection is the neutral source, byte for byte', () => {
     use: ({ root }) => {
       generateProjection({ root })
 
-      assert.equal(readText({ path: OUTPUT_PATH, root }), SOURCE)
+      assert.equal(readText({ path: OUTPUT_PATH, root }), sourceFixture)
     }
   })
 })
@@ -166,7 +166,7 @@ test('the manifest records the sha256 of every rendered output', () => {
           ])
         )
       )
-      assert.equal(manifest.outputs[OUTPUT_PATH], sha256({ value: SOURCE }))
+      assert.equal(manifest.outputs[OUTPUT_PATH], sha256({ value: sourceFixture }))
     }
   })
 })
@@ -219,7 +219,7 @@ test('given an output checked out with CRLF endings, the checker sees no drift',
       generateProjection({ root })
       writeFileSync(
         resolve(root, OUTPUT_PATH),
-        SOURCE.replaceAll('\n', '\r\n')
+        sourceFixture.replaceAll('\n', '\r\n')
       )
 
       assert.deepEqual(checkProjection({ root }).failures, [])
@@ -255,7 +255,7 @@ test('given no manifest, the checker reports it missing', () => {
 
 test('given a source carrying a field outside the closed schema, generation fails and writes nothing', () => {
   inScratch({
-    source: SOURCE.replace(
+    source: sourceFixture.replace(
       'model: sonnet',
       'model: sonnet\nsandbox: read-only'
     ),
@@ -276,7 +276,7 @@ test('given a source carrying a field outside the closed schema, generation fail
 
 test('given a source missing a required field, generation fails and writes nothing', () => {
   inScratch({
-    source: SOURCE.replace('tools: Read, Grep\n', ''),
+    source: sourceFixture.replace('tools: Read, Grep\n', ''),
     use: ({ root }) => {
       assert.throws(
         () => generateProjection({ root }),
@@ -289,7 +289,7 @@ test('given a source missing a required field, generation fails and writes nothi
 
 test('given a source whose declared name disagrees with its filename, generation fails', () => {
   inScratch({
-    source: SOURCE.replace('name: scratch-agent', 'name: other-agent'),
+    source: sourceFixture.replace('name: scratch-agent', 'name: other-agent'),
     use: ({ root }) => {
       assert.throws(() => generateProjection({ root }), /is filed as/)
       assert.throws(() => readText({ path: OUTPUT_PATH, root }), /ENOENT/)

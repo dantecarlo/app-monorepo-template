@@ -44,10 +44,10 @@ export const TEXT_EXTENSIONS = new Set([
 ])
 
 // root package.json
-export const rootPkgPath = 'package.json'
+export const ROOT_PKG_PATH = 'package.json'
 
 // apps/mobile/app.json
-export const appJsonPath = 'apps/mobile/app.json'
+export const APP_JSON_PATH = 'apps/mobile/app.json'
 
 // packages/i18n catalogs — rewrite the canonical `app.name` display name in
 // every locale so it stays in sync with app.json expo.name (and, via APP_NAME,
@@ -59,15 +59,14 @@ export const I18N_LOCALE_PATHS = [
 ]
 
 // tsconfig.base.json — rename '@app/*' path key
-export const tsconfigPath = 'tsconfig.base.json'
+export const TSCONFIG_PATH = 'tsconfig.base.json'
 
 // turbo.json — rename @app/ task keys
-export const turboPath = 'turbo.json'
+export const TURBO_PATH = 'turbo.json'
 
 // .agents/harness.config.json — the identity block names the project. Each
 // value is replaced in place, so every other block, every $comment and the
 // line endings stay byte for byte. The repository is the bare name: init
 // knows no owner, and the project writes owner/name there later.
-export const harnessConfigPath = '.agents/harness.config.json'
+export const HARNESS_CONFIG_PATH = '.agents/harness.config.json'
 
-export const allFiles = []

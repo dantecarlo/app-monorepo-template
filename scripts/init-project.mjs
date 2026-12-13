@@ -48,12 +48,11 @@ import {
   TEMPLATE_NAMESPACE,
   TEMPLATE_SLUG,
   TEXT_EXTENSIONS,
-  allFiles,
-  appJsonPath,
-  harnessConfigPath,
-  rootPkgPath,
-  tsconfigPath,
-  turboPath
+  APP_JSON_PATH,
+  HARNESS_CONFIG_PATH,
+  ROOT_PKG_PATH,
+  TSCONFIG_PATH,
+  TURBO_PATH
 } from './init-project.constant.mjs'
 
 // ---------------------------------------------------------------------------
@@ -92,24 +91,23 @@ const titleSlug = slug
 
 const toRel = ({ file }) => relative(REPO_ROOT, file).split(sep).join('/')
 
-const collectTextFiles = ({ dir, acc }) => {
-  for (const entry of readdirSync(dir)) {
-    if (IGNORED_DIRS.has(entry)) continue
-    const full = join(dir, entry)
-    const stats = statSync(full)
-    if (stats.isDirectory()) {
-      collectTextFiles({ acc, dir: full })
-      continue
-    }
-    // Match single-segment extensions like .ts, .tsx, .json, etc.
-    const singleExt = entry.includes('.')
-      ? '.' + entry.split('.').pop()
-      : ''
-    if (TEXT_EXTENSIONS.has(singleExt) && !KEPT_FILES.has(toRel({ file: full }))) {
-      acc.push(full)
-    }
-  }
-}
+// Every text file under `dir` that init rewrites, skipping the ignored
+// folders and the files it keeps as they are.
+const collectTextFiles = ({ dir }) =>
+  readdirSync(dir)
+    .filter((entry) => !IGNORED_DIRS.has(entry))
+    .flatMap((entry) => {
+      const full = join(dir, entry)
+      if (statSync(full).isDirectory()) return collectTextFiles({ dir: full })
+      // Match single-segment extensions like .ts, .tsx, .json, etc.
+      const singleExt = entry.includes('.')
+        ? '.' + entry.split('.').pop()
+        : ''
+      return TEXT_EXTENSIONS.has(singleExt) &&
+        !KEPT_FILES.has(toRel({ file: full }))
+        ? [full]
+        : []
+    })
 
 // ---------------------------------------------------------------------------
 // JSON helpers — structured edits to preserve formatting intent.
@@ -149,11 +147,11 @@ if (rootPkg.name === slug) {
 const touched = []
 
 rootPkg.name = slug
-writeJson({ data: rootPkg, path: rootPkgPath })
-touched.push(rootPkgPath)
+writeJson({ data: rootPkg, path: ROOT_PKG_PATH })
+touched.push(ROOT_PKG_PATH)
 
 try {
-  const appJson = readJson({ path: appJsonPath })
+  const appJson = readJson({ path: APP_JSON_PATH })
   appJson.expo.name = titleSlug
   appJson.expo.scheme = slug
   appJson.expo.slug = slug
@@ -161,8 +159,8 @@ try {
   appJson.expo.android.package = bundleId
   appJson.expo.ios = appJson.expo.ios ?? {}
   appJson.expo.ios.bundleIdentifier = bundleId
-  writeJson({ data: appJson, path: appJsonPath })
-  touched.push(appJsonPath)
+  writeJson({ data: appJson, path: APP_JSON_PATH })
+  touched.push(APP_JSON_PATH)
 } catch {
   console.warn('init-project: WARN — apps/mobile/app.json not found; skipped.')
 }
@@ -183,20 +181,20 @@ for (const localePath of I18N_LOCALE_PATHS) {
 }
 
 try {
-  const tsconfig = readJson({ path: tsconfigPath })
+  const tsconfig = readJson({ path: TSCONFIG_PATH })
   if (tsconfig.compilerOptions?.paths?.['@app/*']) {
     tsconfig.compilerOptions.paths[`@${slug}/*`] =
       tsconfig.compilerOptions.paths['@app/*']
     delete tsconfig.compilerOptions.paths['@app/*']
-    writeJson({ data: tsconfig, path: tsconfigPath })
-    touched.push(tsconfigPath)
+    writeJson({ data: tsconfig, path: TSCONFIG_PATH })
+    touched.push(TSCONFIG_PATH)
   }
 } catch {
   console.warn('init-project: WARN — tsconfig.base.json not found; skipped.')
 }
 
 try {
-  const turbo = readJson({ path: turboPath })
+  const turbo = readJson({ path: TURBO_PATH })
   const tasks = turbo.tasks ?? {}
   const renamedTasks = {}
   for (const [key, val] of Object.entries(tasks)) {
@@ -206,8 +204,8 @@ try {
     renamedTasks[newKey] = val
   }
   turbo.tasks = renamedTasks
-  writeJson({ data: turbo, path: turboPath })
-  touched.push(turboPath)
+  writeJson({ data: turbo, path: TURBO_PATH })
+  touched.push(TURBO_PATH)
 } catch {
   console.warn('init-project: WARN — turbo.json not found; skipped.')
 }
@@ -220,7 +218,7 @@ try {
     product: slug,
     repository: slug
   }
-  const raw = readFileSync(resolve(REPO_ROOT, harnessConfigPath), 'utf8')
+  const raw = readFileSync(resolve(REPO_ROOT, HARNESS_CONFIG_PATH), 'utf8')
   const updated = Object.entries(slugIdentity).reduce(
     (text, [key, value]) =>
       text.replace(
@@ -234,17 +232,17 @@ try {
     ([key, value]) => identity?.[key] === value
   )
   if (named) {
-    writeFileSync(resolve(REPO_ROOT, harnessConfigPath), updated, 'utf8')
-    touched.push(harnessConfigPath)
+    writeFileSync(resolve(REPO_ROOT, HARNESS_CONFIG_PATH), updated, 'utf8')
+    touched.push(HARNESS_CONFIG_PATH)
   } else {
     console.warn(
-      `init-project: WARN — ${harnessConfigPath} holds no identity block ` +
+      `init-project: WARN — ${HARNESS_CONFIG_PATH} holds no identity block ` +
         'with product, packageScope and repository; skipped.'
     )
   }
 } catch {
   console.warn(
-    `init-project: WARN — ${harnessConfigPath} not found or invalid; skipped.`
+    `init-project: WARN — ${HARNESS_CONFIG_PATH} not found or invalid; skipped.`
   )
 }
 
@@ -252,7 +250,7 @@ try {
 // 2. Walk all package.json files and rename @app/* names.
 // ---------------------------------------------------------------------------
 
-collectTextFiles({ acc: allFiles, dir: REPO_ROOT })
+const allFiles = collectTextFiles({ dir: REPO_ROOT })
 
 for (const file of allFiles) {
   const rel = toRel({ file })

@@ -15,7 +15,7 @@ import { RuleTester } from 'eslint'
 import tseslint from 'typescript-eslint'
 
 import {
-  ANALYTICS_PII_KEYS,
+  analyticsPiiKeys,
   isPiiPropertyKey,
   readPiiKeys
 } from './analytics-property.detect.mjs'
@@ -145,7 +145,7 @@ export const registerAnalyticsPropertyCases = () => {
   })
 
   test('no-analytics-pii-property reads the keys from the PII list source', () => {
-    assert.ok(ANALYTICS_PII_KEYS.includes('email'))
+    assert.ok(analyticsPiiKeys.includes('email'))
     assert.equal(isPiiPropertyKey({ key: 'iban' }), false)
 
     const piiKeys = readPiiKeys({

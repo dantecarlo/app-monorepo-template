@@ -37,7 +37,7 @@ import {
 } from './session-start.constant.mjs'
 export { SESSION_ARGV } from './session-start.constant.mjs'
 
-const TIMED_OUT = Symbol('timed out')
+const timedOut = Symbol('timed out')
 
 /** The contract of this checkout and the reaper's entry point. */
 export const loadReaper = async () => {
@@ -105,7 +105,7 @@ export const sessionStart = async ({
   // unsettled-await exit 13; `finally` clears it.
   const { promise: deadline, resolve: done } = Promise.withResolvers()
   const timer = setTimeout(
-    () => done(TIMED_OUT),
+    () => done(timedOut),
     boundMs ??
       (loaded?.contract.boundSeconds ?? FALLBACK_BOUND_SECONDS) *
         MS_PER_SECOND +
@@ -116,7 +116,7 @@ export const sessionStart = async ({
       reportMcp({ checkMcp, stderr, stdout }),
       deadline
     ])
-    if (checked === TIMED_OUT) {
+    if (checked === timedOut) {
       stderr(HUNG_CHECK)
       return EXIT_OK
     }
@@ -133,7 +133,7 @@ export const sessionStart = async ({
       }),
       deadline
     ])
-    if (outcome === TIMED_OUT) {
+    if (outcome === timedOut) {
       stderr(`${LABEL}: the session-start reaper outlasted its bound; the session goes on`)
     } else if (outcome !== EXIT_OK || errors.length > 0) {
       stderr(oneLine({ code: outcome, lines: errors }))

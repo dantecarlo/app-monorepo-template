@@ -33,7 +33,12 @@
 // ---------------------------------------------------------------------------
 
 import { loadContract } from './contract.mjs'
-import { holderRuns, LOCK_PATH, lockHolder, takeLock } from './lock.mjs'
+import {
+  holderRuns,
+  lockHolder,
+  lockPath as defaultLockPath,
+  takeLock
+} from './lock.mjs'
 import { planReap } from './plan.mjs'
 import { endTrees, listProcesses } from './platform.mjs'
 import {
@@ -306,7 +311,7 @@ export const runReaper = async ({
   argv,
   clock = Date.now,
   contract,
-  lockPath = LOCK_PATH,
+  lockPath = defaultLockPath,
   platform = process.platform,
   selfPid = process.pid,
   signal,

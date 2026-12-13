@@ -67,7 +67,7 @@ export const entryOf = ({ name, shape }) =>
 // The contract's shape
 // ---------------------------------------------------------------------------
 
-const OWN_SCOPES = new Set(Object.values(OWN_SCOPE))
+const ownScopes = new Set(Object.values(OWN_SCOPE))
 
 const layerShapeFindings = ({ index, layer }) => {
   const where = `layer ${index + 1}${isText(layer?.id) ? ` (${layer.id})` : ''}`
@@ -81,7 +81,7 @@ const layerShapeFindings = ({ index, layer }) => {
     ...(Array.isArray(layer.imports)
       ? []
       : [`${where} has no imports list`]),
-    ...(OWN_SCOPES.has(layer.own)
+    ...(ownScopes.has(layer.own)
       ? []
       : [`${where} has an own scope that is not any, block or none`]),
     ...(layer.own === OWN_SCOPE.BLOCK && !layer.block

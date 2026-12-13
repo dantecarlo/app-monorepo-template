@@ -42,10 +42,10 @@ import { judgeRouteCache } from './route-cache.detect.mjs'
 import {
   REPO_ROOT,
   WEB_APP_DIR,
-  checkIds,
-  middlewarePath,
-  nextConfigPath,
-  sentryFiles
+  CHECK_IDS,
+  MIDDLEWARE_PATH,
+  NEXT_CONFIG_PATH,
+  SENTRY_FILES
 } from './verify-security-static.constant.mjs'
 
 // ---------------------------------------------------------------------------
@@ -160,10 +160,10 @@ if (failures.length === failuresBefore39) {
 // CHECK 40 — middleware wires originGuard.assertTrustedOrigin
 // ---------------------------------------------------------------------------
 
-if (!exists(middlewarePath)) {
-  fail('40', middlewarePath, 'File not found — origin-lock middleware is missing')
+if (!exists(MIDDLEWARE_PATH)) {
+  fail('40', MIDDLEWARE_PATH, 'File not found — origin-lock middleware is missing')
 } else {
-  const text = readText(middlewarePath)
+  const text = readText(MIDDLEWARE_PATH)
   const hasOriginGuardImport = /originGuard/.test(text)
   const hasAssertCall = /assertTrustedOrigin/.test(text)
   const has403Response = /403/.test(text)
@@ -171,13 +171,13 @@ if (!exists(middlewarePath)) {
     pass('40', 'middleware.ts wires originGuard.assertTrustedOrigin and returns 403 on failure')
   } else {
     if (!hasOriginGuardImport) {
-      fail('40', middlewarePath, 'Does not import originGuard')
+      fail('40', MIDDLEWARE_PATH, 'Does not import originGuard')
     }
     if (!hasAssertCall) {
-      fail('40', middlewarePath, 'Does not call assertTrustedOrigin')
+      fail('40', MIDDLEWARE_PATH, 'Does not call assertTrustedOrigin')
     }
     if (!has403Response) {
-      fail('40', middlewarePath, 'Does not return 403 for untrusted requests')
+      fail('40', MIDDLEWARE_PATH, 'Does not return 403 for untrusted requests')
     }
   }
 }
@@ -186,10 +186,10 @@ if (!exists(middlewarePath)) {
 // CHECK 41 — required security headers in next.config.ts
 // ---------------------------------------------------------------------------
 
-if (!exists(nextConfigPath)) {
-  fail('41', nextConfigPath, 'File not found — next.config.ts is missing')
+if (!exists(NEXT_CONFIG_PATH)) {
+  fail('41', NEXT_CONFIG_PATH, 'File not found — next.config.ts is missing')
 } else {
-  const text = readText(nextConfigPath)
+  const text = readText(NEXT_CONFIG_PATH)
   const REQUIRED_HEADERS = [
     'X-Frame-Options',
     'X-Content-Type-Options',
@@ -200,7 +200,7 @@ if (!exists(nextConfigPath)) {
     (header) => !text.includes(header)
   )
   missingHeaders.forEach((header) => {
-    fail('41', nextConfigPath, `Required security header missing: ${header}`)
+    fail('41', NEXT_CONFIG_PATH, `Required security header missing: ${header}`)
   })
   if (missingHeaders.length === 0) {
     pass('41', `All ${REQUIRED_HEADERS.length} required security headers present in next.config.ts`)
@@ -225,7 +225,7 @@ if (!sentryInstalled) {
   pass('42', 'Sentry is not installed (@sentry/nextjs is no web dependency): no Sentry config to check')
 }
 
-for (const sentryFile of sentryInstalled ? sentryFiles : []) {
+for (const sentryFile of sentryInstalled ? SENTRY_FILES : []) {
   if (!exists(sentryFile)) {
     fail('42', sentryFile, 'Sentry config file not found')
     continue
@@ -267,7 +267,7 @@ routeCache.passes.forEach(({ detail }) => pass('46', detail))
 // ---------------------------------------------------------------------------
 
 const failedChecks = Array.from(new Set(failures.map((f) => f.check)))
-const passedChecks = checkIds.filter((id) => !failedChecks.includes(id))
+const passedChecks = CHECK_IDS.filter((id) => !failedChecks.includes(id))
 
 console.log('\nverify-security-static results:')
 console.log('─'.repeat(50))
@@ -286,7 +286,7 @@ if (failures.length > 0) {
 
 console.log('')
 console.log(
-  `verify-security-static: ${passedChecks.length}/${checkIds.length} checks passed, ` +
+  `verify-security-static: ${passedChecks.length}/${CHECK_IDS.length} checks passed, ` +
     `${failures.length} violation(s) found; ` +
     `#46 judged ${routeCache.routes.judged} of ${routeCache.routes.found} server route(s).`
 )

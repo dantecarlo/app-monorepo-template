@@ -3,7 +3,7 @@
 // ci-windows — a test case that skips on POSIX because it only means
 // something on Windows is a skipped check unless CI runs it on Windows (the
 // LAW "A check is never forced or skipped", AGENTS.md). Every tracked test
-// file whose `skip:` tests `process.platform !== 'win32'` or `!IS_WINDOWS`
+// file whose `skip:` tests `process.platform !== 'win32'` or `!isWindows`
 // must be run by a step of the `windows-process-trees` job of
 // `.github/workflows/ci.yml`: a `node --test <file>` naming it, or a
 // `pnpm <script>` whose root package.json script does.
@@ -27,7 +27,7 @@ const WORKFLOW = '.github/workflows/ci.yml'
 const JOB = 'windows-process-trees'
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u
 const WINDOWS_SKIP =
-  /skip:\s*(?:process\.platform\s*!==\s*['"]win32['"]|!IS_WINDOWS\b)/u
+  /skip:\s*(?:process\.platform\s*!==\s*['"]win32['"]|!(?:IS_WINDOWS|isWindows)\b)/u
 const NODE_TEST = /\bnode\s+--test\s+(?<files>[^&|;]+)/gu
 const PNPM_SCRIPT = /^pnpm\s+(?:run\s+)?(?<script>[\w:.-]+)\s*$/u
 const RUN = /^\s+run:\s*(?<command>.+)$/u

@@ -54,8 +54,8 @@ const rangeSource = ({ first, last }) =>
     ? `\\u{${hexOf({ codePoint: first })}}`
     : `\\u{${hexOf({ codePoint: first })}}-\\u{${hexOf({ codePoint: last })}}`
 
-const INVISIBLE_SOURCE = `[${INVISIBLE.map(rangeSource).join('')}]`
-const ANY_INVISIBLE = new RegExp(INVISIBLE_SOURCE, 'u')
+const invisibleSource = `[${INVISIBLE.map(rangeSource).join('')}]`
+const anyInvisible = new RegExp(invisibleSource, 'u')
 
 const kindOf = ({ codePoint }) =>
   INVISIBLE.find(({ first, last }) => codePoint >= first && codePoint <= last)
@@ -74,7 +74,7 @@ const rangesOf = ({ kind }) =>
     .join(', ')
 
 const lineFindings = ({ line, number, path }) =>
-  [...line.matchAll(new RegExp(INVISIBLE_SOURCE, 'gu'))].flatMap((match) => {
+  [...line.matchAll(new RegExp(invisibleSource, 'gu'))].flatMap((match) => {
     const codePoint = match[0].codePointAt(0)
     if (isAllowed({ codePoint, path })) return []
     const column = [...line.slice(0, match.index)].length + FIRST_POSITION
@@ -92,7 +92,7 @@ const lineFindings = ({ line, number, path }) =>
   })
 
 const fileFindings = ({ path, text }) =>
-  ANY_INVISIBLE.test(text)
+  anyInvisible.test(text)
     ? text
         .split(LINE_BREAK)
         .flatMap((line, index) =>

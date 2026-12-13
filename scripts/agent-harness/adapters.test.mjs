@@ -58,7 +58,7 @@ const RENDERERS = [
   { adapter: 'copilot', render: renderCopilotAgent }
 ]
 
-const YAML_RENDERERS = RENDERERS.filter(
+const yamlRenderers = RENDERERS.filter(
   ({ adapter }) => adapter !== 'codex'
 )
 
@@ -105,7 +105,7 @@ RENDERERS.forEach(({ adapter, render }) => {
 // A plain YAML scalar cannot hold ": ", so a description such as
 // "Read-only: never edits files." makes the whole frontmatter fail to parse.
 // A JSON string is a valid YAML double-quoted scalar.
-YAML_RENDERERS.forEach(({ adapter, render }) => {
+yamlRenderers.forEach(({ adapter, render }) => {
   test(`given a description carrying a colon and a quote, ${adapter} writes it as one YAML string`, () => {
     const description = 'Reviews "the" diff. Read-only: never edits files.'
     const line = render({

@@ -24,18 +24,18 @@ import { gitFreeEnv } from './git-free-env.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CHECK = join(HERE, 'verify-doc-paths.mjs')
-const TEN_LINES = `${Array.from({ length: 10 }, (_, i) => `line ${i}`).join('\n')}\n`
+const tenLines = `${Array.from({ length: 10 }, (_, i) => `line ${i}`).join('\n')}\n`
 
 // A tree of one script of ten lines and one folder.
-const TREE = {
+const tree = {
   directories: new Set(['scripts', 'docs']),
-  files: new Map([['scripts/a.mjs', TEN_LINES]]),
+  files: new Map([['scripts/a.mjs', tenLines]]),
   roots: new Set(['scripts', 'docs']),
   childrenOf: () => []
 }
 
 const judge = ({ text, path = 'docs/x.md' }) =>
-  docPathFindings({ docs: [{ path, text }], tree: TREE })
+  docPathFindings({ docs: [{ path, text }], tree: tree })
 
 test('a cited path that does not exist is refused', () => {
   const findings = judge({ text: 'intro\nsee `scripts/gone.mjs` here\n' })
@@ -132,7 +132,7 @@ test('the check run over a tree that cites a missing path exits 1 and names it',
   withScratchTree({
     files: {
       'docs/x.md': 'see `scripts/gone.mjs` and `scripts/a.mjs:2`\n',
-      'scripts/a.mjs': TEN_LINES
+      'scripts/a.mjs': tenLines
     },
     origin: 'https://example.invalid/x.git',
     prefix: 'verify-doc-paths-',
@@ -157,9 +157,9 @@ test("a skill's own relative path resolves from its folder", () => {
       '.claude/skills/own/scripts'
     ]),
     files: new Map([
-      ['scripts/a.mjs', TEN_LINES],
-      ['.claude/skills/own/scripts/bin.mjs', TEN_LINES],
-      ['.claude/skills/own/refs.md', TEN_LINES]
+      ['scripts/a.mjs', tenLines],
+      ['.claude/skills/own/scripts/bin.mjs', tenLines],
+      ['.claude/skills/own/refs.md', tenLines]
     ]),
     childrenOf: (dir) =>
       dir === '.claude/skills/own' ? ['scripts', 'refs.md'] : [],
@@ -190,7 +190,7 @@ test('a skill path that resolves from neither the root nor its folder is refused
       }
     ],
     tree: {
-      ...TREE,
+      ...tree,
       childrenOf: () => [],
       directories: new Set(['scripts', '.claude/skills/own']),
       roots: new Set(['scripts', '.claude'])

@@ -180,6 +180,12 @@ The owner approved the three recommendations on 2026-12-05 at 09:01:
   skill emits (ARCH-11).
 - **Q3.** A golden test lints the TypeScript fences of each scaffolding skill (LINT-13), for the
   eight skills the 07:57 rule names.
+- **Q5.** Option C left open an object that mixes data and functions. The owner chose B on
+  2026-12-13 at 10:24 (translated from Spanish): "B". An object or array that holds a function
+  is behaviour: named in camelCase and left where it is; pure data is an ALL_CAPS constant in a
+  `*.constant.*` file (LINT-06, LINT-07). So an ESLint rule object is no constant, and the gate
+  companions' exported `CASES`, cases that hold `context` functions, become `cases`, the
+  harness's contract renamed with them.
 
 ## Open questions
 

@@ -71,10 +71,10 @@ const missingSections = ({ document }) => {
   return REQUIRED_SECTIONS.filter((heading) => !lines.includes(heading))
 }
 
-const STANDARD = readFileSync(STANDARD_PATH, 'utf8')
-const EVENTS = eventsOf({ source: readFileSync(EVENTS_PATH, 'utf8') })
+const standard = readFileSync(STANDARD_PATH, 'utf8')
+const events = eventsOf({ source: readFileSync(EVENTS_PATH, 'utf8') })
 
-const FIXTURE = [
+const fixture = [
   '# Standard',
   '',
   EVENTS_HEADING,
@@ -88,18 +88,18 @@ const FIXTURE = [
 ].join('\r\n')
 
 test('every event of the closed list is listed in docs/analytics.md', () => {
-  assert.deepEqual(EVENTS, ['control_pressed', 'screen_viewed'])
+  assert.deepEqual(events, ['control_pressed', 'screen_viewed'])
   assert.deepEqual(
-    missingEvents({ document: STANDARD, events: EVENTS }),
+    missingEvents({ document: standard, events: events }),
     []
   )
-  assert.deepEqual(missingSections({ document: STANDARD }), [])
+  assert.deepEqual(missingSections({ document: standard }), [])
 })
 
 test('an event of the closed list missing from the document is named', () => {
   assert.deepEqual(
     missingEvents({
-      document: FIXTURE,
+      document: fixture,
       events: ['control_pressed', 'screen_viewed']
     }),
     ['control_pressed']
@@ -109,7 +109,7 @@ test('an event of the closed list missing from the document is named', () => {
 test('a section of the standard missing from the document is named', () => {
   assert.deepEqual(
     missingSections({
-      document: STANDARD.replace(/\r?\n## Volume\r?\n/u, '\n')
+      document: standard.replace(/\r?\n## Volume\r?\n/u, '\n')
     }),
     ['## Volume']
   )

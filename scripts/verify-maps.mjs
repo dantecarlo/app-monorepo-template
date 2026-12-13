@@ -81,7 +81,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { root: { default: REPO_ROOT, type: 'string' } }
 })
-const ROOT = resolve(values.root)
+const scanRoot = resolve(values.root)
 
 const isHexExemptPath = (absPath) => {
   const normalized = absPath.replaceAll('\\', '/')
@@ -89,9 +89,9 @@ const isHexExemptPath = (absPath) => {
 }
 
 // The apps of the workspace.
-const appRoots = listApps({ root: ROOT })
+const appRoots = listApps({ root: scanRoot })
 
-const toRepoRel = (absPath) => absPath.replace(`${ROOT}/`, '')
+const toRepoRel = (absPath) => absPath.replace(`${scanRoot}/`, '')
 
 const isTestFile = (name) => /\.test\.[cm]?[jt]sx?$/.test(name)
 
@@ -102,7 +102,7 @@ const isTestInfra = (path) => {
 
 const exists = (repoRelPath) => {
   try {
-    statSync(resolve(ROOT, repoRelPath))
+    statSync(resolve(scanRoot, repoRelPath))
     return true
   } catch {
     return false
@@ -127,7 +127,7 @@ const verifyMapPaths = () => {
     return { missing: [], ok: false, reason: `${GLOBAL_MAP} not found` }
   }
 
-  const content = readFileSync(resolve(ROOT, GLOBAL_MAP), 'utf8')
+  const content = readFileSync(resolve(scanRoot, GLOBAL_MAP), 'utf8')
   const referenced = new Set()
 
   for (const match of content.matchAll(PATH_TOKEN)) {
@@ -300,7 +300,7 @@ const auditFile = ({ file, hexOffenders, numericOffenders }) => {
 const auditLiterals = (roots) => {
   const files = []
   for (const root of roots) {
-    const abs = resolve(ROOT, root)
+    const abs = resolve(scanRoot, root)
     try {
       if (statSync(abs).isDirectory()) collectFiles(abs, files)
     } catch {
@@ -345,7 +345,7 @@ const verifyReverseMapCoverage = ({ mapContent }) => {
 
   for (const appRoot of appRoots) {
     for (const subdir of ['services', 'screens']) {
-      const parentPath = resolve(ROOT, appRoot, 'src', subdir)
+      const parentPath = resolve(scanRoot, appRoot, 'src', subdir)
       const domains = listPascalDirs({ parentPath })
       for (const domain of domains) {
         const stem = `${appRoot}/src/${subdir}/${domain}`
@@ -377,7 +377,7 @@ const literals = auditLiterals(scanRoots)
 // Load map content once for check (D).
 const mapContent = (() => {
   try {
-    return readFileSync(resolve(ROOT, GLOBAL_MAP), 'utf8')
+    return readFileSync(resolve(scanRoot, GLOBAL_MAP), 'utf8')
   } catch {
     return ''
   }

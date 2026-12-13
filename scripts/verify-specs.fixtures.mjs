@@ -91,16 +91,15 @@ export const regionedSpec = ({
     requirements: [requirement(), region({ lines: [regionRequirement] })]
   })
 
-export const PROPOSAL = [
-  '# Proposal: a change',
-  '',
-  '> **Status:** open',
-  '',
-  '## Why',
-  '## What changes',
-  '## Out of scope',
+export const PROPOSAL =
+  '# Proposal: a change\n' +
+  '\n' +
+  '> **Status:** open\n' +
+  '\n' +
+  '## Why\n' +
+  '## What changes\n' +
+  '## Out of scope\n' +
   '## Affected specs'
-].join('\n')
 
 export const change = ({
   deltas = [],

@@ -64,7 +64,7 @@ import {
 } from './verify-skill-frontmatter.constant.mjs'
 export { FINDING_KIND } from './verify-skill-frontmatter.constant.mjs'
 
-const NESTED = Symbol('nested')
+const nested = Symbol('nested')
 
 class FrontmatterError extends Error {
   constructor({ line, reason }) {
@@ -205,7 +205,7 @@ export const parseFrontmatter = ({ lines, offset = 0 }) => {
       })
     } else if (raw === '' || raw.startsWith('#')) {
       fields[key] = children.some((child) => !isBlank({ line: child }))
-        ? NESTED
+        ? nested
         : null
     } else {
       fields[key] = flowValue({ children, line: number, raw })
