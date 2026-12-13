@@ -5,7 +5,7 @@
 //
 // The NativeWind preset apps/mobile/tailwind.config.js loads. A themed
 // colour reads its --c-* variable, which the mobile root view declares
-// for the active theme (themeVars through NativeWind's vars()), so a class
+// for the active theme (THEME_VARS through NativeWind's vars()), so a class
 // follows the theme; a colour both themes share is written as itself. The
 // web reads theme.css instead and loads no JavaScript config.
 

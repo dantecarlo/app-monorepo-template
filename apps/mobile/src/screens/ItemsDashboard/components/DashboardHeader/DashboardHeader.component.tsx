@@ -1,4 +1,4 @@
-import { colors } from '@app/tokens'
+import { COLORS } from '@app/tokens'
 import { View } from 'react-native'
 
 import { AccentGradient } from '@/components/ui/AccentGradient'
@@ -14,7 +14,7 @@ export const DashboardHeader = () => {
     <View style={styles.root}>
       <View style={styles.wordmark}>
         <AccentGradient accessibilityLabel={appName} style={styles.badge}>
-          <Text style={[{ color: colors.accentInk }, styles.badgeText]}>
+          <Text style={[{ color: COLORS.accentInk }, styles.badgeText]}>
             {appName.charAt(0)}
           </Text>
         </AccentGradient>

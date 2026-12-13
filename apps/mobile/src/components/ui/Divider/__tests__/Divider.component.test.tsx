@@ -1,4 +1,4 @@
-import { colors, fontSize, spacing } from '@app/tokens'
+import { COLORS, FONT_SIZE, SPACING } from '@app/tokens'
 import { describe, expect, test } from 'vitest'
 
 import { Divider } from '@/components/ui/Divider/Divider.component'
@@ -10,7 +10,7 @@ const styleOf = ({ node }: { node: unknown }) =>
   JSON.parse(host({ node }).getAttribute('data-style') ?? '{}')
 
 const HAIRLINE_RULE = {
-  backgroundColor: colors.divider,
+  backgroundColor: COLORS.divider,
   flex: 1,
   height: 1
 }
@@ -18,7 +18,7 @@ const HAIRLINE_RULE = {
 describe('Divider', () => {
   test('renders the label between two rules', () => {
     const { container } = render(
-      <Divider label="or" style={{ marginVertical: spacing.lg }} />
+      <Divider label="or" style={{ marginVertical: SPACING.lg }} />
     )
     const root = host({ node: container }).firstElementChild as IHostNode
     const [before, label, after] = Array.from(root.children)
@@ -26,13 +26,13 @@ describe('Divider', () => {
     expect(styleOf({ node: root })).toEqual({
       alignItems: 'center',
       flexDirection: 'row',
-      gap: spacing.md,
-      marginVertical: spacing.lg
+      gap: SPACING.md,
+      marginVertical: SPACING.lg
     })
     expect(label).toBe(screen.getByText('or'))
     expect(styleOf({ node: label })).toMatchObject({
-      color: colors.text.tertiary,
-      fontSize: fontSize.caption.size
+      color: COLORS.text.tertiary,
+      fontSize: FONT_SIZE.caption.size
     })
     expect(styleOf({ node: before })).toEqual(HAIRLINE_RULE)
     expect(styleOf({ node: after })).toEqual(HAIRLINE_RULE)

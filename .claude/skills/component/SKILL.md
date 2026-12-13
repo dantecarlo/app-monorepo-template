@@ -181,7 +181,7 @@ look; a screen, a route entry and a container only position. This block is where
 
 <!-- region design-tokens -->
 
-- Every value is a token (`text-text-primary`, `max-w-content`, `px-pill-x`; `colors.accent` in a
+- Every value is a token (`text-text-primary`, `max-w-content`, `px-pill-x`; `COLORS.accent` in a
   React Native StyleSheet) or a step of Tailwind's scale (`px-2.75`). No raw colour, no palette
   colour (`bg-white/…`), no arbitrary value (`[…]`): `local/style-token-values` fails them. A value
   no token carries is added to `packages/tokens/src/tokens.constant.ts` first, then

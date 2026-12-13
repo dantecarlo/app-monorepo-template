@@ -208,7 +208,7 @@ an unreachable Supabase as the network error.
   `ui/` imports a UI kit or `tailwind-variants`. `local/style-positions-only`,
   `local/style-token-values` and `local/ui-kit-boundary` hold it. Every block builds its variants
   with the shared `tv` of `components/ui/variants.helper.ts`, which registers every token name
-  with tailwind-merge from the generated `themeNames` of `@app/tokens`: of two token classes of
+  with tailwind-merge from the generated `THEME_NAMES` of `@app/tokens`: of two token classes of
   one utility only the last stays (`p-sm p-lg` is `p-lg`), a token size (`text-button`) is never
   read as a colour, and a token shadow stays beside a shadow colour. A block's props name no kit
   type: its variants are unions its `*.constant.ts` declares, held to its `tv` config by

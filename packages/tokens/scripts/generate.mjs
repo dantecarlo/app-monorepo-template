@@ -90,20 +90,20 @@ const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0)
 const byName = (left, right) => compare(left.name, right.name)
 
 const isShared = ({ path, tokens }) =>
-  path.length === 1 && Object.hasOwn(tokens.sharedColors, path[0])
+  path.length === 1 && Object.hasOwn(tokens.SHARED_COLORS, path[0])
 
 // The themed colours of one theme, by output name. A theme that gives a
 // shared colour its own value, or lacks a themed colour the dark theme has,
 // stops the run: the outputs could not say it.
 const themedColours = ({ theme, tokens }) => {
-  const colours = leaves(tokens.themes[theme])
+  const colours = leaves(tokens.THEMES[theme])
   colours
     .filter(([path]) => isShared({ path, tokens }))
     .forEach(([[key], value]) => {
-      if (value !== tokens.sharedColors[key]) {
+      if (value !== tokens.SHARED_COLORS[key]) {
         throw new Error(
           `themes.${theme}.${key} is "${value}", but sharedColors.${key} ` +
-            `is "${tokens.sharedColors[key]}": a shared colour has one value`
+            `is "${tokens.SHARED_COLORS[key]}": a shared colour has one value`
         )
       }
     })
@@ -126,7 +126,7 @@ const themedByTheme = ({ tokens }) => {
 }
 
 const sharedColours = ({ tokens }) =>
-  leaves(tokens.sharedColors)
+  leaves(tokens.SHARED_COLORS)
     .map(([path, value]) => ({ name: nameOf(path), value }))
     .sort(byName)
 
@@ -150,11 +150,11 @@ const cssFamily = (family) =>
   /^[A-Za-z][\w-]*$/u.test(family) ? family : `'${family}'`
 
 const fontStack = ({ key, tokens }) => {
-  const loader = tokens.webFontVariable[key]
+  const loader = tokens.WEB_FONT_VARIABLE[key]
   return [
     ...(loader ? [`var(${loader})`] : []),
-    cssFamily(tokens.fontFamily[key]),
-    tokens.fontFallback
+    cssFamily(tokens.FONT_FAMILY[key]),
+    tokens.FONT_FALLBACK
   ].join(', ')
 }
 
@@ -185,14 +185,14 @@ const webThemeTokens = ({ tokens }) => {
   })
   const fonts = inNamespace({
     namespace: 'font',
-    pairs: Object.keys(tokens.fontFamily).map((key) => [
+    pairs: Object.keys(tokens.FONT_FAMILY).map((key) => [
       kebab(key),
       fontStack({ key, tokens })
     ])
   })
   const shadows = inNamespace({
     namespace: 'shadow',
-    pairs: Object.entries(tokens.shadows).map(([key, value]) => [
+    pairs: Object.entries(tokens.SHADOWS).map(([key, value]) => [
       kebab(key),
       value
     ])
@@ -200,14 +200,14 @@ const webThemeTokens = ({ tokens }) => {
   const motion = [
     ...inNamespace({
       namespace: 'duration',
-      pairs: scale({ format: ms, values: tokens.motion.duration })
+      pairs: scale({ format: ms, values: tokens.MOTION.duration })
     }),
     ...inNamespace({
       namespace: 'ease',
-      pairs: scale({ format: String, values: tokens.motion.easing })
+      pairs: scale({ format: String, values: tokens.MOTION.easing })
     })
   ]
-  const fontSizes = Object.entries(tokens.fontSize).flatMap(
+  const fontSizes = Object.entries(tokens.FONT_SIZE).flatMap(
     ([key, { lineHeight, size }]) => [
       { name: kebab(key), namespace: 'text', value: px(size) },
       {
@@ -222,22 +222,22 @@ const webThemeTokens = ({ tokens }) => {
     ...inNamespace({
       namespace: 'spacing',
       pairs: [
-        ...scale({ format: px, values: tokens.spacing }),
-        ...scale({ format: px, values: tokens.inset })
+        ...scale({ format: px, values: tokens.SPACING }),
+        ...scale({ format: px, values: tokens.INSET })
       ]
     }),
     ...inNamespace({
       namespace: 'container',
-      pairs: scale({ format: rem, values: tokens.layoutWidth })
+      pairs: scale({ format: rem, values: tokens.LAYOUT_WIDTH })
     }),
     ...inNamespace({
       namespace: 'radius',
-      pairs: scale({ format: px, values: tokens.radius })
+      pairs: scale({ format: px, values: tokens.RADIUS })
     }),
     ...fontSizes,
     ...inNamespace({
       namespace: 'text',
-      pairs: scale({ format: px, values: tokens.glyphSize })
+      pairs: scale({ format: px, values: tokens.GLYPH_SIZE })
     })
   ]
 
@@ -326,7 +326,7 @@ const jsLiteral = ({ depth = 0, inline = false, value }) => {
 
 // The preset's colours, in the dark theme's shape: a themed colour reads its
 // --c-* variable, which the mobile root view declares for the active theme
-// (themeVars through NativeWind's vars()), and a shared colour is written as
+// (THEME_VARS through NativeWind's vars()), and a shared colour is written as
 // itself.
 const presetColours = ({ tokens }) => {
   const visit = ({ path, value }) =>
@@ -340,7 +340,7 @@ const presetColours = ({ tokens }) => {
       : isShared({ path, tokens })
         ? value
         : `var(--c-${nameOf(path)})`
-  return visit({ path: [], value: tokens.themes.dark })
+  return visit({ path: [], value: tokens.THEMES.dark })
 }
 
 const renderNativewindPreset = ({ tokens }) => {
@@ -350,30 +350,30 @@ const renderNativewindPreset = ({ tokens }) => {
       extend: {
         colors: presetColours({ tokens }),
         spacing: pairs([
-          ...scale({ format: px, values: tokens.spacing }),
-          ...scale({ format: px, values: tokens.inset })
+          ...scale({ format: px, values: tokens.SPACING }),
+          ...scale({ format: px, values: tokens.INSET })
         ]),
         maxWidth: pairs(
-          scale({ format: rem, values: tokens.layoutWidth })
+          scale({ format: rem, values: tokens.LAYOUT_WIDTH })
         ),
-        borderRadius: pairs(scale({ format: px, values: tokens.radius })),
+        borderRadius: pairs(scale({ format: px, values: tokens.RADIUS })),
         fontFamily: pairs(
-          Object.entries(tokens.fontFamily).map(([key, family]) => [
+          Object.entries(tokens.FONT_FAMILY).map(([key, family]) => [
             kebab(key),
-            [family, tokens.fontFallback]
+            [family, tokens.FONT_FALLBACK]
           ])
         ),
         fontSize: pairs([
-          ...Object.entries(tokens.fontSize).map(
+          ...Object.entries(tokens.FONT_SIZE).map(
             ([key, { lineHeight, size }]) => [
               kebab(key),
               [px(size), { lineHeight: px(lineHeight) }]
             ]
           ),
-          ...scale({ format: px, values: tokens.glyphSize })
+          ...scale({ format: px, values: tokens.GLYPH_SIZE })
         ]),
         boxShadow: pairs(
-          Object.entries(tokens.shadows).map(([key, value]) => [
+          Object.entries(tokens.SHADOWS).map(([key, value]) => [
             kebab(key),
             value
           ])
@@ -387,7 +387,7 @@ const renderNativewindPreset = ({ tokens }) => {
     '//',
     '// The NativeWind preset apps/mobile/tailwind.config.js loads. A themed',
     '// colour reads its --c-* variable, which the mobile root view declares',
-    "// for the active theme (themeVars through NativeWind's vars()), so a class",
+    "// for the active theme (THEME_VARS through NativeWind's vars()), so a class",
     '// follows the theme; a colour both themes share is written as itself. The',
     '// web reads theme.css instead and loads no JavaScript config.',
     '',
@@ -411,14 +411,14 @@ const renderThemeVars = ({ tokens }) => {
   return [
     ...HEADER.map((line) => `// ${line}`),
     '',
-    "import type { ThemeEnumType } from '#src/tokens.constant'",
+    "import type { ThemeEnumType } from '#src/tokens.type'",
     '',
     '/**',
     ' * The --c-* variable of every themed colour, per theme: the map',
     " * NativeWind's vars() takes, so a class utility can read the active",
     ' * theme. A shared colour never changes with the theme and is not here.',
     ' */',
-    'export const themeVars = {',
+    'export const THEME_VARS = {',
     '  dark: {',
     entries('dark'),
     '  },',
@@ -498,7 +498,7 @@ const renderThemeNames = ({ tokens }) => {
     " * --duration-*, is not here. Plain data: the web's shared tv registers",
     ' * it with tailwind-merge, so a new token merges with no code change.',
     ' */',
-    'export const themeNames = {',
+    'export const THEME_NAMES = {',
     ...namespaces.flatMap(([namespace, names], index) =>
       tsNames({ last: index === namespaces.length - 1, names, namespace })
     ),

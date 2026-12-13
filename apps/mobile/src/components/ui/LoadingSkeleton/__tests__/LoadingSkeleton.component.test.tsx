@@ -1,5 +1,5 @@
 import { LANGUAGE, RESOURCES } from '@app/i18n'
-import { ThemeEnum } from '@app/tokens'
+import { THEME } from '@app/tokens'
 import { describe, expect, test, vi } from 'vitest'
 
 // The shimmer runs on the native UI thread; here it is a plain view.
@@ -60,7 +60,7 @@ describe('LoadingSkeleton', () => {
       )
     ).toEqual([
       SKELETON_SHIMMER_START,
-      skeletonShimmerMid[ThemeEnum.DARK],
+      skeletonShimmerMid[THEME.DARK],
       SKELETON_SHIMMER_END
     ])
   })

@@ -1,10 +1,4 @@
-import {
-  colors,
-  fontFamily,
-  fontSize,
-  ThemeEnum,
-  themes
-} from '@app/tokens'
+import { COLORS, FONT_FAMILY, FONT_SIZE, THEME, THEMES } from '@app/tokens'
 import { createElement } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
@@ -36,17 +30,17 @@ const styleOf = ({ node }: { node: unknown }) =>
 
 describe('Text', () => {
   afterEach(() => {
-    applyTheme({ theme: ThemeEnum.DARK })
+    applyTheme({ theme: THEME.DARK })
   })
 
   test("renders a variant's typography", () => {
     render(<Text variant="caption">Updated</Text>)
 
     expect(styleOf({ node: screen.getByText('Updated') })).toEqual({
-      color: colors.text.tertiary,
-      fontFamily: `${fontFamily.body}_400Regular`,
-      fontSize: fontSize.caption.size,
-      lineHeight: fontSize.caption.lineHeight
+      color: COLORS.text.tertiary,
+      fontFamily: `${FONT_FAMILY.body}_400Regular`,
+      fontSize: FONT_SIZE.caption.size,
+      lineHeight: FONT_SIZE.caption.lineHeight
     })
   })
 
@@ -56,31 +50,31 @@ describe('Text', () => {
         <Text style={{ marginTop: 4 }} variant="title">
           Items
         </Text>
-        <Text style={{ color: colors.accentInk }}>A</Text>
+        <Text style={{ color: COLORS.accentInk }}>A</Text>
       </>
     )
 
     expect(styleOf({ node: screen.getByText('Items') })).toEqual({
-      color: colors.text.primary,
-      fontFamily: `${fontFamily.display}_600SemiBold`,
-      fontSize: fontSize.title.size,
-      lineHeight: fontSize.title.lineHeight,
+      color: COLORS.text.primary,
+      fontFamily: `${FONT_FAMILY.display}_600SemiBold`,
+      fontSize: FONT_SIZE.title.size,
+      lineHeight: FONT_SIZE.title.lineHeight,
       marginTop: 4
     })
     expect(styleOf({ node: screen.getByText('A') })).toEqual({
-      color: colors.accentInk
+      color: COLORS.accentInk
     })
   })
 
   test("paints a variant in the active theme's colour", () => {
-    applyTheme({ theme: ThemeEnum.LIGHT })
+    applyTheme({ theme: THEME.LIGHT })
     render(<Text variant="caption">Updated</Text>)
 
     expect(styleOf({ node: screen.getByText('Updated') })).toEqual({
-      color: themes.light.text.tertiary,
-      fontFamily: `${fontFamily.body}_400Regular`,
-      fontSize: fontSize.caption.size,
-      lineHeight: fontSize.caption.lineHeight
+      color: THEMES.light.text.tertiary,
+      fontFamily: `${FONT_FAMILY.body}_400Regular`,
+      fontSize: FONT_SIZE.caption.size,
+      lineHeight: FONT_SIZE.caption.lineHeight
     })
   })
 

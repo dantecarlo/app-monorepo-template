@@ -1,4 +1,4 @@
-import { DEFAULT_THEME, ThemeEnum } from '@app/tokens'
+import { DEFAULT_THEME, THEME } from '@app/tokens'
 import type { ReactNode } from 'react'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -13,7 +13,7 @@ describe('useTheme', () => {
   test('reads the theme controller its ThemeProvider fills', () => {
     const controller: IUseThemeResult = {
       setTheme: vi.fn(),
-      theme: ThemeEnum.LIGHT
+      theme: THEME.LIGHT
     }
     const Filled = ({ children }: { children: ReactNode }) => (
       <ThemeControllerContext value={controller}>
@@ -30,6 +30,6 @@ describe('useTheme', () => {
     const { result } = renderHook(() => useTheme(), { wrapper: Bare })
 
     expect(result.current.theme).toBe(DEFAULT_THEME)
-    expect(result.current.setTheme(ThemeEnum.LIGHT)).toBeUndefined()
+    expect(result.current.setTheme(THEME.LIGHT)).toBeUndefined()
   })
 })

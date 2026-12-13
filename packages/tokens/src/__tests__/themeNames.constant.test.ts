@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { describe, expect, test } from 'vitest'
 
-import { themeNames } from '@/themeNames.constant'
+import { THEME_NAMES } from '@/themeNames.constant'
 
 // The committed web theme, the file the web app's Tailwind reads.
 const THEME_CSS = join(import.meta.dirname, '..', '..', 'theme.css')
@@ -22,7 +22,7 @@ const UTILITY_NAMESPACES = {
 } as const
 
 // Each namespace theme.css declares that feeds no utility, and why. Its
-// variables are read through var() alone, so themeNames leaves it out and
+// variables are read through var() alone, so THEME_NAMES leaves it out and
 // tailwind-merge has nothing of it to merge.
 const VARIABLE_ONLY_NAMESPACES = {
   duration:
@@ -70,7 +70,7 @@ describe('theme names', () => {
     expect(
       variables.filter((variable) => namespaceOf(variable) === undefined)
     ).toEqual([])
-    expect(themeNames).toEqual(
+    expect(THEME_NAMES).toEqual(
       Object.fromEntries(
         Object.keys(UTILITY_NAMESPACES)
           .map((namespace) => [namespace, namesIn(namespace)])
@@ -90,7 +90,7 @@ describe('theme names', () => {
           ),
           `theme.css declares --${namespace}-*`
         ).toBe(true)
-        expect(themeNames, reason).not.toHaveProperty(namespace)
+        expect(THEME_NAMES, reason).not.toHaveProperty(namespace)
       }
     )
   })

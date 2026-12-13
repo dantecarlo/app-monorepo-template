@@ -1,4 +1,4 @@
-import { spacing } from '@app/tokens'
+import { SPACING } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 const BADGE_SIZE = 36
@@ -26,6 +26,6 @@ export const dashboardHeaderStyles = StyleSheet.create({
   wordmark: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: spacing.md
+    gap: SPACING.md
   }
 })

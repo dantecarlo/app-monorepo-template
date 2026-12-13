@@ -1,4 +1,4 @@
-import { radius, rnShadows } from '@app/tokens'
+import { RADIUS, RN_SHADOWS } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 import { CONTAINER_SIZE } from '@/components/ui/IconButton/IconButton.constant'
@@ -9,7 +9,7 @@ export const iconButtonVariant = createThemedValues({
     ({
       accent: {
         backgroundColor: palette.accent,
-        ...rnShadows.accentGlow
+        ...RN_SHADOWS.accentGlow
       },
       glass: {
         backgroundColor: palette.glass.fill,
@@ -22,7 +22,7 @@ export const iconButtonVariant = createThemedValues({
 export const iconButtonStyles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    borderRadius: radius.full,
+    borderRadius: RADIUS.full,
     height: CONTAINER_SIZE,
     justifyContent: 'center',
     width: CONTAINER_SIZE

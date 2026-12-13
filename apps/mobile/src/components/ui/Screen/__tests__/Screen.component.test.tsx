@@ -1,4 +1,4 @@
-import { ThemeEnum, themes } from '@app/tokens'
+import { THEME, THEMES } from '@app/tokens'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { Screen } from '@/components/ui/Screen/Screen.component'
@@ -14,11 +14,11 @@ const surfaceOf = ({ text }: { text: string }) =>
 
 describe('Screen', () => {
   afterEach(() => {
-    applyTheme({ theme: ThemeEnum.DARK })
+    applyTheme({ theme: THEME.DARK })
   })
 
   test("paints the active theme's base background", () => {
-    applyTheme({ theme: ThemeEnum.LIGHT })
+    applyTheme({ theme: THEME.LIGHT })
     render(
       <>
         <Screen>
@@ -31,11 +31,11 @@ describe('Screen', () => {
     )
 
     expect(styleOf({ node: surfaceOf({ text: 'plain' }) })).toEqual({
-      backgroundColor: themes.light.bg.base,
+      backgroundColor: THEMES.light.bg.base,
       flex: 1
     })
     expect(styleOf({ node: surfaceOf({ text: 'centred' }) })).toEqual({
-      backgroundColor: themes.light.bg.base,
+      backgroundColor: THEMES.light.bg.base,
       flex: 1,
       justifyContent: 'center'
     })

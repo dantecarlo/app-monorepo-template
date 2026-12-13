@@ -1,26 +1,26 @@
-import { spacing } from '@app/tokens'
+import { SPACING } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 export const authTemplateStyles = StyleSheet.create({
   body: {
     flex: 1,
     justifyContent: 'center',
-    paddingVertical: spacing['3xl']
+    paddingVertical: SPACING['3xl']
   },
   controls: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: SPACING.sm,
     justifyContent: 'flex-end',
-    paddingHorizontal: spacing.lg
+    paddingHorizontal: SPACING.lg
   },
   divider: {
-    marginVertical: spacing['2xl']
+    marginVertical: SPACING['2xl']
   },
   form: {
-    gap: spacing.lg
+    gap: SPACING.lg
   },
   submit: {
-    marginTop: spacing.xs
+    marginTop: SPACING.xs
   }
 })

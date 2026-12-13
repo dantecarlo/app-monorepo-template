@@ -2,19 +2,19 @@ import { createRequire } from 'node:module'
 
 import { describe, expect, test } from 'vitest'
 
-import { themeVars } from '@/themeVars.constant'
+import { THEME_VARS } from '@/themeVars.constant'
 import {
-  fontFallback,
-  fontFamily,
-  fontSize,
-  glyphSize,
-  inset,
-  layoutWidth,
-  radius,
-  shadows,
-  sharedColors,
-  spacing,
-  themes
+  FONT_FALLBACK,
+  FONT_FAMILY,
+  FONT_SIZE,
+  GLYPH_SIZE,
+  INSET,
+  LAYOUT_WIDTH,
+  RADIUS,
+  SHADOWS,
+  SHARED_COLORS,
+  SPACING,
+  THEMES
 } from '@/tokens.constant'
 
 // The preset is CommonJS, which a TypeScript module cannot import; both apps
@@ -80,34 +80,34 @@ const resolveVariable = ({
 }
 
 const isShared = (path: string[]) =>
-  path.length === 1 && Object.hasOwn(sharedColors, path[0])
+  path.length === 1 && Object.hasOwn(SHARED_COLORS, path[0])
 
 // Every colour of the dark theme that the themes do not share, by name.
 const themedColours = () =>
-  leaves(themes.dark)
+  leaves(THEMES.dark)
     .filter(([path]) => !isShared(path))
     .map(([path, value]) => [path.map(kebab).join('-'), value])
 
 describe('tailwind preset', () => {
   test('the preset carries every scale token as a CSS length', () => {
     expect(extend.spacing).toEqual({
-      ...mapValues({ format: px, scale: spacing }),
-      ...mapValues({ format: px, scale: inset })
+      ...mapValues({ format: px, scale: SPACING }),
+      ...mapValues({ format: px, scale: INSET })
     })
     expect(extend.borderRadius).toEqual(
-      mapValues({ format: px, scale: radius })
+      mapValues({ format: px, scale: RADIUS })
     )
     expect(extend.maxWidth).toEqual(
-      mapValues({ format: rem, scale: layoutWidth })
+      mapValues({ format: rem, scale: LAYOUT_WIDTH })
     )
     expect(extend.fontSize).toEqual({
       ...Object.fromEntries(
-        Object.entries(fontSize).map(([key, { lineHeight, size }]) => [
+        Object.entries(FONT_SIZE).map(([key, { lineHeight, size }]) => [
           kebab(key),
           [px(size), { lineHeight: px(lineHeight) }]
         ])
       ),
-      ...mapValues({ format: px, scale: glyphSize })
+      ...mapValues({ format: px, scale: GLYPH_SIZE })
     })
   })
 
@@ -117,8 +117,8 @@ describe('tailwind preset', () => {
     themedColours().forEach(([name]) => {
       const variable = `--c-${name}`
       expect(presetColours[name]).toBe(`var(${variable})`)
-      expect(themeVars.dark).toHaveProperty(variable)
-      expect(themeVars.light).toHaveProperty(variable)
+      expect(THEME_VARS.dark).toHaveProperty(variable)
+      expect(THEME_VARS.light).toHaveProperty(variable)
     })
   })
 
@@ -126,13 +126,13 @@ describe('tailwind preset', () => {
     const resolved = Object.fromEntries(
       flattenColors(extend.colors).map(([name, value]) => [
         name,
-        resolveVariable({ value, variables: themeVars.dark })
+        resolveVariable({ value, variables: THEME_VARS.dark })
       ])
     )
 
     expect(resolved).toEqual(
       Object.fromEntries(
-        leaves(themes.dark).map(([path, value]) => [
+        leaves(THEMES.dark).map(([path, value]) => [
           path.map(kebab).join('-'),
           value
         ])
@@ -143,7 +143,7 @@ describe('tailwind preset', () => {
   test('the preset writes every shared colour as a literal', () => {
     const presetColours = Object.fromEntries(flattenColors(extend.colors))
 
-    Object.entries(sharedColors).forEach(([key, value]) => {
+    Object.entries(SHARED_COLORS).forEach(([key, value]) => {
       expect(presetColours[kebab(key)]).toBe(value)
     })
   })
@@ -151,9 +151,9 @@ describe('tailwind preset', () => {
   test('the preset writes each font family before its fallback', () => {
     expect(extend.fontFamily).toEqual(
       Object.fromEntries(
-        Object.entries(fontFamily).map(([key, family]) => [
+        Object.entries(FONT_FAMILY).map(([key, family]) => [
           kebab(key),
-          [family, fontFallback]
+          [family, FONT_FALLBACK]
         ])
       )
     )
@@ -162,7 +162,7 @@ describe('tailwind preset', () => {
   test('the preset carries every shadow of the source', () => {
     expect(extend.boxShadow).toEqual(
       Object.fromEntries(
-        Object.entries(shadows).map(([key, value]) => [kebab(key), value])
+        Object.entries(SHADOWS).map(([key, value]) => [kebab(key), value])
       )
     )
   })

@@ -1,6 +1,6 @@
 'use client'
 
-import { glyphSize } from '@app/tokens'
+import { GLYPH_SIZE } from '@app/tokens'
 
 import { Icon } from '@/components/ui/Icon/Icon.component'
 import type { INavBarItem } from '@/components/ui/NavBar'
@@ -16,22 +16,22 @@ export const DashboardNav = ({
 
   const navItems: INavBarItem[] = [
     {
-      icon: <Icon decorative name="home" size={glyphSize.navIcon} />,
+      icon: <Icon decorative name="home" size={GLYPH_SIZE.navIcon} />,
       id: 'home',
       label: t('items.dashboard.nav.home')
     },
     {
-      icon: <Icon decorative name="filter" size={glyphSize.navIcon} />,
+      icon: <Icon decorative name="filter" size={GLYPH_SIZE.navIcon} />,
       id: 'list',
       label: t('items.dashboard.nav.items')
     },
     {
-      icon: <Icon decorative name="search" size={glyphSize.navIcon} />,
+      icon: <Icon decorative name="search" size={GLYPH_SIZE.navIcon} />,
       id: 'search',
       label: t('items.dashboard.nav.search')
     },
     {
-      icon: <Icon decorative name="settings" size={glyphSize.navIcon} />,
+      icon: <Icon decorative name="settings" size={GLYPH_SIZE.navIcon} />,
       id: 'settings',
       label: t('items.dashboard.nav.settings')
     }

@@ -1,4 +1,4 @@
-import { ThemeEnum } from '@app/tokens'
+import { THEME } from '@app/tokens'
 
 import {
   THEME_ATTRIBUTE,
@@ -18,7 +18,7 @@ export const NO_FLASH_THEME_SCRIPT =
   '(function(){try{' +
   `var m=document.cookie.match(/(?:^|; )${THEME_COOKIE_NAME}=([^;]+)/);` +
   'var c=m&&m[1];' +
-  `var t=(c==='${ThemeEnum.LIGHT}'||c==='${ThemeEnum.DARK}')?c:` +
-  `(window.matchMedia('(prefers-color-scheme: light)').matches?'${ThemeEnum.LIGHT}':'${ThemeEnum.DARK}');` +
+  `var t=(c==='${THEME.LIGHT}'||c==='${THEME.DARK}')?c:` +
+  `(window.matchMedia('(prefers-color-scheme: light)').matches?'${THEME.LIGHT}':'${THEME.DARK}');` +
   `document.documentElement.setAttribute('${THEME_ATTRIBUTE}',t);` +
   '}catch(e){}})();'

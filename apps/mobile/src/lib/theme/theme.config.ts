@@ -1,4 +1,4 @@
-import { DEFAULT_THEME, ThemeEnum, type ThemeEnumType } from '@app/tokens'
+import { DEFAULT_THEME, THEME, type ThemeEnumType } from '@app/tokens'
 import { Appearance } from 'react-native'
 
 import { keyValueStorage } from '@/lib/storage'
@@ -12,9 +12,7 @@ import type {
 export const getSafeTheme = ({
   value
 }: IGetSafeThemeParams): ThemeEnumType =>
-  value === ThemeEnum.LIGHT || value === ThemeEnum.DARK
-    ? value
-    : DEFAULT_THEME
+  value === THEME.LIGHT || value === THEME.DARK ? value : DEFAULT_THEME
 
 /**
  * Persist + apply a theme. Mirrors the i18n setLanguage contract: writes
@@ -34,7 +32,7 @@ const resolveInitialTheme = async (): Promise<ThemeEnumType> => {
     const stored = await keyValueStorage.getItem({
       key: THEME_STORAGE_KEY
     })
-    if (stored === ThemeEnum.LIGHT || stored === ThemeEnum.DARK) {
+    if (stored === THEME.LIGHT || stored === THEME.DARK) {
       return stored
     }
   } catch {

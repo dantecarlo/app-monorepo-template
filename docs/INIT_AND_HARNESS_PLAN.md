@@ -92,7 +92,7 @@ Requested by the owner: everything below "Next" and "Pending", in that order (L6
 - F.9, the MCP documentation updater: the catalog `.agents/contracts/mcp-servers.json`, `pnpm mcp:docs` and the offline `verify:mcp-docs` (#26).
 - F.12, the generated token outputs: one source, one generator, and `verify:theme-sync` as the regenerate-and-diff check (#27).
 - F32: the web fonts are Certifipago's Latin variable woff2 files, 84 KB in all (#28).
-- F34: tailwind-merge knows every token name, from the generated `themeNames` (#29).
+- F34: tailwind-merge knows every token name, from the generated `THEME_NAMES` (#29).
 - F.5, the app behaviour: F11 (sign-in through the auth gateway, origin-guard tests), F12 (the mobile light theme from the root, the NativeWind preset reading `var(--c-*)`, the count once, a stable `useSession`, no actionless mobile buttons), F23 (query keys with a trailing params object), F24 (UPPER_SNAKE_CASE enum members, lint-enforced) and F25 (query errors on the screen, boundary crashes reported once) (#30; the independent verifier passed it with no blockers).
 - F36: the origin-guard matcher anchors its exempt paths (#31).
 - F.6, the i18n follow-ups: F10 (web client components and `<html lang>` follow the active locale, the switcher works both ways) and F14 (every block label and the item age from the catalogs in both apps, catalog keys typed by the default catalog, parity across every catalog, named sign-in failures) (this change).
@@ -198,7 +198,7 @@ it says "small".
 | F.9  | The MCP documentation updater (decision 55): a command that reads the configured MCP servers, finds their latest releases and refreshes the documentation that names them | Template | — | the command and its test |
 | F.10 | Certifipago integrates F.1 to F.9 and the owner's Certifipago decisions: the isolated linker (decision 56), Sentry removed with PostHog the default (decision 53), K3 as the web does, the strict test-location gate now (decision 57) | Arquitecto | each template pull request | a parity row closed for each |
 | F.11 | The `/init` questions of decisions 53, 54 and 51: observability, backend, UI kit and the libraries behind adapters (sections 4 and 11 of the `/init` table) | Template | Stage 6 | the questions in the interview, each removing what the answer drops |
-| F.12 | Generated token outputs (decision 59): a generator writes the web `@theme` block and the `[data-theme]` vars, the NativeWind preset and the mobile `themeVars` from `packages/tokens/src/tokens.constant.ts`, each with one writer and a drift gate; the web drops the `@config` bridge; `verify:theme-sync` becomes the regenerate-and-diff check | Template, then Arquitecto | F30, F31 | the gate green; compiled web CSS values identical; a render check in both themes |
+| F.12 | Generated token outputs (decision 59): a generator writes the web `@theme` block and the `[data-theme]` vars, the NativeWind preset and the mobile `THEME_VARS` from `packages/tokens/src/tokens.constant.ts`, each with one writer and a drift gate; the web drops the `@config` bridge; `verify:theme-sync` becomes the regenerate-and-diff check | Template, then Arquitecto | F30, F31 | the gate green; compiled web CSS values identical; a render check in both themes |
 
 **Every library behind an adapter (F.8).** The owner, 2026-11-15 (translated from Spanish):
 "every package that is not core must be decoupled and have an adapter, in ui as a wrapper for

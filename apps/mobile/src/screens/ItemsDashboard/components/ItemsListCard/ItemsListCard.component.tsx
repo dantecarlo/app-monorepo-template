@@ -1,4 +1,4 @@
-import { colors } from '@app/tokens'
+import { COLORS } from '@app/tokens'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { ActivityIndicator, View } from 'react-native'
 
@@ -51,7 +51,7 @@ export const ItemsListCard = ({
             loading: (
               <ActivityIndicator
                 accessibilityLabel={t('common.loading')}
-                color={colors.accent}
+                color={COLORS.accent}
                 style={styles.loadingIndicator}
               />
             )

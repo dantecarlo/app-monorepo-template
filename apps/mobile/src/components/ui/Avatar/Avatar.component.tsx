@@ -1,4 +1,4 @@
-import { fontFamily } from '@app/tokens'
+import { FONT_FAMILY } from '@app/tokens'
 import { View } from 'react-native'
 
 import {
@@ -39,7 +39,7 @@ export const Avatar = ({
       <Text
         style={{
           color: textColor,
-          fontFamily: fontFamily.body,
+          fontFamily: FONT_FAMILY.body,
           fontSize,
           fontWeight: '600'
         }}

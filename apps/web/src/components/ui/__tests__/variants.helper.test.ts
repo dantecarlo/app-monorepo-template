@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
-import { fontSize, glyphSize, motion, themeNames } from '@app/tokens'
+import { FONT_SIZE, GLYPH_SIZE, MOTION, THEME_NAMES } from '@app/tokens'
 import { getDefaultConfig, twMerge } from 'tailwind-merge'
 import { compile } from 'tailwindcss'
 import { describe, expect, expectTypeOf, test } from 'vitest'
@@ -16,8 +16,8 @@ const kebab = ({ key }: { key: string }) =>
   key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
 const tokenFontSizeClasses = [
-  ...Object.keys(fontSize),
-  ...Object.keys(glyphSize)
+  ...Object.keys(FONT_SIZE),
+  ...Object.keys(GLYPH_SIZE)
 ].map((key) => `text-${kebab({ key })}`)
 
 const UI_DIR = join(import.meta.dirname, '..')
@@ -175,10 +175,10 @@ describe('variants helper', () => {
   })
 
   test('registers every theme name of @app/tokens under a tailwind-merge theme key', () => {
-    const namespaces = Object.keys(themeNames)
+    const namespaces = Object.keys(THEME_NAMES)
     const themeKeys = Object.keys(getDefaultConfig().theme)
     // Each name of a namespace after the one before it: only it stays.
-    const pairs = Object.entries(themeNames).flatMap(
+    const pairs = Object.entries(THEME_NAMES).flatMap(
       ([namespace, names]) =>
         names.slice(1).map((name, index): [string, string] => {
           const utility = NAMESPACE_UTILITY[namespace]
@@ -203,13 +203,13 @@ describe('variants helper', () => {
   test("lists only theme names the web's Tailwind turns into a utility", async () => {
     const compiler = await compileWebTheme()
     // A namespace the table has no utility for compiles as its own name.
-    const listed = Object.entries(themeNames).flatMap(
+    const listed = Object.entries(THEME_NAMES).flatMap(
       ([namespace, names]) =>
         names.map(
           (name) => `${NAMESPACE_UTILITY[namespace] ?? namespace}-${name}`
         )
     )
-    const durations = Object.keys(motion.duration).map(
+    const durations = Object.keys(MOTION.duration).map(
       (key) => `duration-${kebab({ key })}`
     )
     const css = compiler.build([...listed, ...durations, 'duration-300'])

@@ -1,4 +1,4 @@
-import { colors } from '@app/tokens'
+import { COLORS } from '@app/tokens'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { FlatList, RefreshControl } from 'react-native'
 
@@ -41,7 +41,7 @@ export const ScreenList = <TItem,>({
           <RefreshControl
             onRefresh={onRefresh}
             refreshing={state.status === DataStatusEnum.REFRESHING}
-            tintColor={colors.accent}
+            tintColor={COLORS.accent}
           />
         )
       }

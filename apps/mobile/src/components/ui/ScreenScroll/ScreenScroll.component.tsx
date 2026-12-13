@@ -1,4 +1,4 @@
-import { colors } from '@app/tokens'
+import { COLORS } from '@app/tokens'
 import { RefreshControl, ScrollView } from 'react-native'
 
 import { SCREEN_SCROLL_THROTTLE } from '@/components/ui/ScreenScroll/ScreenScroll.constant'
@@ -25,7 +25,7 @@ export const ScreenScroll = ({
         <RefreshControl
           onRefresh={onRefresh}
           refreshing={refreshing === true}
-          tintColor={colors.accent}
+          tintColor={COLORS.accent}
         />
       )
     }

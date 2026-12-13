@@ -1,4 +1,4 @@
-import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
@@ -10,20 +10,20 @@ export const socialAuthStyles = createThemedStyles({
       alignItems: 'center',
       backgroundColor: palette.glass.fill,
       borderColor: palette.glass.stroke,
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       borderWidth: 1,
       flexDirection: 'row',
-      gap: spacing.md,
+      gap: SPACING.md,
       justifyContent: 'center',
-      paddingHorizontal: spacing.xl,
-      paddingVertical: spacing.md
+      paddingHorizontal: SPACING.xl,
+      paddingVertical: SPACING.md
     },
     label: {
       color: palette.text.primary,
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.button.size,
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.button.size,
       fontWeight: '500',
-      lineHeight: fontSize.button.lineHeight
+      lineHeight: FONT_SIZE.button.lineHeight
     }
   })
 })

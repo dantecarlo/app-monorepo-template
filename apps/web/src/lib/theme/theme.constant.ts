@@ -1,4 +1,4 @@
-import { ThemeEnum, type ThemeEnumType } from '@app/tokens'
+import { THEME, type ThemeEnumType } from '@app/tokens'
 
 // Persisted theme choice. Written by useTheme; read before paint by the
 // no-flash head script to set <html data-theme> with no flash.
@@ -16,4 +16,4 @@ export const toThemeValue = ({
 }: {
   value: unknown
 }): ThemeEnumType | undefined =>
-  value === ThemeEnum.DARK || value === ThemeEnum.LIGHT ? value : undefined
+  value === THEME.DARK || value === THEME.LIGHT ? value : undefined

@@ -1,4 +1,4 @@
-import { fontFamily, fontSize, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
@@ -15,8 +15,8 @@ export const screenHeaderStyles = createThemedStyles({
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.md
     },
     slot: {
       alignItems: 'center',
@@ -27,10 +27,10 @@ export const screenHeaderStyles = createThemedStyles({
     title: {
       color: palette.text.primary,
       flex: 1,
-      fontFamily: fontFamily.display,
-      fontSize: fontSize.heading.size,
+      fontFamily: FONT_FAMILY.display,
+      fontSize: FONT_SIZE.heading.size,
       fontWeight: '600',
-      lineHeight: fontSize.heading.lineHeight,
+      lineHeight: FONT_SIZE.heading.lineHeight,
       textAlign: 'center'
     }
   })

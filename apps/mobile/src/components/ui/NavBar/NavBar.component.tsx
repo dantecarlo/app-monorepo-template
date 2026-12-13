@@ -1,4 +1,4 @@
-import { ThemeEnum } from '@app/tokens'
+import { THEME } from '@app/tokens'
 import { BlurView } from 'expo-blur'
 import { Pressable, View } from 'react-native'
 
@@ -33,7 +33,7 @@ export const NavBar = ({
         <BlurView
           intensity={NAV_BAR_BLUR_INTENSITY}
           style={styles.blur}
-          tint={theme === ThemeEnum.LIGHT ? 'light' : 'dark'}
+          tint={theme === THEME.LIGHT ? 'light' : 'dark'}
         />
         <View style={styles.overlay} />
         {items.map(({ icon, id, label }) => {

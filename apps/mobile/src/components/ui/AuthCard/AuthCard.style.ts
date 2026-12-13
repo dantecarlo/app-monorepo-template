@@ -1,4 +1,4 @@
-import { fontFamily, fontSize, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
@@ -6,11 +6,11 @@ export const authCardStyles = createThemedStyles({
   build: ({ palette }) => ({
     brandLabel: {
       color: palette.text.primary,
-      fontFamily: fontFamily.display,
-      fontSize: fontSize.display.size,
+      fontFamily: FONT_FAMILY.display,
+      fontSize: FONT_SIZE.display.size,
       fontWeight: '700',
-      lineHeight: fontSize.display.lineHeight,
-      marginTop: spacing.md,
+      lineHeight: FONT_SIZE.display.lineHeight,
+      marginTop: SPACING.md,
       textAlign: 'center'
     },
     form: {
@@ -22,23 +22,23 @@ export const authCardStyles = createThemedStyles({
     root: {
       alignItems: 'center',
       alignSelf: 'stretch',
-      gap: spacing['3xl']
+      gap: SPACING['3xl']
     },
     subtitle: {
       color: palette.text.secondary,
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.body.size,
-      lineHeight: fontSize.body.lineHeight,
-      marginTop: spacing.xs,
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.body.size,
+      lineHeight: FONT_SIZE.body.lineHeight,
+      marginTop: SPACING.xs,
       textAlign: 'center'
     },
     title: {
       color: palette.text.primary,
-      fontFamily: fontFamily.display,
-      fontSize: fontSize.heading.size,
+      fontFamily: FONT_FAMILY.display,
+      fontSize: FONT_SIZE.heading.size,
       fontWeight: '600',
-      lineHeight: fontSize.heading.lineHeight,
-      marginTop: spacing.xl,
+      lineHeight: FONT_SIZE.heading.lineHeight,
+      marginTop: SPACING.xl,
       textAlign: 'center'
     }
   })

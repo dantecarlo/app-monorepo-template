@@ -1,4 +1,4 @@
-import { radius } from '@app/tokens'
+import { RADIUS } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 import {
@@ -20,10 +20,10 @@ export const SHIMMER_START_VALUE = -1
 export const SHIMMER_REPEAT_FOREVER = -1
 
 export const ROUNDED_BY_VARIANT = {
-  full: radius.full,
-  lg: radius.lg,
-  md: radius.md,
-  sm: radius.sm
+  full: RADIUS.full,
+  lg: RADIUS.lg,
+  md: RADIUS.md,
+  sm: RADIUS.sm
 } as const
 
 // A bar is sized by its props; a section fills its section's width.

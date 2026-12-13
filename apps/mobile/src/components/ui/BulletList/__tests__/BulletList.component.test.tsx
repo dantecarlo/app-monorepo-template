@@ -1,4 +1,4 @@
-import { colors, radius, spacing } from '@app/tokens'
+import { COLORS, RADIUS, SPACING } from '@app/tokens'
 import { describe, expect, test } from 'vitest'
 
 import { BulletList } from '@/components/ui/BulletList/BulletList.component'
@@ -23,10 +23,10 @@ describe('BulletList', () => {
       expect(
         styleOf({ node: entry.firstElementChild?.firstElementChild })
       ).toEqual({
-        backgroundColor: colors.accent,
-        borderRadius: radius.full,
-        height: spacing.sm,
-        width: spacing.sm
+        backgroundColor: COLORS.accent,
+        borderRadius: RADIUS.full,
+        height: SPACING.sm,
+        width: SPACING.sm
       })
     })
   })

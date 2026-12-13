@@ -585,7 +585,7 @@ never calls `fetch` directly and never holds business logic in the view.
 | --------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Web Tailwind    | `apps/web/src/app/globals.css`                                                        | Imports the generated theme; no JS config; keeps the hand-written glass card, body and utilities |
 | Layout classes | `apps/web/src/helpers/layout.style.ts` | Positioning only; every look lives in a component block (`local/style-positions-only`) |
-| Web variants    | `apps/web/src/components/ui/variants.helper.ts`                               | The one `tv` every web ui style file builds with; registers every token name of `@app/tokens` (`themeNames`) with tailwind-merge; `VariantUnionsType`, the variants a `tv` config takes, which each block's constant test holds its unions to |
+| Web variants    | `apps/web/src/components/ui/variants.helper.ts`                               | The one `tv` every web ui style file builds with; registers every token name of `@app/tokens` (`THEME_NAMES`) with tailwind-merge; `VariantUnionsType`, the variants a `tv` config takes, which each block's constant test holds its unions to |
 | Web fonts       | `apps/web/src/app/fonts/`                                                             | Inter and Montserrat, self-hosted through `next/font/local`: one Latin variable woff2 per family, with its OFL text |
 
 <!-- endregion web-next -->

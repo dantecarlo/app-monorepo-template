@@ -218,7 +218,7 @@ style type, `StatusBarStyleType`, the theme seam `lib/theme/` declares beside
 read.
 
 **Tokens and the light theme.** The light theme reaches the whole app from the root. The root
-layout wraps the routes in a view carrying `themeVars[active]` through NativeWind's `vars()`
+layout wraps the routes in a view carrying `THEME_VARS[active]` through NativeWind's `vars()`
 (`useRootTheme`), so every NativeWind colour class follows the theme: the preset
 (`@app/tokens/tailwind-preset.cjs`, which `tailwind.config.js` loads) writes each themed colour
 as `var(--c-<name>)` and each shared colour as its literal. A StyleSheet that paints a themed

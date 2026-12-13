@@ -1,4 +1,4 @@
-import { themeNames } from '@app/tokens'
+import { THEME_NAMES } from '@app/tokens'
 import { createTV } from 'tailwind-variants'
 
 // The one `tv` every ui block builds its variants with.
@@ -10,7 +10,7 @@ import { createTV } from 'tailwind-variants'
 // font size as a colour and dropped it beside one, and dropped a token
 // shadow beside a shadow colour. Every token utility the web theme declares
 // is registered here, under the tailwind-merge theme key of its namespace,
-// from the generated themeNames of @app/tokens: a new token is covered with
+// from the generated THEME_NAMES of @app/tokens: a new token is covered with
 // no change to this file.
 //
 // tailwind-variants keeps one merge config for the whole app, so a block that
@@ -18,7 +18,7 @@ import { createTV } from 'tailwind-variants'
 // first: every ui style file imports this one.
 
 const theme = Object.fromEntries(
-  Object.entries(themeNames).map(([namespace, names]) => [
+  Object.entries(THEME_NAMES).map(([namespace, names]) => [
     namespace,
     [...names]
   ])

@@ -1,4 +1,4 @@
-import { fontFamily, fontSize, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
@@ -12,16 +12,16 @@ export const offlineBannerStyles = createThemedStyles({
       borderBottomColor: palette.warningStroke,
       borderBottomWidth: 1,
       flexDirection: 'row',
-      gap: spacing.sm,
+      gap: SPACING.sm,
       justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.sm
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.sm
     },
     label: {
       color: palette.warning,
-      fontFamily: `${fontFamily.body}_500Medium`,
-      fontSize: fontSize.label.size,
-      lineHeight: fontSize.label.lineHeight
+      fontFamily: `${FONT_FAMILY.body}_500Medium`,
+      fontSize: FONT_SIZE.label.size,
+      lineHeight: FONT_SIZE.label.lineHeight
     }
   })
 })

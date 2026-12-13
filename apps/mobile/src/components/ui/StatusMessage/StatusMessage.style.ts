@@ -1,4 +1,4 @@
-import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
@@ -6,7 +6,7 @@ export const STATUS_MESSAGE_ILLUSTRATION_SIZE = 64
 
 const ILLUSTRATION = {
   alignItems: 'center',
-  borderRadius: radius.full,
+  borderRadius: RADIUS.full,
   height: STATUS_MESSAGE_ILLUSTRATION_SIZE,
   justifyContent: 'center',
   width: STATUS_MESSAGE_ILLUSTRATION_SIZE
@@ -16,13 +16,13 @@ export const statusMessageStyles = createThemedStyles({
   build: ({ palette }) => ({
     actions: {
       alignItems: 'center',
-      gap: spacing.md,
-      marginTop: spacing.sm
+      gap: SPACING.md,
+      marginTop: SPACING.sm
     },
     container: {
       alignItems: 'center',
-      gap: spacing.lg,
-      padding: spacing['2xl']
+      gap: SPACING.lg,
+      padding: SPACING['2xl']
     },
     illustrationEmpty: {
       ...ILLUSTRATION,
@@ -46,16 +46,16 @@ export const statusMessageStyles = createThemedStyles({
     },
     message: {
       color: palette.text.secondary,
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.body.size,
-      lineHeight: fontSize.body.lineHeight,
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.body.size,
+      lineHeight: FONT_SIZE.body.lineHeight,
       textAlign: 'center'
     },
     title: {
       color: palette.text.primary,
-      fontFamily: fontFamily.display,
-      fontSize: fontSize.heading.size,
-      lineHeight: fontSize.heading.lineHeight,
+      fontFamily: FONT_FAMILY.display,
+      fontSize: FONT_SIZE.heading.size,
+      lineHeight: FONT_SIZE.heading.lineHeight,
       textAlign: 'center'
     }
   })

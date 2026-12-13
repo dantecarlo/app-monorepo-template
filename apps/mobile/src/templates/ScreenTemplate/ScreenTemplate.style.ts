@@ -1,4 +1,4 @@
-import { layoutWidth, REM_IN_PX, spacing } from '@app/tokens'
+import { LAYOUT_WIDTH, REM_IN_PX, SPACING } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 import {
@@ -10,10 +10,10 @@ export const screenTemplateStyles = StyleSheet.create({
   content: {
     alignSelf: 'center',
     flexGrow: 1,
-    gap: spacing.lg,
-    maxWidth: layoutWidth.content * REM_IN_PX,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    gap: SPACING.lg,
+    maxWidth: LAYOUT_WIDTH.content * REM_IN_PX,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.lg,
     width: '100%'
   },
   contentClearance: {

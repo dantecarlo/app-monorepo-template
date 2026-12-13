@@ -90,10 +90,10 @@ const blocks = (css: string) => ({
 })
 
 const isShared = (path: string[]) =>
-  path.length === 1 && Object.hasOwn(tokens.sharedColors, path[0])
+  path.length === 1 && Object.hasOwn(tokens.SHARED_COLORS, path[0])
 
-const themedLeaves = (theme: keyof typeof tokens.themes) =>
-  leaves(tokens.themes[theme]).filter(([path]) => !isShared(path))
+const themedLeaves = (theme: keyof typeof tokens.THEMES) =>
+  leaves(tokens.THEMES[theme]).filter(([path]) => !isShared(path))
 
 const runGenerator = (packageDir: string) =>
   spawnSync(process.execPath, [GENERATOR, '--package-dir', packageDir], {
@@ -138,7 +138,7 @@ describe('token generator', () => {
   test('a token added to the source reaches every output that carries its group', () => {
     const source = {
       ...tokens,
-      spacing: { ...tokens.spacing, '4xl': 40 }
+      SPACING: { ...tokens.SPACING, '4xl': 40 }
     } as unknown as typeof tokens
     const outputs = renderOutputs({ tokens: source })
     const shipped = renderOutputs({ tokens })
@@ -177,7 +177,7 @@ describe('token generator', () => {
   test('writes every shared colour once, as a literal in @theme', () => {
     const { dark, light, theme } = blocks(webTheme())
 
-    Object.entries(tokens.sharedColors).forEach(([key, value]) => {
+    Object.entries(tokens.SHARED_COLORS).forEach(([key, value]) => {
       expect(theme[`color-${kebab(key)}`]).toBe(value)
       expect(dark).not.toHaveProperty(`c-${kebab(key)}`)
       expect(light).not.toHaveProperty(`c-${kebab(key)}`)
@@ -206,22 +206,22 @@ describe('token generator', () => {
         ...scale({
           format: px,
           prefix: 'spacing',
-          values: tokens.spacing
+          values: tokens.SPACING
         }),
-        ...scale({ format: px, prefix: 'spacing', values: tokens.inset }),
+        ...scale({ format: px, prefix: 'spacing', values: tokens.INSET }),
         ...scale({
           format: rem,
           prefix: 'container',
-          values: tokens.layoutWidth
+          values: tokens.LAYOUT_WIDTH
         }),
-        ...scale({ format: px, prefix: 'radius', values: tokens.radius }),
-        ...Object.entries(tokens.fontSize).flatMap(
+        ...scale({ format: px, prefix: 'radius', values: tokens.RADIUS }),
+        ...Object.entries(tokens.FONT_SIZE).flatMap(
           ([key, { lineHeight, size }]) => [
             [`text-${kebab(key)}`, px(size)],
             [`text-${kebab(key)}--line-height`, px(lineHeight)]
           ]
         ),
-        ...scale({ format: px, prefix: 'text', values: tokens.glyphSize })
+        ...scale({ format: px, prefix: 'text', values: tokens.GLYPH_SIZE })
       ])
     )
   })
@@ -240,7 +240,7 @@ describe('token generator', () => {
   test('writes every shadow in @theme', () => {
     const { theme } = blocks(webTheme())
 
-    Object.entries(tokens.shadows).forEach(([key, value]) => {
+    Object.entries(tokens.SHADOWS).forEach(([key, value]) => {
       expect(theme[`shadow-${kebab(key)}`]).toBe(value)
     })
   })

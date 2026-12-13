@@ -1,4 +1,4 @@
-import { DEFAULT_THEME, ThemeEnum } from '@app/tokens'
+import { DEFAULT_THEME, THEME } from '@app/tokens'
 import { beforeEach, describe, expect, test } from 'vitest'
 
 import {
@@ -17,9 +17,9 @@ describe('theme store', () => {
   })
 
   test('setTheme replaces the current theme', () => {
-    useThemeStore.getState().setTheme({ theme: ThemeEnum.LIGHT })
+    useThemeStore.getState().setTheme({ theme: THEME.LIGHT })
 
-    expect(useThemeStore.getState().theme).toBe(ThemeEnum.LIGHT)
+    expect(useThemeStore.getState().theme).toBe(THEME.LIGHT)
   })
 
   test('selectors read theme and setter off the state', () => {

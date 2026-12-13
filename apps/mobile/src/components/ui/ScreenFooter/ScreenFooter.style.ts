@@ -1,4 +1,4 @@
-import { spacing } from '@app/tokens'
+import { SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
@@ -8,8 +8,8 @@ export const screenFooterStyles = createThemedStyles({
       backgroundColor: palette.bg.raised,
       borderTopColor: palette.divider,
       borderTopWidth: 1,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.md
     }
   })
 })

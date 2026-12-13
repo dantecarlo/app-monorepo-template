@@ -1229,7 +1229,7 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
 
 <!-- endregion design-tokens -->
 
-- **A value is a token** (`bg-accent`, `max-w-content`, `px-pill-x`, `colors.accent`) **or a step of
+- **A value is a token** (`bg-accent`, `max-w-content`, `px-pill-x`, `COLORS.accent`) **or a step of
   Tailwind's scale** (`px-2.75`, `duration-120`). Never a raw colour, a palette colour
   (`bg-white/…`) or an arbitrary value (`max-w-[28rem]`).
 
@@ -1279,7 +1279,7 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   which `tailwind-variants` runs on every call, knows only Tailwind's own scales: it keeps both of
   two token paddings (`p-sm p-lg`), reads a token font size (`text-title`) as a colour and drops it
   next to a text colour, and drops a token shadow next to a shadow colour. The shared `tv`
-  registers every name of `themeNames`, which the token generator writes from the web theme, under
+  registers every name of `THEME_NAMES`, which the token generator writes from the web theme, under
   the tailwind-merge theme key of its namespace, so a new token needs no code change. `ui/Text`
   alone keeps `{ twMerge: false }`, so a tone or a weight set beside a variant keeps both
   classes.

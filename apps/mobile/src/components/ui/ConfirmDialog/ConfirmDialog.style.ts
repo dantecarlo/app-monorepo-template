@@ -1,4 +1,4 @@
-import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
@@ -8,42 +8,42 @@ export const confirmDialogStyles = createThemedStyles({
   build: ({ palette }) => ({
     actions: {
       flexDirection: 'row',
-      gap: spacing.md,
+      gap: SPACING.md,
       justifyContent: 'flex-end',
-      marginTop: spacing.lg
+      marginTop: SPACING.lg
     },
     cancelButton: {
       backgroundColor: palette.glass.fill,
       borderColor: palette.glass.stroke,
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       borderWidth: 1,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.md
     },
     cancelLabel: {
       color: palette.text.secondary,
-      fontFamily: fontFamily.display,
-      fontSize: fontSize.button.size,
-      lineHeight: fontSize.button.lineHeight
+      fontFamily: FONT_FAMILY.display,
+      fontSize: FONT_SIZE.button.size,
+      lineHeight: FONT_SIZE.button.lineHeight
     },
     confirmButton: {
       backgroundColor: palette.danger,
-      borderRadius: radius.full,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md
+      borderRadius: RADIUS.full,
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.md
     },
     confirmLabel: {
       color: palette.text.primary,
-      fontFamily: fontFamily.display,
-      fontSize: fontSize.button.size,
-      lineHeight: fontSize.button.lineHeight
+      fontFamily: FONT_FAMILY.display,
+      fontSize: FONT_SIZE.button.size,
+      lineHeight: FONT_SIZE.button.lineHeight
     },
     message: {
       color: palette.text.secondary,
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.body.size,
-      lineHeight: fontSize.body.lineHeight,
-      marginBottom: spacing.md
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.body.size,
+      lineHeight: FONT_SIZE.body.lineHeight,
+      marginBottom: SPACING.md
     }
   })
 })

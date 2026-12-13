@@ -1,4 +1,4 @@
-import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 import { LANGUAGE_SWITCHER_MIN_WIDTH } from '@/components/ui/LanguageSwitcher/LanguageSwitcher.constant'
@@ -6,17 +6,17 @@ import { LANGUAGE_SWITCHER_MIN_WIDTH } from '@/components/ui/LanguageSwitcher/La
 export const languageSwitcherStyles = StyleSheet.create({
   button: {
     alignItems: 'center',
-    borderRadius: radius.full,
+    borderRadius: RADIUS.full,
     justifyContent: 'center',
     minWidth: LANGUAGE_SWITCHER_MIN_WIDTH,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs
   },
   label: {
-    fontFamily: fontFamily.body,
-    fontSize: fontSize.caption.size,
+    fontFamily: FONT_FAMILY.body,
+    fontSize: FONT_SIZE.caption.size,
     fontWeight: '600',
-    lineHeight: fontSize.caption.lineHeight,
+    lineHeight: FONT_SIZE.caption.lineHeight,
     textTransform: 'uppercase'
   }
 })

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { DEFAULT_LANGUAGE } from '@app/i18n'
-import { fontFamily, webFontVariable } from '@app/tokens'
+import { FONT_FAMILY, WEB_FONT_VARIABLE } from '@app/tokens'
 import type { ReactElement, ReactNode } from 'react'
 import { Children, isValidElement } from 'react'
 import { describe, expect, test, vi } from 'vitest'
@@ -120,8 +120,8 @@ describe('root layout fonts', () => {
   })
 
   test('loads each family under the variable the generated theme reads', () => {
-    Object.entries(webFontVariable).forEach(([role, variable]) => {
-      const family = fontFamily[role as keyof typeof fontFamily]
+    Object.entries(WEB_FONT_VARIABLE).forEach(([role, variable]) => {
+      const family = FONT_FAMILY[role as keyof typeof FONT_FAMILY]
 
       expect(fontFor({ variable })?.src).toContain(
         `/${family.toLowerCase()}-`

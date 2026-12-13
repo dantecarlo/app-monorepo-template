@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 
-import { sharedColors, themes } from '@app/tokens'
+import { SHARED_COLORS, THEMES } from '@app/tokens'
 import { describe, expect, test } from 'vitest'
 
 import {
@@ -23,8 +23,8 @@ const SOURCE_FILE = /\.(ts|tsx)$/u
 const IMPORTS_STATIC_PALETTE =
   /import\s*\{[^}]*\bcolors\b[^}]*\}\s*from\s*'@app\/tokens'/u
 
-const themedKeys = Object.keys(themes.dark).filter(
-  (key) => !Object.hasOwn(sharedColors, key)
+const themedKeys = Object.keys(THEMES.dark).filter(
+  (key) => !Object.hasOwn(SHARED_COLORS, key)
 )
 
 // `colors.<a themed key>`, or a direct read of one theme of the tokens.
@@ -51,11 +51,11 @@ describe('createThemedStyles', () => {
     })
 
     expect(styles.dark.title).toEqual({
-      color: themes.dark.text.primary,
+      color: THEMES.dark.text.primary,
       marginTop: 4
     })
     expect(styles.light.title).toEqual({
-      color: themes.light.text.primary,
+      color: THEMES.light.text.primary,
       marginTop: 4
     })
   })
@@ -66,8 +66,8 @@ describe('createThemedStyles', () => {
     })
 
     expect(values).toEqual({
-      dark: { dot: themes.dark.success },
-      light: { dot: themes.light.success }
+      dark: { dot: THEMES.dark.success },
+      light: { dot: THEMES.light.success }
     })
   })
 
