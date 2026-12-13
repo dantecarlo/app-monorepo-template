@@ -29,6 +29,10 @@ import { stdout } from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
+// The folder whose *.constant.* a literal of a file moves to, read from the
+// layer contract (census.owner.mjs).
+import { ownerOf } from './census.owner.mjs'
+
 const WORKSPACE_FILE = 'pnpm-workspace.yaml'
 
 const findRoot = ({ from }) =>
@@ -75,12 +79,12 @@ const KINDS = {
   directive: 'framework-forced literal: open question Q5',
   'element-access-key': "the owner's *.constant.*",
   'empty-or-whitespace': 'no word: open question Q6',
-  'env-var-or-caps-key': "the seam that reads it: its *.constant.* under src/lib/<seam>/ or the package's",
+  'env-var-or-caps-key': "the seam that reads it: its owner's *.constant.*",
   'error-code': "the domain's src/services/<Domain>/<domain>.constant.ts, or packages/core/src/errors",
   'error-message': "the owner's *.constant.*",
   'event-name': "the owner's *.constant.*",
   'framework-static-export': 'framework-forced literal: open question Q5',
-  'http-header-or-method': "the seam's *.constant.* (src/lib/<seam>/ or the package)",
+  'http-header-or-method': "the seam's *.constant.*: its owner's",
   'i18n-key-untyped': 'a typed key: a *.constant.* satisfying Record<string, TranslationKeyType>, or the owner of what it names',
   'jsx-prop': "the rendered block's exported constant object; a screen's own value in its *.constant.ts",
   'jsx-text': 'the catalog through t(), or the block\'s *.constant.* for a glyph',
@@ -91,7 +95,7 @@ const KINDS = {
   other: "the owner's *.constant.*",
   'quoted-key': "the owner's *.constant.* (a computed key from a constant)",
   'return-value': "the owner's *.constant.* (a builder for a format)",
-  'route-path': 'src/constants/ of the app (two or more screens) or the screen that owns it',
+  'route-path': "the home the literals contract names for routes; with none, the owner's *.constant.*",
   'storage-key': 'the storage seam: src/lib/storage/ or the seam that persists it',
   'switch-case': 'the enum or const object of the value switched on, in its owner',
   'tagged-template': "the owner's *.constant.*",
@@ -140,21 +144,6 @@ const sourceRoots = () =>
       .filter((dir) => existsSync(dir))
   )
 
-// The folder whose *.constant.* a literal of this file moves to: the block,
-// screen, domain, seam or package folder it sits in.
-const ownerOf = ({ file }) => {
-  const parts = file.split('/')
-  const scope = parts.slice(0, 3).join('/')
-  const [area, name, sub, block] = parts.slice(3)
-  if (parts[0] === 'packages') return parts.slice(0, -1).join('/')
-  if (area === 'screens' && sub === 'components') return `${scope}/screens/${name}/components/${block}`
-  if (area === 'screens') return `${scope}/screens/${name}`
-  if (area === 'services' || area === 'lib') return `${scope}/${area}/${name}`
-  if (area === 'components' && (name === 'ui' || name === 'templates')) return `${scope}/components/${name}/${sub}`
-  if (area === 'components') return `${scope}/components/${name}`
-  if (area === 'app') return `${scope}/app`
-  return parts.length === 4 ? scope : `${scope}/${area}`
-}
 
 const calleeOf = ({ call }) => {
   const callee = call.expression
@@ -326,7 +315,7 @@ const report = () => {
   ].filter(([, items]) => new Set(items.map((item) => item.owner)).size > 1)
   lines.push(
     '',
-    `Values outside props and defaults refused in two or more owners of one app or package (a shared constant: src/constants/ or the package's): ${shared.length}.`,
+    `Values outside props and defaults refused in two or more owners of one app or package (a shared constant: the contract's layer of constants, or the package's): ${shared.length}.`,
     ...shared.slice(0, 15).map(([value, items]) => `- ${value}: ${new Set(items.map((item) => item.owner)).size} owners`)
   )
   return lines.join('\n')

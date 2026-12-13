@@ -11,27 +11,43 @@ so no ADR is written.
 `eslint-local-rules/literal.detect.mjs` exports one pure classifier. It takes a literal node of
 the ESTree that typescript-eslint produces, its ancestors, the file's path and the file's import
 bindings, and returns one result: an allowed context, or a refused kind with its destination.
-Each refused kind belongs to exactly one consumer:
+Each refused kind belongs to exactly one consumer (LIT-20):
 
 | Kinds | Consumer | Destination it names |
 | ----- | -------- | -------------------- |
-| The string kinds of `census.md` and the number kinds of `census-family.mjs` | `local/no-magic-value` (new) | The owner's constant file, or the sibling type file for a literal type |
+| A module-scope constant outside a constant file | `local/constant-placement` (harness/lint-rules, LINT-06) | Its own: the constant file beside its owner |
+| A type, interface or enum declared outside a type file | `local/type-placement` (LINT-08) | Its own: the type file of the block |
+| A kind the repository's `literals.json` gives another rule | That rule, such as Certifipago's `local/no-route-literal` | Its own |
+| The other string kinds of `census.md` and number kinds of `census-family.mjs` | `local/no-magic-value` (new) | LIT-22: the kind's home, else the owner the layer contract gives |
 | A raw colour | `local/style-token-values`, its scope widened to every source file but `packages/tokens/src` | A colour token |
 | Copy | `local/no-ui-literal` (new, Certifipago's semantics) | The catalog key path under the owner |
 | Every kind, allowed ones included | `scripts/report-literals.mjs` | All of the above, counted |
 
-`local/style-token-values` keeps its own visitors for class tokens and style values; it asks the
-classifier only whether a string is a raw colour, so a colour is never reported twice. The
-census scripts of this change walk the TypeScript AST instead. T19 re-points them at the
-classifier, and records any count that moves.
+A declaration is reported once, by the rule that judges where it lives. Its literals are not
+reported a second time: once the declaration is in its constant or type file, they sit in an
+allowed context. `local/style-token-values` keeps its own visitors for class tokens and style
+values; it asks the classifier only whether a string is a raw colour, so a colour is never
+reported twice. The census scripts of this change walk the TypeScript AST, with owners read from
+the same contract (`census.owner.mjs`); T13 re-points them at the classifier and records any
+count that moves.
+
+**Where owners and destinations come from.** The classifier holds no layer, folder or home. It
+reads the layers and their blocks from `.agents/contracts/architecture.json` through its one
+reader, `eslint-local-rules/architecture.detect.mjs` (#108), and the home or owner a repository
+gives a kind from a new contract, `.agents/contracts/literals.json` (LIT-27). The template's
+literals contract gives `route-path` the home `lib/routing/routes.constant.ts`, the file
+Certifipago already keeps its routes in, and gives no kind another owner; Certifipago's gives
+`route-path` to its `local/no-route-literal`. Certifipago's layer contract has another schema
+(`apps.<app>.layers.<name>`), so its adoption writes the reader for it, and the classifier,
+which asks the reader only for a file's layer and block, is unchanged.
 
 What retires, because a kind gets one owner:
 
 | Retired | Why it can go |
 | ------- | ------------- |
-| Core `no-magic-numbers` and its `@typescript-eslint` twin | `local/no-magic-value` reads the same numbers, object values and const initializers included (Certifipago's `detectObjects: true`), and names the file a number moves to, which a core rule cannot (Q7). |
+| Core `no-magic-numbers` and its `@typescript-eslint` twin, inside `apps/*/src` and `packages/*/src` only | There `local/no-magic-value` reads the same numbers, object values included (Certifipago's `detectObjects: true`), and names the file a number moves to, which a core rule cannot (Q7). Outside those globs, the root scripts, the lint rules and the tooling, the core rule stays, as Certifipago runs it on its Node tooling. |
 | The `no-restricted-syntax` selector of numbers in JSX containers | It matches nothing: its `[value=/^[0-9]+$/]` attribute tests strings only, so `size={28}` passes today. Measured in `census.md`. |
-| `verify:maps` checks (B) and (C) | They mirrored the core rule over the whole tree because ESLint once ran per workspace. Since code-standards §24 wires every rule by pattern, the lint run is the whole tree. |
+| `verify:maps` checks (B) and (C) | They scan the same `src` globs and mirrored the core rule because ESLint once ran per workspace. Since code-standards §24 wires every rule by pattern, the lint run covers them. |
 | `local/no-inline-tailwind-classname` | `warn` on views only; `local/no-magic-value` refuses a class string outside a style file everywhere, at `error`. |
 
 How each allowed context is read, with no type information:
@@ -41,16 +57,19 @@ How each allowed context is read, with no type information:
 | Module specifier (LIT-03) | The parent node: an import or export source, `ImportExpression`, `TSImportType`, `TSModuleDeclaration`; or the first argument of `require`, `vi.mock`, `vi.doMock` or `vi.importActual`. |
 | Constant, type, style and token file (LIT-04 to LIT-06) | The file name's suffix, or `packages/tokens/src`. A type file passes only a literal under a `TS*Type` node. |
 | Translation key (LIT-07) | ESLint's scope manager resolves `t` to a destructuring or member of the value a call returns, where the callee is imported from a specifier that starts `@/lib/i18n/`. `local/dependency-seam` keeps the i18n runtimes inside that seam. |
-| Forced literal (LIT-09) | `ExpressionStatement.directive`; a `BinaryExpression` with a `typeof` operand; an exported `const` of the eight segment names in `src/app/**` or `src/middleware.ts`. |
+| Statically read literal (LIT-09) | `ExpressionStatement.directive`; a `BinaryExpression` with a `typeof` operand; an exported `const` of the seven segment config names in a file of the contract's free route layer, or `config` in a root file the contract's `rootFiles` lists. `metadata`, `viewport` and `unstable_settings` are not on the list: Next.js and Expo Router evaluate them, so their values can be constants and copy can come from the catalog. |
 | Accessibility vocabulary (LIT-10) | The `JSXAttribute` name, and for `aria-*` the value type `aria-query` declares. `aria-query` becomes a root devDependency at the version `eslint-plugin-jsx-a11y` resolves, registered in `.agents/contracts/dependencies.json`. |
-| Intrinsic `type` (LIT-11) | A `type` attribute on a `JSXOpeningElement` named `button` or `input`. |
-| Numbers (LIT-02) | The value `-1`, `0`, `1` or `2` outside a `JSXExpressionContainer`; a `MemberExpression` computed property; a `TSIndexedAccessType` index. |
-| Empty string (LIT-12) | The value `''`. |
+| Platform vocabulary (LIT-11) | The attribute name and its value against the token list of that attribute: the HTML spec's for `type`, `autoComplete`, `inputMode`, `enterKeyHint`, `target` and `rel`, React Native's for `keyboardType`, `autoCapitalize`, `textContentType` and `returnKeyType`. A value outside the list is refused under any name, so `<Chip type="warning" />` is not passed by the name alone. Certifipago's user-flow analyzer reads `type="submit"` as a literal, which this pass keeps. |
+| Numbers (LIT-02) | The value `-1`, `0`, `1` or `2`, in JSX as anywhere, as Certifipago's §7 passes them; a `MemberExpression` computed property; a `TSIndexedAccessType` index. |
+| Empty string and the JSX space (LIT-12) | The value `''`; `' '` as the whole expression of a JSX child container, the JSX idiom for a space, which a constant named `SPACE` would only rename. |
 
-No rule takes an option (LIT-18). The copy rule drops Certifipago's set of untranslated values,
-because the template keeps no value list: the brand and the languages' own names are constants of
-`packages/i18n`. A disable comment is the lint-hardening change's member (harness/lint-rules);
-until it lands, the LAW "A check is never forced or skipped" forbids one by review.
+No rule takes an option, and the classifier holds no list of the project's values (LIT-18). It
+does hold, as data a test pins, the vocabularies a platform closes: the WAI-ARIA value types,
+the HTML and React Native tokens of LIT-11 and the statically read export names of LIT-09. The
+copy rule drops Certifipago's set of untranslated values: the product's name and a language's own
+name are constants of `packages/i18n` (`APP_NAME`), which a view reads, and when a view writes
+one, the rule suggests that constant (LIT-23). A disable comment is the lint-hardening change's
+member (harness/lint-rules, LINT-02).
 
 ### Options considered
 
@@ -75,9 +94,12 @@ the value:
   call site passes `variant={BUTTON_VARIANT.PRIMARY}`. A template re-exports a `ui/` constant it
   passes through, so a screen reads it from the template's barrel (decision 0004).
 - **A value of one screen or one block:** its own `*.constant.ts`.
-- **A value two or more screens use:** the app's `src/constants/`, created on first use.
-- **A domain's codes, keys and sample data:** `src/services/<Domain>/<domain>.constant.ts`. The
-  Items sample data moves from `itemsSource.helper.ts` into `itemsSource.constant.ts`.
+- **A value two or more blocks use, or a value of a layer that allows no constant file (a
+  store):** the contract's layer that holds constants only (`constants` in the template).
+- **A kind the literals contract gives a home:** that file (route paths:
+  `lib/routing/routes.constant.ts`).
+- **A domain's codes, keys and sample data:** its service block's `*.constant.ts`. The Items
+  sample data moves from `itemsSource.helper.ts` into `itemsSource.constant.ts`.
 - **A vendor's own string:** the seam that wraps the vendor, typed by the vendor's type
   (`satisfies`).
 - **A visual value (a colour, an opacity):** a token of `packages/tokens`, read in the block's
@@ -93,35 +115,48 @@ the value:
 
 ## Decision 3 — a catalog key lives under the block that owns its text
 
-The catalog mirrors the code, as Certifipago's approved amendment states. A key's root is one of
-four words, and the next segment names a block that exists:
+The catalog mirrors the code, as Certifipago's approved amendment of its ADR 0002 states, and
+the code's shape is the layer contract's. So the roots are read from the contract, not written
+in the gate: a key's root is the id of a layer that holds blocks, and the next segment names a
+block of that layer in some app, in the casing the contract gives it; a block's child that holds
+blocks continues the path. Two roots name no block: `helper`, for text two or more owners share,
+and `brand`, for the product's marks. For the template's contract:
 
 | Root | Owner | Example |
 | ---- | ----- | ------- |
-| `screen` | a screen, `screen.<Screen>`; or a component of any app, `screen.components.<Component>` | `screen.ItemsDashboard.listEmpty`, `screen.components.ErrorState.title` |
-| `domain` | a service domain, `domain.<Domain>` | `domain.Auth.error.invalidCredentials` |
+| `screens` | a screen, and its local components under `components` | `screens.ItemsDashboard.listEmpty`, `screens.ItemsDashboard.components.ItemCard.title` |
+| `templates` | a template | `templates.AuthTemplate.title` |
+| `providers` | a provider | `providers.AuthProvider.signedOut` |
+| `containers` | a container | `containers.<Name>.label` |
+| `ui` | a ui block | `ui.ErrorState.title` |
+| `services` | a service domain | `services.Auth.error.invalidCredentials` |
+| `lib` | a lib seam, kebab-case | `lib.bot-protection.challenge` |
 | `helper` | text two or more owners share | `helper.error.network` |
 | `brand` | the product's name and marks | `brand.appName` |
 
-The gate (`scripts/verify-i18n-keys.mjs`) reads the blocks from the folders of every app, the
-keys from the English catalog (the type source, I18N-09), and the uses from the same literals the
-classifier walks, a template literal's leading text counting as a prefix.
+Certifipago's roots come from its own contract: its `screen` and `domain` words of ADR 0002
+become the ids its contract gives those layers.
+
+The gate (`scripts/verify-i18n-keys.mjs`) reads the blocks from the folders of every app, through
+the contract's reader, the keys from the English catalog (the type source, I18N-09), and the
+uses from the same literals the classifier walks, a template literal's leading text counting as
+a prefix.
 
 The current catalog's 102 leaves sit under eight roots; 96 are outside the hierarchy. Their
 target, which the sequel change confirms against the blocks that use each key:
 
 | Today | Moves to |
 | ----- | -------- |
-| `about.*` | `screen.About.*` |
+| `about.*` | `screens.About.*` |
 | `app.name` | `brand.appName` |
-| `auth.error.*` | `domain.Auth.error.*` |
-| `auth.login.*` | `screen.Login.*` |
-| `auth.languageSwitcher.*`, `auth.logo.*`, `auth.themeToggle.*` | `screen.components.LanguageSwitcher.*`, `screen.components.Logo.*`, `screen.components.ThemeToggle.*` |
+| `auth.error.*` | `services.Auth.error.*` |
+| `auth.login.*` | `screens.Login.*` |
+| `auth.languageSwitcher.*`, `auth.logo.*`, `auth.themeToggle.*` | `ui.LanguageSwitcher.*`, `ui.Logo.*`, `ui.ThemeToggle.*` |
 | `common.*` | `helper.*` |
-| `components.emptyState.*`, `components.errorState.*`, `components.modal.*` | `screen.components.EmptyState.*`, `screen.components.ErrorState.*`, `screen.components.Modal.*` |
-| `items.dashboard.*`, `items.age.*`, `items.status.*`, `items.summary.*` | `screen.ItemsDashboard.*` |
-| `items.error.*` | `domain.Items.error.*` |
-| `update.*` | `screen.UpdateWall.*` |
+| `components.emptyState.*`, `components.errorState.*`, `components.modal.*` | `ui.EmptyState.*`, `ui.ErrorState.*`, `ui.Modal.*` |
+| `items.dashboard.*`, `items.age.*`, `items.status.*`, `items.summary.*` | `screens.ItemsDashboard.*` |
+| `items.error.*` | `services.Items.error.*` |
+| `update.*` | `screens.UpdateWall.*` |
 
 Six leaves are used nowhere (`common.error`, `common.retry`, `common.save`, `items.emptyState`,
 `items.errorState`, `items.title`) and are deleted, not moved.
@@ -136,16 +171,17 @@ and adds the gate to `pnpm validate` when it reads zero.
 An agent should write the right literal the first time, and when it does not, the report alone
 should say what to do. Five pieces, each with a test (LIT-22 to LIT-26):
 
-1. **The message names the destination.** The classifier computes the owner from the file's path
-   with the fractal rule (`docs/architecture/shared.md` § 2), the same function `census.mjs`'s
-   `ownerOf` is, so a report reads "a route path: add it to the constants folder of `apps/web`", not
-   "no magic string".
+1. **The message names the destination,** resolved from the contracts (LIT-22): the home the
+   literals contract gives the kind, else the owner the layer contract gives the file, the same
+   resolution `census.owner.mjs` makes. So a report reads "a route path: add it to
+   `lib/routing/routes.constant.ts` of `apps/web`", not "no magic string".
 2. **A fix where it cannot change meaning.** A suggestion, never an autofix, for a value exactly
-   one constant on the owner path already holds, or a colour exactly one token holds: the rule
-   parses those constant files once per run with the parser ESLint already loaded. A new constant
-   needs a name, which only the author can give, and copy needs a text in every locale, so
-   neither gets a fix. Keys get a codemod, `scripts/i18n-move-key.mjs`, because a move is
-   mechanical and typecheck proves every call site after it.
+   one constant of the destination already holds, a colour exactly one token holds, or a text
+   exactly one constant of `packages/i18n` holds: the rule parses those constant files once per
+   run with the parser ESLint already loaded. A new constant needs a name, which only the author
+   can give, and new copy needs a text in every locale, so neither gets a fix. Keys get a codemod,
+   `scripts/i18n-move-key.mjs`, because a move is mechanical and typecheck proves every call site
+   after it.
 3. **The scaffolds write compliant code.** `scripts/verify-snippets.mjs` lints every TypeScript
    block of the eight scaffolding skills that follows a heading naming a file, its placeholders
    filled (`{Name}` → `Sample`), at that path in a fixture app. A skill that drifts into a
