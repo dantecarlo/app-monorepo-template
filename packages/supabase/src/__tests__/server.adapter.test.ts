@@ -33,7 +33,7 @@ const COOKIES_TO_SET = [
 ]
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 
-const cookies = {
+const COOKIES = {
   getAll: vi.fn(() => REQUEST_COOKIES),
   setAll: vi.fn()
 }
@@ -48,7 +48,10 @@ describe('createSupabaseServerClient', () => {
   })
 
   test('creates the SSR client over the cookie store it is handed', () => {
-    const client = createSupabaseServerClient({ ...PROJECT, cookies })
+    const client = createSupabaseServerClient({
+      ...PROJECT,
+      cookies: COOKIES
+    })
 
     expect(mockCreateServerClient).toHaveBeenCalledOnce()
     expect(mockCreateServerClient).toHaveBeenCalledWith(
@@ -61,11 +64,11 @@ describe('createSupabaseServerClient', () => {
   })
 
   test('hands the store the cookies and headers the SDK sets, as one object', () => {
-    createSupabaseServerClient({ ...PROJECT, cookies })
+    createSupabaseServerClient({ ...PROJECT, cookies: COOKIES })
 
     sdkCookies().setAll(COOKIES_TO_SET, NO_STORE)
 
-    expect(cookies.setAll).toHaveBeenCalledExactlyOnceWith({
+    expect(COOKIES.setAll).toHaveBeenCalledExactlyOnceWith({
       cookies: COOKIES_TO_SET,
       headers: NO_STORE
     })

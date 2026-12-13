@@ -17,10 +17,13 @@ const toSdkCookies = ({
   cookies
 }: {
   cookies: IServerCookieStore
-}): CookieMethodsServer => ({
-  getAll: () => cookies.getAll(),
-  setAll: (toSet, headers) => cookies.setAll({ cookies: toSet, headers })
-})
+}): CookieMethodsServer => {
+  const sdkCookies: CookieMethodsServer = {
+    getAll: () => cookies.getAll(),
+    setAll: (toSet, headers) => cookies.setAll({ cookies: toSet, headers })
+  }
+  return sdkCookies
+}
 
 /**
  * Server Supabase factory (auth-aware SSR), typed by the Database schema
