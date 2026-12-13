@@ -13,33 +13,51 @@ the ESTree that typescript-eslint produces, its ancestors, the file's path and t
 bindings, and returns one result: an allowed context, or a refused kind with its destination.
 Each refused kind belongs to exactly one consumer (LIT-20):
 
-| Kinds | Consumer | Destination it names |
-| ----- | -------- | -------------------- |
-| A module-scope constant outside a constant file | `local/constant-placement` (harness/lint-rules, LINT-06) | Its own: the constant file beside its owner |
-| A type, interface or enum declared outside a type file | `local/type-placement` (LINT-08) | Its own: the type file of the block |
-| A kind the repository's `literals.json` gives another rule | That rule, such as Certifipago's `local/no-route-literal` | Its own |
-| The other string kinds of `census.md` and number kinds of `census-family.mjs` | `local/no-magic-value` (new) | LIT-22: the kind's home, else the owner the layer contract gives |
-| A raw colour | `local/style-token-values`, its scope widened to every source file but `packages/tokens/src` | A colour token |
-| Copy | `local/no-ui-literal` (new, Certifipago's semantics) | The catalog key path under the owner |
-| Every kind, allowed ones included | `scripts/report-literals.mjs` | All of the above, counted |
+| Order | Kinds | Consumer | Destination it names |
+| ----- | ----- | -------- | -------------------- |
+| 1 | A raw colour, a module-scope constant's value included | `local/style-token-values`, its scope widened to every source file but the token source | A colour token |
+| 2 | Copy, a module-scope constant's value included | `local/no-ui-literal` (new, Certifipago's semantics) | The catalog key path under the owner |
+| 3 | A module-scope constant outside a constant file, where its placement rule is on | `local/constant-placement` (harness/lint-rules, LINT-06) | Its own: the constant file beside its owner |
+| 4 | A type, interface or enum declared outside a type file, where its placement rule is on | `local/type-placement` (LINT-08) | Its own: the type file of the block |
+| 5 | A kind handed over for the file | That rule, such as Certifipago's `local/no-route-literal` | Its own |
+| 6 | Every other string and number | `local/no-magic-value` (new) | LIT-22: the kind's home, else the owner the layer contract gives |
+| — | Every kind, allowed ones included | `scripts/report-literals.mjs` | All of the above, counted |
 
-A declaration is reported once, by the rule that judges where it lives. Its literals are not
-reported a second time: once the declaration is in its constant or type file, they sit in an
-allowed context. `local/style-token-values` keeps its own visitors for class tokens and style
-values; it asks the classifier only whether a string is a raw colour, so a colour is never
-reported twice. The census scripts of this change walk the TypeScript AST, with owners read from
-the same contract (`census.owner.mjs`); T13 re-points them at the classifier and records any
-count that moves.
+The first row that holds a literal decides (LIT-20). Colour and copy come first because their fix
+is final: a constant moved into a constant file would be refused there again for its colour or
+its copy, which is the bounce the owner asked to end. A declaration is reported once, by the rule
+that judges where it lives; once it is in its constant or type file, its literals sit in an
+allowed context. For `local/constant-placement` to leave a colour or copy constant to rows 1 and
+2, it asks this classifier: a change to LINT-06, written as a delta of harness/lint-rules once
+#114 archives it (T20). `local/style-token-values` keeps its own visitors for class tokens and
+style values; it asks the classifier only whether a string is a raw colour. The census scripts of
+this change walk the TypeScript AST, with owners read from the same contract
+(`census.owner.mjs`); T6 re-points them at the classifier and records any count that moves.
 
-**Where owners and destinations come from.** The classifier holds no layer, folder or home. It
-reads the layers and their blocks from `.agents/contracts/architecture.json` through its one
-reader, `eslint-local-rules/architecture.detect.mjs` (#108), and the home or owner a repository
-gives a kind from a new contract, `.agents/contracts/literals.json` (LIT-27). The template's
-literals contract gives `route-path` the home `lib/routing/routes.constant.ts`, the file
-Certifipago already keeps its routes in, and gives no kind another owner; Certifipago's gives
-`route-path` to its `local/no-route-literal`. Certifipago's layer contract has another schema
-(`apps.<app>.layers.<name>`), so its adoption writes the reader for it, and the classifier,
-which asks the reader only for a file's layer and block, is unchanged.
+**A hand-over follows the rule's wiring.** A rule takes a declaration or a kind over only in the
+files where it is on (LIT-29). So the config block that turns it on also declares the hand-over,
+in `settings.literals.handOver`, over the same `files`: ESLint merges a block's settings into
+exactly the files the block covers, so the hand-over can never reach a file where its rule is
+off. Certifipago's `local/module-constant-placement`, on today in none of its `STRICT_ES_AREAS`,
+then hands over nothing, and its module constants stay `local/no-magic-value`'s until it is on.
+A kind its rule recognises by value, as Certifipago's `local/no-route-literal` matches a
+route-shaped string anywhere, carries that pattern in its entry, and the rule reads the pattern
+from the same entry, so the two never disagree on `{ href: '/items' }`.
+
+**Where owners and destinations come from.** No layer, folder, home, seam, token source,
+catalog or key root is written in the classifier or the gate:
+
+- The layout comes from `.agents/contracts/architecture.json`, through the questions of LIT-28
+  that its one reader, `eslint-local-rules/architecture.detect.mjs` (#108), answers. Certifipago's
+  contract has another schema (`apps.<app>.layers.<name>`), so its adoption writes a reader that
+  answers the same eight questions, and the classifier is unchanged.
+- Every other repository path comes from the literals contract (LIT-27): each kind's home, the
+  token source, the translator seam, the catalog folder, the key roots no block owns, and the
+  copy layer. The template gives `route-path` the home `lib/routing/routes.constant.ts`, the file
+  Certifipago already keeps its routes in.
+
+What the classifier holds is syntax: the file suffixes and test-file patterns of code-standards
+§3, and the two kinds of set of LIT-18.
 
 What retires, because a kind gets one owner:
 
@@ -55,21 +73,24 @@ How each allowed context is read, with no type information:
 | Context | Read from |
 | ------- | --------- |
 | Module specifier (LIT-03) | The parent node: an import or export source, `ImportExpression`, `TSImportType`, `TSModuleDeclaration`; or the first argument of `require`, `vi.mock`, `vi.doMock` or `vi.importActual`. |
-| Constant, type, style and token file (LIT-04 to LIT-06) | The file name's suffix, or `packages/tokens/src`. A type file passes only a literal under a `TS*Type` node. |
-| Translation key (LIT-07) | ESLint's scope manager resolves `t` to a destructuring or member of the value a call returns, where the callee is imported from a specifier that starts `@/lib/i18n/`. `local/dependency-seam` keeps the i18n runtimes inside that seam. |
+| Constant, type, style and token file (LIT-04 to LIT-06) | The file name's suffix, or the literals contract's token source. A type file passes only a literal under a `TS*Type` node. |
+| Translation key (LIT-07) | ESLint's scope manager resolves `t` to a destructuring or member of the value a call returns, where the callee is imported from a specifier that starts with the literals contract's translator seam. `local/dependency-seam` keeps the i18n runtimes inside that seam. |
 | Statically read literal (LIT-09) | `ExpressionStatement.directive`; a `BinaryExpression` with a `typeof` operand; an exported `const` of the seven segment config names in a file of the contract's free route layer, or `config` in a root file the contract's `rootFiles` lists. `metadata`, `viewport` and `unstable_settings` are not on the list: Next.js and Expo Router evaluate them, so their values can be constants and copy can come from the catalog. |
 | Accessibility vocabulary (LIT-10) | The `JSXAttribute` name, and for `aria-*` the value type `aria-query` declares. `aria-query` becomes a root devDependency at the version `eslint-plugin-jsx-a11y` resolves, registered in `.agents/contracts/dependencies.json`. |
 | Platform vocabulary (LIT-11) | The attribute name and its value against the token list of that attribute: the HTML spec's for `type`, `autoComplete`, `inputMode`, `enterKeyHint`, `target` and `rel`, React Native's for `keyboardType`, `autoCapitalize`, `textContentType` and `returnKeyType`. A value outside the list is refused under any name, so `<Chip type="warning" />` is not passed by the name alone. Certifipago's user-flow analyzer reads `type="submit"` as a literal, which this pass keeps. |
 | Numbers (LIT-02) | The value `-1`, `0`, `1` or `2`, in JSX as anywhere, as Certifipago's §7 passes them; a `MemberExpression` computed property; a `TSIndexedAccessType` index. |
 | Empty string and the JSX space (LIT-12) | The value `''`; `' '` as the whole expression of a JSX child container, the JSX idiom for a space, which a constant named `SPACE` would only rename. |
 
-No rule takes an option, and the classifier holds no list of the project's values (LIT-18). It
-does hold, as data a test pins, the vocabularies a platform closes: the WAI-ARIA value types,
-the HTML and React Native tokens of LIT-11 and the statically read export names of LIT-09. The
-copy rule drops Certifipago's set of untranslated values: the product's name and a language's own
-name are constants of `packages/i18n` (`APP_NAME`), which a view reads, and when a view writes
-one, the rule suggests that constant (LIT-23). A disable comment is the lint-hardening change's
-member (harness/lint-rules, LINT-02).
+No rule takes an option, and no set passes a project value (LIT-18). The classifier holds two
+kinds of set: the vocabularies a platform closes, which pass a literal and which a test pins to
+the platform (the WAI-ARIA value types, the HTML and React Native tokens of LIT-11, the statically
+read export names of LIT-09); and the kind-detection sets, which only choose a refused literal's
+kind, so a literal none names is still refused, as `other`. The copy rule drops Certifipago's set
+of untranslated values: the product's name and a language's own name are catalog entries under
+`brand`, which a view reads through the translator; `APP_NAME` is derived from that entry for a
+context no translator reaches, and a literal that writes the text is plain copy, reported with no
+suggestion, since no syntactic read learns a derived constant's text (LIT-14, LIT-23). A disable
+comment is the lint-hardening change's member (harness/lint-rules, LINT-02).
 
 ### Options considered
 
@@ -176,10 +197,11 @@ should say what to do. Five pieces, each with a test (LIT-22 to LIT-26):
    resolution `census.owner.mjs` makes. So a report reads "a route path: add it to
    `lib/routing/routes.constant.ts` of `apps/web`", not "no magic string".
 2. **A fix where it cannot change meaning.** A suggestion, never an autofix, for a value exactly
-   one constant of the destination already holds, a colour exactly one token holds, or a text
-   exactly one constant of `packages/i18n` holds: the rule parses those constant files once per
-   run with the parser ESLint already loaded. A new constant needs a name, which only the author
-   can give, and new copy needs a text in every locale, so neither gets a fix. Keys get a codemod,
+   one constant of the destination already holds, or a colour exactly one token holds: the rule
+   parses those constant files once per run with the parser ESLint already loaded, so it learns
+   only a constant whose value is a literal there. A new constant needs a name, which only the
+   author can give, and copy needs a text in every locale, its derived constants such as
+   `APP_NAME` included, so neither gets a fix. Keys get a codemod,
    `scripts/i18n-move-key.mjs`, because a move is mechanical and typecheck proves every call site
    after it.
 3. **The scaffolds write compliant code.** `scripts/verify-snippets.mjs` lints every TypeScript

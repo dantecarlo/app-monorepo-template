@@ -58,17 +58,21 @@ The three members this change takes from Certifipago's wave carry the owner's ap
   - **Translation keys mirror their owner.** A new gate, `pnpm verify:i18n-keys`, refuses a
     catalog node with no owning block, an unused key and a wrongly cased segment (LIT-15 to
     LIT-17).
-  - A declaration's placement stays with harness/lint-rules: a module-scope constant with
-    `local/constant-placement`, a type with `local/type-placement`. A kind a repository gives
-    another rule, such as Certifipago's route paths, stays with that rule.
-- **Owners and destinations come from the contracts.** The classifier and the keys gate read
-  layers and blocks from `.agents/contracts/architecture.json` (#108) through its one reader, and
-  a kind's home or owner from a new `.agents/contracts/literals.json` (LIT-22, LIT-27). No layer,
-  folder or home is written in them.
+  - One order decides each literal (LIT-20): a raw colour and copy first, wherever written,
+    because their fix is final; then a declaration's placement, with harness/lint-rules'
+    `local/constant-placement` and `local/type-placement`; then a kind handed to another rule,
+    such as Certifipago's route paths; then `local/no-magic-value`. A rule takes a declaration or
+    a kind over only in the files where it is on, as the config block that turns it on declares
+    (LIT-29).
+- **Owners and destinations come from the contracts.** No layer, folder, home, seam, token source,
+  catalog or key root is written in the classifier or the gate. The layout comes from
+  `.agents/contracts/architecture.json` (#108), through the eight questions of LIT-28 its reader
+  answers, and every other repository path from a new literals contract (LIT-22, LIT-27).
 - **The allowed contexts** are syntax, with no list of the project's values: import specifiers,
   constant, type, style and token files, typed translation keys, tests, and the passes the open
-  questions recommend. The classifier holds only the vocabularies a platform closes, pinned by a
-  test, and no rule takes an option (LIT-18).
+  questions recommend. The classifier holds the vocabularies a platform closes, which pass a
+  literal and are pinned by a test, and kind-detection sets, which only choose a refused
+  literal's kind; no rule takes an option (LIT-18).
 - **The agent's path** (`design.md` Decision 4): every report names its fix (LIT-22); a fix is
   offered where it cannot change meaning (LIT-23); `pnpm verify:snippets` holds the eight
   scaffolding skills to the rules (LIT-24) and §7's WRONG and RIGHT recipe of every kind
@@ -99,8 +103,8 @@ changes before apply.
   input and 1 component).**
   - *Recommendation:* pass the value of `type`, `autoComplete`, `inputMode`, `enterKeyHint`,
     `target` and `rel`, and of React Native's `keyboardType`, `autoCapitalize`,
-    `textContentType` and `returnKeyType`, when it is a token of that attribute's vocabulary, on
-    an element or a component that forwards it. Refuse any other value under those names.
+    `textContentType` and `returnKeyType`, when it is a token of that attribute's vocabulary,
+    whatever element carries it. Refuse any other value under those names.
   - *Why:* the HTML and React Native platforms close these vocabularies and React types them, so
     a constant would only repeat the platform's name. Certifipago's user-flow analyzer reads
     `type="submit"` as a literal. Checking the value keeps `<Chip type="warning" />` refused
@@ -122,6 +126,10 @@ changes before apply.
     framework reads them statically.
   - *Why:* a directive is a directive only as a literal; TypeScript narrows `typeof` only against
     a literal; Next.js reads segment config and `matcher` statically (LIT-09).
+  - *Cost in Certifipago:* its §3.1 lets route files declare `metadata`, `viewport`,
+    `unstable_settings` and the `proxy.ts` export. Under this answer their values, but for the
+    `config` of a `proxy.ts` its layer contract lists, join its backlog: titles move to the
+    catalog and the other values to constants.
 - **Q6 — Strings that carry no word (64 literals: 48 `''`, 14 `' '`, 2 `'\n'`).**
   - *Recommendation:* pass `''`, and `' '` as a whole JSX child (`{' '}`). A separator gets a name
     in its owner's constant file.
@@ -136,12 +144,14 @@ changes before apply.
   - *Why:* the core rule cannot meet two of the five pieces the owner asked of every rule: its
     message cannot name the file a number moves to, and it cannot suggest an existing constant.
     It also covers Certifipago's `detectObjects: true` (LIT-02, LIT-20).
-- **Q8 — No fix for new copy.**
-  - *Recommendation:* accept it. `local/no-ui-literal` suggests a constant only when one of
-    `packages/i18n` holds the same text, such as `APP_NAME`; for other copy its message names the
-    key path under the owner and the translator.
+- **Q8 — No fix for copy.**
+  - *Recommendation:* accept it. `local/no-ui-literal` offers no suggestion; its message names the
+    key path under the owner and the translator. The product's name and a language's own name are
+    catalog entries under `brand`, read through the translator, and `APP_NAME` stays the
+    constant `packages/i18n` derives from that entry for a context no translator reaches.
   - *Why:* a new catalog entry needs a text in every locale, which only its author can write. A
-    fix that wrote one locale would leave the others untranslated (LIT-23).
+    fix that wrote one locale would leave the others untranslated. And `APP_NAME` is derived from
+    the catalog, so no syntactic read of a constant file learns its text to suggest it (LIT-23).
 - **Q9 — The catalog keys move in a sequel change.**
   - *Recommendation:* this change builds and proves the keys gate, its codemod and its recipe on
     planted catalogs, and the skills write new keys under their owners. A sequel change moves
@@ -154,7 +164,9 @@ changes before apply.
 **Also needs the owner's yes**, as changes to existing checks: the core `no-magic-numbers` and its
 twin leave the source globs (Q7); the dead JSX number selector, `verify:maps` checks (B) and (C)
 and `local/no-inline-tailwind-classname` retire; `local/style-token-values` widens; `pnpm
-verify:snippets` joins the validation gate; `.agents/contracts/literals.json` is added.
+verify:snippets` joins the validation gate; `.agents/contracts/literals.json` is added; and LINT-06
+of harness/lint-rules changes so `local/constant-placement` leaves a colour or copy constant to
+its content rule (LIT-20).
 
 ## Out of scope
 
@@ -208,10 +220,34 @@ dantecarlo/app-monorepo-template#114, lint-hardening, to merge:
 
 - CORE-27 and CORE-29 place each derived type where its type-placement ruling puts it;
 - LIT-20 leaves module-scope constants and type declarations to its `local/constant-placement`
-  and `local/type-placement`.
+  and `local/type-placement`, where they are on;
+- once #114 archives harness/lint-rules, this change gains the delta of LINT-06 that has
+  `local/constant-placement` leave a colour or copy constant to its content rule (T20).
 
 T1 re-runs both censuses on the merged tree; the classifier and the report are built next, and
 every area moves after them. The sequel change of Q9 follows this one's archive.
+
+## Amendments
+
+The pull request's history is the record of the review, and it is not rewritten, since the
+repository forbids a force push:
+
+- `294fd620`, the first commit: the original proposal, then named for strings only, with the deltas
+  `specs/harness/magic-strings` and `specs/packages/tooling` and its parity row.
+- `bed4b3bc`: widened to the literal family (no magic values, no literal UI strings, keys that
+  mirror their owner) and the five pieces of the agent's path; the spec became harness/literals,
+  and the tooling delta was dropped.
+- `2af37d5d`, `2bb81633`: the first review by the Certifipago Arquitecto: owners read from the
+  layer contract, the core rule kept outside the source globs, declarations left to their
+  placement rules, LIT-09 and LIT-11 reconciled, the classifier built first, #114 named; then a
+  doc path the gate could not resolve.
+- The commit after `53566152`: the re-review. Colour and copy take precedence (LIT-20); LIT-01
+  leaves everything LIT-14 reports; a hand-over follows its rule's wiring and recognises a kind by
+  value (LIT-29); the reader's questions are fixed (LIT-28); every repository path moves into the
+  literals contract (LIT-27); the copy suggestion is dropped (LIT-23); LIT-18 names its two kinds
+  of set.
+
+The merge commits bring `main` in and change nothing of the proposal.
 
 ## Adoption by Certifipago
 
@@ -219,20 +255,29 @@ This change replaces Certifipago's TASK-quality-no-magic-strings, and gives its 
 members one shape. Certifipago adopts through `docs/propagation.md` (Step 3, scripts and gates
 first):
 
+- **First, its hand-overs.** Before any rule of the family is on, the config block that turns on
+  each of its rules that takes literals over declares the hand-over for the same files (LIT-29):
+  `local/module-constant-placement`, its counterpart of the template's
+  `local/constant-placement`, for its `STRICT_ES_AREAS`, which today are none, so its module
+  constants stay `local/no-magic-value`'s; its type placement rule likewise; and its
+  `local/no-route-literal` for `route-path`, by value, with the pattern that rule then reads from
+  the same entry, so `{ href: '/items' }` is reported once.
 - **Its contracts.** Certifipago's `.agents/contracts/architecture.json` has another schema
-  (`apps.<app>.layers.<name>`). It writes the reader for that schema and its own
-  `literals.json`, which gives `route-path` to its `local/no-route-literal`, so routes keep their
-  home in `apps/*/src/lib/routing/routes.constant.ts`. The classifier asks the reader only for a
-  file's layer and block, and is unchanged.
+  (`apps.<app>.layers.<name>`). It writes a reader that answers the eight questions of LIT-28 for
+  that schema, and its own literals contract (LIT-27), whose `route-path` home is
+  `apps/*/src/lib/routing/routes.constant.ts`. The classifier is unchanged.
 - **TASK-quality-no-magic-strings and TASK-quality-no-magic-values:**
   `eslint-local-rules/literal.detect.mjs`, `local/no-magic-value` with its cases, the widened
   `local/style-token-values`, the retirements inside the source globs, and
   `scripts/report-literals.mjs`. Its `detectObjects: true` and the colour check reading
   `*.constant.ts` are both met here; the core rule keeps judging its Node tooling.
+- **Its framework exports (Q5).** The values of `metadata`, `viewport`, `unstable_settings` and the
+  `proxy.ts` export that its §3.1 lets route files declare join its backlog under LIT-09, but for
+  the `config` of a `proxy.ts` its layer contract lists as a root file.
 - **TASK-quality-no-literal-ui-strings:** its merged `local/no-ui-literal` re-based on the
-  classifier. Its set of untranslated values gives way to constants of its i18n package (its
-  brand, its languages' own names), which the rule suggests. Its Kotlin gate and video exception
-  stay its own.
+  classifier. Its set of untranslated values gives way to catalog entries under `brand` (its
+  brand, its languages' own names), read through the translator; a literal of one is plain copy.
+  Its Kotlin gate and video exception stay its own.
 - **TASK-i18n-keys-mirror-owner:** `scripts/verify-i18n-keys.mjs`, `scripts/i18n-move-key.mjs`
   and the §15.1 hierarchy, with roots read from its contract. Its ADR 0002 amendment and its own
   key moves stay its own.
@@ -245,6 +290,7 @@ The Template → Certifipago parity row in `docs/INIT_AND_HARNESS_PLAN.md` recor
 
 ## Affected specs
 
-- `openspec/specs/harness/literals/spec.md` (new, prefix `LIT`): added LIT-01 to LIT-27
+- `openspec/specs/harness/literals/spec.md` (new, prefix `LIT`): added LIT-01 to LIT-29
+- harness/lint-rules (living once #114 archives it): modified LINT-06, its delta added by T20
 - `openspec/specs/packages/core/spec.md`: modified CORE-27, CORE-29 (their value tests follow the
   constants into `*.constant.test.ts`)
