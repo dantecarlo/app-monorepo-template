@@ -45,6 +45,12 @@ The three members this change takes from Certifipago's wave carry the owner's ap
 - 2026-12-03 12:16, TASK-i18n-keys-mirror-owner: "Yes, I approve it", after "every solution you
   give me must be architecturally correct, not just a patch"
 
+The owner approved this proposal:
+
+- 2026-12-13 08:56 (translated from Spanish), relayed by the Certifipago Arquitecto session:
+  "Approve it when it is ready and validated". The proposal was validated by then: four review
+  rounds by the Arquitecto ended in PASS, and CI was green at `482ba504`.
+
 ## What changes
 
 - **One classifier, four members, one owner per kind** (`design.md` Decision 1, LIT-20):
