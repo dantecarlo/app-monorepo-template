@@ -10,6 +10,7 @@
 
 import {
   isDictatedFunction,
+  isVendorStandIn,
   packageImportsOf,
   parameterNames,
   takesOneObject
@@ -18,6 +19,7 @@ import {
 /** @type {import('eslint').Rule.RuleModule} */
 export const singleObjectParams = {
   create(context) {
+    if (isVendorStandIn({ path: context.filename })) return {}
     const imports = { current: new Set() }
     const check = ({ node }) => {
       if (takesOneObject({ params: node.params })) return

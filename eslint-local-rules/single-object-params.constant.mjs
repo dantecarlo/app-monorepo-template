@@ -82,3 +82,8 @@ export const FUNCTION_TYPES = new Set([
 export const JSDOC_PACKAGE_TYPE = /@type\s*\{\s*import\(\s*['"](?<source>[^'"]+)['"]\s*\)/u
 
 export const RELATIVE_SOURCE = /^(?:\.|@\/|#src\/)/u
+
+// A vendor stand-in: a module the test runner loads in place of a package
+// (an app's src/test/mocks/, a __mocks__ folder), whose every signature and
+// export name is the vendor's (the owner's option B: vendor mocks).
+export const VENDOR_STAND_IN = /(?:^|\/)(?:src\/test\/mocks|__mocks__)\//u

@@ -82,6 +82,27 @@ export const registerSingleObjectParamsCases = () =>
       {
         code: 'export const a = ({ value }) => value\nexport const b = ({ value } = {}) => value\nexport const c = () => 1',
         name: 'one object, with or without a default, passes'
+      },
+      {
+        code: 'export const isLocale = (value: string): value is LocaleType => LOCALES.includes(value)',
+        name: 'a type predicate keeps the parameter it names'
+      },
+      {
+        code: "export const POST = async (request: Request) => answer({ request })\nexport const middleware = (request: Request) => guard({ request })",
+        filename: 'apps/web/src/app/api/verify/route.ts',
+        name: 'a route export its framework reads by name passes'
+      },
+      {
+        code: [
+          "import { vi } from 'vitest'",
+          "vi.mock('posthog-js', () => ({ default: class { constructor(key, options) { store({ key, options }) } } }))"
+        ].join('\n'),
+        name: 'a class a mock factory returns keeps its vendor constructor'
+      },
+      {
+        code: 'export const getItem = (key) => STORE.get(key)\nexport const setItem = (key, value) => STORE.set(key, value)',
+        filename: 'apps/mobile/src/test/mocks/async-storage.ts',
+        name: 'a vendor stand-in keeps its vendor\'s signatures'
       }
     ]
   })

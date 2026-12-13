@@ -152,6 +152,12 @@ const registerCaseCases = () =>
         output: 'const offenders = []\nexport const note = ({ item }) => offenders.push(item)'
       },
       {
+        code: 'const ROOT = resolve(ARGS.root)\nexport const each = ({ roots }) => roots.map((root) => resolve(ROOT, root))',
+        errors: [{ data: { expected: 'root', name: 'ROOT' }, messageId: 'runtimeValue' }],
+        name: 'a rename that a nested binding would capture is left to a hand fix',
+        output: null
+      },
+      {
         code: 'const retries = 3\nexport const read = () => ({ retries })',
         errors: [{ messageId: 'fixedValue' }],
         name: 'a shorthand property keeps its key when renamed',
@@ -167,6 +173,16 @@ const registerCaseCases = () =>
       {
         code: 'const Stack = createStack()\nconst Card = () => null\nexport const parts = () => [Stack, Card]',
         name: 'a value made at run time and a component keep their case'
+      },
+      {
+        code: "export const SCRIPT = 'window.locales = ' + JSON.stringify(['en', 'es'])",
+        filename: 'apps/web/src/lib/i18n/noFlashLocale.constant.ts',
+        name: 'a serialization of constants is a constant'
+      },
+      {
+        code: "export const PostHogPersistedProperty = { AnonymousId: 'anonymous_id' }",
+        filename: 'apps/mobile/src/test/mocks/posthog-react-native.ts',
+        name: 'a vendor stand-in keeps its vendor\'s export names'
       }
     ]
   })

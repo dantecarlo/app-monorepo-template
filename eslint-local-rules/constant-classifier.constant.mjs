@@ -24,10 +24,11 @@ export const FUNCTION_TYPES = new Set([
   'FunctionExpression'
 ])
 
-// Calls whose result is the same fixed data as their arguments: a freeze, and
-// the path builders of the owner's decision 7 (a path built from constants and
-// import.meta.url).
+// Calls whose result is the same fixed data as their arguments: a freeze, a
+// serialization, and the path builders of the owner's decision 7 (a path
+// built from constants and import.meta.url).
 export const PURE_CALLS = new Set([
+  'JSON.stringify',
   'Object.freeze',
   'String.raw',
   'dirname',

@@ -17,6 +17,7 @@
 // outside its seam is refused there, so a package import here is in its seam.
 // ---------------------------------------------------------------------------
 
+import { isFrameworkName } from './constant-rules.detect.mjs'
 import {
   DICTATING_CONSTRUCTORS,
   DICTATING_FUNCTIONS,
@@ -24,8 +25,12 @@ import {
   FUNCTION_TYPES,
   JSDOC_PACKAGE_TYPE,
   RELATIVE_SOURCE,
-  TRANSPARENT
+  TRANSPARENT,
+  VENDOR_STAND_IN
 } from './single-object-params.constant.mjs'
+
+export const isVendorStandIn = ({ path }) =>
+  VENDOR_STAND_IN.test(path.replaceAll('\\', '/'))
 
 // The local names a file imports from a package: not a relative or aliased
 // path, and not a workspace package of ours (`@app/*`).
@@ -121,7 +126,12 @@ export const isDictatedPlace = ({ context, imports, node, seen = new Set() }) =>
     return isDictatedFunction({ context, imports, node: parent, seen })
   }
   if (parent.type === 'MethodDefinition' || parent.type === 'PropertyDefinition') {
-    return false
+    return isDictatedClass({
+      context,
+      imports,
+      node: parent.parent.parent,
+      seen
+    })
   }
   if (parent.type === 'VariableDeclarator' && parent.init === node) {
     return isDictatedBinding({ context, declarator: parent, imports, seen })
@@ -129,9 +139,25 @@ export const isDictatedPlace = ({ context, imports, node, seen = new Set() }) =>
   return false
 }
 
+// A class whose methods mirror another's: one that extends a package's
+// class, or one standing where its caller dictates its shape (a class a
+// `vi.mock` factory returns).
+const isDictatedClass = ({ context, imports, node, seen }) => {
+  if (node.superClass && imports.has(rootName({ node: node.superClass }))) {
+    return true
+  }
+  if (node.type === 'ClassExpression') {
+    return isDictatedPlace({ context, imports, node, seen })
+  }
+  return node.id !== null && usesAreDictated({ context, imports, node, seen })
+}
+
 const isDictatedBinding = ({ context, declarator, imports, seen }) => {
   if (declarator.id.type !== 'Identifier') return false
-  if (isPackageTyped({ declarator, imports, sourceCode: context.sourceCode })) {
+  if (
+    isFrameworkName({ name: declarator.id.name, path: context.filename }) ||
+    isPackageTyped({ declarator, imports, sourceCode: context.sourceCode })
+  ) {
     return true
   }
   if (seen.has(declarator)) return false
@@ -146,7 +172,13 @@ const isDictatedBinding = ({ context, declarator, imports, seen }) => {
   )
 }
 
+// A type predicate (`value is T`, `asserts value`) names its parameter: the
+// language dictates one positional parameter.
+const isTypePredicate = ({ node }) =>
+  node.returnType?.typeAnnotation?.type === 'TSTypePredicate'
+
 export const isDictatedFunction = ({ context, imports, node, seen = new Set() }) =>
+  isTypePredicate({ node }) ||
   isDictatedPlace({ context, imports, node, seen }) ||
   (node.type === 'FunctionDeclaration' &&
     node.id !== null &&

@@ -9,6 +9,7 @@
 
 import { classifyModule } from './constant-classifier.detect.mjs'
 import { ALL_CAPS, VERDICT } from './constant-classifier.constant.mjs'
+import { isVendorStandIn } from './single-object-params.detect.mjs'
 import {
   isFrameworkName,
   toAllCaps,
@@ -22,6 +23,24 @@ const isExported = ({ declaration, variable }) =>
       identifier.parent.type === 'ExportSpecifier' ||
       identifier.parent.type === 'ExportDefaultDeclaration'
   )
+
+// The scopes from `scope` up to, and with, `until`.
+const scopesUpTo = ({ scope, until }) =>
+  scope === null || scope === until
+    ? [until]
+    : [scope, ...scopesUpTo({ scope: scope.upper, until })]
+
+// Whether the new name is already bound where the binding or one of its
+// references would see it: in its own scope, or any scope a reference passes
+// through on its way there. Renaming then would capture or clash.
+const isNameTaken = ({ expected, variable }) =>
+  variable.scope.set.has(expected) ||
+  variable.references.some(({ from }) =>
+    scopesUpTo({ scope: from, until: variable.scope }).some((scope) =>
+      scope.set.has(expected)
+    )
+  ) ||
+  variable.scope.through.some(({ identifier }) => identifier.name === expected)
 
 // Every edit that renames the binding: its declaration and each reference, a
 // shorthand property keeping its key.
@@ -69,12 +88,12 @@ export const constantCase = {
           .filter(({ wrong }) => wrong)
           .forEach(({ declaration, declarator, expected, isConstant, name }) => {
             const [variable] = sourceCode.getDeclaredVariables(declarator)
-            const taken = sourceCode
-              .getScope(declarator)
-              .set.has(expected)
+            const exported = isExported({ declaration, variable })
+            // A vendor stand-in exports the vendor's own names.
+            if (exported && isVendorStandIn({ path })) return
+            const taken = isNameTaken({ expected, variable })
             const fix = (fixer) =>
               renameEdits({ expected, fixer, name, variable })
-            const exported = isExported({ declaration, variable })
             context.report({
               data: { expected, name },
               fix: taken || exported ? null : fix,
@@ -98,10 +117,10 @@ export const constantCase = {
     hasSuggestions: true,
     messages: {
       fixedValue:
-        'Rename `{{name}}` to `{{expected}}`: it holds a fixed value, which is named in ALL_CAPS (code-standards §4).',
+        'Rename `{{name}}` to `{{expected}}`: it is pure data, a fixed value, which is an ALL_CAPS constant kept in a `*.constant.*` file; a value that holds a function would be camelCase behaviour (code-standards §4).',
       rename: 'Rename it to `{{expected}}` here; update its importers too.',
       runtimeValue:
-        'Rename `{{name}}` to `{{expected}}`: it is made at run time (a call, a function, or an object that holds one), which is named in camelCase, or PascalCase for a component (code-standards §4).'
+        'Rename `{{name}}` to `{{expected}}`: it holds a function or is made at run time (a call, a holder the module writes into), which is camelCase behaviour, or PascalCase for a component; pure data would be an ALL_CAPS constant in a `*.constant.*` file (code-standards §4).'
     },
     schema: [],
     type: 'suggestion'
