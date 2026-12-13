@@ -76,12 +76,16 @@ export const payloadFor = ({
   agent,
   cwd = REPO_ROOT,
   filePath,
+  permissionMode,
   tool = 'Write'
 }) =>
   JSON.stringify({
     ...(agent === undefined ? {} : { agent_type: agent }),
     cwd,
     hook_event_name: 'PreToolUse',
+    ...(permissionMode === undefined
+      ? {}
+      : { permission_mode: permissionMode }),
     session_id: 'write-guard-test',
     tool_input:
       tool === 'NotebookEdit'

@@ -41,6 +41,34 @@ const RETIRED_ENV = Object.freeze({
 })
 const RETIRED = `${RETIRED_GUARD_VARIABLE.variable}=${RETIRED_GUARD_VARIABLE.value}`
 
+test('END TO END: in bypass mode an Edit into .claude is refused', () => {
+  withCheckout({
+    use: ({ root }) => {
+      const output = spawnHook({
+        input: payloadFor({
+          cwd: root,
+          filePath: join(root, '.claude', 'skills', 'sdd', 'SKILL.md'),
+          permissionMode: 'bypassPermissions',
+          tool: 'Edit'
+        })
+      })
+      assert.equal(output?.permissionDecision, 'deny')
+      assert.match(output.permissionDecisionReason, /a Bash command/u)
+      assert.equal(
+        spawnHook({
+          input: payloadFor({
+            cwd: root,
+            filePath: join(root, 'AGENTS.md'),
+            permissionMode: 'bypassPermissions',
+            tool: 'Edit'
+          })
+        })?.permissionDecision,
+        'ask'
+      )
+    }
+  })
+})
+
 test('END TO END: the main session is asked before it writes AGENTS.md', () => {
   withCheckout({
     use: ({ root }) => {

@@ -165,7 +165,10 @@ segment has no wildcard. On the owner's yes, and never before, the session copie
 [templates/approval.json](templates/approval.json) into the change folder with that list and the
 yes as the proposal quotes it; writing the record asks once, and that prompt is the approval.
 `pnpm write-guard:approval openspec/changes/<change>/approval.json` checks it and prints what it
-grants.
+grants. Records count only while the `approvals` of `.agents/contracts/write-guard.json` says
+`build`, the template's phase while its harness is being shaped. At `stable`, which a project
+made by `/init` gets, no record counts and every rule-file write asks; flipping the switch is a
+write of the guard's own policy, so it always asks the owner.
 
 While the change is open, the guard skips the ask for a file the record lists and judges the
 write as any other path: a read-only agent is still refused, and a surface agent outside its
@@ -174,8 +177,9 @@ record that would cover it. A file of the guard itself, `.agents/hooks.json`,
 `.claude/settings*.json`, every approval record and `.git` never take an approval, and an entry
 that could reach one under any expansion makes the whole record grant nothing. A Bash or
 PowerShell command that writes a change folder itself (copies, moves or pours one in, or removes
-it) asks too, since the record inside is never seen by name; so the archive step's `git mv` asks
-once. The cost the owner accepted: a mistake
+it) asks too, since the record inside is never seen by name. Two such writes stay silent: the
+archive step's `git mv` of a change to its own name in the archive, which ends a grant and plants
+none, and an empty `mkdir`. The cost the owner accepted: a mistake
 inside a listed file is caught in the pull request review, not at write time. Archiving the
 change moves the record with it and ends the grant.
 

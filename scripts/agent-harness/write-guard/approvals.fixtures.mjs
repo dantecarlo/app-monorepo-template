@@ -17,6 +17,7 @@ export const OTHER_CHANGE = '2026-12-05-knip'
 const LOCKED_GLOBS = ['.claude/settings*.json', '~/.claude/settings.json']
 
 export const LOCKED_POLICY = {
+  approvals: 'build',
   ruleFiles: [
     {
       approvable: false,

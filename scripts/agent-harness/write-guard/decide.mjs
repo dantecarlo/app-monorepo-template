@@ -40,7 +40,12 @@ import { namedRule } from './mentions.mjs'
 import { liveHost } from './paths.mjs'
 import { ACTOR_KIND, actorFor, assertPolicy } from './policy.mjs'
 import { judgePowerShell } from './powershell.mjs'
-import { askReason, denyReason, guardError } from './reasons.mjs'
+import {
+  askReason,
+  bypassReason,
+  denyReason,
+  guardError
+} from './reasons.mjs'
 import { judgeBash } from './shell.mjs'
 import { judgeTarget, LEVEL } from './target.mjs'
 
@@ -78,6 +83,16 @@ const POLICED = [
   ACTOR_KIND.surface,
   ACTOR_KIND.unknown
 ]
+
+// The one permission mode in which Claude Code approves a hook's ask with
+// no prompt: on an Edit or Write into a `.claude/` folder (the live check
+// of the change write-guard-bypass-deny). Every other ask reaches the owner.
+const BYPASS_MODE = 'bypassPermissions'
+
+const approvedUnseen = ({ finding, payload, tool }) =>
+  payload.permission_mode === BYPASS_MODE &&
+  FILE_TOOLS.includes(tool) &&
+  finding.claudeFolder === true
 
 const ask = ({ reason }) => ({ decision: VERDICT.ask, reason })
 const deny = ({ reason }) => ({ decision: VERDICT.deny, reason })
@@ -180,15 +195,16 @@ const judge = ({ actor, host, payload, policy, tool }) => {
           policy
         })
   if (asked === undefined) return undefined
-  return ask({
-    reason: askReason({
-      actor,
-      command,
-      finding: asked.finding,
-      named: asked.named,
-      tool
-    })
+  const reason = askReason({
+    actor,
+    command,
+    finding: asked.finding,
+    named: asked.named,
+    tool
   })
+  return approvedUnseen({ finding: asked.finding, payload, tool })
+    ? deny({ reason: bypassReason({ reason }) })
+    : ask({ reason })
 }
 
 /**

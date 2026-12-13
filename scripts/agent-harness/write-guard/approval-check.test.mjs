@@ -10,12 +10,19 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { withScratchTree } from '../../gate/scratch.mjs'
 import { proposalText, recordText } from './approvals.fixtures.mjs'
+import {
+  GUARD_DIRECTORY,
+  LOADED_MODULES,
+  REPO_ROOT
+} from './claude-hook.fixtures.mjs'
+import { AGENT_CONTEXT_FILE, POLICY_FILE } from './policy.mjs'
 
 const CHECK = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -90,6 +97,58 @@ test('a record that grants nothing prints why and exits 1', () => {
           assert.match(output, /write-guard:approval: GRANTS NOTHING —/)
         }
       }
+    }
+  })
+})
+
+// A copy of the guard, run from a scratch checkout whose policy says
+// `stable`, on a record of that same checkout.
+const stableGuardFiles = () => ({
+  ...Object.fromEntries(
+    readdirSync(join(REPO_ROOT, GUARD_DIRECTORY))
+      .filter(
+        (entry) => entry.endsWith('.mjs') && !entry.includes('.test.')
+      )
+      .map((entry) => [
+        `${GUARD_DIRECTORY}/${entry}`,
+        readFileSync(join(REPO_ROOT, GUARD_DIRECTORY, entry), 'utf8')
+      ])
+  ),
+  ...Object.fromEntries(
+    LOADED_MODULES.map((path) => [
+      path,
+      readFileSync(join(REPO_ROOT, path), 'utf8')
+    ])
+  ),
+  [AGENT_CONTEXT_FILE]: readFileSync(
+    join(REPO_ROOT, AGENT_CONTEXT_FILE),
+    'utf8'
+  ),
+  [POLICY_FILE]: JSON.stringify({
+    ...JSON.parse(readFileSync(join(REPO_ROOT, POLICY_FILE), 'utf8')),
+    approvals: 'stable'
+  })
+})
+
+test('a record under a stable policy grants nothing and says approvals are off', () => {
+  withScratchTree({
+    files: {
+      ...stableGuardFiles(),
+      '.git/HEAD': 'ref: refs/heads/main\n',
+      [`openspec/changes/${CHANGE}/proposal.md`]: proposalText(),
+      [RECORD]: recordText({ change: CHANGE })
+    },
+    prefix: 'write-guard-approval-stable-',
+    use: ({ root }) => {
+      const result = spawnSync(
+        process.execPath,
+        [join(root, GUARD_DIRECTORY, 'approval-check.mjs'), RECORD],
+        { cwd: root, encoding: 'utf8' }
+      )
+      const output = `${result.stdout}${result.stderr}`
+      assert.equal(result.status, 1, output)
+      assert.match(output, /GRANTS NOTHING/u)
+      assert.match(output, /approvals are off/iu)
     }
   })
 })

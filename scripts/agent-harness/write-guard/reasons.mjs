@@ -189,6 +189,18 @@ export const askReason = ({ actor, command, finding, named, tool }) => {
         `${approvalNote({ approval: named.rule.approval })} ${APPROVE}`
 }
 
+/**
+ * The reason of an ask the guard turns into a refusal in bypass mode: the
+ * ask's own reason, then why it is refused and the routes that do reach
+ * the owner.
+ */
+export const bypassReason = ({ reason }) =>
+  `${reason} In bypassPermissions mode Claude Code approves an ask on an ` +
+  'Edit or Write into a .claude/ folder without showing it to the owner, ' +
+  'so the write guard refuses it. Make the same change with a Bash ' +
+  'command, whose ask does reach the owner, or from a session outside ' +
+  'bypass mode.'
+
 /** The reason of a call the guard could not judge. */
 export const guardError = ({ actor, denied, problem, tool }) =>
   `The write guard could not judge this ${tool} (${problem}), so it ` +
