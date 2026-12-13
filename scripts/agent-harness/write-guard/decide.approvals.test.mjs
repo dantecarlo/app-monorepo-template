@@ -34,6 +34,7 @@ const verdictOf = ({
   command,
   files = changeFiles(),
   filePath,
+  policy = LOCKED_POLICY,
   shell = 'Bash',
   tool = 'Write'
 }) =>
@@ -51,7 +52,7 @@ const verdictOf = ({
             : { content: 'x', file_path: filePath },
       tool_name: command === undefined ? tool : shell
     },
-    policy: LOCKED_POLICY
+    policy
   })
 
 const decisionOf = (input) => verdictOf(input)?.decision ?? NOTHING
@@ -350,6 +351,36 @@ test('Given an approval that lists a file of the guard, when the main session wr
   assert.match(reason, /No approval can cover it/)
   assert.match(reason, /`\.agents\/hooks\.json` \(the hook source/)
   assert.doesNotMatch(reason, RECORD_OF_CHANGE)
+})
+
+// -- the build or stable switch ----------------------------------------------
+const STABLE_POLICY = { ...LOCKED_POLICY, approvals: 'stable' }
+const APPROVALS_OFF = /Approvals are off/u
+
+test('Given a stable policy and an open approval, when the main session writes a listed rule file, then the guard asks and says approvals are off', () => {
+  const found = verdictOf({
+    filePath: 'eslint.config.mjs',
+    policy: STABLE_POLICY
+  })
+  assert.equal(found?.decision, 'ask')
+  assert.match(found.reason, APPROVALS_OFF)
+  assert.equal(
+    decisionOf({
+      command: "sed -i 's/a/b/' eslint.config.mjs",
+      policy: STABLE_POLICY
+    }),
+    'ask'
+  )
+})
+
+test('Given a stable policy, when the guard asks, then its reason says approvals are off and names no record', () => {
+  const { reason } = verdictOf({
+    files: {},
+    filePath: 'AGENTS.md',
+    policy: STABLE_POLICY
+  })
+  assert.match(reason, APPROVALS_OFF)
+  assert.doesNotMatch(reason, /approval\.json/u)
 })
 
 test('an ask with no approval names the record that would cover the file', () => {
