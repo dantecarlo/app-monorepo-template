@@ -252,6 +252,9 @@ repository forbids a force push:
 
 The merge commits bring `main` in and change nothing of the proposal.
 
+- 2026-12-13 08:35, the owner accepted this documented history over a rewrite, answering "A" to
+  the Arquitecto's question; #112 keeps its history and merges with a merge commit.
+
 ## Adoption by Certifipago
 
 This change replaces Certifipago's TASK-quality-no-magic-strings, and gives its other three
