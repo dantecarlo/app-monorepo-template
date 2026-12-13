@@ -2,13 +2,15 @@ import { Suspense } from 'react'
 
 import { ItemsDashboardScreen } from '@/screens/ItemsDashboard'
 import { ItemsSummary } from '@/screens/ItemsDashboard/components/ItemsSummary'
-import { loadItemsSummary } from '@/screens/ItemsDashboard/components/ItemsSummary/loadItemsSummary.service'
+// From its own file, not the Items barrel: the client hooks import the barrel,
+// and this server-only 'use cache' read stays out of their module graph.
+import { getItemsSummary } from '@/services/Items/itemsSummary.service'
 
 const HomePage = () => (
   <ItemsDashboardScreen
     summary={
       <Suspense>
-        <ItemsSummary summary={loadItemsSummary()} />
+        <ItemsSummary summary={getItemsSummary()} />
       </Suspense>
     }
   />

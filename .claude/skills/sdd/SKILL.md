@@ -39,7 +39,9 @@ README § 2.1) and the code behind them.
    and dated under `## Why`, in English: a request written in another language is translated
    faithfully and completely, and its date is marked `(translated from <language>)`. List each
    affected living spec and the IDs it gains, changes or loses under `## Affected specs`. Keep
-   `> **Status:** open`.
+   `> **Status:** open`. When the change writes a rule file (a path a glob of
+   `.agents/contracts/write-guard.json` matches), list each under `## Rule files`, as an exact
+   path or a glob whose first segment has no wildcard; otherwise drop that section.
 3. For each affected spec, copy `openspec/templates/spec-delta.md` to
    `specs/<spec path>/spec.md` (the same path the living spec has under `openspec/specs/`). Write
    only the sections the change needs. An added ID takes the next free number of that spec; a
@@ -56,6 +58,14 @@ README § 2.1) and the code behind them.
 7. Commit the folder as ONE commit, `docs(openspec): propose <change>`. It is the first commit of
    the pull request. **Stop** and hand it to the owner: nothing is built before the owner
    approves it.
+8. **On the owner's yes**, and only when the proposal lists rule files, record the approval:
+   copy `openspec/templates/approval.json` into the change folder, `change` its folder's name,
+   `ruleFiles` the proposal's list, `approvedBy`, `date` and `words` the yes as the proposal
+   quotes it. Run `pnpm write-guard:approval openspec/changes/<change>/approval.json`; it exits
+   0 and prints what it grants. Writing the record asks the owner once: that prompt is the
+   approval, so never write it before the yes, and never list a file the proposal does not.
+   Commit it as `docs(openspec): record the approval of <change>`. While the change is open, the
+   write guard no longer asks about the files it lists (`docs/harness.md` § 3f).
 
 ## Mode `apply`
 
@@ -64,7 +74,11 @@ README § 2.1) and the code behind them.
    green; run the package's suite; commit; write the commit's short sha into the task line and
    tick it. The code is built through the skill that owns its shape: a new block through
    `component`, `screen`, `service`, `store` or `feature`, a change to an existing one through
-   `modify`. This skill decides what is built; those decide how.
+   `modify`. This skill decides what is built; those decide how. A rule file the approval does
+   not list still makes the write guard ask, and its reason names the record that would cover
+   it: stop, name the file and why the task needs it, and let the owner approve that one write
+   or add it to `## Rule files` and `ruleFiles` together, which asks again. A file of the guard
+   itself never takes an approval and asks every time.
 3. Copy `openspec/templates/verify-report.md` to `verify-report.md`: one row per scenario of the
    deltas, with its test and the result you observed. Run `pnpm validate`; record its exit
    code.
@@ -80,7 +94,7 @@ README § 2.1) and the code behind them.
    `git mv openspec/changes/<date>-<name> openspec/changes/archive/<date>-<name>`, creating
    `openspec/changes/archive/` first when it is absent: `git mv` into a folder that does not
    exist renames the change folder to `archive` and loses its name. Confirm the moved folder
-   exists under its own name.
+   exists under its own name. An `approval.json` moves with it and grants nothing from then on.
 
 <!-- endregion template-maintainer -->
 
@@ -127,6 +141,7 @@ Each row is a mistake that writing living specs from the code has produced.
 | Give an added requirement the next free ID of its spec                       | Reuse the ID of a removed requirement                                                         |
 | Open the cited test and check it asserts the THEN                            | Cite a test only because its title matches; a mocked module proves nothing about native code  |
 | Quote the owner in English, translated faithfully and marked when translated | Paraphrase the request, or quote it in another language                                       |
+| Write `approval.json` after the owner's yes, listing what the proposal lists | Write it with the proposal, or widen `ruleFiles` to get past an ask the owner did not approve |
 
 ## CONTRACT
 
@@ -139,6 +154,7 @@ emits:
     - openspec/changes/{date}-{name}/specs/{spec path}/spec.md # one per affected living spec
     - openspec/changes/{date}-{name}/design.md # only for an architecture decision
     - openspec/changes/{date}-{name}/tasks.md
+    - openspec/changes/{date}-{name}/approval.json # on the owner's yes, when it lists rule files
   apply:
     - openspec/changes/{date}-{name}/verify-report.md
     - openspec/specs/{spec path}/spec.md # the deltas, merged at archive
@@ -169,4 +185,4 @@ Next: <the owner reviews the propose commit | push the branch | answer Qn>
 ```
 
 The artifacts themselves follow `openspec/templates/`: `proposal.md`, `spec.md`,
-`spec-delta.md`, `design.md`, `tasks.md` and `verify-report.md`.
+`spec-delta.md`, `design.md`, `tasks.md`, `verify-report.md` and `approval.json`.

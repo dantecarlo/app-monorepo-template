@@ -17,7 +17,13 @@
 // ---------------------------------------------------------------------------
 
 import { cachedClassify } from './paths.mjs'
-import { GIT_RULE, heldFoldersOf, HOME_PREFIX } from './policy.mjs'
+import {
+  CHANGE_FOLDER_RULE,
+  GIT_RULE,
+  heldFoldersOf,
+  HOME_PREFIX,
+  rulesOf
+} from './policy.mjs'
 
 export const MAX_GLOB_MATCHES = 64
 
@@ -185,19 +191,21 @@ const ruleMet = ({ home, mode, policy, relative }) => {
       a: tokens,
       b: tokensOf({ glob: glob.toLowerCase(), mode: GLOB_MODE.manifest })
     })
-  const rules = policy.ruleFiles
-    .filter(({ glob }) => glob.startsWith(HOME_PREFIX) === home)
-    .map((rule) => ({
-      glob: home ? rule.glob.slice(HOME_PREFIX.length) : rule.glob,
-      rule
-    }))
+  const rules = rulesOf({ home, policy }).map((rule) => ({
+    glob: home ? rule.glob.slice(HOME_PREFIX.length) : rule.glob,
+    rule
+  }))
   const direct = rules.find(({ glob }) => meets({ glob }))
   if (direct !== undefined) {
     return { glob: direct.rule.glob, what: direct.rule.what }
   }
-  const held = rules.find(({ glob }) =>
-    heldFoldersOf({ glob }).some((folder) => meets({ glob: folder }))
-  )
+  const held =
+    rules.find(({ glob }) =>
+      heldFoldersOf({ glob }).some((folder) => meets({ glob: folder }))
+    ) ??
+    (!home && meets({ glob: CHANGE_FOLDER_RULE.glob })
+      ? { rule: CHANGE_FOLDER_RULE }
+      : undefined)
   if (held !== undefined) {
     return { glob: held.rule.glob, held: true, what: held.rule.what }
   }

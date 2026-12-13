@@ -51,12 +51,17 @@ not behavior. You are read-only: never edit, write, or delete files.
 ## Step 0 — Load context (REQUIRED before any analysis)
 
 1. Read `docs/code-standards.md` — binding for suffixes, naming, imports.
-2. Read the block folder tree:
+2. Read the layer contract, `.agents/contracts/architecture.json`: the block's layer, found by its
+   folder under `src/`, gives its entry, its barrel, the child folders it may hold, the suffixes
+   its files may carry and the layers it may import (`verify:architecture` holds the tree to it,
+   `local/layer-imports` every import). Where a table below and the contract differ, the contract
+   wins.
+3. Read the block folder tree:
    ```bash
    eza -RT -a <BLOCK_ROOT>
    ```
    (fall back to `fd -t f . <BLOCK_ROOT>` if `eza` is unavailable).
-3. Read every source file in the block. Do not assume a file is clean
+4. Read every source file in the block. Do not assume a file is clean
    without reading it.
 
 ---
@@ -76,8 +81,12 @@ A screen folder MUST contain:
 | `hooks/`        | when ≥1  | logic hooks (`use*.hook.ts(x)`)                             |
 | `models/`       | when ≥1  | block-local `*.type.ts` (+ optional `*.constant.ts`)       |
 
-A screen MAY also have `services/` (`*.service.ts` + `*.adapter.ts`) when it
-owns its own data layer.
+A screen holds no `services/`: every domain lives in `src/services/<Domain>/`, the one service
+layer, and `verify:pairing` fails a `services/` folder under a screen.
+
+The other block layers take their shape from the contract the same way: a provider block,
+`src/providers/<Name>/`, has the entry `<Name>.provider.tsx` and its barrel; a template block,
+`src/templates/<Name>/`, has its `.component.tsx`, its barrel, `hooks/` and `models/`.
 
 ### Component block
 

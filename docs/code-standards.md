@@ -1,7 +1,7 @@
 # Code Standards
 
 > **Governs:** `eslint.rules.mjs`, `eslint.config.mjs`, `eslint-local-rules`, `.agents/contracts`, `scripts/verify-structure.mjs`, `scripts/verify-pairing.mjs`, `scripts/verify-tests.mjs`
-> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
+> **Verified against the code:** 2026-12-07 at `cd2219cb`
 
 > **BINDING.** These rules apply to every change across the monorepo and must be
 > forwarded to every subagent prompt. "Preferred" does not exist here — violations
@@ -37,6 +37,9 @@ is `modify` — never scaffold a duplicate.
 - **No index:** fall back to a structural sweep — search by artifact suffix
   under the target roots and READ the candidates.
 - The index may be missing; **the reuse check never is.**
+- **Where it goes** is the layer contract's, `.agents/contracts/architecture.json`
+  (ADR 0007): the layer whose row holds what you are making, its folder under the app's
+  `src/`, its block shape and the layers it may import. Look in that layer first.
 
 Enforcement is **review**. No linter can verify "did you look first". The
 mechanical backstops (`knip` for dead and duplicate exports, `verify:maps` for
@@ -242,6 +245,8 @@ package barrel has no exception: it re-exports through `#src/`.
 | -------------- | -------------------- | ------------------------ |
 | Component      | `Name.component.tsx` | `ItemCard.component.tsx` |
 | Screen         | `Name.screen.tsx`    | `Dashboard.screen.tsx`   |
+| Provider       | `Name.provider.tsx`  | `AuthProvider.provider.tsx` |
+| Store          | `name.store.ts`      | `auth.store.ts`          |
 | Hook           | `useName.hook.ts`    | `useItems.hook.ts`       |
 | Service        | `name.service.ts`    | `items.service.ts`       |
 | Adapter        | `Name.adapter.ts`    | `Items.adapter.ts`       |
@@ -250,6 +255,11 @@ package barrel has no exception: it re-exports through `#src/`.
 | Constant       | `Name.constant.ts`   | `queryKeys.constant.ts`  |
 | Style          | `Name.style.ts`      | `ItemCard.style.ts`      |
 | Test           | `__tests__/<unit>.test.tsx` | `__tests__/ItemCard.component.test.tsx` (§ 9) |
+
+Which of these a file may carry is its layer's: the `suffixes` of its row in
+`.agents/contracts/architecture.json`, so a `.service.ts` lives only in `services/` and a
+`.provider.tsx` only in `providers/` or a vendor wrapper of `lib/`. `verify:architecture` fails a
+file whose suffix its layer does not allow; `app/` and `test/` take their frameworks' names.
 
 ---
 
@@ -491,13 +501,10 @@ Run `pnpm lint:fix` to auto-correct before committing.
 
 ## 12. Component Folder Casing
 
-<!-- region web-next -->
-
-In `apps/web/src/components/` all subfolder names are **PascalCase**.
-Feature folders at the route level follow lowercase convention (e.g.
-`features/items`, `screens/Home`).
-
-<!-- endregion web-next -->
+A block folder takes the casing its layer's row of `.agents/contracts/architecture.json`
+names: **PascalCase** under `screens/`, `providers/`, `components/` (the containers),
+`templates/`, `components/ui/` and `services/`, and **kebab-case** under `lib/`. A child folder
+keeps its row's name (`components/`, `hooks/`, `models/`), and `app/` takes its router's names.
 
 ---
 
@@ -715,9 +722,9 @@ After generating any feature, change, or fix:
    > reports the exit status of `tail`, which is always 0. Use
    > `pnpm validate > log 2>&1; echo $?`.
 
-2. **Run the grouped validator subagents** via `/validate-all` — five
-   adversarial subagents run in parallel (G-standards, G-tests, G-security,
-   G-a11y-design-dod, G-fractal). Each returns a PASS/FAIL verdict with findings tagged
+2. **Run the grouped validator subagents** via `/validate-all` — four
+   adversarial subagents run in parallel (G-tests, G-security,
+   G-a11y-design-dod, G-architecture). Each returns a PASS/FAIL verdict with findings tagged
    BLOCKER / WARNING / INFO.
 
 3. **Overall DONE** only when:
@@ -894,11 +901,19 @@ This table exists so that difference is visible.
 | Rule                        | Method        | Mechanism                                                           |
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §0 Reuse before scaffolding | review        | backstops: `knip`, `verify:maps`; `local/wrapped-import` refuses a primitive its `ui/` block wraps |
-| §0 A screen renders a template | lint       | `local/screen-imports-templates`, in an app with `src/components/templates/`: a `*.screen.tsx` under `src/screens/` that exports no component it can find (a function, `memo` or `forwardRef` of one, `export { X }`, `export default X`), imports from `@/components/` anything but a template, returns anything but a template element or `null`, or renders an element that is not a template's, its own `components/`, `Suspense` or a fragment; not a screen-local block, a route entry or a test, nor whether the template picked is the right one, which review reads |
-| §0 A template composes `ui/` | lint         | `local/template-imports-ui`: a file anywhere under `src/components/templates/`, its `hooks/` and `models/` included, importing anything but `ui/`, its own files, another template's barrel, `react`, `@app/ui-contracts`, `View`, `StyleSheet` or `Platform` of `react-native`, the layout constants, the tokens or a type; not a test |
+| §0 A screen renders a template | lint       | `local/screen-imports-templates`, in an app with `src/templates/`: a `*.screen.tsx` under `src/screens/` that exports no component it can find (a function, `memo` or `forwardRef` of one, `export { X }`, `export default X`), imports from `@/components/` anything but a template, returns anything but a template element or `null`, or renders an element that is not a template's, its own `components/`, `Suspense` or a fragment; not a screen-local block, a route entry or a test, nor whether the template picked is the right one, which review reads |
+| §0 A template composes `ui/` | lint         | `local/template-imports-ui`: a file anywhere under `src/templates/`, its `hooks/` and `models/` included, importing anything but `ui/`, its own files, another template's barrel, `react`, `@app/ui-contracts`, `View`, `StyleSheet` or `Platform` of `react-native`, the layout constants, the tokens or a type; not a test |
 | §0 The template catalog     | script + test | `docs:generate:check`: every template of the apps has its table in `docs/architecture/screen-templates.md`, generated from `@app/ui-contracts` and its type files by the TypeScript compiler, and every part's props take a contract; its cases in `docs:generate:test`; not the prose around the tables |
 | §0 Docs name what they govern | script + test | `report:doc-drift`: every doc under `docs/` (audits, ADRs and the screen map template apart) holds `Governs` and `Verified against the code` lines, and fails when a governed file changed after that commit; the ticket flow runs it with `--touched-by` before Ready for QA and Ready to merge; not whether the doc says what the code does |
 | §0 Docs cite real paths     | script + test | `verify:doc-paths`: every backticked repository path of the docs, `AGENTS.md`, `README.md`, the skills and the living specs exists and every cited line is in range; its cases in `verify:doc-paths:test`; not whether the line holds what the sentence says |
+| §0 Every folder under `src/` is a layer, a block or a child its block allows | script + test | `verify:architecture` against `.agents/contracts/architecture.json`, every app; its cases in `verify:architecture:test`; not covered: a loose file at a layer's root, whose suffix is still checked |
+| §0 A file imports only its layer's row of the matrix | lint | `local/layer-imports` at `error` on `apps/*/src/**`, type-only imports included; not covered: a specifier built at run time, and tests, which mock what their unit reaches |
+| §0 A block reaches its own layer only as far as its row allows | lint | `local/layer-imports`: a screen, a service domain and a provider their own block only, a store no other store |
+| §0 The layer contract is sound | script + test | `verify:architecture`: no layer named twice, no import of an unknown layer, no cycle |
+| §0 The architecture docs show the contract | script + test | `verify:architecture` and `docs:generate:check`: the layer tree and the import matrix between their markers equal what the `layers` generator writes; not covered: the prose around them |
+| §0 The placing skills cite the contract | test | `verify:architecture:test`: `arch`, `fractal-verify`, `component`, `screen` and `modify` name it; not covered: a layer list restated by hand, which review reads |
+| §0 Shared at the root only with two or more consumers | review | G-architecture of `validate-all`, by each layer's review note; no check knows the next consumer, so a shared unit with one consumer may be waiting for its second |
+| §0 A ui block holds no domain; a provider holds only root wiring | lint + review | the matrix in part (`local/layer-imports`: a ui block reaches no store, service or hook); the rest G-architecture, since it needs the code's intent |
 | §0 Listings come from their source | script + test | `docs:generate:check`: the skills, agents and gate steps lists are generated between `generated` markers from their folders and registry; its cases in `docs:generate:test` |
 | §1 Arrow only               | lint          | `func-style` + `no-restricted-syntax`                               |
 | §1.1 ES6+ over ES5          | **none yet**  | needs `no-var`, `prefer-const`, ES5-shape selectors                 |
@@ -907,6 +922,8 @@ This table exists so that difference is visible.
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
 | §3 File suffixes            | lint          | `check-file/filename-naming-convention`                             |
 | §3.1 Type placement         | lint          | `local/suffix-contract` on views and hooks                          |
+| §3 A file's suffix is one its layer allows | script | `verify:architecture`; not covered: `app/` and `test/`, named by their frameworks |
+| §3 A provider is a view with its test | lint + script | `check-file` and the view overrides on `*.provider.tsx`; `verify:tests` reports a provider with no test |
 | §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention`                              |
 | §5 Single-object params     | **warn only** | `local/single-object-params` at `warn`; no `--max-warnings 0` (§20) |
 | §6 Service + adapter paired | script + test | `verify:pairing` (and `:test`): every domain folder of `src/services/` PascalCase, with its barrel, a service and each service's adapter |
@@ -918,7 +935,7 @@ This table exists so that difference is visible.
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |
 | §10 Auto-sort               | lint          | `simple-import-sort/*`, `perfectionist/sort-*`, `sort-keys`         |
 | §11 No JSX prop spreading   | lint          | `react/jsx-props-no-spreading`                                      |
-| §12 Component folder casing | script+lint   | `verify:structure`; `check-file/folder-naming-convention` on every app's `src/components/ui/` |
+| §12 Component folder casing | script+lint   | `verify:structure`, reading the block layers, entries and casing from the layer contract; `check-file/folder-naming-convention` on every app's `src/components/ui/`, `src/templates/` and `src/providers/` |
 | §13 Prettier                | **partial**   | `prettier/prettier` on workspace TS/TSX; `format:check` has no task |
 | §14 Data flow               | review        | —                                                                   |
 | §14 An adapter only through the wrapper | lint | `local/adapter-only-in-wrapper` on hooks, components and screens: an `adapt*` a module of a `services` folder exports, referenced anywhere but as the value of an `adapter` option; not an adapter reached another way, nor a server read, which adapts by hand because no wrapper runs on the server |
@@ -958,6 +975,8 @@ This table exists so that difference is visible.
 | One instruction entry       | script        | `verify:instruction-entry` — `AGENTS.md` present, no `CLAUDE.md`    |
 | No invisible Unicode        | script        | `verify:unicode-safety` — no zero-width, direction, tag or filler character in a tracked text file; the emoji joiner only in the i18n catalogs |
 | CI actions pinned           | script        | `verify:workflow-pins` — every `uses:` a full commit SHA; local and `docker://` exempt; not whether the SHA is the tag its comment names |
+| CI workflows hardened       | script + test | `verify:workflow-hardening` (and `:test`): every workflow under `.github/workflows/` pins every `uses:` (the check of `verify:workflow-pins`), declares a top-level `permissions:` with no write scope and a `permissions:` on every job, each a block of scopes at `read`, `write` or `none`, or `{}`, never `read-all` or `write-all`; a `pull_request_target` workflow checks out no pull request head (an `actions/checkout` `ref` or `repository` naming the head, its fork or a `refs/pull/` ref, `gh pr checkout` or a fetched pull ref in a script); no `run:` script holds `${{ github.event.* }}` or `${{ github.head_ref }}`; a line the gate cannot read is refused; not whether a scope is one the job needs, an untrusted value reaching a script through a step output, `inputs.*`, an `eval` of an `env:` value or `actions/github-script`, a `workflow_run` or `issue_comment` workflow that checks out a pull request, a head fetched by another action, YAML anchors and aliases, a composite action's `action.yml`, or a workflow shown in a doc |
+| No markup from data         | lint          | `local/no-dynamic-inner-html`, over `apps/*/**` and `packages/*/**` by pattern, tests included: the value of a `dangerouslySetInnerHTML`, a JSX attribute or an object key (the props of `createElement`), is built only from literals, template literals, operators and choices over constants, arrays and objects written in place, `.join` and `JSON.stringify` of constants, a `const` of those (an array or object behind a name only `as const`), an imported ALL_CAPS name (§4), an enum member or a member read by a constant key; a prop, state, a parameter, a `let`, a global, any other call (a sanitizer included) and any other import are refused, with no exception list; not what an imported ALL_CAPS constant's module computes, which the naming rule (§4) and review hold, a prop spread onto an element, which `react/jsx-props-no-spreading` refuses outside `ui/`, nor `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` |
 | Every skill findable        | script        | `verify:skill-frontmatter` — frontmatter parses, `name` is the folder, description within 1,024 characters with `USE WHEN:` and `DO NOT USE:` (vendored skills: parse, name and length only); not whether the triggers are the right ones |
 | No skill names a downstream project | script | `verify:skill-neutrality` — no file under `.claude/skills/` names a name `.agents/contracts/downstream-projects.json` declares, as a whole word in any case; not a name spelled another way, a project's domain vocabulary, or a project described without its name, which review reads |
 | `AGENTS.md` fits Codex      | test          | `codex-budget:test` — CRLF bytes within `project_doc_max_bytes`     |
@@ -972,7 +991,7 @@ This table exists so that difference is visible.
 | Harness settings in one file | script     | `verify:harness-config` (and `:test`) — `.agents/harness.config.json` holds only the sections and settings `.agents/contracts/harness-config.schema.json` declares, each a value it allows, every list item one its `items` allows, no text shorter than its `minLength`, and every required one there, the project's `identity` among them, and neither file gives a key twice in one object; the schema uses only keywords the gate reads, `additionalProperties` only as `true` or `false`, and every object outside an `if`, `then` or `else` sets it to `false`, so every key the config holds is one the schema declares; not whether a setting is the right one for the project, whether `identity` names this project rather than the template, or whether the tree agrees with it |
 | Heavy gates within the machine's budget | script + test + review | `gate:budget` (`gate:budget:test`, `docs/harness.md` §3h): one more heavy gate may start only while fewer of the command lines `gateBudget.commands` matches run on the machine than `gateBudget.maxGates`, a push and the validation it spawns counted as one, and the available memory reaches `gateBudget.freeMemoryGB`; a budget out of range, a config or a process list it cannot read each refuse; the architect runs it before each gate turn (`ticket-flow` rule 9), which review holds; not a turn granted whose gate has not started, a heavy command no pattern matches, a gate on another machine, or a session that starts a gate with no turn |
 | `AGENTS.md` LAWs            | review        | — no gate reads a LAW; the two below have an agent hook too         |
-| LAW: a rule is not edited to fit the work | agent hook + review | the write guard (`write-guard:test`, `docs/harness.md` §3f): in Claude Code, an Edit, Write, NotebookEdit, Bash or PowerShell write of a rule file of `.agents/contracts/write-guard.json` asks the human, the main session included, and a read-only agent is refused; Bash globs, braces, folders written by name, git subcommands that rewrite the tree and programs the guard does not know are read too, a command the guard cannot read asks only when it names a rule path, and a call past its 5 s deadline is refused or asked, never let through; not the inside of a script, a rule path a command builds, a command that rewrites rule files without naming one (`git reset --hard`, `rm -rf .`), perl, ruby and git writes the guard does not list, PowerShell writes other than its write cmdlets, Codex, OpenCode or Copilot, which run no adapter yet, or why a rule changed, which review reads |
+| LAW: a rule is not edited to fit the work | agent hook + review | the write guard (`write-guard:test`, `docs/harness.md` §3f): in Claude Code, an Edit, Write, NotebookEdit, Bash or PowerShell write of a rule file of `.agents/contracts/write-guard.json` asks the human, the main session included, and a read-only agent is refused; while an approved SDD change is open, a rule file its `approval.json` lists is judged as any other path, never one the policy marks `"approvable": false`, and a Bash or PowerShell write of an SDD change folder itself asks, so a change copied in or moved back from the archive cannot plant a record; `write-guard:approval` checks one record; Bash globs, braces, folders written by name, git subcommands that rewrite the tree and programs the guard does not know are read too, a command the guard cannot read asks only when it names a rule path, and a call past its 5 s deadline is refused or asked, never let through; not the inside of a script, a rule path a command builds, a command that rewrites rule files without naming one (`git reset --hard`, `rm -rf .`), an `approval.json` a git merge, pull, rebase, cherry-pick, apply or stash pop brings from a commit, a patch or the stash, perl, ruby and git writes the guard does not list, PowerShell writes other than its write cmdlets, Codex, OpenCode or Copilot, which run no adapter yet, a mistake inside a file an open approval lists, or why a rule changed, which review reads |
 | LAW: a check is never forced or skipped | agent hook + test + review | the no-force hook (`no-force:test`, `docs/harness.md` §3j): in Claude Code, a Bash or PowerShell command that passes `--force`, `--force-with-lease`, any `--force-*` or `-Force` on any tool, `--no-verify`, `taskkill /F`, `rm` with an `f` among its short options, `HUSKY=0`, or a git short option that forces or skips (`-f` of add, clean, fetch, mv, push, rm, tag and worktree, `commit -n`, `branch -D`, `-M` and `-C`, `checkout -B`, `switch -C`, `--discard-changes`) is refused with a reason that names the LAW, through a wrapper, a group, a pipeline and a substitution too; it fails closed, refusing every call while it is broken; `updaters:run:test` proves no git, gh or shell call of the updaters' runner forces or skips, or passes a `+` refspec; not a force or skip in other code, config, CI or docs, which review reads; a short `-f` outside git, `rm` and taskkill, or a git letter outside its table (`rebase -f`, `submodule -f`, `worktree add -B`); a `+refspec` push; `bash -c`, `cmd /c`, xargs, an alias, a variable or a PowerShell splat or abbreviated `-Fo`; Codex, OpenCode or Copilot, which run no adapter yet |
 | `AGENTS.md` Router          | script        | `verify:router-coverage` — every "Load skill" cell a shipped skill, every skill a row, every "Validated by" script one `package.json` defines; not whether a row routes the right requests, which review reads |
 | §22 Screens only position   | lint+script   | `local/style-positions-only` + `verify:allowlist-freshness`         |
@@ -1013,8 +1032,11 @@ the gate fails an entry whose file no longer breaks its rule. §22 says what the
 **A rule is not edited to fit the work.** Enforced by the write guard (`docs/harness.md` §3f,
 `pnpm write-guard:test`): in Claude Code, an Edit, Write, NotebookEdit, Bash or PowerShell write
 of a rule file asks the human first, the main session included, and a read-only agent is
-refused. It does not read a script's inside, nor run in Codex, OpenCode or Copilot. Beyond that,
-review: no gate can tell why a rule changed.
+refused. A rule file the `approval.json` of an open SDD change lists, written on the owner's yes,
+no longer asks; a file of the guard itself, an approval record and a Bash or PowerShell write of
+an SDD change folder itself always do. It does not read a script's inside, nor
+run in Codex, OpenCode or Copilot. Beyond that, review: no gate can tell why a rule changed, nor
+whether a file an approval lists was edited well.
 
 **A check is never forced or skipped.** Enforced by the no-force hook (`docs/harness.md` §3j,
 `pnpm no-force:test`): in Claude Code, a Bash or PowerShell command that forces or skips is
@@ -1079,7 +1101,8 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   variants with unions its `*.constant.ts` declares, one tuple of option names per variant and the
   union it derives (`BUTTON_SIZE_VARIANTS`, `ButtonSizeType`), as the mobile constants do, never
   with the kit's `VariantProps`; the async boundary's fallback takes `IAsyncBoundaryFallbackProps`
-  and the status bar `StatusBarStyleType`. `VariantUnionsType` of the shared variants helper reads
+  and the status bar `StatusBarStyleType`, which mobile's theme seam `lib/theme` declares beside
+  the root theme hook. `VariantUnionsType` of the shared variants helper reads
   the variants a `tv` config takes, and each block's `__tests__/<Block>.constant.test.ts` compares
   its unions and tuples with it, so typecheck fails when they disagree.
 - **A different look** is a variant or a prop of a `ui/` block, never a class in the screen.

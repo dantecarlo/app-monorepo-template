@@ -6,6 +6,7 @@
 //   | Target                         | Read-only | Surface agent     | Anyone else |
 //   | scratch or a sink              | —         | —                 | —           |
 //   | rule file                      | deny      | ask               | ask         |
+//   | rule file an approval covers   | deny      | as its path below | —           |
 //   | surface path                   | n/a       | —                 | —           |
 //   | other path, contained          | deny      | deny              | —           |
 //   | other path, not contained      | deny      | —                 | —           |
@@ -19,10 +20,14 @@
 // commands it is held to. "opaque" is a finding the guard cannot settle:
 // decide asks about it only when the command names a rule path. `holds`
 // makes a folder that holds rule files count as one, for the shell
-// writers. A spelling paths.mjs cannot read throws, and decide refuses a
-// policed agent and asks anyone else.
+// writers. A rule file an open approval of its checkout lists
+// (approvals.mjs) is judged as any other path; an ask about one it does
+// not cover carries the coverage on its rule, for the reason to name. A
+// spelling paths.mjs cannot read throws, and decide refuses a policed
+// agent and asks anyone else.
 // ---------------------------------------------------------------------------
 
+import { approvalFor } from './approvals.mjs'
 import { cachedClassify, isAbsolutePath, TARGET_KIND } from './paths.mjs'
 import {
   ACTOR_KIND,
@@ -87,6 +92,22 @@ export const ruleOf = ({ holds = false, policy, where }) => {
   )
 }
 
+/**
+ * The rule of `ruleOf` that an open approval does not cover, carrying that
+ * coverage as `approval`, or undefined: no rule, or one an approval covers.
+ */
+export const uncoveredRuleOf = ({
+  holds = false,
+  host,
+  policy,
+  where
+}) => {
+  const rule = ruleOf({ holds, policy, where })
+  if (rule === undefined) return undefined
+  const approval = approvalFor({ holds, host, policy, rule, where })
+  return approval.covered ? undefined : { ...rule, approval }
+}
+
 export const inSurface = ({ actor, relative }) => {
   const path = relative.toLowerCase()
   return actor.surface.some(
@@ -138,8 +159,8 @@ export const judgeTarget = ({
   ) {
     return undefined
   }
-  const rule = ruleOf({ holds, policy, where })
   if (readOnly) {
+    const rule = ruleOf({ holds, policy, where })
     return rule === undefined
       ? finding({
           kind: FINDING_KIND.readOnly,
@@ -148,6 +169,7 @@ export const judgeTarget = ({
         })
       : finding({ kind: FINDING_KIND.rule, level: LEVEL.deny, rule })
   }
+  const rule = uncoveredRuleOf({ holds, host, policy, where })
   if (rule !== undefined) {
     return finding({ kind: FINDING_KIND.rule, level: LEVEL.ask, rule })
   }

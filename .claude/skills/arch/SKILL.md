@@ -39,33 +39,35 @@ For structural audits of a specific block, use `fractal-verify` instead.
 
 ## 1. Directory Layout
 
+Both apps share one `src/` tree, one line per layer with what it holds, written from the layer
+contract, `.agents/contracts/architecture.json`, by `pnpm docs:generate`; `verify:architecture`
+fails while it differs.
+
+<!-- generated:layers/tree -->
+
+```text
+└── src/
+    ├── app/  # routes only; each renders one screen (Next App Router, Expo Router)
+    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router
+    │   └── ui/  # the look and the kit: presentational blocks
+    ├── constants/  # constants two or more screens share; created with the first one
+    ├── helpers/  # pure helpers and layout.style.ts
+    ├── hooks/  # hooks two or more screens share
+    ├── lib/  # one wrapper per vendor or framework concern; its vendor provider stays here
+    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary
+    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only
+    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006)
+    ├── stores/  # app state slices, each through createAppStore
+    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004)
+    ├── test/  # setup, test helpers, MSW and native-module mocks
+    └── validation/  # zod schemas two or more screens share
 ```
-apps/
-├── web/src/
-│   ├── app/             # Next.js App Router pages
-│   ├── screens/         # Container screens (one folder per screen, PascalCase)
-│   ├── components/      # Reusable UI components
-│   │   └── ui/          # Generic primitives (Button, Avatar, Chip, EmptyState…)
-│   ├── hooks/           # Shared cross-screen hooks
-│   ├── services/        # Data layer — grouped per domain (see §6)
-│   │   └── <Domain>/    # PascalCase: Items/, AuthProvider/, etc.
-│   ├── stores/          # State slices through createAppStore (one file per slice)
-│   ├── lib/             # Third-party wrappers (query, store, supabase, …), each the one
-│   │                    # importer of its library (docs/code-standards.md §23)
-│   ├── helpers/         # Pure utility functions
-│   └── test/            # Test helper, MSW setup, mock data
-│
-├── mobile/src/
-│   ├── app/             # Expo Router screens; _layout.tsx imports project modules only
-│   ├── screens/
-│   ├── components/
-│   ├── hooks/
-│   ├── services/
-│   ├── stores/
-│   ├── lib/             # The same wrappers, plus bootstrap/ (the fonts, the splash screen and
-│   │                    # the safe area the root layout boots with)
-│   └── test/
-│
+
+<!-- /generated:layers/tree -->
+
+The packages:
+
+```
 packages/
 ├── core/                # @app/core — agnostic domain layer (ports, errors, PII)
 ├── i18n/                # @app/i18n — translation catalog
@@ -85,10 +87,35 @@ exist, naming and structure are mandatory.
 | Domain / Core   | Ports (IAuthGateway, IBackendClientProvider), AppError, scrubPII | No framework or vendor imports. Lives in `@app/core`. |
 | Application     | Hooks that orchestrate ports, the `lib/query` hooks   | No UI framework imports in business logic         |
 | Infrastructure  | Service functions, adapters, store slices             | Reach TanStack Query through `lib/query`, zustand through `createAppStore`, Supabase through its port, on web Next's router and cache through `lib/routing` and `lib/cache`, and on mobile the expo-router hooks through `lib/routing` |
-| Presentation    | Components, screens, pages                            | May import any, but no direct data fetching       |
+| Presentation    | Components, screens, pages                            | Imports only what its layer's row of the matrix below lists; no direct data fetching |
 
 **Dependency direction**: inward only. Domain depends on nothing. Outer layers
 depend inward through ports/interfaces, never the reverse.
+
+Inside an app's `src/`, each layer imports through `@/` only the layers its row of the layer
+contract lists, and reaches its own layer only as far as its row allows; `local/layer-imports`
+holds every import to this matrix, written from the contract by `pnpm docs:generate`:
+
+<!-- generated:layers/matrix -->
+
+| Layer | Folder | May import through `@/` | Its own layer |
+| --- | --- | --- | --- |
+| `app` | `src/app/` | `screens`, `providers`, `containers`, `ui`, `hooks`, `services`, `stores`, `lib`, `validation`, `helpers`, `constants` | any file of it |
+| `screens` | `src/screens/` | `templates`, `containers`, `ui`, `hooks`, `services`, `stores`, `lib`, `validation`, `helpers`, `constants` | its own block only |
+| `providers` | `src/providers/` | `ui`, `hooks`, `services`, `stores`, `lib`, `helpers`, `constants` | its own block only |
+| `containers` | `src/components/` | `ui`, `hooks`, `services`, `stores`, `lib`, `validation`, `helpers`, `constants` | any file of it |
+| `templates` | `src/templates/` | `ui`, `helpers` | any file of it |
+| `ui` | `src/components/ui/` | `lib`, `helpers`, `constants` | any file of it |
+| `hooks` | `src/hooks/` | `services`, `stores`, `lib`, `validation`, `helpers`, `constants` | any file of it |
+| `services` | `src/services/` | `lib`, `helpers`, `constants` | its own block only |
+| `stores` | `src/stores/` | `lib`, `helpers`, `constants` | none |
+| `lib` | `src/lib/` | `helpers`, `constants` | any file of it |
+| `validation` | `src/validation/` | `helpers`, `constants` | any file of it |
+| `helpers` | `src/helpers/` | `constants` | any file of it |
+| `constants` | `src/constants/` | — | any file of it |
+| `test` | `src/test/` | every layer | any file of it |
+
+<!-- /generated:layers/matrix -->
 
 ---
 
@@ -338,9 +365,10 @@ A `use{Name}.hook.ts` is **REQUIRED** when the view holds LOGIC:
 
 ALLOWED INLINE: pure render; ONE trivial boolean toggle `useState`; prop
 pass-through handlers (`onPress={onPress}`); `.map` inline in JSX that only
-renders JSX; RSC async **server** screens calling a data/use-case layer (a naked
-service call still belongs behind a colocated loader, e.g.
-`loadItemsSummary.service.ts`).
+renders JSX; RSC async **server** screens calling a data/use-case layer. A route
+starts a server read through the domain's own service in `src/services/`, never a
+loader under a screen (`app/page.tsx` starts `getItemsSummary()` of the Items
+domain).
 
 ```typescript
 // ❌ Logic stranded in the view

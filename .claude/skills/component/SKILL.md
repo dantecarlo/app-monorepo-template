@@ -24,6 +24,14 @@ description: >
 
 For container screens that own data fetching, use `screen` instead.
 
+**Where it goes is the layer contract's**, `.agents/contracts/architecture.json`: a presentational
+block is a `ui` block (`src/components/ui/<Name>/`), a block that adds data, domain or the router
+to one is a `containers` block (`src/components/<Name>/`), a layout a screen renders at its root
+is a `templates` block (`src/templates/<Name>/`), and a block only one screen draws lives in that
+screen's `components/`. The contract's row for that layer gives its entry, its barrel, the suffixes
+its files may carry and the layers it may import; `verify:architecture` and `local/layer-imports`
+fail a block that strays from it.
+
 ---
 
 ## Step 0 — Decompose into Wrappers (MANDATORY — do this BEFORE writing any file)
@@ -74,13 +82,13 @@ OR recurring (appears 2+ times here or will appear elsewhere)?
 ### 0b'. A template is a component too
 
 A layout a screen renders at its root (decision 0004) is a template:
-`apps/*/src/components/templates/<Name>Template/`. The `screen` skill sends it here when no row
+`apps/*/src/templates/<Name>Template/`. The `screen` skill sends it here when no row
 of the decision tree of `docs/architecture/screen-templates.md` fits, or when a second screen repeats a layout built
 on `ScreenTemplate`.
 
 - It composes `ui/` blocks only: every file of it, its `hooks/` and `models/` included, imports
   `@/components/ui/*`, its own files, another template by its barrel
-  (`@/components/templates/ScreenTemplate`), `react`, its contract from `@app/ui-contracts`,
+  (`@/templates/ScreenTemplate`), `react`, its contract from `@app/ui-contracts`,
   `View`, `StyleSheet` and `Platform`, the layout constants, the tokens and types; nothing else
   (`local/template-imports-ui`). A host primitive it needs (a scroll, a list, the keyboard) is a
   `ui/` block first.
@@ -201,9 +209,10 @@ look; a screen, a route entry and a container only position. This block is where
 - A primitive has one wrapper, and only its component file imports it
   (`.agents/contracts/dependencies.json`): `ui/Image` draws `next/image` on web, `ui/Gradient`
   `expo-linear-gradient` and `ui/StatusBar` `expo-status-bar` on mobile, and `ui/AsyncBoundary`
-  wraps `react-error-boundary` in both. Their props are their own types
-  (`IAsyncBoundaryFallbackProps`, `StatusBarStyleType`), so a block renders the wrapper, and a test
-  mocks it, never the library.
+  wraps `react-error-boundary` in both. Their props are the project's own types, never the
+  library's: the wrapper's (`IAsyncBoundaryFallbackProps`), or the one a seam the block may import
+  declares (`StatusBarStyleType` of mobile's `lib/theme`, which the root theme hook returns too),
+  so a block renders the wrapper, and a test mocks it, never the library.
 - Text, a labelled rule and a screen surface already have blocks: `ui/Text`, `ui/Divider`,
   `ui/Screen`.
 - A `react-native` primitive a `ui/` block is named after is imported only under that block's

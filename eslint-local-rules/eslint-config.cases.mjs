@@ -130,6 +130,14 @@ const FAMILY_CASES = [
       ]
     },
     name: 'a new app inherits the suffix contract'
+  },
+  {
+    expected: {
+      [inFixture('components/Note/Note.component.tsx')]: [
+        `${ERROR} local/no-dynamic-inner-html`
+      ]
+    },
+    name: 'a new app inherits the inner-HTML rule'
   }
 ]
 

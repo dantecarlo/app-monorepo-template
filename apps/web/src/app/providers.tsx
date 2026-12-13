@@ -4,16 +4,17 @@ import type { IAuthGateway } from '@app/core'
 import type { SupportedLanguageType } from '@app/i18n'
 import { useState } from 'react'
 
-import { AuthProvider } from '@/components/AuthProvider'
-import { Toast } from '@/components/ui/Toast'
-import { useDocumentLanguage } from '@/i18n/useDocumentLanguage.hook'
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { Toast } from '@/components/Toast'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import type { AppMessagesType } from '@/lib/i18n/AppI18nProvider.type'
+import { useDocumentLanguage } from '@/lib/i18n/useDocumentLanguage.hook'
 import { observability } from '@/lib/observability/observability.adapter'
 import { toCaptureError } from '@/lib/observability/toCaptureError.helper'
 import type { AppQueryClientType } from '@/lib/query/appQueryClient.type'
-import { AppQueryProvider } from '@/lib/query/AppQueryProvider.component'
+import { AppQueryProvider } from '@/lib/query/AppQueryProvider.provider'
 import { createQueryClient } from '@/lib/query/createQueryClient.helper'
+import { AuthProvider } from '@/providers/AuthProvider'
+import { selectAddToast, useToastStore } from '@/stores/toast.store'
 
 let browserQueryClient: AppQueryClientType | undefined
 
@@ -42,11 +43,12 @@ export const Providers = ({
   messages
 }: IProvidersProps): React.JSX.Element => {
   const [queryClient] = useState(() => getQueryClient())
+  const addToast = useToastStore(selectAddToast)
   useDocumentLanguage({ locale })
 
   return (
     <AppI18nProvider locale={locale} messages={messages}>
-      <AppQueryProvider client={queryClient}>
+      <AppQueryProvider client={queryClient} notify={addToast}>
         <AuthProvider gateway={gateway}>{children}</AuthProvider>
         <Toast />
       </AppQueryProvider>

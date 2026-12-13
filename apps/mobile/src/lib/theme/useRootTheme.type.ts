@@ -1,6 +1,7 @@
 import type { StyleProp, ViewStyle } from 'react-native'
 
-import type { StatusBarStyleType } from '@/components/ui/StatusBar'
+/** The status bar's glyphs: dark over a light theme, light over a dark one. */
+export type StatusBarStyleType = 'dark' | 'light'
 
 export interface IUseRootThemeResult {
   contentBackgroundColor: string

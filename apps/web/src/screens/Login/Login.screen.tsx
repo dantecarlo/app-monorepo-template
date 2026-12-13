@@ -3,10 +3,10 @@
 import { AuthFieldKindEnum } from '@app/ui-contracts'
 import type { JSX } from 'react'
 
-import { AuthTemplate } from '@/components/templates/AuthTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useLoginForm } from '@/screens/Login/hooks/useLoginForm.hook'
 import { LOGIN_FIELD_ID } from '@/screens/Login/Login.constant'
+import { AuthTemplate } from '@/templates/AuthTemplate'
 
 export const LoginScreen = (): JSX.Element => {
   const { t } = useAppTranslator()

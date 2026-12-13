@@ -8,7 +8,7 @@ import { Children, isValidElement } from 'react'
 import { describe, expect, test, vi } from 'vitest'
 
 import RootLayout from '@/app/layout'
-import { NO_FLASH_LOCALE_SCRIPT } from '@/i18n/noFlashLocale.constant'
+import { NO_FLASH_LOCALE_SCRIPT } from '@/lib/i18n/noFlashLocale.constant'
 
 interface IFontCallType {
   display: string
