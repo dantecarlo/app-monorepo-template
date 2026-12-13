@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
+> **Verified against the code:** 2026-12-07 at `2c5990a7`
 
 ## Purpose
 
@@ -61,7 +61,7 @@ The web app SHALL render, at the root route, the client items dashboard screen a
 the items summary inside a Suspense boundary as its `summary` part; the route starts the summary's
 load on the server and the part reads that promise with `use()` (WEB-93).
 
-**Evidence:** `apps/web/src/app/page.tsx:7-15`, `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:35`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-13`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/loadItemsSummary.service.ts:14-15`
+**Evidence:** `apps/web/src/app/page.tsx:9-17`, `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:35`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-13`
 
 #### Scenario: the dashboard parts render
 
@@ -103,12 +103,12 @@ translation keys.
 - **THEN** it returns a total of 3 and a count of 1 for each status
 - **Test:** `apps/web/src/services/Items/__tests__/itemsSummary.service.test.ts` › "returns summary counts that reflect the mocked item list"
 
-#### Scenario: the loader forwards the summary
+#### Scenario: the home route starts the summary's load
 
-- **GIVEN** the summary service resolves a view model
-- **WHEN** the summary's loader runs
-- **THEN** it returns that view model unchanged
-- **Test:** `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/__tests__/loadItemsSummary.service.test.ts` › "returns the summary view model from the domain service"
+- **GIVEN** the summary service of the Items domain
+- **WHEN** the home route renders
+- **THEN** it hands the summary part the promise that service returns
+- **Test:** `apps/web/src/app/__tests__/page.test.tsx` › "the home route hands the summary part the load of the summary service"
 
 #### Scenario: the card renders the counts
 
@@ -123,7 +123,7 @@ The web app SHALL cache the items summary result across requests with the `minut
 profile under the `items-summary` cache tag, which `getItemsSummary` sets once per run through
 `applyCachePolicy` of `src/lib/cache/` (WEB-74).
 
-**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:1`, `apps/web/src/services/Items/itemsSummary.service.ts:26`, `apps/web/src/services/Items/itemsSummary.constant.ts:7`, `apps/web/src/services/Items/itemsSummary.constant.ts:11`, `apps/web/next.config.ts:35`
+**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:1`, `apps/web/src/services/Items/itemsSummary.service.ts:26`, `apps/web/src/services/Items/itemsSummary.constant.ts:7`, `apps/web/src/services/Items/itemsSummary.constant.ts:11`, `apps/web/next.config.ts:37`
 
 #### Scenario: a second request reuses the cached summary
 
@@ -373,7 +373,7 @@ The web app SHALL render, at the login route, the login screen on the auth templ
 and language controls, the logo and app name, the `auth.login` title and subtitle, labelled email
 and password fields, a submit button and a Google sign-in button.
 
-**Evidence:** `apps/web/src/app/login/page.tsx:3`, `apps/web/src/components/templates/AuthTemplate/AuthTemplate.component.tsx:40-106`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:28-38`, `apps/web/src/screens/Login/Login.screen.tsx:22-63`
+**Evidence:** `apps/web/src/app/login/page.tsx:3`, `apps/web/src/templates/AuthTemplate/AuthTemplate.component.tsx:40-106`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:28-38`, `apps/web/src/screens/Login/Login.screen.tsx:22-63`
 
 #### Scenario: the login screen renders
 
@@ -397,7 +397,7 @@ password is shorter than 8 characters, and show the `auth.login.errors.email` or
 form in place, the browser never reloading the page, and hand the screen's hook a submit that
 carries no DOM event.
 
-**Evidence:** `apps/web/src/screens/Login/Login.constant.ts:6-21`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:18-32`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:54-59`, `apps/web/src/components/templates/AuthTemplate/useAuthTemplate.hook.ts:13-23`
+**Evidence:** `apps/web/src/screens/Login/Login.constant.ts:6-21`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:18-32`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:54-59`, `apps/web/src/templates/AuthTemplate/useAuthTemplate.hook.ts:13-23`
 
 #### Scenario: empty fields are submitted
 
@@ -418,7 +418,7 @@ carries no DOM event.
 - **GIVEN** the sign-in template's form hook
 - **WHEN** the form is submitted
 - **THEN** the default submit is prevented and the template's submit is called once
-- **Test:** `apps/web/src/components/templates/AuthTemplate/__tests__/useAuthTemplate.hook.test.ts` › "prevents the page reload and calls the submit"
+- **Test:** `apps/web/src/templates/AuthTemplate/__tests__/useAuthTemplate.hook.test.ts` › "prevents the page reload and calls the submit"
 
 <!-- region supabase -->
 
@@ -432,7 +432,7 @@ and when it rejects it SHALL queue an error toast with the message resolved from
 no field error and leave the route unchanged. The sign-in result the screen keeps holds the user
 id and not the access token.
 
-**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:44`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:58`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:28-47`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `apps/web/src/services/Auth/Auth.adapter.ts:11`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:55-64`, `apps/web/src/lib/auth/authGateway.adapter.ts:22-23`
+**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:44`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:58`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:28-47`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `apps/web/src/services/Auth/Auth.adapter.ts:11`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:56-65`, `apps/web/src/lib/auth/authGateway.adapter.ts:22-23`
 
 #### Scenario: the gateway accepts the credentials
 
@@ -501,28 +501,28 @@ The web app SHALL resolve the locale of server-rendered translations from the `N
 cookie, else the routing locale, falling back to the default language for a missing or unsupported
 value, and load that locale's catalog with the UTC time zone.
 
-**Evidence:** `apps/web/src/i18n/requestConfig.helper.ts:15-28`, `apps/web/src/i18n/request.config.ts:7`, `apps/web/src/i18n/locale.helper.ts:23-28`, `apps/web/next.config.ts:12`
+**Evidence:** `apps/web/src/lib/i18n/requestConfig.helper.ts:15-28`, `apps/web/src/lib/i18n/request.config.ts:7`, `apps/web/src/lib/i18n/locale.helper.ts:23-28`, `apps/web/next.config.ts:12-14`
 
 #### Scenario: no cookie is set
 
 - **GIVEN** no `NEXT_LOCALE` cookie and no routing locale
 - **WHEN** the request config resolves
 - **THEN** the locale is the default language with its catalog and the UTC time zone
-- **Test:** `apps/web/src/i18n/__tests__/request.config.test.ts` › "falls back to the default language when no cookie is set"
+- **Test:** `apps/web/src/lib/i18n/__tests__/request.config.test.ts` › "falls back to the default language when no cookie is set"
 
 #### Scenario: the cookie names a supported language
 
 - **GIVEN** a `NEXT_LOCALE` cookie set to the Spanish language code
 - **WHEN** the request config resolves
 - **THEN** the locale and the catalog are the Spanish ones
-- **Test:** `apps/web/src/i18n/__tests__/request.config.test.ts` › "resolves the locale from the NEXT_LOCALE cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/request.config.test.ts` › "resolves the locale from the NEXT_LOCALE cookie"
 
 #### Scenario: the cookie names an unsupported language
 
 - **GIVEN** a `NEXT_LOCALE` cookie set to a language the app does not support
 - **WHEN** the request config resolves
 - **THEN** the locale is the default language
-- **Test:** `apps/web/src/i18n/__tests__/request.config.test.ts` › "ignores an unsupported cookie value"
+- **Test:** `apps/web/src/lib/i18n/__tests__/request.config.test.ts` › "ignores an unsupported cookie value"
 
 ### Requirement: WEB-15 — Client components render in the active language
 
@@ -533,7 +533,7 @@ that locale: the static document shell writes the default language, a pre-paint 
 it with the supported language the `NEXT_LOCALE` cookie names, and the providers set it whenever
 their locale changes.
 
-**Evidence:** `apps/web/src/app/layout.tsx:64-91`, `apps/web/src/app/layout.tsx:68`, `apps/web/src/app/layout.tsx:79-81`, `apps/web/src/app/layout.tsx:85-87`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/app/providers.tsx:45`, `apps/web/src/app/providers.tsx:48`, `apps/web/src/i18n/noFlashLocale.constant.ts:12-18`, `apps/web/src/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/i18n/locale.helper.ts:23-34`
+**Evidence:** `apps/web/src/app/layout.tsx:64-91`, `apps/web/src/app/layout.tsx:68`, `apps/web/src/app/layout.tsx:79-81`, `apps/web/src/app/layout.tsx:85-87`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/app/providers.tsx:47`, `apps/web/src/app/providers.tsx:52`, `apps/web/src/lib/i18n/noFlashLocale.constant.ts:12-18`, `apps/web/src/lib/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/lib/i18n/locale.helper.ts:23-34`
 
 #### Scenario: the providers receive a locale
 
@@ -561,23 +561,23 @@ their locale changes.
 - **GIVEN** a `NEXT_LOCALE` cookie naming a supported language, an unsupported one, or none
 - **WHEN** the locale script runs
 - **THEN** the document language is the supported one, or stays the default
-- **Test:** `apps/web/src/i18n/__tests__/noFlashLocale.constant.test.ts` › "sets the document language from a supported locale cookie"
-- **Test:** `apps/web/src/i18n/__tests__/noFlashLocale.constant.test.ts` › "keeps the default language for a missing or unsupported cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/noFlashLocale.constant.test.ts` › "sets the document language from a supported locale cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/noFlashLocale.constant.test.ts` › "keeps the default language for a missing or unsupported cookie"
 
 #### Scenario: the locale cookie is read
 
 - **GIVEN** a cookie string, or a value, naming a supported language, an unsupported one, or none
 - **WHEN** it is reduced to a supported language
 - **THEN** a supported value is kept and anything else is the default language
-- **Test:** `apps/web/src/i18n/__tests__/locale.helper.test.ts` › "keeps a supported language and turns anything else into the default"
-- **Test:** `apps/web/src/i18n/__tests__/locale.helper.test.ts` › "reads the supported language of the locale cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/locale.helper.test.ts` › "keeps a supported language and turns anything else into the default"
+- **Test:** `apps/web/src/lib/i18n/__tests__/locale.helper.test.ts` › "reads the supported language of the locale cookie"
 
 #### Scenario: the document language follows the locale
 
 - **GIVEN** the document language hook given a locale
 - **WHEN** it renders, and renders again with another locale
 - **THEN** the document language is each locale in turn
-- **Test:** `apps/web/src/i18n/__tests__/useDocumentLanguage.hook.test.ts` › "sets the document language to the locale and follows it"
+- **Test:** `apps/web/src/lib/i18n/__tests__/useDocumentLanguage.hook.test.ts` › "sets the document language to the locale and follows it"
 
 ### Requirement: WEB-16 — The language button cycles the locale cookie
 
@@ -586,7 +586,7 @@ the active locale to the `NEXT_LOCALE` cookie for one year on the root path with
 refresh the router, so the server renders the next language and every client component receives
 it; the button shows the active locale.
 
-**Evidence:** `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:18-25`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:31-42`, `apps/web/src/i18n/i18n.constant.ts:3`, `apps/web/src/i18n/i18n.constant.ts:6`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:19`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:24`
+**Evidence:** `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:18-25`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:31-42`, `apps/web/src/lib/i18n/i18n.constant.ts:3`, `apps/web/src/lib/i18n/i18n.constant.ts:6`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:19`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:24`
 
 #### Scenario: from the first language to the next
 
@@ -624,7 +624,7 @@ The web app SHALL set the html `data-theme` attribute before first paint from th
 cookie when it holds light or dark, else from the `prefers-color-scheme` media query, and adopt
 that painted value into the theme store on mount.
 
-**Evidence:** `apps/web/src/lib/theme/noFlashTheme.constant.ts:17-25`, `apps/web/src/app/layout.tsx:76-78`, `apps/web/src/components/ThemeProvider/useThemeBootstrap.hook.ts:14-23`
+**Evidence:** `apps/web/src/lib/theme/noFlashTheme.constant.ts:17-25`, `apps/web/src/app/layout.tsx:76-78`, `apps/web/src/providers/ThemeProvider/useThemeBootstrap.hook.ts:14-23`
 
 #### Scenario: the head script paints the theme
 
@@ -638,15 +638,15 @@ that painted value into the theme store on mount.
 - **GIVEN** the html element painted with the light theme
 - **WHEN** the theme provider mounts
 - **THEN** the theme store holds the light theme
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/ThemeProvider.component.test.tsx` › "adopts the painted theme attribute into the store on mount"
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "adopts the theme already painted on the document element"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/ThemeProvider.provider.test.tsx` › "adopts the painted theme attribute into the store on mount"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "adopts the theme already painted on the document element"
 
 #### Scenario: an unknown painted value
 
 - **GIVEN** the html element painted with a value that is not a theme
 - **WHEN** the theme bootstrap runs
 - **THEN** the theme store keeps its value
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "leaves the store untouched when the painted value is not a theme"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeBootstrap.hook.test.ts` › "leaves the store untouched when the painted value is not a theme"
 
 ### Requirement: WEB-18 — Changing the theme repaints and persists it
 
@@ -654,15 +654,15 @@ The web app SHALL, when the theme changes, set the html `data-theme` attribute, 
 `NEXT_THEME` cookie for one year on the root path with SameSite Lax and update the theme store,
 without a reload; the theme switch is on for the light theme.
 
-**Evidence:** `apps/web/src/components/ThemeProvider/useTheme.hook.ts:28-35`, `apps/web/src/lib/theme/theme.constant.ts:5-8`, `apps/web/src/components/ui/ThemeToggle/useThemeToggle.hook.ts:15-22`
+**Evidence:** `apps/web/src/providers/ThemeProvider/useThemeController.hook.ts:28-35`, `apps/web/src/lib/theme/theme.constant.ts:5-8`, `apps/web/src/components/ui/ThemeToggle/useThemeToggle.hook.ts:15-22`
 
 #### Scenario: the light theme is chosen
 
 - **GIVEN** the dark theme is active
 - **WHEN** the theme is set to light
 - **THEN** the html element carries the light theme, the store holds it and the cookie names it
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme flips the data-theme attribute on the document element"
-- **Test:** `apps/web/src/components/ThemeProvider/__tests__/useTheme.hook.test.ts` › "setTheme persists the choice to the NEXT_THEME cookie"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeController.hook.test.ts` › "setTheme flips the data-theme attribute on the document element"
+- **Test:** `apps/web/src/providers/ThemeProvider/__tests__/useThemeController.hook.test.ts` › "setTheme persists the choice to the NEXT_THEME cookie"
 
 #### Scenario: the theme switch is flipped on
 
@@ -678,29 +678,29 @@ The web app SHALL set the auth status to loading on mount, then to authenticated
 unauthenticated from the auth gateway's current session and from every auth state change, and
 unsubscribe from those changes on unmount.
 
-**Evidence:** `apps/web/src/components/AuthProvider/useAuthBootstrap.hook.ts:8-33`, `apps/web/src/app/providers.tsx:50`
+**Evidence:** `apps/web/src/providers/AuthProvider/useAuthBootstrap.hook.ts:8-33`, `apps/web/src/app/providers.tsx:52`
 
 #### Scenario: the gateway holds a session
 
 - **GIVEN** a gateway whose current session exists
 - **WHEN** the auth bootstrap runs
 - **THEN** the store holds that session with the authenticated status
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to authenticated after getSession resolves with a session"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to authenticated after getSession resolves with a session"
 
 #### Scenario: the gateway holds no session
 
 - **GIVEN** a gateway whose current session is empty
 - **WHEN** the auth bootstrap runs
 - **THEN** the status is unauthenticated
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to unauthenticated when getSession resolves with null"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "sets status to unauthenticated when getSession resolves with null"
 
 #### Scenario: the subscription lifecycle
 
 - **GIVEN** the auth provider mounted with a gateway
 - **WHEN** it mounts and later unmounts
 - **THEN** it subscribes to auth state changes once and unsubscribes once
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "subscribes to auth state changes"
-- **Test:** `apps/web/src/components/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "calls unsubscribe on unmount"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "subscribes to auth state changes"
+- **Test:** `apps/web/src/providers/AuthProvider/__tests__/useAuthBootstrap.hook.test.ts` › "calls unsubscribe on unmount"
 
 <!-- region supabase -->
 
@@ -795,7 +795,7 @@ store for reading and writing the session cookies.
 The web app SHALL create its query client with a 30-second stale time and one retry for queries,
 and no retry for mutations.
 
-**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:12`, `apps/web/src/lib/query/createQueryClient.helper.ts:25-35`, `apps/web/src/app/providers.tsx:20-27`
+**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:12`, `apps/web/src/lib/query/createQueryClient.helper.ts:25-35`, `apps/web/src/app/providers.tsx:21-28`
 
 #### Scenario: the defaults of a new client
 
@@ -893,7 +893,7 @@ The web app SHALL queue each failed mutation as an error toast with the resolved
 mutation's success message as a success toast, in the toast store, which drops each toast after 4
 seconds; a failed query SHALL queue no toast, however many components observe it.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:39-73`, `apps/web/src/lib/query/useAppMutation.hook.ts:64`, `apps/web/src/lib/query/useAppMutation.hook.ts:76`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:13-29`, `apps/web/src/stores/toast.store.ts:36-49`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:39-73`, `apps/web/src/lib/query/useAppMutation.hook.ts:65`, `apps/web/src/lib/query/useAppMutation.hook.ts:77`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:13-29`, `apps/web/src/stores/toast.store.ts:29-42`
 
 #### Scenario: a query fails
 
@@ -1053,7 +1053,7 @@ The web app SHALL send, on every path, `X-Frame-Options: SAMEORIGIN`,
 `Permissions-Policy` that denies camera, microphone and geolocation, and a two-year
 `Strict-Transport-Security` with subdomains and preload.
 
-**Evidence:** `apps/web/next.config.ts:14-26`, `apps/web/next.config.ts:39-42`
+**Evidence:** `apps/web/next.config.ts:16-28`, `apps/web/next.config.ts:41-44`
 
 #### Scenario: a page is served
 
@@ -1070,7 +1070,7 @@ The web app SHALL send a `Cache-Control` header of
 `public, max-age=31536000, immutable, stale-while-revalidate=86400` on every path ending in an
 svg, jpg, jpeg, png, webp, avif, gif or ico extension.
 
-**Evidence:** `apps/web/next.config.ts:28-32`, `apps/web/next.config.ts:41`, `apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts:1-7`
+**Evidence:** `apps/web/next.config.ts:30-34`, `apps/web/next.config.ts:43`, `apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts:1-7`
 
 #### Scenario: the header value
 
@@ -1108,7 +1108,7 @@ The web app SHALL mount the toast viewport inside the root providers, rendering 
 toast store, with its message and a dismiss button, labelled with the `common.dismiss` message of
 the active language, that removes it, in a polite status region.
 
-**Evidence:** `apps/web/src/app/providers.tsx:51`, `apps/web/src/components/ui/Toast/Toast.component.tsx:20-46`, `apps/web/src/components/ui/Toast/Toast.component.tsx:35`
+**Evidence:** `apps/web/src/app/providers.tsx:53`, `apps/web/src/components/Toast/Toast.component.tsx:14-21`, `apps/web/src/components/ui/Toast/Toast.component.tsx:18-41`, `apps/web/src/components/ui/Toast/Toast.component.tsx:31`
 
 #### Scenario: a queued error toast is shown and dismissed
 
@@ -1143,7 +1143,7 @@ again button that retries the segment, and report the error it caught to the obs
 once, through `reportBoundaryError` under `src/lib/observability/`, however often the boundary
 renders.
 
-**Evidence:** `apps/web/src/app/error.tsx:19`, `apps/web/src/app/global-error.tsx:23`, `apps/web/src/app/global-error.tsx:26`, `apps/web/src/app/global-error.tsx:32`, `apps/web/src/i18n/useCookieLanguage.hook.ts:22-27`, `apps/web/src/lib/observability/useReportBoundaryError.hook.ts:13`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:20-47`
+**Evidence:** `apps/web/src/app/error.tsx:19`, `apps/web/src/app/global-error.tsx:23`, `apps/web/src/app/global-error.tsx:26`, `apps/web/src/app/global-error.tsx:32`, `apps/web/src/lib/i18n/useCookieLanguage.hook.ts:22-27`, `apps/web/src/lib/observability/useReportBoundaryError.hook.ts:13`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:20-47`
 
 #### Scenario: a route crashes while rendering
 
@@ -1172,7 +1172,7 @@ renders.
 - **GIVEN** a `NEXT_LOCALE` cookie naming Spanish
 - **WHEN** the cookie language hook renders on the client
 - **THEN** it returns the Spanish language
-- **Test:** `apps/web/src/i18n/__tests__/useCookieLanguage.hook.test.ts` › "returns the supported language of the locale cookie"
+- **Test:** `apps/web/src/lib/i18n/__tests__/useCookieLanguage.hook.test.ts` › "returns the supported language of the locale cookie"
 
 #### Scenario: the crash is reported
 
@@ -1198,7 +1198,7 @@ The web app SHALL keep the look of a screen, a route entry and a container outsi
 blocks in a component block (`src/components/ui/`, or a screen's own `components/`): their class
 strings and style props carry only layout, spacing, size, position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:731`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:740`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
 
 #### Scenario: a screen style carries a colour
 
@@ -1248,7 +1248,7 @@ The web app SHALL render text in a screen through the `Text` block, whose varian
 set its typography and colour, a labelled rule through the `Divider` block, and a screen's
 surface through the `Screen` block, which fills the viewport and paints the base background.
 
-**Evidence:** `apps/web/src/components/ui/Text/Text.style.ts:10`, `apps/web/src/components/ui/Text/Text.component.tsx:4`, `apps/web/src/components/ui/Divider/Divider.component.tsx:4`, `apps/web/src/components/ui/Screen/Screen.component.tsx:4-12`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplate.component.tsx:11-13`
+**Evidence:** `apps/web/src/components/ui/Text/Text.style.ts:10`, `apps/web/src/components/ui/Text/Text.component.tsx:4`, `apps/web/src/components/ui/Divider/Divider.component.tsx:4`, `apps/web/src/components/ui/Screen/Screen.component.tsx:4-12`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.component.tsx:11-13`
 
 #### Scenario: a text variant renders
 
@@ -1284,7 +1284,7 @@ The web app SHALL import a UI kit, its headless primitives or its class helpers 
 `class-variance-authority`, Radix, `tailwind-variants`, a future `@mui/*`) only from a block under
 `src/components/ui/`, so a kit is swapped by rewriting that folder alone.
 
-**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:883`
+**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:890`
 
 #### Scenario: a screen imports a kit primitive
 
@@ -1799,7 +1799,7 @@ other segment in its encoded form, so a route keeps its shape.
 The web app SHALL build its Next.js config and then apply, in name order, the default export of
 every `next-<capability>.config.ts` beside `next.config.ts`, naming no capability itself.
 
-**Evidence:** `apps/web/next.config.ts:52-89`
+**Evidence:** `apps/web/next.config.ts:54-91`
 
 #### Scenario: a capability file beside the config
 
@@ -2039,7 +2039,7 @@ with its ICU values filled, `has` tells a key that catalog holds from a string i
 `locale` is the active supported language. `AppI18nProvider` gives its children the locale and the
 catalog it is handed, formatting in the UTC time zone.
 
-**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.component.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/i18n/locale.helper.ts:23-28`
+**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.provider.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/lib/i18n/locale.helper.ts:23-28`
 
 #### Scenario: a message with a value
 
@@ -2067,7 +2067,7 @@ catalog it is handed, formatting in the UTC time zone.
 - **GIVEN** `AppI18nProvider` given a locale and its catalog
 - **WHEN** a block inside it renders a message
 - **THEN** the block shows that catalog's message
-- **Test:** `apps/web/src/lib/i18n/__tests__/AppI18nProvider.component.test.tsx` › "gives its children the locale and the catalog it is given"
+- **Test:** `apps/web/src/lib/i18n/__tests__/AppI18nProvider.provider.test.tsx` › "gives its children the locale and the catalog it is given"
 
 ### Requirement: WEB-59 — A server component translates through the same shape
 
@@ -2077,7 +2077,7 @@ catalog, and SHALL read the request's locale, reduced to a supported language, t
 `getAppLocale()` and its catalog through `getAppMessages()`, the values the request config
 resolves (WEB-14).
 
-**Evidence:** `apps/web/src/lib/i18n/appTranslator.adapter.ts:15-36`, `apps/web/src/app/LocaleProviders.tsx:17-29`, `.agents/contracts/dependencies.json:85-94`
+**Evidence:** `apps/web/src/lib/i18n/appTranslator.adapter.ts:15-36`, `apps/web/src/app/LocaleProviders.tsx:17-29`, `.agents/contracts/dependencies.json:85-90`
 
 #### Scenario: a server component translates
 
@@ -2103,13 +2103,13 @@ resolves (WEB-14).
 
 ### Requirement: WEB-60 — Only lib/i18n and the framework config files import next-intl
 
-The web app SHALL import next-intl only in `apps/web/src/lib/i18n/**`, in the request config
-`apps/web/src/i18n/request.config.ts`, which next-intl loads by path, and in
+The web app SHALL import next-intl only in `apps/web/src/lib/i18n/**`, which holds the request
+config `apps/web/src/lib/i18n/request.config.ts` that next-intl loads by path, and in
 `apps/web/next.config.ts`, which loads its plugin; every other file, tests included, reaches
 translation through `@/lib/i18n/…`, and a test of any other unit mocks that module or renders
 through `renderWithIntl`, never next-intl.
 
-**Evidence:** `.agents/contracts/dependencies.json:72-81`, `apps/web/src/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:12`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `.agents/contracts/dependencies.json:72-81`, `apps/web/src/lib/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:12-14`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: a block outside the seam imports next-intl
 
@@ -2214,7 +2214,7 @@ inferred from the arguments, an option left out SHALL keep the query client's de
 SHALL return the same result object while none of its fields changed, and no type of TanStack
 Query is part of either, nor of any public type of `apps/web/src/lib/query/` (SEAM-17).
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:23-57`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-74`, `apps/web/src/lib/query/useAppMutation.type.ts:36-78`, `apps/web/src/lib/query/useAppMutation.hook.ts:26-87`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:23-57`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-74`, `apps/web/src/lib/query/useAppMutation.type.ts:36-78`, `apps/web/src/lib/query/useAppMutation.hook.ts:27-88`
 
 #### Scenario: a query's result
 
@@ -2353,14 +2353,14 @@ SHALL give every hook `useIsAppMutating`, true while a mutation whose key equals
 handed runs, and false for a mutation under a longer key and once that mutation settled. A hook
 SHALL refresh data after a write only through the `invalidates` of its mutation (WEB-96).
 
-**Evidence:** `apps/web/src/lib/query/AppQueryProvider.component.tsx:13-19`, `apps/web/src/lib/query/appQueryClient.type.ts:10-12`, `apps/web/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-12`
+**Evidence:** `apps/web/src/lib/query/AppQueryProvider.provider.tsx:15-24`, `apps/web/src/lib/query/appQueryClient.type.ts:10-12`, `apps/web/src/lib/query/appQueryClient.adapter.ts:6-17`, `apps/web/src/lib/query/useIsAppMutating.hook.ts:11-12`
 
 #### Scenario: the provider
 
 - **GIVEN** `AppQueryProvider` handed a query client
 - **WHEN** a hook inside it runs a query through `useAppQuery`
 - **THEN** the query's data is cached in that client
-- **Test:** `apps/web/src/lib/query/__tests__/AppQueryProvider.component.test.tsx` › "gives its tree the query client it is handed"
+- **Test:** `apps/web/src/lib/query/__tests__/AppQueryProvider.provider.test.tsx` › "gives its tree the query client it is handed"
 
 #### Scenario: the opaque client
 
@@ -2427,7 +2427,7 @@ hooks, the stores and their tests included, reaches them through `@/lib/query/�
 `createAppStore`, and a test of any other unit renders through `createQueryWrapper` of
 `apps/web/src/test/query.helper.tsx` or mocks the project module.
 
-**Evidence:** `.agents/contracts/dependencies.json:113-117`, `.agents/contracts/dependencies.json:119-122`
+**Evidence:** `.agents/contracts/dependencies.json:109-113`, `.agents/contracts/dependencies.json:115-118`
 
 #### Scenario: a file outside the seams imports either library
 
@@ -2449,7 +2449,7 @@ option names of one variant of its `tv` config, so the block's public type names
 `VariantUnionsType` of `src/components/ui/variants.helper.ts`, the one file that imports
 `tailwind-variants`, type-only imports included.
 
-**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.helper.ts:34`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:11`, `apps/web/src/components/ui/Text/Text.type.ts:17`, `.agents/contracts/dependencies.json:169-172`
+**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.helper.ts:34`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:11`, `apps/web/src/components/ui/Text/Text.type.ts:17`, `.agents/contracts/dependencies.json:165-168`
 
 #### Scenario: a block's unions match its config
 
@@ -2501,7 +2501,7 @@ handler and priority, and renders them through `next/image`, a priority image lo
 any other lazily; the logo SHALL render its asset through it, and only
 `src/components/ui/Image/Image.component.tsx` SHALL import `next/image`, tests included.
 
-**Evidence:** `apps/web/src/components/ui/Image/Image.component.tsx:1`, `apps/web/src/components/ui/Image/Image.component.tsx:17`, `apps/web/src/components/ui/Logo/Logo.component.tsx:5`, `apps/web/src/components/ui/Logo/Logo.component.tsx:29`, `.agents/contracts/dependencies.json:163-166`
+**Evidence:** `apps/web/src/components/ui/Image/Image.component.tsx:1`, `apps/web/src/components/ui/Image/Image.component.tsx:17`, `apps/web/src/components/ui/Logo/Logo.component.tsx:5`, `apps/web/src/components/ui/Logo/Logo.component.tsx:29`, `.agents/contracts/dependencies.json:159-162`
 
 #### Scenario: an image renders
 
@@ -3026,48 +3026,48 @@ or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
 ### Requirement: WEB-91 — One base template positions a screen
 
-`src/components/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
+`src/templates/ScreenTemplate` SHALL export the named parts `Root`, `Header`,
 `Content`, `List` and `Footer`, each positioning the `ui/` blocks of WEB-90 with no look of its
 own: `Header` elevates once the window scrolls, `Content` takes the `scroll` or `static` variant
 of its contract and renders one `main` for both, the window being the web's one scroll host,
 `List` renders `ScreenList` with its data state, and `Footer` is `docked` or `floating`, a
 floating footer leaving room under the content with no prop on `Content`.
 
-**Evidence:** `apps/web/src/components/templates/ScreenTemplate/index.ts:1-12`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:10-33`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:6-10`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:8-22`, `apps/web/src/components/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-24`
+**Evidence:** `apps/web/src/templates/ScreenTemplate/index.ts:1-12`, `apps/web/src/templates/ScreenTemplate/ScreenTemplateHeader.component.tsx:10-33`, `apps/web/src/templates/ScreenTemplate/ScreenTemplateContent.component.tsx:6-10`, `apps/web/src/templates/ScreenTemplate/ScreenTemplateFooter.component.tsx:8-22`, `apps/web/src/templates/ScreenTemplate/ScreenTemplateList.component.tsx:8-24`
 
 #### Scenario: a screen with a header and content
 
 - **GIVEN** a `Root` with a `Header` titled "Items" and a `Content` holding a paragraph
 - **WHEN** it renders
 - **THEN** the heading "Items" and the paragraph are shown
-- **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
+- **Test:** `apps/web/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "renders the header and the content"
 
 #### Scenario: a floating footer clears the content
 
 - **GIVEN** a `Root` with a `Content` and a `Footer` whose `variant` is `floating`
 - **WHEN** it renders
 - **THEN** the content leaves room at its bottom for the footer
-- **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
+- **Test:** `apps/web/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a floating footer leaves room under the content"
 
 #### Scenario: a list part in error
 
 - **GIVEN** a `List` with a header and an `error` data state with an `onRetry`
 - **WHEN** it renders and the retry is clicked
 - **THEN** the header and the error are shown, and `onRetry` is called once
-- **Test:** `apps/web/src/components/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
+- **Test:** `apps/web/src/templates/ScreenTemplate/__tests__/ScreenTemplate.component.test.tsx` › "a list renders its data state under its header"
 
 <!-- region screen-templates -->
 
 ### Requirement: WEB-92 — The info and status presets are filled only by props
 
-`src/components/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
-footer with a meta line and a primary action) and `src/components/templates/StatusTemplate` (a
+`src/templates/InfoTemplate` (a hero, sections of rows, bullets, links or text, and a
+footer with a meta line and a primary action) and `src/templates/StatusTemplate` (a
 `tone` of `success`, `info` or `wall`, a heading, a message, an illustration slot, a primary
 and an optional secondary action in a docked footer) SHALL be built on `ScreenTemplate`, take
 their props from `@app/ui-contracts`, render only what their props carry, and each be rendered
 by a demo screen of the app.
 
-**Evidence:** `apps/web/src/components/templates/InfoTemplate/InfoTemplate.component.tsx:10-44`, `apps/web/src/components/templates/StatusTemplate/StatusTemplate.component.tsx:12-48`, `apps/web/src/screens/About/About.screen.tsx:6-19`, `apps/web/src/screens/UpdateWall/UpdateWall.screen.tsx:9-21`
+**Evidence:** `apps/web/src/templates/InfoTemplate/InfoTemplate.component.tsx:10-44`, `apps/web/src/templates/StatusTemplate/StatusTemplate.component.tsx:12-48`, `apps/web/src/screens/About/About.screen.tsx:6-19`, `apps/web/src/screens/UpdateWall/UpdateWall.screen.tsx:9-21`
 
 #### Scenario: an info screen from props
 
@@ -3075,31 +3075,31 @@ by a demo screen of the app.
   and "1.2.3", and a bullets section
 - **WHEN** it renders
 - **THEN** the hero, the section heading, the label, the value and each bullet are shown
-- **Test:** `apps/web/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
+- **Test:** `apps/web/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "renders the hero and each kind of section"
 
 #### Scenario: an info link
 
 - **GIVEN** an `InfoTemplate` with a links section holding "Privacy"
 - **WHEN** the link is clicked
 - **THEN** its handler is called once
-- **Test:** `apps/web/src/components/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
+- **Test:** `apps/web/src/templates/InfoTemplate/__tests__/InfoTemplate.component.test.tsx` › "a link of a links section calls its handler"
 
 #### Scenario: a wall with its action
 
 - **GIVEN** a `StatusTemplate` with `tone` `wall`, a heading, a message and a primary action
 - **WHEN** the primary action is clicked
 - **THEN** its handler is called once, and no back or close control is rendered
-- **Test:** `apps/web/src/components/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
+- **Test:** `apps/web/src/templates/StatusTemplate/__tests__/StatusTemplate.component.test.tsx` › "a wall offers its primary action and no way back"
 
 <!-- endregion screen-templates -->
 
 ### Requirement: WEB-93 — A route renders one screen, and every screen renders a template
 
 Every route entry under `src/app/` SHALL render exactly one screen, and every
-`src/screens/**/*.screen.tsx` SHALL render a template of `src/components/templates/` at its root,
+`src/screens/**/*.screen.tsx` SHALL render a template of `src/templates/` at its root,
 its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
 
-**Evidence:** `apps/web/src/app/page.tsx:7-15`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:374-435`
+**Evidence:** `apps/web/src/app/page.tsx:9-17`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:402-461`
 
 #### Scenario: the home route
 
@@ -3128,7 +3128,7 @@ render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx`
 `react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
 the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 
-**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-83`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:216-223`, `eslint-local-rules/data-state.detect.mjs:427-462`
+**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-83`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:448-483`
 
 #### Scenario: the project's fallback for each state
 
@@ -3173,7 +3173,7 @@ query is a function, it SHALL run with the input the function closes over. No so
 app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
 `?? ''` or `|| ''`, so a query never runs with an invented id.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:35`, `apps/web/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1456-1480`, `eslint.rules.mjs:715-720`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:35`, `apps/web/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1463-1487`, `eslint.rules.mjs:724-729`
 
 #### Scenario: a query passed as undefined
 
@@ -3209,7 +3209,7 @@ The web app SHALL, when a mutation made through `useAppMutation` succeeds, inval
 its `invalidates` lists, a key matching each cached query it is a prefix of, before the caller's
 `onSuccess` runs; a mutation that fails SHALL invalidate none.
 
-**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:69-80`
+**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:70-81`
 
 #### Scenario: a mutation succeeds and then one fails
 
@@ -3235,7 +3235,7 @@ Both catalogs SHALL hold the `items.error.fetch` message:
 
 <!-- endregion i18n -->
 
-**Evidence:** `apps/web/src/services/Items/items.service.ts:19-30`, `apps/web/src/services/Items/items.constant.ts:34-37`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1362-1402`, `eslint.rules.mjs:699-704`
+**Evidence:** `apps/web/src/services/Items/items.service.ts:19-30`, `apps/web/src/services/Items/items.constant.ts:34-37`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1369-1409`, `eslint.rules.mjs:707-712`
 
 #### Scenario: the items endpoint fails
 
@@ -3268,7 +3268,7 @@ it maps in its own `*.type.ts`, so no service imports a screen; no folder under
 (`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
 property of a lib/query wrapper.
 
-**Evidence:** `apps/web/src/services/Items/index.ts`, `apps/web/src/services/Auth/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1413-1446`, `eslint.rules.mjs:705-714`
+**Evidence:** `apps/web/src/services/Items/index.ts`, `apps/web/src/services/Auth/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1420-1453`, `eslint.rules.mjs:713-723`
 
 #### Scenario: a services folder under a screen
 
@@ -3297,6 +3297,30 @@ property of a lib/query wrapper.
 - **WHEN** ESLint runs
 - **THEN** `local/adapter-only-in-wrapper` reports it, and `adapter: adaptItems` passes
 - **Test:** `eslint-local-rules/data-access.cases.mjs` › "adapter-only-in-wrapper refuses an adapter a hook calls by hand"
+
+### Requirement: WEB-100 — A mutation's toast reaches the toast store through the root's notifier
+
+The web app SHALL hand each toast `useAppMutation` raises, an error with its resolved message or
+a success with its success message, to the notifier its root providers give `AppQueryProvider`,
+which they bind to the toast store, so `src/lib/query/` imports no store (harness/architecture
+ARCH-04).
+
+**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:43-77`, `apps/web/src/lib/query/useAppQueryNotifier.hook.ts:10-16`, `apps/web/src/lib/query/AppQueryProvider.provider.tsx:21`, `apps/web/src/app/providers.tsx:53`
+
+#### Scenario: the hook and the notifier it is given
+
+- **GIVEN** `useAppMutation` rendered under an `AppQueryProvider` given a notifier, and a mutation
+  that rejects with an `AppError`
+- **WHEN** the mutation runs
+- **THEN** the notifier receives one error toast with the error's resolved message
+- **Test:** `apps/web/src/lib/query/__tests__/useAppMutation.hook.test.ts` › "a failed mutation hands its error toast to the provider's notifier"
+
+#### Scenario: the root binds the notifier to the toast store
+
+- **GIVEN** the root providers
+- **WHEN** a mutation under them fails
+- **THEN** the toast store holds one error toast with its message
+- **Test:** `apps/web/src/app/__tests__/providers.test.tsx` › "the root providers queue a mutation's toast in the toast store"
 
 ## Open questions
 
@@ -3338,7 +3362,7 @@ storage.
 
 - **Q1** — `docs/infrastructure.md:133` and `docs/infrastructure.md:135` list `X-XSS-Protection`
   and a `Content-Security-Policy`, and `docs/infrastructure.md:112` puts HSTS at Cloudflare, but
-  `apps/web/next.config.ts:14` sends neither of the first two and adds `Strict-Transport-Security`
+  `apps/web/next.config.ts:16` sends neither of the first two and adds `Strict-Transport-Security`
   itself (WEB-34).
 - **Q2** — `docs/infrastructure.md:170` names the Cloudflare Images or R2 adapters as the default
   image delivery, but `apps/web/src/lib/image-delivery/imageDelivery.adapter.ts:4` defaults to the

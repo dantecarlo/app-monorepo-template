@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { ErrorState } from '@/components/ui/ErrorState/ErrorState.component'
 import { ErrorStateCodeEnum } from '@/components/ui/ErrorState/ErrorState.constant'
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { withCopy } from '@/test/intl.helper'
 
 const messages = {

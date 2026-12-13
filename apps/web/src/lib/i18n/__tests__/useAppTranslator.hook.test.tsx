@@ -2,7 +2,7 @@ import { LanguageEnum, resources } from '@app/i18n'
 import type { ReactNode } from 'react'
 import { describe, expect, test } from 'vitest'
 
-import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.component'
+import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { renderHook } from '@/test/test.helper'
 

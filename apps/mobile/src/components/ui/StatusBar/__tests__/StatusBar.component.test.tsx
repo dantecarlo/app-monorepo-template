@@ -17,10 +17,11 @@ vi.mock('expo-status-bar', async () => {
 })
 
 import { StatusBar } from '@/components/ui/StatusBar/StatusBar.component'
+import type { IStatusBarProps } from '@/components/ui/StatusBar/StatusBar.type'
 import type {
-  IStatusBarProps,
+  IUseRootThemeResult,
   StatusBarStyleType
-} from '@/components/ui/StatusBar/StatusBar.type'
+} from '@/lib/theme/useRootTheme.type'
 
 interface IHostNode {
   getAttribute: (name: string) => string | null
@@ -44,9 +45,12 @@ describe('StatusBar', () => {
     ])
   })
 
-  test('takes its own glyph style', () => {
+  test('takes the glyph style of the theme seam', () => {
     expectTypeOf<
       IStatusBarProps['style']
+    >().toEqualTypeOf<StatusBarStyleType>()
+    expectTypeOf<
+      IUseRootThemeResult['statusBarStyle']
     >().toEqualTypeOf<StatusBarStyleType>()
     expectTypeOf<StatusBarStyleType>().toEqualTypeOf<'dark' | 'light'>()
   })

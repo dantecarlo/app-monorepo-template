@@ -45,6 +45,7 @@ import {
   TOKENS_SOURCE_OVERRIDE,
   TW4_NAMED_WIDTH_OVERRIDE,
   UI_COMPONENT_OVERRIDE,
+  layerImportsOverride,
   screenTemplatesOverride,
   UI_FOLDER_CASING_RULES,
   wrappedImportOverride
@@ -309,7 +310,7 @@ export const createConfig = ({
     },
 
     // -----------------------------------------------------------------------
-    // Every app: the casing of its components/ui and components/templates blocks.
+    // Every app: the casing of its components/ui, providers and templates blocks.
     // -----------------------------------------------------------------------
     {
       files: [APP_SOURCES],
@@ -385,6 +386,8 @@ export const createConfig = ({
     // over apps/* and packages/* by pattern.
     NO_DYNAMIC_INNER_HTML_OVERRIDE,
     screenTemplatesOverride({ workspaceRoot }),
+    // The import matrix of the layer contract, over every app.
+    layerImportsOverride({ workspaceRoot }),
     DTS_FILE_OVERRIDE,
 
     // Prettier must be last to disable conflicting rules.

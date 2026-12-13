@@ -27,9 +27,9 @@ description: >
 
 ## Step 0 — Pick the template (before writing any file)
 
-In an app with `src/components/templates/`, a screen renders a template at its root, its JSX
+In an app with `src/templates/`, a screen renders a template at its root, its JSX
 made only of template elements, its own `components/`, `Suspense` and fragments, and imports
-nothing else from `@/components/` (`local/screen-imports-templates`, decision 0004). Open
+nothing from `@/components/` (`local/screen-imports-templates`, decision 0004). Open
 `docs/architecture/screen-templates.md` and walk its decision tree, then **name the template** in
 your reply before you write a file:
 
@@ -63,6 +63,12 @@ template's to gain, never the screen's.
 ---
 
 ## Generated Structure
+
+The shape is the `screens` row of the layer contract, `.agents/contracts/architecture.json`: the
+entry `{Name}.screen.tsx`, the barrel, and only the child folders `components/`, `hooks/` and
+`models/`; the suffixes its files may carry; and the layers it may import: `templates`, the
+`containers` and `ui` blocks its own `components/` render, and the data layers, never another
+screen. `verify:architecture` and `local/layer-imports` fail a screen that strays from it.
 
 ```
 src/screens/{Name}/
@@ -230,7 +236,7 @@ imports no UI kit (`local/ui-kit-boundary`).
 ```typescript
 'use client' // web only — remove for mobile
 
-import * as ScreenTemplate from '@/components/templates/ScreenTemplate'
+import * as ScreenTemplate from '@/templates/ScreenTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { {Component} } from '@/screens/{Name}/components/{Component}'
 import { use{Name} } from '@/screens/{Name}/hooks/use{Name}.hook'
@@ -276,8 +282,8 @@ Rules:
 - Every `return` of the screen is the template of Step 0, or `null`, and its JSX holds only
   template elements, its own `components/`, `Suspense` and fragments
   (`local/screen-imports-templates`)
-- No import from `@/components/` but templates: the template renders the `ui/` blocks; a
-  screen-local block in `components/` may render them
+- No import from `@/components/` in the screen file: templates live in `@/templates/`, the
+  template renders the `ui/` blocks, and a screen-local block in `components/` may render them
 - Each block that draws data takes one `state` and renders it with `AsyncBoundary`: a failing
   block keeps its frame and leaves the others in place (`local/data-state-contract`)
 - No inline data transformation — all in hook/adapter

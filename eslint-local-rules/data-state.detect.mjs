@@ -5,7 +5,8 @@
 //
 // Shared by the ESLint rule local/data-state-contract (./index.mjs) and its
 // suite (./data-state.cases.mjs). It judges every file under
-// `apps/*/src/components/` and `apps/*/src/screens/`, tests aside:
+// `apps/*/src/components/`, `screens/`, `templates/` and `providers/`, the
+// folders of those layers of .agents/contracts/architecture.json, tests aside:
 //
 //   - An interface or object type that declares two or more of `isLoading`,
 //     `isError` and `isEmpty` is refused: loading, empty and error travel
@@ -18,8 +19,8 @@
 //     renderer, so it draws the state instead of handing it on.
 //
 // The props type is resolved by name, without a type checker: first among
-// the declarations of the linted file, then among those of its app's
-// `src/components/` and `src/screens/` and of `packages/ui-contracts/src/`,
+// the declarations of the linted file, then among those of the same folders
+// of its app and of `packages/ui-contracts/src/`,
 // read from disk once per app. It follows `extends`, intersections, unions,
 // `Omit`, `Pick` and the key-preserving utilities. Not covered: a props type
 // declared anywhere else, a member typed through another alias of
@@ -28,6 +29,9 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+import { layerById, readArchitecture } from './architecture.detect.mjs'
 import { join } from 'node:path'
 
 import tseslint from 'typescript-eslint'
@@ -37,14 +41,31 @@ export const DATA_STATE_FINDING = Object.freeze({
   FLAGS: 'dataStateFlags'
 })
 
-const SCOPE_RE =
-  /^(?!.*\/__tests__\/)(?<app>apps\/[^/]+)\/src\/(?:components|screens)\/.+\.tsx?$/u
+// The layers whose blocks draw or hand on a data state, their folders read
+// from this repository's layer contract: the containers and ui blocks under
+// components/, the screens, the templates and the providers.
+const JUDGED_LAYERS = ['containers', 'screens', 'templates', 'providers']
+const CONTRACT = readArchitecture({
+  root: fileURLToPath(new URL('..', import.meta.url))
+})
+const JUDGED_FOLDERS = JUDGED_LAYERS.map(
+  (id) => layerById({ contract: CONTRACT, id })?.folder
+)
+if (JUDGED_FOLDERS.some((folder) => !folder)) {
+  throw new Error(
+    `data-state: .agents/contracts/architecture.json names no ${JUDGED_LAYERS.join(', ')} layer`
+  )
+}
+const SCOPE_RE = new RegExp(
+  String.raw`^(?!.*\/__tests__\/)(?<app>apps\/[^/]+)\/src\/(?:${JUDGED_FOLDERS.join('|')})\/.+\.tsx?$`,
+  'u'
+)
 // The renderer of a data state: it draws the state rather than handing it on.
 const RENDERER_RE = /^apps\/[^/]+\/src\/components\/ui\/AsyncBoundary\//u
 const FLAG_NAMES = new Set(['isEmpty', 'isError', 'isLoading'])
 const MAX_FLAGS = 1
 const DATA_STATE_TYPE = 'DataStateType'
-const APP_FOLDERS = ['src/components', 'src/screens']
+const APP_FOLDERS = JUDGED_FOLDERS.map((folder) => `src/${folder}`)
 const CONTRACTS_FOLDER = 'packages/ui-contracts/src'
 const SOURCE_RE = /\.tsx?$/u
 const JSX_RE = /\.tsx$/u
