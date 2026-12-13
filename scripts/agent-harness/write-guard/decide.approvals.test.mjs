@@ -19,6 +19,7 @@ import {
   hostWith,
   LOCKED_POLICY,
   NESTED,
+  proposalText,
   recordText,
   ROOT,
   SIBLING
@@ -190,7 +191,6 @@ test('Given a change folder built outside the checkout, when Bash copies, moves 
     'mv /tmp/fake openspec/changes/fake',
     'cp -r /tmp/fake openspec/changes/',
     'ln -s /tmp/fake openspec/changes/fake',
-    'mkdir openspec/changes/fake',
     `cp -r /tmp/fake/. openspec/changes/${CHANGE}`,
     `rsync -a /tmp/fake/ openspec/changes/${CHANGE}/`,
     `tar -xf /tmp/fake.tar -C openspec/changes/${CHANGE}`
@@ -229,12 +229,44 @@ test('a file written inside a change folder, and the archive folder itself, are 
   )
 })
 
-test('Given an open change, when Bash moves it into the archive, then the guard asks, since its source is a change folder', () => {
+test('Given an open change, when Bash moves it to its own name in the archive, then the guard says nothing', () => {
+  const files = {
+    ...changeFiles(),
+    [`${ROOT}/openspec/changes/archive/2026-12-01-old/proposal.md`]:
+      proposalText({ status: 'archived — 2026-12-01' })
+  }
+  for (const command of [
+    `git mv openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE}`,
+    `mv openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE}`,
+    `git mv openspec/changes/${CHANGE} openspec/changes/archive/`,
+    `mv openspec/changes/${CHANGE} openspec/changes/archive`
+  ]) {
+    assert.equal(decisionOf({ command, files }), NOTHING, command)
+  }
+})
+
+test('Given an open change, when Bash moves it into the archive under another name, then the guard asks', () => {
+  for (const command of [
+    `git mv openspec/changes/${CHANGE} openspec/changes/archive/2026-12-05-other`,
+    `mv openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE}/inside`,
+    `git mv openspec/changes/${CHANGE} openspec/changes/2026-12-05-other`
+  ]) {
+    assert.equal(decisionOf({ command }), 'ask', command)
+  }
+})
+
+test('Given any policy, when Bash makes an empty change folder or rule folder, then the guard says nothing', () => {
+  for (const command of [
+    'mkdir openspec/changes/fake',
+    'mkdir -p openspec/changes/2026-12-13-new/specs/harness',
+    'mkdir -p eslint-local-rules/new',
+    'mkdir -m 700 .claude/skills/new'
+  ]) {
+    assert.equal(decisionOf({ command }), NOTHING, command)
+  }
   assert.equal(
-    decisionOf({
-      command: `git mv openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE}`
-    }),
-    'ask'
+    decisionOf({ agent: 'validator', command: 'mkdir openspec/changes/x' }),
+    'deny'
   )
 })
 

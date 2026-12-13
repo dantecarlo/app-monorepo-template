@@ -243,15 +243,17 @@ judged by both its ends, which ends a grant and plants none; and a `mkdir`, whic
 #### Scenario: an open change moved into the archive under another name
 
 - **GIVEN** an open change
-- **WHEN** Bash moves it into the archive under another name, or copies it there
-- **THEN** the guard asks
+- **WHEN** Bash moves it into the archive under another name, inside another archived change, or
+  among the open changes under another name
+- **THEN** the guard asks, since only the move to its own name ends a grant and plants none; a copy
+  into the archive plants nothing that grants, so it says nothing, as before
 - **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open change, when Bash moves it into the archive under another name, then the guard asks"
 
 #### Scenario: an empty folder made
 
 - **GIVEN** any policy
 - **WHEN** Bash runs `mkdir` on a change folder or on a folder that holds rule files
-- **THEN** the guard says nothing, since no file is written
+- **THEN** the guard says nothing, since no file is written, and a read-only agent is still refused
 - **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given any policy, when Bash makes an empty change folder or rule folder, then the guard says nothing"
 
 #### Scenario: a pattern that could name an approval record

@@ -138,6 +138,8 @@ const finding = ({ kind, level, ...details }) => ({
  * The finding for a write of `text`, resolved against `cwd` (null after a
  * `cd` the guard cannot follow): undefined, or { level, kind, rule, where,
  * names }. `unknown` names what an UNKNOWN in the text depends on.
+ * `makesNoFile` says the write only makes an empty folder (mkdir): no rule
+ * asks for it, while a read-only or a surface agent is still held.
  */
 export const judgeTarget = ({
   actor,
@@ -145,6 +147,7 @@ export const judgeTarget = ({
   cwd,
   holds = false,
   host,
+  makesNoFile = false,
   placeholders = false,
   policy,
   text,
@@ -182,7 +185,10 @@ export const judgeTarget = ({
         })
       : finding({ kind: FINDING_KIND.rule, level: LEVEL.deny, rule })
   }
-  const rule = uncoveredRuleOf({ holds, host, policy, where })
+  // An empty folder (mkdir) writes no rule file, and carries no record.
+  const rule = makesNoFile
+    ? undefined
+    : uncoveredRuleOf({ holds, host, policy, where })
   if (rule !== undefined) {
     return finding({
       claudeFolder: inClaudeFolder({ where }),

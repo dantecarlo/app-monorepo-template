@@ -13,11 +13,59 @@ import { posix } from 'node:path'
 
 import { literal, parseOptions } from './expansion.mjs'
 import { expandGlob, GLOB_MODE } from './globs.mjs'
-import { absolutePath } from './paths.mjs'
+import { absolutePath, cachedClassify, TARGET_KIND } from './paths.mjs'
 import { SAFE, UNKNOWN } from './scan.mjs'
 
 // The folder a command writes into when it names none.
 export const CWD = literal({ text: '.' })
+
+// An SDD change folder, and the archive folder beside it.
+const CHANGE_FOLDER = /^openspec\/changes\/(?<change>[^/]+)$/u
+const ARCHIVE_FOLDER = 'openspec/changes/archive'
+const ARCHIVE_NAME = 'archive'
+
+// Where a literal target sits: its checkout and its path inside it, or
+// undefined for a glob, a placeholder, or a path outside every checkout.
+const placeOf = ({ state, target }) => {
+  if (
+    target.glob !== undefined ||
+    typeof target.text !== 'string' ||
+    target.text.includes(UNKNOWN)
+  ) {
+    return undefined
+  }
+  const where = cachedClassify({
+    cwd: state.cwd ?? undefined,
+    host: state.host,
+    text: target.text
+  })
+  return where.kind === TARGET_KIND.repo
+    ? {
+        relative: where.relative.toLowerCase().replace(/\/+$/u, ''),
+        root: where.root.toLowerCase()
+      }
+    : undefined
+}
+
+/**
+ * Whether moving `source` to `destination` is the archive step of an SDD
+ * change: `openspec/changes/<x>` of a checkout to `openspec/changes/archive/
+ * <x>` of the same one, or into the archive folder. It ends a grant and
+ * plants none, so neither end is judged.
+ */
+export const isArchiveMove = ({ destination, source, state }) => {
+  const from = placeOf({ state, target: source })
+  const to = placeOf({ state, target: destination })
+  if (from === undefined || to === undefined || from.root !== to.root) {
+    return false
+  }
+  const change = CHANGE_FOLDER.exec(from.relative)?.groups.change
+  if (change === undefined || change === ARCHIVE_NAME) return false
+  return (
+    to.relative === `${ARCHIVE_FOLDER}/${change}` ||
+    to.relative === ARCHIVE_FOLDER
+  )
+}
 
 const TRAILING_SEPARATORS = /[\\/]+$/u
 const LAST_SEGMENT = /^.*[\\/]/su
@@ -179,6 +227,14 @@ export const copyTargets = ({
         })
       )
     : [dest]
+  if (
+    move &&
+    sources.length === 1 &&
+    written.length === 1 &&
+    isArchiveMove({ destination: written[0], source: sources[0], state })
+  ) {
+    return []
+  }
   return move ? [...sources, ...written] : written
 }
 
