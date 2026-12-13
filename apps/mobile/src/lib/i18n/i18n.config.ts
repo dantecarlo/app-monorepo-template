@@ -3,7 +3,7 @@ import '@/lib/i18n/intlPolyfill.config'
 import {
   DEFAULT_LANGUAGE,
   FALLBACK_LANGUAGE,
-  resources,
+  RESOURCES,
   SUPPORTED_LANGUAGES,
   type SupportedLanguageType
 } from '@app/i18n'
@@ -68,7 +68,7 @@ resolveInitialLanguage().then((lng) => {
       fallbackLng: FALLBACK_LANGUAGE,
       interpolation: { escapeValue: false },
       lng,
-      resources
+      resources: RESOURCES
     })
 })
 

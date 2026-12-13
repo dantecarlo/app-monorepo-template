@@ -7,7 +7,7 @@
 // own here, as `object_action` in snake_case, with its entry in
 // analyticsProperties.constant.ts and its row in docs/analytics.md.
 
-export const ANALYTICS_EVENT_ENUM = {
+export const ANALYTICS_EVENT = {
   /**
    * A control was pressed. Carries `control_id`, an id of the closed list of
    * the app whose port sent it, and `screen`, the route it was pressed on.

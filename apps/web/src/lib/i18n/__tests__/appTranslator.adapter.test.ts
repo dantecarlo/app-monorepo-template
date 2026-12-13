@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import { createTranslator } from 'next-intl'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -24,11 +24,11 @@ import {
   getAppTranslator
 } from '@/lib/i18n/appTranslator.adapter'
 
-const spanish = resources[LanguageEnum.ES].translation
+const spanish = RESOURCES[LANGUAGE.ES].translation
 
 describe('appTranslator adapter', () => {
   beforeEach(() => {
-    request.locale = LanguageEnum.ES
+    request.locale = LANGUAGE.ES
     request.messages = spanish
   })
 
@@ -44,7 +44,7 @@ describe('appTranslator adapter', () => {
     expect(translator.has('items.summary.total')).toBe(true)
     expect(translator.has('items.summary')).toBe(false)
     expect(translator.has('items.missing')).toBe(false)
-    expect(translator.locale).toBe(LanguageEnum.ES)
+    expect(translator.locale).toBe(LANGUAGE.ES)
   })
 
   test("reduces the request's locale to a supported language", async () => {

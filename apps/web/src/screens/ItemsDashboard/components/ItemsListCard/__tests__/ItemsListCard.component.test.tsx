@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -18,10 +18,10 @@ const MESSAGES = {
       title: 'No results'
     },
     errorState:
-      resources[DEFAULT_LANGUAGE].translation.components.errorState
+      RESOURCES[DEFAULT_LANGUAGE].translation.components.errorState
   },
   items: {
-    age: resources[DEFAULT_LANGUAGE].translation.items.age,
+    age: RESOURCES[DEFAULT_LANGUAGE].translation.items.age,
     dashboard: {
       listEmpty: 'No items found.',
       listResults: '{count} results',
@@ -29,7 +29,7 @@ const MESSAGES = {
       searchLabel: 'Search items',
       searchPlaceholder: 'Search items…'
     },
-    status: resources[DEFAULT_LANGUAGE].translation.items.status
+    status: RESOURCES[DEFAULT_LANGUAGE].translation.items.status
   }
 }
 

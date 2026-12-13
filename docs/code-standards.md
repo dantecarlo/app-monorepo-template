@@ -1105,7 +1105,7 @@ This table exists so that difference is visible.
 | §14 No id faked as empty    | lint          | `local/no-empty-id-fallback` on `apps/*/src/**`: `?? ''`, `\|\| ''` or an empty template after a name ending in `id`, `Id` or `_id`; not an id under another name, or another stand-in such as `'none'` |
 | §14a Logic in hooks         | lint          | `local/logic-in-view` + `local/single-use-state`                    |
 | Core import boundary        | lint          | `local/core-import-boundary` on `packages/core/src/**`              |
-| Product events: a closed vocabulary | types + test | `IAnalyticsPort` takes an event of `AnalyticsEventEnum` with the properties `ANALYTICS_EVENT_PROPERTIES` declares, proven by type tests through `@app/tooling/type-errors`; `pickTrackedProperties` drops the rest at run time; `analytics-standard:test` holds `docs/analytics.md` to the list |
+| Product events: a closed vocabulary | types + test | `IAnalyticsPort` takes an event of `ANALYTICS_EVENT` with the properties `ANALYTICS_EVENT_PROPERTIES` declares, proven by type tests through `@app/tooling/type-errors`; `pickTrackedProperties` drops the rest at run time; `analytics-standard:test` holds `docs/analytics.md` to the list |
 | Product events: no personal data, snake_case, no origin key | lint | `local/no-analytics-pii-property` (keys read from `PII_KEYS`) + `local/analytics-property-shape` on `apps/*/src`, tests aside; a spread, a computed key or an object passed as a value is not read |
 | Product events: the tier, a boolean or date named for what it holds, a personal value under a neutral key | review | the `product-analytics` skill; no rung reads what an event means or what a value holds at run time |
 | §15 English everywhere      | script        | `verify:english` (allowlist: §20 exception); identifier lint `warn` |
@@ -1382,7 +1382,7 @@ import { cacheLife, cacheTag } from 'next/cache'
 
 // RIGHT — the app's router and cache policy, each the one import of its subpath
 import { useAppRouter } from '@/lib/routing'
-import { applyCachePolicy, CacheLifeEnum } from '@/lib/cache'
+import { applyCachePolicy, CACHE_LIFE } from '@/lib/cache'
 ```
 
 **A wrapper owns its types.** `useAppQuery` and `useAppMutation` take and return the app's own
@@ -1400,7 +1400,7 @@ on the device, a persisted store's included, goes through `keyValueStorage` of `
 On web, `useAppRouter` of `src/lib/routing/` returns `IAppRouter`, only `push(href)`,
 `replace(href)` and `refresh()`, with an `href` the typed routes check, and a test mocks
 `@/lib/routing` through `createRoutingDouble` of `src/test/routing.helper.ts`; a function under
-`'use cache'` sets its life profile, one of the app's `CacheLifeEnum`, and its tags through
+`'use cache'` sets its life profile, one of the app's `CACHE_LIFE`, and its tags through
 `applyCachePolicy({ life, tags })` of `src/lib/cache/`. On mobile, `src/lib/routing/` is where a
 hook over `expo-router` goes, under the app's own types; the app calls none yet, so it holds no
 module, and its first caller adds one with its test.

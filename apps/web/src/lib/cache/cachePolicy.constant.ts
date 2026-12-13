@@ -3,7 +3,7 @@
  * stays fresh on the client, when the server revalidates it and when it
  * expires; a profile configured in next.config.ts adds its member here.
  */
-export const CACHE_LIFE_ENUM = {
+export const CACHE_LIFE = {
   DAYS: 'days',
   DEFAULT: 'default',
   HOURS: 'hours',

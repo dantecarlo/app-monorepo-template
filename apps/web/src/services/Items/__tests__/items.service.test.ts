@@ -1,5 +1,5 @@
 import { AppError } from '@app/core'
-import { resources } from '@app/i18n'
+import { RESOURCES } from '@app/i18n'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -40,7 +40,7 @@ import { server } from '@/test/mocks/server'
 // HTTP service — exercised against MSW (no vi.mock of fetch).
 // ---------------------------------------------------------------------------
 
-const languages = Object.keys(resources) as (keyof typeof resources)[]
+const languages = Object.keys(RESOURCES) as (keyof typeof RESOURCES)[]
 
 // Whether a catalog holds a message under a dotted key.
 const hasMessage = ({
@@ -48,7 +48,7 @@ const hasMessage = ({
   language
 }: {
   key: string
-  language: keyof typeof resources
+  language: keyof typeof RESOURCES
 }): boolean =>
   typeof key
     .split('.')
@@ -57,7 +57,7 @@ const hasMessage = ({
         typeof node === 'object' && node !== null
           ? (node as Record<string, unknown>)[segment]
           : undefined,
-      resources[language].translation
+      RESOURCES[language].translation
     ) === 'string'
 
 const SOURCE_ERROR = { code: '42501', message: 'permission denied' }

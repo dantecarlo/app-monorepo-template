@@ -1,4 +1,4 @@
-import { AnalyticsEventEnum } from '@app/core'
+import { ANALYTICS_EVENT } from '@app/core'
 import { expect, test, vi } from 'vitest'
 
 import { analytics } from '@/lib/analytics/analytics.adapter'
@@ -18,12 +18,12 @@ vi.mock('@/lib/posthog/posthogClient.adapter', () => ({
 
 test('the seam binds the PostHog adapter on the client observability uses', () => {
   analytics.track({
-    event: AnalyticsEventEnum.SCREEN_VIEWED,
+    event: ANALYTICS_EVENT.SCREEN_VIEWED,
     properties: { screen: '/home' }
   })
 
   expect(client.capture).toHaveBeenCalledExactlyOnceWith(
-    AnalyticsEventEnum.SCREEN_VIEWED,
+    ANALYTICS_EVENT.SCREEN_VIEWED,
     { screen: '/home' }
   )
 })

@@ -7,7 +7,7 @@ import {
   SIGNED_URL_SIGNATURE_QUERY_KEY,
   UNIX_SECONDS_PATTERN
 } from '#src/imageDelivery.constant'
-import { SIGNED_IMAGE_URL_REJECTION_ENUM } from '#src/signedImageUrl.constant'
+import { SIGNED_IMAGE_URL_REJECTION } from '#src/signedImageUrl.constant'
 import type {
   ISignImageUrlParams,
   IVerifySignedImageUrlParams,
@@ -86,7 +86,7 @@ const readSignedParams = ({
  * constant time, the HMAC-SHA256 hex of the canonical message keyed by
  * `secret`, and its `exp` must be later than `nowInSeconds` (the current Unix
  * time by default). Resolves `{ valid: true }`, or `{ valid: false, reason }`
- * with a `SIGNED_IMAGE_URL_REJECTION_ENUM` value. Reads no environment variable
+ * with a `SIGNED_IMAGE_URL_REJECTION` value. Reads no environment variable
  * and does no I/O.
  */
 export const verifySignedImageUrl = async ({
@@ -96,13 +96,13 @@ export const verifySignedImageUrl = async ({
 }: IVerifySignedImageUrlParams): Promise<SignedImageUrlVerificationType> => {
   if (!secret) {
     return reject({
-      reason: SIGNED_IMAGE_URL_REJECTION_ENUM.NOT_CONFIGURED
+      reason: SIGNED_IMAGE_URL_REJECTION.NOT_CONFIGURED
     })
   }
   const parsed = parseUrl({ url })
   const params = parsed && readSignedParams({ url: parsed })
   if (!parsed || !params) {
-    return reject({ reason: SIGNED_IMAGE_URL_REJECTION_ENUM.MALFORMED })
+    return reject({ reason: SIGNED_IMAGE_URL_REJECTION.MALFORMED })
   }
 
   parsed.searchParams.delete(SIGNED_URL_SIGNATURE_QUERY_KEY)
@@ -112,12 +112,12 @@ export const verifySignedImageUrl = async ({
   })
   if (!isConstantTimeEqual({ expected, presented: params.signature })) {
     return reject({
-      reason: SIGNED_IMAGE_URL_REJECTION_ENUM.SIGNATURE_MISMATCH
+      reason: SIGNED_IMAGE_URL_REJECTION.SIGNATURE_MISMATCH
     })
   }
   // A clock that is not a finite number cannot prove the URL is unexpired.
   if (!Number.isFinite(nowInSeconds) || params.expiry <= nowInSeconds) {
-    return reject({ reason: SIGNED_IMAGE_URL_REJECTION_ENUM.EXPIRED })
+    return reject({ reason: SIGNED_IMAGE_URL_REJECTION.EXPIRED })
   }
   return { valid: true }
 }

@@ -1,7 +1,7 @@
 import { typeErrorsOf } from '@app/tooling/type-errors'
 import { beforeAll, expect, test } from 'vitest'
 
-import { ANALYTICS_EVENT_ENUM } from '#src/ports/analytics/analyticsEvent.constant'
+import { ANALYTICS_EVENT } from '#src/ports/analytics/analyticsEvent.constant'
 
 // object_action: lower-case words joined by underscores.
 const SNAKE_CASE = /^[a-z]+(?:_[a-z0-9]+)+$/u
@@ -14,13 +14,13 @@ const COMPILE_TIMEOUT_MS = 60_000
 const PACKAGE_FROM_TEST = '../../../../..'
 
 const prelude = [
-  "import { ANALYTICS_EVENT_ENUM, createNoopAnalytics } from '#src/index'",
+  "import { ANALYTICS_EVENT, createNoopAnalytics } from '#src/index'",
   'const port = createNoopAnalytics()'
 ].join('\n')
 
 const SNIPPETS = {
   listed: `${prelude}
-port.track({ event: ANALYTICS_EVENT_ENUM.SCREEN_VIEWED, properties: { screen: '/home' } })`,
+port.track({ event: ANALYTICS_EVENT.SCREEN_VIEWED, properties: { screen: '/home' } })`,
   outside: `${prelude}
 port.track({ event: 'payment_seen', properties: { screen: '/home' } })`
 }
@@ -43,11 +43,11 @@ test('an event outside the closed list does not compile', () => {
 })
 
 test('every event name is snake_case', () => {
-  expect(Object.values(ANALYTICS_EVENT_ENUM).sort()).toEqual([
+  expect(Object.values(ANALYTICS_EVENT).sort()).toEqual([
     'control_pressed',
     'screen_viewed'
   ])
-  Object.values(ANALYTICS_EVENT_ENUM).forEach((value) => {
+  Object.values(ANALYTICS_EVENT).forEach((value) => {
     expect(value).toMatch(SNAKE_CASE)
   })
 })

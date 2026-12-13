@@ -1,6 +1,6 @@
 import {
-  SERVICE_ERROR_MESSAGE_KEY_BY_CODE,
-  ServiceErrorCodeEnum
+  SERVICE_ERROR_CODE,
+  SERVICE_ERROR_MESSAGE_KEY_BY_CODE
 } from '@app/core'
 import { runSequentially } from '@app/tooling/run-sequentially'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -234,11 +234,9 @@ describe('auth gateway adapter', () => {
     expect(rejection).toBeInstanceOf(await loadAppError())
     expect(rejection).toMatchObject({
       cause,
-      code: ServiceErrorCodeEnum.NETWORK_ERROR,
+      code: SERVICE_ERROR_CODE.NETWORK_ERROR,
       messageKey:
-        SERVICE_ERROR_MESSAGE_KEY_BY_CODE[
-          ServiceErrorCodeEnum.NETWORK_ERROR
-        ]
+        SERVICE_ERROR_MESSAGE_KEY_BY_CODE[SERVICE_ERROR_CODE.NETWORK_ERROR]
     })
   })
 

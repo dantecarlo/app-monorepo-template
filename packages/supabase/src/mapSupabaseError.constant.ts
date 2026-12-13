@@ -1,0 +1,3 @@
+export const HTTP_STATUS_FORBIDDEN = 403
+export const HTTP_STATUS_NOT_FOUND = 404
+export const HTTP_STATUS_SERVER_MIN = 500

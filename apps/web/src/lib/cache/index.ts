@@ -1,2 +1,2 @@
 export { applyCachePolicy } from './cachePolicy.adapter'
-export { CACHE_LIFE_ENUM } from './cachePolicy.constant'
+export { CACHE_LIFE } from './cachePolicy.constant'

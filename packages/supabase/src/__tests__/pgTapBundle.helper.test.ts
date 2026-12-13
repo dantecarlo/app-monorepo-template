@@ -5,7 +5,7 @@ import {
   bundlePgTapFiles,
   toBranchMigrations
 } from '@/pgTapBundle.helper'
-import { MIGRATION_FILES, PGTAP_FILES } from '@/test/sqlFiles'
+import { migrationFiles, pgtapFiles } from '@/test/sqlFiles'
 
 const BASE = {
   name: '0001_base.sql',
@@ -490,17 +490,17 @@ describe('bundlePgTapFiles', () => {
 
   test('bundles every pgTAP file of the package', () => {
     const bundle = bundlePgTapFiles({
-      migrations: MIGRATION_FILES,
-      tests: PGTAP_FILES
+      migrations: migrationFiles,
+      tests: pgtapFiles
     })
 
     expect(bundle.map(({ name }) => name)).toEqual(
-      PGTAP_FILES.map(({ name }) => name)
+      pgtapFiles.map(({ name }) => name)
     )
     expect(
-      toBranchMigrations({ migrations: MIGRATION_FILES }).map(
+      toBranchMigrations({ migrations: migrationFiles }).map(
         ({ file }) => file
       )
-    ).toEqual(MIGRATION_FILES.map(({ name }) => name))
+    ).toEqual(migrationFiles.map(({ name }) => name))
   })
 })

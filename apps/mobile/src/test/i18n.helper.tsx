@@ -2,7 +2,7 @@ import {
   DEFAULT_LANGUAGE,
   FALLBACK_LANGUAGE,
   type ILocaleResources,
-  resources,
+  RESOURCES,
   type SupportedLanguageType
 } from '@app/i18n'
 import i18next from 'i18next'
@@ -31,7 +31,7 @@ const createTestI18n = ({
     react: { useSuspense: false },
     resources:
       messages === undefined
-        ? resources
+        ? RESOURCES
         : { [language]: { translation: messages } }
   })
   return instance

@@ -2,7 +2,7 @@
 
 import '@/app/globals.css'
 
-import { resources } from '@app/i18n'
+import { RESOURCES } from '@app/i18n'
 import { DEFAULT_THEME } from '@app/tokens'
 
 import RouteError from '@/app/error'
@@ -25,7 +25,7 @@ const GlobalError = ({
       <body className="min-h-screen">
         <AppI18nProvider
           locale={locale}
-          messages={resources[locale].translation}
+          messages={RESOURCES[locale].translation}
         >
           <RouteError error={error} reset={reset} unstable_retry={retry} />
         </AppI18nProvider>

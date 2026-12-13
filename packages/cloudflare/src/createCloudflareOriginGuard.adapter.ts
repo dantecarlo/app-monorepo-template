@@ -2,7 +2,7 @@ import {
   type IAssertTrustedOriginParams,
   type IOriginGuardPort,
   type IOriginGuardResult,
-  ORIGIN_GUARD_REASON_ENUM
+  ORIGIN_GUARD_REASON
 } from '@app/core'
 
 import { CF_ORIGIN_SECRET_HEADER } from '#src/cloudflare.constant'
@@ -17,7 +17,7 @@ export const createCloudflareOriginGuard = ({
   }: IAssertTrustedOriginParams): IOriginGuardResult => {
     if (!originSecret) {
       return {
-        reason: ORIGIN_GUARD_REASON_ENUM.NOT_CONFIGURED,
+        reason: ORIGIN_GUARD_REASON.NOT_CONFIGURED,
         trusted: true
       }
     }
@@ -25,14 +25,14 @@ export const createCloudflareOriginGuard = ({
     const presented = headers.get({ name: CF_ORIGIN_SECRET_HEADER })
     if (!presented) {
       return {
-        reason: ORIGIN_GUARD_REASON_ENUM.MISSING_HEADER,
+        reason: ORIGIN_GUARD_REASON.MISSING_HEADER,
         trusted: false
       }
     }
 
     if (!isConstantTimeEqual({ expected: originSecret, presented })) {
       return {
-        reason: ORIGIN_GUARD_REASON_ENUM.MISMATCH,
+        reason: ORIGIN_GUARD_REASON.MISMATCH,
         trusted: false
       }
     }

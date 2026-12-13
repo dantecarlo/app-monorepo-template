@@ -1,9 +1,5 @@
 import { createMemoryKeyValueStorage } from '@app/core'
-import {
-  DEFAULT_LANGUAGE,
-  LanguageEnum,
-  SUPPORTED_LANGUAGES
-} from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, SUPPORTED_LANGUAGES } from '@app/i18n'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('expo-localization', () => ({
@@ -76,21 +72,19 @@ describe('the language bootstrap', () => {
   })
 
   test('starts i18next in the language the device storage holds', async () => {
-    const { i18n } = await launch({ stored: LanguageEnum.ES })
+    const { i18n } = await launch({ stored: LANGUAGE.ES })
 
     expect(i18n.init).toHaveBeenCalledWith(
-      expect.objectContaining({ lng: LanguageEnum.ES })
+      expect.objectContaining({ lng: LANGUAGE.ES })
     )
   })
 
   test('stores a chosen language in the device storage and switches i18next to it', async () => {
     const { config, device, i18n } = await launch()
 
-    await config.setLanguage({ language: LanguageEnum.ES })
+    await config.setLanguage({ language: LANGUAGE.ES })
 
-    expect(await device.getItem({ key: LANGUAGE_KEY })).toBe(
-      LanguageEnum.ES
-    )
-    expect(i18n.changeLanguage).toHaveBeenCalledWith(LanguageEnum.ES)
+    expect(await device.getItem({ key: LANGUAGE_KEY })).toBe(LANGUAGE.ES)
+    expect(i18n.changeLanguage).toHaveBeenCalledWith(LANGUAGE.ES)
   })
 })

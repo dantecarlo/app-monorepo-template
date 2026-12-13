@@ -5,17 +5,17 @@
 import { AUTO_DISMISS_MS } from '@/constants/toast.constant'
 import type { IToast, IToastState } from '@/constants/toast.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
-import type { IAppStoreStateParams } from '@/lib/store/createAppStore.type'
+import type { IAppStoreSelectorParams } from '@/lib/store/createAppStore.type'
 
 export const selectToasts = ({
   state
-}: IAppStoreStateParams<IToastState>): IToast[] => state.toasts
+}: IAppStoreSelectorParams<IToastState>): IToast[] => state.toasts
 export const selectAddToast = ({
   state
-}: IAppStoreStateParams<IToastState>) => state.add
+}: IAppStoreSelectorParams<IToastState>) => state.add
 export const selectRemoveToast = ({
   state
-}: IAppStoreStateParams<IToastState>) => state.remove
+}: IAppStoreSelectorParams<IToastState>) => state.remove
 
 const idCounter = { next: 1 }
 

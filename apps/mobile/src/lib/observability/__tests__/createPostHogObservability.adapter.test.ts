@@ -1,6 +1,6 @@
 import {
   createMemoryKeyValueStorage,
-  ObservabilityLevelEnum
+  OBSERVABILITY_LEVEL
 } from '@app/core'
 import {
   type IObservabilityPortHarness,
@@ -84,7 +84,7 @@ test('captureMessage sends a log record at the mapped level', async () => {
 
   adapter.captureMessage?.({
     context: { email: EMAIL, step: 'checkout' },
-    level: ObservabilityLevelEnum.WARNING,
+    level: OBSERVABILITY_LEVEL.WARNING,
     message: 'slow response'
   })
 
@@ -109,7 +109,7 @@ test('addBreadcrumb adds an exception step with the scrubbed data', async () => 
     {
       category: 'navigation',
       email: REDACTED,
-      level: ObservabilityLevelEnum.INFO,
+      level: OBSERVABILITY_LEVEL.INFO,
       screen: 'Items'
     }
   )
@@ -166,7 +166,7 @@ test('drops every call in opt-in mode before a grant', async () => {
 
   adapter.captureError({ error: new Error('before consent') })
   adapter.captureMessage?.({
-    level: ObservabilityLevelEnum.WARNING,
+    level: OBSERVABILITY_LEVEL.WARNING,
     message: 'before consent'
   })
   adapter.addBreadcrumb?.({ message: 'before consent' })

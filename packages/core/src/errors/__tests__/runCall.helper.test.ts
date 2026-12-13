@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { AppError } from '@/errors/AppError.helper'
 import { runCall } from '@/errors/runCall.helper'
-import { SERVICE_ERROR_CODE_ENUM } from '@/errors/serviceError.constant'
+import { SERVICE_ERROR_CODE } from '@/errors/serviceError.constant'
 
 const SESSION = { accessToken: 'token', userId: 'usr_1' }
 
@@ -42,7 +42,7 @@ describe('runCall', () => {
     expect(fromPlain).toBeInstanceOf(AppError)
     expect(fromPlain).toMatchObject({
       cause: plain,
-      code: SERVICE_ERROR_CODE_ENUM.UNKNOWN
+      code: SERVICE_ERROR_CODE.UNKNOWN
     })
     expect(fromNamed).toBe(named)
   })
@@ -61,7 +61,7 @@ describe('runCall', () => {
     expect(thrown).toBeInstanceOf(AppError)
     expect(thrown).toMatchObject({
       cause: plain,
-      code: SERVICE_ERROR_CODE_ENUM.UNKNOWN
+      code: SERVICE_ERROR_CODE.UNKNOWN
     })
   })
 })

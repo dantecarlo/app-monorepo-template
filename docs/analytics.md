@@ -25,7 +25,7 @@ The code behind it:
 | Piece | Where |
 | --- | --- |
 | The port, `IAnalyticsPort<TControlId>` | `packages/core/src/ports/analytics/IAnalyticsPort.type.ts` |
-| The closed list of events, `AnalyticsEventEnum` | `packages/core/src/ports/analytics/analyticsEvent.type.ts` |
+| The closed list of events, `ANALYTICS_EVENT` | `packages/core/src/ports/analytics/analyticsEvent.type.ts` |
 | The properties each event carries, `ANALYTICS_EVENT_PROPERTIES` | `packages/core/src/ports/analytics/analyticsProperties.constant.ts` |
 | The run-time allowlist, `pickTrackedProperties` | `packages/core/src/ports/analytics/pickTrackedProperties.helper.ts` |
 
@@ -156,7 +156,7 @@ with every tier on, each with the date it was taken:
 
 ## Events
 
-Every member of `AnalyticsEventEnum`, with when it fires and what it carries. A project adds its
+Every member of `ANALYTICS_EVENT`, with when it fires and what it carries. A project adds its
 own rows here, in the commit that adds the event.
 
 | Event | Tier | Fires when | Carries |
@@ -167,7 +167,7 @@ own rows here, in the commit that adds the event.
 ## Adding an event
 
 1. Decide the tier. A press is tier 1 and needs only its `control_id`; a milestone is tier 2.
-2. For tier 2, add the name to `AnalyticsEventEnum` with a comment saying when it fires and what it
+2. For tier 2, add the name to `ANALYTICS_EVENT` with a comment saying when it fires and what it
    carries, and its entry to `ANALYTICS_EVENT_PROPERTIES`; write the delta of the core spec.
 3. Declare its properties, each named by § Naming and none of them personal data (§ Privacy).
 4. Send it through `analytics.track` of the app's seam, never through the SDK at the call site.

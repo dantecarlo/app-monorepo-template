@@ -159,7 +159,7 @@ an unreachable Supabase as the network error.
   and `refresh()`, with an `href` the typed routes check; only `useAppRouter.hook.ts` imports
   `next/navigation`, and a test mocks `@/lib/routing` through `createRoutingDouble` of
   `src/test/routing.helper.ts`. A function under `'use cache'`, such as `getItemsSummary`, sets
-  its life profile (`CacheLifeEnum`) and tags through `applyCachePolicy({ life, tags })` of
+  its life profile (`CACHE_LIFE`) and tags through `applyCachePolicy({ life, tags })` of
   `src/lib/cache/`, the one file that imports `next/cache`; its test mocks `@/lib/cache`.
 - **Query keys**: each domain builds its keys with `toQueryKey` of
   `src/lib/query/queryKey.helper.ts`, from the `QueryKeySegmentEnum` words of

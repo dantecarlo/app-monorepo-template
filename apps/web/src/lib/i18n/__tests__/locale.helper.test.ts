@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
 import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
@@ -11,9 +11,7 @@ const UNSUPPORTED_LANGUAGE = 'fr'
 
 describe('locale helpers', () => {
   test('keeps a supported language and turns anything else into the default', () => {
-    expect(toSupportedLanguage({ value: LanguageEnum.ES })).toBe(
-      LanguageEnum.ES
-    )
+    expect(toSupportedLanguage({ value: LANGUAGE.ES })).toBe(LANGUAGE.ES)
     expect(toSupportedLanguage({ value: UNSUPPORTED_LANGUAGE })).toBe(
       DEFAULT_LANGUAGE
     )
@@ -25,9 +23,9 @@ describe('locale helpers', () => {
   test('reads the supported language of the locale cookie', () => {
     expect(
       readLocaleCookie({
-        cookie: `NEXT_THEME=light; ${LOCALE_COOKIE_NAME}=${LanguageEnum.ES}`
+        cookie: `NEXT_THEME=light; ${LOCALE_COOKIE_NAME}=${LANGUAGE.ES}`
       })
-    ).toBe(LanguageEnum.ES)
+    ).toBe(LANGUAGE.ES)
     expect(
       readLocaleCookie({
         cookie: `${LOCALE_COOKIE_NAME}=${UNSUPPORTED_LANGUAGE}`
@@ -35,7 +33,7 @@ describe('locale helpers', () => {
     ).toBe(DEFAULT_LANGUAGE)
     expect(
       readLocaleCookie({
-        cookie: `X${LOCALE_COOKIE_NAME}=${LanguageEnum.ES}`
+        cookie: `X${LOCALE_COOKIE_NAME}=${LANGUAGE.ES}`
       })
     ).toBe(DEFAULT_LANGUAGE)
     expect(readLocaleCookie({ cookie: '' })).toBe(DEFAULT_LANGUAGE)

@@ -30,6 +30,7 @@
 import {
   CIRCULAR,
   NON_ALPHANUMERIC,
+  PII_KEYS,
   REDACTED
 } from '#src/utils/scrubPII.constant'
 import type {
@@ -39,31 +40,6 @@ import type {
 } from '#src/utils/scrubPII.type'
 
 const inProgress: unique symbol = Symbol('scrubPII.inProgress')
-
-export const PII_KEYS: ReadonlySet<string> = new Set([
-  'access_token',
-  'accesstoken',
-  'apikey',
-  'authorization',
-  'cookie',
-  'email',
-  'full_name',
-  'fullname',
-  'jwt',
-  'password',
-  'payer_name',
-  'payername',
-  'phone',
-  'phonenumber',
-  'raw_text',
-  'rawtext',
-  'refresh_token',
-  'secret',
-  'session',
-  'set-cookie',
-  'token',
-  'xapikey'
-])
 
 const normalizeKey = ({ key }: IKeyParams): string =>
   key.toLowerCase().replace(NON_ALPHANUMERIC, '')

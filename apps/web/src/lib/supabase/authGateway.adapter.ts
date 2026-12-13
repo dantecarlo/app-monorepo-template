@@ -1,8 +1,8 @@
 import {
   AppError,
   type IAuthGateway,
-  SERVICE_ERROR_MESSAGE_KEY_BY_CODE,
-  ServiceErrorCodeEnum
+  SERVICE_ERROR_CODE,
+  SERVICE_ERROR_MESSAGE_KEY_BY_CODE
 } from '@app/core'
 import { createSupabaseAuthGateway } from '@app/supabase'
 
@@ -37,11 +37,9 @@ const nameSignInFailure = ({ error }: { error: unknown }): unknown => {
   if (isSupabaseUnreachable({ error })) {
     return new AppError({
       cause: error,
-      code: ServiceErrorCodeEnum.NETWORK_ERROR,
+      code: SERVICE_ERROR_CODE.NETWORK_ERROR,
       messageKey:
-        SERVICE_ERROR_MESSAGE_KEY_BY_CODE[
-          ServiceErrorCodeEnum.NETWORK_ERROR
-        ]
+        SERVICE_ERROR_MESSAGE_KEY_BY_CODE[SERVICE_ERROR_CODE.NETWORK_ERROR]
     })
   }
   const failure: SignInFailureEnum | undefined =

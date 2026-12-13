@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const { mockCaptureError } = vi.hoisted(() => ({
@@ -14,7 +14,7 @@ import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { BOUNDARY_ERROR_SOURCE } from '@/lib/observability/observability.constant'
 import { fireEvent, render, screen } from '@/test/test.helper'
 
-const messages = resources[DEFAULT_LANGUAGE].translation
+const messages = RESOURCES[DEFAULT_LANGUAGE].translation
 const errorStateCopy = messages.components.errorState
 
 const routeError = ({

@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import type { AppMessagesType } from '@/lib/i18n/AppI18nProvider.type'
@@ -38,7 +38,7 @@ export const withCopy = ({
   locale = DEFAULT_LANGUAGE
 }: IWithCopyParams): AppMessagesType =>
   mergeCopy({
-    base: resources[locale].translation as unknown as Record<
+    base: RESOURCES[locale].translation as unknown as Record<
       string,
       unknown
     >,
@@ -52,7 +52,7 @@ export const withCopy = ({
  */
 export const renderWithIntl = ({
   locale = DEFAULT_LANGUAGE,
-  messages = resources[locale].translation,
+  messages = RESOURCES[locale].translation,
   ui
 }: IRenderWithIntlParams) =>
   render(

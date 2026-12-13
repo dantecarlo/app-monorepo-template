@@ -4,15 +4,15 @@
 // fails the type check there.
 
 import type {
-  POST_HOG_CONSENT_MODE_ENUM,
-  POST_HOG_PERSISTENCE_ENUM
+  POSTHOG_CONSENT_MODE,
+  POSTHOG_PERSISTENCE
 } from '@/lib/posthog/posthogClient.constant'
 
 export type PostHogConsentModeType =
-  (typeof POST_HOG_CONSENT_MODE_ENUM)[keyof typeof POST_HOG_CONSENT_MODE_ENUM]
+  (typeof POSTHOG_CONSENT_MODE)[keyof typeof POSTHOG_CONSENT_MODE]
 
 export type PostHogPersistenceType =
-  (typeof POST_HOG_PERSISTENCE_ENUM)[keyof typeof POST_HOG_PERSISTENCE_ENUM]
+  (typeof POSTHOG_PERSISTENCE)[keyof typeof POSTHOG_PERSISTENCE]
 
 // Every severity PostHog accepts; the port maps onto all of them but `trace`.
 export type PostHogLogLevelType =

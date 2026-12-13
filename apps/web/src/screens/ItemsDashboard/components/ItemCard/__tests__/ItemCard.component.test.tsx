@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 import { axe } from 'vitest-axe'
 
@@ -55,10 +55,10 @@ describe('ItemCard', () => {
   })
 
   test('shows the status and the age in the active language', () => {
-    const spanish = resources[LanguageEnum.ES].translation.items
+    const spanish = RESOURCES[LANGUAGE.ES].translation.items
 
     renderWithIntl({
-      locale: LanguageEnum.ES,
+      locale: LANGUAGE.ES,
       ui: <ItemCard item={makeItem()} />
     })
 

@@ -197,7 +197,7 @@ The registry entry, `.agents/contracts/dependencies.json:48-53`:
       "name": "next/cache",
       "category": "infra",
       "seam": ["apps/web/src/lib/cache/cachePolicy.adapter.ts"],
-      "note": "Behind applyCachePolicy of lib/cache, which a 'use cache' function calls with one of the app's CacheLifeEnum profiles and its tags; its tests mock @/lib/cache."
+      "note": "Behind applyCachePolicy of lib/cache, which a 'use cache' function calls with one of the app's CACHE_LIFE profiles and its tags; its tests mock @/lib/cache."
     },
 ```
 
@@ -213,7 +213,7 @@ The app's own values, `apps/web/src/lib/cache/cachePolicy.constant.ts`:
  * stays fresh on the client, when the server revalidates it and when it
  * expires; a profile configured in next.config.ts adds its member here.
  */
-export const CacheLifeEnum = {
+export const CACHE_LIFE = {
   DAYS: 'days',
   DEFAULT: 'default',
   HOURS: 'hours',
@@ -231,10 +231,10 @@ The project-owned types, `apps/web/src/lib/cache/cachePolicy.type.ts`:
 <!-- endregion web-next -->
 
 ```typescript
-import type { CacheLifeEnum } from '@/lib/cache/cachePolicy.constant'
+import type { CACHE_LIFE } from '@/lib/cache/cachePolicy.constant'
 
 export type CacheLifeType =
-  (typeof CacheLifeEnum)[keyof typeof CacheLifeEnum]
+  (typeof CACHE_LIFE)[keyof typeof CACHE_LIFE]
 
 /** The life and the tags of a cached function's result. */
 export interface ICachePolicy {
@@ -254,7 +254,7 @@ The one file that imports the vendor, `apps/web/src/lib/cache/cachePolicy.adapte
 ```typescript
 import { cacheLife, cacheTag } from 'next/cache'
 
-import { CacheLifeEnum } from '@/lib/cache/cachePolicy.constant'
+import { CACHE_LIFE } from '@/lib/cache/cachePolicy.constant'
 import type {
   CacheLifeType,
   ICachePolicy
@@ -263,13 +263,13 @@ import type {
 // Each profile of the app, set through the overload of cacheLife that Next
 // declares for that one profile name.
 const SET_CACHE_LIFE: Record<CacheLifeType, () => void> = {
-  [CacheLifeEnum.DAYS]: () => cacheLife(CacheLifeEnum.DAYS),
-  [CacheLifeEnum.DEFAULT]: () => cacheLife(CacheLifeEnum.DEFAULT),
-  [CacheLifeEnum.HOURS]: () => cacheLife(CacheLifeEnum.HOURS),
-  [CacheLifeEnum.MAX]: () => cacheLife(CacheLifeEnum.MAX),
-  [CacheLifeEnum.MINUTES]: () => cacheLife(CacheLifeEnum.MINUTES),
-  [CacheLifeEnum.SECONDS]: () => cacheLife(CacheLifeEnum.SECONDS),
-  [CacheLifeEnum.WEEKS]: () => cacheLife(CacheLifeEnum.WEEKS)
+  [CACHE_LIFE.DAYS]: () => cacheLife(CACHE_LIFE.DAYS),
+  [CACHE_LIFE.DEFAULT]: () => cacheLife(CACHE_LIFE.DEFAULT),
+  [CACHE_LIFE.HOURS]: () => cacheLife(CACHE_LIFE.HOURS),
+  [CACHE_LIFE.MAX]: () => cacheLife(CACHE_LIFE.MAX),
+  [CACHE_LIFE.MINUTES]: () => cacheLife(CACHE_LIFE.MINUTES),
+  [CACHE_LIFE.SECONDS]: () => cacheLife(CACHE_LIFE.SECONDS),
+  [CACHE_LIFE.WEEKS]: () => cacheLife(CACHE_LIFE.WEEKS)
 }
 
 /**
@@ -291,7 +291,7 @@ The barrel callers import, `apps/web/src/lib/cache/index.ts`:
 
 ```typescript
 export { applyCachePolicy } from './cachePolicy.adapter'
-export { CacheLifeEnum } from './cachePolicy.constant'
+export { CACHE_LIFE } from './cachePolicy.constant'
 ```
 
 <!-- region web-next -->
@@ -311,7 +311,7 @@ const { cacheLife, cacheTag } = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => ({ cacheLife, cacheTag }))
 
-import { applyCachePolicy, CacheLifeEnum } from '@/lib/cache'
+import { applyCachePolicy, CACHE_LIFE } from '@/lib/cache'
 import type { ICachePolicy } from '@/lib/cache/cachePolicy.type'
 ```
 
@@ -360,7 +360,7 @@ vi.mock('@/lib/cache', async (importOriginal) => ({
     await getItemsSummary()
 
     expect(applyCachePolicy).toHaveBeenCalledExactlyOnceWith({
-      life: CacheLifeEnum.MINUTES,
+      life: CACHE_LIFE.MINUTES,
       tags: [CACHE_TAG]
     })
     expect(CACHE_TAG).toBe('items-summary')

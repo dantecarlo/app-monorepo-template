@@ -1,5 +1,5 @@
 import { AppError, type IAuthSession } from '@app/core'
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import React from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -37,7 +37,7 @@ import { useSignIn } from '@/screens/Login/hooks/useSignIn.hook'
 
 const CREDENTIALS = { email: 'user@example.com', password: 'secret-pass' }
 
-const messages = resources[DEFAULT_LANGUAGE].translation
+const messages = RESOURCES[DEFAULT_LANGUAGE].translation
 const genericMessage = messages.helper.error.generic
 
 const SESSION: IAuthSession = {

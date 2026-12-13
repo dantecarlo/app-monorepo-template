@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 const { mockCaptureError } = vi.hoisted(() => ({
@@ -15,7 +15,7 @@ import { BOUNDARY_ERROR_SOURCE } from '@/lib/observability/observability.constan
 import { render, screen } from '@/test/test.helper'
 
 const errorStateCopy =
-  resources[DEFAULT_LANGUAGE].translation.components.errorState
+  RESOURCES[DEFAULT_LANGUAGE].translation.components.errorState
 
 describe('GlobalError', () => {
   beforeEach(() => {
@@ -48,8 +48,8 @@ describe('GlobalError', () => {
 
   test('renders the error state in the language of the locale cookie', () => {
     const spanishCopy =
-      resources[LanguageEnum.ES].translation.components.errorState
-    document.cookie = `${LOCALE_COOKIE_NAME}=${LanguageEnum.ES};path=/`
+      RESOURCES[LANGUAGE.ES].translation.components.errorState
+    document.cookie = `${LOCALE_COOKIE_NAME}=${LANGUAGE.ES};path=/`
 
     render(
       <GlobalError
@@ -60,10 +60,7 @@ describe('GlobalError', () => {
       { container: document }
     )
 
-    expect(document.documentElement).toHaveAttribute(
-      'lang',
-      LanguageEnum.ES
-    )
+    expect(document.documentElement).toHaveAttribute('lang', LANGUAGE.ES)
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent(spanishCopy.title)
     expect(alert).toHaveTextContent(spanishCopy.message)

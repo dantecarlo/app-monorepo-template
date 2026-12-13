@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { ThemeEnum } from '@app/tokens'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -34,24 +34,24 @@ describe('LoadingSkeleton', () => {
 
   test('labels the skeleton in the active language', () => {
     renderWithI18n({
-      language: LanguageEnum.ES,
+      language: LANGUAGE.ES,
       ui: <LoadingSkeleton height={SKELETON_HEIGHT} />
     })
 
     expect(
       screen.getByLabelText(
-        resources[LanguageEnum.ES].translation.common.loading
+        RESOURCES[LANGUAGE.ES].translation.common.loading
       )
     ).toBeTruthy()
   })
 
   test('sweeps its shimmer gradient across the skeleton', () => {
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: <LoadingSkeleton height={SKELETON_HEIGHT} />
     })
     const skeleton = screen.getByLabelText(
-      resources[LanguageEnum.EN].translation.common.loading
+      RESOURCES[LANGUAGE.EN].translation.common.loading
     ) as unknown as IHostNode
 
     expect(
@@ -67,11 +67,11 @@ describe('LoadingSkeleton', () => {
 
   test('renders the section shape the width of its section', () => {
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: <LoadingSkeleton shape="section" />
     })
     const el = screen.getByLabelText(
-      resources[LanguageEnum.EN].translation.common.loading
+      RESOURCES[LANGUAGE.EN].translation.common.loading
     ) as unknown as IHostNode
 
     expect(JSON.parse(el.getAttribute('data-style') ?? '{}')).toEqual(

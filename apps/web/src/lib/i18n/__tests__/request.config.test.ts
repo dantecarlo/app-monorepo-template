@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type {
@@ -44,21 +44,21 @@ describe('request.config', () => {
 
     expect(config.locale).toBe(DEFAULT_LANGUAGE)
     expect(config.messages).toEqual(
-      resources[DEFAULT_LANGUAGE].translation
+      RESOURCES[DEFAULT_LANGUAGE].translation
     )
     expect(config.timeZone).toBe('UTC')
   })
 
   test('resolves the locale from the NEXT_LOCALE cookie', async () => {
-    cookieState.value = LanguageEnum.ES
+    cookieState.value = LANGUAGE.ES
     const factory = await loadFactory()
 
     const config = await factory({
       requestLocale: Promise.resolve(undefined)
     })
 
-    expect(config.locale).toBe(LanguageEnum.ES)
-    expect(config.messages).toEqual(resources[LanguageEnum.ES].translation)
+    expect(config.locale).toBe(LANGUAGE.ES)
+    expect(config.messages).toEqual(RESOURCES[LANGUAGE.ES].translation)
   })
 
   test('ignores an unsupported cookie value', async () => {

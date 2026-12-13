@@ -1,4 +1,4 @@
-import type { OBSERVABILITY_LEVEL_ENUM } from '#src/ports/observability/observabilityLevel.constant'
+import type { OBSERVABILITY_LEVEL } from '#src/ports/observability/observabilityLevel.constant'
 
 export type ObservabilityLevelType =
-  (typeof OBSERVABILITY_LEVEL_ENUM)[keyof typeof OBSERVABILITY_LEVEL_ENUM]
+  (typeof OBSERVABILITY_LEVEL)[keyof typeof OBSERVABILITY_LEVEL]

@@ -17,18 +17,16 @@ const TESTS = [
 const BUNDLE_DIR = '/tmp/app-supabase-test-db-abc'
 const PASSED = { status: 0 }
 
-interface IFakeIoParams {
-  result?: ITestDbCliResult
-  target?: unknown
-  tests?: ISqlFile[]
-}
-
 // A fake of the runner's files, folders and processes, recording each call.
 const fakeIo = ({
   result = PASSED,
   target,
   tests = TESTS
-}: IFakeIoParams = {}) => {
+}: {
+  result?: ITestDbCliResult
+  target?: unknown
+  tests?: ISqlFile[]
+} = {}) => {
   const calls = {
     errors: [] as string[],
     lines: [] as string[],
@@ -68,14 +66,14 @@ const fakeIo = ({
   return { calls, io }
 }
 
-const BUNDLE = bundlePgTapFiles({ migrations: MIGRATIONS, tests: TESTS })
+const bundle = bundlePgTapFiles({ migrations: MIGRATIONS, tests: TESTS })
 
 describe('runTestDb', () => {
   test('runs supabase test db --linked over the bundle when the config names no target', () => {
     const { calls, io } = fakeIo()
 
     expect(runTestDb({ dryRun: false, io })).toBe(0)
-    expect(calls.written).toEqual([BUNDLE])
+    expect(calls.written).toEqual([bundle])
     expect(calls.runs).toEqual([['test', 'db', '--linked', BUNDLE_DIR]])
     expect(calls.removed).toEqual([BUNDLE_DIR])
     expect(calls.lines).toEqual([
@@ -88,7 +86,7 @@ describe('runTestDb', () => {
     const { calls, io } = fakeIo({ target: 'linked' })
 
     expect(runTestDb({ dryRun: false, io })).toBe(0)
-    expect(calls.written).toEqual([BUNDLE])
+    expect(calls.written).toEqual([bundle])
     expect(calls.runs).toEqual([['test', 'db', '--linked', BUNDLE_DIR]])
     expect(calls.removed).toEqual([BUNDLE_DIR])
   })
@@ -97,7 +95,7 @@ describe('runTestDb', () => {
     const { calls, io } = fakeIo({ target: 'local' })
 
     expect(runTestDb({ dryRun: false, io })).toBe(0)
-    expect(calls.written).toEqual([BUNDLE])
+    expect(calls.written).toEqual([bundle])
     expect(calls.runs).toEqual([['test', 'db', '--local', BUNDLE_DIR]])
     expect(calls.removed).toEqual([BUNDLE_DIR])
     expect(calls.lines).toEqual([
@@ -147,7 +145,7 @@ describe('runTestDb', () => {
     const { calls, io } = fakeIo({ target: 'linked' })
 
     expect(runTestDb({ dryRun: true, io })).toBe(0)
-    expect(calls.written).toEqual([BUNDLE])
+    expect(calls.written).toEqual([bundle])
     expect(calls.runs).toEqual([])
     expect(calls.removed).toEqual([])
     expect(calls.lines).toEqual([

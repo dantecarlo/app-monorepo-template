@@ -1,11 +1,11 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { render, screen } from '@/test/test.helper'
 
-const spanish = resources[LanguageEnum.ES].translation
+const spanish = RESOURCES[LANGUAGE.ES].translation
 
 const Title = () => {
   const { locale, t } = useAppTranslator()
@@ -15,13 +15,13 @@ const Title = () => {
 describe('AppI18nProvider', () => {
   test('gives its children the locale and the catalog it is given', () => {
     render(
-      <AppI18nProvider locale={LanguageEnum.ES} messages={spanish}>
+      <AppI18nProvider locale={LANGUAGE.ES} messages={spanish}>
         <Title />
       </AppI18nProvider>
     )
 
     expect(
       screen.getByRole('heading', { name: spanish.items.dashboard.title })
-    ).toHaveAttribute('lang', LanguageEnum.ES)
+    ).toHaveAttribute('lang', LANGUAGE.ES)
   })
 })

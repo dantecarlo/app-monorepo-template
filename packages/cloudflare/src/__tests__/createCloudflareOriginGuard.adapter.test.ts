@@ -1,4 +1,4 @@
-import { ORIGIN_GUARD_REASON_ENUM } from '@app/core'
+import { ORIGIN_GUARD_REASON } from '@app/core'
 import { expect, test } from 'vitest'
 
 import { createCloudflareOriginGuard } from '#src/createCloudflareOriginGuard.adapter'
@@ -15,7 +15,7 @@ test('assertTrustedOrigin passes through when no secret is configured', () => {
     headers: makeHeaders({ value: null })
   })
   expect(result.trusted).toBe(true)
-  expect(result.reason).toBe(ORIGIN_GUARD_REASON_ENUM.NOT_CONFIGURED)
+  expect(result.reason).toBe(ORIGIN_GUARD_REASON.NOT_CONFIGURED)
 })
 
 test('assertTrustedOrigin trusts when the header matches the secret', () => {
@@ -33,7 +33,7 @@ test('assertTrustedOrigin rejects a missing header', () => {
     headers: makeHeaders({ value: null })
   })
   expect(result.trusted).toBe(false)
-  expect(result.reason).toBe(ORIGIN_GUARD_REASON_ENUM.MISSING_HEADER)
+  expect(result.reason).toBe(ORIGIN_GUARD_REASON.MISSING_HEADER)
 })
 
 test('assertTrustedOrigin rejects a mismatched header', () => {
@@ -42,7 +42,7 @@ test('assertTrustedOrigin rejects a mismatched header', () => {
     headers: makeHeaders({ value: 'wrong' })
   })
   expect(result.trusted).toBe(false)
-  expect(result.reason).toBe(ORIGIN_GUARD_REASON_ENUM.MISMATCH)
+  expect(result.reason).toBe(ORIGIN_GUARD_REASON.MISMATCH)
 })
 
 test('assertTrustedOrigin rejects an equal-length mismatch via edge-safe constant-time compare', () => {
@@ -52,7 +52,7 @@ test('assertTrustedOrigin rejects an equal-length mismatch via edge-safe constan
     headers: makeHeaders({ value: sameLengthWrong })
   })
   expect(result.trusted).toBe(false)
-  expect(result.reason).toBe(ORIGIN_GUARD_REASON_ENUM.MISMATCH)
+  expect(result.reason).toBe(ORIGIN_GUARD_REASON.MISMATCH)
 })
 
 test('assertTrustedOrigin rejects a single trailing-character difference', () => {
@@ -62,7 +62,7 @@ test('assertTrustedOrigin rejects a single trailing-character difference', () =>
     headers: makeHeaders({ value: lastCharWrong })
   })
   expect(result.trusted).toBe(false)
-  expect(result.reason).toBe(ORIGIN_GUARD_REASON_ENUM.MISMATCH)
+  expect(result.reason).toBe(ORIGIN_GUARD_REASON.MISMATCH)
 })
 
 test('assertTrustedOrigin rejects a length-mismatch (prefix) header as untrusted', () => {
@@ -71,5 +71,5 @@ test('assertTrustedOrigin rejects a length-mismatch (prefix) header as untrusted
     headers: makeHeaders({ value: SECRET.slice(0, -1) })
   })
   expect(result.trusted).toBe(false)
-  expect(result.reason).toBe(ORIGIN_GUARD_REASON_ENUM.MISMATCH)
+  expect(result.reason).toBe(ORIGIN_GUARD_REASON.MISMATCH)
 })

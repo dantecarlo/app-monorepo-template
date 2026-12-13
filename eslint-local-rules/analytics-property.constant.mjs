@@ -5,7 +5,7 @@ export const HERE = dirname(fileURLToPath(import.meta.url))
 export const PII_KEYS_FILE = resolve(
   HERE,
   '..',
-  'packages/core/src/utils/scrubPII.helper.ts'
+  'packages/core/src/utils/scrubPII.constant.ts'
 )
 
 export const TRACK_METHOD = 'track'

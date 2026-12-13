@@ -33,7 +33,7 @@ export const posthogConsent = process.env.NEXT_PUBLIC_POSTHOG_CONSENT
 
 export const POSTHOG_CONSENT_ENV_NAME = 'NEXT_PUBLIC_POSTHOG_CONSENT'
 
-export const POST_HOG_CONSENT_MODE_ENUM = {
+export const POSTHOG_CONSENT_MODE = {
   GRANTED: 'granted',
   MEMORY: 'memory',
   OPT_IN: 'opt-in'
@@ -43,9 +43,9 @@ export const POST_HOG_CONSENT_MODE_ENUM = {
 // options the SDK neither captures nor persists while consent is pending or
 // refused; memory persistence keeps no cookie, local or session storage.
 export const POSTHOG_CONSENT_OPTIONS_BY_MODE = {
-  [POST_HOG_CONSENT_MODE_ENUM.GRANTED]: {},
-  [POST_HOG_CONSENT_MODE_ENUM.MEMORY]: { persistence: 'memory' },
-  [POST_HOG_CONSENT_MODE_ENUM.OPT_IN]: {
+  [POSTHOG_CONSENT_MODE.GRANTED]: {},
+  [POSTHOG_CONSENT_MODE.MEMORY]: { persistence: 'memory' },
+  [POSTHOG_CONSENT_MODE.OPT_IN]: {
     opt_out_capturing_by_default: true,
     opt_out_persistence_by_default: true
   }
@@ -67,7 +67,7 @@ export const POSTHOG_STORAGE_PROBE_KEY = 'ph_storage_probe'
 
 export const POSTHOG_STORAGE_PROBE_VALUE = '1'
 
-export const POST_HOG_PERSISTENCE_ENUM = {
+export const POSTHOG_PERSISTENCE = {
   LOCAL_STORAGE: 'localStorage',
   MEMORY: 'memory'
 } as const

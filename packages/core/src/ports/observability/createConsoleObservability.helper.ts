@@ -9,7 +9,7 @@ import type {
   IObservabilityPort,
   ISetUserParams
 } from '#src/ports/observability/IObservabilityPort.type'
-import { OBSERVABILITY_LEVEL_ENUM } from '#src/ports/observability/observabilityLevel.constant'
+import { OBSERVABILITY_LEVEL } from '#src/ports/observability/observabilityLevel.constant'
 import { hostConsole } from '#src/utils/hostConsole.helper'
 import { scrubPII } from '#src/utils/scrubPII.helper'
 
@@ -30,7 +30,7 @@ export const createConsoleObservability = ({
   addBreadcrumb: ({
     category,
     data,
-    level = OBSERVABILITY_LEVEL_ENUM.INFO,
+    level = OBSERVABILITY_LEVEL.INFO,
     message
   }: IAddBreadcrumbParams): void => {
     if (!isEnabled) return
@@ -54,7 +54,7 @@ export const createConsoleObservability = ({
 
   captureMessage: ({
     context,
-    level = OBSERVABILITY_LEVEL_ENUM.INFO,
+    level = OBSERVABILITY_LEVEL.INFO,
     message
   }: ICaptureMessageParams): void => {
     if (!isEnabled) return
@@ -64,8 +64,8 @@ export const createConsoleObservability = ({
       message
     }
     if (
-      level === OBSERVABILITY_LEVEL_ENUM.ERROR ||
-      level === OBSERVABILITY_LEVEL_ENUM.FATAL
+      level === OBSERVABILITY_LEVEL.ERROR ||
+      level === OBSERVABILITY_LEVEL.FATAL
     ) {
       hostConsole.error('[observability] captureMessage', scrubbed)
     } else {

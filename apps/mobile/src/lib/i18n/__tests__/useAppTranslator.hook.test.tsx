@@ -1,4 +1,4 @@
-import { FALLBACK_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { FALLBACK_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import i18next from 'i18next'
 import ICU from 'i18next-icu'
 import type { ReactNode } from 'react'
@@ -8,7 +8,7 @@ import { describe, expect, test } from 'vitest'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { renderHook } from '@/test/test.helper'
 
-const spanish = resources[LanguageEnum.ES].translation
+const spanish = RESOURCES[LANGUAGE.ES].translation
 
 // An instance on the real catalogs, started synchronously in Spanish.
 const createSpanishI18n = () => {
@@ -18,9 +18,9 @@ const createSpanishI18n = () => {
     fallbackLng: FALLBACK_LANGUAGE,
     initAsync: false,
     interpolation: { escapeValue: false },
-    lng: LanguageEnum.ES,
+    lng: LANGUAGE.ES,
     react: { useSuspense: false },
-    resources
+    resources: RESOURCES
   })
   return instance
 }
@@ -59,6 +59,6 @@ describe('useAppTranslator', () => {
   test('reports the active locale', () => {
     const { result } = renderTranslator()
 
-    expect(result.current.locale).toBe(LanguageEnum.ES)
+    expect(result.current.locale).toBe(LANGUAGE.ES)
   })
 })

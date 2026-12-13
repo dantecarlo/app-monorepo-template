@@ -1,4 +1,4 @@
-import { resources } from '@app/i18n'
+import { RESOURCES } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
 import { SIGN_IN_FAILURE_MESSAGE_KEY } from '@/lib/auth/authGateway.constant'
@@ -29,7 +29,7 @@ describe('auth gateway constants', () => {
     )
 
     expect(keys).toHaveLength(Object.keys(SignInFailureEnum).length)
-    Object.values(resources).forEach(({ translation }) => {
+    Object.values(RESOURCES).forEach(({ translation }) => {
       keys.forEach((key) => {
         expect(typeof messageAt({ catalog: translation, key }), key).toBe(
           'string'

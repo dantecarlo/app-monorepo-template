@@ -1,4 +1,4 @@
-export const SIGNED_IMAGE_URL_REJECTION_ENUM = {
+export const SIGNED_IMAGE_URL_REJECTION = {
   EXPIRED: 'expired',
   MALFORMED: 'malformed',
   NOT_CONFIGURED: 'not_configured',

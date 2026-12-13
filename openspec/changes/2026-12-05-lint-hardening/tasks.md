@@ -31,5 +31,5 @@ deliverables of the owner's rule of 2026-12-05 07:57 are T13 to T17, each with i
 - [ ] T18 — the helper key of the layer contract, `verify:structure` reading it, the `layers` generator, and `docs/architecture/shared.md` regenerated · Requirements: ARCH-11 · Commit: —
 - [ ] T19 — the LAW "Check the present before acting on a note" in `AGENTS.md`, with its paragraph under § What backs each LAW of `docs/code-standards.md`; `codex-budget:test` green · Requirements: none · Commit: —
 - [ ] T20 — the Template → Certifipago ledger row brought to what landed, and the adoption notes of `docs/propagation.md` (the rule renames, the `STRICT_ES_AREAS` that go, #1026's scripts replaced by the sweep) · Requirements: none · Commit: —
-- [ ] T21 — `sync` of every living spec whose evidence lines the purge moved, listed by `pnpm report:spec-drift` · Requirements: none · Commit: —
+- [ ] T21 — `sync` of every living spec whose evidence lines the purge moved, listed by `pnpm report:spec-drift`, and the names the purge renamed (the enum-like constants of packages/core, packages/cloudflare, packages/i18n and apps/web lose their `Enum` spelling, `PII_KEYS` moves to `scrubPII.constant.ts`, `scrubPII` takes `{ input }`) · Requirements: none · Commit: —
 - [ ] T22 — the verify report, the gate left to CI, and the archive · Requirements: none · Commit: —

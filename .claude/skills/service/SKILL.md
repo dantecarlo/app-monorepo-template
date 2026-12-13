@@ -375,4 +375,4 @@ A test of a hook or a screen that runs queries renders it inside `createQueryWra
 | Access Supabase only via port/adapter         | Import Supabase SDK directly in features   |
 | Export service + adapter only from barrel     | Export constants or tests from the barrel  |
 | Write key segments from `QueryKeySegmentEnum` | Wrap a live key in `sanitizeQueryKey`      |
-| Set a `'use cache'` service's life and tags with `applyCachePolicy({ life: CacheLifeEnum.MINUTES, tags })` of `@/lib/cache` (web), and mock `@/lib/cache` in its test | Call `cacheLife` or `cacheTag` of `next/cache` |
+| Set a `'use cache'` service's life and tags with `applyCachePolicy({ life: CACHE_LIFE.MINUTES, tags })` of `@/lib/cache` (web), and mock `@/lib/cache` in its test | Call `cacheLife` or `cacheTag` of `next/cache` |

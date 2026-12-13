@@ -2,20 +2,20 @@
 
 import type { IUiState, NavTabType } from '@/constants/ui.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
-import type { IAppStoreStateParams } from '@/lib/store/createAppStore.type'
+import type { IAppStoreSelectorParams } from '@/lib/store/createAppStore.type'
 
 export const selectActiveTab = ({
   state
-}: IAppStoreStateParams<IUiState>): NavTabType => state.activeTab
+}: IAppStoreSelectorParams<IUiState>): NavTabType => state.activeTab
 export const selectDrawerOpen = ({
   state
-}: IAppStoreStateParams<IUiState>): boolean => state.drawerOpen
+}: IAppStoreSelectorParams<IUiState>): boolean => state.drawerOpen
 export const selectSetActiveTab = ({
   state
-}: IAppStoreStateParams<IUiState>) => state.setActiveTab
+}: IAppStoreSelectorParams<IUiState>) => state.setActiveTab
 export const selectToggleDrawer = ({
   state
-}: IAppStoreStateParams<IUiState>) => state.toggleDrawer
+}: IAppStoreSelectorParams<IUiState>) => state.toggleDrawer
 
 export const useUiStore = createAppStore<IUiState>({
   initializer: ({ get, set }) => ({

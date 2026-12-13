@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -8,7 +8,7 @@ import { renderWithI18n } from '@/test/i18n.helper'
 import { REFRESH_CONTROL_LABEL } from '@/test/mocks/react-native.constant'
 import { fireEvent, screen } from '@/test/test.helper'
 
-const english = resources[DEFAULT_LANGUAGE].translation
+const english = RESOURCES[DEFAULT_LANGUAGE].translation
 const HEADER = 'Search items'
 const ITEMS = ['Alpha', 'Beta']
 

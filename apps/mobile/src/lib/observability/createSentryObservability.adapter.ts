@@ -4,7 +4,7 @@ import {
   type ICaptureMessageParams,
   type IObservabilityPort,
   type ISetUserParams,
-  ObservabilityLevelEnum,
+  OBSERVABILITY_LEVEL,
   scrubPII
 } from '@app/core'
 import * as Sentry from '@sentry/react-native'
@@ -16,8 +16,8 @@ const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN
 const isEnabled = (): boolean => !!dsn
 
 Sentry.init({
-  beforeBreadcrumb: (breadcrumb) => scrubPII(breadcrumb),
-  beforeSend: (event) => scrubPII(event),
+  beforeBreadcrumb: (breadcrumb) => scrubPII({ input: breadcrumb }),
+  beforeSend: (event) => scrubPII({ input: event }),
   dsn,
   enabled: isEnabled(),
   environment: process.env.EXPO_PUBLIC_APP_ENV ?? 'development'
@@ -27,13 +27,13 @@ export const createSentryObservability = (): IObservabilityPort => ({
   addBreadcrumb: ({
     category,
     data,
-    level = ObservabilityLevelEnum.INFO,
+    level = OBSERVABILITY_LEVEL.INFO,
     message
   }: IAddBreadcrumbParams): void => {
     if (!isEnabled()) return
     Sentry.addBreadcrumb({
       category,
-      data: data ? scrubPII(data) : undefined,
+      data: data ? scrubPII({ input: data }) : undefined,
       level: SEVERITY_BY_LEVEL[level],
       message
     })
@@ -42,24 +42,24 @@ export const createSentryObservability = (): IObservabilityPort => ({
   captureError: ({ context, error }: ICaptureErrorParams): void => {
     if (!isEnabled()) return
     Sentry.captureException(error, {
-      extra: context ? scrubPII(context) : undefined
+      extra: context ? scrubPII({ input: context }) : undefined
     })
   },
 
   captureMessage: ({
     context,
-    level = ObservabilityLevelEnum.INFO,
+    level = OBSERVABILITY_LEVEL.INFO,
     message
   }: ICaptureMessageParams): void => {
     if (!isEnabled()) return
     Sentry.captureMessage(message, {
-      extra: context ? scrubPII(context) : undefined,
+      extra: context ? scrubPII({ input: context }) : undefined,
       level: SEVERITY_BY_LEVEL[level]
     })
   },
 
   setUser: ({ user }: ISetUserParams): void => {
     if (!isEnabled()) return
-    Sentry.setUser(user ? scrubPII(user) : null)
+    Sentry.setUser(user ? scrubPII({ input: user }) : null)
   }
 })

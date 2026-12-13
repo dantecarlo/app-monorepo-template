@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
 import { ItemCard } from '@/screens/ItemsDashboard/components/ItemCard/ItemCard.component'
@@ -33,10 +33,10 @@ describe('ItemCard (mobile)', () => {
   })
 
   test('shows the status and the age in the active language', () => {
-    const languages = [LanguageEnum.EN, LanguageEnum.ES]
+    const languages = [LANGUAGE.EN, LANGUAGE.ES]
 
     languages.forEach((language) => {
-      const { items } = resources[language].translation
+      const { items } = RESOURCES[language].translation
       const { unmount } = renderWithI18n({
         language,
         ui: <ItemCard item={MOCK_ITEM} />

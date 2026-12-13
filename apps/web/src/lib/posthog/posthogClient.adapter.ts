@@ -3,11 +3,11 @@ import type { IDeferredClient } from '@/lib/posthog/deferredClient.type'
 import { hasGrantRecord } from '@/lib/posthog/grantRecord.adapter'
 import {
   isE2eBuild,
-  POST_HOG_CONSENT_MODE_ENUM,
-  POST_HOG_PERSISTENCE_ENUM,
+  POSTHOG_CONSENT_MODE,
   POSTHOG_CONSENT_OPTIONS_BY_MODE,
   POSTHOG_EXCEPTION_AUTOCAPTURE,
   POSTHOG_PENDING_CALLS_LIMIT,
+  POSTHOG_PERSISTENCE,
   POSTHOG_PERSONAL_DATA_PARAMS,
   POSTHOG_STORAGE_PROBE_KEY,
   POSTHOG_STORAGE_PROBE_VALUE,
@@ -39,7 +39,7 @@ const isBrowser = typeof window !== 'undefined'
  */
 export const posthogConsentMode: PostHogConsentModeType = posthogKey
   ? resolveConsentMode({ value: posthogConsent })
-  : POST_HOG_CONSENT_MODE_ENUM.GRANTED
+  : POSTHOG_CONSENT_MODE.GRANTED
 
 /**
  * Whether this run may load PostHog: a key is set, in the browser, in a build
@@ -67,9 +67,9 @@ const devicePersistence = (): PostHogPersistenceType => {
       POSTHOG_STORAGE_PROBE_VALUE
     )
     window.localStorage.removeItem(POSTHOG_STORAGE_PROBE_KEY)
-    return POST_HOG_PERSISTENCE_ENUM.LOCAL_STORAGE
+    return POSTHOG_PERSISTENCE.LOCAL_STORAGE
   } catch {
-    return POST_HOG_PERSISTENCE_ENUM.MEMORY
+    return POSTHOG_PERSISTENCE.MEMORY
   }
 }
 
@@ -136,7 +136,7 @@ export const startPostHogClient = (): Promise<
 // before the SDK persisted to local storage.
 if (isPostHogAvailable && posthogKey) {
   if (
-    posthogConsentMode === POST_HOG_CONSENT_MODE_ENUM.OPT_IN &&
+    posthogConsentMode === POSTHOG_CONSENT_MODE.OPT_IN &&
     !hasGrantRecord()
   ) {
     removeSdkStorage({ key: posthogKey })

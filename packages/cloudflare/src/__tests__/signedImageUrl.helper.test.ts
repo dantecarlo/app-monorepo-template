@@ -2,7 +2,7 @@ import { afterEach, expect, expectTypeOf, test, vi } from 'vitest'
 
 import { createCloudflareImagesDelivery } from '#src/createCloudflareImagesDelivery.adapter'
 import { createR2SignedDelivery } from '#src/createR2SignedDelivery.adapter'
-import { SIGNED_IMAGE_URL_REJECTION_ENUM } from '#src/signedImageUrl.constant'
+import { SIGNED_IMAGE_URL_REJECTION } from '#src/signedImageUrl.constant'
 import {
   signImageUrl,
   verifySignedImageUrl
@@ -23,15 +23,15 @@ const expirySeconds = fixedNowSeconds + EXPIRES_IN_SECONDS
 const laterExpirySeconds = expirySeconds + 1000
 const VALID = { valid: true }
 const EXPIRED = {
-  reason: SIGNED_IMAGE_URL_REJECTION_ENUM.EXPIRED,
+  reason: SIGNED_IMAGE_URL_REJECTION.EXPIRED,
   valid: false
 }
 const MALFORMED = {
-  reason: SIGNED_IMAGE_URL_REJECTION_ENUM.MALFORMED,
+  reason: SIGNED_IMAGE_URL_REJECTION.MALFORMED,
   valid: false
 }
 const MISMATCH = {
-  reason: SIGNED_IMAGE_URL_REJECTION_ENUM.SIGNATURE_MISMATCH,
+  reason: SIGNED_IMAGE_URL_REJECTION.SIGNATURE_MISMATCH,
   valid: false
 }
 
@@ -244,7 +244,7 @@ test('verifySignedImageUrl rejects a repeated parameter, an exp that is not seco
 test('verifySignedImageUrl rejects every URL when no secret is configured', async () => {
   const url = await signAtFixedNow()
   expect(await verifyBeforeExpiry({ secret: '', url })).toEqual({
-    reason: SIGNED_IMAGE_URL_REJECTION_ENUM.NOT_CONFIGURED,
+    reason: SIGNED_IMAGE_URL_REJECTION.NOT_CONFIGURED,
     valid: false
   })
 })
@@ -266,11 +266,11 @@ test('a verification is either valid with no reason, or rejected with one', () =
 
   const valid: SignedImageUrlVerificationType = { valid: true }
   const rejected: SignedImageUrlVerificationType = {
-    reason: SIGNED_IMAGE_URL_REJECTION_ENUM.EXPIRED,
+    reason: SIGNED_IMAGE_URL_REJECTION.EXPIRED,
     valid: false
   }
   const validWithReason = {
-    reason: SIGNED_IMAGE_URL_REJECTION_ENUM.EXPIRED,
+    reason: SIGNED_IMAGE_URL_REJECTION.EXPIRED,
     valid: true
   }
   const rejectedWithoutReason = { valid: false }
@@ -282,7 +282,7 @@ test('a verification is either valid with no reason, or rejected with one', () =
   ]).toEqual([
     VALID,
     EXPIRED,
-    { reason: SIGNED_IMAGE_URL_REJECTION_ENUM.EXPIRED, valid: true },
+    { reason: SIGNED_IMAGE_URL_REJECTION.EXPIRED, valid: true },
     { valid: false }
   ])
 })

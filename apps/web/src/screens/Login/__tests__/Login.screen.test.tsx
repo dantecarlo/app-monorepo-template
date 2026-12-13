@@ -1,5 +1,5 @@
 import { AppError, type IAuthSession } from '@app/core'
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
@@ -48,7 +48,7 @@ const SESSION: IAuthSession = {
 const MESSAGES = {
   app: { name: 'Acme' },
   auth: {
-    error: resources[DEFAULT_LANGUAGE].translation.auth.error,
+    error: RESOURCES[DEFAULT_LANGUAGE].translation.auth.error,
     languageSwitcher: { label: 'Change language' },
     login: {
       cta: 'Sign in',
@@ -200,7 +200,7 @@ describe('LoginScreen', () => {
       expect(useToastStore.getState().toasts).toEqual([
         expect.objectContaining({
           message:
-            resources[DEFAULT_LANGUAGE].translation.auth.error
+            RESOURCES[DEFAULT_LANGUAGE].translation.auth.error
               .invalidCredentials,
           variant: 'error'
         })

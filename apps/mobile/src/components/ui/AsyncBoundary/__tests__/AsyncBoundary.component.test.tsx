@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text/Text.component'
 import { renderWithI18n } from '@/test/i18n.helper'
 import { fireEvent, screen } from '@/test/test.helper'
 
-const english = resources[DEFAULT_LANGUAGE].translation
+const english = RESOURCES[DEFAULT_LANGUAGE].translation
 const CONTENT = 'Loaded content'
 const OWN_EMPTY = 'Nothing saved yet'
 

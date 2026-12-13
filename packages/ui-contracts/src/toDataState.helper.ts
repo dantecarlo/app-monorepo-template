@@ -1,8 +1,8 @@
-import { DataStatusEnum } from '#src/dataState.constant'
 import type {
   DataStateType,
   IToDataStateParams
 } from '#src/dataState.type'
+import { DataStatusEnum } from '#src/dataState.type'
 
 // The data state of a query result. A first load is `loading`; a failure is
 // `error` with the retry the screen hook passes; settled data that is empty

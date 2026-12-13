@@ -1,5 +1,5 @@
 import type { IAuthGateway } from '@app/core'
-import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
@@ -63,8 +63,8 @@ const FailingSave = () => {
   )
 }
 
-const english = resources[LanguageEnum.EN].translation
-const spanish = resources[LanguageEnum.ES].translation
+const english = RESOURCES[LANGUAGE.EN].translation
+const spanish = RESOURCES[LANGUAGE.ES].translation
 
 const languageButton = ({ label }: { label: string }) =>
   screen.getByRole('button', { name: label })
@@ -82,7 +82,7 @@ describe('Providers', () => {
       <Providers
         gateway={makeGateway()}
         locale={DEFAULT_LANGUAGE}
-        messages={resources[DEFAULT_LANGUAGE].translation}
+        messages={RESOURCES[DEFAULT_LANGUAGE].translation}
       >
         <p>Page</p>
       </Providers>
@@ -108,7 +108,7 @@ describe('Providers', () => {
       <Providers
         gateway={makeGateway()}
         locale={DEFAULT_LANGUAGE}
-        messages={resources[DEFAULT_LANGUAGE].translation}
+        messages={RESOURCES[DEFAULT_LANGUAGE].translation}
       >
         <FailingSave />
       </Providers>
@@ -130,7 +130,7 @@ describe('Providers', () => {
     render(
       <Providers
         gateway={makeGateway()}
-        locale={LanguageEnum.ES}
+        locale={LANGUAGE.ES}
         messages={spanish}
       >
         <LanguageSwitcher />
@@ -139,11 +139,8 @@ describe('Providers', () => {
 
     expect(
       languageButton({ label: spanish.auth.languageSwitcher.label })
-    ).toHaveTextContent(LanguageEnum.ES)
-    expect(document.documentElement).toHaveAttribute(
-      'lang',
-      LanguageEnum.ES
-    )
+    ).toHaveTextContent(LANGUAGE.ES)
+    expect(document.documentElement).toHaveAttribute('lang', LANGUAGE.ES)
   })
 
   test('switches the client components to the next language and back', async () => {
@@ -170,7 +167,7 @@ describe('Providers', () => {
     })
     expect(
       languageButton({ label: english.auth.languageSwitcher.label })
-    ).toHaveTextContent(LanguageEnum.EN)
+    ).toHaveTextContent(LANGUAGE.EN)
 
     fireEvent.click(
       languageButton({ label: english.auth.languageSwitcher.label })
@@ -179,12 +176,9 @@ describe('Providers', () => {
     await waitFor(() =>
       expect(
         languageButton({ label: spanish.auth.languageSwitcher.label })
-      ).toHaveTextContent(LanguageEnum.ES)
+      ).toHaveTextContent(LANGUAGE.ES)
     )
-    expect(document.documentElement).toHaveAttribute(
-      'lang',
-      LanguageEnum.ES
-    )
+    expect(document.documentElement).toHaveAttribute('lang', LANGUAGE.ES)
 
     fireEvent.click(
       languageButton({ label: spanish.auth.languageSwitcher.label })
@@ -193,12 +187,9 @@ describe('Providers', () => {
     await waitFor(() =>
       expect(
         languageButton({ label: english.auth.languageSwitcher.label })
-      ).toHaveTextContent(LanguageEnum.EN)
+      ).toHaveTextContent(LANGUAGE.EN)
     )
-    expect(document.documentElement).toHaveAttribute(
-      'lang',
-      LanguageEnum.EN
-    )
+    expect(document.documentElement).toHaveAttribute('lang', LANGUAGE.EN)
     expect(refresh).toHaveBeenCalledTimes(2)
   })
 })

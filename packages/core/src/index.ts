@@ -13,14 +13,14 @@ export type {
   RunQueryErrorDescriptorType
 } from '#src/errors/runQuery.type'
 export {
-  SERVICE_ERROR_CODE_ENUM,
+  SERVICE_ERROR_CODE,
   SERVICE_ERROR_MESSAGE_KEY_BY_CODE
 } from '#src/errors/serviceError.constant'
 export type { ServiceErrorCodeType } from '#src/errors/serviceError.type'
 export { REDACTED_SEGMENT } from '#src/observability/sanitizeQueryKey.constant'
 export { sanitizeQueryKey } from '#src/observability/sanitizeQueryKey.helper'
 export type { ISanitizeQueryKeyParams } from '#src/observability/sanitizeQueryKey.type'
-export { ANALYTICS_EVENT_ENUM } from '#src/ports/analytics/analyticsEvent.constant'
+export { ANALYTICS_EVENT } from '#src/ports/analytics/analyticsEvent.constant'
 export type { AnalyticsEventType } from '#src/ports/analytics/analyticsEvent.type'
 export { ANALYTICS_EVENT_PROPERTIES } from '#src/ports/analytics/analyticsProperties.constant'
 export type {
@@ -50,7 +50,7 @@ export type {
   IBackendClientProvider,
   ICreateBackendClientParams
 } from '#src/ports/client/IBackendClientProvider.type'
-export { CONSENT_STATUS_ENUM } from '#src/ports/consent/consentStatus.constant'
+export { CONSENT_STATUS } from '#src/ports/consent/consentStatus.constant'
 export type { ConsentStatusType } from '#src/ports/consent/consentStatus.type'
 export type { IConsentPort } from '#src/ports/consent/IConsentPort.type'
 export { createPublicImageDelivery } from '#src/ports/image-delivery/createPublicImageDelivery.helper'
@@ -70,7 +70,7 @@ export type {
   IObservabilityUser,
   ISetUserParams
 } from '#src/ports/observability/IObservabilityPort.type'
-export { OBSERVABILITY_LEVEL_ENUM } from '#src/ports/observability/observabilityLevel.constant'
+export { OBSERVABILITY_LEVEL } from '#src/ports/observability/observabilityLevel.constant'
 export type { ObservabilityLevelType } from '#src/ports/observability/observabilityLevel.type'
 export { createPassthroughOriginGuard } from '#src/ports/origin-guard/createPassthroughOriginGuard.helper'
 export type {
@@ -80,7 +80,7 @@ export type {
   IOriginGuardPort,
   IOriginGuardResult
 } from '#src/ports/origin-guard/IOriginGuardPort.type'
-export { ORIGIN_GUARD_REASON_ENUM } from '#src/ports/origin-guard/originGuardReason.constant'
+export { ORIGIN_GUARD_REASON } from '#src/ports/origin-guard/originGuardReason.constant'
 export type { OriginGuardReasonType } from '#src/ports/origin-guard/originGuardReason.type'
 export { createMemoryKeyValueStorage } from '#src/ports/storage/createMemoryKeyValueStorage.helper'
 export type {
@@ -88,4 +88,5 @@ export type {
   IStorageItemParams,
   IStorageKeyParams
 } from '#src/ports/storage/IKeyValueStoragePort.type'
-export { PII_KEYS, scrubPII } from '#src/utils/scrubPII.helper'
+export { PII_KEYS } from '#src/utils/scrubPII.constant'
+export { scrubPII } from '#src/utils/scrubPII.helper'

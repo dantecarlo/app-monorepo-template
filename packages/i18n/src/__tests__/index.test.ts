@@ -45,9 +45,9 @@ describe('@app/i18n', () => {
       'DEFAULT_LANGUAGE',
       'FALLBACK_LANGUAGE',
       'FORMATTING_LOCALE',
-      'LanguageEnum',
-      'SUPPORTED_LANGUAGES',
-      'resources'
+      'LANGUAGE',
+      'RESOURCES',
+      'SUPPORTED_LANGUAGES'
     ])
     expectTypeOf<SupportedLanguageType>().toEqualTypeOf<LanguageEnumType>()
     expectTypeOf<ILocaleResources['translation']>().toHaveProperty('app')
@@ -69,13 +69,13 @@ describe('@app/i18n', () => {
       'FORMATTING_LOCALE',
       'IAppTranslator',
       'ILocaleResources',
-      'LanguageEnum',
+      'LANGUAGE',
       'LanguageEnumType',
+      'RESOURCES',
       'SUPPORTED_LANGUAGES',
       'SupportedLanguageType',
       'TranslationKeyType',
-      'TranslationValuesType',
-      'resources'
+      'TranslationValuesType'
     ])
   })
 })

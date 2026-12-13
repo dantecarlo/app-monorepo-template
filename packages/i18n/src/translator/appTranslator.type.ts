@@ -1,7 +1,7 @@
 import type {
   SupportedLanguageType,
   TranslationKeysType
-} from '#src/locales/i18n.constant'
+} from '#src/locales/i18n.type'
 
 // Every dot-separated path from the root of a catalog shape to one of its
 // messages: a namespace, which holds messages, is not a path to a message.

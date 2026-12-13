@@ -1,6 +1,6 @@
 import {
-  LanguageEnum,
-  resources,
+  LANGUAGE,
+  RESOURCES,
   SUPPORTED_LANGUAGES,
   type SupportedLanguageType
 } from '@app/i18n'
@@ -266,8 +266,8 @@ const recordIn = ({
 })
 
 const RECORD: RecordType = {
-  [LanguageEnum.EN]: recordIn({ locale: LanguageEnum.EN }),
-  [LanguageEnum.ES]: recordIn({ locale: LanguageEnum.ES })
+  [LANGUAGE.EN]: recordIn({ locale: LANGUAGE.EN }),
+  [LANGUAGE.ES]: recordIn({ locale: LANGUAGE.ES })
 }
 
 const BRAND = 'Acme'
@@ -314,7 +314,7 @@ const toCatalog = ({
   asKeys: boolean
   locale: SupportedLanguageType
 }): CatalogType => {
-  const messages = resources[locale].translation
+  const messages = RESOURCES[locale].translation
   const shown = asKeys
     ? (toKeyMessages({
         messages: messages as unknown as Record<string, unknown>,

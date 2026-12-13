@@ -23,7 +23,7 @@ export const createPostHogAnalytics = <
 >(): IAnalyticsPort<TControlId> => ({
   track: ({ event, properties }: TrackParamsType<TControlId>): void => {
     const scrubbed = properties
-      ? scrubPII(pickTrackedProperties({ event, properties }))
+      ? scrubPII({ input: pickTrackedProperties({ event, properties }) })
       : undefined
     posthogClient.run({
       call: ({ client }) => {

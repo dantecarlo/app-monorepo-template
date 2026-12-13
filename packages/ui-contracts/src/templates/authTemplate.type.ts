@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react'
 
-import type { AuthFieldKindEnum } from '#src/templates/authTemplate.constant'
+// What a sign-in field holds; each app maps it to its own input props.
+export enum AuthFieldKindEnum {
+  EMAIL = 'email',
+  PASSWORD = 'password',
+  TEXT = 'text'
+}
 
 export interface IAuthTemplateFieldContract {
   helperText?: string

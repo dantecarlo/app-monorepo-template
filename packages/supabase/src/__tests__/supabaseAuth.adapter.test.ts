@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { createSupabaseAuthGateway } from '@/supabaseAuth.adapter'
 
-const makeSession = (overrides = {}) => ({
+const makeSession = ({ overrides = {} }: { overrides?: object } = {}) => ({
   access_token: 'token-abc',
   expires_at: 9999999,
   user: { id: 'user-1' },
@@ -15,7 +15,9 @@ const makeSubscription = () => ({
   }
 })
 
-const makeAuthMock = (sessionOverride?: object | null) => ({
+const makeAuthMock = ({
+  sessionOverride
+}: { sessionOverride?: object | null } = {}) => ({
   getSession: vi.fn().mockResolvedValue({
     data: {
       session:
@@ -31,14 +33,16 @@ const makeAuthMock = (sessionOverride?: object | null) => ({
   signOut: vi.fn().mockResolvedValue({ error: null })
 })
 
-const makeClient = (authMock = makeAuthMock()) =>
+const makeClient = ({ authMock = makeAuthMock() } = {}) =>
   ({ auth: authMock }) as unknown as Parameters<
     typeof createSupabaseAuthGateway
   >[0]['client']
 
 describe('createSupabaseAuthGateway', () => {
   test('getSession returns null when the SDK session is null', async () => {
-    const client = makeClient(makeAuthMock(null))
+    const client = makeClient({
+      authMock: makeAuthMock({ sessionOverride: null })
+    })
     const gateway = createSupabaseAuthGateway({ client })
 
     expect(await gateway.getSession()).toBeNull()
@@ -79,7 +83,7 @@ describe('createSupabaseAuthGateway', () => {
       data: { session: null },
       error: new Error('invalid credentials')
     })
-    const client = makeClient(authMock)
+    const client = makeClient({ authMock })
     const gateway = createSupabaseAuthGateway({ client })
 
     await expect(
@@ -89,7 +93,7 @@ describe('createSupabaseAuthGateway', () => {
 
   test('signOut delegates to the SDK', async () => {
     const authMock = makeAuthMock()
-    const client = makeClient(authMock)
+    const client = makeClient({ authMock })
     const gateway = createSupabaseAuthGateway({ client })
 
     await gateway.signOut()
@@ -108,7 +112,7 @@ describe('createSupabaseAuthGateway', () => {
         return makeSubscription()
       }
     )
-    const client = makeClient(authMock)
+    const client = makeClient({ authMock })
     const gateway = createSupabaseAuthGateway({ client })
     const onChange = vi.fn()
 
@@ -135,7 +139,7 @@ describe('createSupabaseAuthGateway', () => {
         return makeSubscription()
       }
     )
-    const client = makeClient(authMock)
+    const client = makeClient({ authMock })
     const gateway = createSupabaseAuthGateway({ client })
     const onChange = vi.fn()
 
@@ -149,7 +153,7 @@ describe('createSupabaseAuthGateway', () => {
     const sub = makeSubscription()
     const authMock = makeAuthMock()
     authMock.onAuthStateChange.mockReturnValue(sub)
-    const client = makeClient(authMock)
+    const client = makeClient({ authMock })
     const gateway = createSupabaseAuthGateway({ client })
 
     const subscription = gateway.onAuthStateChange({ onChange: vi.fn() })

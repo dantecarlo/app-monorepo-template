@@ -1,6 +1,6 @@
 import type { ServiceErrorCodeType } from '#src/errors/serviceError.type'
 
-export const SERVICE_ERROR_CODE_ENUM = {
+export const SERVICE_ERROR_CODE = {
   FORBIDDEN: 'FORBIDDEN',
   NETWORK_ERROR: 'NETWORK_ERROR',
   NOT_FOUND: 'NOT_FOUND',

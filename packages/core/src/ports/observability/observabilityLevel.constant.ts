@@ -1,4 +1,4 @@
-export const OBSERVABILITY_LEVEL_ENUM = {
+export const OBSERVABILITY_LEVEL = {
   DEBUG: 'debug',
   ERROR: 'error',
   FATAL: 'fatal',

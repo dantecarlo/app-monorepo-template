@@ -1,4 +1,4 @@
-import { ANALYTICS_EVENT_ENUM } from '#src/ports/analytics/analyticsEvent.constant'
+import { ANALYTICS_EVENT } from '#src/ports/analytics/analyticsEvent.constant'
 import type { AnalyticsEventType } from '#src/ports/analytics/analyticsEvent.type'
 
 // ---------------------------------------------------------------------------
@@ -18,9 +18,9 @@ import type { AnalyticsEventType } from '#src/ports/analytics/analyticsEvent.typ
 // ---------------------------------------------------------------------------
 
 export const ANALYTICS_EVENT_PROPERTIES = {
-  [ANALYTICS_EVENT_ENUM.CONTROL_PRESSED]: {
+  [ANALYTICS_EVENT.CONTROL_PRESSED]: {
     control_id: { type: 'controlId' },
     screen: { type: 'string' }
   },
-  [ANALYTICS_EVENT_ENUM.SCREEN_VIEWED]: { screen: { type: 'string' } }
+  [ANALYTICS_EVENT.SCREEN_VIEWED]: { screen: { type: 'string' } }
 } as const satisfies Readonly<Record<AnalyticsEventType, object>>

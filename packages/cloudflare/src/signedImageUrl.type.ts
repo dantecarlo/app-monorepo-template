@@ -1,7 +1,7 @@
-import type { SIGNED_IMAGE_URL_REJECTION_ENUM } from '#src/signedImageUrl.constant'
+import type { SIGNED_IMAGE_URL_REJECTION } from '#src/signedImageUrl.constant'
 
 export type SignedImageUrlRejectionType =
-  (typeof SIGNED_IMAGE_URL_REJECTION_ENUM)[keyof typeof SIGNED_IMAGE_URL_REJECTION_ENUM]
+  (typeof SIGNED_IMAGE_URL_REJECTION)[keyof typeof SIGNED_IMAGE_URL_REJECTION]
 
 export interface ISignImageUrlParams {
   expiresInSeconds: number

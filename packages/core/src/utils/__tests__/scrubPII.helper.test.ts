@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
-import { PII_KEYS, scrubPII } from '#src/utils/scrubPII.helper'
+import { PII_KEYS } from '#src/utils/scrubPII.constant'
+import { scrubPII } from '#src/utils/scrubPII.helper'
 
 // ---------------------------------------------------------------------------
 // PII_KEYS export shape

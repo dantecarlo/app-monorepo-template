@@ -1,5 +1,5 @@
 import {
-  ConsentStatusEnum,
+  CONSENT_STATUS,
   type ConsentStatusType,
   type IConsentPort
 } from '@app/core'
@@ -21,7 +21,7 @@ import {
   posthogConsentMode,
   startPostHogClient
 } from '@/lib/posthog/posthogClient.adapter'
-import { POST_HOG_CONSENT_MODE_ENUM } from '@/lib/posthog/posthogClient.constant'
+import { POSTHOG_CONSENT_MODE } from '@/lib/posthog/posthogClient.constant'
 
 /**
  * PostHog adapter for IConsentPort, the default of the consent composition
@@ -40,7 +40,7 @@ import { POST_HOG_CONSENT_MODE_ENUM } from '@/lib/posthog/posthogClient.constant
 export const createPostHogConsent = (): IConsentPort => {
   const isAsked =
     isPostHogAvailable &&
-    posthogConsentMode === POST_HOG_CONSENT_MODE_ENUM.OPT_IN
+    posthogConsentMode === POSTHOG_CONSENT_MODE.OPT_IN
   const choice = {
     count: 0,
     isFlagsPaused: false,
@@ -50,11 +50,11 @@ export const createPostHogConsent = (): IConsentPort => {
 
   return {
     getStatus: async (): Promise<ConsentStatusType> => {
-      if (!isAsked) return ConsentStatusEnum.NOT_REQUIRED
-      if (choice.isRevoked) return ConsentStatusEnum.DENIED
+      if (!isAsked) return CONSENT_STATUS.NOT_REQUIRED
+      if (choice.isRevoked) return CONSENT_STATUS.DENIED
       return choice.isGranted || hasGrantRecord()
-        ? ConsentStatusEnum.GRANTED
-        : ConsentStatusEnum.PENDING
+        ? CONSENT_STATUS.GRANTED
+        : CONSENT_STATUS.PENDING
     },
 
     grant: async (): Promise<void> => {

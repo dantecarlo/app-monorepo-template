@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import { describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
@@ -26,7 +26,7 @@ describe('Button', () => {
     expect(button).toBeDisabled()
     expect(
       screen.getByText(
-        resources[DEFAULT_LANGUAGE].translation.common.loading
+        RESOURCES[DEFAULT_LANGUAGE].translation.common.loading
       )
     ).toBeInTheDocument()
   })
@@ -70,14 +70,12 @@ describe('Button', () => {
 
   test('labels its loading indicator in the active language', () => {
     renderWithIntl({
-      locale: LanguageEnum.ES,
+      locale: LANGUAGE.ES,
       ui: <Button isLoading>Save</Button>
     })
 
     expect(
-      screen.getByText(
-        resources[LanguageEnum.ES].translation.common.loading
-      )
+      screen.getByText(RESOURCES[LANGUAGE.ES].translation.common.loading)
     ).toBeInTheDocument()
   })
 })

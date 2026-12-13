@@ -4,7 +4,6 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
 import type {
   IAppStorePersistOptions,
-  ICounterState,
   ICreateAppStoreParams
 } from '@/lib/store/createAppStore.type'
 import { act, renderHook } from '@/test/test.helper'
@@ -13,8 +12,17 @@ const INITIAL_LABEL = 'start'
 const CHANGED_LABEL = 'changed'
 const PERSIST_NAME = 'test-counter'
 
+// The shape of the state of the counter store the tests build.
+const counterState = {
+  count: 0,
+  double: (): void => undefined,
+  increment: (): void => undefined,
+  label: INITIAL_LABEL,
+  step: 1
+}
+
 // The fields a persisted counter keeps across a launch: the count only.
-const keepCount: IAppStorePersistOptions<ICounterState> = {
+const keepCount: IAppStorePersistOptions<typeof counterState> = {
   name: PERSIST_NAME,
   partialize: ({ state }) => ({ count: state.count })
 }
@@ -22,18 +30,16 @@ const keepCount: IAppStorePersistOptions<ICounterState> = {
 const counterParams = ({
   persist
 }: {
-  persist?: IAppStorePersistOptions<ICounterState>
-} = {}): ICreateAppStoreParams<ICounterState> => ({
+  persist?: IAppStorePersistOptions<typeof counterState>
+} = {}): ICreateAppStoreParams<typeof counterState> => ({
   initializer: ({ get, set }) => ({
-    count: 0,
+    ...counterState,
     double() {
       set({ count: get().count * 2 })
     },
     increment() {
       set({ count: get().count + 1 })
-    },
-    label: INITIAL_LABEL,
-    step: 1
+    }
   }),
   persist
 })

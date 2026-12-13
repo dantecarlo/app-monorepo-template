@@ -9,7 +9,7 @@
 // key or a properties object passed as a variable is invisible to one file.
 //
 // The PII list has one owner, PII_KEYS in
-// packages/core/src/utils/scrubPII.helper.ts. It is read from that
+// packages/core/src/utils/scrubPII.constant.ts. It is read from that
 // source at load and normalised as scrubPII normalises it, so the rule and the
 // scrub cannot disagree. A raw amount is refused beside it: the scrub leaves
 // `amount` unmasked by design, and the standard never sends one.

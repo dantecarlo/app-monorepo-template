@@ -27,29 +27,48 @@ const PROJECT = {
   url: 'https://project.supabase.co'
 }
 
+const REQUEST_COOKIES = [{ name: 'sb-session', value: 'token' }]
+const COOKIES_TO_SET = [
+  { name: 'sb-session', options: { path: '/' }, value: 'refreshed' }
+]
+const NO_STORE = { 'Cache-Control': 'private, no-store' }
+
 const cookies = {
-  getAll: () => [{ name: 'sb-session', value: 'token' }],
-  setAll: () => undefined
+  getAll: vi.fn(() => REQUEST_COOKIES),
+  setAll: vi.fn()
 }
+
+// The cookie methods the package handed the SDK's factory.
+const sdkCookies = () => mockCreateServerClient.mock.calls[0]?.[2]?.cookies
 
 describe('createSupabaseServerClient', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
     mockCreateServerClient.mockReturnValue(sdkClient)
   })
 
-  test('creates the SSR client over the cookie methods it is handed', () => {
+  test('creates the SSR client over the cookie store it is handed', () => {
     const client = createSupabaseServerClient({ ...PROJECT, cookies })
 
     expect(mockCreateServerClient).toHaveBeenCalledOnce()
     expect(mockCreateServerClient).toHaveBeenCalledWith(
       PROJECT.url,
       PROJECT.anonKey,
-      { cookies }
+      { cookies: expect.any(Object) }
     )
-    expect(mockCreateServerClient.mock.calls[0]?.[2]?.cookies).toBe(
-      cookies
-    )
+    expect(sdkCookies().getAll()).toBe(REQUEST_COOKIES)
     expect(fromBackendClient({ client })).toBe(sdkClient)
+  })
+
+  test('hands the store the cookies and headers the SDK sets, as one object', () => {
+    createSupabaseServerClient({ ...PROJECT, cookies })
+
+    sdkCookies().setAll(COOKIES_TO_SET, NO_STORE)
+
+    expect(cookies.setAll).toHaveBeenCalledExactlyOnceWith({
+      cookies: COOKIES_TO_SET,
+      headers: NO_STORE
+    })
   })
 
   test('returns the opaque backend client', () => {

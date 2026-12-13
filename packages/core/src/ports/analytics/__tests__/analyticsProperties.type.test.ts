@@ -15,7 +15,7 @@ const COMPILE_TIMEOUT_MS = 60_000
 const PACKAGE_FROM_TEST = '../../../../..'
 
 const prelude = [
-  "import { ANALYTICS_EVENT_ENUM, createNoopAnalytics, type IAnalyticsPort } from '#src/index'",
+  "import { ANALYTICS_EVENT, createNoopAnalytics, type IAnalyticsPort } from '#src/index'",
   "type ControlIdType = 'home.open_settings' | 'login.submit'",
   'const port: IAnalyticsPort = createNoopAnalytics()',
   'const listed = createNoopAnalytics<ControlIdType>()'
@@ -23,19 +23,19 @@ const prelude = [
 
 const SNIPPETS = {
   controlPressed: `${prelude}
-listed.track({ event: ANALYTICS_EVENT_ENUM.CONTROL_PRESSED, properties: { control_id: 'login.submit', screen: '/login' } })`,
+listed.track({ event: ANALYTICS_EVENT.CONTROL_PRESSED, properties: { control_id: 'login.submit', screen: '/login' } })`,
   extraKey: `${prelude}
-port.track({ event: ANALYTICS_EVENT_ENUM.SCREEN_VIEWED, properties: { email: 'a@b.c', screen: '/home' } })`,
+port.track({ event: ANALYTICS_EVENT.SCREEN_VIEWED, properties: { email: 'a@b.c', screen: '/home' } })`,
   label: `${prelude}
-listed.track({ event: ANALYTICS_EVENT_ENUM.CONTROL_PRESSED, properties: { control_id: 'login.submit', label: 'Sign in', screen: '/login' } })`,
+listed.track({ event: ANALYTICS_EVENT.CONTROL_PRESSED, properties: { control_id: 'login.submit', label: 'Sign in', screen: '/login' } })`,
   missingScreen: `${prelude}
-listed.track({ event: ANALYTICS_EVENT_ENUM.CONTROL_PRESSED, properties: { control_id: 'login.submit' } })`,
+listed.track({ event: ANALYTICS_EVENT.CONTROL_PRESSED, properties: { control_id: 'login.submit' } })`,
   noList: `${prelude}
-port.track({ event: ANALYTICS_EVENT_ENUM.CONTROL_PRESSED, properties: { control_id: 'login.submit', screen: '/login' } })`,
+port.track({ event: ANALYTICS_EVENT.CONTROL_PRESSED, properties: { control_id: 'login.submit', screen: '/login' } })`,
   outsideList: `${prelude}
-listed.track({ event: ANALYTICS_EVENT_ENUM.CONTROL_PRESSED, properties: { control_id: 'web.not_listed', screen: '/login' } })`,
+listed.track({ event: ANALYTICS_EVENT.CONTROL_PRESSED, properties: { control_id: 'web.not_listed', screen: '/login' } })`,
   screenViewed: `${prelude}
-port.track({ event: ANALYTICS_EVENT_ENUM.SCREEN_VIEWED, properties: { screen: '/items/:id' } })`
+port.track({ event: ANALYTICS_EVENT.SCREEN_VIEWED, properties: { screen: '/items/:id' } })`
 }
 
 const errors: Record<string, string[]> = {}

@@ -1,4 +1,4 @@
-import { ObservabilityLevelEnum } from '@app/core'
+import { OBSERVABILITY_LEVEL } from '@app/core'
 import {
   type IObservabilityPortHarness,
   runObservabilityPortContract
@@ -103,7 +103,7 @@ test('captureMessage sends a log record at the mapped level', async () => {
 
   adapter.captureMessage?.({
     context: { email: EMAIL, step: 'checkout' },
-    level: ObservabilityLevelEnum.WARNING,
+    level: OBSERVABILITY_LEVEL.WARNING,
     message: 'slow response'
   })
 
@@ -128,7 +128,7 @@ test('addBreadcrumb adds an exception step with the scrubbed data', async () => 
     {
       category: 'navigation',
       email: REDACTED,
-      level: ObservabilityLevelEnum.INFO,
+      level: OBSERVABILITY_LEVEL.INFO,
       route: '/items'
     }
   )
@@ -212,7 +212,7 @@ test('hands the calls made while PostHog loads to it in order, scrubbed', async 
   })
   expect(sdk.addExceptionStep).toHaveBeenCalledExactlyOnceWith(
     'opened the items',
-    { email: REDACTED, level: ObservabilityLevelEnum.INFO }
+    { email: REDACTED, level: OBSERVABILITY_LEVEL.INFO }
   )
   expect(sdk.identify).toHaveBeenCalledExactlyOnceWith('u1', {
     email: REDACTED

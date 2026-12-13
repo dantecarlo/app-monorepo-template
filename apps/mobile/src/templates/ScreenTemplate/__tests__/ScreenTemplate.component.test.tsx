@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { DataStatusEnum, ScreenFooterVariantEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -10,7 +10,7 @@ import type { IHostNode } from '@/test/hostNode.type'
 import { renderWithI18n } from '@/test/i18n.helper'
 import { fireEvent, screen } from '@/test/test.helper'
 
-const { translation } = resources[LanguageEnum.EN]
+const { translation } = RESOURCES[LANGUAGE.EN]
 const SCROLLED_Y = 120
 
 const headerRootStyle = () =>
@@ -31,7 +31,7 @@ const contentStyleOf = ({ text }: { text: string }) =>
 describe('ScreenTemplate', () => {
   test('renders the header and the content', () => {
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: (
         <ScreenTemplate.Root>
           <ScreenTemplate.Header backLabel="Back" title="Items" />
@@ -52,7 +52,7 @@ describe('ScreenTemplate', () => {
 
   test('a floating footer leaves room under the content', () => {
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: (
         <>
           <ScreenTemplate.Root>
@@ -89,7 +89,7 @@ describe('ScreenTemplate', () => {
   test('a list renders its data state under its header', () => {
     const onRetry = vi.fn()
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: (
         <ScreenTemplate.Root>
           <ScreenTemplate.List
@@ -116,7 +116,7 @@ describe('ScreenTemplate', () => {
 
   test('elevates the header once the content scrolls', () => {
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: (
         <ScreenTemplate.Root>
           <ScreenTemplate.Header backLabel="Back" title="Items" />

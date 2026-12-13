@@ -1,5 +1,5 @@
 import {
-  ObservabilityLevelEnum,
+  OBSERVABILITY_LEVEL,
   type ObservabilityLevelType
 } from '@app/core'
 
@@ -11,9 +11,9 @@ export const POSTHOG_LOG_LEVEL_BY_LEVEL: Record<
   ObservabilityLevelType,
   PostHogLogLevelType
 > = {
-  [ObservabilityLevelEnum.DEBUG]: 'debug',
-  [ObservabilityLevelEnum.ERROR]: 'error',
-  [ObservabilityLevelEnum.FATAL]: 'fatal',
-  [ObservabilityLevelEnum.INFO]: 'info',
-  [ObservabilityLevelEnum.WARNING]: 'warn'
+  [OBSERVABILITY_LEVEL.DEBUG]: 'debug',
+  [OBSERVABILITY_LEVEL.ERROR]: 'error',
+  [OBSERVABILITY_LEVEL.FATAL]: 'fatal',
+  [OBSERVABILITY_LEVEL.INFO]: 'info',
+  [OBSERVABILITY_LEVEL.WARNING]: 'warn'
 }

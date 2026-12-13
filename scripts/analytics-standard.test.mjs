@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------------------
 // docs/analytics.md is the standard every product event follows, and its
 // § Events lists every event of the closed list in packages/core. These tests
-// hold the two together: an event added to AnalyticsEventEnum without its
+// hold the two together: an event added to ANALYTICS_EVENT without its
 // row fails, and so does a section of the standard that goes missing.
 //
 // Usage:
@@ -19,7 +19,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const STANDARD_PATH = join(REPO_ROOT, 'docs', 'analytics.md')
 const EVENTS_PATH = join(
   REPO_ROOT,
-  'packages/core/src/ports/analytics/analyticsEvent.type.ts'
+  'packages/core/src/ports/analytics/analyticsEvent.constant.ts'
 )
 
 const EVENTS_HEADING = '## Events'
@@ -40,7 +40,7 @@ const LINE_END = /\r?\n/u
 
 // The body of the closed list, and each of its values.
 const ENUM_BODY =
-  /export const AnalyticsEventEnum = \{(?<body>[\s\S]*?)\} as const/u
+  /export const ANALYTICS_EVENT = \{(?<body>[\s\S]*?)\} as const/u
 const ENUM_VALUE = /^\s+[A-Z][A-Z0-9_]*: '(?<value>[a-z0-9_]+)',?$/gmu
 
 // The text of a section, from its heading to the next one of its level.
@@ -117,7 +117,7 @@ test('a section of the standard missing from the document is named', () => {
 
 test('the closed list is read from its source, whatever it holds', () => {
   const source = [
-    'export const AnalyticsEventEnum = {',
+    'export const ANALYTICS_EVENT = {',
     '  /** A doc comment. */',
     "  ORDER_PLACED: 'order_placed',",
     "  SIGNUP_COMPLETED: 'signup_completed'",

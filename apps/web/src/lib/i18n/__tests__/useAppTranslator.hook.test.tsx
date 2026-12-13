@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import type { ReactNode } from 'react'
 import { describe, expect, test } from 'vitest'
 
@@ -6,10 +6,10 @@ import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { renderHook } from '@/test/test.helper'
 
-const spanish = resources[LanguageEnum.ES].translation
+const spanish = RESOURCES[LANGUAGE.ES].translation
 
 const SpanishProvider = ({ children }: { children: ReactNode }) => (
-  <AppI18nProvider locale={LanguageEnum.ES} messages={spanish}>
+  <AppI18nProvider locale={LANGUAGE.ES} messages={spanish}>
     {children}
   </AppI18nProvider>
 )
@@ -43,6 +43,6 @@ describe('useAppTranslator', () => {
   test('reports the active locale', () => {
     const { result } = renderTranslator()
 
-    expect(result.current.locale).toBe(LanguageEnum.ES)
+    expect(result.current.locale).toBe(LANGUAGE.ES)
   })
 })
