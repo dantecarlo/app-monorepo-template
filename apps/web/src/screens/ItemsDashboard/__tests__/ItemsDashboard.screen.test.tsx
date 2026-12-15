@@ -19,7 +19,7 @@ vi.mock('@/services/Items', async (importActual) => {
 
 import { ItemsDashboardScreen } from '@/screens/ItemsDashboard/ItemsDashboard.screen'
 
-const messages = {
+const MESSAGES = {
   app: {
     name: 'Acme'
   },
@@ -65,7 +65,7 @@ const createWrapper = () => {
   const QueryWrapper = createQueryWrapper()
   const Wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryWrapper>
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         {children}
       </AppI18nProvider>
     </QueryWrapper>

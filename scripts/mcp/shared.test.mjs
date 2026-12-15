@@ -36,7 +36,7 @@ const CATALOG_PATH = '.agents/contracts/mcp-servers.json'
 const ORIGIN = 'http://127.0.0.1:3710'
 const CONFIG_PATH = '.mcp.json'
 // A .mcp.json server named like the context7 pin, which overrides it.
-const CLASHING_CONFIG = JSON.stringify({
+const clashingConfig = JSON.stringify({
   mcpServers: { context7: { args: ['context7.mjs'], command: 'node' } }
 })
 
@@ -195,14 +195,14 @@ test('a catalog that cannot be read, or a shared list the gate refuses, exits 1 
     shared: [{ ...CONTEXT7, url: urlOf({ name: 'context7' }) }]
   })
   const clashing = runWith({
-    configText: CLASHING_CONFIG,
+    configText: clashingConfig,
     origin: ORIGIN,
     shared: [CONTEXT7]
   })
   const spawned = withScratchTree({
     files: {
       [CATALOG_PATH]: catalogTextOf({ shared: [CONTEXT7] }),
-      [CONFIG_PATH]: CLASHING_CONFIG
+      [CONFIG_PATH]: clashingConfig
     },
     prefix: 'mcp-shared-',
     use: ({ root }) =>

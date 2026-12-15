@@ -26,32 +26,21 @@
 // legitimate use passes on its own shape.
 // ---------------------------------------------------------------------------
 
-const INNER_HTML = 'dangerouslySetInnerHTML'
-const ALL_CAPS = /^[A-Z][A-Z\d]*(?:_[A-Z\d]+)*$/u
-const ENUM_NAME = /^[A-Z][A-Za-z\d]*Enum$/u
-const JOIN = 'join'
-const STRINGIFY = 'stringify'
-const JSON_GLOBAL = 'JSON'
-const CONST_KIND = 'const'
-const DELETE = 'delete'
-
-const TYPE_WRAPPERS = new Set([
-  'ChainExpression',
-  'TSAsExpression',
-  'TSNonNullExpression',
-  'TSSatisfiesExpression',
-  'TSTypeAssertion'
-])
-const CONTAINERS = new Set(['ArrayExpression', 'ObjectExpression'])
-const PAIRS = new Set(['BinaryExpression', 'LogicalExpression'])
-
-const DEFINITION = {
-  enum: 'TSEnumName',
-  import: 'ImportBinding',
-  type: 'Type',
-  variable: 'Variable'
-}
-const NAMESPACE_IMPORT = 'ImportNamespaceSpecifier'
+import {
+  ALL_CAPS,
+  CONST_KIND,
+  CONTAINERS,
+  DEFINITION,
+  DELETE,
+  ENUM_NAME,
+  INNER_HTML,
+  JOIN,
+  JSON_GLOBAL,
+  NAMESPACE_IMPORT,
+  PAIRS,
+  STRINGIFY,
+  TYPE_WRAPPERS
+} from './inner-html.constant.mjs'
 
 // The expression under any cast, satisfies, non-null assertion or optional
 // chain.
@@ -67,15 +56,11 @@ const isAsConst = (node) =>
 // The variable a name resolves to, from the innermost scope out; null for a
 // name no scope declares.
 const variableOf = ({ node, sourceCode }) => {
-  for (
-    let scope = sourceCode.getScope(node);
-    scope !== null;
-    scope = scope.upper
-  ) {
-    const found = scope.set.get(node.name)
-    if (found) return found
-  }
-  return null
+  const lookup = ({ scope }) =>
+    scope === null
+      ? null
+      : (scope.set.get(node.name) ?? lookup({ scope: scope.upper }))
+  return lookup({ scope: sourceCode.getScope(node) })
 }
 
 // The one value definition of a variable, or null when it has none or

@@ -16,7 +16,7 @@
 //               every profile, strict only under strict
 //   cost        instant, seconds or minutes: what one run takes, declared
 //   blind       on the one step that blinds a gate: exported-cases, its
-//               companion exports CASES, which scripts/validate.test.mjs
+//               companion exports cases, which scripts/validate.test.mjs
 //               re-runs against `blindGate`; they must then fail
 //
 // Every root script named `verify:*` or `*:test` is a step, or an entry of
@@ -31,27 +31,29 @@
 // Pure: the runner reads the files and hands their contents in.
 // ---------------------------------------------------------------------------
 
-export const REGISTRY_FILE = '.agents/contracts/gates.json'
-export const CORE_CAPABILITY = 'core'
+import {
+  BLIND,
+  CORE_CAPABILITY,
+  COSTS,
+  GATE_SCRIPT,
+  KNOWN_KEYS,
+  NODE_MODULE,
+  OUTSIDE_KEYS,
+  PROFILES,
+  REGISTRY_FILE,
+  STAGES
+} from './registry.constant.mjs'
+export {
+  BLIND,
+  CORE_CAPABILITY,
+  COSTS,
+  GATE_SCRIPT,
+  PROFILES,
+  REGISTRY_FILE,
+  STAGES
+} from './registry.constant.mjs'
 
-// In run order: a step's stage is never earlier than the stage above it.
-export const STAGES = Object.freeze([
-  'preflight',
-  'workspace',
-  'repository'
-])
-
-// From the lightest: a profile runs every step whose profile is at or
-// before its own.
-export const PROFILES = Object.freeze(['standard', 'strict'])
-
-export const COSTS = Object.freeze(['instant', 'seconds', 'minutes'])
-
-export const BLIND = Object.freeze({ exported: 'exported-cases' })
-
-const BLINDS = Object.values(BLIND)
-const REQUIRED_KEYS = ['capability', 'cost', 'id', 'profile', 'stage']
-const KNOWN_KEYS = new Set([...REQUIRED_KEYS, 'blind', 'command'])
+const blinds = Object.values(BLIND)
 
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 
@@ -103,7 +105,7 @@ const stepProblems = ({ capabilities, entry, name, scripts }) => {
       ? []
       : oneOf({
           field: 'blind',
-          known: BLINDS,
+          known: blinds,
           name,
           value: entry.blind
         })),
@@ -120,7 +122,7 @@ const stepProblems = ({ capabilities, entry, name, scripts }) => {
 // The findings across steps: one id per step, and stages in run order.
 const orderProblems = ({ steps }) => {
   const seen = new Set()
-  let stage = 0
+  const latest = { stage: 0 }
   return steps.flatMap((entry) => {
     const problems = []
     if (seen.has(entry.id)) {
@@ -131,22 +133,16 @@ const orderProblems = ({ steps }) => {
     }
     seen.add(entry.id)
     const rank = STAGES.indexOf(entry.stage)
-    if (rank >= 0 && rank < stage) {
+    if (rank >= 0 && rank < latest.stage) {
       problems.push({
-        detail: `${entry.id}: its stage ${entry.stage} runs before ${STAGES[stage]}, the stage of a step above it; move it up to its stage`,
+        detail: `${entry.id}: its stage ${entry.stage} runs before ${STAGES[latest.stage]}, the stage of a step above it; move it up to its stage`,
         id: entry.id
       })
     }
-    stage = Math.max(stage, rank)
+    latest.stage = Math.max(latest.stage, rank)
     return problems
   })
 }
-
-// A root script that judges the repository or runs a suite: the registry
-// runs it as a step or lists it in `outside` with the reason it does not.
-export const GATE_SCRIPT = /^verify:|:test$/u
-
-const OUTSIDE_KEYS = new Set(['capability', 'reason', 'script'])
 
 // The findings of the `outside` list: each entry names a script the root
 // package.json defines and no step runs, the owner whose prune removes the
@@ -316,12 +312,6 @@ export const planRun = ({ profile, registry }) => {
     .filter((entry) => PROFILES.indexOf(entry.profile) <= rank)
     .map((entry) => ({ ...entry, command: stepCommand({ step: entry }) }))
 }
-
-// `node <file>.mjs [args]` reaches <file>.mjs; `node --test <file>.test.mjs`
-// reaches <file>.mjs, the module its one companion judges. A glob, several
-// files or another program reach no module.
-const NODE_MODULE =
-  /^node (?:(?<test>--test) )?(?<file>[\w@./-]+?)(?:\.test)?\.mjs(?:\s+(?<rest>.*))?$/u
 
 export const gateModuleOf = ({ script }) => {
   const groups = NODE_MODULE.exec(script.trim())?.groups

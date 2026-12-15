@@ -19,10 +19,11 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { gitFreeEnv } from './git-free-env.mjs'
-
-const HOOK_VARIABLES = ['GIT_DIR', 'GIT_INDEX_FILE']
-const GIT_DIR_NAME = '.git'
-const INDEX_NAME = 'index'
+import {
+  GIT_DIR_NAME,
+  HOOK_VARIABLES,
+  INDEX_NAME
+} from './hook-git-dir.constant.mjs'
 
 // Every file under `gitDir` with its size and modification time: a write
 // anywhere in it, to the config, the index, a ref or an object, changes it.

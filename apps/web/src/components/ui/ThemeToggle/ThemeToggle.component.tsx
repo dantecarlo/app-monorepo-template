@@ -17,7 +17,7 @@ export const ThemeToggle = ({
   return (
     <Toggle
       accessibilityLabel={
-        accessibilityLabel ?? t('auth.themeToggle.label')
+        accessibilityLabel ?? t({ key: 'auth.themeToggle.label' })
       }
       onValueChange={onValueChange}
       value={isLight}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useReducer, useState } from 'react'
 
 import { useSignIn } from '@/screens/Login/hooks/useSignIn.hook'
 import {
@@ -39,16 +39,22 @@ const validate = ({
  * field error (code-standards §19).
  */
 export const useLoginForm = (): IUseLoginFormResult => {
-  const [values, setValues] = useState<ILoginFormValues>(EMPTY_VALUES)
+  const [values, changeValues] = useReducer(
+    (prev: ILoginFormValues, change: Partial<ILoginFormValues>) => ({
+      ...prev,
+      ...change
+    }),
+    EMPTY_VALUES
+  )
   const [errors, setErrors] = useState<ILoginFormErrors>({})
   const { isPending: isSubmitting, mutate: signIn } = useSignIn()
 
   const onEmailChange = useCallback((email: string) => {
-    setValues((prev) => ({ ...prev, email }))
+    changeValues({ email })
   }, [])
 
   const onPasswordChange = useCallback((password: string) => {
-    setValues((prev) => ({ ...prev, password }))
+    changeValues({ password })
   }, [])
 
   const onSubmit = useCallback(() => {

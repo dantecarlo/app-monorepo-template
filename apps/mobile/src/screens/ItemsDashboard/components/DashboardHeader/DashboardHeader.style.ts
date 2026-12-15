@@ -1,4 +1,4 @@
-import { spacing } from '@app/tokens'
+import { SPACING } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 const BADGE_SIZE = 36
@@ -6,7 +6,7 @@ const BADGE_BORDER_RADIUS = 8
 const BADGE_FONT_SIZE = 16
 const BADGE_FONT_WEIGHT = '800' as const
 
-export const DASHBOARD_HEADER_STYLES = StyleSheet.create({
+export const dashboardHeaderStyles = StyleSheet.create({
   badge: {
     alignItems: 'center',
     borderRadius: BADGE_BORDER_RADIUS,
@@ -26,6 +26,6 @@ export const DASHBOARD_HEADER_STYLES = StyleSheet.create({
   wordmark: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: spacing.md
+    gap: SPACING.md
   }
 })

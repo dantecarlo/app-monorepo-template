@@ -40,10 +40,13 @@ export const ItemCard = ({ item }: IItemCardProps) => {
       {/* Time + status */}
       <div className={ITEM_CARD.RIGHT}>
         <span className={ITEM_CARD.TIME}>
-          {t(`items.age.${item.age.unit}`, { count: item.age.count })}
+          {t({
+            key: `items.age.${item.age.unit}`,
+            params: { count: item.age.count }
+          })}
         </span>
         <span className={STATUS_CLASS[item.status]}>
-          {t(`items.status.${item.status}`)}
+          {t({ key: `items.status.${item.status}` })}
         </span>
       </div>
     </div>

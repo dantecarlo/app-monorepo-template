@@ -7,7 +7,10 @@ import { renderHook } from '@/test/test.helper'
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }))
 
 vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
-  useAppTranslator: () => ({ locale: 'en', t: (key: string) => key })
+  useAppTranslator: () => ({
+    locale: 'en',
+    t: ({ key }: { key: string }) => key
+  })
 }))
 
 vi.mock('@/lib/routing', async () =>
@@ -18,15 +21,12 @@ vi.mock('@/lib/routing', async () =>
 
 import { useAbout } from '@/screens/About/hooks/useAbout.hook'
 
-type LinksSectionType = Extract<
-  InfoTemplateSectionType,
-  { kind: InfoSectionKindEnum.LINKS }
->
-
 const isLinks = (
   section: InfoTemplateSectionType
-): section is LinksSectionType =>
-  section.kind === InfoSectionKindEnum.LINKS
+): section is Extract<
+  InfoTemplateSectionType,
+  { kind: InfoSectionKindEnum.LINKS }
+> => section.kind === InfoSectionKindEnum.LINKS
 
 describe('useAbout', () => {
   beforeEach(() => {

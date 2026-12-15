@@ -19,10 +19,10 @@ describe('Divider', () => {
     expect(label.className).toBe(
       'font-body text-caption text-text-tertiary'
     )
-    for (const rule of [before, after]) {
+    ;[before, after].forEach((rule) => {
       expect(rule).toHaveAttribute('aria-hidden', 'true')
       expect(rule.className).toBe('h-px flex-1 bg-divider')
-    }
+    })
   })
 
   test('has no accessibility violations', async () => {

@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+// ---------------------------------------------------------------------------
+// verify-no-force — the sweep of the LAW "A check is never forced or skipped"
+// (AGENTS.md; harness/lint-rules LINT-11) over every tracked file: shell
+// scripts and git hooks, PowerShell scripts, CI workflows, JSON configs, the
+// shell fences of the docs, and JavaScript and TypeScript source. The no-force
+// hook refuses an agent's own command; this refuses the same force written
+// down in a file. A registered exception of AGENTS.md passes only in the files
+// its glob names.
+//
+// Run: pnpm verify:no-force, or pnpm verify:no-force --path <file> for one
+// file.
+// ---------------------------------------------------------------------------
+
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
+import { argv } from 'node:process'
+import { pathToFileURL } from 'node:url'
+
+import { defineGate, reportGate } from './gate/gate.mjs'
+import { REGISTERED_EXCEPTIONS } from './no-force-sweep.constant.mjs'
+import { isSwept, sweepFile } from './no-force-sweep.detect.mjs'
+import {
+  GLOB_SPECIAL,
+  PATH_FLAG,
+  REPO_ROOT
+} from './verify-no-force.constant.mjs'
+
+// `**` crosses folders, `*` stays inside one.
+const globToRegExp = ({ glob }) =>
+  new RegExp(
+    `^${glob
+      .split('**')
+      .map((part) =>
+        part
+          .split('*')
+          .map((piece) => piece.replaceAll(GLOB_SPECIAL, '\\$&'))
+          .join('[^/]*')
+      )
+      .join('.*')}$`,
+    'u'
+  )
+
+const isRegistered = ({ finding, path }) =>
+  REGISTERED_EXCEPTIONS.some(
+    ({ glob, option, program }) =>
+      finding.option === option &&
+      (finding.program ?? '').endsWith(program) &&
+      globToRegExp({ glob }).test(path)
+  )
+
+export const gate = defineGate({
+  claims:
+    'no tracked file forces or skips a check: no shell script, git hook, ' +
+    'PowerShell script, CI workflow step, JSON config command, shell fence ' +
+    'of a doc, or JavaScript and TypeScript process call passes a force or ' +
+    'skip option the no-force hook refuses, no workflow continues on error, ' +
+    'no call gets `force: true`, no test is skipped or left todo, and no ' +
+    'comment holds an inline lint, TypeScript, formatter or coverage ' +
+    'directive; a command the hook cannot read fails; the registered ' +
+    'exceptions of AGENTS.md pass in their own files only.',
+  id: 'verify-no-force',
+  notCovered:
+    'a command a file builds at run time from values it does not write as ' +
+    'literals, which is read word for word with those values as plain ' +
+    'words; an options object built apart from the call it reaches; a ' +
+    'test skipped at run time through its context (`t.skip()`); a ' +
+    'force in a file no reader takes (YAML other than the workflows, TOML, ' +
+    'SQL); and, as the hook, a force only the first of which a command ' +
+    'reports until it is fixed.',
+  run: ({ files }) =>
+    files.flatMap(({ path, text }) =>
+      sweepFile({ path, text })
+        .filter((finding) => !isRegistered({ finding, path }))
+        .map(({ detail, line }) => `${path}:${line} — ${detail}`)
+    )
+})
+
+const trackedPaths = () =>
+  spawnSync('git', ['ls-files', '-z'], { cwd: REPO_ROOT, encoding: 'utf8' })
+    .stdout.split('\0')
+    .filter((path) => path !== '')
+
+// Only when run: the companion imports the gate, and an exit at module scope
+// would end the test process on import.
+const main = () => {
+  const at = argv.indexOf(PATH_FLAG)
+  const paths = (at === -1 ? trackedPaths() : [argv[at + 1]])
+    .map((path) => path.replaceAll('\\', '/'))
+    .filter((path) => isSwept({ path }))
+  const files = paths.map((path) => ({
+    path,
+    text: readFileSync(isAbsolute(path) ? path : join(REPO_ROOT, path), 'utf8')
+  }))
+  reportGate({
+    context: { files },
+    denominator: `${files.length} tracked file(s)`,
+    gate
+  })
+}
+
+if (import.meta.url === pathToFileURL(argv[1]).href) main()

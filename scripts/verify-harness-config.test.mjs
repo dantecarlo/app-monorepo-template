@@ -42,7 +42,7 @@ const PASSED = 0
 const INDENT = 2
 
 // The schema this repository ships: every case judges against it.
-const SCHEMA = JSON.parse(
+const harnessSchema = JSON.parse(
   readFileSync(join(REPO_ROOT, HARNESS_CONFIG_SCHEMA), 'utf8')
 )
 
@@ -112,7 +112,7 @@ const contextOf =
   ({
     config = HEALTHY,
     configText = textOf({ value: config }),
-    schema = SCHEMA,
+    schema = harnessSchema,
     schemaText = textOf({ value: schema })
   } = {}) =>
   () => ({
@@ -131,7 +131,7 @@ const factsWith = ({ edit }) =>
 const schemaWith =
   ({ edit }) =>
   () =>
-    contextOf({ schema: edited({ edit, value: SCHEMA }) })()
+    contextOf({ schema: edited({ edit, value: harnessSchema }) })()
 
 const mergePolicyOf = ({ schema }) =>
   schema.properties.delivery.properties.mergePolicy
@@ -143,7 +143,7 @@ const findingsOf = ({ context }) => gate.run(context())
 const runGate = ({ config }) =>
   withScratchTree({
     files: {
-      [HARNESS_CONFIG_SCHEMA]: textOf({ value: SCHEMA }),
+      [HARNESS_CONFIG_SCHEMA]: textOf({ value: harnessSchema }),
       ...(config === null
         ? {}
         : { [HARNESS_CONFIG]: textOf({ value: config }) })
@@ -155,7 +155,7 @@ const runGate = ({ config }) =>
       })
   })
 
-export const CASES = [
+export const cases = [
   {
     context: contextOf(),
     expected: 0,
@@ -385,7 +385,7 @@ export const CASES = [
             enum: ['manual']
           }
         },
-        value: SCHEMA
+        value: harnessSchema
       })
     }),
     expected: 1,
@@ -394,7 +394,7 @@ export const CASES = [
   {
     context: contextOf({
       config: { ...HEALTHY, x: 'low-risk' },
-      schema: { ...SCHEMA, additionalProperties: { type: 'string' } }
+      schema: { ...harnessSchema, additionalProperties: { type: 'string' } }
     }),
     expected: 1,
     name: 'an additionalProperties type at the root, which the gate does not apply, is refused'
@@ -402,7 +402,7 @@ export const CASES = [
   {
     context: contextOf({
       config: { ...HEALTHY, x: 1 },
-      schema: { ...SCHEMA, additionalProperties: { const: 1 } }
+      schema: { ...harnessSchema, additionalProperties: { const: 1 } }
     }),
     expected: 1,
     name: 'an additionalProperties const at the root, which the gate does not apply, is refused'
@@ -457,7 +457,7 @@ export const CASES = [
   },
   {
     context: contextOf({
-      schemaText: textOf({ value: SCHEMA }).replace(
+      schemaText: textOf({ value: harnessSchema }).replace(
         '"mergePolicy": {',
         '"mergePolicy": {\n "enum": ["manual"],'
       )
@@ -793,7 +793,7 @@ const checks = [
     run: () => {
       const [finding] = findingsOf({
         context: contextOf({
-          schemaText: textOf({ value: SCHEMA }).replace(
+          schemaText: textOf({ value: harnessSchema }).replace(
             '"mergePolicy": {',
             '"mergePolicy": {\n "enum": ["manual"],'
           )
@@ -989,7 +989,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -999,7 +999,7 @@ const checks = [
     name: "the schema's merge policies are the ones the ticket skills name, manual the default",
     run: () => {
       const [section, setting] = MERGE_POLICY_KEY.split('.')
-      const policy = SCHEMA.properties[section].properties[setting]
+      const policy = harnessSchema.properties[section].properties[setting]
       assert.deepEqual(policy.enum, MERGE_POLICIES)
       assert.equal(policy.default, DEFAULT_MERGE_POLICY)
     }
@@ -1055,4 +1055,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

@@ -62,7 +62,7 @@ const scoutWith = ({ fields }) =>
 const scribeWith = ({ fields }) =>
   withScribe({ entry: { ...DECLARED[SCRIBE], ...fields } })
 
-export const CASES = [
+export const cases = [
   {
     context: context(),
     expected: 0,
@@ -382,7 +382,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -490,4 +490,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

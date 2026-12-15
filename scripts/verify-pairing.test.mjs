@@ -4,7 +4,7 @@
 // that must NOT fire. The rule names are asserted beside the counts, so a
 // detector that swapped two rules would not pass.
 //
-// CASES are exported, so scripts/validate.test.mjs re-runs them against the
+// cases are exported, so scripts/validate.test.mjs re-runs them against the
 // blinded gate, where they must fail.
 // ---------------------------------------------------------------------------
 
@@ -39,7 +39,7 @@ const foldersContext =
 
 const rulesOf = ({ findings }) => findings.map(({ rule }) => rule)
 
-export const CASES = [
+export const cases = [
   {
     context: domainContext({ files: PAIRED }),
     expected: 0,
@@ -84,7 +84,7 @@ export const CASES = [
   }
 ]
 
-const CHECKS = [
+const checks = [
   {
     name: 'finds every services folder under the screens of an app',
     run: () => {
@@ -143,4 +143,4 @@ const CHECKS = [
   }
 ]
 
-registerCases({ cases: CASES, checks: CHECKS, gate, meta: import.meta })
+registerCases({ cases, checks: checks, gate, meta: import.meta })

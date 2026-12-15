@@ -1,15 +1,10 @@
 import { createMemoryKeyValueStorage } from '@app/core'
-import { ThemeEnum } from '@app/tokens'
+import { THEME } from '@app/tokens'
 import { afterEach, expect, test, vi } from 'vitest'
 
-const THEME_KEY = 'app.theme'
+import type { ILoadParams } from '@/lib/theme/theme.type'
 
-interface ILoadParams {
-  /** What the device's appearance reports: the mock's dark by default. */
-  appearance?: 'dark' | 'light' | null
-  /** The theme an earlier session stored, if any. */
-  stored?: string
-}
+const THEME_KEY = 'app.theme'
 
 // A fresh launch: the project module that owns the device storage is
 // replaced by the in-memory storage of @app/core, and the theme config,
@@ -40,28 +35,28 @@ afterEach(() => {
 
 test('starts in the theme the device storage holds', async () => {
   const { colorScheme } = await launch({
-    appearance: ThemeEnum.DARK,
-    stored: ThemeEnum.LIGHT
+    appearance: THEME.DARK,
+    stored: THEME.LIGHT
   })
 
-  expect(colorScheme.set).toHaveBeenCalledWith(ThemeEnum.LIGHT)
-  expect(colorScheme.get()).toBe(ThemeEnum.LIGHT)
+  expect(colorScheme.set).toHaveBeenCalledWith(THEME.LIGHT)
+  expect(colorScheme.get()).toBe(THEME.LIGHT)
 })
 
 test('starts in the dark default when nothing is stored and the device has no appearance', async () => {
   const { colorScheme } = await launch({ appearance: null })
 
-  expect(colorScheme.set).toHaveBeenCalledWith(ThemeEnum.DARK)
-  expect(colorScheme.get()).toBe(ThemeEnum.DARK)
+  expect(colorScheme.set).toHaveBeenCalledWith(THEME.DARK)
+  expect(colorScheme.get()).toBe(THEME.DARK)
 })
 
 test('stores a chosen theme in the device storage and applies it', async () => {
   const { colorScheme, config, device } = await launch()
 
-  await config.setTheme(ThemeEnum.LIGHT)
+  await config.setTheme({ theme: THEME.LIGHT })
 
-  expect(await device.getItem({ key: THEME_KEY })).toBe(ThemeEnum.LIGHT)
-  expect(colorScheme.get()).toBe(ThemeEnum.LIGHT)
+  expect(await device.getItem({ key: THEME_KEY })).toBe(THEME.LIGHT)
+  expect(colorScheme.get()).toBe(THEME.LIGHT)
 })
 
 test('applies the start-up theme and a chosen one through applyTheme', async () => {
@@ -74,12 +69,12 @@ test('applies the start-up theme and a chosen one through applyTheme', async () 
     applyTheme.mockImplementation(actual.applyTheme)
     return { applyTheme }
   })
-  const { config } = await launch({ stored: ThemeEnum.LIGHT })
+  const { config } = await launch({ stored: THEME.LIGHT })
 
-  await config.setTheme(ThemeEnum.DARK)
+  await config.setTheme({ theme: THEME.DARK })
 
   expect(applyTheme.mock.calls).toEqual([
-    [{ theme: ThemeEnum.LIGHT }],
-    [{ theme: ThemeEnum.DARK }]
+    [{ theme: THEME.LIGHT }],
+    [{ theme: THEME.DARK }]
   ])
 })

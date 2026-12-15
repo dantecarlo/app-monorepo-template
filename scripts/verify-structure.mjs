@@ -20,9 +20,8 @@
 //   node scripts/verify-structure.mjs
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
 import { argv } from 'node:process'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 
 import {
   BARREL_FILE,
@@ -35,14 +34,8 @@ import {
   SRC_DIR
 } from '../eslint-local-rules/architecture.detect.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-
-export const BLOCK_RULE = Object.freeze({
-  BARREL: 'block-barrel-missing',
-  CASING: 'block-casing',
-  ENTRY: 'block-entry-missing'
-})
+import { BLOCK_RULE, REPO_ROOT } from './verify-structure.constant.mjs'
+export { BLOCK_RULE } from './verify-structure.constant.mjs'
 
 // Every way one block breaks its layer's shape.
 const blockFindings = ({ files, layer, name, shape }) => {

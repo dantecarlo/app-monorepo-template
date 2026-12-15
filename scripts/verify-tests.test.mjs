@@ -36,8 +36,8 @@ const TEST = "test('a case', () => {})\n"
 
 const WEB_PACKAGE = 'apps/web/package.json'
 const MOBILE_PACKAGE = 'apps/mobile/package.json'
-const WEB_MANIFEST = JSON.stringify({ name: '@app/web' })
-const MOBILE_MANIFEST = JSON.stringify({
+const webManifest = JSON.stringify({ name: '@app/web' })
+const mobileManifest = JSON.stringify({
   dependencies: { expo: '*', 'expo-router': '*' },
   name: '@app/mobile'
 })
@@ -82,8 +82,8 @@ const NESTED_LAYOUT = 'apps/mobile/src/app/(auth)/_layout.tsx'
 // `manifests` adds or replaces a package.json, by path, beside the two apps.
 const tree = ({ files, manifests = {} }) =>
   Object.fromEntries([
-    [WEB_PACKAGE, WEB_MANIFEST],
-    [MOBILE_PACKAGE, MOBILE_MANIFEST],
+    [WEB_PACKAGE, webManifest],
+    [MOBILE_PACKAGE, mobileManifest],
     ...Object.entries(manifests),
     ...files.map((path) => [path, path.includes('.test.') ? TEST : UNIT])
   ])
@@ -107,7 +107,7 @@ const runGate = ({ files, manifests }) =>
       })
   })
 
-export const CASES = [
+export const cases = [
   {
     context: walk({ files: [HELPER, HELPER_OWN] }),
     expected: 0,
@@ -413,7 +413,7 @@ const checks = [
   {
     name: 'every failing case fails against a blinded gate',
     run: () => {
-      const failing = CASES.filter(({ expected }) => expected > 0)
+      const failing = cases.filter(({ expected }) => expected > 0)
       const failures = runCases({
         cases: failing,
         gate: blindGate({ gate })
@@ -423,4 +423,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

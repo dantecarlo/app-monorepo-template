@@ -27,51 +27,23 @@
 // ---------------------------------------------------------------------------
 
 import { posix } from 'node:path'
-
-const WINDOWS = 'win32'
-const INIT_PID = 1
-// The processes POSIX reparents an orphan to besides pid 1: a user's
-// systemd and the init of a WSL session.
-const SUBREAPERS = [/^(?:\S*\/)?systemd\s+--user\b/u, /^\/init\b/u]
-const MS_PER_SECOND = 1000
-const BYTES_PER_MB = 1_048_576
-
-// The interpreters whose script is part of the entry, and their flags that
-// take the next argument as their value, run inline code, or name a module.
-const INTERPRETER = /(?:^|\/)(?:node(?:js)?|python[\d.]*w?)(?:\.exe)?$/iu
-const VALUE_FLAGS = new Set([
-  '-C',
-  '-W',
-  '-X',
-  '-r',
-  '--conditions',
-  '--experimental-loader',
-  '--import',
-  '--loader',
-  '--require'
-])
-const INLINE_FLAGS = new Set(['-c', '-e', '-p', '--eval', '--print'])
-// An inline-code flag with its code attached: `--eval=<code>`,
-// `--print=<code>`, or `-c`, `-e` or `-p` run together with it.
-const INLINE_ATTACHED = /^(?:--(?:eval|print)=|-[cep].)/u
-const MODULE_FLAG = '-m'
-// node's watch mode: its flags before the script. `--watch=<value>` is
-// watch mode whatever its value, and `--watch-path` takes the next argument
-// as its value, or its value inline after `=`. A flag that only starts like
-// one, `--watch-preserve-output`, starts no watch mode.
-const WATCH_FLAG = /^--watch(?:-path)?(?:=|$)/u
-const WATCH_PATH_FLAG = '--watch-path'
-// One argument of a command line: a double-quoted run, or a run of
-// anything but whitespace.
-const ARGUMENT = /"([^"]*)"|(\S+)/gu
-
-export const KEPT = Object.freeze({
-  AGELESS: 'a process in it has a start time the listing cannot read',
-  ANCESTRY: 'it holds the reaper or one of its ancestors',
-  SPARED: 'it holds a process the contract spares',
-  WATCH: 'a process in it runs in watch mode',
-  YOUNG: 'a process in it is younger than the grace period'
-})
+import {
+  ARGUMENT,
+  BYTES_PER_MB,
+  INIT_PID,
+  INLINE_ATTACHED,
+  INLINE_FLAGS,
+  INTERPRETER,
+  KEPT,
+  MODULE_FLAG,
+  MS_PER_SECOND,
+  SUBREAPERS,
+  VALUE_FLAGS,
+  WATCH_FLAG,
+  WATCH_PATH_FLAG,
+  WINDOWS
+} from './plan.constant.mjs'
+export { KEPT } from './plan.constant.mjs'
 
 const normalized = ({ path }) => posix.normalize(path.replaceAll('\\', '/'))
 
@@ -87,27 +59,21 @@ const watchSpan = ({ token }) => {
 // Where an interpreter's script is among `rest`, where its own arguments
 // start, and whether a flag before it runs it in watch mode: inline code is
 // no script.
-const scriptOf = ({ rest }) => {
-  let at = 0
-  let watch = false
-  while (at < rest.length) {
-    const token = rest[at]
-    const span = watchSpan({ token })
-    if (INLINE_FLAGS.has(token)) return { next: at + 2, script: null, watch }
-    if (INLINE_ATTACHED.test(token)) {
-      return { next: at + 1, script: null, watch }
-    }
-    if (token === MODULE_FLAG) {
-      return { next: at + 2, script: rest[at + 1] ?? null, watch }
-    }
-    if (span > 0) {
-      watch = true
-      at += span
-    } else if (VALUE_FLAGS.has(token)) at += 2
-    else if (token.startsWith('-')) at += 1
-    else return { next: at + 1, script: normalized({ path: token }), watch }
+const scriptOf = ({ at = 0, rest, watch = false }) => {
+  if (at >= rest.length) return { next: rest.length, script: null, watch }
+  const token = rest[at]
+  const span = watchSpan({ token })
+  if (INLINE_FLAGS.has(token)) return { next: at + 2, script: null, watch }
+  if (INLINE_ATTACHED.test(token)) {
+    return { next: at + 1, script: null, watch }
   }
-  return { next: rest.length, script: null, watch }
+  if (token === MODULE_FLAG) {
+    return { next: at + 2, script: rest[at + 1] ?? null, watch }
+  }
+  if (span > 0) return scriptOf({ at: at + span, rest, watch: true })
+  if (VALUE_FLAGS.has(token)) return scriptOf({ at: at + 2, rest, watch })
+  if (token.startsWith('-')) return scriptOf({ at: at + 1, rest, watch })
+  return { next: at + 1, script: normalized({ path: token }), watch }
 }
 
 /**
@@ -260,11 +226,12 @@ const treeOf = ({ index, root }) => {
 // The reaper and every ancestor that holds it.
 const ancestryOf = ({ index, selfPid }) => {
   const pids = new Set()
-  let process = index.byPid.get(selfPid)
-  while (process !== undefined && !pids.has(process.pid)) {
+  const climb = ({ process }) => {
+    if (process === undefined || pids.has(process.pid)) return
     pids.add(process.pid)
-    process = index.parentOf.get(process.pid)
+    climb({ process: index.parentOf.get(process.pid) })
   }
+  climb({ process: index.byPid.get(selfPid) })
   pids.add(selfPid)
   return pids
 }

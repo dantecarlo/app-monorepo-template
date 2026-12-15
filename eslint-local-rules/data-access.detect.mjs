@@ -23,16 +23,18 @@ import {
   collectImportSites,
   resolveEntry
 } from './dependency-seam.detect.mjs'
-
-export const DATA_ACCESS_FINDING = Object.freeze({
-  ADAPTER_BY_HAND: 'adapterByHand',
-  BRANCH_ON_ERROR: 'branchOnError',
-  EMPTY_ID_FALLBACK: 'emptyIdFallback',
-  ERROR_IN_SERVICE: 'errorInService',
-  THROW_IN_SERVICE: 'throwInService',
-  TRY_IN_SERVICE: 'tryInService',
-  VENDOR_IN_SEAM_TYPE: 'vendorInSeamType'
-})
+import {
+  ADAPTER_NAME_RE,
+  ADAPTER_OPTION,
+  ERROR_CONSTRUCTORS,
+  ERROR_NAME,
+  FALLBACK_OPERATORS,
+  ID_NAME_RE,
+  SEAM_TYPE_RE,
+  SERVICES_SOURCE_RE,
+  TEST_SEGMENT_RE
+} from './data-access.constant.mjs'
+export { DATA_ACCESS_FINDING } from './data-access.constant.mjs'
 
 const childNodes = (node) =>
   Object.entries(node)
@@ -58,9 +60,6 @@ const propertyNameOf = (node) =>
 // service-calls-runner
 // ---------------------------------------------------------------------------
 
-const ERROR_NAME = 'error'
-const ERROR_CONSTRUCTORS = new Set(['AppError', 'Error'])
-
 const namesError = (node) =>
   (node.type === 'Identifier' && node.name === ERROR_NAME) ||
   propertyNameOf(node) === ERROR_NAME
@@ -78,10 +77,6 @@ export const buildsError = ({ node }) =>
 // ---------------------------------------------------------------------------
 // adapter-only-in-wrapper
 // ---------------------------------------------------------------------------
-
-const SERVICES_SOURCE_RE = /(?:^|\/)services(?:\/|$)/u
-const ADAPTER_NAME_RE = /^adapt[A-Z]/u
-const ADAPTER_OPTION = 'adapter'
 
 // The names a module of a services folder exports as an adapter, among the
 // specifiers of one import declaration.
@@ -114,9 +109,6 @@ export const isAdapterOption = ({ identifier }) => {
 // no-empty-id-fallback
 // ---------------------------------------------------------------------------
 
-const ID_NAME_RE = /(?:^id|Id|_id)$/u
-const FALLBACK_OPERATORS = new Set(['??', '||'])
-
 const valueNameOf = (node) => {
   if (node.type === 'Identifier') return node.name
   if (node.type === 'ChainExpression') return valueNameOf(node.expression)
@@ -139,10 +131,6 @@ export const isEmptyIdFallback = ({ node }) =>
 // ---------------------------------------------------------------------------
 // seam-type-vendor-free
 // ---------------------------------------------------------------------------
-
-const SEAM_TYPE_RE =
-  /^apps\/[^/]+\/src\/lib\/(?:[^/]+\/)*[^/]+\.type\.ts$/u
-const TEST_SEGMENT_RE = /(?:^|\/)(?:__tests__|__mocks__)\//u
 
 // A lib seam's public type: a non-test `apps/*/src/lib/**/*.type.ts`.
 export const isSeamTypePath = ({ path }) =>

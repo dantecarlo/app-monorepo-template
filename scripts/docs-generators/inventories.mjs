@@ -19,18 +19,20 @@ import { join } from 'node:path'
 import { matchesAny } from '../manifest.mjs'
 
 import { firstSentence, readFrontmatter, renderTable } from './render.mjs'
-
-export const MAP_DOCUMENT = 'docs/maps/global-map.md'
-export const HARNESS_DOCUMENT = 'docs/harness.md'
-const SKILLS_FOLDER = '.claude/skills'
-const SKILL_FILE = 'SKILL.md'
-const AGENTS_FOLDER = '.agents/agents'
-const AGENT_SUFFIX = '.agent.md'
-const GATES_FILE = '.agents/contracts/gates.json'
-const MANIFEST_FILE = 'template.manifest.json'
-const CORE_OWNER = 'core'
-const USE_WHEN = 'USE WHEN:'
-const DO_NOT_USE = 'DO NOT USE:'
+import {
+  AGENTS_FOLDER,
+  AGENT_SUFFIX,
+  CORE_OWNER,
+  DO_NOT_USE,
+  GATES_FILE,
+  HARNESS_DOCUMENT,
+  MANIFEST_FILE,
+  MAP_DOCUMENT,
+  SKILLS_FOLDER,
+  SKILL_FILE,
+  USE_WHEN
+} from './inventories.constant.mjs'
+export { HARNESS_DOCUMENT, MAP_DOCUMENT } from './inventories.constant.mjs'
 
 /**
  * What a skill or an agent says it is: the first sentence of its description

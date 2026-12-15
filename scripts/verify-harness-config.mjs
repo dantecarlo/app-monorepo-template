@@ -35,71 +35,35 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const SINGULAR = 1
-
-export const HARNESS_CONFIG = '.agents/harness.config.json'
-export const HARNESS_CONFIG_SCHEMA =
-  '.agents/contracts/harness-config.schema.json'
-
-// Where the merge policy lives, read by the ticket skills (verify-skills).
-export const MERGE_POLICY_KEY = 'delivery.mergePolicy'
-
-export const FINDING_KIND = Object.freeze({
-  duplicate: 'duplicate-key',
-  forbidden: 'forbidden',
-  keyword: 'keyword',
-  missing: 'missing',
-  open: 'open-object',
-  required: 'required',
-  type: 'type',
-  unknownKey: 'unknown-key',
-  unreadable: 'unreadable',
-  value: 'value'
-})
-
-// What each file is for, said when it is gone.
-const MISSING_WHY = {
-  [HARNESS_CONFIG]:
-    "the project's harness settings (its workflow, merge policy and " +
-    'backend) and its identity are recorded nowhere else',
-  [HARNESS_CONFIG_SCHEMA]:
-    'nothing says which settings the harness config may hold'
-}
-
-// The keywords this gate reads. Annotations say something to the reader and
-// judge nothing; every other keyword in the schema is a finding.
-const ANNOTATIONS = [
-  '$comment',
-  '$schema',
-  'default',
-  'description',
-  'title'
-]
-const ASSERTIONS = [
-  'additionalProperties',
-  'const',
-  'else',
-  'enum',
-  'if',
-  'items',
-  'minLength',
-  'properties',
-  'required',
-  'then',
-  'type'
-]
-const KEYWORDS = [...ANNOTATIONS, ...ASSERTIONS]
-const BRANCHES = ['if', 'then', 'else']
-const ROOT_POINTER = '#'
-const CLOSED = '"additionalProperties": false'
+import {
+  BRANCHES,
+  CLOSED,
+  ESCAPE,
+  ESCAPE_WIDTH,
+  FINDING_KIND,
+  HARNESS_CONFIG,
+  HARNESS_CONFIG_SCHEMA,
+  HERE,
+  JSON_SPACE,
+  KEYWORDS,
+  MERGE_POLICY_KEY,
+  MISSING_WHY,
+  NOT_FOUND,
+  QUOTE,
+  ROOT_FLAG,
+  ROOT_POINTER,
+  SINGULAR,
+  VALUE_END
+} from './verify-harness-config.constant.mjs'
+export {
+  FINDING_KIND,
+  HARNESS_CONFIG,
+  HARNESS_CONFIG_SCHEMA,
+  MERGE_POLICY_KEY
+} from './verify-harness-config.constant.mjs'
 
 const isRecord = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -119,7 +83,7 @@ const isNumber = ({ value }) => Number.isFinite(value)
 // The types a schema may give, how each is tested, and how it reads. A
 // number's range is not read here (no `minimum`): the gate budget's ranges
 // are scripts/gate-budget.mjs's to judge.
-const TYPES = {
+const types = {
   array: { name: 'a list', test: isList },
   integer: { name: 'a whole number', test: isWholeNumber },
   number: { name: 'a number', test: isNumber },
@@ -240,12 +204,12 @@ const judgeSchema = ({ branch = false, pointer, schema }) => {
       })
     )
   const type =
-    Object.hasOwn(schema, 'type') && !Object.hasOwn(TYPES, schema.type)
+    Object.hasOwn(schema, 'type') && !Object.hasOwn(types, schema.type)
       ? [
           schemaFinding({
             detail:
               `${pointer} gives the type ${JSON.stringify(schema.type)}; ` +
-              `verify-harness-config reads ${listOf({ items: Object.keys(TYPES) })}`,
+              `verify-harness-config reads ${listOf({ items: Object.keys(types) })}`,
             kind: FINDING_KIND.keyword
           })
         ]
@@ -306,13 +270,13 @@ const judgeSchema = ({ branch = false, pointer, schema }) => {
 // --- The config, judged by the schema ---------------------------------------
 
 const judgeType = ({ path, schema, value }) =>
-  !Object.hasOwn(schema, 'type') || TYPES[schema.type].test({ value })
+  !Object.hasOwn(schema, 'type') || types[schema.type].test({ value })
     ? []
     : [
         configFinding({
           detail:
             `${settingOf({ path })} is ${describeValue({ value })}; it is ` +
-            TYPES[schema.type].name,
+            types[schema.type].name,
           kind: FINDING_KIND.type
         })
       ]
@@ -458,14 +422,6 @@ const judgeValue = ({ path, reason, schema, value }) => {
 
 // --- Repeated keys -----------------------------------------------------------
 
-// JSON whitespace, the characters a number or a literal ends at, and the
-// width of an escape's first two characters, which the scan steps over.
-const JSON_SPACE = [' ', '\t', '\n', '\r']
-const VALUE_END = [',', ']', '}']
-const QUOTE = '"'
-const ESCAPE = '\\'
-const ESCAPE_WIDTH = 2
-
 // Every key path a JSON text gives more than once in one object, once each.
 // JSON.parse keeps the last value of a repeated key, while a reader of the
 // text may act on the first, so a file that repeats one says two things. The
@@ -503,13 +459,15 @@ export const repeatedKeysOf = ({ text }) => {
       cursor.at += 1
       return
     }
-    for (let index = 0; ; index += 1) {
+    const readFrom = ({ index }) => {
       member({ index })
       skipSpace()
       const separator = peek()
       cursor.at += 1
       if (separator === close) return
+      readFrom({ index: index + 1 })
     }
+    readFrom({ index: 0 })
   }
   const readObject = ({ path }) => {
     const seen = new Set()

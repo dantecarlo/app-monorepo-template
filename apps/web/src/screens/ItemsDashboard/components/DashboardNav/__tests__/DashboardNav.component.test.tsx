@@ -5,7 +5,7 @@ import { DashboardNav } from '@/screens/ItemsDashboard/components/DashboardNav/D
 import { withCopy } from '@/test/intl.helper'
 import { render, screen } from '@/test/test.helper'
 
-const messages = {
+const MESSAGES = {
   items: {
     dashboard: {
       nav: {
@@ -22,7 +22,7 @@ const messages = {
 describe('DashboardNav', () => {
   test('renders all nav items', () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <DashboardNav activeId="home" onItemPress={() => {}} />
       </AppI18nProvider>
     )
@@ -34,7 +34,7 @@ describe('DashboardNav', () => {
 
   test('marks the active item as selected', () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <DashboardNav activeId="home" onItemPress={() => {}} />
       </AppI18nProvider>
     )

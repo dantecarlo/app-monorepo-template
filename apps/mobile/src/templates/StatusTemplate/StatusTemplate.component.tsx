@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { StatusMessage } from '@/components/ui/StatusMessage'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
 import { STATUS_TEMPLATE_MESSAGE_TONE } from '@/templates/StatusTemplate/StatusTemplate.constant'
-import { STATUS_TEMPLATE_STYLES as styles } from '@/templates/StatusTemplate/StatusTemplate.style'
+import { statusTemplateStyles as styles } from '@/templates/StatusTemplate/StatusTemplate.style'
 import type { StatusTemplatePropsType } from '@/templates/StatusTemplate/StatusTemplate.type'
 
 // No header: a status screen offers its actions, and a wall no way back.

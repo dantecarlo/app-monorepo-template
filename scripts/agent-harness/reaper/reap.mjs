@@ -32,24 +32,27 @@
 //   node scripts/agent-harness/reaper/reap.mjs --json | --quiet
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import { loadContract } from './contract.mjs'
-import { holderRuns, LOCK_PATH, lockHolder, takeLock } from './lock.mjs'
+import {
+  holderRuns,
+  lockHolder,
+  lockPath as defaultLockPath,
+  takeLock
+} from './lock.mjs'
 import { planReap } from './plan.mjs'
 import { endTrees, listProcesses } from './platform.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-export const OWN_ROOT = resolve(HERE, '..', '..', '..')
-
-const LABEL = 'reap'
-const OPTIONS = ['--dry-run', '--json', '--kill', '--quiet']
-const USAGE = 'use --dry-run (the default), --kill, --json or --quiet'
-const EXIT = Object.freeze({ FAILED: 1, OK: 0 })
-const MS_PER_SECOND = 1000
-const SECONDS = Object.freeze({ day: 86_400, hour: 3600, minute: 60 })
-const MIN_TIMEOUT_MS = 1
+import {
+  CHANGED,
+  EXIT,
+  LABEL,
+  MIN_TIMEOUT_MS,
+  MS_PER_SECOND,
+  OPTIONS,
+  OWN_ROOT,
+  SECONDS,
+  USAGE
+} from './reap.constant.mjs'
+export { OWN_ROOT } from './reap.constant.mjs'
 
 const optionsFrom = ({ argv }) => {
   const unknown = argv.filter((arg) => !OPTIONS.includes(arg))
@@ -132,8 +135,6 @@ const reportDryRun = ({ contract, options, plan, stdout }) => {
   )
 }
 
-const CHANGED = 'its pid no longer names the process it planned to end'
-
 const reportKill = ({
   changed,
   contract,
@@ -215,6 +216,15 @@ const sortByIdentity = ({ before, candidates, processes }) => {
   }
 }
 
+// What `run` returns, or the error it throws, as one value.
+const attempt = async ({ run }) => {
+  try {
+    return { failed: false, value: await run() }
+  } catch (error) {
+    return { error, failed: true }
+  }
+}
+
 // The kill phase, under the lock: the second listing, then the kills of the
 // trees whose identity held, `processes` being the listing the plan read.
 const killPlanned = async ({
@@ -229,17 +239,25 @@ const killPlanned = async ({
   const report = ({ changed = [], results = [] } = {}) =>
     reportKill({ changed, contract, options, plan, results, stderr, stdout })
   if (plan.candidates.length === 0 || run.remainingMs() <= 0) return report()
-  let again
-  try {
-    again = await listProcesses({
-      platform: run.platform,
-      spawn: run.spawn,
-      timeoutMs: Math.max(MIN_TIMEOUT_MS, run.remainingMs())
-    })
-  } catch (error) {
-    stderr(listingFailure({ contract, error, when: ' before the kills' }))
+  const second = await attempt({
+    run: () =>
+      listProcesses({
+        platform: run.platform,
+        spawn: run.spawn,
+        timeoutMs: Math.max(MIN_TIMEOUT_MS, run.remainingMs())
+      })
+  })
+  if (second.failed) {
+    stderr(
+      listingFailure({
+        contract,
+        error: second.error,
+        when: ' before the kills'
+      })
+    )
     return EXIT.FAILED
   }
+  const again = second.value
   const { changed, unchanged } = sortByIdentity({
     before: processes,
     candidates: plan.candidates,
@@ -293,7 +311,7 @@ export const runReaper = async ({
   argv,
   clock = Date.now,
   contract,
-  lockPath = LOCK_PATH,
+  lockPath = defaultLockPath,
   platform = process.platform,
   selfPid = process.pid,
   signal,
@@ -307,17 +325,20 @@ export const runReaper = async ({
     stderr(`${LABEL}: ${options.problem}; ${USAGE}`)
     return EXIT.FAILED
   }
-  let lock = null
-  if (options.kill) {
-    try {
-      lock =
-        takeLock({ path: lockPath }) ??
-        (await takeLockOfEndedHolder({ contract, lockPath, platform, spawn }))
-    } catch (error) {
-      stderr(`${LABEL}: cannot take the lock ${lockPath}: ${error.message}`)
-      return EXIT.FAILED
-    }
-    if (lock === null) return lockedOut({ lockPath, options, stdout })
+  const taken = options.kill
+    ? await attempt({
+        run: async () =>
+          takeLock({ path: lockPath }) ??
+          (await takeLockOfEndedHolder({ contract, lockPath, platform, spawn }))
+      })
+    : { failed: false, value: null }
+  if (taken.failed) {
+    stderr(`${LABEL}: cannot take the lock ${lockPath}: ${taken.error.message}`)
+    return EXIT.FAILED
+  }
+  const lock = taken.value
+  if (options.kill && lock === null) {
+    return lockedOut({ lockPath, options, stdout })
   }
   try {
     const deadline = clock() + contract.boundSeconds * MS_PER_SECOND
@@ -328,17 +349,19 @@ export const runReaper = async ({
       sleep,
       spawn
     }
-    let processes
-    try {
-      processes = await listProcesses({
-        platform,
-        spawn,
-        timeoutMs: Math.max(MIN_TIMEOUT_MS, run.remainingMs())
-      })
-    } catch (error) {
-      stderr(listingFailure({ contract, error, when: '' }))
+    const listed = await attempt({
+      run: () =>
+        listProcesses({
+          platform,
+          spawn,
+          timeoutMs: Math.max(MIN_TIMEOUT_MS, run.remainingMs())
+        })
+    })
+    if (listed.failed) {
+      stderr(listingFailure({ contract, error: listed.error, when: '' }))
       return EXIT.FAILED
     }
+    const processes = listed.value
     const plan = planReap({ contract, now: clock(), platform, processes, selfPid })
     if (!options.kill) {
       reportDryRun({ contract, options, plan, stdout })
@@ -359,14 +382,13 @@ export const runReaper = async ({
 }
 
 const main = async () => {
-  let contract
-  try {
-    contract = loadContract({ root: OWN_ROOT })
-  } catch (error) {
-    console.error(`${LABEL}: ${error.message}`)
+  const loaded = await attempt({ run: () => loadContract({ root: OWN_ROOT }) })
+  if (loaded.failed) {
+    console.error(`${LABEL}: ${loaded.error.message}`)
     process.exitCode = EXIT.FAILED
     return
   }
+  const contract = loaded.value
   // The last word on the bound: whatever still runs then, the process ends.
   setTimeout(() => {
     console.error(

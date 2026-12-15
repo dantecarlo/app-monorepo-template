@@ -1,19 +1,17 @@
 import { describe, expect, test, vi } from 'vitest'
 
 import { fromAppQueryClient } from '@/lib/query/appQueryClient.adapter'
-import {
-  createQueryClient,
-  type ICreateQueryClientParams
-} from '@/lib/query/createQueryClient.helper'
+import { createQueryClient } from '@/lib/query/createQueryClient.helper'
+import type { ICreateQueryClientParams } from '@/lib/query/createQueryClient.type'
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 
 // The limit every items list key below is built with.
 const LIST_LIMIT = 50
 
 // The TanStack client under the app's opaque one, so a test reads its cache.
-const clientOf = (params?: ICreateQueryClientParams) =>
-  fromAppQueryClient({ client: createQueryClient(params) })
+const clientOf = ({ onCaptureError }: ICreateQueryClientParams = {}) =>
+  fromAppQueryClient({ client: createQueryClient({ onCaptureError }) })
 
 const listKeyOf = ({ search }: { search: string }) =>
   toQueryKey({
@@ -68,13 +66,13 @@ describe('createQueryClient', () => {
       .catch(() => undefined)
 
     expect(spy).toHaveBeenCalledTimes(1)
-    expect(spy).toHaveBeenCalledWith(
-      error,
-      expect.objectContaining({
+    expect(spy).toHaveBeenCalledWith({
+      ctx: expect.objectContaining({
         queryKey: ['items', '[redacted]', 'list'],
         source: 'queryCache'
-      })
-    )
+      }),
+      error
+    })
   })
 
   test('redacts the search text of an items list key on query failure', async () => {
@@ -92,13 +90,13 @@ describe('createQueryClient', () => {
       })
       .catch(() => undefined)
 
-    expect(spy).toHaveBeenCalledWith(
-      error,
-      expect.objectContaining({
+    expect(spy).toHaveBeenCalledWith({
+      ctx: expect.objectContaining({
         queryKey: ['items', 'list', '[redacted]'],
         source: 'queryCache'
-      })
-    )
+      }),
+      error
+    })
   })
 
   test('redacts a list search that equals a registered segment on query failure', async () => {
@@ -117,13 +115,13 @@ describe('createQueryClient', () => {
       .catch(() => undefined)
 
     expect(spy).toHaveBeenCalledOnce()
-    expect(spy).toHaveBeenCalledWith(
-      error,
-      expect.objectContaining({
+    expect(spy).toHaveBeenCalledWith({
+      ctx: expect.objectContaining({
         queryKey: ['items', 'list', '[redacted]'],
         source: 'queryCache'
-      })
-    )
+      }),
+      error
+    })
   })
 
   test('calls onCaptureError with mutationCache source on mutation failure', async () => {
@@ -142,10 +140,10 @@ describe('createQueryClient', () => {
       .execute(undefined)
       .catch(() => undefined)
 
-    expect(spy).toHaveBeenCalledWith(
-      error,
-      expect.objectContaining({ source: 'mutationCache' })
-    )
+    expect(spy).toHaveBeenCalledWith({
+      ctx: expect.objectContaining({ source: 'mutationCache' }),
+      error
+    })
   })
 
   test('works without an onCaptureError param (default no-op)', async () => {
@@ -200,13 +198,13 @@ describe('createQueryClient', () => {
         .catch(() => undefined)
 
       expect(spy).toHaveBeenCalledOnce()
-      expect(spy).toHaveBeenCalledWith(
-        expect.any(Error),
-        expect.objectContaining({
+      expect(spy).toHaveBeenCalledWith({
+        ctx: expect.objectContaining({
           queryKey: [queryKey[0], queryKey[1], '[redacted]'],
           source: 'queryCache'
-        })
-      )
+        }),
+        error: expect.any(Error)
+      })
     }
   )
 })

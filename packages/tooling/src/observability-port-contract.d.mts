@@ -50,7 +50,7 @@ export interface IObservabilityPortContractCase {
 }
 
 /** The contract cases, in the order they register. */
-export declare const OBSERVABILITY_PORT_CONTRACT: readonly IObservabilityPortContractCase[]
+export declare const observabilityPortContract: readonly IObservabilityPortContractCase[]
 
 /** Registers one test per contract case, through the caller's runner. */
 export declare const runObservabilityPortContract: (params: {

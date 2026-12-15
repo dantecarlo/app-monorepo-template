@@ -9,44 +9,29 @@
 // key or a properties object passed as a variable is invisible to one file.
 //
 // The PII list has one owner, PII_KEYS in
-// packages/core/src/utils/scrubPII.helper.ts. It is read from that
+// packages/core/src/utils/scrubPII.constant.ts. It is read from that
 // source at load and normalised as scrubPII normalises it, so the rule and the
 // scrub cannot disagree. A raw amount is refused beside it: the scrub leaves
 // `amount` unmasked by design, and the standard never sends one.
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const PII_KEYS_FILE = resolve(
-  HERE,
-  '..',
-  'packages/core/src/utils/scrubPII.helper.ts'
-)
-
-const TRACK_METHOD = 'track'
-const PROPERTIES_KEY = 'properties'
-
-const PII_KEYS_DECLARATION =
-  /export const PII_KEYS\b[^=]*=\s*new Set\(\[([^\]]*)\]\)/u
-const QUOTED_KEY = /'([^']+)'/gu
-const LINE_COMMENT = /\/\/[^\n]*/gu
-const LIST_PUNCTUATION = /[\s,]/gu
-const UNREAD_SHOWN = 40
-const NON_ALPHANUMERIC = /[^a-z0-9]/gu
-
-const AMOUNT = 'amount'
-
-export const ORIGIN_KEYS = Object.freeze([
-  'distribution',
-  'environment',
-  'is_internal',
-  'surface'
-])
-
-const SNAKE_CASE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u
+import {
+  AMOUNT,
+  LINE_COMMENT,
+  LIST_PUNCTUATION,
+  NON_ALPHANUMERIC,
+  ORIGIN_KEYS,
+  PII_KEYS_DECLARATION,
+  PII_KEYS_FILE,
+  PROPERTIES_KEY,
+  QUOTED_KEY,
+  SNAKE_CASE,
+  TRACK_METHOD,
+  TYPE_WRAPPERS,
+  UNREAD_SHOWN
+} from './analytics-property.constant.mjs'
+export { ORIGIN_KEYS } from './analytics-property.constant.mjs'
 
 export const normalizeKey = (key) =>
   key.toLowerCase().replace(NON_ALPHANUMERIC, '')
@@ -73,20 +58,20 @@ export const readPiiKeys = ({ file, source }) => {
   return keys
 }
 
-export const ANALYTICS_PII_KEYS = Object.freeze(
+export const analyticsPiiKeys = Object.freeze(
   readPiiKeys({
     file: PII_KEYS_FILE,
     source: readFileSync(PII_KEYS_FILE, 'utf8')
   })
 )
 
-const NORMALIZED_PII_KEYS = new Set(ANALYTICS_PII_KEYS.map(normalizeKey))
+const normalizedPiiKeys = new Set(analyticsPiiKeys.map(normalizeKey))
 
 export const isPiiPropertyKey = ({ key, piiKeys = null }) => {
   const normalized = normalizeKey(key)
   const listed =
     piiKeys === null
-      ? NORMALIZED_PII_KEYS
+      ? normalizedPiiKeys
       : new Set(piiKeys.map(normalizeKey))
   return listed.has(normalized) || normalized.endsWith(AMOUNT)
 }
@@ -105,14 +90,6 @@ const keyNameOf = (property) => {
     return property.key.value
   return null
 }
-
-const TYPE_WRAPPERS = new Set([
-  'ChainExpression',
-  'TSAsExpression',
-  'TSNonNullExpression',
-  'TSSatisfiesExpression',
-  'TSTypeAssertion'
-])
 
 // The expression under any cast, satisfies, non-null assertion or optional
 // chain.

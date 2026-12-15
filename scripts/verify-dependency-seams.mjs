@@ -63,28 +63,14 @@ import {
   WORKSPACE_GROUPS
 } from './eslint-config.detect.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
+import {
+  ESLINT_CONFIG,
+  REPO_ROOT,
+  SKIPPED_DIRS,
+  SOURCE_FILE
+} from './verify-dependency-seams.constant.mjs'
 
 export { FINDING_KIND }
-
-const REPO_ROOT = resolve(import.meta.dirname, '..')
-const ESLINT_CONFIG = join(REPO_ROOT, 'eslint.config.mjs')
-
-const SOURCE_FILE = /\.[cm]?[jt]sx?$/u
-// Folders never walked: dependencies, caches and build output.
-const SKIPPED_DIRS = new Set([
-  '.expo',
-  '.next',
-  '.turbo',
-  '.vercel',
-  'android',
-  'build',
-  'coverage',
-  'dist',
-  'dist-web',
-  'ios',
-  'node_modules',
-  'out'
-])
 
 const toPosix = (path) => path.replaceAll('\\', '/')
 

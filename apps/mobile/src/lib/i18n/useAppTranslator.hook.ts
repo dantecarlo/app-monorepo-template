@@ -7,9 +7,13 @@ import {
 } from '@app/i18n'
 import { useTranslation } from 'react-i18next'
 
+import type { IToSupportedLanguageParams } from '@/lib/i18n/i18n.type'
+
 // i18next's active language is one the config started or switched to; any
 // other value reads as the default.
-const toSupportedLanguage = (value: string): SupportedLanguageType =>
+const toSupportedLanguage = ({
+  value
+}: IToSupportedLanguageParams): SupportedLanguageType =>
   (SUPPORTED_LANGUAGES as ReadonlyArray<string>).includes(value)
     ? (value as SupportedLanguageType)
     : DEFAULT_LANGUAGE
@@ -26,8 +30,7 @@ export const useAppTranslator = (): IAppTranslator => {
     has: (key: string): key is TranslationKeyType =>
       i18n.exists(key) &&
       typeof translate(key, { returnObjects: true }) === 'string',
-    locale: toSupportedLanguage(i18n.language),
-    t: (...[key, values]: Parameters<IAppTranslator['t']>) =>
-      translate(key, values)
+    locale: toSupportedLanguage({ value: i18n.language }),
+    t: ({ key, params }) => translate(key, params)
   }
 }

@@ -19,52 +19,24 @@ import {
   namesOpenMigration,
   packageNameOf,
   SEAM_ALLOWLIST_FILE,
-  SEAM_FINDING,
   TYPES
 } from '../eslint-local-rules/dependency-seam.detect.mjs'
+import {
+  ALLOWLIST_KEYS,
+  ENTRY_KEYS,
+  FINDING_KIND,
+  MIGRATION_KEYS,
+  PATTERN_MARK,
+  REGISTRY_KEYS,
+  VIOLATION_TEXT
+} from './dependency-seams.constant.mjs'
+export {
+  DEPENDENCY_FIELDS,
+  FINDING_KIND
+} from './dependency-seams.constant.mjs'
 
-export const FINDING_KIND = Object.freeze({
-  allowlistDuplicate: 'allowlist-duplicate',
-  allowlistMalformed: 'allowlist-malformed',
-  allowlistStale: 'allowlist-stale',
-  allowlistUnlisted: 'allowlist-unlisted',
-  migrationStale: 'migration-stale',
-  registryMalformed: 'registry-malformed',
-  staleEntry: 'stale-entry',
-  unlinted: 'unlinted',
-  unmatchedGlob: 'unmatched-glob',
-  unparsed: 'unparsed',
-  unreadableManifest: 'unreadable-manifest',
-  unregisteredDependency: 'unregistered-dependency'
-})
-
-// The dependency fields of a package.json the registry answers for.
-export const DEPENDENCY_FIELDS = Object.freeze([
-  'dependencies',
-  'devDependencies',
-  'optionalDependencies',
-  'peerDependencies'
-])
-
-const REGISTRY_KEYS = new Set([
-  '$comment',
-  'openMigrations',
-  'packages',
-  'testInfrastructure'
-])
-const MIGRATION_KEYS = new Set(['id', 'note'])
-const ENTRY_KEYS = new Set([
-  'category',
-  'name',
-  'note',
-  'owner',
-  'seam',
-  'types'
-])
-const ALLOWLIST_KEYS = new Set(['migration', 'package', 'path', 'reason'])
-const CATEGORIES = new Set(Object.values(CATEGORY))
-const TYPE_POLICIES = new Set(Object.values(TYPES))
-const PATTERN_MARK = '*'
+const categories = new Set(Object.values(CATEGORY))
+const typePolicies = new Set(Object.values(TYPES))
 
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 const isObject = (value) =>
@@ -112,8 +84,8 @@ const entryProblem = ({ entry }) => {
   if (!namesPackage) {
     return `names ${JSON.stringify(entry.name)}, which is neither a package, a package subpath nor ${BUILTIN_ENTRY}`
   }
-  if (!CATEGORIES.has(entry.category)) {
-    return `has the category ${JSON.stringify(entry.category)}, which is none of ${[...CATEGORIES].join(', ')}`
+  if (!categories.has(entry.category)) {
+    return `has the category ${JSON.stringify(entry.category)}, which is none of ${[...categories].join(', ')}`
   }
   if (entry.category === CATEGORY.CORE) {
     if (Object.hasOwn(entry, 'seam') || Object.hasOwn(entry, 'types')) {
@@ -126,8 +98,8 @@ const entryProblem = ({ entry }) => {
     const globs = globsProblem({ field: 'its seam', value: entry.seam })
     if (globs) return globs
   }
-  if (Object.hasOwn(entry, 'types') && !TYPE_POLICIES.has(entry.types)) {
-    return `has types ${JSON.stringify(entry.types)}, which is neither ${[...TYPE_POLICIES].join(' nor ')}`
+  if (Object.hasOwn(entry, 'types') && !typePolicies.has(entry.types)) {
+    return `has types ${JSON.stringify(entry.types)}, which is neither ${[...typePolicies].join(' nor ')}`
   }
   if (Object.hasOwn(entry, 'note') && !isText(entry.note)) {
     return 'has a note that is not text'
@@ -306,11 +278,6 @@ export const collectViolations = ({ index, sites }) => {
   })
   return [...rows.values()]
 }
-
-const VIOLATION_TEXT = Object.freeze({
-  [SEAM_FINDING.OUTSIDE_SEAM]: 'outside its seam',
-  [SEAM_FINDING.UNREGISTERED]: 'unregistered'
-})
 
 export const unlintedFindings = ({ violations }) =>
   violations

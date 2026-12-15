@@ -3,7 +3,7 @@
 // ci-windows — a test case that skips on POSIX because it only means
 // something on Windows is a skipped check unless CI runs it on Windows (the
 // LAW "A check is never forced or skipped", AGENTS.md). Every tracked test
-// file whose `skip:` tests `process.platform !== 'win32'` or `!IS_WINDOWS`
+// file whose `skip:` tests `process.platform !== 'win32'` or `!isWindows`
 // must be run by a step of the `windows-process-trees` job of
 // `.github/workflows/ci.yml`: a `node --test <file>` naming it, or a
 // `pnpm <script>` whose root package.json script does.
@@ -27,7 +27,7 @@ const WORKFLOW = '.github/workflows/ci.yml'
 const JOB = 'windows-process-trees'
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u
 const WINDOWS_SKIP =
-  /skip:\s*(?:process\.platform\s*!==\s*['"]win32['"]|!IS_WINDOWS\b)/u
+  /skip:\s*(?:process\.platform\s*!==\s*['"]win32['"]|!(?:IS_WINDOWS|isWindows)\b)/u
 const NODE_TEST = /\bnode\s+--test\s+(?<files>[^&|;]+)/gu
 const PNPM_SCRIPT = /^pnpm\s+(?:run\s+)?(?<script>[\w:.-]+)\s*$/u
 const RUN = /^\s+run:\s*(?<command>.+)$/u
@@ -46,15 +46,13 @@ export const windowsOnlyTests = ({ root }) =>
 
 /** The `run:` commands of one job of a workflow, in order. */
 export const jobCommands = ({ job, workflow }) => {
-  const commands = []
-  let inJob = false
-  for (const line of workflow.split(/\r?\n/u)) {
+  const state = { inJob: false }
+  return workflow.split(/\r?\n/u).flatMap((line) => {
     const start = JOB_START.exec(line)
-    if (start !== null) inJob = start.groups.name === job
-    const run = inJob ? RUN.exec(line) : null
-    if (run !== null) commands.push(run.groups.command.trim())
-  }
-  return commands
+    if (start !== null) state.inJob = start.groups.name === job
+    const run = state.inJob ? RUN.exec(line) : null
+    return run === null ? [] : [run.groups.command.trim()]
+  })
 }
 
 // The files one `node --test` argument names: itself, or the matches of a

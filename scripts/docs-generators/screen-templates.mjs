@@ -26,15 +26,26 @@ import {
   layerById,
   readArchitecture
 } from '../../eslint-local-rules/architecture.detect.mjs'
+import {
+  APPS,
+  BARREL,
+  CONTRACTS_FOLDER,
+  MIN_COLUMN,
+  NONE,
+  POSIX_SEPARATOR,
+  SCREEN_TEMPLATES_DOCUMENT,
+  SCREEN_TEMPLATES_ID,
+  TSCONFIG
+} from './screen-templates.constant.mjs'
+export {
+  APPS,
+  SCREEN_TEMPLATES_DOCUMENT,
+  SCREEN_TEMPLATES_ID
+} from './screen-templates.constant.mjs'
 
-export const SCREEN_TEMPLATES_DOCUMENT =
-  'docs/architecture/screen-templates.md'
-export const SCREEN_TEMPLATES_ID = 'screen-templates'
-
-export const APPS = Object.freeze(['web', 'mobile'])
 // The folder of the templates layer, read from this repository's layer
 // contract (decision 32): the generator keeps no folder name of its own.
-const TEMPLATES_FOLDER = `src/${
+const templatesFolder = `src/${
   layerById({
     contract: readArchitecture({
       root: fileURLToPath(new URL('../..', import.meta.url))
@@ -42,12 +53,6 @@ const TEMPLATES_FOLDER = `src/${
     id: 'templates'
   })?.folder
 }`
-const CONTRACTS_FOLDER = 'packages/ui-contracts/src'
-const BARREL = 'index.ts'
-const TSCONFIG = 'tsconfig.json'
-const NONE = '—'
-const POSIX_SEPARATOR = '/'
-const MIN_COLUMN = 3
 
 const toPosix = (path) => path.split(sep).join(POSIX_SEPARATOR)
 
@@ -119,7 +124,7 @@ const propsOfPart = ({ checker, contractsDir, symbol }) => {
 // Every template of one app: its parts, each with its props.
 export const readAppTemplates = ({ app, root }) => {
   const appDir = join(root, 'apps', app)
-  const templatesDir = join(appDir, TEMPLATES_FOLDER)
+  const templatesDir = join(appDir, templatesFolder)
   const names = templateFoldersOf({ dir: templatesDir })
   if (names.length === 0) return new Map()
   const parsed = parsedConfigOf({ configPath: join(appDir, TSCONFIG) })

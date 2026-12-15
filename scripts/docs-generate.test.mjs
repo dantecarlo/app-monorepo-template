@@ -49,9 +49,9 @@ const REPO_ROOT = resolve(import.meta.dirname, '..')
 const PRESETS = 'screen-templates'
 const PRESET_TEMPLATES = ['InfoTemplate', 'StatusTemplate']
 
-let repository = { blocks: new Map(), findings: [] }
+const repository = { blocks: new Map(), findings: [] }
 before(() => {
-  repository = generateScreenTemplates({ root: REPO_ROOT })
+  Object.assign(repository, generateScreenTemplates({ root: REPO_ROOT }))
 })
 
 const readDocument = () =>
@@ -160,14 +160,14 @@ test('a table whose markers are gone is skipped', () => {
 // A workspace of one app and a contracts package
 // ---------------------------------------------------------------------------
 
-const FIXTURE_ROOT = mkdtempSync(join(tmpdir(), 'docs-generate-'))
-after(() => rmSync(FIXTURE_ROOT, { recursive: true }))
+const fixtureRoot = mkdtempSync(join(tmpdir(), 'docs-generate-'))
+after(() => rmSync(fixtureRoot, { recursive: true }))
 
 const TEMPLATES = 'apps/web/src/templates'
 const CONTRACT = 'packages/ui-contracts/src/index.ts'
 
 const writeFixture = ({ path, text }) => {
-  const file = join(FIXTURE_ROOT, path)
+  const file = join(fixtureRoot, path)
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, text)
 }
@@ -220,7 +220,7 @@ before(() => {
   runGenerators({
     check: false,
     generators: [screenTemplatesGenerator],
-    root: FIXTURE_ROOT
+    root: fixtureRoot
   })
 })
 
@@ -228,7 +228,7 @@ const checkFixture = () =>
   runGenerators({
     check: true,
     generators: [screenTemplatesGenerator],
-    root: FIXTURE_ROOT
+    root: fixtureRoot
   })
 
 test('a template whose type file does not take its contract is named', () => {

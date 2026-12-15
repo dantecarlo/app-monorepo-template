@@ -391,14 +391,14 @@ test('a stale core claim is reported too', () => {
 // ---------------------------------------------------------------------------
 
 const registryOf = (packages) => ({ packages })
-const WEB_MANIFEST = manifestOf({
+const webManifest = manifestOf({
   capabilities: [capability({ claims: ['apps/web/**'], id: 'web-next' })]
 })
 
 test('a registry entry owned by core or by a declared capability passes', () => {
   assert.deepEqual(
     analyzeRegistryOwners({
-      manifest: WEB_MANIFEST,
+      manifest: webManifest,
       registry: registryOf([
         { category: 'core', name: 'react', owner: 'core' },
         { category: 'core', name: 'next', owner: 'web-next' }
@@ -411,7 +411,7 @@ test('a registry entry owned by core or by a declared capability passes', () => 
 test('a registry entry that names no owner is unowned', () => {
   assert.deepEqual(
     analyzeRegistryOwners({
-      manifest: WEB_MANIFEST,
+      manifest: webManifest,
       registry: registryOf([
         { category: 'core', name: 'react', owner: 'core' },
         { category: 'core', name: 'next' },
@@ -436,7 +436,7 @@ test('a registry entry that names no owner is unowned', () => {
 test('a registry entry whose owner the manifest does not declare is unowned', () => {
   assert.deepEqual(
     analyzeRegistryOwners({
-      manifest: WEB_MANIFEST,
+      manifest: webManifest,
       registry: registryOf([
         { category: 'core', name: 'expo', owner: 'mobile-expo' }
       ])
@@ -453,7 +453,7 @@ test('a registry entry whose owner the manifest does not declare is unowned', ()
 
 test('a registry entry whose owner is missing or undeclared is reported', () => {
   const findings = analyzeRegistryOwners({
-    manifest: WEB_MANIFEST,
+    manifest: webManifest,
     registry: registryOf([
       { category: 'core', name: 'react', owner: 'core' },
       { category: 'core', name: 'next', owner: 'web-next' },
@@ -470,7 +470,7 @@ test('a registry entry whose owner is missing or undeclared is reported', () => 
 
 test('a registry with no packages array is reported, not skipped', () => {
   assert.deepEqual(
-    analyzeRegistryOwners({ manifest: WEB_MANIFEST, registry: {} }),
+    analyzeRegistryOwners({ manifest: webManifest, registry: {} }),
     [
       {
         detail:
@@ -485,7 +485,7 @@ test('a registry with no packages array is reported, not skipped', () => {
 // verify-manifest-coverage, as a process over a scratch git repository
 // ---------------------------------------------------------------------------
 
-const GATE_MANIFEST = JSON.stringify(
+const gateManifest = JSON.stringify(
   manifestOf({
     capabilities: [
       capability({ claims: ['apps/web/**'], id: 'web-next' })
@@ -496,7 +496,7 @@ const GATE_MANIFEST = JSON.stringify(
 
 const runCoverageGate = ({ files }) =>
   withScratchTree({
-    files: { 'template.manifest.json': GATE_MANIFEST, ...files },
+    files: { 'template.manifest.json': gateManifest, ...files },
     prefix: 'manifest-coverage-',
     use: ({ root }) => {
       const env = gitFreeEnv()
@@ -509,7 +509,7 @@ const runCoverageGate = ({ files }) =>
     }
   })
 
-const OWNED_REGISTRY = JSON.stringify(
+const ownedRegistry = JSON.stringify(
   registryOf([
     { category: 'core', name: 'react', owner: 'core' },
     { category: 'core', name: 'next', owner: 'web-next' }
@@ -518,7 +518,7 @@ const OWNED_REGISTRY = JSON.stringify(
 
 test('the coverage gate passes a tree whose files and registry entries each have one owner', () => {
   const result = runCoverageGate({
-    files: { [REGISTRY]: OWNED_REGISTRY, 'apps/web/a.ts': 'export {}\n' }
+    files: { [REGISTRY]: ownedRegistry, 'apps/web/a.ts': 'export {}\n' }
   })
 
   assert.equal(result.status, 0, result.stderr)
@@ -533,7 +533,7 @@ test("END TO END: under a hook's GIT_DIR, the coverage gate reads the scratch re
     use: () =>
       runCoverageGate({
         files: {
-          [REGISTRY]: OWNED_REGISTRY,
+          [REGISTRY]: ownedRegistry,
           'apps/web/a.ts': 'export {}\n'
         }
       })
@@ -550,7 +550,7 @@ test("END TO END: under a hook's GIT_DIR, the coverage gate reads the scratch re
 test('the coverage gate fails an unclaimed file, naming it', () => {
   const result = runCoverageGate({
     files: {
-      [REGISTRY]: OWNED_REGISTRY,
+      [REGISTRY]: ownedRegistry,
       'apps/web/a.ts': 'export {}\n',
       'stray.md': '# stray\n'
     }
@@ -591,7 +591,7 @@ test('the coverage gate fails a registry entry with no owner or an undeclared on
 const linesOf = (...lines) => lines.join('\n')
 const open = ({ mark = '#', owner }) => `${mark} region ${owner}`
 const close = ({ mark = '#', owner }) => `${mark} endregion ${owner}`
-const SENTRY_MANIFEST = manifestOf({
+const sentryManifest = manifestOf({
   capabilities: [
     capability({ claims: ['apps/web/**'], id: 'web-next' }),
     capability({ claims: ['apps/web/sentry.ts'], id: 'sentry' })
@@ -643,7 +643,7 @@ test('a well-formed region of a declared capability reports nothing', () => {
           text: 'no region here, nor a region sentry\n'
         }
       ],
-      manifest: SENTRY_MANIFEST
+      manifest: sentryManifest
     }),
     []
   )
@@ -658,7 +658,7 @@ test('a line that reads as a region marker but breaks its grammar is reported', 
   ]
   const findings = analyzeRegions({
     files: [{ path: 'pnpm-workspace.yaml', text: linesOf(...nearMisses) }],
-    manifest: SENTRY_MANIFEST
+    manifest: sentryManifest
   })
   assert.deepEqual(
     findings.map(({ line }) => line),
@@ -678,7 +678,7 @@ test('a prose comment that only mentions a region is not a marker', () => {
           text: linesOf('// region of this file.', '# regions stay closed')
         }
       ],
-      manifest: SENTRY_MANIFEST
+      manifest: sentryManifest
     }),
     []
   )
@@ -699,7 +699,7 @@ test('a region whose owner the manifest does not declare is reported, core inclu
           )
         }
       ],
-      manifest: SENTRY_MANIFEST
+      manifest: sentryManifest
     }),
     [
       {
@@ -743,7 +743,7 @@ test('an unbalanced or nested region is reported', () => {
         )
       }
     ],
-    manifest: SENTRY_MANIFEST
+    manifest: sentryManifest
   })
 
   assert.deepEqual(
@@ -770,7 +770,7 @@ test('dropping the regions of a file whose regions are unbalanced throws', () =>
   )
 })
 
-const TWO_CHOICE_MANIFEST = manifestOf({
+const twoChoiceManifest = manifestOf({
   capabilities: [
     capability({ claims: ['apps/web/**'], id: 'web-next' }),
     capability({ claims: ['packages/i18n/**'], id: 'i18n' }),
@@ -850,7 +850,7 @@ test('a condition repeated, unsorted or undeclared is reported', () => {
         )
       }
     ],
-    manifest: TWO_CHOICE_MANIFEST
+    manifest: twoChoiceManifest
   })
 
   assert.deepEqual(
@@ -874,7 +874,7 @@ test("an endregion must repeat its region's condition", () => {
         )
       }
     ],
-    manifest: TWO_CHOICE_MANIFEST
+    manifest: twoChoiceManifest
   })
 
   assert.deepEqual(
@@ -928,7 +928,7 @@ test('a text with unbalanced regions is refused, not guessed', () => {
 test('the coverage gate fails a region it cannot drop cleanly, naming the file and line', () => {
   const result = runCoverageGate({
     files: {
-      [REGISTRY]: OWNED_REGISTRY,
+      [REGISTRY]: ownedRegistry,
       'apps/web/a.ts': linesOf(
         'export {}',
         open({ mark: '//', owner: 'mobile-expo' }),

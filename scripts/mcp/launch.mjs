@@ -54,51 +54,46 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { SESSION_ARGV } from '../agent-harness/reaper/session-start.mjs'
 import {
-  AREAS,
   entryFileOf,
   MCP_CATALOG_PATH,
   parseCatalog
 } from '../mcp-docs.detect.mjs'
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const LABEL = 'mcp-launch'
-export const AREA_VARIABLE = 'ATL_MCP_AREA'
-// The owner, 2026-11-25 (translated from Spanish): "Change to pnpm i".
-export const INSTALL_COMMAND = 'pnpm install'
-const CHECK_COMMAND = 'pnpm verify:mcp-docs'
-const AREA_SEPARATOR = ','
-// The word that starts no catalog server, besides the areas themselves.
-const NO_AREA = 'none'
-const KNOWN_AREAS = [...AREAS, NO_AREA]
-const EXIT_HELD = 0
-const EXIT_FAILED = 1
-// process.argv: the node binary, this file, then the server's name.
-const NAME_AT = 2
-const REAPER_ENTRY = 'scripts/agent-harness/reaper/reap.mjs'
-export const SWEEP_STAMP = 'atl-mcp-launch-sweep.stamp'
-export const SWEEP_LOCK = 'atl-mcp-launch-sweep.lock'
-export const SWEEP_BOUND_MS = 5000
-const SWEEP_LOCK_MARGIN_MS = 5000
-export const SWEEP_LOCK_STALE_MS = SWEEP_BOUND_MS + SWEEP_LOCK_MARGIN_MS
-const SWEEP_EVERY_MS = 600_000
-const MS_PER_SECOND = 1000
-const EXIT_SWEPT = 0
-// A sweep lock holds its holder's pid on the first line (takeLock's own),
-// then its token: the time the lock was taken and a uuid.
-const TAKEN_AT = /^\d+\n(\d+):/u
-
-export const SWEEP_OUTCOME = Object.freeze({
-  FAILED: 'failed',
-  FRESH: 'fresh',
-  HELD: 'held',
-  SWEPT: 'swept',
-  TIMED_OUT: 'timed-out'
-})
+import {
+  AREA_SEPARATOR,
+  AREA_VARIABLE,
+  CHECK_COMMAND,
+  EXIT_FAILED,
+  EXIT_HELD,
+  EXIT_SWEPT,
+  INSTALL_COMMAND,
+  KNOWN_AREAS,
+  LABEL,
+  MS_PER_SECOND,
+  NAME_AT,
+  REAPER_ENTRY,
+  ROOT,
+  SWEEP_BOUND_MS,
+  SWEEP_EVERY_MS,
+  SWEEP_LOCK,
+  SWEEP_LOCK_STALE_MS,
+  SWEEP_OUTCOME,
+  SWEEP_STAMP,
+  TAKEN_AT
+} from './launch.constant.mjs'
+export {
+  AREA_VARIABLE,
+  INSTALL_COMMAND,
+  SWEEP_BOUND_MS,
+  SWEEP_LOCK,
+  SWEEP_LOCK_STALE_MS,
+  SWEEP_OUTCOME,
+  SWEEP_STAMP
+} from './launch.constant.mjs'
 
 const areasOf = ({ value }) =>
   (value ?? '')

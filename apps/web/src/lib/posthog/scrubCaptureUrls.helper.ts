@@ -82,10 +82,16 @@ export const scrubUrl = ({ value }: IScrubUrlParams): string => {
   return `${origin}${scrubPath({ value: url.slice(origin.length) })}`
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+const toRecord = ({
+  value
+}: {
+  value: unknown
+}): Record<string, unknown> | undefined =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined
 
-const toPoints = (points: unknown): unknown[] =>
+const toPoints = ({ points }: { points: unknown }): unknown[] =>
   Array.isArray(points) ? points : [points]
 
 // Two URLs that scrub to the same key merge their points.
@@ -95,7 +101,7 @@ const scrubHeatmapData = ({
   Object.entries(data).reduce<Record<string, unknown[]>>(
     (scrubbed, [url, points]) => {
       const key = scrubUrl({ value: url })
-      scrubbed[key] = [...(scrubbed[key] ?? []), ...toPoints(points)]
+      scrubbed[key] = [...(scrubbed[key] ?? []), ...toPoints({ points })]
       return scrubbed
     },
     {}
@@ -109,8 +115,9 @@ const scrubProperty = ({
   nested,
   value
 }: IScrubPropertyParams): unknown => {
-  if (!nested && key === HEATMAP_DATA_PROPERTY && isRecord(value)) {
-    return scrubHeatmapData({ data: value })
+  const record = toRecord({ value })
+  if (!nested && key === HEATMAP_DATA_PROPERTY && record) {
+    return scrubHeatmapData({ data: record })
   }
   if (
     CAPTURE_URL_PROPERTY_PATTERN.test(key) &&
@@ -123,9 +130,9 @@ const scrubProperty = ({
       scrubProperty({ key: LIST_ITEM_KEY, nested: true, value: item })
     )
   }
-  if (isRecord(value)) {
+  if (record) {
     return Object.fromEntries(
-      Object.entries(value).map(([innerKey, inner]) => [
+      Object.entries(record).map(([innerKey, inner]) => [
         innerKey,
         scrubProperty({ key: innerKey, nested: true, value: inner })
       ])
@@ -150,9 +157,11 @@ const scrubProperties = ({
  * fragment and every path segment that reads as a secret. An event an
  * earlier hook dropped stays dropped. The SDK calls it with the event alone.
  */
-export const scrubCaptureUrls = <TEvent extends ICaptureEvent>(
+export const scrubCaptureUrls = <TEvent extends ICaptureEvent>({
+  event
+}: {
   event: TEvent | null
-): TEvent | null => {
+}): TEvent | null => {
   if (!event) return event
 
   const { $set, $set_once, properties } = event

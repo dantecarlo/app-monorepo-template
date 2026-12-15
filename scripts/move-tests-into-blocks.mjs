@@ -38,42 +38,24 @@ import { join, posix, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { gitFreeEnv } from './git-free-env.mjs'
+import { classifyTests, collectContext } from './verify-tests.mjs'
 import {
-  classifyTests,
-  collectContext,
-  FINDING_KIND
-} from './verify-tests.mjs'
+  ALIAS_KEY,
+  ALIAS_PREFIX,
+  ALIAS_WILDCARD,
+  CITATION_EXTENSION,
+  CITATION_ROOTS,
+  ID,
+  IGNORED_DIRS,
+  MOVABLE_KINDS,
+  REPO_ROOT,
+  SELF_RELATIVE,
+  SPECIFIER,
+  TSCONFIG,
+  WORKSPACE_DEPTH
+} from './move-tests-into-blocks.constant.mjs'
 
 const { dirname, normalize, relative } = posix
-
-const REPO_ROOT = resolve(import.meta.dirname, '..')
-const ID = 'move-tests-into-blocks'
-
-const CITATION_ROOTS = ['openspec/specs', 'docs']
-const CITATION_EXTENSION = '.md'
-const IGNORED_DIRS = new Set(['.git', 'node_modules'])
-const TSCONFIG = 'tsconfig.json'
-const ALIAS_KEY = '@/*'
-const ALIAS_PREFIX = '@/'
-const ALIAS_WILDCARD = '/*'
-const WORKSPACE_DEPTH = 2
-
-const MOVABLE_KINDS = new Set([
-  FINDING_KIND.beside,
-  FINDING_KIND.higher,
-  FINDING_KIND.noUnit
-])
-
-// A quoted relative specifier in a module position: after `from` or a bare
-// `import`, or as the first argument of `import()`, `require()`,
-// `require.resolve()` and the Vitest and Jest module helpers, a type argument
-// (`vi.importActual<typeof import('./x')>('./x')`) included.
-const SPECIFIER =
-  /(?<=(?:\bfrom|\bimport|\brequire(?:\.resolve)?|\b(?:vi|jest)\.(?:mock|doMock|unmock|doUnmock|importActual|importMock|requireActual)(?:<[^;\n]*>)?)\s*\(?\s*)(?<quote>['"])(?<specifier>\.{1,2}\/[^'"\n]*)\k<quote>/gu
-
-// A path built from the test's own folder, which a move silently re-points.
-const SELF_RELATIVE =
-  /\bimport\.meta\.(?:dirname|filename|url)\b|\b__dirname\b|\b__filename\b/u
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
@@ -86,7 +68,7 @@ const withDotSlash = (path) => (path.startsWith('.') ? path : `./${path}`)
 // at the same files. `alias` is `{ prefix, folder }` when the workspace maps
 // `@/` onto a folder, else null.
 export const rewriteSpecifiers = ({ alias, from, text, to }) => {
-  let count = 0
+  const changed = { count: 0 }
   const rewritten = text.replace(SPECIFIER, (match, quote, specifier) => {
     const target = normalize(`${dirname(from)}/${specifier}`)
     const next =
@@ -94,10 +76,10 @@ export const rewriteSpecifiers = ({ alias, from, text, to }) => {
         ? `${alias.prefix}${target.slice(alias.folder.length + 1)}`
         : withDotSlash(relative(dirname(to), target))
     if (next === specifier) return match
-    count += 1
+    changed.count += 1
     return `${quote}${next}${quote}`
   })
-  return { count, text: rewritten }
+  return { count: changed.count, text: rewritten }
 }
 
 // Pure: every citation of a moved path, where it is the whole path — the
@@ -110,12 +92,12 @@ export const rewriteCitations = ({ moves, text }) =>
         `(?<=(?:^|[^A-Za-z0-9_.\\-/])(?:\\.{1,2}/)*)${escapeRegExp(from)}(?![A-Za-z0-9_\\-/]|\\.[A-Za-z0-9])`,
         'gmu'
       )
-      let count = state.count
+      const found = { count: 0 }
       const next = state.text.replace(pattern, () => {
-        count += 1
+        found.count += 1
         return to
       })
-      return { count, text: next }
+      return { count: state.count + found.count, text: next }
     },
     { count: 0, text }
   )

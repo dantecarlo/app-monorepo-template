@@ -2,7 +2,7 @@
 // Scratch trees for companion suites. `withScratchTree` builds `files`
 // under a fresh directory in the OS temp directory, hands its root to `use`,
 // and removes it before returning, with no `force`: it created the root,
-// so a root already gone is an error. Every caller of an exported CASES
+// so a root already gone is an error. Every caller of an exported cases
 // list, a blinded re-run included, leaves the temp directory as it found it.
 // Given an `origin`, the root is a git checkout whose origin remote is that
 // URL, as a clone of it is: it holds no commit, so nothing in it is

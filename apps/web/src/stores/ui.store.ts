@@ -1,51 +1,51 @@
+import type { IUiState } from '@/constants/ui.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface IUiState {
-  activeNavItem: string
-  setActiveNavItem: (item: string) => void
-  setSidebarCollapsed: (collapsed: boolean) => void
-  sidebarCollapsed: boolean
-  toggleSidebar: () => void
-}
 
 // ---------------------------------------------------------------------------
 // Selectors
 // ---------------------------------------------------------------------------
 
-export const selectSidebarCollapsed = (s: IUiState): boolean =>
-  s.sidebarCollapsed
-export const selectActiveNavItem = (s: IUiState): string => s.activeNavItem
-export const selectToggleSidebar = (s: IUiState) => s.toggleSidebar
-export const selectSetActiveNavItem = (s: IUiState) => s.setActiveNavItem
+export const selectSidebarCollapsed = ({
+  state
+}: {
+  state: IUiState
+}): boolean => state.sidebarCollapsed
+export const selectActiveNavItem = ({
+  state
+}: {
+  state: IUiState
+}): string => state.activeNavItem
+export const selectToggleSidebar = ({ state }: { state: IUiState }) =>
+  state.toggleSidebar
+export const selectSetActiveNavItem = ({ state }: { state: IUiState }) =>
+  state.setActiveNavItem
 
 // ---------------------------------------------------------------------------
 // Store — persists layout prefs to localStorage
 // ---------------------------------------------------------------------------
 
 export const useUiStore = createAppStore<IUiState>({
-  initializer: ({ set }) => ({
+  initializer: ({ get, set }) => ({
     activeNavItem: 'home',
-    setActiveNavItem(item) {
+    setActiveNavItem({ item }) {
       set({ activeNavItem: item })
     },
 
-    setSidebarCollapsed(collapsed) {
+    setSidebarCollapsed({ collapsed }) {
       set({ sidebarCollapsed: collapsed })
     },
 
     sidebarCollapsed: false,
 
     toggleSidebar() {
-      set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed }))
+      set({ sidebarCollapsed: !get().sidebarCollapsed })
     }
   }),
   persist: {
     name: 'app-ui',
     // Only persist layout prefs — not ephemeral nav state
-    partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed })
+    partialize: ({ state }) => ({
+      sidebarCollapsed: state.sidebarCollapsed
+    })
   }
 })

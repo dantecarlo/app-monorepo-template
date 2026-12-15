@@ -46,77 +46,36 @@ import {
   WORKSPACE_GROUPS
 } from './eslint-config.detect.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
+import {
+  EXEMPT_SUFFIXES,
+  FINDING_KIND,
+  IGNORED_DIRS,
+  MANIFEST,
+  MOCKS_FOLDER,
+  PRESENCE_GROUP,
+  REPO_ROOT,
+  ROUTER_PACKAGE,
+  ROUTE_FOLDER,
+  ROUTE_MARK,
+  ROUTE_PRIVATE_PREFIX,
+  SHARED_TEST_FOLDER,
+  SOURCE_FOLDER,
+  TESTS_FOLDER,
+  TEST_FILE,
+  TRACKED_SUFFIXES
+} from './verify-tests.constant.mjs'
+export {
+  FINDING_KIND,
+  ROUTE_MARK,
+  TESTS_FOLDER
+} from './verify-tests.constant.mjs'
 
 // Repo-relative paths are POSIX on every platform.
 const { basename, dirname } = posix
 
-const REPO_ROOT = resolve(import.meta.dirname, '..')
-
-export const TESTS_FOLDER = '__tests__'
-export const ROUTE_MARK = '.route'
-
-const MOCKS_FOLDER = '__mocks__'
-const SHARED_TEST_FOLDER = 'src/test'
-const SOURCE_FOLDER = 'src'
-const ROUTE_FOLDER = 'app'
-const ROUTER_PACKAGE = 'expo-router'
-const ROUTE_PRIVATE_PREFIX = '_'
-// The presence check judges the apps' `src/`; packages hold no tracked units
-// it requires a test for.
-const PRESENCE_GROUP = 'apps'
-const MANIFEST = 'package.json'
-
-const TEST_FILE = /^(?<stem>.+)\.test\.(?<ext>[cm]?[jt]sx?)$/u
-
-// Folders never walked: dependencies, caches and build output.
-const IGNORED_DIRS = new Set([
-  '.expo',
-  '.next',
-  '.turbo',
-  '.vercel',
-  'android',
-  'build',
-  'coverage',
-  'dist',
-  'dist-web',
-  'ios',
-  'node_modules',
-  'out'
-])
-
-// Suffixes of the app units that MUST have a test. Longest first, so
-// `.component.tsx` is not read as a generic `.tsx`. A provider's entry is a
-// view, tracked as a component is (harness/architecture ARCH-06).
-const TRACKED_SUFFIXES = [
-  '.component.tsx',
-  '.provider.tsx',
-  '.adapter.ts',
-  '.helper.ts',
-  '.service.ts',
-  '.hook.ts'
-]
-
-// Documented exemptions from the presence check. Keep this list SMALL and
-// justified — every entry is a gap. The `.component.tsx` and `.hook.ts`
-// units of an app that declares expo, as scripts/eslint-config.detect.mjs
-// reads it, are exempt: their render tests are written where the React
-// Native mocks under src/test/ cover them, and nothing yet requires one per
-// unit. Its `.service`, `.adapter` and `.helper` units, and every unit of
-// any other app, are required.
-const EXEMPT_SUFFIXES = ['.component.tsx', '.hook.ts']
-
 const isExempt = ({ expoApps, path }) =>
   expoApps.some((app) => path.startsWith(`${app}/`)) &&
   EXEMPT_SUFFIXES.some((suffix) => path.endsWith(suffix))
-
-export const FINDING_KIND = Object.freeze({
-  beside: 'beside',
-  higher: 'higher',
-  missing: 'missing',
-  nested: 'nested',
-  noUnit: 'no-unit',
-  outside: 'outside'
-})
 
 const toPosix = (path) => path.split('\\').join('/')
 
@@ -515,14 +474,19 @@ const main = () => {
     process.exitCode = 1
     return
   }
-  let context
-  try {
-    context = collectContext({ root })
-  } catch (error) {
-    console.error(`verify-tests: ${error.message}`)
+  const collected = (() => {
+    try {
+      return { context: collectContext({ root }) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in collected) {
+    console.error(`verify-tests: ${collected.error.message}`)
     process.exitCode = 1
     return
   }
+  const { context } = collected
   const { tests } = classifyTests(context)
   const { units } = missingTests(context)
   reportGate({

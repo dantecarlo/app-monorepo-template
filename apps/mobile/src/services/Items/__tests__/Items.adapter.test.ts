@@ -3,13 +3,15 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { adaptItem, adaptItems } from '@/services/Items/Items.adapter'
 import {
   HOURS_PER_DAY,
-  ItemAgeUnitEnum,
   MS_PER_HOUR,
   MS_PER_MINUTE
 } from '@/services/Items/items.constant'
-import type { IItemDto } from '@/services/Items/items.type'
+import {
+  type IItemDto,
+  ItemAgeUnitEnum
+} from '@/services/Items/items.type'
 
-const NOW = new Date('2026-06-22T12:00:00.000Z')
+const now = new Date('2026-06-22T12:00:00.000Z')
 
 const AGE = { DAYS: 3, HOURS: 5, MINUTES: 40, SECONDS_MS: 30_000 } as const
 
@@ -17,7 +19,7 @@ const AGE = { DAYS: 3, HOURS: 5, MINUTES: 40, SECONDS_MS: 30_000 } as const
 // Fixtures
 // ---------------------------------------------------------------------------
 
-const makeDto = (overrides: Partial<IItemDto> = {}): IItemDto => ({
+const makeDto = ({ ...overrides }: Partial<IItemDto> = {}): IItemDto => ({
   author_id: 'usr_1',
   author_name: 'Alice Brown',
   category: 'UX',
@@ -68,27 +70,29 @@ describe('adaptItem', () => {
 
   test('describes the age as a unit and a count', () => {
     vi.useFakeTimers()
-    vi.setSystemTime(NOW)
-    const ageOf = (msAgo: number) =>
+    vi.setSystemTime(now)
+    const ageOf = ({ msAgo }: { msAgo: number }) =>
       adaptItem({
         dto: makeDto({
-          created_at: new Date(NOW.getTime() - msAgo).toISOString()
+          created_at: new Date(now.getTime() - msAgo).toISOString()
         })
       }).age
 
-    expect(ageOf(AGE.SECONDS_MS)).toEqual({
+    expect(ageOf({ msAgo: AGE.SECONDS_MS })).toEqual({
       count: 0,
       unit: ItemAgeUnitEnum.JUST_NOW
     })
-    expect(ageOf(AGE.MINUTES * MS_PER_MINUTE)).toEqual({
+    expect(ageOf({ msAgo: AGE.MINUTES * MS_PER_MINUTE })).toEqual({
       count: AGE.MINUTES,
       unit: ItemAgeUnitEnum.MINUTES
     })
-    expect(ageOf(AGE.HOURS * MS_PER_HOUR)).toEqual({
+    expect(ageOf({ msAgo: AGE.HOURS * MS_PER_HOUR })).toEqual({
       count: AGE.HOURS,
       unit: ItemAgeUnitEnum.HOURS
     })
-    expect(ageOf(AGE.DAYS * HOURS_PER_DAY * MS_PER_HOUR)).toEqual({
+    expect(
+      ageOf({ msAgo: AGE.DAYS * HOURS_PER_DAY * MS_PER_HOUR })
+    ).toEqual({
       count: AGE.DAYS,
       unit: ItemAgeUnitEnum.DAYS
     })

@@ -13,15 +13,14 @@
 // count: a type or const nested inside a function is private working state,
 // not part of what the FILE declares by suffix.
 
-export const BANNED_TYPE_NODE_TYPES = new Set([
-  'TSEnumDeclaration',
-  'TSInterfaceDeclaration',
-  'TSTypeAliasDeclaration'
-])
-
-// SCREAMING_SNAKE_CASE. Matches FOO, FOO_BAR, MAX_RETRY_2, _PRIVATE; rejects
-// camelCase (useFoo) and PascalCase (MyComponent).
-export const SCREAMING_SNAKE_RE = /^_?[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/
+import {
+  BANNED_TYPE_NODE_TYPES,
+  SCREAMING_SNAKE_RE
+} from './suffix-contract.constant.mjs'
+export {
+  BANNED_TYPE_NODE_TYPES,
+  SCREAMING_SNAKE_RE
+} from './suffix-contract.constant.mjs'
 
 // A top-level `export` carries its declaration in `.declaration`; unwrap it so
 // `export interface I {}` and a bare `interface I {}` are judged identically.

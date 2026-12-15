@@ -36,24 +36,26 @@ const ERROR = 2
 
 const finding = ({ ruleId, severity }) => `${severity} ${ruleId}`
 
-let fixtureLinter = null
+const fixtureLinter = { current: null }
 
 const linter = () => {
-  fixtureLinter ??= new ESLint({
+  fixtureLinter.current ??= new ESLint({
     cwd: REPO_ROOT,
     overrideConfig: createConfig({ workspaceRoot: FIXTURE_ROOT }),
     overrideConfigFile: true
   })
-  return fixtureLinter
+  return fixtureLinter.current
 }
 
 // `[{ messages, path }]`: every message ESLint reports on each fixture
-// path (`apps/<fixture>/…`, the file under __fixtures__/ of that path).
-export const lintFixtureMessages = async ({ paths }) =>
+// path (`apps/<fixture>/…`, the file under __fixtures__/ of that path, or the
+// text `texts` gives for it: a fixture no committed file may hold, such as
+// an inline directive, which verify:no-force refuses in any tracked file).
+export const lintFixtureMessages = async ({ paths, texts = {} }) =>
   Promise.all(
     paths.map(async (path) => {
       const [result] = await linter().lintText(
-        readFileSync(join(FIXTURE_ROOT, path), 'utf8'),
+        texts[path] ?? readFileSync(join(FIXTURE_ROOT, path), 'utf8'),
         { filePath: join(REPO_ROOT, path) }
       )
       return { messages: result.messages, path }
@@ -62,9 +64,9 @@ export const lintFixtureMessages = async ({ paths }) =>
 
 // `{ path: ['<severity> <rule>', …] }`, every message of each file, sorted;
 // a parse error shows as `2 null`.
-const lintFixture = async ({ paths }) =>
+const lintFixture = async ({ paths, texts }) =>
   Object.fromEntries(
-    (await lintFixtureMessages({ paths })).map(({ messages, path }) => [
+    (await lintFixtureMessages({ paths, texts })).map(({ messages, path }) => [
       path,
       messages.map(finding).sort()
     ])
@@ -138,6 +140,37 @@ const FAMILY_CASES = [
       ]
     },
     name: 'a new app inherits the inner-HTML rule'
+  },
+  {
+    // noInlineConfig turns the directive into a warning of its own (no rule
+    // id), and the rules it names still report. The text is built here: no
+    // tracked file may hold the directive.
+    expected: {
+      [inFixture('helpers/silenced.helper.ts')]: [
+        `${WARNING} null`,
+        `${ERROR} func-style`,
+        `${ERROR} local/no-inline-directive`,
+        `${ERROR} no-restricted-syntax`
+      ]
+    },
+    name: 'an inline directive is refused and silences nothing',
+    texts: {
+      [inFixture('helpers/silenced.helper.ts')]: [
+        ['//', 'eslint-disable-next-line func-style'].join(' '),
+        'export function silenced() {',
+        "  return 'silenced'",
+        '}',
+        ''
+      ].join('\n')
+    }
+  },
+  {
+    expected: {
+      [inFixture('components/ui/Panel/Panel.component.tsx')]: [
+        `${ERROR} react/jsx-props-no-spreading`
+      ]
+    },
+    name: 'a ui block that spreads its props is refused'
   }
 ]
 
@@ -197,10 +230,10 @@ const PACKAGE_CASES = [
 
 const registerFixtureCases = () =>
   [...FAMILY_CASES, ...FRAMEWORK_CASES, ...PACKAGE_CASES].forEach(
-    ({ expected, name }) =>
+    ({ expected, name, texts }) =>
       test(name, async () => {
         assert.deepEqual(
-          await lintFixture({ paths: Object.keys(expected) }),
+          await lintFixture({ paths: Object.keys(expected), texts }),
           expected
         )
       })

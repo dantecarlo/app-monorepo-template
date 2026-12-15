@@ -30,7 +30,7 @@ const FAILED = 1
 const PASSED = 0
 const REGENERATE = 'pnpm --filter @app/tokens generate'
 
-const SHIPPED = Object.fromEntries(
+const shipped = Object.fromEntries(
   Object.values(SOURCES).map((path) => [
     path,
     readFileSync(join(REPO_ROOT, path), 'utf8')
@@ -41,17 +41,17 @@ const SHIPPED = Object.fromEntries(
 // replacement that matches nothing throws, so a case cannot pass by planting
 // nothing.
 const plant = ({ file, from, to } = {}) => {
-  if (!file) return SHIPPED
-  const source = SHIPPED[file]
+  if (!file) return shipped
+  const source = shipped[file]
   if (!source.includes(from)) {
     throw new Error(`plant: ${JSON.stringify(from)} is not in ${file}`)
   }
-  return { ...SHIPPED, [file]: source.replace(from, to) }
+  return { ...shipped, [file]: source.replace(from, to) }
 }
 
 const without = (file) =>
   Object.fromEntries(
-    Object.entries(SHIPPED).filter(([path]) => path !== file)
+    Object.entries(shipped).filter(([path]) => path !== file)
   )
 
 const walk = (files) => () =>
@@ -78,7 +78,7 @@ const WEB_THEME_EDIT = {
   to: '--c-bg-base: #0A0B0E;'
 }
 
-export const CASES = [
+export const cases = [
   {
     context: walk(plant()),
     expected: 0,
@@ -212,7 +212,7 @@ const checks = [
   {
     name: 'every failing case fails against a blinded gate',
     run: () => {
-      const failing = CASES.filter(({ expected }) => expected > 0)
+      const failing = cases.filter(({ expected }) => expected > 0)
       assert.equal(
         runCases({ cases: failing, gate: blindGate({ gate }) }).length,
         failing.length
@@ -221,4 +221,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

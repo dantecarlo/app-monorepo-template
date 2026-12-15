@@ -5,7 +5,7 @@
 //
 // Both rules read the literal keys of the `properties` object of a `.track(`
 // call (docs/analytics.md § Enforcement). The PII list is read at load from
-// PII_KEYS of packages/core/src/utils/scrubPII.helper.ts.
+// PII_KEYS of packages/core/src/utils/scrubPII.constant.ts.
 // ---------------------------------------------------------------------------
 
 import assert from 'node:assert/strict'
@@ -15,7 +15,7 @@ import { RuleTester } from 'eslint'
 import tseslint from 'typescript-eslint'
 
 import {
-  ANALYTICS_PII_KEYS,
+  analyticsPiiKeys,
   isPiiPropertyKey,
   readPiiKeys
 } from './analytics-property.detect.mjs'
@@ -24,14 +24,14 @@ import localRules from './index.mjs'
 const PII_RULE = 'no-analytics-pii-property'
 const SHAPE_RULE = 'analytics-property-shape'
 const FILENAME = 'apps/web/src/lib/x.hook.ts'
-const PII_SOURCE_FILE = 'scrubPII.helper.ts'
-const PII_SOURCE_NAMED = /scrubPII\.helper\.ts/u
+const PII_SOURCE_FILE = 'scrubPII.constant.ts'
+const PII_SOURCE_NAMED = /scrubPII\.constant\.ts/u
 
 const trackCall = (properties) =>
   [
-    "import { AnalyticsEventEnum } from '@app/core'",
+    "import { ANALYTICS_EVENT } from '@app/core'",
     "import { analytics } from '@/lib/analytics'",
-    `analytics.track({ event: AnalyticsEventEnum.SCREEN_VIEWED, properties: ${properties} })`
+    `analytics.track({ event: ANALYTICS_EVENT.SCREEN_VIEWED, properties: ${properties} })`
   ].join('\n')
 
 const piiKeysSource = ({ list }) =>
@@ -145,7 +145,7 @@ export const registerAnalyticsPropertyCases = () => {
   })
 
   test('no-analytics-pii-property reads the keys from the PII list source', () => {
-    assert.ok(ANALYTICS_PII_KEYS.includes('email'))
+    assert.ok(analyticsPiiKeys.includes('email'))
     assert.equal(isPiiPropertyKey({ key: 'iban' }), false)
 
     const piiKeys = readPiiKeys({

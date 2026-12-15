@@ -25,14 +25,9 @@
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { ACTION_VERBS, validateManifest } from './manifest.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-const MANIFEST_PATH = resolve(REPO_ROOT, 'template.manifest.json')
+import { MANIFEST_PATH } from './verify-manifest.constant.mjs'
 
 const readManifest = () => {
   try {

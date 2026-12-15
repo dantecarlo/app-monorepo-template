@@ -54,85 +54,44 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import tsModule from 'typescript'
 
 import { listApps } from './eslint-config.detect.mjs'
+import {
+  GLOBAL_MAP,
+  HEX_COLOR_RE,
+  HEX_EXEMPT_PATH_SEGMENTS,
+  IGNORED_DIRS,
+  LINK_TARGET,
+  LITERAL_EXEMPT_SUFFIXES,
+  NUMBER_ALLOWLIST,
+  PATH_ROOTS,
+  PATH_TOKEN,
+  REPO_ROOT,
+  SCANNED_SUFFIXES,
+  TEST_INFRA_SEGMENTS
+} from './verify-maps.constant.mjs'
 
 const ts = tsModule.default ?? tsModule
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { root: { default: REPO_ROOT, type: 'string' } }
 })
-const ROOT = resolve(values.root)
-
-const GLOBAL_MAP = 'docs/maps/global-map.md'
-
-// Files where literals ARE the point — exempt from the literal audit.
-const LITERAL_EXEMPT_SUFFIXES = ['.constant.ts', '.style.ts']
-
-// Source suffixes scanned for inline literals.
-const SCANNED_SUFFIXES = [
-  '.component.tsx',
-  '.screen.tsx',
-  '.provider.tsx',
-  '.hook.ts',
-  '.service.ts',
-  '.adapter.ts',
-  '.store.ts',
-  '.helper.ts',
-  '.type.ts'
-]
-
-// Numeric literals that never count as "magic" — mirrors the ESLint
-// MAGIC_NUMBER_ALLOWLIST in eslint.rules.mjs.
-const NUMBER_ALLOWLIST = new Set([-1, 0, 1, 2])
-
-// Color string regex — strict #RGB / #RRGGBB hex literals plus rgb(), rgba(),
-// hsl(), and hsla() color-function calls (anchored full match).
-const HEX_COLOR_RE =
-  /^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})|rgba?\([^)]+\)|hsla?\([^)]+\))$/
-
-// Path segments that mark hex-exempt paths (tokens are the design source of
-// truth; hex inside them is not a leak, it IS the value).
-const HEX_EXEMPT_PATH_SEGMENTS = ['packages/tokens/src']
+const scanRoot = resolve(values.root)
 
 const isHexExemptPath = (absPath) => {
   const normalized = absPath.replaceAll('\\', '/')
   return HEX_EXEMPT_PATH_SEGMENTS.some((seg) => normalized.includes(seg))
 }
 
-// Directories never walked.
-const IGNORED_DIRS = new Set([
-  '.expo',
-  '.git',
-  '.next',
-  '.turbo',
-  'coverage',
-  'dist',
-  'node_modules'
-])
+// The apps of the workspace.
+const appRoots = listApps({ root: scanRoot })
 
-// Path segments that mark test / test-infra files — exempt from the literal
-// audit (fixtures and assertions legitimately carry literals).
-const TEST_INFRA_SEGMENTS = ['__tests__', '__mocks__', '/test/']
-
-// The apps, and the sources the literal audit scans: every app's src/ and
-// every package.
-const APP_ROOTS = listApps({ root: ROOT })
-const DEFAULT_SCAN_ROOTS = [
-  ...APP_ROOTS.map((app) => `${app}/src`),
-  'packages'
-]
-
-const toRepoRel = (absPath) => absPath.replace(`${ROOT}/`, '')
+const toRepoRel = (absPath) => absPath.replace(`${scanRoot}/`, '')
 
 const isTestFile = (name) => /\.test\.[cm]?[jt]sx?$/.test(name)
 
@@ -143,7 +102,7 @@ const isTestInfra = (path) => {
 
 const exists = (repoRelPath) => {
   try {
-    statSync(resolve(ROOT, repoRelPath))
+    statSync(resolve(scanRoot, repoRelPath))
     return true
   } catch {
     return false
@@ -153,20 +112,6 @@ const exists = (repoRelPath) => {
 // ---------------------------------------------------------------------------
 // Check (A) — map-path integrity.
 // ---------------------------------------------------------------------------
-
-// A backtick token is treated as a referenced path ONLY when it is rooted at a
-// real top-level repo directory (e.g. `apps/<app>/src/...`, `packages/...`).
-// This deliberately ignores: bare suffix descriptors used in table columns
-// (`.cjs`, `.helper.ts`), partial folder fragments (`src/`, `hooks/`), aliases
-// (`@app/*`), globs, and prose backticks (`yes`, `useAppQuery`) — none of which
-// are resolvable repo paths.
-const PATH_TOKEN = /`([^`\n]+)`/g
-
-// Top-level repo dirs a referenced path must start with to be verified.
-const PATH_ROOTS = ['apps/', 'packages/', 'docs/', 'scripts/', '.claude/']
-
-// Markdown link targets like [text](docs/foo.md) are also verified.
-const LINK_TARGET = /\]\(([^)]+)\)/g
 
 const looksLikePath = (token) => {
   if (token.includes('*')) return false // glob / alias root, not a real path
@@ -182,7 +127,7 @@ const verifyMapPaths = () => {
     return { missing: [], ok: false, reason: `${GLOBAL_MAP} not found` }
   }
 
-  const content = readFileSync(resolve(ROOT, GLOBAL_MAP), 'utf8')
+  const content = readFileSync(resolve(scanRoot, GLOBAL_MAP), 'utf8')
   const referenced = new Set()
 
   for (const match of content.matchAll(PATH_TOKEN)) {
@@ -191,9 +136,9 @@ const verifyMapPaths = () => {
   }
 
   for (const match of content.matchAll(LINK_TARGET)) {
-    let target = match[1].trim()
-    if (target.startsWith('#') || target.startsWith('http')) continue
-    target = target.split('#')[0] // drop in-page anchor
+    const link = match[1].trim()
+    if (link.startsWith('#') || link.startsWith('http')) continue
+    const target = link.split('#')[0] // drop in-page anchor
     if (!target) continue
     // Map links are relative to docs/maps/ — resolve against that dir.
     referenced.add(join('docs/maps', target))
@@ -245,18 +190,14 @@ const collectFiles = (dir, acc) => {
 const isAllowedNumeric = (node, value) => {
   if (NUMBER_ALLOWLIST.has(value)) return true
 
-  let current = node
-  let parent = node.parent
-
   // Unwrap a unary minus so `-5` is judged by its real parent context.
-  if (
-    parent &&
-    ts.isPrefixUnaryExpression(parent) &&
-    parent.operator === ts.SyntaxKind.MinusToken
-  ) {
-    current = parent
-    parent = parent.parent
-  }
+  const current =
+    node.parent &&
+    ts.isPrefixUnaryExpression(node.parent) &&
+    node.parent.operator === ts.SyntaxKind.MinusToken
+      ? node.parent
+      : node
+  const { parent } = current
 
   if (!parent) return false
 
@@ -359,7 +300,7 @@ const auditFile = ({ file, hexOffenders, numericOffenders }) => {
 const auditLiterals = (roots) => {
   const files = []
   for (const root of roots) {
-    const abs = resolve(ROOT, root)
+    const abs = resolve(scanRoot, root)
     try {
       if (statSync(abs).isDirectory()) collectFiles(abs, files)
     } catch {
@@ -402,9 +343,9 @@ const listPascalDirs = ({ parentPath }) => {
 const verifyReverseMapCoverage = ({ mapContent }) => {
   const uncovered = []
 
-  for (const appRoot of APP_ROOTS) {
+  for (const appRoot of appRoots) {
     for (const subdir of ['services', 'screens']) {
-      const parentPath = resolve(ROOT, appRoot, 'src', subdir)
+      const parentPath = resolve(scanRoot, appRoot, 'src', subdir)
       const domains = listPascalDirs({ parentPath })
       for (const domain of domains) {
         const stem = `${appRoot}/src/${subdir}/${domain}`
@@ -424,7 +365,11 @@ const verifyReverseMapCoverage = ({ mapContent }) => {
 // Run.
 // ---------------------------------------------------------------------------
 
-const scanRoots = positionals.length ? positionals : DEFAULT_SCAN_ROOTS
+// The sources the literal audit scans by default: every app's src/ and every
+// package.
+const scanRoots = positionals.length
+  ? positionals
+  : [...appRoots.map((app) => `${app}/src`), 'packages']
 
 const map = verifyMapPaths()
 const literals = auditLiterals(scanRoots)
@@ -432,20 +377,23 @@ const literals = auditLiterals(scanRoots)
 // Load map content once for check (D).
 const mapContent = (() => {
   try {
-    return readFileSync(resolve(ROOT, GLOBAL_MAP), 'utf8')
+    return readFileSync(resolve(scanRoot, GLOBAL_MAP), 'utf8')
   } catch {
     return ''
   }
 })()
 const reverse = verifyReverseMapCoverage({ mapContent })
 
-let failed = false
+const failed =
+  !map.ok ||
+  literals.numericOffenders.length > 0 ||
+  literals.hexOffenders.length > 0 ||
+  !reverse.ok
 
 console.log('verify-maps: report\n')
 
 // (A) map integrity — FATAL.
 if (!map.ok) {
-  failed = true
   if (map.reason) {
     console.error(`  [A] map integrity: FAIL — ${map.reason}`)
   } else {
@@ -462,7 +410,6 @@ if (!map.ok) {
 
 // (B) inline literals — magic numbers are FATAL (mirror the ESLint contract).
 if (literals.numericOffenders.length > 0) {
-  failed = true
   console.error(
     `\n  [B] inline literals: FAIL — ${literals.numericOffenders.length} magic number(s) outside *.constant.ts / *.style.ts:`
   )
@@ -482,7 +429,6 @@ if (literals.numericOffenders.length > 0) {
 
 // (C) color literals (hex + color functions) — FATAL.
 if (literals.hexOffenders.length > 0) {
-  failed = true
   console.error(
     `\n  [C] color literals: FAIL — ${literals.hexOffenders.length} inline color literal(s) (hex or rgba/rgb/hsl/hsla) outside *.constant.ts / *.style.ts / packages/tokens/src:**`
   )
@@ -502,7 +448,6 @@ if (literals.hexOffenders.length > 0) {
 
 // (D) reverse map coverage — FATAL.
 if (!reverse.ok) {
-  failed = true
   console.error(
     `\n  [D] reverse coverage: FAIL — ${reverse.uncovered.length} domain/screen(s) on disk not referenced in ${GLOBAL_MAP}:`
   )

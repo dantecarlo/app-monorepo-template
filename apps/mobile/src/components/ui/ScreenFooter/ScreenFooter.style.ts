@@ -1,15 +1,15 @@
-import { spacing } from '@app/tokens'
+import { SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const SCREEN_FOOTER_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const screenFooterStyles = createThemedStyles({
+  build: ({ palette }) => ({
     root: {
       backgroundColor: palette.bg.raised,
       borderTopColor: palette.divider,
       borderTopWidth: 1,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.md
     }
   })
 })

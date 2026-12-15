@@ -1,4 +1,4 @@
-import { SignInFailureEnum } from '@/lib/auth/authGateway.constant'
+import { SignInFailureEnum } from '@/lib/auth/authGateway.type'
 
 /** Why a sign-in without the Supabase settings rejects: its cause. */
 export const SUPABASE_NOT_CONFIGURED_MESSAGE =

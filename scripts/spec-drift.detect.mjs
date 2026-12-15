@@ -7,17 +7,8 @@
 // ---------------------------------------------------------------------------
 
 import { parseSpec } from './specs.detect.mjs'
-
-const VERIFIED =
-  /^> \*\*Verified against the code:\*\* .*? at `(?<sha>[0-9a-f]{7,40})`/u
-const BACKTICKED = /`(?<path>[^`]+)`/gu
-
-export const DRIFT_KIND = {
-  missingPath: 'missing-path',
-  noAnchor: 'no-anchor',
-  stale: 'stale',
-  unknownCommit: 'unknown-commit'
-}
+import { BACKTICKED, DRIFT_KIND, VERIFIED } from './spec-drift.constant.mjs'
+export { DRIFT_KIND } from './spec-drift.constant.mjs'
 
 // The governed paths of a spec, in the order its Governs lines name them,
 // and the commit its Verified line names, or null.

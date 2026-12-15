@@ -8,17 +8,12 @@
 //   no-inline-tailwind-classname  (#9)  — warn: ban string-literal className in
 //                                          *.component.tsx / *.screen.tsx;
 //                                          Tailwind classes belong in *.style.ts.
-//   single-object-params          (#16) — warn: functions take ONE object param;
-//                                          allow-lists event handlers, array
-//                                          callbacks, reducers, and documented
-//                                          third-party callbacks.
 //   no-non-ascii-identifier       (#19) — warn: flag non-ASCII identifier names
 //                                          (English-everywhere convention).
 //
-// #9 and #16 are intentionally `warn` (wired in eslint.rules.mjs): both have
-// legitimate exceptions in the template's own example code that cannot be
-// cleanly excluded by a static selector, and the project contract forbids ever
-// leaving the validation gate red. #19 is `warn` by design (medium confidence).
+// #9 is `warn` (wired in eslint.rules.mjs), and #19 by design (medium
+// confidence). The hardening rules of harness/lint-rules live in their own
+// modules (`*.rule.mjs`), single-object-params among them.
 
 import {
   isOriginKey,
@@ -28,7 +23,15 @@ import {
 } from './analytics-property.detect.mjs'
 import { innerHtmlValueOf, isConstantValue } from './inner-html.detect.mjs'
 import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
-import { SRC_ALIAS, toSrcAlias } from './package-src-alias.detect.mjs'
+import { constantCase } from './constant-case.rule.mjs'
+import { constantPlacement } from './constant-placement.rule.mjs'
+import { noInlineDirective } from './no-inline-directive.rule.mjs'
+import { noLet } from './no-let.rule.mjs'
+import { noLoop } from './no-loop.rule.mjs'
+import { singleObjectParams } from './single-object-params.rule.mjs'
+import { testEachTitle } from './test-each-title.rule.mjs'
+import { typePlacement } from './type-placement.rule.mjs'
+import { toSrcAlias } from './package-src-alias.detect.mjs'
 import { collectTopLevelViolations } from './suffix-contract.detect.mjs'
 import { readFileSync } from 'node:fs'
 import {
@@ -41,7 +44,6 @@ import {
   tokenValuesScope
 } from './style-positioning.detect.mjs'
 import { isOutsideUiKit, isUiKitSource } from './ui-kit.detect.mjs'
-import { fileURLToPath } from 'node:url'
 import {
   collectSeamViolations,
   indexRegistry,
@@ -83,112 +85,27 @@ import {
   collectWrappedViolations,
   createUiBlockReader
 } from './wrapped-import.detect.mjs'
+import {
+  ASCII_MAX_CODE_POINT,
+  CORE_OWN_PREFIXES,
+  DERIVATION_METHODS,
+  HANDLER_VAR_RE,
+  LOOK_HOME,
+  NO_SEAM,
+  ON_HANDLER_ATTR_RE,
+  SEAM_ROOT,
+  USE_STATE_NAME,
+  WORKSPACE_ROOT_SCHEMA
+} from './index.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-// Names whose call site means "this callback's positional params are dictated
-// by a third party / language contract", so single-object-params does not apply.
-const ARRAY_CALLBACK_METHODS = new Set([
-  'every',
-  'filter',
-  'find',
-  'findIndex',
-  'findLast',
-  'findLastIndex',
-  'flatMap',
-  'forEach',
-  'map',
-  'reduce',
-  'reduceRight',
-  'some',
-  'sort'
-])
-
-// Documented third-party callback hosts (code-standards Rule 5 exceptions:
-// TanStack queryFn/onError, MSW handlers, RN Pressable style fn, etc.). When a
-// function literal is passed as an argument to a call whose callee name (or
-// member property) is in this set, its positional params are allowed.
-const THIRD_PARTY_CALLBACK_NAMES = new Set([
-  'addEventListener',
-  'createServer',
-  'forEach',
-  'http',
-  'https',
-  'onError',
-  'onSuccess',
-  'queryFn',
-  'removeEventListener',
-  'setInterval',
-  'setTimeout',
-  'subscribe'
-])
-
-// Param names that signal an event-handler / callback contract.
-const EVENT_PARAM_RE = /^(_?e|_?ev|_?evt|_?event|_?args?|_?next|_?prev)$/i
-
-// The last code point of ASCII: a name with a character above it is not
-// ASCII.
-const ASCII_MAX_CODE_POINT = 0x7f
-
 const hasNonAsciiCharacter = (name) =>
   [...name].some(
     (character) => (character.codePointAt(0) ?? 0) > ASCII_MAX_CODE_POINT
   )
-
-const getCalleeName = (node) => {
-  if (!node) return undefined
-  if (node.type === 'Identifier') return node.name
-  if (node.type === 'MemberExpression' && node.property) {
-    return node.property.name
-  }
-  return undefined
-}
-
-// True when this function literal is an argument to a call we allow-list
-// (array callback method OR documented third-party callback host).
-const isAllowedCallbackArgument = (node) => {
-  const parent = node.parent
-  if (!parent || parent.type !== 'CallExpression') return false
-  if (!parent.arguments.includes(node)) return false
-
-  const callee = parent.callee
-  // Array callback: foo.map(fn) / arr.reduce(fn)
-  if (
-    callee.type === 'MemberExpression' &&
-    callee.property &&
-    ARRAY_CALLBACK_METHODS.has(callee.property.name)
-  ) {
-    return true
-  }
-
-  const name = getCalleeName(callee)
-  return name !== undefined && THIRD_PARTY_CALLBACK_NAMES.has(name)
-}
-
-// True when this is a function literal used directly as a JSX attribute value
-// (e.g. onClick={(e, x) => ...}) — DOM/RN event-handler contract.
-const isJsxAttributeCallback = (node) => {
-  const parent = node.parent
-  return (
-    parent !== undefined &&
-    parent.type === 'JSXExpressionContainer' &&
-    parent.parent !== undefined &&
-    parent.parent.type === 'JSXAttribute'
-  )
-}
-
-// True when the FIRST param reads like an event/arg, signalling a handler
-// whose signature is dictated by the caller, not by us.
-const looksLikeEventHandler = (params) => {
-  const first = params[0]
-  return (
-    first !== undefined &&
-    first.type === 'Identifier' &&
-    EVENT_PARAM_RE.test(first.name)
-  )
-}
 
 // ---------------------------------------------------------------------------
 // Rule: no-inline-tailwind-classname (#9)
@@ -238,50 +155,6 @@ const noInlineTailwindClassname = {
           report(expr)
         }
       }
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Rule: single-object-params (#16)
-// ---------------------------------------------------------------------------
-const singleObjectParams = {
-  meta: {
-    docs: {
-      description:
-        'Functions take a single destructured object parameter — no positional argument lists (code-standards Rule 5).'
-    },
-    messages: {
-      positional:
-        'Use a single destructured object parameter instead of {{count}} positional params (code-standards Rule 5). Allowed exceptions: event handlers, array callbacks, reducers, documented third-party callbacks.'
-    },
-    schema: [],
-    type: 'suggestion'
-  },
-  create(context) {
-    const check = (node) => {
-      const params = node.params
-      if (params.length <= 1) return
-
-      // Rest params (...args) are a single variadic contract — allow.
-      if (params.some((p) => p.type === 'RestElement')) return
-
-      // Allow-listed contexts where the signature is dictated externally.
-      if (isJsxAttributeCallback(node)) return
-      if (isAllowedCallbackArgument(node)) return
-      if (looksLikeEventHandler(params)) return
-
-      context.report({
-        data: { count: String(params.length) },
-        messageId: 'positional',
-        node
-      })
-    }
-
-    return {
-      ArrowFunctionExpression: check,
-      FunctionDeclaration: check,
-      FunctionExpression: check
     }
   }
 }
@@ -343,24 +216,6 @@ const noNonAsciiIdentifier = {
 // override globs); they do not self-filter by filename so the override stays
 // the single source of scope truth (matching the other local rules).
 
-const USE_STATE_NAME = 'useState'
-
-// Array methods that PRODUCE a new shape when their result is captured. .find
-// returns a single element (not a new collection) and is intentionally omitted:
-// `const x = list.find(...)` is a lookup, not a view-model transform.
-const DERIVATION_METHODS = new Set([
-  'filter',
-  'flatMap',
-  'map',
-  'reduce',
-  'sort'
-])
-
-// Handler attribute names look like onPress / onClick / onChange (on + Cap).
-const ON_HANDLER_ATTR_RE = /^on[A-Z]/
-// Handler variable names look like handleSubmit / onSelect.
-const HANDLER_VAR_RE = /^(handle|on)[A-Z]/
-
 // True when a function body (arrow or block) contains control-flow branching,
 // 2+ statements, or an await — i.e. it carries behaviour, not a single
 // pass-through expression.
@@ -419,23 +274,17 @@ const isHandlerVariable = (fn) => {
 // captured into a const. Walks past wrapping member/call chains so
 // {arr.filter(...).map(...)} is still recognised as inline.
 const isInlineJsxExpression = (node) => {
-  let current = node
-  while (current.parent !== undefined) {
-    const parent = current.parent
-    if (parent.type === 'JSXExpressionContainer') return true
-    if (
-      parent.type === 'CallExpression' ||
+  const parent = node.parent
+  if (parent === undefined) return false
+  if (parent.type === 'JSXExpressionContainer') return true
+  return (
+    (parent.type === 'CallExpression' ||
       parent.type === 'MemberExpression' ||
       parent.type === 'ChainExpression' ||
       parent.type === 'LogicalExpression' ||
-      parent.type === 'ConditionalExpression'
-    ) {
-      current = parent
-      continue
-    }
-    return false
-  }
-  return false
+      parent.type === 'ConditionalExpression') &&
+    isInlineJsxExpression(parent)
+  )
 }
 
 // Extract the trailing array-method name from a (possibly chained) call
@@ -566,8 +415,6 @@ const singleUseState = {
 // specifier are judged like imports. Vendors enter through ports implemented
 // OUTSIDE core.
 // ---------------------------------------------------------------------------
-
-const CORE_OWN_PREFIXES = [SRC_ALIAS, './', '../']
 
 const literalSource = ({ node }) =>
   node.source?.type === 'Literal' && typeof node.source.value === 'string'
@@ -828,14 +675,14 @@ const readStyleAllowlist = () => {
   }
 }
 
-const STYLE_ALLOWLIST = readStyleAllowlist()
+const styleAllowlist = readStyleAllowlist()
 
 const styleRule = ({ collect, meta, rule, scopeOf }) => ({
   create(context) {
     const scope = scopeOf(context.filename ?? context.getFilename())
     if (!scope) return {}
     if (
-      isAllowlisted({ allowlist: STYLE_ALLOWLIST, path: scope.path, rule })
+      isAllowlisted({ allowlist: styleAllowlist, path: scope.path, rule })
     ) {
       return {}
     }
@@ -852,9 +699,6 @@ const styleRule = ({ collect, meta, rule, scopeOf }) => ({
   },
   meta
 })
-
-const LOOK_HOME =
-  "Render the component block that owns this look (components/ui, or a block in the screen's own components/), or add it there as a variant (AGENTS.md § Styling lives in the components)."
 
 const stylePositionsOnly = styleRule({
   collect: collectPositioningViolations,
@@ -953,10 +797,8 @@ const uiKitBoundary = {
 // whichever folder ESLint runs from.
 // ---------------------------------------------------------------------------
 
-const SEAM_ROOT = fileURLToPath(new URL('..', import.meta.url))
-const SEAM_INPUTS = readSeamInputs({ root: SEAM_ROOT })
-const SEAM_INDEX = indexRegistry({ registry: SEAM_INPUTS.registry })
-const NO_SEAM = 'no file yet'
+const seamInputs = readSeamInputs({ root: SEAM_ROOT })
+const seamIndex = indexRegistry({ registry: seamInputs.registry })
 
 const dependencySeam = {
   create(context) {
@@ -968,8 +810,8 @@ const dependencySeam = {
     return {
       Program(program) {
         for (const { entry, kind, node, source } of collectSeamViolations({
-          allowlist: SEAM_INPUTS.allowlist,
-          index: SEAM_INDEX,
+          allowlist: seamInputs.allowlist,
+          index: seamIndex,
           path,
           program
         })) {
@@ -1015,13 +857,13 @@ const dependencySeam = {
 // this plugin's repository, as local/dependency-seam takes it.
 // ---------------------------------------------------------------------------
 
-const UI_BLOCK_READERS = new Map()
+const uiBlockReaders = new Map()
 
 const uiBlocksUnder = ({ root }) => {
-  if (!UI_BLOCK_READERS.has(root)) {
-    UI_BLOCK_READERS.set(root, createUiBlockReader({ root }))
+  if (!uiBlockReaders.has(root)) {
+    uiBlockReaders.set(root, createUiBlockReader({ root }))
   }
-  return UI_BLOCK_READERS.get(root)
+  return uiBlockReaders.get(root)
 }
 
 const wrappedImport = {
@@ -1044,7 +886,7 @@ const wrappedImport = {
           blocksOf: uiBlocksUnder({ root: workspaceRoot }),
           path,
           program,
-          testInfrastructure: SEAM_INDEX.testInfrastructure
+          testInfrastructure: seamIndex.testInfrastructure
         })) {
           context.report({
             data: { name, owner, source },
@@ -1207,22 +1049,14 @@ const noDynamicInnerHtml = {
 // the config passes (the repository by default), once per app per lint run.
 // ---------------------------------------------------------------------------
 
-const TEMPLATES_READERS = new Map()
+const templatesReaders = new Map()
 
 const templatesUnder = ({ root }) => {
-  if (!TEMPLATES_READERS.has(root)) {
-    TEMPLATES_READERS.set(root, createTemplatesReader({ root }))
+  if (!templatesReaders.has(root)) {
+    templatesReaders.set(root, createTemplatesReader({ root }))
   }
-  return TEMPLATES_READERS.get(root)
+  return templatesReaders.get(root)
 }
-
-const WORKSPACE_ROOT_SCHEMA = [
-  {
-    additionalProperties: false,
-    properties: { workspaceRoot: { type: 'string' } },
-    type: 'object'
-  }
-]
 
 // The repository path of the linted file, once its app has templates.
 const templatedPathOf = (context) => {
@@ -1310,13 +1144,13 @@ const templateImportsUi = {
 // default), once per app per lint run.
 // ---------------------------------------------------------------------------
 
-const DECLARATION_READERS = new Map()
+const declarationReaders = new Map()
 
 const declarationsUnder = ({ root }) => {
-  if (!DECLARATION_READERS.has(root)) {
-    DECLARATION_READERS.set(root, createDeclarationReader({ root }))
+  if (!declarationReaders.has(root)) {
+    declarationReaders.set(root, createDeclarationReader({ root }))
   }
-  return DECLARATION_READERS.get(root)
+  return declarationReaders.get(root)
 }
 
 const dataStateContract = {
@@ -1506,7 +1340,7 @@ const seamTypeVendorFree = {
     return {
       Program(program) {
         collectSeamTypeVendorImports({
-          index: SEAM_INDEX,
+          index: seamIndex,
           program
         }).forEach(({ category, node, source }) =>
           context.report({
@@ -1541,13 +1375,13 @@ const seamTypeVendorFree = {
 // by default), once per lint run; a file under __tests__/ is not judged.
 // ---------------------------------------------------------------------------
 
-const ARCHITECTURE_READS = new Map()
+const architectureReads = new Map()
 
 const architectureAt = ({ root }) => {
-  if (!ARCHITECTURE_READS.has(root)) {
-    ARCHITECTURE_READS.set(root, readArchitecture({ root }))
+  if (!architectureReads.has(root)) {
+    architectureReads.set(root, readArchitecture({ root }))
   }
-  return ARCHITECTURE_READS.get(root)
+  return architectureReads.get(root)
 }
 
 const layerImports = {
@@ -1608,6 +1442,8 @@ const plugin = {
   rules: {
     'adapter-only-in-wrapper': adapterOnlyInWrapper,
     'analytics-property-shape': analyticsPropertyShape,
+    'constant-case': constantCase,
+    'constant-placement': constantPlacement,
     'core-import-boundary': coreImportBoundary,
     'data-state-contract': dataStateContract,
     'dependency-seam': dependencySeam,
@@ -1621,6 +1457,9 @@ const plugin = {
     'no-dynamic-inner-html': noDynamicInnerHtml,
     'no-inline-tailwind-classname': noInlineTailwindClassname,
     'no-empty-id-fallback': noEmptyIdFallback,
+    'no-inline-directive': noInlineDirective,
+    'no-let': noLet,
+    'no-loop': noLoop,
     'no-justifying-comment': noJustifyingComment,
     'no-non-ascii-identifier': noNonAsciiIdentifier,
     'package-src-alias': packageSrcAlias,
@@ -1630,6 +1469,8 @@ const plugin = {
     'style-token-values': styleTokenValues,
     'suffix-contract': suffixContract,
     'template-imports-ui': templateImportsUi,
+    'test-each-title': testEachTitle,
+    'type-placement': typePlacement,
     'ui-kit-boundary': uiKitBoundary,
     'wrapped-import': wrappedImport
   }

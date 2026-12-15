@@ -45,7 +45,7 @@ export const ItemsDashboardScreen = ({
           search={search}
           state={itemsState}
         />
-        <ViewAllButton label={t('items.dashboard.viewAll')} />
+        <ViewAllButton label={t({ key: 'items.dashboard.viewAll' })} />
       </ScreenTemplate.Content>
 
       <ScreenTemplate.Footer variant={ScreenFooterVariantEnum.FLOATING}>

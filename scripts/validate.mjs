@@ -22,9 +22,8 @@
 
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { fileURLToPath } from 'node:url'
 
 import { defineGate } from './gate/gate.mjs'
 import {
@@ -33,23 +32,17 @@ import {
   PROFILES,
   REGISTRY_FILE
 } from './gate/registry.mjs'
+import {
+  LIST_COLUMNS,
+  MANIFEST_FILE,
+  MILLISECONDS_PER_SECOND,
+  PACKAGE_FILE,
+  REFUSED,
+  REPO_ROOT,
+  SECONDS_DIGITS
+} from './validate.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-const PACKAGE_FILE = 'package.json'
-const MANIFEST_FILE = 'template.manifest.json'
 const [DEFAULT_PROFILE] = PROFILES
-const REFUSED = 1
-const MILLISECONDS_PER_SECOND = 1000
-const SECONDS_DIGITS = 1
-const LIST_COLUMNS = [
-  'stage',
-  'id',
-  'capability',
-  'profile',
-  'cost',
-  'command'
-]
 
 export const gate = defineGate({
   claims:

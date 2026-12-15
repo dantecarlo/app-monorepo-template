@@ -36,13 +36,13 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { GENERATORS } from './docs-generators/index.mjs'
-
-const CHECK_FLAG = '--check'
-const CRLF = '\r\n'
-const LF = '\n'
-const BLOCK_RE =
-  /^<!-- generated:(?<id>[\w./-]+) -->\n(?<body>[\s\S]*?)^<!-- \/generated:\k<id> -->$/gmu
-const REGENERATE_HINT = 'run `pnpm docs:generate` and commit the result'
+import {
+  BLOCK_RE,
+  CHECK_FLAG,
+  CRLF,
+  LF,
+  REGENERATE_HINT
+} from './docs-generate.constant.mjs'
 
 // The text a block holds between its markers: the generated text with a
 // blank line on each side, so the markers stay their own Markdown blocks.

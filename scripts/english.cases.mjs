@@ -10,13 +10,13 @@
 
 const NOTES_PATH = 'docs/notes.md'
 const OTHER_PATH = 'docs/other.md'
-const CATALOG_TEXT = [
+const catalogText = [
   '{',
   '  "greeting": "\u00a1Hola!",',
   '  "saved": "Guardado con \u00e9xito"',
   '}'
 ].join('\n')
-const SPANISH_SENTENCE = [
+const spanishSentence = [
   'Esta',
   'prueba',
   'debe',
@@ -28,7 +28,7 @@ const SPANISH_SENTENCE = [
   'en',
   'ingles'
 ].join(' ')
-const ENGLISH_TEXT = [
+const englishText = [
   '# Notes',
   'TODO: delete the cons of this approach, then queue the paragraph.',
   'const para = 1 // one Spanish-looking word alone is not a sentence',
@@ -77,7 +77,7 @@ const characterCase = ({ character }) => ({
 
 export const ENGLISH_CASES = [
   {
-    context: context({ files: [file({ text: SPANISH_SENTENCE })] }),
+    context: context({ files: [file({ text: spanishSentence })] }),
     expected: 1,
     name: 'a planted Spanish sentence without accents fires'
   },
@@ -98,14 +98,14 @@ export const ENGLISH_CASES = [
   {
     context: context({
       files: [
-        file({ path: 'apps/web/src/i18n/es.json', text: CATALOG_TEXT })
+        file({ path: 'apps/web/src/i18n/es.json', text: catalogText })
       ]
     }),
     expected: 2,
     name: 'a catalog outside packages/i18n/src/locales/ fires once per line'
   },
   {
-    context: context({ files: [file({ text: ENGLISH_TEXT })] }),
+    context: context({ files: [file({ text: englishText })] }),
     expected: 0,
     name: 'English text, code words and Chinese UI text fire nothing'
   },
@@ -114,7 +114,7 @@ export const ENGLISH_CASES = [
       files: [
         file({
           path: 'packages/i18n/src/locales/es.json',
-          text: CATALOG_TEXT
+          text: catalogText
         })
       ]
     }),
@@ -123,7 +123,7 @@ export const ENGLISH_CASES = [
   },
   {
     context: context({
-      files: [file({ text: `binary\u0000${SPANISH_SENTENCE}` })]
+      files: [file({ text: `binary\u0000${spanishSentence}` })]
     }),
     expected: 0,
     name: 'a file holding a NUL byte is skipped as binary'

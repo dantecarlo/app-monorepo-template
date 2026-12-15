@@ -323,7 +323,7 @@ cannot read; the `sdd` prune drops its six steps and keeps the rest in order;
 every capability's prune, with the scripts it unsets, leaves a registry the
 pruned `package.json` runs and no step running a file it removes; and every
 gate the run reaches is blinded by exactly one step, whose companion's exported
-`CASES` fail against `blindGate`, run as a git hook would run them.
+`cases` fail against `blindGate`, run as a git hook would run them.
 
 > **Pending merge.** The harness-config branch (unit 4.1b) adds
 > `verify:harness-config` to the old chain. It gets its registry entry when the
@@ -357,6 +357,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `verify:dependency-seams:test` | preflight | standard | seconds |
 | `verify:dependency-seams` | preflight | standard | seconds |
 | `turbo` | workspace | standard | minutes |
+| `lint:tooling` | workspace | standard | seconds |
 | `verify:tests:test` | repository | standard | seconds |
 | `verify:tests` | repository | standard | instant |
 | `tests:into-blocks:test` | repository | standard | seconds |
@@ -543,7 +544,7 @@ the pre-commit hook on staged files.
 
 | Gate                  | Proves                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------- |
-| `verify:theme-sync`   | Every generated token output (the web `theme.css`, the NativeWind preset, the mobile `themeVars`, the `themeNames` the shared `tv` registers) equals its regeneration from `tokens.constant.ts`; `verify:theme-sync:test` plants a hand edit in each and an un-regenerated source change |
+| `verify:theme-sync`   | Every generated token output (the web `theme.css`, the NativeWind preset, the mobile `THEME_VARS`, the `THEME_NAMES` the shared `tv` registers) equals its regeneration from `tokens.constant.ts`; `verify:theme-sync:test` plants a hand edit in each and an un-regenerated source change |
 | `verify:mcp-docs`     | The generated block of `docs/mcp.md` is what `pnpm mcp:docs` wrote and lists every server, package and capability of `.agents/contracts/mcp-servers.json` plus `.mcp.json`, with each server's exact pin and its launcher command `node scripts/mcp/launch.mjs <name>`; offline, and it refuses `npx`, a missing or inexact version, a missing area or one other than `web` or `mobile`, an entry that is not a `.js`, `.mjs` or `.cjs` file, server args that are not a list of words, catalog args other than the launcher with the entry's own name, and a `.mcp.json` server named like a catalog server, or running the launcher, that does not run it with one catalog name first or gives it an argument after the name that is not a string. It holds the catalog's `shared` pins the same way, each a block row of the capability `shared` with the command a proxy runs it with, and refuses a shared pin with any field beyond `name`, `package`, `version` and `entry` (no URL, host or port: the origin is the user-level `ATL_MCP_SHARED_ORIGIN`), one that takes a catalog server's name or package or another pin's name, and a `.mcp.json` server named like one. `verify:mcp-docs:test` plants each drift; `mcp:docs:test` drives the updater with an injected registry; `mcp:launch:test` runs the launcher as a process: the area gate, an unknown word of `ATL_MCP_AREA` named on stderr, the pinned entry imported in the launcher's own process with its argv, the catalog's server args then the ones after the name, and exit 1 for an unknown name or an entry that is not installed; the orphan sweep before the import, against a stand-in for the reaper's command (once per stale stamp, one launcher at a time, a lock taken over, silent on stdout, none for a server it does not start); and, in the same step, `pnpm mcp:measure`'s grouping and report over injected process tables, and `pnpm mcp:shared`'s user-level entries for Claude Code, Codex and OpenCode, its refusals and that it writes nothing |
 | `verify:updaters`    | Every entry of `.agents/contracts/updaters.json` declares exactly its eight keys, a kebab-case id no other entry has, `pnpm <script>` commands of root scripts, a `runsIn` of `ci` and `local`, and `proposal: true` when its `writes` holds a rule file by the write guard's own `ruleFor`, or a wildcard (3i). `verify:updaters:test` plants each refusal under the real policy and under synthetic ones; `updaters:run:test` drives the runner against fake `git`, `gh` and shell |
 | `verify:ticket-branch:test` | `scripts/verify-ticket-branch.test.mjs` drives the branch check (below, 3d) with a valid ticket branch and pull request body and each refusal, under the default ticket identity and under example layers (a TASK-slug one among them), with each malformed block and flag, and as a process over a scratch working directory |
@@ -1588,7 +1589,7 @@ which is worse than not having it.
 7. **Register it in `.agents/contracts/gates.json`**, never in a command
    chain: a step at its place in its stage, with the capability whose prune
    removes it, its profile and its cost, and `blind: "exported-cases"` on the
-   one step that runs a `defineGate` gate, whose companion exports `CASES`
+   one step that runs a `defineGate` gate, whose companion exports `cases`
    and registers its tests only as the entry point (`registerCases`).
    `pnpm validate --list` shows where it runs.
 8. **Document it** — this file, its §21 row in `docs/code-standards.md`, and

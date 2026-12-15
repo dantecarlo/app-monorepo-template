@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 
 import { AUTH_CARD_LOGO_SIZE } from '@/components/ui/AuthCard/AuthCard.constant'
-import { AUTH_CARD_STYLES } from '@/components/ui/AuthCard/AuthCard.style'
+import { authCardStyles } from '@/components/ui/AuthCard/AuthCard.style'
 import type { IAuthCardProps } from '@/components/ui/AuthCard/AuthCard.type'
 import { GlassCard } from '@/components/ui/GlassCard/GlassCard.component'
 import { Logo } from '@/components/ui/Logo/Logo.component'
@@ -21,7 +21,7 @@ export const AuthCard = ({
   subtitle,
   title
 }: IAuthCardProps) => {
-  const styles = useThemedStyles({ styles: AUTH_CARD_STYLES })
+  const styles = useThemedStyles({ styles: authCardStyles })
 
   return (
     <View style={styles.root}>

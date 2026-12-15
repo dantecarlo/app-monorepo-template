@@ -15,9 +15,7 @@
 import { spawn as nodeSpawn } from 'node:child_process'
 
 import { signalProcessTree } from '@app/tooling/process-tree'
-
-const STOP_SIGNAL = 'SIGTERM'
-const ENCODING = 'utf8'
+import { ENCODING, STOP_SIGNAL } from './bounded-child.constant.mjs'
 
 /**
  * Runs `command` with `args`, its stdout and stderr captured, for at most
@@ -38,16 +36,14 @@ export const runBounded = ({
   new Promise((resolve) => {
     const out = []
     const err = []
-    let settled = false
-    let timer
-    let child
+    const state = { child: undefined, settled: false, timer: undefined }
     const finish = (result) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
+      if (state.settled) return
+      state.settled = true
+      clearTimeout(state.timer)
       resolve({
         code: null,
-        pid: child?.pid,
+        pid: state.child?.pid,
         stderr: Buffer.concat(err).toString(ENCODING),
         stdout: Buffer.concat(out).toString(ENCODING),
         timedOut: false,
@@ -55,7 +51,7 @@ export const runBounded = ({
       })
     }
     try {
-      child = spawn(command, args, {
+      state.child = spawn(command, args, {
         cwd,
         env,
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -65,11 +61,12 @@ export const runBounded = ({
       finish({ error })
       return
     }
+    const { child } = state
     child.stdout.on('data', (chunk) => out.push(Buffer.from(chunk)))
     child.stderr.on('data', (chunk) => err.push(Buffer.from(chunk)))
     child.on('error', (error) => finish({ error }))
     child.on('close', (code, signal) => finish({ code, signal }))
-    timer = setTimeout(() => {
+    state.timer = setTimeout(() => {
       endTree({ child, signal: STOP_SIGNAL, wait: true })
       child.stdout.destroy()
       child.stderr.destroy()

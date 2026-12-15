@@ -1,11 +1,11 @@
 import {
   POSTHOG_CONSENT_ENV_NAME,
-  PostHogConsentModeEnum,
-  type PostHogConsentModeType
+  POSTHOG_CONSENT_MODE
 } from '@/lib/posthog/posthogClient.constant'
+import type { PostHogConsentModeType } from '@/lib/posthog/posthogClient.type'
 
-const CONSENT_MODES: readonly PostHogConsentModeType[] = Object.values(
-  PostHogConsentModeEnum
+const consentModes: readonly PostHogConsentModeType[] = Object.values(
+  POSTHOG_CONSENT_MODE
 )
 
 /**
@@ -17,10 +17,10 @@ export const resolveConsentMode = ({
 }: {
   value: string | undefined
 }): PostHogConsentModeType => {
-  if (!value) return PostHogConsentModeEnum.GRANTED
-  const mode = CONSENT_MODES.find((known) => known === value)
+  if (!value) return POSTHOG_CONSENT_MODE.GRANTED
+  const mode = consentModes.find((known) => known === value)
   if (mode) return mode
   throw new Error(
-    `${POSTHOG_CONSENT_ENV_NAME} must be one of ${CONSENT_MODES.join(', ')}; got "${value}".`
+    `${POSTHOG_CONSENT_ENV_NAME} must be one of ${consentModes.join(', ')}; got "${value}".`
   )
 }

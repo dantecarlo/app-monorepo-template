@@ -82,7 +82,7 @@ and the same canonical string. It reads no environment variable and does no
 I/O, so it runs in the edge runtime and in a Worker. It compares the signature
 in constant time and returns a `SignedImageUrlVerificationType`:
 `{ valid: true }`, or `{ valid: false, reason }` with one of
-`SignedImageUrlRejectionEnum`:
+`SIGNED_IMAGE_URL_REJECTION`:
 
 | Reason | When |
 |---|---|

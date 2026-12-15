@@ -38,10 +38,12 @@ describe('Screen', () => {
         </Screen>
       </>
     )
-    const surfaceOf = (text: string) =>
+    const surfaceOf = ({ text }: { text: string }) =>
       screen.getByText(text).parentElement as HTMLElement
 
-    expect(surfaceOf('Inset').className).toContain('safe-area')
-    expect(surfaceOf('Flush').className).not.toContain('safe-area')
+    expect(surfaceOf({ text: 'Inset' }).className).toContain('safe-area')
+    expect(surfaceOf({ text: 'Flush' }).className).not.toContain(
+      'safe-area'
+    )
   })
 })

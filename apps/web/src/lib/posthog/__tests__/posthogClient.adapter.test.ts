@@ -1,3 +1,4 @@
+import { runSequentially } from '@app/tooling/run-sequentially'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import {
@@ -64,29 +65,34 @@ const loadClient = async ({
 }
 
 // Loads the client and starts it, as the app's start or a grant does.
-const startClient = async (params: Parameters<typeof loadClient>[0]) => {
-  const client = await loadClient(params)
+const startClient = async ({
+  consent,
+  e2e,
+  host,
+  key
+}: Parameters<typeof loadClient>[0]) => {
+  const client = await loadClient({ consent, e2e, host, key })
   await client.startPostHogClient()
   return client
 }
 
 const initOptions = () => init.mock.calls[0]?.[1]
 
-// The hooks run before every event, in order: the copies of the scrubs the
+// The scrubs the hooks run before every event, in order: the copies the
 // freshly loaded client imported.
 const beforeSend = async () => {
   const { scrubCaptureUrls } =
     await import('@/lib/posthog/scrubCaptureUrls.helper')
   const { scrubCampaignParams } =
     await import('@/lib/posthog/scrubCampaignParams.helper')
-  return [scrubCaptureUrls, scrubCampaignParams]
+  return { scrubCampaignParams, scrubCaptureUrls }
 }
 
 // The privacy options every consent mode keeps; the persistence is the mode's.
 const privacyOptions = async () => ({
   api_host: 'https://us.i.posthog.com',
   autocapture: false,
-  before_send: await beforeSend(),
+  before_send: [expect.any(Function), expect.any(Function)],
   capture_dead_clicks: false,
   capture_exceptions: {
     capture_console_errors: false,
@@ -108,7 +114,7 @@ const grantedOptions = async () => ({
 const CONSENT_MODES = ['granted', 'opt-in', 'memory']
 
 // The page the tests start on, which a landing URL replaces for one test.
-const START_URL = window.location.href
+const startUrl = window.location.href
 
 const setPageUrl = ({ url }: { url: string }): void => {
   ;(
@@ -137,7 +143,7 @@ afterEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   document.cookie = `${SDK_PERSISTENCE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`
-  setPageUrl({ url: START_URL })
+  setPageUrl({ url: startUrl })
 })
 
 test('never loads PostHog without a key', async () => {
@@ -290,8 +296,22 @@ test('masks personal data and drops URL fragments in what PostHog stores', async
 
 test('runs the URL scrub and then the campaign scrub before every event', async () => {
   await startClient({ key: KEY })
+  const { scrubCampaignParams, scrubCaptureUrls } = await beforeSend()
+  const hooks = initOptions().before_send
+  const sent = {
+    event: '$pageview',
+    properties: {
+      $current_url: 'https://app.test/items?token=secret#top',
+      gclid: 'ad-click-id',
+      utm_source: 'newsletter'
+    }
+  }
 
-  expect(initOptions().before_send).toEqual(await beforeSend())
+  expect(hooks).toHaveLength(2)
+  expect(hooks[0](sent)).toEqual(scrubCaptureUrls({ event: sent }))
+  expect(hooks[1](sent)).toEqual(scrubCampaignParams({ event: sent }))
+  expect(hooks[0](null)).toBeNull()
+  expect(hooks[1](null)).toBeNull()
 })
 
 test('keeps the granted options when no consent mode is set', async () => {
@@ -326,12 +346,15 @@ test('starts memory mode with memory persistence', async () => {
 })
 
 test('keeps the privacy defaults under every consent mode', async () => {
-  for (const consent of CONSENT_MODES) {
-    init.mockClear()
-    await startClient({ consent, key: KEY })
+  await runSequentially({
+    items: CONSENT_MODES,
+    run: async ({ item: consent }) => {
+      init.mockClear()
+      await startClient({ consent, key: KEY })
 
-    expect(initOptions()).toMatchObject(await privacyOptions())
-  }
+      expect(initOptions()).toMatchObject(await privacyOptions())
+    }
+  })
 })
 
 test('refuses to load with an unknown consent mode, on the server too', async () => {
@@ -412,10 +435,10 @@ test('stores no ad click id and no fragment of the landing URL', async () => {
   const { cookies, stored } = await persistAfterLanding()
 
   expect(stored).toContain('newsletter')
-  for (const value of ['click123', 'click456', '#section']) {
+  ;['click123', 'click456', '#section'].forEach((value) => {
     expect(cookies).not.toContain(value)
     expect(stored).not.toContain(value)
-  }
+  })
 })
 
 // posthog-js falls back to its cookie store when local storage throws, and

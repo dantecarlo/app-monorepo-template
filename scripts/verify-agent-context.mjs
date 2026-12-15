@@ -30,45 +30,28 @@
 
 import { AssertionError } from 'node:assert'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { readNeutralAgents } from './agent-harness/neutral-source.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
 import { collectContext as collectSkills } from './verify-skill-frontmatter.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const AGENTS_DIRECTORY = '.agents/agents'
-const CONTEXT_FILE = '.agents/agent-context.json'
-const SKILLS_ROOT = '.claude/skills'
-const SKILL_FILE = 'SKILL.md'
-
-const SELECTION_FILE = 'docs/model-selection.md'
-const SELECTION_HEADING = '## Agents'
-const BACKTICKED = /`([^`]+)`/gu
-const FIRST_BOLD = /\*\*([a-z]+)\*\*/u
-
-export const FINDING_KIND = Object.freeze({
-  shape: 'shape',
-  stale: 'stale',
-  tierMismatch: 'tier-mismatch',
-  untiered: 'untiered',
-  undeclared: 'undeclared',
-  undeclaredWrites: 'undeclared-writes',
-  ungraded: 'ungraded',
-  unknownKey: 'unknown-key',
-  unknownSkill: 'unknown-skill',
-  unreadable: 'unreadable'
-})
-
-// The keys an entry may hold. The write guard reads `writes` and `surface`,
-// so a misspelled key would leave an agent unguarded with nothing to say so.
-const ENTRY_KEYS = ['gradedBy', 'surface', 'writes']
-// A surface folder is relative to the repository root: no leading slash or
-// backslash, no drive letter, no `..` segment.
-const LEAVES_REPOSITORY = /^[\\/]|^[a-zA-Z]:|(?:^|[\\/])\.\.(?:[\\/]|$)/u
+import {
+  AGENTS_DIRECTORY,
+  BACKTICKED,
+  CONTEXT_FILE,
+  ENTRY_KEYS,
+  FINDING_KIND,
+  FIRST_BOLD,
+  HERE,
+  LEAVES_REPOSITORY,
+  NOT_FOUND,
+  ROOT_FLAG,
+  SELECTION_FILE,
+  SELECTION_HEADING,
+  SKILLS_ROOT,
+  SKILL_FILE
+} from './verify-agent-context.constant.mjs'
+export { FINDING_KIND } from './verify-agent-context.constant.mjs'
 
 const finding = ({ detail, kind, name }) => ({
   detail: `${name}: ${detail}`,
@@ -369,18 +352,22 @@ const readDeclared = ({ root }) => {
       ]
     }
   }
-  let parsed
-  try {
-    parsed = JSON.parse(readFileSync(absolute, 'utf8'))
-  } catch (error) {
+  const read = (() => {
+    try {
+      return { parsed: JSON.parse(readFileSync(absolute, 'utf8')) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in read) {
     return {
       declared: null,
       problems: [
-        { path: CONTEXT_FILE, reason: `does not parse: ${error.message}` }
+        { path: CONTEXT_FILE, reason: `does not parse: ${read.error.message}` }
       ]
     }
   }
-  const declared = parsed?.agents
+  const declared = read.parsed?.agents
   return declared !== null &&
     typeof declared === 'object' &&
     !Array.isArray(declared)

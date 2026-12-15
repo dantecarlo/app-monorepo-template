@@ -55,8 +55,7 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -64,7 +63,6 @@ import {
   MCP_CATALOG_PATH,
   MCP_CONFIG_PATH,
   MCP_DOC_PATH,
-  NOT_ON_NPM,
   parseCatalog,
   parseMcpConfig,
   planRows,
@@ -72,41 +70,23 @@ import {
   replaceBlock
 } from './mcp-docs.detect.mjs'
 import { parseSharedPins } from './mcp/shared.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const REGISTRY = 'https://registry.npmjs.org'
-// A full packument (it holds every publish time) runs to megabytes for a
-// package that publishes often, such as shadcn.
-const REQUEST_TIMEOUT_MS = 60_000
-const DATE_LENGTH = 10
-const EXIT_FAILED = 1
-const EXIT_OUTDATED = 2
-const EXIT_PASSED = 0
-const JSON_INDENT = 2
-const UPDATER_ID = 'mcp-docs'
-
-const MODE = Object.freeze({ check: 'check', update: 'update' })
-
-const STATUS = Object.freeze({
-  current: 'current',
-  failed: 'failed',
-  outdated: 'outdated',
-  updated: 'updated'
-})
-
-const CHANGE = Object.freeze({
-  failed: 'failed',
-  new: 'new',
-  notOnNpm: NOT_ON_NPM,
-  released: 'released',
-  unchanged: 'unchanged'
-})
-// pnpm's minimumReleaseAge: a release younger than this is never pinned.
-const RELEASE_AGE_MINUTES = 1_440
-const MS_PER_MINUTE = 60_000
-const RELEASE_AGE_MS = RELEASE_AGE_MINUTES * MS_PER_MINUTE
-const STABLE = /^\d+\.\d+\.\d+$/u
-const CURRENT_DIR = /^\.\//u
+import {
+  CHANGE,
+  CURRENT_DIR,
+  DATE_LENGTH,
+  EXIT_FAILED,
+  EXIT_OUTDATED,
+  EXIT_PASSED,
+  JSON_INDENT,
+  MODE,
+  REGISTRY,
+  RELEASE_AGE_MS,
+  REPO_ROOT,
+  REQUEST_TIMEOUT_MS,
+  STABLE,
+  STATUS,
+  UPDATER_ID
+} from './update-mcp-docs.constant.mjs'
 
 const readText = ({ path, root }) => {
   const target = join(root, path)
@@ -329,7 +309,7 @@ const summaryOf = ({ found, previous, released, server }) => {
   }
 }
 
-const NOTE = Object.freeze({
+const note = Object.freeze({
   [CHANGE.new]: () => 'new in the block',
   [CHANGE.released]: ({ from }) => `was ${from}`,
   [CHANGE.unchanged]: () => 'unchanged'
@@ -339,7 +319,7 @@ const describe = ({ summary }) => {
   if (summary.change === CHANGE.notOnNpm)
     return `mcp-docs: ${summary.name} is not on npm; no version to check`
   if (summary.change === CHANGE.failed) return null
-  return `mcp-docs: ${summary.name} ${summary.package} ${summary.latest} (${NOTE[summary.change](summary)})`
+  return `mcp-docs: ${summary.name} ${summary.package} ${summary.latest} (${note[summary.change](summary)})`
 }
 
 const reviewsOf = ({ plan, server }) =>

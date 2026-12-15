@@ -14,37 +14,13 @@
 // of a listed package (`@mui/material/Button`) is the package.
 // ---------------------------------------------------------------------------
 
-export const UI_KIT_PACKAGES = Object.freeze([
-  // Web component kits, headless primitives and their class helpers.
-  '@ark-ui/*',
-  '@chakra-ui/*',
-  '@emotion/*',
-  '@headlessui/*',
-  '@mantine/*',
-  '@mui/*',
-  '@radix-ui/*',
-  'antd',
-  'class-variance-authority',
-  'clsx',
-  'cmdk',
-  'lucide-react',
-  'react-aria',
-  'react-aria-components',
-  'sonner',
-  'tailwind-merge',
-  'tailwind-variants',
-  'vaul',
-  // React Native component kits and the drawing primitives the ui blocks wrap.
-  '@gluestack-ui/*',
-  '@rneui/*',
-  '@shopify/restyle',
-  '@tamagui/*',
-  'expo-blur',
-  'expo-linear-gradient',
-  'react-native-paper',
-  'react-native-svg',
-  'tamagui'
-])
+import {
+  APP_SOURCE_RE,
+  TEST_PATH_RE,
+  UI_BLOCK_RE,
+  UI_KIT_PACKAGES
+} from './ui-kit.constant.mjs'
+export { UI_KIT_PACKAGES } from './ui-kit.constant.mjs'
 
 const packageOf = (source) => {
   const parts = source.split('/')
@@ -59,11 +35,6 @@ export const isUiKitSource = (source) => {
       : name === entry
   )
 }
-
-const APP_SOURCE_RE = /(?:^|\/)(apps\/[^/]+\/src\/.+)$/
-const TEST_PATH_RE =
-  /(?:^|\/)(?:__tests__|__mocks__)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|^apps\/[^/]+\/src\/test\//
-const UI_BLOCK_RE = /^apps\/[^/]+\/src\/components\/ui\//
 
 // True when the file may not import a UI kit: an app source file outside
 // components/ui, tests and test infrastructure excepted.

@@ -1,4 +1,4 @@
-import { ThemeEnum } from '@app/tokens'
+import { THEME } from '@app/tokens'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 import {
@@ -11,8 +11,8 @@ import { act, renderHook } from '@/test/test.helper'
 
 describe('useThemeController', () => {
   beforeEach(() => {
-    useThemeStore.setState({ theme: ThemeEnum.DARK })
-    document.documentElement.setAttribute(THEME_ATTRIBUTE, ThemeEnum.DARK)
+    useThemeStore.setState({ theme: THEME.DARK })
+    document.documentElement.setAttribute(THEME_ATTRIBUTE, THEME.DARK)
   })
 
   afterEach(() => {
@@ -22,31 +22,31 @@ describe('useThemeController', () => {
   test('exposes the current theme from the store', () => {
     const { result } = renderHook(() => useThemeController())
 
-    expect(result.current.theme).toBe(ThemeEnum.DARK)
+    expect(result.current.theme).toBe(THEME.DARK)
   })
 
   test('setTheme flips the data-theme attribute on the document element', () => {
     const { result } = renderHook(() => useThemeController())
 
     act(() => {
-      result.current.setTheme(ThemeEnum.LIGHT)
+      result.current.setTheme(THEME.LIGHT)
     })
 
     expect(document.documentElement.getAttribute(THEME_ATTRIBUTE)).toBe(
-      ThemeEnum.LIGHT
+      THEME.LIGHT
     )
-    expect(result.current.theme).toBe(ThemeEnum.LIGHT)
+    expect(result.current.theme).toBe(THEME.LIGHT)
   })
 
   test('setTheme persists the choice to the NEXT_THEME cookie', () => {
     const { result } = renderHook(() => useThemeController())
 
     act(() => {
-      result.current.setTheme(ThemeEnum.LIGHT)
+      result.current.setTheme(THEME.LIGHT)
     })
 
     expect(document.cookie).toContain(
-      `${THEME_COOKIE_NAME}=${ThemeEnum.LIGHT}`
+      `${THEME_COOKIE_NAME}=${THEME.LIGHT}`
     )
   })
 })

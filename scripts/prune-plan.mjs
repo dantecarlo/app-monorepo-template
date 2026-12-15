@@ -23,13 +23,14 @@ import {
   listRepositoryFiles,
   prunedFilesOf,
   readRepositoryFile,
-  REPOSITORY_MANIFEST
+  repositoryManifest
 } from './prune-boundary.repository.mjs'
-
-const REGION_WORD = 'region '
-const LINE_BREAK = '\n'
-const INDENT = '  '
-const FAILURE_STATUS = 1
+import {
+  FAILURE_STATUS,
+  INDENT,
+  LINE_BREAK,
+  REGION_WORD
+} from './prune-plan.constant.mjs'
 
 // The capabilities a selection keeps and prunes. One argument that names a
 // preset is that preset; any other list names the capabilities to keep.
@@ -119,7 +120,7 @@ if (isMain()) {
   try {
     const selection = selectionOf({
       args: process.argv.slice(2),
-      manifest: REPOSITORY_MANIFEST
+      manifest: repositoryManifest
     })
     const plan = planOf({ unchosen: selection.unchosen })
     console.log(renderPlan({ ...selection, plan }))

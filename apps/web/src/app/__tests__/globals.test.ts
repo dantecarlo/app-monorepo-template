@@ -13,12 +13,12 @@ const readCss = () =>
   readFileSync(join(APP_DIR, 'src/app/globals.css'), 'utf8')
 
 // The CSS with its comments removed, so prose never reads as a value.
-const withoutComments = (css: string) =>
+const withoutComments = ({ css }: { css: string }) =>
   css.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('web CSS entry', () => {
   test('imports the generated theme and loads no JS config', () => {
-    const css = withoutComments(readCss())
+    const css = withoutComments({ css: readCss() })
 
     expect(css).toContain(`@import '${THEME_IMPORT}';`)
     expect(css).not.toContain('@config')
@@ -29,7 +29,7 @@ describe('web CSS entry', () => {
   })
 
   test('reads every colour, shadow, font and motion value of its own rules from a generated variable', () => {
-    const css = withoutComments(readCss())
+    const css = withoutComments({ css: readCss() })
     const theme = readFileSync(
       requireFromApp.resolve(THEME_IMPORT),
       'utf8'

@@ -35,8 +35,7 @@
 //   node scripts/verify-mcp-docs.mjs [--root <dir>]
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
@@ -50,17 +49,12 @@ import {
   readBlock
 } from './mcp-docs.detect.mjs'
 import { readSources } from './update-mcp-docs.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const RUN_UPDATER = 'run `pnpm mcp:docs`'
-const SOURCES = `the catalog and ${MCP_CONFIG_PATH}`
-// What a row must agree on: its label, the server's field, the row's field.
-const COMPARED = [
-  ['package', 'packageName', 'packageName'],
-  ['capability', 'capability', 'capability'],
-  ['pinned version', 'version', 'version'],
-  ['command', 'commandLine', 'command']
-]
+import {
+  COMPARED,
+  REPO_ROOT,
+  RUN_UPDATER,
+  SOURCES
+} from './verify-mcp-docs.constant.mjs'
 
 export const collectContext = ({ root }) => readSources({ root })
 

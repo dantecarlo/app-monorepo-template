@@ -25,24 +25,24 @@
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { freemem } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { holds } from './agent-harness/reaper/plan.mjs'
 import { listProcesses } from './agent-harness/reaper/platform.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
 import { HARNESS_CONFIG } from './verify-harness-config.mjs'
-
-export const BUDGET_KEY = 'gateBudget'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const BYTES_PER_GB = 1_073_741_824
-const TENTHS = 10
-const SHOWN_COMMAND = 120
-const LISTING_BOUND_MS = 30_000
-const UNICODE = 'u'
+import {
+  BUDGET_KEY,
+  BYTES_PER_GB,
+  HERE,
+  LISTING_BOUND_MS,
+  NOT_FOUND,
+  ROOT_FLAG,
+  SHOWN_COMMAND,
+  TENTHS,
+  UNICODE
+} from './gate-budget.constant.mjs'
+export { BUDGET_KEY } from './gate-budget.constant.mjs'
 
 const compileError = ({ source }) => {
   try {
@@ -59,7 +59,7 @@ const isPattern = ({ source }) =>
   !new RegExp(source, UNICODE).test('')
 
 // Each field of the budget, and what it is when it is wrong.
-const BUDGET_RULES = Object.freeze({
+const budgetRules = Object.freeze({
   commands: ({ value }) =>
     Array.isArray(value) &&
     value.length > 0 &&
@@ -110,7 +110,7 @@ const budgetOf = ({ configPath, configText }) => {
   ) {
     return named([`\`${BUDGET_KEY}\` is not an object`])
   }
-  const problems = Object.entries(BUDGET_RULES).flatMap(
+  const problems = Object.entries(budgetRules).flatMap(
     ([field, rule]) => {
       const setting = `\`${BUDGET_KEY}.${field}\``
       if (!Object.hasOwn(budget, field)) return [`${setting} is missing`]

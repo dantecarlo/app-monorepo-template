@@ -18,7 +18,7 @@ import {
   LOGO_VIEW_BOX
 } from '@/components/ui/Logo/Logo.constant'
 import { LOGO_GRADIENT_ID } from '@/components/ui/Logo/Logo.constant'
-import { LOGO_STYLES as styles } from '@/components/ui/Logo/Logo.style'
+import { logoStyles as styles } from '@/components/ui/Logo/Logo.style'
 import type { ILogoProps } from '@/components/ui/Logo/Logo.type'
 import { useLogo } from '@/components/ui/Logo/useLogo.hook'
 import { Text } from '@/components/ui/Text/Text.component'
@@ -35,7 +35,10 @@ export const Logo = ({
 }: ILogoProps) => {
   const { t } = useAppTranslator()
   const { showWordmark } = useLogo({ hasAsset })
-  const altLabel = t('auth.logo.label', { name: brandLabel })
+  const altLabel = t({
+    key: 'auth.logo.label',
+    params: { name: brandLabel }
+  })
 
   if (showWordmark) {
     return (

@@ -1,9 +1,15 @@
 import type { CSSProperties } from 'react'
 
 import type {
-  LoadingSkeletonRoundedType,
-  LoadingSkeletonShapeType
+  LOADING_SKELETON_ROUNDED_VARIANTS,
+  LOADING_SKELETON_SHAPE_VARIANTS
 } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.constant'
+
+export type LoadingSkeletonRoundedType =
+  (typeof LOADING_SKELETON_ROUNDED_VARIANTS)[number]
+
+export type LoadingSkeletonShapeType =
+  (typeof LOADING_SKELETON_SHAPE_VARIANTS)[number]
 
 export interface ILoadingSkeletonProps {
   className?: string

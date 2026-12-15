@@ -374,7 +374,7 @@ domain).
 // ❌ Logic stranded in the view
 const ItemsDashboardScreen = () => {
   const [activeNav, setActiveNav] = useState('home') // business state in view
-  const labels = NAV.map((n) => ({ ...n, label: t(n.key) })) // captured derivation
+  const labels = NAV.map((n) => ({ ...n, label: t({ key: n.key }) })) // captured derivation
   // ...
 }
 
@@ -549,7 +549,7 @@ UI copy goes through `@app/i18n`. Never hardcode user-facing strings as
 inline literals. Define keys in the translation catalog; read them through
 the app's translator, `useAppTranslator()` of
 `@/lib/i18n/useAppTranslator.hook` (`getAppTranslator()` in a web server
-component), with full keys: `t('items.dashboard.title')`. It is the same
+component), with full keys and one object: `t({ key: 'items.dashboard.title' })`. It is the same
 `IAppTranslator` in both apps; never import next-intl or react-i18next.
 
 ---

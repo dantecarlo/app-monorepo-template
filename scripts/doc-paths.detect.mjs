@@ -12,18 +12,16 @@
 // or a range the file must have.
 // ---------------------------------------------------------------------------
 
-const DOCS_ROOT = 'docs/'
-// A repository path, with an optional `:line` or `:from-to`.
-const CITATION =
-  /^(?<path>[\w.@-][\w.@/-]*?)(?::(?<from>\d+)(?:-(?<to>\d+))?)?$/u
-const BACKTICKED = /`(?<token>[^`\n]+)`/gu
-const FENCE = /^\s*(?:`{3,}|~{3,})/u
-const SKILL_FILE = /^\.claude\/skills\/[^/]+\/SKILL\.md$/u
-const SPEC_FILE = /^openspec\/specs\/.+\/spec\.md$/u
-// What is history or a snapshot, and is never read: an audit, an ADR, an
-// archived change.
-const OUTSIDE = Object.freeze(['docs/audits/', 'docs/decisions/'])
-const ROOT_DOCS = Object.freeze(['AGENTS.md', 'README.md'])
+import {
+  BACKTICKED,
+  CITATION,
+  DOCS_ROOT,
+  FENCE,
+  OUTSIDE,
+  ROOT_DOCS,
+  SKILL_FILE,
+  SPEC_FILE
+} from './doc-paths.constant.mjs'
 
 // Whether a repository-relative path (forward slashes) is read by the check:
 // the Markdown under docs/ beyond its audits and ADRs, AGENTS.md, README.md,
@@ -39,13 +37,13 @@ export const inPathScope = ({ path }) =>
 // The repository paths a Markdown text cites in backticks, outside fenced
 // blocks, with the line of the text each sits on.
 export const readCitations = ({ roots, text }) => {
-  let fenced = false
+  const state = { fenced: false }
   return text.split(/\r?\n/u).flatMap((content, index) => {
     if (FENCE.test(content)) {
-      fenced = !fenced
+      state.fenced = !state.fenced
       return []
     }
-    if (fenced) return []
+    if (state.fenced) return []
     return [...content.matchAll(BACKTICKED)].flatMap(({ groups }) => {
       const token = groups.token.trim()
       if (/[<>*{}$\s]/u.test(token)) return []

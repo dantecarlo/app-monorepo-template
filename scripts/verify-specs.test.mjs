@@ -16,13 +16,13 @@ import assert from 'node:assert/strict'
 import { registerCases, runCases } from './gate/cases.mjs'
 import { blindGate } from './gate/gate.mjs'
 import { parseSpec } from './specs.detect.mjs'
-import { TEMPLATE_CASES } from './specs-templates.cases.mjs'
+import { templateCases } from './specs-templates.cases.mjs'
 import { gate } from './verify-specs.mjs'
-import { CHANGE_CASES } from './verify-specs.change.cases.mjs'
+import { changeCases } from './verify-specs.change.cases.mjs'
 import { regionedSpec, requirement } from './verify-specs.fixtures.mjs'
-import { SPEC_CASES } from './verify-specs.spec.cases.mjs'
+import { specCases } from './verify-specs.spec.cases.mjs'
 
-export const CASES = [...SPEC_CASES, ...CHANGE_CASES, ...TEMPLATE_CASES]
+export const cases = [...specCases, ...changeCases, ...templateCases]
 
 const checks = [
   {
@@ -61,7 +61,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -69,4 +69,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

@@ -55,9 +55,11 @@ const scrubCampaignProperties = ({
  * and with no other utm key and no ad click id, under any prefix posthog-js
  * copies them to. An event an earlier hook dropped stays dropped.
  */
-export const scrubCampaignParams = <TEvent extends ICaptureEvent>(
+export const scrubCampaignParams = <TEvent extends ICaptureEvent>({
+  event
+}: {
   event: TEvent | null
-): TEvent | null => {
+}): TEvent | null => {
   if (!event) return event
 
   const { $set, $set_once, properties } = event

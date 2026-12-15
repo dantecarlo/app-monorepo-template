@@ -6,7 +6,7 @@ import { keyValueStorage } from '@/lib/storage'
 
 // expo-file-system runs on a native platform only; posthog-react-native
 // does not load it in a web bundle either.
-const IS_NATIVE = process.env.EXPO_OS !== WEB_PLATFORM
+const isNative = process.env.EXPO_OS !== WEB_PLATFORM
 
 const removeFile = ({ name }: { name: string }): void => {
   try {
@@ -25,7 +25,7 @@ const removeFile = ({ name }: { name: string }): void => {
  * stays, and nothing rejects.
  */
 export const removeSdkStorage = async (): Promise<void> => {
-  if (IS_NATIVE) SDK_STORAGE_FILES.forEach((name) => removeFile({ name }))
+  if (isNative) SDK_STORAGE_FILES.forEach((name) => removeFile({ name }))
   await Promise.allSettled(
     SDK_STORAGE_FILES.map((key) => keyValueStorage.removeItem({ key }))
   )

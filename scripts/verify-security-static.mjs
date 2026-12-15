@@ -36,13 +36,17 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 import { judgeRouteCache } from './route-cache.detect.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
+import {
+  REPO_ROOT,
+  WEB_APP_DIR,
+  CHECK_IDS,
+  MIDDLEWARE_PATH,
+  NEXT_CONFIG_PATH,
+  SENTRY_FILES
+} from './verify-security-static.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -66,21 +70,25 @@ const exists = (filePath) => {
 }
 
 const walkFiles = (dir, predicate, results = []) => {
-  let entries
-  try {
-    entries = readdirSync(resolve(REPO_ROOT, dir))
-  } catch {
-    return results
-  }
+  const entries = (() => {
+    try {
+      return readdirSync(resolve(REPO_ROOT, dir))
+    } catch {
+      return null
+    }
+  })()
+  if (entries === null) return results
   for (const entry of entries) {
     const rel = `${dir}/${entry}`
     const abs = resolve(REPO_ROOT, rel)
-    let stat
-    try {
-      stat = statSync(abs)
-    } catch {
-      continue
-    }
+    const stat = (() => {
+      try {
+        return statSync(abs)
+      } catch {
+        return null
+      }
+    })()
+    if (stat === null) continue
     if (stat.isDirectory()) {
       const skip = ['node_modules', '.next', '.turbo', 'dist', 'coverage']
       if (skip.includes(entry)) continue
@@ -123,7 +131,7 @@ const isSecretShaped = (varName) => {
 
 const envExampleFiles = walkFiles('.', (name) => name === '.env.example')
 
-let check39Pass = true
+const failuresBefore39 = failures.length
 for (const envFile of envExampleFiles) {
   const text = readText(envFile)
   if (!text) continue
@@ -134,11 +142,10 @@ for (const envFile of envExampleFiles) {
     if (!varName.startsWith('NEXT_PUBLIC_') && !varName.startsWith('EXPO_PUBLIC_')) continue
     if (isSecretShaped(varName)) {
       fail('39', envFile, `Secret-shaped key in public namespace: ${varName}`)
-      check39Pass = false
     }
   }
 }
-if (check39Pass) {
+if (failures.length === failuresBefore39) {
   if (envExampleFiles.length === 0) {
     pass('39', 'No .env.example files found — nothing to check')
   } else {
@@ -153,11 +160,10 @@ if (check39Pass) {
 // CHECK 40 — middleware wires originGuard.assertTrustedOrigin
 // ---------------------------------------------------------------------------
 
-const middlewarePath = 'apps/web/src/middleware.ts'
-if (!exists(middlewarePath)) {
-  fail('40', middlewarePath, 'File not found — origin-lock middleware is missing')
+if (!exists(MIDDLEWARE_PATH)) {
+  fail('40', MIDDLEWARE_PATH, 'File not found — origin-lock middleware is missing')
 } else {
-  const text = readText(middlewarePath)
+  const text = readText(MIDDLEWARE_PATH)
   const hasOriginGuardImport = /originGuard/.test(text)
   const hasAssertCall = /assertTrustedOrigin/.test(text)
   const has403Response = /403/.test(text)
@@ -165,13 +171,13 @@ if (!exists(middlewarePath)) {
     pass('40', 'middleware.ts wires originGuard.assertTrustedOrigin and returns 403 on failure')
   } else {
     if (!hasOriginGuardImport) {
-      fail('40', middlewarePath, 'Does not import originGuard')
+      fail('40', MIDDLEWARE_PATH, 'Does not import originGuard')
     }
     if (!hasAssertCall) {
-      fail('40', middlewarePath, 'Does not call assertTrustedOrigin')
+      fail('40', MIDDLEWARE_PATH, 'Does not call assertTrustedOrigin')
     }
     if (!has403Response) {
-      fail('40', middlewarePath, 'Does not return 403 for untrusted requests')
+      fail('40', MIDDLEWARE_PATH, 'Does not return 403 for untrusted requests')
     }
   }
 }
@@ -180,25 +186,23 @@ if (!exists(middlewarePath)) {
 // CHECK 41 — required security headers in next.config.ts
 // ---------------------------------------------------------------------------
 
-const nextConfigPath = 'apps/web/next.config.ts'
-if (!exists(nextConfigPath)) {
-  fail('41', nextConfigPath, 'File not found — next.config.ts is missing')
+if (!exists(NEXT_CONFIG_PATH)) {
+  fail('41', NEXT_CONFIG_PATH, 'File not found — next.config.ts is missing')
 } else {
-  const text = readText(nextConfigPath)
+  const text = readText(NEXT_CONFIG_PATH)
   const REQUIRED_HEADERS = [
     'X-Frame-Options',
     'X-Content-Type-Options',
     'Referrer-Policy',
     'Permissions-Policy'
   ]
-  let allPresent = true
-  for (const header of REQUIRED_HEADERS) {
-    if (!text.includes(header)) {
-      fail('41', nextConfigPath, `Required security header missing: ${header}`)
-      allPresent = false
-    }
-  }
-  if (allPresent) {
+  const missingHeaders = REQUIRED_HEADERS.filter(
+    (header) => !text.includes(header)
+  )
+  missingHeaders.forEach((header) => {
+    fail('41', NEXT_CONFIG_PATH, `Required security header missing: ${header}`)
+  })
+  if (missingHeaders.length === 0) {
     pass('41', `All ${REQUIRED_HEADERS.length} required security headers present in next.config.ts`)
   }
 }
@@ -206,11 +210,6 @@ if (!exists(nextConfigPath)) {
 // ---------------------------------------------------------------------------
 // CHECK 42 (partial) — scrubPII at Sentry beforeSend
 // ---------------------------------------------------------------------------
-
-const sentryFiles = [
-  'apps/web/sentry.client.config.ts',
-  'apps/web/sentry.server.config.ts'
-]
 
 const webDependencies = (() => {
   try {
@@ -226,7 +225,7 @@ if (!sentryInstalled) {
   pass('42', 'Sentry is not installed (@sentry/nextjs is no web dependency): no Sentry config to check')
 }
 
-for (const sentryFile of sentryInstalled ? sentryFiles : []) {
+for (const sentryFile of sentryInstalled ? SENTRY_FILES : []) {
   if (!exists(sentryFile)) {
     fail('42', sentryFile, 'Sentry config file not found')
     continue
@@ -254,7 +253,6 @@ for (const sentryFile of sentryInstalled ? sentryFiles : []) {
 // CHECK 46 (partial) — every route handler declares its cache
 // ---------------------------------------------------------------------------
 
-const WEB_APP_DIR = 'apps/web'
 const routeCache = judgeRouteCache({
   appDir: WEB_APP_DIR,
   files: walkFiles(WEB_APP_DIR, () => true),
@@ -268,9 +266,8 @@ routeCache.passes.forEach(({ detail }) => pass('46', detail))
 // Report
 // ---------------------------------------------------------------------------
 
-const checkIds = ['39', '40', '41', '42', '46']
-const failedChecks = [...new Set(failures.map((f) => f.check))]
-const passedChecks = checkIds.filter((id) => !failedChecks.includes(id))
+const failedChecks = Array.from(new Set(failures.map((f) => f.check)))
+const passedChecks = CHECK_IDS.filter((id) => !failedChecks.includes(id))
 
 console.log('\nverify-security-static results:')
 console.log('─'.repeat(50))
@@ -289,7 +286,7 @@ if (failures.length > 0) {
 
 console.log('')
 console.log(
-  `verify-security-static: ${passedChecks.length}/${checkIds.length} checks passed, ` +
+  `verify-security-static: ${passedChecks.length}/${CHECK_IDS.length} checks passed, ` +
     `${failures.length} violation(s) found; ` +
     `#46 judged ${routeCache.routes.judged} of ${routeCache.routes.found} server route(s).`
 )

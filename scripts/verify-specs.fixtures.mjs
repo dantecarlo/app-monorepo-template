@@ -6,9 +6,20 @@
 // verify-specs.test.mjs.
 // ---------------------------------------------------------------------------
 
-export const TEST_PATH = 'pkg/__tests__/unit.test.ts'
-export const TEST_TEXT = "test('does the thing', () => {})"
-export const SPEC_PATH = 'openspec/specs/pkg/spec.md'
+import {
+  SPEC_PATH,
+  TASKS,
+  TEST_PATH,
+  TEST_TEXT,
+  VENDOR_GOVERNS
+} from './verify-specs.constant.mjs'
+export {
+  SPEC_PATH,
+  TASKS,
+  TEST_PATH,
+  TEST_TEXT,
+  VENDOR_GOVERNS
+} from './verify-specs.constant.mjs'
 
 export const scenario = ({
   steps = ['GIVEN', 'WHEN', 'THEN'],
@@ -66,8 +77,6 @@ export const region = ({ lines, owner = 'vendor' }) =>
     `<!-- endregion ${owner} -->`
   ].join('\n')
 
-export const VENDOR_GOVERNS = '> **Governs:** `pkg/vendor.ts`'
-
 // A spec whose header holds a second Governs line, and whose requirements a
 // second requirement, inside a capability's region.
 export const regionedSpec = ({
@@ -82,20 +91,15 @@ export const regionedSpec = ({
     requirements: [requirement(), region({ lines: [regionRequirement] })]
   })
 
-export const PROPOSAL = [
-  '# Proposal: a change',
-  '',
-  '> **Status:** open',
-  '',
-  '## Why',
-  '## What changes',
-  '## Out of scope',
+export const PROPOSAL =
+  '# Proposal: a change\n' +
+  '\n' +
+  '> **Status:** open\n' +
+  '\n' +
+  '## Why\n' +
+  '## What changes\n' +
+  '## Out of scope\n' +
   '## Affected specs'
-].join('\n')
-
-export const TASKS =
-  '- [x] T1 — build it · Requirements: PKG-01 · Commit: 1a2b3c4\n' +
-  '- [ ] T2 — finish it · Requirements: none · Commit: —\n'
 
 export const change = ({
   deltas = [],

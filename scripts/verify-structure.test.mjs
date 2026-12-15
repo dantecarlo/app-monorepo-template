@@ -4,7 +4,7 @@
 // apps and a contract whose layers moved, including the cases that must NOT
 // fire.
 //
-// CASES are exported, so scripts/validate.test.mjs re-runs them against the
+// cases are exported, so scripts/validate.test.mjs re-runs them against the
 // blinded gate, where they must fail.
 // ---------------------------------------------------------------------------
 
@@ -21,7 +21,7 @@ import { gate } from './verify-structure.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-const CONTRACT = readArchitecture({ root: REPO_ROOT })
+const layerContract = readArchitecture({ root: REPO_ROOT })
 
 // The entries of an app's src/: every file given, and every folder above it.
 const entriesOf = ({ dirs = [], files }) => {
@@ -39,7 +39,7 @@ const entriesOf = ({ dirs = [], files }) => {
 }
 
 const treeContext =
-  ({ contract = CONTRACT, dirs, files }) =>
+  ({ contract = layerContract, dirs, files }) =>
   () => ({
     apps: [{ app: 'apps/web', entries: entriesOf({ dirs, files }) }],
     contract
@@ -67,17 +67,17 @@ const without = ({ files, removed }) =>
 
 // The repository's contract with its templates layer in another folder.
 const MOVED_TEMPLATES = {
-  ...CONTRACT,
-  layers: CONTRACT.layers.map((layer) =>
+  ...layerContract,
+  layers: layerContract.layers.map((layer) =>
     layer.id === 'templates' ? { ...layer, folder: 'layouts' } : layer
   )
 }
 
-export const CASES = [
+export const cases = [
   {
     context: () => ({
       apps: readApps({ root: REPO_ROOT }),
-      contract: CONTRACT
+      contract: layerContract
     }),
     expected: 0,
     name: 'the blocks of this repository have their entries and barrels'
@@ -137,7 +137,7 @@ export const CASES = [
   }
 ]
 
-const CHECKS = [
+const checks = [
   {
     name: 'names the block and the entry it expects',
     run: () => {
@@ -174,4 +174,4 @@ const CHECKS = [
   }
 ]
 
-registerCases({ cases: CASES, checks: CHECKS, gate, meta: import.meta })
+registerCases({ cases, checks: checks, gate, meta: import.meta })

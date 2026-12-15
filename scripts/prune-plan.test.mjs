@@ -15,7 +15,7 @@ import {
   prunedFilesOf,
   readRepositoryFile,
   REPO_ROOT,
-  REPOSITORY_MANIFEST
+  repositoryManifest
 } from './prune-boundary.repository.mjs'
 
 const PLAN = join(REPO_ROOT, 'scripts', 'prune-plan.mjs')
@@ -41,10 +41,10 @@ const treeState = () =>
   })
 
 const unchosenOf = ({ preset }) => {
-  const { capabilities } = REPOSITORY_MANIFEST.presets.find(
+  const { capabilities } = repositoryManifest.presets.find(
     ({ id }) => id === preset
   )
-  return REPOSITORY_MANIFEST.capabilities
+  return repositoryManifest.capabilities
     .map(({ id }) => id)
     .filter((id) => !capabilities.includes(id))
 }
@@ -79,7 +79,7 @@ test('the plan of a preset lists what its unchosen capabilities take and changes
   assert.equal(treeState(), before)
 
   // A list of capabilities to keep: the gate steps of the one left out.
-  const kept = REPOSITORY_MANIFEST.capabilities
+  const kept = repositoryManifest.capabilities
     .map(({ id }) => id)
     .filter((id) => id !== GATED_CAPABILITY)
   const step = JSON.parse(readRepositoryFile({ path: GATES })).steps.find(

@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { DataStatusEnum, ScreenFooterVariantEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -7,7 +7,7 @@ import * as ScreenTemplate from '@/templates/ScreenTemplate'
 import { renderWithIntl } from '@/test/intl.helper'
 import { fireEvent, screen } from '@/test/test.helper'
 
-const { translation } = resources[LanguageEnum.EN]
+const { translation } = RESOURCES[LANGUAGE.EN]
 const SCROLLED_Y = 120
 
 const renderItems = () =>

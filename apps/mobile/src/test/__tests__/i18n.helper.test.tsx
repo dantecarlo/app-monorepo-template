@@ -1,11 +1,10 @@
 import {
-  type ILocaleResources,
-  LanguageEnum,
-  resources,
+  LANGUAGE,
+  RESOURCES,
   SUPPORTED_LANGUAGES,
   type SupportedLanguageType
 } from '@app/i18n'
-import type { ReactElement, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { describe, expect, test, vi } from 'vitest'
 
 // The visible text of a sample of screens and blocks, in both languages,
@@ -78,26 +77,16 @@ import { OfflineBanner } from '@/components/ui/OfflineBanner'
 import { ItemsDashboardScreen } from '@/screens/ItemsDashboard/ItemsDashboard.screen'
 import { LoginScreen } from '@/screens/Login/Login.screen'
 import { renderWithI18n } from '@/test/i18n.helper'
-
-type CatalogType = ILocaleResources['translation']
-type RecordType = Record<SupportedLanguageType, Record<string, string[]>>
-
-// The part of a DOM node the walk reads.
-interface IDomNode {
-  childNodes: ArrayLike<IDomNode>
-  getAttribute?: (name: string) => string | null
-  nodeName: string
-  textContent: string | null
-}
-
-interface ISample {
-  name: string
-  ui: () => ReactElement
-}
+import type {
+  CatalogType,
+  IDomNode,
+  ISample,
+  RecordType
+} from '@/test/i18n.type'
 
 const noop = () => undefined
 
-const SAMPLES: ISample[] = [
+const samples: ISample[] = [
   { name: 'sign-in screen', ui: () => <LoginScreen /> },
   { name: 'items dashboard', ui: () => <ItemsDashboardScreen /> },
   {
@@ -202,8 +191,8 @@ const recordIn = ({
 })
 
 const RECORD: RecordType = {
-  [LanguageEnum.EN]: recordIn({ locale: LanguageEnum.EN }),
-  [LanguageEnum.ES]: recordIn({ locale: LanguageEnum.ES })
+  [LANGUAGE.EN]: recordIn({ locale: LANGUAGE.EN }),
+  [LANGUAGE.ES]: recordIn({ locale: LANGUAGE.ES })
 }
 
 const BRAND = 'Acme'
@@ -250,7 +239,7 @@ const toCatalog = ({
   asKeys: boolean
   locale: SupportedLanguageType
 }): CatalogType => {
-  const messages = resources[locale].translation
+  const messages = RESOURCES[locale].translation
   const shown = asKeys
     ? (toKeyMessages({
         messages: messages as unknown as Record<string, unknown>,
@@ -288,7 +277,7 @@ const expandLine = ({
   })
 
 /** Every text and accessible label under a node, in document order. */
-const readLines = (node: IDomNode): string[] => {
+const readLines = ({ node }: { node: IDomNode }): string[] => {
   if (node.nodeName === TEXT_NODE_NAME) {
     const text = node.textContent?.trim() ?? ''
     return text === '' ? [] : [text]
@@ -299,15 +288,20 @@ const readLines = (node: IDomNode): string[] => {
       ? []
       : [`@${label}: ${value}`]
   })
-  return [...labels, ...Array.from(node.childNodes).flatMap(readLines)]
+  return [
+    ...labels,
+    ...Array.from(node.childNodes).flatMap((child) =>
+      readLines({ node: child })
+    )
+  ]
 }
 
 // The React Native types carry no DOM, so the document is reached by shape.
 const readVisibleText = (): string[] =>
-  readLines(
-    (globalThis as unknown as { document: { body: IDomNode } }).document
-      .body
-  )
+  readLines({
+    node: (globalThis as unknown as { document: { body: IDomNode } })
+      .document.body
+  })
 
 const renderSample = ({
   language,
@@ -328,7 +322,7 @@ describe('renderWithI18n', () => {
   test('every sample shows the messages it showed at the base, in both languages', () => {
     SUPPORTED_LANGUAGES.forEach((language) => {
       const keyCatalog = toCatalog({ asKeys: true, locale: language })
-      SAMPLES.forEach((sample) => {
+      samples.forEach((sample) => {
         expect(
           renderSample({ language, messages: keyCatalog, sample }),
           `${sample.name} in ${language}`
@@ -340,7 +334,7 @@ describe('renderWithI18n', () => {
   test('every sample shows the copy its catalog holds, in both languages', () => {
     SUPPORTED_LANGUAGES.forEach((language) => {
       const catalog = toCatalog({ asKeys: false, locale: language })
-      SAMPLES.forEach((sample) => {
+      samples.forEach((sample) => {
         expect(
           renderSample({ language, messages: catalog, sample }),
           `${sample.name} in ${language}`

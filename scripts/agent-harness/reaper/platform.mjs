@@ -23,51 +23,19 @@
 import { basename } from 'node:path'
 
 import { runBounded } from './bounded-child.mjs'
-
-const WINDOWS = 'win32'
-const BYTES_PER_KB = 1024
-const KILL_WAIT_MS = 2000
-// taskkill's exit code when no process has the pid: it already ended.
-const TASKKILL_NOT_FOUND = 128
-const NO_SUCH_PROCESS = 'ESRCH'
-
-const CIM_SCRIPT =
-  '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' +
-  'Get-CimInstance Win32_Process | Select ProcessId,ParentProcessId,Name,' +
-  'CommandLine,CreationDate,WorkingSetSize | ConvertTo-Json -Compress'
-
-// `lstart` is the absolute start time; under the C locale it is always
-// `Wed Nov 25 12:03:39 2026`, and under TZ=UTC it is a UTC time.
-const POSIX_ENV = Object.freeze({ LC_ALL: 'C', TZ: 'UTC' })
-const LISTING = Object.freeze({
-  posix: { args: ['-eo', 'pid=,ppid=,lstart=,rss=,args='], command: 'ps' },
-  windows: {
-    args: ['-NoProfile', '-NonInteractive', '-Command', CIM_SCRIPT],
-    command: 'powershell'
-  }
-})
-
-// PowerShell 5.1 writes a date as "/Date(<ms>)/", PowerShell 7 as ISO text.
-const DOTNET_DATE = /^\/Date\((-?\d+)\)\/$/u
-// pid, ppid, the five words of lstart, rss, then the command line.
-const PS_LINE =
-  /^\s*(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+[\d:]+\s+\d+)\s+(\d+)\s+(.*)$/u
-const LSTART =
-  /^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)\s+([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})$/u
-const MONTHS = Object.freeze([
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec'
-])
+import {
+  BYTES_PER_KB,
+  DOTNET_DATE,
+  KILL_WAIT_MS,
+  LISTING,
+  LSTART,
+  MONTHS,
+  NO_SUCH_PROCESS,
+  POSIX_ENV,
+  PS_LINE,
+  TASKKILL_NOT_FOUND,
+  WINDOWS
+} from './platform.constant.mjs'
 
 const startOf = ({ value }) => {
   if (typeof value !== 'string') return null

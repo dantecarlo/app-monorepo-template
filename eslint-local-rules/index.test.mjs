@@ -36,6 +36,12 @@ import {
 import { registerLayerImportsCases } from './layer-imports.cases.mjs'
 import localRules from './index.mjs'
 import { registerNoDynamicInnerHtmlCases } from './no-dynamic-inner-html.cases.mjs'
+import { registerNoInlineDirectiveCases } from './no-inline-directive.cases.mjs'
+import { registerNoLetCases } from './no-let.cases.mjs'
+import { registerNoLoopCases } from './no-loop.cases.mjs'
+import { registerConstantRulesCases } from './constant-rules.cases.mjs'
+import { registerTypeAndTitleCases } from './type-and-title.cases.mjs'
+import { registerSingleObjectParamsCases } from './single-object-params.cases.mjs'
 import { toSrcAlias } from './package-src-alias.detect.mjs'
 import {
   FILE_KIND,
@@ -65,7 +71,7 @@ const { rules } = localRules
 // spelled apart from any import text: the prune check of the supabase
 // capability (packages/tooling/src/prune-boundary.mjs) reads every
 // `from '…'` of the repository, strings included.
-const BACKEND_SDK = ['@supabase', 'supabase-js'].join('/')
+const backendSdk = ['@supabase', 'supabase-js'].join('/')
 
 const invalid = ({ code, errors, name }) => ({
   code,
@@ -88,7 +94,7 @@ ruleTester.run('core-import-boundary', rules['core-import-boundary'], {
       errors: ['vendorInCore']
     }),
     invalid({
-      code: `import { createClient } from '${BACKEND_SDK}'`,
+      code: `import { createClient } from '${backendSdk}'`,
       errors: ['vendorInCore'],
       name: 'a vendor SDK import is refused in core'
     }),
@@ -157,7 +163,7 @@ for (const [name, expected] of Object.entries(EXPECTED_IMPORTS)) {
 // The packages on disk the rule resolves against: each template package with
 // the "imports" map the test above pins, and `shadow`, whose exact, null and
 // conditional entries win over `#src/*` for some specifiers.
-const SRC_ALIAS_FIXTURE = mkdtempSync(join(tmpdir(), 'package-src-alias-'))
+const srcAliasFixture = mkdtempSync(join(tmpdir(), 'package-src-alias-'))
 const FIXTURE_MANIFESTS = {
   ...EXPECTED_IMPORTS,
   shadow: {
@@ -181,7 +187,7 @@ const FIXTURE_SOURCES = {
   tokens: ['a.helper.ts', 'tokens.constant.ts']
 }
 const writeFixture = ({ content = '', path }) => {
-  const file = join(SRC_ALIAS_FIXTURE, path)
+  const file = join(srcAliasFixture, path)
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, content)
 }
@@ -196,12 +202,12 @@ Object.entries(FIXTURE_SOURCES).forEach(([name, files]) =>
     writeFixture({ path: join('packages', name, 'src', file) })
   )
 )
-after(() => rmSync(SRC_ALIAS_FIXTURE, { recursive: true }))
+after(() => rmSync(srcAliasFixture, { recursive: true }))
 
 // Absolute paths as ESLint hands them to the rule; the fix depends on the
 // file's path and the files beside it, never on the folder ESLint runs from.
 const inPackage = ({ name, file }) =>
-  join(SRC_ALIAS_FIXTURE, 'packages', name, 'src', file)
+  join(srcAliasFixture, 'packages', name, 'src', file)
 
 const fixed = ({ code, filename, output }) => ({
   code,
@@ -331,7 +337,7 @@ ruleTester.run('package-src-alias', rules['package-src-alias'], {
       filename: inPackage({ file: 'a.adapter.ts', name: 'supabase' })
     },
     {
-      code: `import { createClient } from '${BACKEND_SDK}'`,
+      code: `import { createClient } from '${backendSdk}'`,
       filename: inPackage({ file: 'a.adapter.ts', name: 'supabase' })
     },
     {
@@ -354,7 +360,7 @@ test('the #src/ resolver judges own paths only, from the file it reads', () => {
   assert.equal(toSrcAlias({ filename: file, source: '@app/core' }), null)
   assert.deepEqual(
     toSrcAlias({
-      filename: join(SRC_ALIAS_FIXTURE, 'apps/web/src/lib/x.helper.ts'),
+      filename: join(srcAliasFixture, 'apps/web/src/lib/x.helper.ts'),
       source: './y.helper'
     }),
     { alias: null }
@@ -1049,3 +1055,10 @@ registerAnalyticsPropertyCases()
 // Markup from data (code-standards §21): a dangerouslySetInnerHTML built only
 // from literals and constants.
 registerNoDynamicInnerHtmlCases()
+
+registerNoInlineDirectiveCases()
+registerNoLetCases()
+registerNoLoopCases()
+registerConstantRulesCases()
+registerTypeAndTitleCases()
+registerSingleObjectParamsCases()

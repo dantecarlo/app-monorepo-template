@@ -2,8 +2,8 @@ import { Pressable, View } from 'react-native'
 
 import { PRESSED_OPACITY } from '@/components/ui/SegmentedControl/SegmentedControl.constant'
 import {
-  SEGMENT_COLORS,
-  SEGMENTED_CONTROL_STYLES
+  segmentedControlStyles,
+  themedSegmentColors
 } from '@/components/ui/SegmentedControl/SegmentedControl.style'
 import type { ISegmentedControlProps } from '@/components/ui/SegmentedControl/SegmentedControl.type'
 import { Text } from '@/components/ui/Text/Text.component'
@@ -14,8 +14,8 @@ export const SegmentedControl = ({
   onSegmentPress,
   segments
 }: ISegmentedControlProps) => {
-  const segmentColors = useThemedStyles({ styles: SEGMENT_COLORS })
-  const styles = useThemedStyles({ styles: SEGMENTED_CONTROL_STYLES })
+  const segmentColors = useThemedStyles({ styles: themedSegmentColors })
+  const styles = useThemedStyles({ styles: segmentedControlStyles })
 
   return (
     <View accessibilityRole="tablist" style={styles.track}>

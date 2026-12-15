@@ -1,14 +1,12 @@
+import {
+  CONTROL_ID_TYPE,
+  STRING_TYPE
+} from '#src/ports/analytics/pickPropertiesByShape.constant'
 import type {
   IIsAllowedValueParams,
   IPickPropertiesByShapeParams,
   PropertyDescriptorsType
 } from '#src/ports/analytics/pickPropertiesByShape.type'
-
-// The descriptor type whose values are checked as strings: a control id is
-// one of the app's closed list, which only the compiler knows.
-const CONTROL_ID_TYPE = 'controlId'
-
-const STRING_TYPE = 'string'
 
 // Whether a value is what a descriptor allows: one of its closed values, a
 // value of its open type, or a list.

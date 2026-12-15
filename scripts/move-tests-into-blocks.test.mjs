@@ -41,19 +41,19 @@ const CODEMOD = join(
 const PASSED = 0
 const FAILED = 1
 
-const WEB_MANIFEST = JSON.stringify({ name: '@app/web' })
-const MOBILE_MANIFEST = JSON.stringify({
+const webManifest = JSON.stringify({ name: '@app/web' })
+const mobileManifest = JSON.stringify({
   dependencies: { 'expo-router': '*' },
   name: '@app/mobile'
 })
-const ALIAS_TSCONFIG = JSON.stringify({
+const aliasTsconfig = JSON.stringify({
   compilerOptions: { paths: { '@/*': ['./src/*'] } }
 })
 
 const BASE = {
-  'apps/mobile/package.json': MOBILE_MANIFEST,
-  'apps/web/package.json': WEB_MANIFEST,
-  'apps/web/tsconfig.json': ALIAS_TSCONFIG
+  'apps/mobile/package.json': mobileManifest,
+  'apps/web/package.json': webManifest,
+  'apps/web/tsconfig.json': aliasTsconfig
 }
 
 const STORE = 'apps/web/src/stores/auth.store.ts'
@@ -66,13 +66,13 @@ const gitCalls = []
 // A scratch repository reads none of the user's git settings: an empty
 // global config and no system one, so no hook or template of theirs runs
 // in it, and its commits need no option that skips one.
-const ISOLATED_CONFIG = mkdtempSync(join(tmpdir(), 'move-tests-git-'))
-const GLOBAL_CONFIG = join(ISOLATED_CONFIG, 'config')
-writeFileSync(GLOBAL_CONFIG, '')
-after(() => rmSync(ISOLATED_CONFIG, { recursive: true }))
+const isolatedConfig = mkdtempSync(join(tmpdir(), 'move-tests-git-'))
+const globalConfig = join(isolatedConfig, 'config')
+writeFileSync(globalConfig, '')
+after(() => rmSync(isolatedConfig, { recursive: true }))
 const GIT_ENV = Object.freeze({
   ...gitFreeEnv(),
-  GIT_CONFIG_GLOBAL: GLOBAL_CONFIG,
+  GIT_CONFIG_GLOBAL: globalConfig,
   GIT_CONFIG_NOSYSTEM: '1'
 })
 

@@ -10,16 +10,16 @@ import type { IGlassCardProps } from '@/components/ui/GlassCard/GlassCard.type'
 // ---------------------------------------------------------------------------
 
 export const GlassCard = ({
+  'aria-label': ariaLabel,
   children,
   className,
   padding,
-  radius,
-  ...props
+  radius
 }: IGlassCardProps) => {
   return (
     <div
+      aria-label={ariaLabel}
       className={glassCardVariants({ class: className, padding, radius })}
-      {...props}
     >
       {children}
     </div>

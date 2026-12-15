@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native'
 
-export const SCREEN_STYLES = StyleSheet.create({
+export const screenStyles = StyleSheet.create({
   root: {
     flex: 1
   }

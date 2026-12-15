@@ -52,7 +52,7 @@ const PROJECTS = [
   { names: [PRODUCT, REPOSITORY], project: PRODUCT },
   { names: [OTHER], project: OTHER }
 ]
-const NEUTRAL = [
+const neutral = [
   '---',
   'name: lint-copy',
   'description: Lints the copy.',
@@ -64,7 +64,7 @@ const NEUTRAL = [
   ''
 ].join('\n')
 
-const withLine = ({ line }) => `${NEUTRAL}${line}\n`
+const withLine = ({ line }) => `${neutral}${line}\n`
 
 const read = ({ projects = PROJECTS } = {}) => ({
   absent: false,
@@ -75,7 +75,7 @@ const read = ({ projects = PROJECTS } = {}) => ({
 const skills =
   ({
     contract = read(),
-    files = { [SKILL]: NEUTRAL },
+    files = { [SKILL]: neutral },
     self = true
   } = {}) =>
   () => ({
@@ -90,7 +90,7 @@ const naming = ({ line, path = SKILL }) =>
 const declaring = ({ projects }) =>
   skills({ contract: read({ projects }) })
 
-export const CASES = [
+export const cases = [
   {
     context: skills(),
     expected: 0,
@@ -235,7 +235,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -251,7 +251,7 @@ const checks = [
             skills: { 'lint-copy': {} },
             version: 1
           }),
-          [SKILL]: NEUTRAL,
+          [SKILL]: neutral,
           [NESTED]: withLine({ line: `As ${OTHER} does.` })
         }
       })
@@ -280,7 +280,7 @@ const checks = [
       const result = runGate({
         files: {
           [HARNESS_CONFIG]: configText({ identity: TEMPLATE_IDENTITY }),
-          [SKILL]: NEUTRAL
+          [SKILL]: neutral
         },
         origin: `https://github.com/${TEMPLATE_IDENTITY.repository}.git`
       })
@@ -308,7 +308,7 @@ const checks = [
     name: 'the gate run over a list that does not parse exits 1 and names it',
     run: () => {
       const result = runGate({
-        files: { [CONTRACT]: '{ "projects": [', [SKILL]: NEUTRAL }
+        files: { [CONTRACT]: '{ "projects": [', [SKILL]: neutral }
       })
       assert.equal(result.status, FAILED, result.stdout)
       assert.match(
@@ -331,4 +331,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

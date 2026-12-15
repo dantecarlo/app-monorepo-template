@@ -49,7 +49,7 @@ import {
   prunedFilesOf,
   readRepositoryFile,
   REPO_ROOT,
-  REPOSITORY_MANIFEST
+  repositoryManifest
 } from './prune-boundary.repository.mjs'
 import { readSpecAnchor } from './spec-drift.detect.mjs'
 import { collectSpecFindings } from './specs.detect.mjs'
@@ -63,7 +63,7 @@ const LIVING_SPEC = /^openspec\/specs\/.+\/spec\.md$/u
 const SKILL_OR_AGENT =
   /^(?:\.claude\/skills\/[^/]+\/SKILL\.md|\.agents\/agents\/[^/]+\.agent\.md)$/u
 const INVENTORIES = [skillsGenerator, agentsGenerator, gateStepsGenerator]
-const GENERATED_DOCUMENTS = GENERATORS.flatMap(
+const generatedDocuments = GENERATORS.flatMap(
   ({ documents }) => documents
 )
 const NO_VERIFIED_COMMIT =
@@ -71,8 +71,8 @@ const NO_VERIFIED_COMMIT =
 const NO_ANCHOR =
   'no "Verified against the code" commit or no governed path'
 
-const DECLARED = REPOSITORY_MANIFEST.capabilities.map(({ id }) => id)
-const ALL_FILES = listRepositoryFiles()
+const declared = repositoryManifest.capabilities.map(({ id }) => id)
+const allFiles = listRepositoryFiles()
 
 // ---------------------------------------------------------------------------
 // The selections /init offers
@@ -81,19 +81,19 @@ const ALL_FILES = listRepositoryFiles()
 // The capabilities one selection prunes: those given and, when the manifest
 // declares it, template-maintainer.
 const unchosenWith = ({ ids }) =>
-  DECLARED.includes(ALWAYS_PRUNED)
+  declared.includes(ALWAYS_PRUNED)
     ? [...new Set([...ids, ALWAYS_PRUNED])]
     : ids
 
 const SELECTIONS = [
-  ...DECLARED.filter((id) => id !== ALWAYS_PRUNED).map((id) => ({
+  ...declared.filter((id) => id !== ALWAYS_PRUNED).map((id) => ({
     name: `${id} alone`,
     unchosen: unchosenWith({ ids: [id] })
   })),
-  ...REPOSITORY_MANIFEST.presets.map(({ capabilities, id }) => ({
+  ...repositoryManifest.presets.map(({ capabilities, id }) => ({
     name: `preset ${id}`,
     unchosen: unchosenWith({
-      ids: DECLARED.filter((declared) => !capabilities.includes(declared))
+      ids: declared.filter((declared) => !capabilities.includes(declared))
     })
   }))
 ]
@@ -120,8 +120,8 @@ const afterPrune = ({ unchosen }) => {
   const pruned = new Set(
     unchosen.flatMap((capabilityId) => prunedBy({ capabilityId }))
   )
-  const chosen = DECLARED.filter((id) => !unchosen.includes(id))
-  const kept = ALL_FILES.filter((path) => !pruned.has(path))
+  const chosen = declared.filter((id) => !unchosen.includes(id))
+  const kept = allFiles.filter((path) => !pruned.has(path))
   const read = (path) => selectText({ chosen, text: rawText({ path }) })
   return { chosen, kept, read }
 }
@@ -189,8 +189,8 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
     JSON.parse(rawText({ path: GATES_FILE }))
   )
   const manifest = {
-    ...REPOSITORY_MANIFEST,
-    capabilities: REPOSITORY_MANIFEST.capabilities.filter(({ id }) =>
+    ...repositoryManifest,
+    capabilities: repositoryManifest.capabilities.filter(({ id }) =>
       chosen.includes(id)
     )
   }
@@ -212,7 +212,7 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
       kept
         .filter(
           (path) =>
-            SKILL_OR_AGENT.test(path) || GENERATED_DOCUMENTS.includes(path)
+            SKILL_OR_AGENT.test(path) || generatedDocuments.includes(path)
         )
         .map((path) => [path, read(path)])
     )

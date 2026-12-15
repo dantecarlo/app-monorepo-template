@@ -38,13 +38,19 @@ export const useLoginForm = (): IUseLoginFormResult => {
   const [errors, setErrors] = useState<ILoginFormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const onEmailChange = useCallback((email: string) => {
-    setValues((prev) => ({ ...prev, email }))
-  }, [])
+  const onEmailChange = useCallback(
+    (email: string) => {
+      setValues({ ...values, email })
+    },
+    [values]
+  )
 
-  const onPasswordChange = useCallback((password: string) => {
-    setValues((prev) => ({ ...prev, password }))
-  }, [])
+  const onPasswordChange = useCallback(
+    (password: string) => {
+      setValues({ ...values, password })
+    },
+    [values]
+  )
 
   const onSubmit = useCallback(() => {
     const nextErrors = validate(values)

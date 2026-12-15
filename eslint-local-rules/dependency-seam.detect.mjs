@@ -38,54 +38,31 @@
 import { readFileSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import { isAbsolute, join, posix, relative } from 'node:path'
-
-export const DEPENDENCY_REGISTRY_FILE =
-  '.agents/contracts/dependencies.json'
-export const SEAM_ALLOWLIST_FILE = 'eslint-dependency-seam-allowlist.json'
-
-// The entry every Node builtin resolves to.
-export const BUILTIN_ENTRY = 'node:*'
-
-export const CATEGORY = Object.freeze({
-  BUILD: 'build',
-  CORE: 'core',
-  INFRA: 'infra',
-  PEER: 'peer',
-  UI: 'ui',
-  VENDOR: 'vendor',
-  VENDOR_PACKAGE: 'vendor-package'
-})
-
-export const TYPES = Object.freeze({ ANYWHERE: 'anywhere', SEAM: 'seam' })
-
-export const SEAM_FINDING = Object.freeze({
-  OUTSIDE_SEAM: 'outsideSeam',
-  UNREGISTERED: 'unregistered'
-})
-
-// The workspaces the rule governs, by pattern: every app and every package.
-const SCOPE_RE = /^(?:apps|packages)\/[^/]+\/./u
-
-// Specifiers that name a file of the project, never a package: relative and
-// absolute paths, the app alias, package subpath imports (`#src/`).
-const LOCAL_PREFIXES = ['./', '../', '/', '@/', '~/', '#']
-const LOCAL_EXACT = new Set(['.', '..'])
-
-const TESTS_FOLDER = '__tests__'
-const TEST_FILE_RE = /^(?<stem>.+)\.(?:test|spec)\.(?<ext>[cm]?[jt]sx?)$/u
-const ROUTE_MARK = '.route'
-const ROUTE_PRIVATE_PREFIX = '_'
-const UNIT_EXTENSIONS = ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs']
-
-// The `vi` helpers whose first argument names a module.
-const VI_MODULE_HELPERS = new Set([
-  'doMock',
-  'doUnmock',
-  'importActual',
-  'importMock',
-  'mock',
-  'unmock'
-])
+import {
+  BUILTIN_ENTRY,
+  CATEGORY,
+  DEPENDENCY_REGISTRY_FILE,
+  LOCAL_EXACT,
+  LOCAL_PREFIXES,
+  ROUTE_MARK,
+  ROUTE_PRIVATE_PREFIX,
+  SCOPE_RE,
+  SEAM_ALLOWLIST_FILE,
+  SEAM_FINDING,
+  TESTS_FOLDER,
+  TEST_FILE_RE,
+  TYPES,
+  UNIT_EXTENSIONS,
+  VI_MODULE_HELPERS
+} from './dependency-seam.constant.mjs'
+export {
+  BUILTIN_ENTRY,
+  CATEGORY,
+  DEPENDENCY_REGISTRY_FILE,
+  SEAM_ALLOWLIST_FILE,
+  SEAM_FINDING,
+  TYPES
+} from './dependency-seam.constant.mjs'
 
 const toPosix = (path) => String(path).replaceAll('\\', '/')
 
@@ -193,11 +170,14 @@ export const resolveEntry = ({ index, source }) => {
   if (isBuiltin(source)) return index.entries.get(BUILTIN_ENTRY) ?? null
   const segments = source.split('/')
   const floor = name.split('/').length
-  for (let length = segments.length; length >= floor; length -= 1) {
-    const entry = index.entries.get(segments.slice(0, length).join('/'))
-    if (entry) return entry
-  }
-  return null
+  const entry = Array.from(
+    { length: segments.length - floor + 1 },
+    (_, offset) =>
+      index.entries.get(
+        segments.slice(0, segments.length - offset).join('/')
+      )
+  ).find(Boolean)
+  return entry ?? null
 }
 
 const seamOf = ({ entry }) => asGlobs(entry.seam)

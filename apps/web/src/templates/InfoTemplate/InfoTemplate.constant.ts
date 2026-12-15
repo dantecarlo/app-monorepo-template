@@ -1,4 +1,4 @@
-import type { StatusMessageToneType } from '@/components/ui/StatusMessage/StatusMessage.constant'
+import type { StatusMessageToneType } from '@/components/ui/StatusMessage/StatusMessage.type'
 
 // The hero is a status message that informs: an illustration, a heading and
 // a line under it.

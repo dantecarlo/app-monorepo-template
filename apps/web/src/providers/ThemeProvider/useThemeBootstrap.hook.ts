@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { isThemeValue, THEME_ATTRIBUTE } from '@/lib/theme/theme.constant'
+import { THEME_ATTRIBUTE, toThemeValue } from '@/lib/theme/theme.constant'
 import { selectSetTheme, useThemeStore } from '@/stores/theme.store'
 
 /**
@@ -12,12 +12,14 @@ import { selectSetTheme, useThemeStore } from '@/stores/theme.store'
  * writes the attribute or cookie.
  */
 export const useThemeBootstrap = (): void => {
-  const setTheme = useThemeStore(selectSetTheme)
+  const setTheme = useThemeStore({ select: selectSetTheme })
 
   useEffect(() => {
-    const painted = document.documentElement.getAttribute(THEME_ATTRIBUTE)
-    if (isThemeValue(painted)) {
-      setTheme(painted)
+    const painted = toThemeValue({
+      value: document.documentElement.getAttribute(THEME_ATTRIBUTE)
+    })
+    if (painted !== undefined) {
+      setTheme({ theme: painted })
     }
   }, [setTheme])
 }

@@ -1,11 +1,13 @@
-import type { IObservabilityPort } from '@app/core'
-
-export interface IToCaptureErrorParams {
-  observability: IObservabilityPort
-}
+import type { IToCaptureErrorParams } from '@/lib/observability/toCaptureError.type'
 
 export const toCaptureError =
   ({ observability }: IToCaptureErrorParams) =>
-  (error: unknown, ctx: { queryKey?: string[]; source: string }): void => {
+  ({
+    ctx,
+    error
+  }: {
+    ctx: { queryKey?: string[]; source: string }
+    error: unknown
+  }): void => {
     observability.captureError({ context: ctx, error })
   }

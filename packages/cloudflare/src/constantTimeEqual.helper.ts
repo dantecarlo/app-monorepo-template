@@ -17,9 +17,11 @@ export const isConstantTimeEqual = ({
   presented: string
 }): boolean => {
   if (presented.length !== expected.length) return false
-  let mismatch = 0
-  for (let index = 0; index < expected.length; index += 1) {
-    mismatch |= presented.charCodeAt(index) ^ expected.charCodeAt(index)
-  }
+  const mismatch = [...Array(expected.length).keys()].reduce(
+    (accumulated, index) =>
+      accumulated |
+      (presented.charCodeAt(index) ^ expected.charCodeAt(index)),
+    0
+  )
   return mismatch === 0
 }

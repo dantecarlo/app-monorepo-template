@@ -1,17 +1,17 @@
-import { fontFamily, fontSize, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 export const SETTING_ROW_CHEVRON_SIZE = 16
 
-export const SETTING_ROW_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const settingRowStyles = createThemedStyles({
+  build: ({ palette }) => ({
     container: {
       alignItems: 'center',
       flexDirection: 'row',
-      gap: spacing.md,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md
+      gap: SPACING.md,
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.md
     },
     divider: {
       borderTopColor: palette.divider,
@@ -19,18 +19,18 @@ export const SETTING_ROW_STYLES = createThemedStyles({
     },
     label: {
       color: palette.text.primary,
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.body.size,
-      lineHeight: fontSize.body.lineHeight
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.body.size,
+      lineHeight: FONT_SIZE.body.lineHeight
     },
     leading: {
       flexShrink: 0
     },
     subtitle: {
       color: palette.text.secondary,
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.caption.size,
-      lineHeight: fontSize.caption.lineHeight,
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.caption.size,
+      lineHeight: FONT_SIZE.caption.lineHeight,
       marginTop: 2
     },
     textBlock: {
@@ -44,9 +44,9 @@ export const SETTING_ROW_STYLES = createThemedStyles({
     },
     value: {
       color: palette.text.secondary,
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.body.size,
-      lineHeight: fontSize.body.lineHeight
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.body.size,
+      lineHeight: FONT_SIZE.body.lineHeight
     }
   })
 })

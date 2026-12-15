@@ -102,7 +102,7 @@ const FIXTURE_ENTRY = join(
 )
 // The fixture server: it records what it ran with and whether the reaper's
 // stand-in had run, then ends.
-const FIXTURE_SOURCE = [
+const fixtureSource = [
   "import { existsSync, writeFileSync } from 'node:fs'",
   'writeFileSync(',
   '  process.env.FIXTURE_RECORD,',
@@ -151,9 +151,18 @@ const write = ({ path, root, text }) => {
   writeFileSync(target, text)
 }
 
+// The constant file beside a module, `<stem>.constant.mjs`, which it imports.
+const constantFileOf = ({ path }) =>
+  join(dirname(path), `${path.split(/[\\/]/u).at(-1).split('.')[0]}.constant.mjs`)
+
+// A module, with the constant file beside it when it has one.
 const copy = ({ from, root, to = from }) => {
   mkdirSync(dirname(join(root, to)), { recursive: true })
   copyFileSync(join(REPO_ROOT, from), join(root, to))
+  const constants = constantFileOf({ path: from })
+  if (from.endsWith('.mjs') && existsSync(join(REPO_ROOT, constants))) {
+    copyFileSync(join(REPO_ROOT, constants), join(root, constantFileOf({ path: to })))
+  }
 }
 
 // A scratch tree holding the launcher, the reader and the reaper modules it
@@ -180,7 +189,7 @@ const treeOf = ({ catalog, installed = false, reaper = 'records' }) => {
         to: `node_modules/@app/tooling/${file}`
       })
     )
-    write({ path: FIXTURE_ENTRY, root, text: FIXTURE_SOURCE })
+    write({ path: FIXTURE_ENTRY, root, text: fixtureSource })
   }
   return root
 }

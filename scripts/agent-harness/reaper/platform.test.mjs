@@ -16,7 +16,7 @@ import { test } from 'node:test'
 
 import { endTrees, listProcesses } from './platform.mjs'
 
-const NOW = Date.UTC(2026, 10, 20, 12, 0, 0)
+const now = Date.UTC(2026, 10, 20, 12, 0, 0)
 const BOUND_MS = 5000
 const HOUR_MS = 3_600_000
 const KILL_WAIT_MS = 2000
@@ -63,7 +63,7 @@ const CANDIDATE = { pid: 10, pids: [10, 11, 12], strayChild: false }
 
 test('on Windows the listing is read from Get-CimInstance and a tree ends with taskkill /T /F', async () => {
   const listing = [
-    cim({ bytes: 2048, command: 'npx-cli.js -y next-devtools-mcp', name: 'node.exe', pid: 10, ppid: 7, startMs: NOW - HOUR_MS }),
+    cim({ bytes: 2048, command: 'npx-cli.js -y next-devtools-mcp', name: 'node.exe', pid: 10, ppid: 7, startMs: now - HOUR_MS }),
     { ...cim({ bytes: 0, command: null, name: 'System', pid: 4, ppid: 0, startMs: 0 }), CreationDate: null }
   ]
   const { calls, spawn } = fakeSpawn({
@@ -71,7 +71,7 @@ test('on Windows the listing is read from Get-CimInstance and a tree ends with t
   })
   const processes = await listProcesses({ platform: 'win32', spawn, timeoutMs: BOUND_MS })
   assert.deepEqual(processes, [
-    { bytes: 2048, command: 'npx-cli.js -y next-devtools-mcp', name: 'node.exe', pid: 10, ppid: 7, startMs: NOW - HOUR_MS },
+    { bytes: 2048, command: 'npx-cli.js -y next-devtools-mcp', name: 'node.exe', pid: 10, ppid: 7, startMs: now - HOUR_MS },
     { bytes: 0, command: '', name: 'System', pid: 4, ppid: 0, startMs: null }
   ])
   assert.equal(calls[0].command, 'powershell')
@@ -125,7 +125,7 @@ test('a single process, and a start time PowerShell 7 writes as a date, are read
   }
   const { spawn } = fakeSpawn({ answers: { powershell: { stdout: JSON.stringify(one) } } })
   const [process] = await listProcesses({ platform: 'win32', spawn, timeoutMs: BOUND_MS })
-  assert.equal(process.startMs, NOW - HOUR_MS)
+  assert.equal(process.startMs, now - HOUR_MS)
 })
 
 test('on POSIX the listing is read from ps under LC_ALL=C, each start time from its lstart read as UTC', async () => {

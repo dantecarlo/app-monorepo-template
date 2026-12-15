@@ -9,8 +9,8 @@ writes every output from it (decision 59 of `docs/INIT_AND_HARNESS_PLAN.md`).
 | `scripts/generate.mjs`      | The generator                                                                           | hand           |
 | `theme.css`                 | The web theme, imported by `apps/web/src/app/globals.css` as `@app/tokens/theme.css`   | the generator  |
 | `tailwind-preset.cjs`       | The NativeWind preset `apps/mobile/tailwind.config.js` loads                            | the generator  |
-| `src/themeVars.constant.ts` | The mobile theme variables, `themeVars`, exported from `@app/tokens`                    | the generator  |
-| `src/themeNames.constant.ts` | The name of every token utility of the web theme, `themeNames`, exported from `@app/tokens` | the generator |
+| `src/themeVars.constant.ts` | The mobile theme variables, `THEME_VARS`, exported from `@app/tokens`                    | the generator  |
+| `src/themeNames.constant.ts` | The name of every token utility of the web theme, `THEME_NAMES`, exported from `@app/tokens` | the generator |
 
 React Native styles import the source directly (`colors`, `spacing`, `themes[active]`).
 
@@ -44,14 +44,14 @@ An output names a token by its key path in kebab case: `themes.dark.bg.base` is 
 | `shadows`                                       | `--shadow-<name>`                                               | `boxShadow`                    |
 | `motion`                                        | `--duration-<name>`, `--ease-<name>`                            | —                              |
 
-The themed colours also reach `themeVars`, `{ dark: { '--c-<name>': value }, light: … }`, the map
+The themed colours also reach `THEME_VARS`, `{ dark: { '--c-<name>': value }, light: … }`, the map
 NativeWind's `vars()` takes. The preset writes each themed colour as `var(--c-<name>)`, and the
-mobile root layout declares the active theme's variables through `vars(themeVars[theme])`, so a
+mobile root layout declares the active theme's variables through `vars(THEME_VARS[theme])`, so a
 NativeWind class follows the theme; a colour both themes share stays a literal.
 
 ## The theme names
 
-`themeNames` lists, per Tailwind namespace, the name of every token of the web theme whose variable
+`THEME_NAMES` lists, per Tailwind namespace, the name of every token of the web theme whose variable
 makes a utility: `{ spacing: ['2xl', …, 'pill-x', …], shadow: ['accent-glow', …], … }`. The
 generator writes it from the same tokens it writes into `theme.css`, so the two never name
 different tokens. It is plain data, with no tailwind-merge type. The web's shared `tv`

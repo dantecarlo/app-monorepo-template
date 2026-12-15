@@ -36,8 +36,7 @@
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -47,35 +46,24 @@ import {
   ruleFor
 } from './agent-harness/write-guard/policy.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const PACKAGE_FILE = 'package.json'
-
-export const UPDATERS_FILE = '.agents/contracts/updaters.json'
-
-// Where an updater runs: in the scheduled CI workflow, on a person's
-// machine, or both.
-export const PLACES = Object.freeze(['ci', 'local'])
-
-export const UPDATER_KEYS = Object.freeze([
-  'command',
-  'id',
-  'network',
-  'proposal',
-  'runsIn',
-  'secrets',
-  'verify',
-  'writes'
-])
-
-const REGISTRY_KEYS = Object.freeze(['$comment', 'updaters'])
-const NAME_KEYS = Object.freeze(['network', 'secrets'])
-const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
-const SCRIPT_COMMAND = /^pnpm (?<script>\S+)$/u
-const WILDCARD = /[*?[\]{}!]/u
-// Repository-relative, written with forward slashes: no leading slash or
-// backslash, no drive letter, no `..` segment, no backslash anywhere.
-const LEAVES_REPOSITORY = /^\/|^[a-zA-Z]:|(?:^|\/)\.\.(?:\/|$)|\\/u
+import {
+  KEBAB,
+  LEAVES_REPOSITORY,
+  NAME_KEYS,
+  PACKAGE_FILE,
+  PLACES,
+  REGISTRY_KEYS,
+  REPO_ROOT,
+  SCRIPT_COMMAND,
+  UPDATERS_FILE,
+  UPDATER_KEYS,
+  WILDCARD
+} from './verify-updaters.constant.mjs'
+export {
+  PLACES,
+  UPDATERS_FILE,
+  UPDATER_KEYS
+} from './verify-updaters.constant.mjs'
 
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 
@@ -84,8 +72,8 @@ const isObject = (value) =>
 
 const quoted = (value) => JSON.stringify(value)
 
-const KEY_LIST = UPDATER_KEYS.join(', ')
-const KEY_SENTENCE = `${UPDATER_KEYS.slice(0, -1).join(', ')} and ${UPDATER_KEYS.at(-1)}`
+const keyList = UPDATER_KEYS.join(', ')
+const keySentence = `${UPDATER_KEYS.slice(0, -1).join(', ')} and ${UPDATER_KEYS.at(-1)}`
 
 // The root script a `pnpm <script>` command runs, or null for any other
 // command.
@@ -203,10 +191,10 @@ const entryProblems = ({ entry, policy, policyReadable, scripts }) => {
       .filter((key) => !UPDATER_KEYS.includes(key))
       .map(
         (key) =>
-          `key ${quoted(key)} is not one an updater knows (${KEY_LIST})`
+          `key ${quoted(key)} is not one an updater knows (${keyList})`
       ),
     ...UPDATER_KEYS.filter((key) => !has(key)).map(
-      (key) => `has no ${key}; every updater declares ${KEY_SENTENCE}`
+      (key) => `has no ${key}; every updater declares ${keySentence}`
     ),
     ...(has('id') && !(isText(entry.id) && KEBAB.test(entry.id))
       ? [

@@ -14,35 +14,26 @@
 
 import { readArchitecture } from '../../eslint-local-rules/architecture.detect.mjs'
 import { renderTable, renderTree } from './render.mjs'
-
-export const LAYERS_ID = 'layers'
-export const LAYER_TREE_BLOCK = `${LAYERS_ID}/tree`
-export const LAYER_MATRIX_BLOCK = `${LAYERS_ID}/matrix`
-export const LAYERS_DOCUMENTS = Object.freeze([
-  'docs/architecture/web.md',
-  'docs/architecture/mobile.md',
-  'docs/architecture/shared.md',
-  '.claude/skills/arch/SKILL.md'
-])
-
-const CONTRACT_FILE = '.agents/contracts/architecture.json'
-const SRC = 'src'
-const EVERY_LAYER = '*'
-const NONE = '—'
-const FENCE_OPEN = '```text'
-const FENCE_CLOSE = '```'
-const MATRIX_HEADER = Object.freeze([
-  'Layer',
-  'Folder',
-  'May import through `@/`',
-  'Its own layer'
-])
-// How far a file reaches its own layer, by the contract's `own` value.
-const OWN_SCOPE = Object.freeze({
-  any: 'any file of it',
-  block: 'its own block only',
-  none: 'none'
-})
+import {
+  CONTRACT_FILE,
+  EVERY_LAYER,
+  FENCE_CLOSE,
+  FENCE_OPEN,
+  LAYERS_DOCUMENTS,
+  LAYERS_ID,
+  LAYER_MATRIX_BLOCK,
+  LAYER_TREE_BLOCK,
+  MATRIX_HEADER,
+  NONE,
+  OWN_SCOPE,
+  SRC
+} from './layers.constant.mjs'
+export {
+  LAYERS_DOCUMENTS,
+  LAYERS_ID,
+  LAYER_MATRIX_BLOCK,
+  LAYER_TREE_BLOCK
+} from './layers.constant.mjs'
 
 const ticked = (/** @type {string} */ text) => `\`${text}\``
 

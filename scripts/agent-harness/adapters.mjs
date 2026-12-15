@@ -12,10 +12,20 @@
 // ---------------------------------------------------------------------------
 
 import { readNeutralAgents } from './neutral-source.mjs'
-
-const NEUTRAL_AGENTS_DIRECTORY = '.agents/agents'
-const SHARED_CONTEXT = 'AGENTS.md'
-const JSON_INDENT = 2
+import {
+  CODEX_HOME,
+  CODEX_PROJECT_DOC_MAX_BYTES,
+  EXPRESSIVENESS,
+  JSON_INDENT,
+  MODEL_MAP,
+  NEUTRAL_AGENTS_DIRECTORY,
+  SHARED_CONTEXT
+} from './adapters.constant.mjs'
+export {
+  CODEX_PROJECT_DOC_MAX_BYTES,
+  EXPRESSIVENESS,
+  MODEL_MAP
+} from './adapters.constant.mjs'
 
 // Every adapter maps the SAME closed schema. A field is either CARRIED into
 // the output or DECLARED unexpressible with its reason; one that is neither
@@ -33,70 +43,10 @@ const JSON_INDENT = 2
 // no entry is LEFT OUT, so the agent runs on the model of the session that
 // spawned it.
 
-const MAPPED_MODEL =
-  'A Claude Code model alias means nothing here and is not passed through: ' +
-  'it renders only through MODEL_MAP, and an unmapped alias is left out so ' +
-  'the agent runs on the model of the session that spawned it.'
-
-// The target's own model id and effort for each Claude alias. An entry holds
-// only an id that target accepted in a run; the runs are dated in
-// docs/model-selection.md § Other runtimes. Copilot has none.
-export const MODEL_MAP = {
-  codex: {
-    fable: { effort: 'high', id: 'gpt-6.1-sol' },
-    haiku: { effort: 'low', id: 'gpt-5.6-luna' },
-    opus: { effort: 'high', id: 'gpt-5.6-sol' },
-    sonnet: { effort: 'medium', id: 'gpt-5.6-terra' }
-  },
-  copilot: {},
-  opencode: {
-    fable: { effort: 'high', id: 'openai/gpt-6.1-sol' },
-    haiku: { effort: 'low', id: 'openai/gpt-5.6-luna' },
-    opus: { effort: 'high', id: 'openai/gpt-5.6-sol' },
-    sonnet: { effort: 'medium', id: 'openai/gpt-5.6-terra' }
-  }
-}
-
 const mappedModel = ({ model, models }) =>
   typeof model === 'string' && Object.hasOwn(models, model)
     ? models[model]
     : null
-
-/**
- * What each target CARRIES, and what it cannot.
- *
- * `supported` is the field reaching the rendered output. `unexpressible` is a
- * field the neutral source may declare and this target has no slot for; each
- * carries the reason.
- */
-export const EXPRESSIVENESS = {
-  claude: {
-    supported: ['description', 'model', 'name', 'tools'],
-    unexpressible: {}
-  },
-  codex: {
-    mapped: { model: MAPPED_MODEL },
-    supported: ['description', 'name'],
-    unexpressible: {
-      tools:
-        'Codex has no per-agent tool allowlist; its TOML carries name, ' +
-        'description and developer_instructions only. An agent declared ' +
-        'read-only is unrestricted here, held by its prompt alone.'
-    }
-  },
-  copilot: {
-    mapped: { model: MAPPED_MODEL },
-    supported: ['description', 'name', 'tools'],
-    unexpressible: {}
-  },
-  opencode: {
-    mapped: { model: MAPPED_MODEL },
-    supported: ['description', 'tools'],
-    unexpressible: {
-      name: 'the agent file name is the identity; a name key would be a second spelling'
-    }
-  }
-}
 
 const assertMappable = ({ adapter, fields, supported }) => {
   const declared = [
@@ -210,13 +160,6 @@ const tomlString = ({ value }) =>
 const tomlMultilineText = ({ value }) =>
   value.replaceAll('\\', '\\\\').replaceAll('"""', '""\\"')
 
-// Codex resolves `config_file` against CODEX_HOME, which is this directory. A
-// repo-relative value lands one level too deep, and the role is then dropped
-// with a warning on a ZERO exit. The registered value and the projection
-// destination both come from `codexAgentFile`, so the two cannot disagree:
-// the destination carries the prefix, the registration does not.
-const CODEX_HOME = '.codex'
-
 const codexAgentFile = ({ name }) => `agents/${name}.toml`
 
 export const renderCodexAgent = ({
@@ -247,10 +190,6 @@ export const renderCodexAgent = ({
     ''
   ].join('\n')
 }
-
-// The bytes of project AGENTS.md files Codex loads (`project_doc_max_bytes`).
-// Past them it truncates; its default is 32 KiB.
-export const CODEX_PROJECT_DOC_MAX_BYTES = 65_536
 
 // Repository-local only. A generated file under the developer's home
 // directory would configure the machine rather than this checkout, and

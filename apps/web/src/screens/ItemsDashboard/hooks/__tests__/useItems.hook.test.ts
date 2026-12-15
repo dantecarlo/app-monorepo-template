@@ -2,7 +2,7 @@ import type { IDataStateError } from '@app/ui-contracts'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { ITEMS_QUERY_KEYS } from '@/services/Items/items.constant'
+import { itemsQueryKeys } from '@/services/Items/items.constant'
 import { MOCK_ITEM_DTOS } from '@/test/mocks/items.mock'
 import {
   createQueryWrapper,
@@ -26,7 +26,7 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   useAppTranslator: () => ({
     has: () => false,
     locale: 'en',
-    t: (key: string) => key
+    t: ({ key }: { key: string }) => key
   })
 }))
 
@@ -134,13 +134,13 @@ describe('useItems', () => {
     expect(mockGetItems).toHaveBeenCalledWith({ limit: 2, search: '' })
     const keys = queryClient
       .getQueryCache()
-      .findAll({ queryKey: ITEMS_QUERY_KEYS.all })
+      .findAll({ queryKey: itemsQueryKeys.all })
       .map(({ queryKey }) => queryKey)
     expect(keys).toHaveLength(2)
     expect(keys).toEqual(
       expect.arrayContaining([
-        ITEMS_QUERY_KEYS.list({ limit: 1, search: '' }),
-        ITEMS_QUERY_KEYS.list({ limit: 2, search: '' })
+        itemsQueryKeys.list({ limit: 1, search: '' }),
+        itemsQueryKeys.list({ limit: 2, search: '' })
       ])
     )
   })

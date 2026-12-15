@@ -12,9 +12,12 @@ export const UpdateWallScreen = () => {
 
   return (
     <StatusTemplate
-      message={t('update.message')}
-      primaryAction={{ label: t('update.cta'), onPress: onUpdate }}
-      title={t('update.title')}
+      message={t({ key: 'update.message' })}
+      primaryAction={{
+        label: t({ key: 'update.cta' }),
+        onPress: onUpdate
+      }}
+      title={t({ key: 'update.title' })}
       tone={StatusTemplateToneEnum.WALL}
     />
   )

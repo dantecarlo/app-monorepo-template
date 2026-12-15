@@ -1,9 +1,9 @@
-import { ThemeEnum, themeVars } from '@app/tokens'
+import { THEME, THEME_VARS } from '@app/tokens'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { Button } from '@/components/ui/Button'
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 import { applyTheme } from '@/lib/theme/colorScheme.adapter'
 import { useToastStore } from '@/stores/toast.store'
@@ -66,7 +66,7 @@ const FailingSave = () => {
 describe('RootLayout', () => {
   afterEach(() => {
     useToastStore.getState().clear()
-    applyTheme({ theme: ThemeEnum.DARK })
+    applyTheme({ theme: THEME.DARK })
   })
 
   test('shows a toast added to the store over the routes', () => {
@@ -127,7 +127,7 @@ describe('RootLayout', () => {
   })
 
   test('wraps the routes in the variables of the active theme', () => {
-    applyTheme({ theme: ThemeEnum.LIGHT })
+    applyTheme({ theme: THEME.LIGHT })
     render(<RootLayout />)
 
     const frame = (
@@ -137,7 +137,7 @@ describe('RootLayout', () => {
     ).getAttribute('data-style')
 
     expect(JSON.parse(frame ?? '{}')).toEqual({
-      ...themeVars.light,
+      ...THEME_VARS.light,
       flex: 1
     })
   })

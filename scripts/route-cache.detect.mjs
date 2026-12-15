@@ -21,46 +21,24 @@
 import { posix } from 'node:path'
 
 import ts from 'typescript'
-
-export const ROUTE_HANDLER_FILE_RE = /^route\.[cm]?[jt]sx?$/
-
-const ROUTES_DIR = 'src/app'
-// A server route of a next app, by its path inside the app: an App Router
-// handler or a Pages Router API file, with or without src/.
-const APP_HANDLER_RE = /^(src\/)?app\/(.*\/)?route\.[cm]?[jt]sx?$/
-const PAGES_API_RE = /^(src\/)?pages\/api\/.*\.[cm]?[jt]sx?$/
-const TEST_PATH_RE =
-  /(^|\/)(__tests__|__mocks__)\/|\.(test|spec)\.[cm]?[jt]sx?$/
-
-const HTTP_METHODS = [
-  'DELETE',
-  'GET',
-  'HEAD',
-  'OPTIONS',
-  'PATCH',
-  'POST',
-  'PUT'
-]
-const REQUEST_STATE_MODULE = 'next/headers'
-const ALIAS_PREFIX = '@/'
-const SOURCE_DIR = 'src'
-const MODULE_SUFFIXES = [
-  '',
-  '.ts',
-  '.tsx',
-  '.mts',
-  '.js',
-  '.jsx',
-  '.mjs',
-  '/index.ts',
-  '/index.tsx',
-  '/index.js'
-]
-const CACHE_HEADER = 'cache-control'
-const NO_STORE = 'no-store'
-const HEADER_WRITERS = ['append', 'set']
-const STATIC = 'force-static'
-const DYNAMIC = 'force-dynamic'
+import {
+  ALIAS_PREFIX,
+  APP_HANDLER_RE,
+  CACHE_HEADER,
+  DYNAMIC,
+  HEADER_WRITERS,
+  HTTP_METHODS,
+  MODULE_SUFFIXES,
+  NO_STORE,
+  PAGES_API_RE,
+  REQUEST_STATE_MODULE,
+  ROUTES_DIR,
+  ROUTE_HANDLER_FILE_RE,
+  SOURCE_DIR,
+  STATIC,
+  TEST_PATH_RE
+} from './route-cache.constant.mjs'
+export { ROUTE_HANDLER_FILE_RE } from './route-cache.constant.mjs'
 
 const parse = ({ path, source }) =>
   ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
@@ -199,16 +177,15 @@ const valueSpecifiers = (file) =>
   })
 
 const resolveInApp = ({ appDir, from, readText, specifier }) => {
-  let base = null
-  if (specifier.startsWith(ALIAS_PREFIX)) {
-    base = posix.join(
-      appDir,
-      SOURCE_DIR,
-      specifier.slice(ALIAS_PREFIX.length)
-    )
-  } else if (specifier.startsWith('.')) {
-    base = posix.join(posix.dirname(from), specifier)
-  }
+  const bases = [
+    specifier.startsWith(ALIAS_PREFIX)
+      ? posix.join(appDir, SOURCE_DIR, specifier.slice(ALIAS_PREFIX.length))
+      : null,
+    specifier.startsWith('.')
+      ? posix.join(posix.dirname(from), specifier)
+      : null
+  ]
+  const base = bases.find((candidate) => candidate !== null) ?? null
   if (base === null) return null
   return (
     MODULE_SUFFIXES.map((suffix) => `${base}${suffix}`).find(

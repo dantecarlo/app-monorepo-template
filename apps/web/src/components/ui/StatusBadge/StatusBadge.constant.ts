@@ -6,5 +6,3 @@ export const STATUS_BADGE_TONE_VARIANTS = [
   'success',
   'warning'
 ] as const
-export type StatusBadgeToneType =
-  (typeof STATUS_BADGE_TONE_VARIANTS)[number]

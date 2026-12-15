@@ -30,6 +30,7 @@ import {
   DATA_ACCESS_OVERRIDES,
   DEPENDENCY_SEAM_OVERRIDE,
   DTS_FILE_OVERRIDE,
+  HARDENING_OVERRIDE,
   HOOK_FILE_OVERRIDE,
   LOGIC_IN_HOOK_OVERRIDE,
   NO_DYNAMIC_INNER_HTML_OVERRIDE,
@@ -44,7 +45,6 @@ import {
   TESTING_LIBRARY_ALLOWED_OVERRIDE,
   TOKENS_SOURCE_OVERRIDE,
   TW4_NAMED_WIDTH_OVERRIDE,
-  UI_COMPONENT_OVERRIDE,
   layerImportsOverride,
   screenTemplatesOverride,
   UI_FOLDER_CASING_RULES,
@@ -246,6 +246,9 @@ export const createConfig = ({
 
   return defineConfig([
     { ignores: IGNORES },
+    // No comment changes a rule (harness/lint-rules LINT-02):
+    // local/no-inline-directive reports each one at error.
+    { linterOptions: { noInlineConfig: true } },
     eslint.configs.recommended,
     ...tseslint.configs.recommended,
 
@@ -354,7 +357,6 @@ export const createConfig = ({
     // Cross-package overrides, by suffix or by pattern (order matters —
     // later wins).
     // -----------------------------------------------------------------------
-    UI_COMPONENT_OVERRIDE,
     LOGIC_IN_HOOK_OVERRIDE,
     SUFFIX_CONTRACT_OVERRIDE,
     PURE_DOMAIN_ADAPTER_OVERRIDE,
@@ -375,6 +377,9 @@ export const createConfig = ({
     TESTING_LIBRARY_ALLOWED_OVERRIDE,
     // Every package inside its seam, over apps/* and packages/* by pattern.
     DEPENDENCY_SEAM_OVERRIDE,
+    // The hardening rules (harness/lint-rules), over every app, package and
+    // the root tooling by pattern.
+    HARDENING_OVERRIDE,
     // The data access layers: services, adapters, ids and seam types.
     ...DATA_ACCESS_OVERRIDES,
     // Every name a wrapper owns inside that wrapper, judged by the ui blocks

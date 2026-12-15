@@ -35,60 +35,44 @@ import { layerById, readArchitecture } from './architecture.detect.mjs'
 import { join } from 'node:path'
 
 import tseslint from 'typescript-eslint'
+import {
+  CONTRACTS_FOLDER,
+  DATA_STATE_FINDING,
+  DATA_STATE_TYPE,
+  EMPTY,
+  FLAG_NAMES,
+  FUNCTION_TYPES,
+  JSX_RE,
+  JUDGED_LAYERS,
+  KEY_FILTERS,
+  KEY_PRESERVING,
+  MAX_FLAGS,
+  MISSING_DIRECTORY,
+  RENDERER_RE,
+  SOURCE_RE,
+  TESTS_FOLDER
+} from './data-state.constant.mjs'
+export { DATA_STATE_FINDING } from './data-state.constant.mjs'
 
-export const DATA_STATE_FINDING = Object.freeze({
-  DROPPED: 'dataStateDropped',
-  FLAGS: 'dataStateFlags'
-})
-
-// The layers whose blocks draw or hand on a data state, their folders read
-// from this repository's layer contract: the containers and ui blocks under
-// components/, the screens, the templates and the providers.
-const JUDGED_LAYERS = ['containers', 'screens', 'templates', 'providers']
-const CONTRACT = readArchitecture({
+const contract = readArchitecture({
   root: fileURLToPath(new URL('..', import.meta.url))
 })
-const JUDGED_FOLDERS = JUDGED_LAYERS.map(
-  (id) => layerById({ contract: CONTRACT, id })?.folder
+const judgedFolders = JUDGED_LAYERS.map(
+  (id) => layerById({ contract: contract, id })?.folder
 )
-if (JUDGED_FOLDERS.some((folder) => !folder)) {
+if (judgedFolders.some((folder) => !folder)) {
   throw new Error(
     `data-state: .agents/contracts/architecture.json names no ${JUDGED_LAYERS.join(', ')} layer`
   )
 }
-const SCOPE_RE = new RegExp(
-  String.raw`^(?!.*\/__tests__\/)(?<app>apps\/[^/]+)\/src\/(?:${JUDGED_FOLDERS.join('|')})\/.+\.tsx?$`,
+const scopeRe = new RegExp(
+  String.raw`^(?!.*\/__tests__\/)(?<app>apps\/[^/]+)\/src\/(?:${judgedFolders.join('|')})\/.+\.tsx?$`,
   'u'
 )
-// The renderer of a data state: it draws the state rather than handing it on.
-const RENDERER_RE = /^apps\/[^/]+\/src\/components\/ui\/AsyncBoundary\//u
-const FLAG_NAMES = new Set(['isEmpty', 'isError', 'isLoading'])
-const MAX_FLAGS = 1
-const DATA_STATE_TYPE = 'DataStateType'
-const APP_FOLDERS = JUDGED_FOLDERS.map((folder) => `src/${folder}`)
-const CONTRACTS_FOLDER = 'packages/ui-contracts/src'
-const SOURCE_RE = /\.tsx?$/u
-const JSX_RE = /\.tsx$/u
-const TESTS_FOLDER = '__tests__'
-const MISSING_DIRECTORY = 'ENOENT'
-
-// The utility types that keep a type's keys, and those that filter them.
-const KEY_PRESERVING = new Set([
-  'NonNullable',
-  'Partial',
-  'Readonly',
-  'Required'
-])
-const KEY_FILTERS = Object.freeze({ Omit: false, Pick: true })
-
-const FUNCTION_TYPES = new Set([
-  'ArrowFunctionExpression',
-  'FunctionDeclaration',
-  'FunctionExpression'
-])
+const appFolders = judgedFolders.map((folder) => `src/${folder}`)
 
 export const dataStateAppOf = ({ path }) =>
-  SCOPE_RE.exec(path)?.groups?.app ?? null
+  scopeRe.exec(path)?.groups?.app ?? null
 
 export const isRendererFile = ({ path }) => RENDERER_RE.test(path)
 
@@ -120,7 +104,7 @@ const nodesUnder = (root) => {
 // Types, as the members typed DataStateType and the named types they build on
 // ---------------------------------------------------------------------------
 
-const ACCEPT_ALL = () => true
+const acceptAll = () => true
 
 const keyNameOf = (key) => {
   if (key?.type === 'Identifier') return key.name
@@ -157,8 +141,6 @@ const literalKeysOf = (type) => {
   return typeof value === 'string' ? [value] : []
 }
 
-const EMPTY = Object.freeze({ bases: [], members: new Set() })
-
 const merged = (descriptions) => ({
   bases: descriptions.flatMap((description) => description.bases),
   members: new Set(
@@ -184,7 +166,7 @@ const describeReference = ({ name, params }) => {
     })
   }
   if (KEY_PRESERVING.has(name)) return describeType(params[0])
-  return { bases: [{ accepts: ACCEPT_ALL, name }], members: new Set() }
+  return { bases: [{ accepts: acceptAll, name }], members: new Set() }
 }
 
 // A type as `{ members, bases }`: the members it declares a DataStateType
@@ -313,7 +295,7 @@ export const createDeclarationReader = ({ root }) => {
     if (!cache.has(app)) {
       const index = new Map()
       const files = [
-        ...APP_FOLDERS.flatMap((folder) =>
+        ...appFolders.flatMap((folder) =>
           sourcesUnder(join(root, app, folder))
         ),
         ...sourcesUnder(join(root, CONTRACTS_FOLDER))

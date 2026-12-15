@@ -40,7 +40,7 @@ const PACKAGE_JSON = join(HERE, '..', 'package.json')
 const GATE_REGISTRY = join(HERE, '..', REGISTRY_FILE)
 // The profile `pnpm validate` runs, and the one that runs every step.
 const [DEFAULT_PROFILE] = PROFILES
-const EVERY_PROFILE = PROFILES.at(-1)
+const everyProfile = PROFILES.at(-1)
 const FAILED = 1
 const PASSED = 0
 // Where a project keeps its layer, which the check reads by default.
@@ -103,7 +103,7 @@ const layerOf = ({ blocks }) => ({
 const identityLayer = ({ identity }) =>
   layerOf({ blocks: [blockOf({ identity })] })
 
-const TASK_SLUG_LAYER = identityLayer({ identity: TASK_SLUG })
+const taskSlugLayer = identityLayer({ identity: TASK_SLUG })
 
 const DEFAULTS = {
   branchTypes: DEFAULT_TYPES,
@@ -120,7 +120,7 @@ const pair =
 const underLayer = ({ layer }) =>
   pair({ body: ISSUE_BODY, branch: ISSUE_BRANCH, layer })
 
-export const CASES = [
+export const cases = [
   {
     context: pair({ body: ISSUE_BODY, branch: ISSUE_BRANCH }),
     expected: 0,
@@ -193,7 +193,7 @@ export const CASES = [
     context: pair({
       body: TASK_SLUG_BODY,
       branch: TASK_SLUG_BRANCH,
-      layer: TASK_SLUG_LAYER
+      layer: taskSlugLayer
     }),
     expected: 0,
     name: 'a TASK-slug branch and body pass under its layer'
@@ -258,7 +258,7 @@ export const CASES = [
     context: pair({
       body: 'Ticket: TASK-min-app-version\n',
       branch: 'feat/TASK-min-app',
-      layer: TASK_SLUG_LAYER
+      layer: taskSlugLayer
     }),
     expected: 1,
     name: 'a body that names a longer id under the layer is refused'
@@ -354,7 +354,7 @@ export const CASES = [
       body: 'Ticket: TASK-abc\n',
       branch: 'feature/TASK-abc',
       flags: { types: 'feature' },
-      layer: TASK_SLUG_LAYER
+      layer: taskSlugLayer
     }),
     expected: 0,
     name: 'a flag overrides a single field of the layer'
@@ -364,7 +364,7 @@ export const CASES = [
       body: 'Ticket: TASK-abc\n',
       branch: 'feat/TASK-abc',
       flags: { types: 'feature' },
-      layer: TASK_SLUG_LAYER
+      layer: taskSlugLayer
     }),
     expected: 1,
     name: 'a type the flag replaced is refused'
@@ -401,7 +401,7 @@ const runIn = ({ args, body, branch, files }) =>
     use: ({ root }) => runCheck({ args, body, branch, cwd: root })
   })
 
-const TASK_SLUG_FILES = { [LAYER_PATH]: TASK_SLUG_LAYER.text }
+const TASK_SLUG_FILES = { [LAYER_PATH]: taskSlugLayer.text }
 
 const checks = [
   {
@@ -523,7 +523,7 @@ const checks = [
     name: 'the check reads the layer --layer names',
     run: () =>
       withScratchTree({
-        files: { 'layers/task-slug.md': TASK_SLUG_LAYER.text },
+        files: { 'layers/task-slug.md': taskSlugLayer.text },
         prefix: 'verify-ticket-branch-layer-',
         use: ({ root }) => {
           const layer = join(root, 'layers', 'task-slug.md')
@@ -579,7 +579,7 @@ const checks = [
   {
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
-      const failures = runCases({ cases: CASES, gate: blindGate({ gate }) })
+      const failures = runCases({ cases, gate: blindGate({ gate }) })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
     }
   },
@@ -644,7 +644,7 @@ const checks = [
         'validate does not run pnpm verify:ticket-branch:test'
       )
       assert.ok(
-        !commands({ profile: EVERY_PROFILE }).includes(
+        !commands({ profile: everyProfile }).includes(
           'pnpm verify:ticket-branch'
         ),
         'validate runs pnpm verify:ticket-branch, which fails on every ' +
@@ -658,4 +658,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

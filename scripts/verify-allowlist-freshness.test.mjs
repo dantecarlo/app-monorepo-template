@@ -90,7 +90,7 @@ const runGate = ({ entries, files }) =>
       })
   })
 
-export const CASES = [
+export const cases = [
   {
     context: walk({ files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN } }),
     expected: 0,
@@ -302,15 +302,15 @@ const checks = [
     name: 'every case fails against a blinded gate',
     run: () => {
       const failures = runCases({
-        cases: CASES.filter(({ expected }) => expected > 0),
+        cases: cases.filter(({ expected }) => expected > 0),
         gate: blindGate({ gate })
       })
       assert.equal(
         failures.length,
-        CASES.filter(({ expected }) => expected > 0).length
+        cases.filter(({ expected }) => expected > 0).length
       )
     }
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

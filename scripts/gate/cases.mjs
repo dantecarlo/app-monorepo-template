@@ -28,7 +28,7 @@ export const runCases = ({ cases, gate }) =>
 // `meta` is the companion's `import.meta`. Registration happens only when the
 // companion is the process entry point — `node --test file`, `node file` or a
 // `run({ files })` child. An import registers nothing, prints nothing and sets
-// no exit code, so another script can import a companion for its CASES.
+// no exit code, so another script can import a companion for its cases.
 // `import.meta.main` exists from Node 24.2; a runtime without it throws here
 // and registers nothing.
 export const registerCases = ({

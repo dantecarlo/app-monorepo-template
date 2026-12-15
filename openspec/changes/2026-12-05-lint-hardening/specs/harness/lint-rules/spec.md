@@ -1,0 +1,589 @@
+# Delta: harness/lint-rules
+
+> **Change:** `2026-12-05-lint-hardening`
+> **ID prefix:** `LINT`
+
+A new living spec. At archive it is written from `openspec/templates/spec.md` with the ID prefix
+`LINT`. It governs:
+- the rules of this unit and their detectors under `eslint-local-rules/`;
+- the constant classifier they share;
+- the no-force sweep, scripts/verify-no-force.mjs (new), which imports the readers of
+  `scripts/agent-harness/no-force/`;
+- the golden scaffold test over the scaffolding skills;
+- the `lint:tooling` and `verify:no-force` steps of `.agents/contracts/gates.json`.
+
+Its `Derived from` line names `docs/code-standards.md` and `AGENTS.md`.
+
+The ESLint config that carries these rules to every workspace stays harness/dependency-seams'
+SEAM-09, which this change modifies. The two specs govern `eslint.config.mjs` and
+`eslint.rules.mjs` together, as harness/dependency-seams and harness/screen-templates already do.
+
+## ADDED Requirements
+
+### Requirement: LINT-01 — The rules of this unit judge every source and tooling file by pattern
+
+The ESLint config SHALL apply every rule this spec states, at `error`, to every JavaScript and
+TypeScript file of `apps/*/**` and `packages/*/**` and of the root tooling: `scripts/**`,
+`eslint-local-rules/**`, the `.mjs` files under `.claude/`, and the root `.mjs` files. The only
+exception is what its ignore list holds: generated output, framework config files, the vendored
+archify and the rule fixtures. It SHALL apply them by pattern, naming no workspace, so an app or
+package added later is judged with no config change.
+
+`pnpm lint:tooling` SHALL lint the root tooling as a step of `.agents/contracts/gates.json`, since
+`turbo run lint` reaches workspaces only. It applies this unit's rules there, not the whole base
+rule set.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a new app
+
+- **GIVEN** the fixture app `eslint-local-rules/__fixtures__/apps/fixture/`, and a helper of it
+  that declares a `let`
+- **WHEN** ESLint lints the helper through the config built for the fixture's folder
+- **THEN** `local/no-let` reports it at error
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a new app inherits the hardening rules"
+
+#### Scenario: the root tooling
+
+- **GIVEN** a script under `scripts/` and a rule module under `eslint-local-rules/`, each with a
+  `while` loop
+- **WHEN** the root tooling is linted
+- **THEN** `local/no-loop` reports both at error
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "the root tooling is judged by the hardening rules"
+
+#### Scenario: the gate registry
+
+- **GIVEN** the `lint:tooling` and `verify:no-force` steps in the registry and their scripts in
+  the root `package.json`
+- **WHEN** the registry gate runs
+- **THEN** it passes: every verify and test script is a step or listed outside
+- **Test:** `scripts/validate.test.mjs` › "the registry of this repository passes its gate"
+
+### Requirement: LINT-02 — No inline directive silences a check
+
+The ESLint config SHALL set `linterOptions.noInlineConfig`, so no comment changes a rule. The rule
+`local/no-inline-directive` SHALL report at `error` every comment that holds:
+- an ESLint directive of any kind: `eslint-disable` in all its forms, `eslint-enable`, `eslint`,
+  `global`, `globals`, `exported` or `eslint-env`;
+- a TypeScript directive: `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`;
+- a formatter directive: `prettier-ignore`;
+- a coverage directive: `c8 ignore`, `v8 ignore` or `istanbul ignore`.
+
+Its message SHALL name the fix: tune the rule, or meet the shape it asks for in one adapter
+(`docs/code-standards.md` §20). Its detector SHALL be the one `verify:no-force` runs over the files
+ESLint does not lint (LINT-11). `@typescript-eslint/ban-ts-comment` SHALL be off, so one rule owns
+TypeScript directives.
+
+A comment that names a directive in the middle of its prose is not a directive and passes.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: an ESLint directive
+
+- **GIVEN** a helper of the fixture app with `// eslint-disable-next-line func-style` above a
+  `function` declaration
+- **WHEN** ESLint lints it
+- **THEN** `local/no-inline-directive` reports the comment at error, and `func-style` still
+  reports the declaration
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "an inline directive is refused and silences nothing"
+
+#### Scenario: a TypeScript or coverage directive
+
+- **GIVEN** a file with `// @ts-expect-error`, one with `/* c8 ignore next */` and one with
+  `// prettier-ignore`
+- **WHEN** the rule runs on each
+- **THEN** it reports each comment, naming the directive and the fix
+- **Test:** `eslint-local-rules/index.test.mjs` › "a TypeScript, formatter or coverage directive is refused"
+
+#### Scenario: prose that names a directive
+
+- **GIVEN** a comment that reads "the gate refuses an eslint-disable comment"
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/index.test.mjs` › "a comment that only names a directive passes"
+
+### Requirement: LINT-03 — No JSX spread, `ui/` included
+
+The ESLint config SHALL set `react/jsx-props-no-spreading` at `error` for every file the React
+rules reach, `src/components/ui/**` included, with no override that switches it off. A block
+names every prop it hands on.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a ui block that spreads
+
+- **GIVEN** a block under the fixture app's `src/components/ui/` that renders `<View {...rest} />`
+- **WHEN** ESLint lints it
+- **THEN** `react/jsx-props-no-spreading` reports it at error
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a ui block that spreads its props is refused"
+
+### Requirement: LINT-04 — No `let`, no `var`
+
+The rule `local/no-let` SHALL report every `let` declaration, in production and test files alike.
+Its message SHALL name the fix:
+- a `const` bound to an expression: a ternary, a `reduce`, or a helper;
+- a `const` holder (`{ current }`) or a closure for state that changes (the owner's decision 6).
+
+It SHALL fix a `let` whose bindings are never reassigned into a `const`, and only that one. `no-var`
+SHALL be in the base rules for every file the unit reaches.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a let
+
+- **GIVEN** a `let` that is reassigned in a branch, and a `let` that never is
+- **WHEN** the rule runs with fixes applied
+- **THEN** it reports both, and the fix rewrites only the second to `const`
+- **Test:** `eslint-local-rules/index.test.mjs` › "a let is refused, and one never reassigned is fixed to const"
+
+#### Scenario: a var
+
+- **GIVEN** a script under `scripts/` that declares a `var`
+- **WHEN** the root tooling is linted
+- **THEN** `no-var` reports it at error
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a var is refused in every file"
+
+### Requirement: LINT-05 — No loop statement
+
+The rule `local/no-loop` SHALL report every loop statement, in production and test files alike:
+`for`, `for...in`, `for...of`, `for await...of`, `while` and `do...while`. Its message SHALL name
+the fix:
+- an array method: `map`, `filter`, `reduce`, `flatMap` or `Array.from`;
+- an early exit through `find`, `some` or `every` (the owner's decision 5);
+- `reduce` for a walk that must visit every element, such as a constant-time comparison;
+- the tooling package's sequential runner for a sequential `await` (TOOLING-23).
+
+It is the one rule over loops; no `no-restricted-syntax` selector repeats it.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: every loop shape
+
+- **GIVEN** one file per loop shape
+- **WHEN** the rule runs
+- **THEN** it reports each loop, naming the shape and its replacement
+- **Test:** `eslint-local-rules/index.test.mjs` › "every loop statement is refused"
+
+#### Scenario: the replacements
+
+- **GIVEN** a `reduce`, a `find` with an early exit, `Array.from({ length })` and a call of the
+  sequential runner
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/index.test.mjs` › "an array method or the sequential runner passes"
+
+### Requirement: LINT-06 — A module constant lives in a constant file
+
+The rule `local/constant-placement` SHALL report a module-scope `const` that the constant
+classifier calls a constant when it is declared in a production file that is not a constant file.
+Constant files are `*.constant.ts`, `*.constant.mjs` and `*.style.ts` (the owner's decision 2). Its
+message SHALL name the file to move it to: `<name>.constant.ts`, or `<name>.constant.mjs` for a
+script, beside its owner (decision 7).
+
+The classifier SHALL follow the owner's decision 1 and option C:
+- **A constant:** a data literal, a literal that holds a call, an alias of a constant, an
+  expression of constants only, a path built only from constants and `import.meta.url`, a
+  `JSON.stringify` of constants, and a `new Set` or `new Map` whose every argument is a constant
+  (the owner, 2026-12-05 09:01); and a value read from a JSON import, which is data read at build
+  time (the owner, 2026-12-13 11:29, Q6).
+- **State, not a constant:** a binding the module writes into after binding it (`x.push(…)`,
+  `x.y = …`, `Object.assign(x, …)`), a `{ current }` holder among them (the owner's decision 6).
+- **Not a constant:** a call result, a property of a call result, a function, and an object
+  or array that holds a function anywhere, which is behaviour (an object made only of
+  functions, a service, among them; an ESLint rule object, whose `create` is a function, too).
+
+Test files keep their fixtures (decision 3): this rule does not judge a test or a `*.cases.mjs`
+file. A framework constant passes by name, only in the route files of its framework (decision 9):
+- Next's route segment config, `metadata`, `viewport`, its route handlers (`GET`, `POST` and the
+  other HTTP methods) and generators (`generateMetadata`, `generateStaticParams`,
+  `generateViewport`) under `src/app/`;
+- `middleware`, `proxy` and their `config` in a Next middleware or proxy;
+- Expo Router's `unstable_settings`.
+
+The rule replaces the constant half of `local/suffix-contract`.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a constant outside a constant file
+
+- **GIVEN** a helper that declares `const RETRY_LIMIT = 3` at module scope
+- **WHEN** the rule runs
+- **THEN** it reports it, naming the helper's `.constant.ts` beside it
+- **Test:** `eslint-local-rules/index.test.mjs` › "a module constant outside a constant file is refused"
+
+#### Scenario: option C
+
+- **GIVEN** at module scope of a helper: `createClient()`, `{ retry: backoff() }`,
+  `getConfig().name`, an object made only of arrow functions, `new Set(['a', 'b'])` and
+  `new Set(readNames())`
+- **WHEN** the rule runs
+- **THEN** it reports only the object literal that holds a call and the `Set` of literals
+- **Test:** `eslint-local-rules/index.test.mjs` › "the constant classifier follows option C"
+
+#### Scenario: a path constant of a script
+
+- **GIVEN** a script under `scripts/` with `const ROOT = fileURLToPath(new URL('..', import.meta.url))`
+- **WHEN** the root tooling is linted
+- **THEN** the rule reports it, naming the script's `.constant.mjs`
+- **Test:** `eslint-local-rules/index.test.mjs` › "a path constant of a script moves to its constant file"
+
+#### Scenario: framework constants
+
+- **GIVEN** a route entry under `src/app/` that exports `revalidate` and `metadata`, and a helper
+  that exports the same two names
+- **WHEN** the rule runs on each
+- **THEN** the route entry passes and the helper is reported
+- **Test:** `eslint-local-rules/index.test.mjs` › "framework constants pass by name in their route files only"
+
+#### Scenario: a test keeps its fixtures
+
+- **GIVEN** a test file that declares a fixture object at module scope
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/index.test.mjs` › "a test keeps its fixtures"
+
+### Requirement: LINT-07 — A fixed value is ALL_CAPS, a value made at run time is camelCase
+
+The rule `local/constant-case` SHALL read every module-scope `const` of every file through the
+classifier of LINT-06:
+- a binding the classifier calls a constant is named in `ALL_CAPS` (`SCREAMING_SNAKE_CASE`);
+- any other value binding is named in camelCase, or PascalCase for a component.
+
+The framework names of LINT-06 keep the name their framework dictates. A `declare const` holds no
+value, only a type, so the rule SHALL skip it (the owner, 2026-12-13 11:29, Q6). Its message SHALL
+name the case to use. It SHALL fix a binding no other module imports, renaming its references in the file,
+and only offer a suggestion for an exported one.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: the two cases
+
+- **GIVEN** `const defaultTheme = { mode: 'light' }`, `const keys = new Set(['a'])` and
+  `const QUERY_CLIENT = createQueryClient()`
+- **WHEN** the rule runs with fixes applied
+- **THEN** it reports all three, renames the first to `DEFAULT_THEME` and the second to `KEYS`
+  with their references, and asks for camelCase on the third
+- **Test:** `eslint-local-rules/index.test.mjs` › "a fixed value is ALL_CAPS and a value made at run time camelCase"
+
+#### Scenario: a framework constant
+
+- **GIVEN** a route entry that exports `metadata` and `viewport`
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/index.test.mjs` › "a framework constant keeps the name its framework dictates"
+
+#### Scenario: a value read from JSON, and a declaration with no value
+
+- **GIVEN** `export const APP_NAME = en.app.name` where `en` is the default import of a `.json`
+  module, and `declare const BACKEND_CLIENT_BRAND: unique symbol`
+- **WHEN** the rule runs
+- **THEN** it reports neither
+- **Test:** `eslint-local-rules/index.test.mjs` › "a value read from a JSON import is fixed"
+- **Test:** `eslint-local-rules/index.test.mjs` › "a declare const holds no value and is skipped"
+
+### Requirement: LINT-08 — Every type lives in a type file
+
+The rule `local/type-placement` SHALL report every `interface`, `type` alias and `enum` declared
+in a TypeScript file other than a `*.type.ts` or a declaration file (`.d.ts`, `.d.mts`). It reads
+every file: views, hooks, constants, schemas, helpers, stores, adapters and tests.
+
+A type derived from a constant or a schema moves too: its type file reaches the value with
+`import type`.
+
+Its message SHALL name the `.type.ts` of the file's block or name. The rule replaces
+`local/suffix-contract`, which is removed: its type half is this rule, and its constant half is
+LINT-06.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a type outside a type file
+
+- **GIVEN** an interface in a component, a type alias in a store and an enum in a constant file
+- **WHEN** the rule runs on each
+- **THEN** it reports all three, naming the type file to move each to
+- **Test:** `eslint-local-rules/index.test.mjs` › "a type outside a type file is refused, a view included"
+
+#### Scenario: a derived type
+
+- **GIVEN** a type file declaring `type StatusType = (typeof STATUS)[keyof typeof STATUS]` with
+  `import type { STATUS }` from its constant file, and the same alias declared in the constant
+  file
+- **WHEN** the rule runs on each
+- **THEN** the type file passes and the constant file is reported
+- **Test:** `eslint-local-rules/index.test.mjs` › "a type derived from a constant lives in the type file"
+
+#### Scenario: a declaration file
+
+- **GIVEN** a `.d.ts` that declares a module augmentation
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/index.test.mjs` › "a declaration file holds types"
+
+### Requirement: LINT-09 — Every function of ours takes one object
+
+The rule `local/single-object-params` SHALL report at `error`, in every file the unit reaches,
+tests and `.mjs` included, a function whose parameter list is anything but empty or one
+destructured object, a single positional parameter included.
+
+A positional parameter SHALL pass only where its signature is dictated by its caller:
+- **by callee:** a callback handed to an array, iterator, promise or `Array.from` method; to
+  `replace` or `replaceAll`; to `sort` or `toSorted`; to a test function, the body of a
+  `test.each` or `describe.each` row included; to an event emitter's `on`, `once`, `off` or
+  `addEventListener`; to a stream's `write`; to a timer; or to `new Promise`;
+- **by JSX attribute:** a function that is the value of a JSX attribute;
+- **by a package's type or call:** a function typed by a package's type (a TypeScript annotation,
+  or a JSDoc `@type {import('<package>')…}`), handed to a call rooted at a package import or at a
+  binding annotated with a package's type (`const client: SupabaseClient = …` makes
+  `client.auth.onAuthStateChange(cb)` the package's call; the owner, 2026-12-13 11:29, Q6), as an
+  argument or a value nested in an object or array argument, or returned by such a function,
+  such as an ESLint rule's visitors. The place is local/dependency-seam's: it refuses a package
+  import outside the package's seam in `.agents/contracts/dependencies.json`, so a package import
+  this rule reads is in its seam (Certifipago #960, by place and type);
+- **by use:** a function bound to a name whose every use is one of those places;
+- **by the language or the framework:** a type predicate (`value is T`), which names its
+  parameter; an export a framework reads by name from its route file (a Next route handler such
+  as `POST`, `middleware`, `generateMetadata`); a method of a class that extends a package's class
+  or stands where its caller dictates it (a class a `vi.mock` factory returns);
+- **by stand-in:** every function of a vendor stand-in, a module under an app's `src/test/mocks/`
+  or a `__mocks__` folder that the test runner loads in place of a package, whose signatures and
+  export names are the vendor's (the owner's option B: vendor mocks). `local/constant-case`
+  leaves its export names as the vendor spells them.
+
+A workspace package of ours (`@app/*`) dictates nothing. It SHALL keep no list of names:
+`THIRD_PARTY_CALLBACK_NAMES` and `EVENT_PARAM_RE` go. Its message SHALL name the fix:
+`({ a, b }) =>` at the declaration, and `{ a, b }` at each call.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: positional parameters
+
+- **GIVEN** `const total = (a: number, b: number) => a + b` and `const double = (value: number) => value * 2`
+- **WHEN** the rule runs
+- **THEN** it reports both
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a positional parameter is refused, one alone included"
+
+#### Scenario: a callback handed to a call of ours
+
+- **GIVEN** `build({ toRow: (item) => item })`, and a function both passed to `map` and called
+  directly
+- **WHEN** the rule runs
+- **THEN** it reports both
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a callback handed to a call of ours is refused"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a name called directly anywhere takes one object"
+
+#### Scenario: a shape its callee dictates
+
+- **GIVEN** `items.map((item, index) => …)`, `text.replace(PATTERN, (match) => …)`,
+  `rows.toSorted((left, right) => …)`, `test.each(ROWS)('%s', (name, value) => …)`,
+  `emitter.on('data', (chunk) => …)` and `new Promise((resolve, reject) => …)`
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a callback whose shape its callee dictates passes"
+
+#### Scenario: a JSX handler
+
+- **GIVEN** `onChangeText={(text) => setQuery({ text })}` on an element
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a function that is a JSX attribute value passes"
+
+#### Scenario: a package's type or call
+
+- **GIVEN** a cookie adapter typed by `CookieMethodsServer` of `@supabase/ssr`, a `setAll` handed
+  to its `createServerClient`, an ESLint rule typed by a JSDoc `RuleModule`, and a function used
+  only as a `map` callback
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a function typed by or handed to a package export passes"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a rule module typed by its package type passes"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a name used only where its caller dictates passes"
+
+#### Scenario: a call on a binding typed by a package
+
+- **GIVEN** `const client: SupabaseClient = fromBackendClient(…)`, a local adapter's result, and
+  `client.auth.onAuthStateChange((event, session) => …)`
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a callback handed to a call on a package-typed binding passes"
+
+### Requirement: LINT-10 — A `test.each` title names its row
+
+The rule `local/test-each-title` SHALL report a `test.each`, `it.each` or `describe.each` whose
+title is a string literal with neither a printf placeholder (`%s`, `%d`, `%i`, `%f`, `%j`, `%o`,
+`%#`) nor a `$name`. A title that is not a literal is not judged. Its message SHALL name both
+shapes the owner allowed:
+- `'%s'`, with the name as the row's first element;
+- a descriptive title with a placeholder.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a title with no placeholder
+
+- **GIVEN** `test.each(ROWS)('parses the row', …)`
+- **WHEN** the rule runs
+- **THEN** it reports the title
+- **Test:** `eslint-local-rules/index.test.mjs` › "a test.each title with no placeholder is refused"
+
+#### Scenario: the allowed titles
+
+- **GIVEN** `'%s'`, `'parses %s as %d'`, `'parses $name'` and a title held in a variable
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/index.test.mjs` › "a title with a placeholder, a $name or no literal passes"
+
+### Requirement: LINT-11 — No tracked file forces or skips a check
+
+`pnpm verify:no-force` SHALL read every file `git ls-files` lists and exit 1 naming each `path:line`
+that does what the LAW "A check is never forced or skipped" forbids. It reads:
+- **Commands:** shell scripts, git hooks, the `run` steps of CI workflows, the `scripts` of
+  every `package.json`, PowerShell and Python files, and the fenced blocks of the Markdown files
+  tagged as a shell. Each is read with the no-force hook's own readers, `bashForce` and
+  `powershellForce` of `scripts/agent-harness/no-force/command.mjs`, so the hook and the sweep
+  share one definition.
+- **Workflows:** `continue-on-error`.
+- **Shell:** an `|| true` that swallows a failure.
+- **Code:** in JavaScript and TypeScript, a `force: true` property of an object handed to a
+  call, a forcing option or `HUSKY: '0'` in an argument list or environment handed to a process
+  call, and a skipped or `todo` test.
+- **Directives:** the inline directives of LINT-02, in the files ESLint does not lint.
+
+It SHALL fail closed: a command it cannot read is a finding naming its fence or line. With
+`--path <file>` it reads that one file, the one-file check of LINT-12. It lives under `scripts/`
+and imports the hook's readers: the hook's folder is a locked rule path, and the sweep adds
+nothing there.
+
+The registered exceptions of `AGENTS.md` pass, each only in its own file:
+- `taskkill /T /F` and `taskkill /F /PID` under `scripts/agent-harness/reaper/` and in
+  `packages/tooling/src/process-tree.mjs`;
+- the archify preview's `force: true` in `.claude/skills/archify/bin/preview.mjs`.
+
+The sweep reads them from its constant file, which a test holds equal to the LAW's text.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a CI step, a package script and a shell script
+
+- **GIVEN** a workflow step with `continue-on-error: true`, a `package.json` script running
+  `git push --force`, and a shell script ending a command with `|| true`
+- **WHEN** the sweep runs
+- **THEN** it names all three and exits 1
+- **Test:** `scripts/verify-no-force.test.mjs` › "a workflow, a package script and a shell script are read"
+
+#### Scenario: a doc fence
+
+- **GIVEN** a Markdown file with a `bash` fence that runs `git commit --no-verify`, and a fence
+  whose command holds a `<file>` redirection placeholder
+- **WHEN** the sweep runs
+- **THEN** it names the first as a skip and the second as unreadable, and exits 1
+- **Test:** `scripts/verify-no-force.test.mjs` › "a doc fence is read like a command, and one it cannot read fails closed"
+
+#### Scenario: code
+
+- **GIVEN** `rmSync(path, { recursive: true, force: true })`, a `spawn` of git with `['push', '--force']`,
+  and a `test.skip`
+- **WHEN** the sweep runs
+- **THEN** it names all three
+- **Test:** `scripts/verify-no-force.test.mjs` › "a force or skip in code is refused"
+
+#### Scenario: the registered exceptions
+
+- **GIVEN** `taskkill /T /F` in `scripts/agent-harness/reaper/platform.mjs`, and the same command
+  in another script
+- **WHEN** the sweep runs
+- **THEN** it names only the second, and its exception list equals the registered exceptions of
+  `AGENTS.md`
+- **Test:** `scripts/verify-no-force.test.mjs` › "the registered exceptions pass only where AGENTS.md registers them"
+
+#### Scenario: this repository
+
+- **GIVEN** this repository's tracked files
+- **WHEN** the sweep runs
+- **THEN** it reports nothing and exits 0
+- **Test:** `scripts/verify-no-force.test.mjs` › "the sweep finds nothing in this repository"
+
+### Requirement: LINT-12 — Every rule of this unit tells an agent how to comply
+
+The owner, 2026-12-05 07:57 (translated from Spanish): "everything we do should not stay only as
+rules, but also how the agents can apply it, and not keep bouncing off the linter". Every rule of
+this unit SHALL ship four things.
+
+**A message naming the fix and where it goes.** Every message SHALL say what to write instead.
+When the fix moves code to another file, it SHALL also name that file's path pattern:
+`<name>.constant.ts` or `<name>.constant.mjs` beside the file, or the block's `<Name>.type.ts`.
+
+**An autofix or suggestion.** A rule SHALL fix where the rewrite is mechanical and keeps behaviour,
+as LINT-04 and LINT-07 state, and every fix SHALL leave code the rule no longer reports.
+
+**A recipe.** Every rule SHALL carry a `meta.docs.url` pointing at its section of
+`docs/code-standards.md`. That section SHALL hold a wrong and a right fenced example for each kind
+of finding. The `arch` skill SHALL point to every such section.
+
+**A one-file check.** `docs/code-standards.md` SHALL document how an agent checks one touched file
+before the full gate: `pnpm exec eslint <path>` from the repository root, and
+`pnpm verify:no-force --path <path>` for the sweep (LINT-11).
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a message names the fix and where it goes
+
+- **GIVEN** every message of every rule this spec states
+- **WHEN** the test reads them
+- **THEN** each names the code to write, and the messages of LINT-06 and LINT-08 name the path
+  pattern of the file the fix goes to
+- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening message names the fix and where it goes"
+
+#### Scenario: a fix leaves nothing to report
+
+- **GIVEN** every invalid case of a rule of this unit that declares a fix
+- **WHEN** the fix is applied and the rule runs again on the output
+- **THEN** the output parses and the rule reports nothing on the code it fixed
+- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening fix leaves code its rule no longer reports"
+
+#### Scenario: the recipes
+
+- **GIVEN** every rule this spec states, `docs/code-standards.md` and the `arch` skill
+- **WHEN** the test reads each rule's URL, the section it names and the skill
+- **THEN** every section holds a wrong and a right fence, and the skill links every section
+- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening rule has its recipe, and the arch skill points to it"
+
+#### Scenario: the one-file check
+
+- **GIVEN** `docs/code-standards.md`, a planted file with a `let`, and the sweep run with `--path`
+  on a script holding `git push --force`
+- **WHEN** the test reads the doc and runs the sweep on that one file
+- **THEN** the doc names both commands, and the sweep reports that one file only
+- **Test:** `scripts/verify-no-force.test.mjs` › "one file is checked with --path, and the doc names the one-file checks"
+
+### Requirement: LINT-13 — The scaffolding skills emit code this unit passes
+
+The `component`, `screen`, `service`, `feature`, `store`, `lib`, `modify` and `test` skills SHALL
+hold only TypeScript fences that parse and pass every rule of this unit, so an agent's first write
+from them draws no finding (the owner's answer to Q3, 2026-12-05 09:01).
+
+Each such fence SHALL name, in its first line, the file it belongs to: a comment holding its path
+with the skill's placeholders. The golden test SHALL fill the placeholders with a sample name, lint
+each fence as that file of the fixture app and fail on any finding of this unit's rules. A
+fragment that is no whole file is fenced as `text`, never as TypeScript.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: the eight skills
+
+- **GIVEN** the eight scaffolding skills of this repository
+- **WHEN** the golden test fills and lints every TypeScript fence
+- **THEN** every fence parses and has no finding of this unit's rules
+- **Test:** `eslint-local-rules/index.test.mjs` › "every scaffolding skill fence passes the hardening rules"
+
+#### Scenario: a fence that breaks a rule
+
+- **GIVEN** a planted skill whose component fence declares an interface and a `let`
+- **WHEN** the golden test runs on it
+- **THEN** it names the skill, the fence and both findings, and fails
+- **Test:** `eslint-local-rules/index.test.mjs` › "a scaffolding fence that breaks a hardening rule fails the golden test"
+
+#### Scenario: a fence with no file
+
+- **GIVEN** a planted skill with a TypeScript fence whose first line names no file
+- **WHEN** the golden test runs on it
+- **THEN** it names the fence as one it cannot place, and fails
+- **Test:** `eslint-local-rules/index.test.mjs` › "a scaffolding fence that names no file fails closed"

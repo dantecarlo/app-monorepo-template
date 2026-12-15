@@ -38,11 +38,22 @@
 
 import { execSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
+import { join, relative, resolve, sep } from 'node:path'
+import {
+  I18N_LOCALE_PATHS,
+  IGNORED_DIRS,
+  KEPT_FILES,
+  REPO_ROOT,
+  TEMPLATE_BUNDLE,
+  TEMPLATE_NAMESPACE,
+  TEMPLATE_SLUG,
+  TEXT_EXTENSIONS,
+  APP_JSON_PATH,
+  HARNESS_CONFIG_PATH,
+  ROOT_PKG_PATH,
+  TSCONFIG_PATH,
+  TURBO_PATH
+} from './init-project.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // Argument parsing
@@ -74,64 +85,29 @@ const titleSlug = slug
 // Tokens to replace
 // ---------------------------------------------------------------------------
 
-const TEMPLATE_SLUG = 'app-monorepo-template'
-const TEMPLATE_NAMESPACE = '@app/'
-const TEMPLATE_BUNDLE = 'com.app.template'
-
 // ---------------------------------------------------------------------------
 // File walker
 // ---------------------------------------------------------------------------
 
-const IGNORED_DIRS = new Set([
-  '.expo',
-  '.git',
-  '.next',
-  '.turbo',
-  'coverage',
-  'dist',
-  'node_modules'
-])
-
-// They hold the template's tokens on purpose: this script replaces them,
-// check-identity reports any that is left, and the test of this script tells
-// the template's tree from a derived one by them.
-const KEPT_FILES = new Set([
-  'scripts/check-identity.mjs',
-  'scripts/init-project.mjs',
-  'scripts/init-project.test.mjs',
-  'scripts/template-identity.mjs'
-])
-
 const toRel = ({ file }) => relative(REPO_ROOT, file).split(sep).join('/')
 
-const TEXT_EXTENSIONS = new Set([
-  '.cjs',
-  '.js',
-  '.json',
-  '.md',
-  '.mjs',
-  '.ts',
-  '.tsx'
-])
-
-const collectTextFiles = ({ dir, acc }) => {
-  for (const entry of readdirSync(dir)) {
-    if (IGNORED_DIRS.has(entry)) continue
-    const full = join(dir, entry)
-    const stats = statSync(full)
-    if (stats.isDirectory()) {
-      collectTextFiles({ acc, dir: full })
-      continue
-    }
-    // Match single-segment extensions like .ts, .tsx, .json, etc.
-    const singleExt = entry.includes('.')
-      ? '.' + entry.split('.').pop()
-      : ''
-    if (TEXT_EXTENSIONS.has(singleExt) && !KEPT_FILES.has(toRel({ file: full }))) {
-      acc.push(full)
-    }
-  }
-}
+// Every text file under `dir` that init rewrites, skipping the ignored
+// folders and the files it keeps as they are.
+const collectTextFiles = ({ dir }) =>
+  readdirSync(dir)
+    .filter((entry) => !IGNORED_DIRS.has(entry))
+    .flatMap((entry) => {
+      const full = join(dir, entry)
+      if (statSync(full).isDirectory()) return collectTextFiles({ dir: full })
+      // Match single-segment extensions like .ts, .tsx, .json, etc.
+      const singleExt = entry.includes('.')
+        ? '.' + entry.split('.').pop()
+        : ''
+      return TEXT_EXTENSIONS.has(singleExt) &&
+        !KEPT_FILES.has(toRel({ file: full }))
+        ? [full]
+        : []
+    })
 
 // ---------------------------------------------------------------------------
 // JSON helpers — structured edits to preserve formatting intent.
@@ -170,16 +146,12 @@ if (rootPkg.name === slug) {
 
 const touched = []
 
-// root package.json
-const rootPkgPath = 'package.json'
 rootPkg.name = slug
-writeJson({ data: rootPkg, path: rootPkgPath })
-touched.push(rootPkgPath)
+writeJson({ data: rootPkg, path: ROOT_PKG_PATH })
+touched.push(ROOT_PKG_PATH)
 
-// apps/mobile/app.json
-const appJsonPath = 'apps/mobile/app.json'
 try {
-  const appJson = readJson({ path: appJsonPath })
+  const appJson = readJson({ path: APP_JSON_PATH })
   appJson.expo.name = titleSlug
   appJson.expo.scheme = slug
   appJson.expo.slug = slug
@@ -187,20 +159,12 @@ try {
   appJson.expo.android.package = bundleId
   appJson.expo.ios = appJson.expo.ios ?? {}
   appJson.expo.ios.bundleIdentifier = bundleId
-  writeJson({ data: appJson, path: appJsonPath })
-  touched.push(appJsonPath)
+  writeJson({ data: appJson, path: APP_JSON_PATH })
+  touched.push(APP_JSON_PATH)
 } catch {
   console.warn('init-project: WARN — apps/mobile/app.json not found; skipped.')
 }
 
-// packages/i18n catalogs — rewrite the canonical `app.name` display name in
-// every locale so it stays in sync with app.json expo.name (and, via APP_NAME,
-// the web metadata.title). Only the value is touched; all other keys are left
-// intact so catalog parity is preserved.
-const I18N_LOCALE_PATHS = [
-  'packages/i18n/src/locales/en.json',
-  'packages/i18n/src/locales/es.json'
-]
 for (const localePath of I18N_LOCALE_PATHS) {
   try {
     const locale = readJson({ path: localePath })
@@ -216,25 +180,21 @@ for (const localePath of I18N_LOCALE_PATHS) {
   }
 }
 
-// tsconfig.base.json — rename '@app/*' path key
-const tsconfigPath = 'tsconfig.base.json'
 try {
-  const tsconfig = readJson({ path: tsconfigPath })
+  const tsconfig = readJson({ path: TSCONFIG_PATH })
   if (tsconfig.compilerOptions?.paths?.['@app/*']) {
     tsconfig.compilerOptions.paths[`@${slug}/*`] =
       tsconfig.compilerOptions.paths['@app/*']
     delete tsconfig.compilerOptions.paths['@app/*']
-    writeJson({ data: tsconfig, path: tsconfigPath })
-    touched.push(tsconfigPath)
+    writeJson({ data: tsconfig, path: TSCONFIG_PATH })
+    touched.push(TSCONFIG_PATH)
   }
 } catch {
   console.warn('init-project: WARN — tsconfig.base.json not found; skipped.')
 }
 
-// turbo.json — rename @app/ task keys
-const turboPath = 'turbo.json'
 try {
-  const turbo = readJson({ path: turboPath })
+  const turbo = readJson({ path: TURBO_PATH })
   const tasks = turbo.tasks ?? {}
   const renamedTasks = {}
   for (const [key, val] of Object.entries(tasks)) {
@@ -244,27 +204,22 @@ try {
     renamedTasks[newKey] = val
   }
   turbo.tasks = renamedTasks
-  writeJson({ data: turbo, path: turboPath })
-  touched.push(turboPath)
+  writeJson({ data: turbo, path: TURBO_PATH })
+  touched.push(TURBO_PATH)
 } catch {
   console.warn('init-project: WARN — turbo.json not found; skipped.')
 }
 
-// .agents/harness.config.json — the identity block names the project. Each
-// value is replaced in place, so every other block, every $comment and the
-// line endings stay byte for byte. The repository is the bare name: init
-// knows no owner, and the project writes owner/name there later.
-const harnessConfigPath = '.agents/harness.config.json'
-const IDENTITY = {
-  packageScope: `@${slug}`,
-  product: slug,
-  repository: slug
-}
 const identityValue = ({ key }) =>
   new RegExp(`("${key}"\\s*:\\s*)"(?:[^"\\\\]|\\\\.)*"`, 'u')
 try {
-  const raw = readFileSync(resolve(REPO_ROOT, harnessConfigPath), 'utf8')
-  const updated = Object.entries(IDENTITY).reduce(
+  const slugIdentity = {
+    packageScope: `@${slug}`,
+    product: slug,
+    repository: slug
+  }
+  const raw = readFileSync(resolve(REPO_ROOT, HARNESS_CONFIG_PATH), 'utf8')
+  const updated = Object.entries(slugIdentity).reduce(
     (text, [key, value]) =>
       text.replace(
         identityValue({ key }),
@@ -273,21 +228,21 @@ try {
     raw
   )
   const { identity } = JSON.parse(updated)
-  const named = Object.entries(IDENTITY).every(
+  const named = Object.entries(slugIdentity).every(
     ([key, value]) => identity?.[key] === value
   )
   if (named) {
-    writeFileSync(resolve(REPO_ROOT, harnessConfigPath), updated, 'utf8')
-    touched.push(harnessConfigPath)
+    writeFileSync(resolve(REPO_ROOT, HARNESS_CONFIG_PATH), updated, 'utf8')
+    touched.push(HARNESS_CONFIG_PATH)
   } else {
     console.warn(
-      `init-project: WARN — ${harnessConfigPath} holds no identity block ` +
+      `init-project: WARN — ${HARNESS_CONFIG_PATH} holds no identity block ` +
         'with product, packageScope and repository; skipped.'
     )
   }
 } catch {
   console.warn(
-    `init-project: WARN — ${harnessConfigPath} not found or invalid; skipped.`
+    `init-project: WARN — ${HARNESS_CONFIG_PATH} not found or invalid; skipped.`
   )
 }
 
@@ -295,8 +250,7 @@ try {
 // 2. Walk all package.json files and rename @app/* names.
 // ---------------------------------------------------------------------------
 
-const allFiles = []
-collectTextFiles({ acc: allFiles, dir: REPO_ROOT })
+const allFiles = collectTextFiles({ dir: REPO_ROOT })
 
 for (const file of allFiles) {
   const rel = toRel({ file })
@@ -306,12 +260,9 @@ for (const file of allFiles) {
   const raw = readFileSync(file, 'utf8')
   if (!raw.includes(TEMPLATE_NAMESPACE) && !raw.includes(TEMPLATE_SLUG)) continue
   const data = JSON.parse(raw)
-  let dirty = false
-  if (typeof data.name === 'string' && data.name.startsWith('@app/')) {
-    data.name = data.name.replace('@app/', `@${slug}/`)
-    dirty = true
-  }
+  const dirty = typeof data.name === 'string' && data.name.startsWith('@app/')
   if (dirty) {
+    data.name = data.name.replace('@app/', `@${slug}/`)
     writeFileSync(file, JSON.stringify(data, null, 2) + '\n', 'utf8')
     touched.push(rel)
   }
@@ -341,10 +292,11 @@ for (const file of allFiles) {
     !raw.includes(TEMPLATE_BUNDLE)
   ) continue
 
-  let updated = raw
-  updated = replaceAll({ next: `@${slug}/`, prev: TEMPLATE_NAMESPACE, text: updated })
-  updated = replaceAll({ next: slug, prev: TEMPLATE_SLUG, text: updated })
-  updated = replaceAll({ next: bundleId, prev: TEMPLATE_BUNDLE, text: updated })
+  const updated = [
+    { next: `@${slug}/`, prev: TEMPLATE_NAMESPACE },
+    { next: slug, prev: TEMPLATE_SLUG },
+    { next: bundleId, prev: TEMPLATE_BUNDLE }
+  ].reduce((text, { next, prev }) => replaceAll({ next, prev, text }), raw)
 
   if (updated !== raw) {
     writeFileSync(file, updated, 'utf8')
