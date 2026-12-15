@@ -183,6 +183,24 @@ const registerCaseCases = () =>
         code: "export const PostHogPersistedProperty = { AnonymousId: 'anonymous_id' }",
         filename: 'apps/mobile/src/test/mocks/posthog-react-native.ts',
         name: 'a vendor stand-in keeps its vendor\'s export names'
+      },
+      {
+        code: [
+          "import en from '#src/locales/en.json'",
+          'export const APP_NAME = en.app.name',
+          'export const MESSAGES = en.app'
+        ].join('\n'),
+        filename: 'packages/i18n/src/locales/resources.constant.ts',
+        name: 'a value read from a JSON import is fixed'
+      },
+      {
+        code: [
+          'declare const BACKEND_CLIENT_BRAND: unique symbol',
+          'export declare const TREE_SPAWN_OPTIONS: Readonly<{ detached: boolean }>',
+          'export type BrandType = { readonly [BACKEND_CLIENT_BRAND]: true }'
+        ].join('\n'),
+        filename: 'packages/tooling/src/process-tree.d.mts',
+        name: 'a declare const holds no value and is skipped'
       }
     ]
   })

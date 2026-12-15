@@ -186,6 +186,21 @@ The owner approved the three recommendations on 2026-12-05 at 09:01:
   `*.constant.*` file (LINT-06, LINT-07). So an ESLint rule object is no constant, and the gate
   companions' exported `CASES`, cases that hold `context` functions, become `cases`, the
   harness's contract renamed with them.
+- **Q6 and Q7.** The owner answered both on 2026-12-13 at 11:29, through the Arquitecto
+  (translated from Spanish): "change it to what you recommended for the t function, and apply
+  what was recommended for the rest". On the translator he added, the same minute (translated
+  from Spanish): "It does not keep its shape; change it to braces". An earlier relay of 11:22
+  had read an approval he had not given, and he withdrew it at 11:23 (translated from
+  Spanish): "I did not approve the template part, only the text".
+  - **Q6, the rules' reading.** Three readings the purge measured as wrong are refined, each
+    with its own case:
+    - a value read from a JSON import is fixed, so `en.app.name` is an ALL_CAPS constant (LINT-07);
+    - a `declare const` holds no value, so local/constant-case skips it (LINT-07);
+    - a call on a binding annotated with a package's type is a call of that package, so the
+      callback it takes keeps the package's signature (LINT-09).
+  - **Q7, the translator.** `IAppTranslator.t` takes one object, `t({ key, params })`, like every
+    other function of the template: the port of packages/i18n, both apps' adapters and every
+    call site, with no exception, and the scaffolding skills and the recipe that show it.
 
 ## Open questions
 
@@ -220,3 +235,5 @@ constant file and its test live under `scripts/`.
 - harness/architecture (created by #108): added ARCH-11
 - `openspec/specs/harness/dependency-seams/spec.md`: modified SEAM-09
 - `openspec/specs/packages/tooling/spec.md`: added TOOLING-23
+- `openspec/specs/packages/i18n/spec.md`: modified I18N-12, the translator's `t` takes one
+  object (Q7)

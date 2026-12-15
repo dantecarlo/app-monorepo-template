@@ -53,6 +53,10 @@ export const CONSTANT_IDENTIFIERS = new Set(['Infinity', 'NaN', 'undefined'])
 // an enum of a type file.
 export const CONSTANT_MODULE = /\.(?:constant|style)(?:\.[cm]?[jt]s)?$/u
 
+// An import of a JSON module brings data read at build time, a fixed value
+// (the owner, 2026-12-13 11:29).
+export const JSON_MODULE = /\.json$/u
+
 // The methods that change the value they are called on: a binding called
 // through one is state, never a constant (the owner's decision 6).
 export const MUTATING_METHODS = new Set([

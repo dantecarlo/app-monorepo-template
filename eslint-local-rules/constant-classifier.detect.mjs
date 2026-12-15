@@ -10,7 +10,9 @@
 //   import.meta.url, or a Set or Map whose every argument is a constant;
 // - a call result and a property of a call result are made at run time;
 // - a function, and an object or array that holds a function anywhere, are
-//   behaviour, never a constant.
+//   behaviour, never a constant (2026-12-13 10:24, option B);
+// - a value read from a JSON import is fixed, and a `declare const`, which
+//   holds no value, has no verdict (2026-12-13 11:29).
 // ---------------------------------------------------------------------------
 
 import {
@@ -20,6 +22,7 @@ import {
   CONSTANT_MODULE,
   ENUM_NAME,
   FUNCTION_TYPES,
+  JSON_MODULE,
   MUTATING_METHODS,
   NON_CHILD_KEYS,
   PURE_CALLS,
@@ -152,10 +155,12 @@ export const classifyValue = ({ node, verdictOf }) => {
   return byType === undefined ? VERDICT.RUNTIME : byType({ node, verdictOf })
 }
 
-// The verdict an import brings: a constant from a constant file, or a name
-// spelled ALL_CAPS or as an enum; anything else is not known to be one.
+// The verdict an import brings: a constant from a constant file or a JSON
+// module, or a name spelled ALL_CAPS or as an enum; anything else is not
+// known to be one.
 const importVerdict = ({ specifier, source }) =>
   CONSTANT_MODULE.test(source) ||
+  JSON_MODULE.test(source) ||
   ALL_CAPS.test(specifier.local.name) ||
   ENUM_NAME.test(specifier.local.name)
     ? VERDICT.CONSTANT
@@ -239,9 +244,13 @@ export const classifyModule = ({ program }) => {
         return []
       }
       if (declaration.type !== 'VariableDeclaration') return []
+      // A `declare const` holds no value, only a type, so it has no verdict
+      // (the owner, 2026-12-13 11:29).
+      if (declaration.declare === true) return []
       return declaration.declarations
         .filter(() => declaration.kind === 'const')
         .filter((declarator) => declarator.id.type === 'Identifier')
+        .filter((declarator) => declarator.init !== null)
         .map((declarator) => {
           const value = classifyValue({ node: declarator.init, verdictOf })
           const verdict =

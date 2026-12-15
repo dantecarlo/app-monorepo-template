@@ -52,7 +52,38 @@ const rootName = ({ node }) => {
   return TRANSPARENT.has(node.type) ? rootName({ node: node.expression }) : null
 }
 
-const callDictates = ({ call, imports }) => {
+// The identifier a callee is rooted at: `client` of `client.auth.on(…)`.
+const rootIdentifier = ({ node }) => {
+  if (node.type === 'Identifier') return node
+  if (node.type === 'MemberExpression') return rootIdentifier({ node: node.object })
+  if (node.type === 'CallExpression') return rootIdentifier({ node: node.callee })
+  return TRANSPARENT.has(node.type) ? rootIdentifier({ node: node.expression }) : null
+}
+
+const variableNamed = ({ name, scope }) =>
+  scope === null
+    ? null
+    : (scope.set.get(name) ?? variableNamed({ name, scope: scope.upper }))
+
+// Whether a callee is rooted at a binding annotated with a package's type, so
+// the call is that package's (the owner, 2026-12-13 11:29): the binding of
+// `const client: SupabaseClient = …` makes `client.auth.onAuthStateChange(cb)`
+// dictate `cb`'s signature.
+const isRootPackageTyped = ({ callee, context, imports }) => {
+  const root = rootIdentifier({ node: callee })
+  if (root === null) return false
+  const variable = variableNamed({
+    name: root.name,
+    scope: context.sourceCode.getScope(root)
+  })
+  const declarator = variable?.defs[0]?.node
+  return (
+    declarator?.type === 'VariableDeclarator' &&
+    isPackageTyped({ declarator, imports, sourceCode: context.sourceCode })
+  )
+}
+
+const callDictates = ({ call, context, imports }) => {
   const { callee } = call
   if (call.type === 'NewExpression') {
     return (
@@ -69,7 +100,11 @@ const callDictates = ({ call, imports }) => {
     return true
   }
   const root = rootName({ node: callee })
-  return DICTATING_FUNCTIONS.has(root) || imports.has(root)
+  return (
+    DICTATING_FUNCTIONS.has(root) ||
+    imports.has(root) ||
+    isRootPackageTyped({ callee, context, imports })
+  )
 }
 
 // Whether a type annotation or a JSDoc names a package type.
@@ -107,7 +142,10 @@ export const isDictatedPlace = ({ context, imports, node, seen = new Set() }) =>
     isDictatedPlace({ context, imports, node: parent, seen })
   if (TRANSPARENT.has(parent.type)) return climb()
   if (parent.type === 'CallExpression' || parent.type === 'NewExpression') {
-    return parent.arguments.includes(node) && callDictates({ call: parent, imports })
+    return (
+      parent.arguments.includes(node) &&
+      callDictates({ call: parent, context, imports })
+    )
   }
   if (parent.type === 'JSXExpressionContainer') {
     return parent.parent?.type === 'JSXAttribute'

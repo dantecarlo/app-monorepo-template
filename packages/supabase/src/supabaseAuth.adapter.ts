@@ -5,9 +5,11 @@ import type {
   IOnAuthStateChangeParams,
   ISignInWithPasswordParams
 } from '@app/core'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { fromBackendClient } from '#src/backendClient.adapter'
 import type { BackendClientType } from '#src/backendClient.type'
+import type { Database } from '#src/types'
 
 const toAuthSession = ({
   session
@@ -32,7 +34,10 @@ export const createSupabaseAuthGateway = ({
 }: {
   client: BackendClientType
 }): IAuthGateway => {
-  const client = fromBackendClient({ client: backendClient })
+  // Typed with the SDK's client, so its callbacks keep the SDK's signature.
+  const client: SupabaseClient<Database> = fromBackendClient({
+    client: backendClient
+  })
   return {
     getSession: async () => {
       const { data } = await client.auth.getSession()

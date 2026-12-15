@@ -184,7 +184,8 @@ The classifier SHALL follow the owner's decision 1 and option C:
 - **A constant:** a data literal, a literal that holds a call, an alias of a constant, an
   expression of constants only, a path built only from constants and `import.meta.url`, a
   `JSON.stringify` of constants, and a `new Set` or `new Map` whose every argument is a constant
-  (the owner, 2026-12-05 09:01).
+  (the owner, 2026-12-05 09:01); and a value read from a JSON import, which is data read at build
+  time (the owner, 2026-12-13 11:29, Q6).
 - **State, not a constant:** a binding the module writes into after binding it (`x.push(…)`,
   `x.y = …`, `Object.assign(x, …)`), a `{ current }` holder among them (the owner's decision 6).
 - **Not a constant:** a call result, a property of a call result, a function, and an object
@@ -248,8 +249,9 @@ classifier of LINT-06:
 - a binding the classifier calls a constant is named in `ALL_CAPS` (`SCREAMING_SNAKE_CASE`);
 - any other value binding is named in camelCase, or PascalCase for a component.
 
-The framework names of LINT-06 keep the name their framework dictates. Its message SHALL name the
-case to use. It SHALL fix a binding no other module imports, renaming its references in the file,
+The framework names of LINT-06 keep the name their framework dictates. A `declare const` holds no
+value, only a type, so the rule SHALL skip it (the owner, 2026-12-13 11:29, Q6). Its message SHALL
+name the case to use. It SHALL fix a binding no other module imports, renaming its references in the file,
 and only offer a suggestion for an exported one.
 
 **Evidence:** written at apply time, when the code exists.
@@ -269,6 +271,15 @@ and only offer a suggestion for an exported one.
 - **WHEN** the rule runs
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/index.test.mjs` › "a framework constant keeps the name its framework dictates"
+
+#### Scenario: a value read from JSON, and a declaration with no value
+
+- **GIVEN** `export const APP_NAME = en.app.name` where `en` is the default import of a `.json`
+  module, and `declare const BACKEND_CLIENT_BRAND: unique symbol`
+- **WHEN** the rule runs
+- **THEN** it reports neither
+- **Test:** `eslint-local-rules/index.test.mjs` › "a value read from a JSON import is fixed"
+- **Test:** `eslint-local-rules/index.test.mjs` › "a declare const holds no value and is skipped"
 
 ### Requirement: LINT-08 — Every type lives in a type file
 
@@ -321,8 +332,10 @@ A positional parameter SHALL pass only where its signature is dictated by its ca
   `addEventListener`; to a stream's `write`; to a timer; or to `new Promise`;
 - **by JSX attribute:** a function that is the value of a JSX attribute;
 - **by a package's type or call:** a function typed by a package's type (a TypeScript annotation,
-  or a JSDoc `@type {import('<package>')…}`), handed to a call rooted at a package import (as an
-  argument, or a value nested in an object or array argument), or returned by such a function,
+  or a JSDoc `@type {import('<package>')…}`), handed to a call rooted at a package import or at a
+  binding annotated with a package's type (`const client: SupabaseClient = …` makes
+  `client.auth.onAuthStateChange(cb)` the package's call; the owner, 2026-12-13 11:29, Q6), as an
+  argument or a value nested in an object or array argument, or returned by such a function,
   such as an ESLint rule's visitors. The place is local/dependency-seam's: it refuses a package
   import outside the package's seam in `.agents/contracts/dependencies.json`, so a package import
   this rule reads is in its seam (Certifipago #960, by place and type);
@@ -384,6 +397,14 @@ A workspace package of ours (`@app/*`) dictates nothing. It SHALL keep no list o
 - **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a function typed by or handed to a package export passes"
 - **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a rule module typed by its package type passes"
 - **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a name used only where its caller dictates passes"
+
+#### Scenario: a call on a binding typed by a package
+
+- **GIVEN** `const client: SupabaseClient = fromBackendClient(…)`, a local adapter's result, and
+  `client.auth.onAuthStateChange((event, session) => …)`
+- **WHEN** the rule runs
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a callback handed to a call on a package-typed binding passes"
 
 ### Requirement: LINT-10 — A `test.each` title names its row
 

@@ -76,6 +76,18 @@ export const registerSingleObjectParamsCases = () =>
         name: 'a rule module typed by its package type passes'
       },
       {
+        code: [
+          "import type { SupabaseClient } from '@supabase/supabase-js'",
+          "import { fromBackendClient } from '#src/backendClient.adapter'",
+          'export const watch = ({ backend, onChange }) => {',
+          '  const client: SupabaseClient = fromBackendClient({ client: backend })',
+          '  return client.auth.onAuthStateChange((event, session) => onChange({ event, session }))',
+          '}'
+        ].join('\n'),
+        filename: 'packages/supabase/src/supabaseAuth.adapter.ts',
+        name: 'a callback handed to a call on a package-typed binding passes'
+      },
+      {
         code: 'const toRow = (item, index) => ({ index, item })\nexport const rows = ITEMS.map(toRow)',
         name: 'a name used only where its caller dictates passes'
       },

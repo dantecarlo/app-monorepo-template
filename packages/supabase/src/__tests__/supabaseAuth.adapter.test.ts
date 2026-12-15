@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, type Mock, test, vi } from 'vitest'
 
 import { createSupabaseAuthGateway } from '@/supabaseAuth.adapter'
 
@@ -106,7 +106,9 @@ describe('createSupabaseAuthGateway', () => {
     const captured: {
       callback: ((event: string, session: unknown) => void) | null
     } = { callback: null }
-    authMock.onAuthStateChange.mockImplementation(
+    // Typed as vitest's Mock, whose implementation keeps the SDK's signature.
+    const onAuthStateChange: Mock = authMock.onAuthStateChange
+    onAuthStateChange.mockImplementation(
       (cb: (event: string, session: unknown) => void) => {
         captured.callback = cb
         return makeSubscription()
@@ -133,7 +135,9 @@ describe('createSupabaseAuthGateway', () => {
     const captured: {
       callback: ((event: string, session: unknown) => void) | null
     } = { callback: null }
-    authMock.onAuthStateChange.mockImplementation(
+    // Typed as vitest's Mock, whose implementation keeps the SDK's signature.
+    const onAuthStateChange: Mock = authMock.onAuthStateChange
+    onAuthStateChange.mockImplementation(
       (cb: (event: string, session: unknown) => void) => {
         captured.callback = cb
         return makeSubscription()
