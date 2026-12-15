@@ -7,7 +7,7 @@ import { DASHBOARD_HEADER } from '@/screens/ItemsDashboard/components/DashboardH
 
 export const DashboardHeader = () => {
   const { t } = useAppTranslator()
-  const appName = t('app.name')
+  const appName = t({ key: 'app.name' })
 
   return (
     <header className={DASHBOARD_HEADER.ROOT}>
@@ -17,15 +17,15 @@ export const DashboardHeader = () => {
         </div>
         <div>
           <p className={DASHBOARD_HEADER.SUBTITLE}>
-            {t('items.dashboard.welcomeBack')}
+            {t({ key: 'items.dashboard.welcomeBack' })}
           </p>
           <Text as="p" variant="title">
-            {t('items.dashboard.title')}
+            {t({ key: 'items.dashboard.title' })}
           </Text>
         </div>
       </div>
       <IconButton
-        accessibilityLabel={t('items.dashboard.settingsLabel')}
+        accessibilityLabel={t({ key: 'items.dashboard.settingsLabel' })}
         name="settings"
       />
     </header>

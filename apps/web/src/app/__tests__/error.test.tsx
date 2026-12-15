@@ -14,8 +14,8 @@ import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { BOUNDARY_ERROR_SOURCE } from '@/lib/observability/observability.constant'
 import { fireEvent, render, screen } from '@/test/test.helper'
 
-const messages = RESOURCES[DEFAULT_LANGUAGE].translation
-const errorStateCopy = messages.components.errorState
+const MESSAGES = RESOURCES[DEFAULT_LANGUAGE].translation
+const ERROR_STATE_COPY = MESSAGES.components.errorState
 
 const routeError = ({
   error,
@@ -24,7 +24,7 @@ const routeError = ({
   error: Error
   retry: () => void
 }) => (
-  <AppI18nProvider locale={DEFAULT_LANGUAGE} messages={messages}>
+  <AppI18nProvider locale={DEFAULT_LANGUAGE} messages={MESSAGES}>
     <RouteError error={error} reset={vi.fn()} unstable_retry={retry} />
   </AppI18nProvider>
 )
@@ -41,8 +41,8 @@ describe('RouteError', () => {
     renderRouteError({ retry: vi.fn() })
 
     const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent(errorStateCopy.title)
-    expect(alert).toHaveTextContent(errorStateCopy.message)
+    expect(alert).toHaveTextContent(ERROR_STATE_COPY.title)
+    expect(alert).toHaveTextContent(ERROR_STATE_COPY.message)
   })
 
   test('retries the segment when Try again is pressed', () => {
@@ -50,7 +50,7 @@ describe('RouteError', () => {
     renderRouteError({ retry })
 
     fireEvent.click(
-      screen.getByRole('button', { name: errorStateCopy.retry })
+      screen.getByRole('button', { name: ERROR_STATE_COPY.retry })
     )
 
     expect(retry).toHaveBeenCalledOnce()

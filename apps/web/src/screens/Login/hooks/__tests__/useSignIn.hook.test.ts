@@ -37,8 +37,8 @@ import { useSignIn } from '@/screens/Login/hooks/useSignIn.hook'
 
 const CREDENTIALS = { email: 'user@example.com', password: 'secret-pass' }
 
-const messages = RESOURCES[DEFAULT_LANGUAGE].translation
-const genericMessage = messages.helper.error.generic
+const MESSAGES = RESOURCES[DEFAULT_LANGUAGE].translation
+const GENERIC_MESSAGE = MESSAGES.helper.error.generic
 
 const SESSION: IAuthSession = {
   accessToken: 'access-token',
@@ -57,7 +57,7 @@ const renderSignIn = () => {
       children: React.createElement(AppI18nProvider, {
         children,
         locale: DEFAULT_LANGUAGE,
-        messages
+        messages: MESSAGES
       })
     })
   const view = renderHook(() => useSignIn(), { wrapper: Wrapper })
@@ -106,7 +106,7 @@ describe('useSignIn', () => {
     const [toast] = useToastStore.getState().toasts
     expect(toast).toEqual(
       expect.objectContaining({
-        message: genericMessage,
+        message: GENERIC_MESSAGE,
         variant: 'error'
       })
     )
@@ -155,7 +155,7 @@ describe('useSignIn', () => {
     await waitFor(() =>
       expect(useToastStore.getState().toasts).toEqual([
         expect.objectContaining({
-          message: genericMessage,
+          message: GENERIC_MESSAGE,
           variant: 'error'
         })
       ])

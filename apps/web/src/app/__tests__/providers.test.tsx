@@ -63,8 +63,8 @@ const FailingSave = () => {
   )
 }
 
-const english = RESOURCES[LANGUAGE.EN].translation
-const spanish = RESOURCES[LANGUAGE.ES].translation
+const ENGLISH = RESOURCES[LANGUAGE.EN].translation
+const SPANISH = RESOURCES[LANGUAGE.ES].translation
 
 const languageButton = ({ label }: { label: string }) =>
   screen.getByRole('button', { name: label })
@@ -131,14 +131,14 @@ describe('Providers', () => {
       <Providers
         gateway={makeGateway()}
         locale={LANGUAGE.ES}
-        messages={spanish}
+        messages={SPANISH}
       >
         <LanguageSwitcher />
       </Providers>
     )
 
     expect(
-      languageButton({ label: spanish.auth.languageSwitcher.label })
+      languageButton({ label: SPANISH.auth.languageSwitcher.label })
     ).toHaveTextContent(LANGUAGE.ES)
     expect(document.documentElement).toHaveAttribute('lang', LANGUAGE.ES)
   })
@@ -166,27 +166,27 @@ describe('Providers', () => {
       view.rerender(page(await resolveRequest()))
     })
     expect(
-      languageButton({ label: english.auth.languageSwitcher.label })
+      languageButton({ label: ENGLISH.auth.languageSwitcher.label })
     ).toHaveTextContent(LANGUAGE.EN)
 
     fireEvent.click(
-      languageButton({ label: english.auth.languageSwitcher.label })
+      languageButton({ label: ENGLISH.auth.languageSwitcher.label })
     )
 
     await waitFor(() =>
       expect(
-        languageButton({ label: spanish.auth.languageSwitcher.label })
+        languageButton({ label: SPANISH.auth.languageSwitcher.label })
       ).toHaveTextContent(LANGUAGE.ES)
     )
     expect(document.documentElement).toHaveAttribute('lang', LANGUAGE.ES)
 
     fireEvent.click(
-      languageButton({ label: spanish.auth.languageSwitcher.label })
+      languageButton({ label: SPANISH.auth.languageSwitcher.label })
     )
 
     await waitFor(() =>
       expect(
-        languageButton({ label: english.auth.languageSwitcher.label })
+        languageButton({ label: ENGLISH.auth.languageSwitcher.label })
       ).toHaveTextContent(LANGUAGE.EN)
     )
     expect(document.documentElement).toHaveAttribute('lang', LANGUAGE.EN)

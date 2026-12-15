@@ -29,7 +29,7 @@ export const LoadingSkeleton = ({
 
   return (
     <View
-      accessibilityLabel={t('common.loading')}
+      accessibilityLabel={t({ key: 'common.loading' })}
       accessible
       style={[
         styles.root,

@@ -1,3 +1,5 @@
+import type { BeforeSendFn } from 'posthog-js'
+
 import { createDeferredClient } from '@/lib/posthog/deferredClient.helper'
 import type { IDeferredClient } from '@/lib/posthog/deferredClient.type'
 import { hasGrantRecord } from '@/lib/posthog/grantRecord.adapter'
@@ -27,6 +29,13 @@ import {
   expireSdkCookies,
   removeSdkStorage
 } from '@/lib/posthog/sdkStorage.adapter'
+
+// The hooks the SDK runs before every event, in order. The SDK calls each
+// with the event alone, so each keeps the SDK's shape and hands its scrub one
+// object; a type import, the SDK's chunk still loads on demand.
+const scrubUrlsHook: BeforeSendFn = (event) => scrubCaptureUrls({ event })
+const scrubCampaignHook: BeforeSendFn = (event) =>
+  scrubCampaignParams({ event })
 
 // posthog-js runs in the browser only. On the server, and in every run with
 // no key, the SDK is never loaded and no request leaves the app.
@@ -95,7 +104,7 @@ const loadPostHog = async ({
       autocapture: false,
       // Run in order on every event: no URL leaves with its query, its fragment
       // or a secret segment, and no campaign key but a label-shaped utm label.
-      before_send: [scrubCaptureUrls, scrubCampaignParams],
+      before_send: [scrubUrlsHook, scrubCampaignHook],
       capture_dead_clicks: false,
       capture_exceptions: POSTHOG_EXCEPTION_AUTOCAPTURE,
       // What the SDK stores of a URL keeps no fragment, and the values of the

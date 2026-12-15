@@ -8,7 +8,7 @@ import { dashboardHeaderStyles as styles } from '@/screens/ItemsDashboard/compon
 
 export const DashboardHeader = () => {
   const { t } = useAppTranslator()
-  const appName = t('app.name')
+  const appName = t({ key: 'app.name' })
 
   return (
     <View style={styles.root}>
@@ -19,8 +19,12 @@ export const DashboardHeader = () => {
           </Text>
         </AccentGradient>
         <View>
-          <Text variant="caption">{t('items.dashboard.welcomeBack')}</Text>
-          <Text variant="title">{t('items.dashboard.title')}</Text>
+          <Text variant="caption">
+            {t({ key: 'items.dashboard.welcomeBack' })}
+          </Text>
+          <Text variant="title">
+            {t({ key: 'items.dashboard.title' })}
+          </Text>
         </View>
       </View>
     </View>

@@ -330,7 +330,7 @@ export const useCreate{Domain} = () => {
     mutation: (payload: ICreate{Domain}Payload) => create{Domain}(payload),
     // A failure's toast is its AppError's messageKey (code-standards § 19), and
     // every user-facing string is a catalog message, never a literal (§ 15).
-    successMessage: t('{featureName}.created')
+    successMessage: t({ key: '{featureName}.created' })
   })
 }
 ```

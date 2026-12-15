@@ -28,7 +28,7 @@ export const Toast = ({ onDismiss, toasts }: IToastProps): JSX.Element => {
           />
           <p className={TOAST_MESSAGE}>{toast.message}</p>
           <button
-            aria-label={t('common.dismiss')}
+            aria-label={t({ key: 'common.dismiss' })}
             className={TOAST_DISMISS_BTN}
             onClick={() => onDismiss({ id: toast.id })}
             type="button"

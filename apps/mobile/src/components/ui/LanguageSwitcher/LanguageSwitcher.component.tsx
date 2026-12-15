@@ -18,7 +18,7 @@ export const LanguageSwitcher = ({
   return (
     <Pressable
       accessibilityLabel={
-        accessibilityLabel ?? t('auth.languageSwitcher.label')
+        accessibilityLabel ?? t({ key: 'auth.languageSwitcher.label' })
       }
       accessibilityRole="button"
       onPress={cycleLanguage}

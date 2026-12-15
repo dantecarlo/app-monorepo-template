@@ -35,7 +35,7 @@ export const Toast = ({ onDismiss, toasts }: IToastProps) => {
           />
           <Text style={styles.message}>{toast.message}</Text>
           <Pressable
-            accessibilityLabel={t('common.dismiss')}
+            accessibilityLabel={t({ key: 'common.dismiss' })}
             accessibilityRole="button"
             onPress={() => onDismiss({ id: toast.id })}
           >

@@ -15,8 +15,13 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   useAppTranslator: () => ({
     has: () => false,
     locale: 'en',
-    t: (...[key, values]: [string, { count?: number }?]) =>
-      values?.count === undefined ? key : `${values.count} ${key}`
+    t: ({
+      key,
+      params: values
+    }: {
+      key: string
+      params?: { count?: number }
+    }) => (values?.count === undefined ? key : `${values.count} ${key}`)
   })
 }))
 

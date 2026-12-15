@@ -33,7 +33,7 @@ export const Modal = ({
               <Text style={styles.title}>{title}</Text>
             )}
             <Pressable
-              accessibilityLabel={t('components.modal.close')}
+              accessibilityLabel={t({ key: 'components.modal.close' })}
               accessibilityRole="button"
               onPress={onClose}
               style={styles.closePressable}

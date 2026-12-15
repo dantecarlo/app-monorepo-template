@@ -13,6 +13,7 @@ export type {
 export { APP_NAME, RESOURCES } from '#src/locales/resources.constant'
 export type {
   IAppTranslator,
+  ITranslateParams,
   TranslationKeyType,
   TranslationValuesType
 } from '#src/translator/appTranslator.type'

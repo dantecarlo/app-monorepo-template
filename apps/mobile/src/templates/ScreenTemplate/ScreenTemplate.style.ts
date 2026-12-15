@@ -2,7 +2,7 @@ import { LAYOUT_WIDTH, REM_IN_PX, SPACING } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 import {
-  screenTemplateFloatingClearance,
+  SCREEN_TEMPLATE_FLOATING_CLEARANCE,
   screenTemplateFloatingOffset
 } from '@/templates/ScreenTemplate/ScreenTemplate.constant'
 
@@ -17,7 +17,7 @@ export const screenTemplateStyles = StyleSheet.create({
     width: '100%'
   },
   contentClearance: {
-    paddingBottom: screenTemplateFloatingClearance
+    paddingBottom: SCREEN_TEMPLATE_FLOATING_CLEARANCE
   },
   fill: {
     flex: 1

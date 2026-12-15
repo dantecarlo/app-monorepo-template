@@ -78,21 +78,21 @@ const startClient = async ({
 
 const initOptions = () => init.mock.calls[0]?.[1]
 
-// The hooks run before every event, in order: the copies of the scrubs the
+// The scrubs the hooks run before every event, in order: the copies the
 // freshly loaded client imported.
 const beforeSend = async () => {
   const { scrubCaptureUrls } =
     await import('@/lib/posthog/scrubCaptureUrls.helper')
   const { scrubCampaignParams } =
     await import('@/lib/posthog/scrubCampaignParams.helper')
-  return [scrubCaptureUrls, scrubCampaignParams]
+  return { scrubCampaignParams, scrubCaptureUrls }
 }
 
 // The privacy options every consent mode keeps; the persistence is the mode's.
 const privacyOptions = async () => ({
   api_host: 'https://us.i.posthog.com',
   autocapture: false,
-  before_send: await beforeSend(),
+  before_send: [expect.any(Function), expect.any(Function)],
   capture_dead_clicks: false,
   capture_exceptions: {
     capture_console_errors: false,
@@ -296,8 +296,22 @@ test('masks personal data and drops URL fragments in what PostHog stores', async
 
 test('runs the URL scrub and then the campaign scrub before every event', async () => {
   await startClient({ key: KEY })
+  const { scrubCampaignParams, scrubCaptureUrls } = await beforeSend()
+  const hooks = initOptions().before_send
+  const sent = {
+    event: '$pageview',
+    properties: {
+      $current_url: 'https://app.test/items?token=secret#top',
+      gclid: 'ad-click-id',
+      utm_source: 'newsletter'
+    }
+  }
 
-  expect(initOptions().before_send).toEqual(await beforeSend())
+  expect(hooks).toHaveLength(2)
+  expect(hooks[0](sent)).toEqual(scrubCaptureUrls({ event: sent }))
+  expect(hooks[1](sent)).toEqual(scrubCampaignParams({ event: sent }))
+  expect(hooks[0](null)).toBeNull()
+  expect(hooks[1](null)).toBeNull()
 })
 
 test('keeps the granted options when no consent mode is set', async () => {

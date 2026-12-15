@@ -18,29 +18,29 @@ export const DashboardNav = ({
     {
       icon: <Icon decorative name="home" size={GLYPH_SIZE.navIcon} />,
       id: 'home',
-      label: t('items.dashboard.nav.home')
+      label: t({ key: 'items.dashboard.nav.home' })
     },
     {
       icon: <Icon decorative name="filter" size={GLYPH_SIZE.navIcon} />,
       id: 'list',
-      label: t('items.dashboard.nav.items')
+      label: t({ key: 'items.dashboard.nav.items' })
     },
     {
       icon: <Icon decorative name="search" size={GLYPH_SIZE.navIcon} />,
       id: 'search',
-      label: t('items.dashboard.nav.search')
+      label: t({ key: 'items.dashboard.nav.search' })
     },
     {
       icon: <Icon decorative name="settings" size={GLYPH_SIZE.navIcon} />,
       id: 'settings',
-      label: t('items.dashboard.nav.settings')
+      label: t({ key: 'items.dashboard.nav.settings' })
     }
   ]
 
   return (
     <NavBar
       activeId={activeId}
-      ariaLabel={t('items.dashboard.nav.ariaLabel')}
+      ariaLabel={t({ key: 'items.dashboard.nav.ariaLabel' })}
       items={navItems}
       onItemPress={onItemPress}
     />

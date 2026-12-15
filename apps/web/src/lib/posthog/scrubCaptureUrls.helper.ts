@@ -157,9 +157,11 @@ const scrubProperties = ({
  * fragment and every path segment that reads as a secret. An event an
  * earlier hook dropped stays dropped. The SDK calls it with the event alone.
  */
-export const scrubCaptureUrls = <TEvent extends ICaptureEvent>(
+export const scrubCaptureUrls = <TEvent extends ICaptureEvent>({
+  event
+}: {
   event: TEvent | null
-): TEvent | null => {
+}): TEvent | null => {
   if (!event) return event
 
   const { $set, $set_once, properties } = event

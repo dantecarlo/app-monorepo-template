@@ -189,7 +189,7 @@ control, the busy labels of `Button`, `LoadingSkeleton` and the async boundary);
 returns data, never a sentence, so the items adapter gives an item's age as a unit and a count,
 which the item card words through `items.age`. A block reads its copy through
 `useAppTranslator()` of `src/lib/i18n/useAppTranslator.hook.ts`, the `IAppTranslator` of
-`@app/i18n` the web gives too, with full keys (`t('items.dashboard.title')`); only
+`@app/i18n` the web gives too, with full keys (`t({ key: 'items.dashboard.title' })`); only
 `src/lib/i18n/` imports react-i18next, i18next, its ICU plugin, the plural rules polyfill and
 expo-localization, and the language setter is `setLanguage` of `src/lib/i18n/i18n.config.ts`
 (code-standards § 15). A component test reads that copy through `renderWithI18n` in

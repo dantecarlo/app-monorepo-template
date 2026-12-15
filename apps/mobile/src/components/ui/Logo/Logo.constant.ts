@@ -12,10 +12,10 @@ export const LOGO_MARK_PATH = 'M20 33.5 L28.5 42 L45 24'
 export const LOGO_MARK_STROKE_WIDTH = 4
 
 // Gradient stops for the placeholder tile; swapped per-project with a real asset.
-export const logoGradientFrom = COLORS.accentLight
+export const LOGO_GRADIENT_FROM = COLORS.accentLight
 
-export const logoGradientTo = COLORS.accent
+export const LOGO_GRADIENT_TO = COLORS.accent
 
-export const logoMarkColor = COLORS.accentInk
+export const LOGO_MARK_COLOR = COLORS.accentInk
 
 export const LOGO_GRADIENT_ID = 'logoPlaceholderGradient'

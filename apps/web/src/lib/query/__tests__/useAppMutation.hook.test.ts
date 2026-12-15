@@ -20,7 +20,7 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   useAppTranslator: () => ({
     has: (key: string) => key in TRANSLATED,
     locale: 'en',
-    t: (key: string) => TRANSLATED[key] ?? key
+    t: ({ key }: { key: string }) => TRANSLATED[key] ?? key
   })
 }))
 

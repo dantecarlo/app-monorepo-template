@@ -33,7 +33,7 @@ export const ConfirmDialog = ({
           style={styles.cancelButton}
         >
           <Text style={styles.cancelLabel}>
-            {cancelLabel ?? t('common.cancel')}
+            {cancelLabel ?? t({ key: 'common.cancel' })}
           </Text>
         </Pressable>
         <Pressable
@@ -45,7 +45,7 @@ export const ConfirmDialog = ({
           ]}
         >
           <Text style={styles.confirmLabel}>
-            {confirmLabel ?? t('common.confirm')}
+            {confirmLabel ?? t({ key: 'common.confirm' })}
           </Text>
         </Pressable>
       </View>

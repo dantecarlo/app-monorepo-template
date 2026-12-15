@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { Button } from '@/components/ui/Button/Button.component'
 import { Text } from '@/components/ui/Text/Text.component'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
-import { screenTemplateFloatingClearance } from '@/templates/ScreenTemplate/ScreenTemplate.constant'
+import { SCREEN_TEMPLATE_FLOATING_CLEARANCE } from '@/templates/ScreenTemplate/ScreenTemplate.constant'
 import type { IHostNode } from '@/test/hostNode.type'
 import { renderWithI18n } from '@/test/i18n.helper'
 import { fireEvent, screen } from '@/test/test.helper'
@@ -78,10 +78,10 @@ describe('ScreenTemplate', () => {
     })
 
     expect(contentStyleOf({ text: 'Plain' }).paddingBottom).not.toBe(
-      screenTemplateFloatingClearance
+      SCREEN_TEMPLATE_FLOATING_CLEARANCE
     )
     expect(contentStyleOf({ text: 'Under the nav' }).paddingBottom).toBe(
-      screenTemplateFloatingClearance
+      SCREEN_TEMPLATE_FLOATING_CLEARANCE
     )
     expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy()
   })

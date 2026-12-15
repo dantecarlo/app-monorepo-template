@@ -771,8 +771,9 @@ active language.
 **A block reads its copy through the app's translator**, never a translation runtime. Both
 apps give the same `IAppTranslator` of `@app/i18n`: `useAppTranslator()` of
 `@/lib/i18n/useAppTranslator.hook`, and on the web `getAppTranslator()` of
-`@/lib/i18n/appTranslator.adapter` in a server component. It holds `t(key, values?)`, whose
-key is a full path of the English catalog (`TranslationKeyType`, so a path the catalog lacks
+`@/lib/i18n/appTranslator.adapter` in a server component. It holds `t({ key, params })`,
+which takes one object like every function of the template, whose key is a full path of the
+English catalog (`TranslationKeyType`, so a path the catalog lacks
 and a namespace fail typecheck); `has(key)`, which turns a string that arrives at run time,
 such as an `AppError`'s message key, into a key; and `locale`, the active language.
 
@@ -781,9 +782,12 @@ such as an `AppError`'s message key, into a key; and `locale`, the active langua
 const t = useTranslations('items.dashboard') // web
 const { t } = useTranslation('translation', { keyPrefix: 'items.dashboard' }) // mobile
 
-// RIGHT — the same line in both apps, the key in full
-const { t } = useAppTranslator()
+// WRONG — positional arguments
 t('items.dashboard.listResults', { count })
+
+// RIGHT — the same line in both apps, one object, the key in full
+const { t } = useAppTranslator()
+t({ key: 'items.dashboard.listResults', params: { count } })
 ```
 
 next-intl, react-i18next and the i18next family are imported only by each app's

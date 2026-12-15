@@ -26,21 +26,26 @@ export const ItemsListCard = ({
     <GlassCard padding="none" radius="xl">
       <View style={styles.cardHeader}>
         <View style={styles.cardHeaderRow}>
-          <Text variant="title">{t('items.dashboard.listTitle')}</Text>
+          <Text variant="title">
+            {t({ key: 'items.dashboard.listTitle' })}
+          </Text>
           {state.status === DataStatusEnum.ERROR ? null : (
             <Text variant="caption">
               {state.status === DataStatusEnum.LOADING
                 ? '…'
-                : t('items.dashboard.listResults', {
-                    count: items.length
+                : t({
+                    key: 'items.dashboard.listResults',
+                    params: {
+                      count: items.length
+                    }
                   })}
             </Text>
           )}
         </View>
         <SearchBar
-          accessibilityLabel={t('items.dashboard.searchLabel')}
+          accessibilityLabel={t({ key: 'items.dashboard.searchLabel' })}
           onChangeText={onSearchChange}
-          placeholder={t('items.dashboard.searchPlaceholder')}
+          placeholder={t({ key: 'items.dashboard.searchPlaceholder' })}
           value={search}
         />
       </View>
@@ -50,7 +55,7 @@ export const ItemsListCard = ({
           fallbacks={{
             loading: (
               <ActivityIndicator
-                accessibilityLabel={t('common.loading')}
+                accessibilityLabel={t({ key: 'common.loading' })}
                 color={COLORS.accent}
                 style={styles.loadingIndicator}
               />

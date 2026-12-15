@@ -249,7 +249,10 @@ export const {Name}Screen = () => {
 
   return (
     <ScreenTemplate.Root>
-      <ScreenTemplate.Header backLabel={t('common.back')} title={t('{name}.title')} />
+      <ScreenTemplate.Header
+        backLabel={t({ key: 'common.back' })}
+        title={t({ key: '{name}.title' })}
+      />
       <ScreenTemplate.Content>
         <{Component} items={items} state={state} />
       </ScreenTemplate.Content>

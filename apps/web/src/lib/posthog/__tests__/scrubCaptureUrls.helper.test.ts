@@ -122,8 +122,8 @@ test('redacts a token shaped as a slug of short parts', () => {
 })
 
 test('scrubs every URL property of an event and of its person', () => {
-  const scrubbed = scrubCaptureUrls(
-    event({
+  const scrubbed = scrubCaptureUrls({
+    event: event({
       $set: { $current_url: 'https://app.example.com/a?email=x@y.z' },
       $set_once: {
         $initial_pathname: '/reset#token=abc',
@@ -136,7 +136,7 @@ test('scrubs every URL property of an event and of its person', () => {
         $session_entry_url: 'https://app.example.com/invite?token=abc'
       }
     })
-  )
+  })
 
   expect(scrubbed).toEqual({
     $set: { $current_url: 'https://app.example.com/a' },
@@ -154,8 +154,8 @@ test('scrubs every URL property of an event and of its person', () => {
 })
 
 test('scrubs a URL key at any depth and whatever its case and prefix', () => {
-  const scrubbed = scrubCaptureUrls(
-    event({
+  const scrubbed = scrubCaptureUrls({
+    event: event({
       properties: {
         $web_vitals_LCP_event: {
           attribution: { url: 'https://app.example.com/a?token=abc' },
@@ -168,7 +168,7 @@ test('scrubs a URL key at any depth and whatever its case and prefix', () => {
         ]
       }
     })
-  )
+  })
 
   expect(scrubbed?.properties).toEqual({
     $web_vitals_LCP_event: {
@@ -184,8 +184,8 @@ test('scrubs a URL key at any depth and whatever its case and prefix', () => {
 })
 
 test('keys heatmap points by the scrubbed URL', () => {
-  const scrubbed = scrubCaptureUrls(
-    event({
+  const scrubbed = scrubCaptureUrls({
+    event: event({
       properties: {
         $heatmap_data: {
           'https://app.example.com/items?q=a': [{ x: 1 }],
@@ -194,7 +194,7 @@ test('keys heatmap points by the scrubbed URL', () => {
         }
       }
     })
-  )
+  })
 
   expect(scrubbed?.properties).toEqual({
     $heatmap_data: {
@@ -213,11 +213,11 @@ test('leaves every other property untouched', () => {
     share_link: 'https://app.example.com/?kept=yes'
   }
 
-  expect(scrubCaptureUrls(event({ properties }))?.properties).toEqual(
-    properties
-  )
+  expect(
+    scrubCaptureUrls({ event: event({ properties }) })?.properties
+  ).toEqual(properties)
 })
 
 test('passes a dropped event through as dropped', () => {
-  expect(scrubCaptureUrls(null)).toBeNull()
+  expect(scrubCaptureUrls({ event: null })).toBeNull()
 })

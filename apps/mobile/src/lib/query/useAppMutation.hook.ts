@@ -55,10 +55,10 @@ export const useAppMutation = <TParams, TDto, TResult = TDto>({
           const message = resolveErrorMessage({
             error: failure,
             errorMessage,
-            fallback: t(GENERIC_ERROR_KEY),
+            fallback: t({ key: GENERIC_ERROR_KEY }),
             hasKey: ({ key: messageKey }) => has(messageKey),
             translate: ({ key: messageKey }) =>
-              has(messageKey) ? t(messageKey) : messageKey
+              has(messageKey) ? t({ key: messageKey }) : messageKey
           })
           notify({ message, variant: 'error' })
           onError?.({ error: failure, params })

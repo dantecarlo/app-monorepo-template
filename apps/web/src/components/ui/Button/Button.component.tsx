@@ -40,7 +40,7 @@ export const Button = ({
             aria-hidden="true"
             className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
           />
-          <span className="sr-only">{t('common.loading')}</span>
+          <span className="sr-only">{t({ key: 'common.loading' })}</span>
         </>
       ) : (
         children

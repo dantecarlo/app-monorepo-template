@@ -31,7 +31,6 @@ export const useAppTranslator = (): IAppTranslator => {
       i18n.exists(key) &&
       typeof translate(key, { returnObjects: true }) === 'string',
     locale: toSupportedLanguage({ value: i18n.language }),
-    t: (...[key, values]: Parameters<IAppTranslator['t']>) =>
-      translate(key, values)
+    t: ({ key, params }) => translate(key, params)
   }
 }

@@ -14,7 +14,7 @@ import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
 import { BOUNDARY_ERROR_SOURCE } from '@/lib/observability/observability.constant'
 import { render, screen } from '@/test/test.helper'
 
-const errorStateCopy =
+const ERROR_STATE_COPY =
   RESOURCES[DEFAULT_LANGUAGE].translation.components.errorState
 
 describe('GlobalError', () => {
@@ -42,8 +42,8 @@ describe('GlobalError', () => {
     )
     const alert = screen.getByRole('alert')
     expect(document.body).toContainElement(alert)
-    expect(alert).toHaveTextContent(errorStateCopy.title)
-    expect(alert).toHaveTextContent(errorStateCopy.message)
+    expect(alert).toHaveTextContent(ERROR_STATE_COPY.title)
+    expect(alert).toHaveTextContent(ERROR_STATE_COPY.message)
   })
 
   test('renders the error state in the language of the locale cookie', () => {

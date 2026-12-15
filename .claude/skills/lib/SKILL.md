@@ -376,7 +376,7 @@ so the wrapper does not expose them; the first caller adds one, under the app's 
 
 Each is the shape for its kind of library; `docs/code-standards.md` §23 states them all.
 
-- **i18n, one API in two apps.** `IAppTranslator` (`t(key, values?)`, `has(key)`, `locale`) is a
+- **i18n, one API in two apps.** `IAppTranslator` (`t({ key, params })`, `has(key)`, `locale`) is a
   vendor-free type in `@app/i18n`, its keys the paths of the English catalog. The web implements
   it in `src/lib/i18n/` over next-intl, with `AppI18nProvider` for the client tree; the mobile
   over react-i18next. The registry gives next-intl the seam `apps/web/src/lib/i18n/**` plus the

@@ -8,7 +8,7 @@ import { renderWithI18n } from '@/test/i18n.helper'
 import { REFRESH_CONTROL_LABEL } from '@/test/mocks/react-native.constant'
 import { fireEvent, screen } from '@/test/test.helper'
 
-const english = RESOURCES[DEFAULT_LANGUAGE].translation
+const ENGLISH = RESOURCES[DEFAULT_LANGUAGE].translation
 const HEADER = 'Search items'
 const ITEMS = ['Alpha', 'Beta']
 
@@ -47,7 +47,7 @@ describe('ScreenList', () => {
 
     expect(screen.getByText(HEADER)).toBeTruthy()
     expect(
-      screen.getByText(english.components.emptyState.title)
+      screen.getByText(ENGLISH.components.emptyState.title)
     ).toBeTruthy()
     expect(screen.queryByText('Alpha')).toBeNull()
   })

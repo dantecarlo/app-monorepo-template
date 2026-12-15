@@ -20,7 +20,9 @@ export const OfflineBanner = ({
 
   return (
     <View accessibilityRole="alert" style={styles.container}>
-      <Text style={styles.label}>{t('helper.offline.message')}</Text>
+      <Text style={styles.label}>
+        {t({ key: 'helper.offline.message' })}
+      </Text>
     </View>
   )
 }

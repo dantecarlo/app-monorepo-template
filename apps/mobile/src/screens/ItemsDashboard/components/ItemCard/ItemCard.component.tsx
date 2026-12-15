@@ -56,13 +56,16 @@ export const ItemCard = ({ isLast = false, item }: IItemCardProps) => {
       {/* Time + status */}
       <View style={styles.right}>
         <Text variant="caption">
-          {t(`items.age.${item.age.unit}`, { count: item.age.count })}
+          {t({
+            key: `items.age.${item.age.unit}`,
+            params: { count: item.age.count }
+          })}
         </Text>
         <Text
           style={{ color: statusColors[item.status] }}
           variant="caption"
         >
-          {t(`items.status.${item.status}`)}
+          {t({ key: `items.status.${item.status}` })}
         </Text>
       </View>
     </View>
