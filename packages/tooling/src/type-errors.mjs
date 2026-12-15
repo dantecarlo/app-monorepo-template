@@ -12,22 +12,16 @@
 
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-
-const BACKSLASH = /\\/gu
-
-const TRAILING_SLASH = /\/$/u
-
-const SNIPPET_PREFIX = 'src/typeErrorsSnippet'
-
-const SNIPPET_EXTENSION = '.ts'
-
-const LINE_FEED = '\n'
-
-const TSCONFIG = 'tsconfig.json'
-
-const PACKAGE_JSON = 'package.json'
-
-const COMPILER = 'typescript'
+import {
+  BACKSLASH,
+  COMPILER,
+  LINE_FEED,
+  PACKAGE_JSON,
+  SNIPPET_EXTENSION,
+  SNIPPET_PREFIX,
+  TRAILING_SLASH,
+  TSCONFIG
+} from './type-errors.constant.mjs'
 
 // The TypeScript the package resolves from its own folder: two packages of
 // one workspace may resolve two versions, and a snippet compiles as its
@@ -61,18 +55,24 @@ export const typeErrorsOf = ({ packageDir, snippets }) => {
   const textByPath = new Map(files.map(({ path, text }) => [path, text]))
   const host = ts.createCompilerHost(options)
   const { fileExists, getSourceFile, readFile } = host
-  host.fileExists = (path) => textByPath.has(path) || fileExists(path)
-  host.readFile = (path) => textByPath.get(path) ?? readFile(path)
-  host.getSourceFile = (path, languageVersion, ...rest) => {
-    const text = textByPath.get(path)
-    return text === undefined
-      ? getSourceFile(path, languageVersion, ...rest)
-      : ts.createSourceFile(path, text, languageVersion)
+  // The host reads each snippet from memory and every other file from disk;
+  // TypeScript dictates the signature of each method.
+  /** @type {import('typescript').CompilerHost} */
+  const snippetHost = {
+    ...host,
+    fileExists: (path) => textByPath.has(path) || fileExists(path),
+    getSourceFile: (path, languageVersion, ...rest) => {
+      const text = textByPath.get(path)
+      return text === undefined
+        ? getSourceFile(path, languageVersion, ...rest)
+        : ts.createSourceFile(path, text, languageVersion)
+    },
+    readFile: (path) => textByPath.get(path) ?? readFile(path)
   }
   const program = ts.createProgram(
     files.map(({ path }) => path),
     options,
-    host
+    snippetHost
   )
   return Object.fromEntries(
     files.map(({ name, path }) => [

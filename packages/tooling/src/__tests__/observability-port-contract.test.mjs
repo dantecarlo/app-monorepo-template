@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-  OBSERVABILITY_PORT_CONTRACT,
+  observabilityPortContract,
   runObservabilityPortContract
 } from '../observability-port-contract.mjs'
+import { runSequentially } from '../run-sequentially.mjs'
 
 const REDACTED = '[redacted]'
 const PII_KEY = 'email'
@@ -18,13 +19,13 @@ const SCRUB_CASES = [
   'setUser hands on the user with its PII scrubbed and its id kept'
 ]
 
-const scrub = (value) => {
-  if (Array.isArray(value)) return value.map(scrub)
+const scrub = ({ value }) => {
+  if (Array.isArray(value)) return value.map((item) => scrub({ value: item }))
   if (value === null || typeof value !== 'object') return value
   return Object.fromEntries(
     Object.entries(value).map(([key, entry]) => [
       key,
-      key === PII_KEY ? REDACTED : scrub(entry)
+      key === PII_KEY ? REDACTED : scrub({ value: entry })
     ])
   )
 }
@@ -38,14 +39,14 @@ const createReferenceHarness = ({
   throwsWhileDisabled = false
 } = {}) => {
   const state = { delivered: [], user: null }
-  const prepare = scrubs ? scrub : (value) => value
+  const prepare = scrubs ? scrub : ({ value }) => value
 
   const send = ({ enabled, payload }) => {
     if (!enabled) {
       if (throwsWhileDisabled) throw new Error('provider is disabled')
       return
     }
-    if (delivers) state.delivered.push(prepare(payload))
+    if (delivers) state.delivered.push(prepare({ value: payload }))
   }
 
   return {
@@ -53,14 +54,14 @@ const createReferenceHarness = ({
       state.delivered = []
       state.user = null
       return {
-        addBreadcrumb: (params) => send({ enabled, payload: params }),
-        captureError: (params) => send({ enabled, payload: params }),
-        captureMessage: (params) => send({ enabled, payload: params }),
+        addBreadcrumb: ({ ...params }) => send({ enabled, payload: params }),
+        captureError: ({ ...params }) => send({ enabled, payload: params }),
+        captureMessage: ({ ...params }) => send({ enabled, payload: params }),
         setUser: ({ user }) => {
           send({ enabled, payload: { user } })
           if (!enabled || !delivers) return
           if (user === null && !clearsUser) return
-          state.user = user === null ? null : prepare(user)
+          state.user = user === null ? null : prepare({ value: user })
         }
       }
     },
@@ -71,24 +72,28 @@ const createReferenceHarness = ({
 }
 
 const runCase = ({ harness, title }) =>
-  OBSERVABILITY_PORT_CONTRACT.find((entry) => entry.title === title).run({
+  observabilityPortContract.find((entry) => entry.title === title).run({
     harness
   })
 
 test('the contract registers one test per case, by its title', () => {
   const titles = []
+  // A stand-in for node:test's test(), whose arguments node:test dictates.
+  /** @type {import('node:test').test} */
+  const recordTitle = (title) => titles.push(title)
   runObservabilityPortContract({
     harness: createReferenceHarness(),
-    test: (title) => titles.push(title)
+    test: recordTitle
   })
 
   assert.deepEqual(titles, [DISABLED_CASE, ...SCRUB_CASES, CLEAR_CASE])
 })
 
 test('an adapter that keeps the contract passes every case', async () => {
-  for (const { run } of OBSERVABILITY_PORT_CONTRACT) {
-    await run({ harness: createReferenceHarness() })
-  }
+  await runSequentially({
+    items: observabilityPortContract,
+    run: ({ item: { run } }) => run({ harness: createReferenceHarness() })
+  })
 })
 
 test('an adapter that hands nothing on passes as a silent provider', async () => {
@@ -103,9 +108,10 @@ test('an adapter that hands nothing on passes as a silent provider', async () =>
     })
   }
 
-  for (const { run } of OBSERVABILITY_PORT_CONTRACT) {
-    await run({ harness: silent })
-  }
+  await runSequentially({
+    items: observabilityPortContract,
+    run: ({ item: { run } }) => run({ harness: silent })
+  })
 })
 
 test('an adapter that throws while disabled fails the disabled case', async () => {
@@ -119,29 +125,33 @@ test('an adapter that throws while disabled fails the disabled case', async () =
 })
 
 test('an adapter that hands on a raw email fails the scrub cases', async () => {
-  for (const title of SCRUB_CASES) {
-    await assert.rejects(
-      runCase({
-        harness: createReferenceHarness({ scrubs: false }),
+  await runSequentially({
+    items: SCRUB_CASES,
+    run: ({ item: title }) =>
+      assert.rejects(
+        runCase({
+          harness: createReferenceHarness({ scrubs: false }),
+          title
+        }),
+        /raw PII/,
         title
-      }),
-      /raw PII/,
-      title
-    )
-  }
+      )
+  })
 })
 
 test('an adapter that drops what it should deliver fails the scrub cases', async () => {
-  for (const title of SCRUB_CASES) {
-    await assert.rejects(
-      runCase({
-        harness: createReferenceHarness({ delivers: false }),
+  await runSequentially({
+    items: SCRUB_CASES,
+    run: ({ item: title }) =>
+      assert.rejects(
+        runCase({
+          harness: createReferenceHarness({ delivers: false }),
+          title
+        }),
+        /did not reach the provider/,
         title
-      }),
-      /did not reach the provider/,
-      title
-    )
-  }
+      )
+  })
 })
 
 test('an adapter that keeps the user after setUser(null) fails the clear case', async () => {

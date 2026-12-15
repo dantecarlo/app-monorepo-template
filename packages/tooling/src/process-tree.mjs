@@ -10,16 +10,18 @@
 // ---------------------------------------------------------------------------
 
 import { execFile, execFileSync } from 'node:child_process'
+import {
+  KILLER_TIMEOUT_MS,
+  NO_SIGNAL,
+  PERMISSION_DENIED,
+  PROCESS_TREE_KILLER,
+  WINDOWS_PLATFORM
+} from './process-tree.constant.mjs'
 
-const WINDOWS_PLATFORM = 'win32'
-const IS_WINDOWS = process.platform === WINDOWS_PLATFORM
-const PROCESS_TREE_KILLER = 'taskkill'
-const NO_SIGNAL = 0
-const PERMISSION_DENIED = 'EPERM'
-const KILLER_TIMEOUT_MS = 5000
+const isWindows = process.platform === WINDOWS_PLATFORM
 
-/** Spread into `spawn` options for a child whose tree may need ending. */
-export const TREE_SPAWN_OPTIONS = Object.freeze({ detached: !IS_WINDOWS })
+// The spawn options whose children this module can end as a tree.
+export { TREE_SPAWN_OPTIONS } from './process-tree.constant.mjs'
 
 // Signal 0 tests whether a process exists without signalling it.
 const isRunning = ({ pid }) => {
@@ -46,7 +48,7 @@ const isRunning = ({ pid }) => {
  */
 export const signalProcessTree = ({ child, signal, wait = false }) => {
   if (child.pid === undefined) return true
-  if (IS_WINDOWS) {
+  if (isWindows) {
     const args = ['/pid', String(child.pid), '/T', '/F']
     if (!wait) {
       execFile(

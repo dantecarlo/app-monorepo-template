@@ -33,63 +33,48 @@
 // ---------------------------------------------------------------------------
 
 import { posix } from 'node:path'
+import {
+  APP_ALIAS,
+  BACKTICKED,
+  BUILTIN_ENTRY,
+  CORE_OWNER,
+  DEPENDENCY_FIELDS,
+  ENV_EXAMPLE,
+  ENV_KEY_LINE,
+  ENV_READ,
+  EXPO_CONFIG,
+  EXPO_PLUGINS_PATH,
+  IMPORT_SPECIFIER,
+  INDEX_FILES,
+  LINE_SUFFIX,
+  LIVING_SPEC,
+  PACKAGE_ALIAS,
+  PATH_SEPARATOR,
+  REGISTRY_FILE,
+  RELATIVE_PATH_LITERAL,
+  RESOLVED_EXTENSIONS,
+  SCOPED_NAME_PARTS,
+  SCOPE_MARK,
+  SOURCE_FILE,
+  SOURCE_FOLDER,
+  WORKSPACE_FILE,
+  WORKSPACE_MANIFEST,
+  WORKSPACE_ROOT
+} from './prune-boundary.constant.mjs'
 
 const { dirname, join } = posix
 
-const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/u
-const IMPORT_SPECIFIER =
-  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)(['"])([^'"\n]+)\1/gu
-const WORKSPACE_ROOT = /^(?<root>(?:apps|packages)\/[^/]+)\//u
-const RESOLVED_EXTENSIONS = [
-  '',
-  '.ts',
-  '.tsx',
-  '.mts',
-  '.js',
-  '.jsx',
-  '.mjs'
-]
-const INDEX_FILES = ['/index.ts', '/index.tsx', '/index.js']
-const APP_ALIAS = '@/'
-const PACKAGE_ALIAS = '#src/'
-const SOURCE_FOLDER = 'src'
-const EXPO_CONFIG = 'app.json'
-const EXPO_PLUGINS_PATH = 'expo.plugins'
-const REGISTRY_FILE = '.agents/contracts/dependencies.json'
-const WORKSPACE_MANIFEST =
-  /^(?:(?:apps|packages)\/[^/]+\/)?package\.json$/u
-const WORKSPACE_FILE = /^(?:apps|packages)\//u
-const DEPENDENCY_FIELDS = [
-  'dependencies',
-  'devDependencies',
-  'optionalDependencies',
-  'peerDependencies'
-]
-const BUILTIN_ENTRY = 'node:*'
-const CORE_OWNER = 'core'
-const SCOPE_MARK = '@'
-const PATH_SEPARATOR = '/'
-const SCOPED_NAME_PARTS = 2
-const RELATIVE_PATH_LITERAL = /(['"`])(\.{1,2}\/[^'"`\n$]+)\1/gu
-const LIVING_SPEC = /^openspec\/specs\/.+\/spec\.md$/u
-const BACKTICKED = /`(?<path>[^`\n]+)`/gu
-const LINE_SUFFIX = /:\d+(?:-\d+)?$/u
-const ENV_EXAMPLE = '.env.example'
-const ENV_KEY_LINE = /^(?<key>[A-Z][A-Z0-9_]*)=/u
-const ENV_READ =
-  /\bprocess\.env(?:\.(?<dotted>[A-Z][A-Z0-9_]*)\b|\[\s*['"](?<quoted>[A-Z][A-Z0-9_]*)['"]\s*\])/gu
-
-const asArray = (value) => (Array.isArray(value) ? value : [])
+const asArray = ({ value }) => (Array.isArray(value) ? value : [])
 
 const actionsOf = ({ capability, verb }) =>
-  asArray(capability.onAbsent).filter((action) => action.verb === verb)
+  asArray({ value: capability.onAbsent }).filter((action) => action.verb === verb)
 
-const isRelative = (specifier) =>
+const isRelative = ({ specifier }) =>
   specifier.startsWith('./') || specifier.startsWith('../')
 
 // The repository path a specifier names, or null when it names a package.
 const resolveBase = ({ file, specifier }) => {
-  if (isRelative(specifier)) return join(dirname(file), specifier)
+  if (isRelative({ specifier: specifier })) return join(dirname(file), specifier)
   const workspace = WORKSPACE_ROOT.exec(file)?.groups?.root
   const alias = [APP_ALIAS, PACKAGE_ALIAS].find((prefix) =>
     specifier.startsWith(prefix)
@@ -152,18 +137,18 @@ const envKeysOf = ({ text }) =>
 // A key of a kept .env.example that a pruned file reads and no kept file
 // does: the setting of a provider the prune removed.
 const envLeaksOf = ({ kept, pruned, readKept, readText }) => {
-  const readsOf = (paths, read) =>
+  const readsOf = ({ paths, read }) =>
     new Set(
       paths
         .filter((path) => SOURCE_FILE.test(path))
-        .flatMap((path) => envReadsOf({ text: read(path) }))
+        .flatMap((path) => envReadsOf({ text: read({ path }) }))
     )
-  const prunedReads = readsOf([...pruned], (path) => readText({ path }))
-  const keptReads = readsOf(kept, readKept)
+  const prunedReads = readsOf({ paths: [...pruned], read: readText })
+  const keptReads = readsOf({ paths: kept, read: readKept })
   return kept
     .filter((file) => posix.basename(file) === ENV_EXAMPLE)
     .flatMap((file) =>
-      envKeysOf({ text: readKept(file) })
+      envKeysOf({ text: readKept({ path: file }) })
         .filter((key) => prunedReads.has(key) && !keptReads.has(key))
         .map((specifier) => ({ file, kind: 'env', specifier }))
     )
@@ -182,28 +167,28 @@ const specLeaksOf = ({ file, pruned, text }) =>
     .filter((path) => pruned.has(path))
     .map((specifier) => ({ file, kind: 'spec', specifier }))
 
-const pluginName = (entry) => (Array.isArray(entry) ? entry[0] : entry)
+const pluginName = ({ entry }) => (Array.isArray(entry) ? entry[0] : entry)
 
 const withoutRemovedPlugins = ({ dependencies, plugins }) =>
   plugins.filter(
     (entry) =>
       !namesDependency({
         dependencies,
-        specifier: String(pluginName(entry))
+        specifier: String(pluginName({ entry: entry }))
       })
   )
 
 const pluginLeaksOf = ({ capability, dependencies, file, text }) => {
-  const plugins = asArray(JSON.parse(text)?.expo?.plugins)
+  const plugins = asArray({ value: JSON.parse(text)?.expo?.plugins })
   const patch = actionsOf({ capability, verb: 'patch-json' }).find(
     (action) =>
       action.file === file &&
       action.op === 'set' &&
       action.path === EXPO_PLUGINS_PATH
   )
-  const left = patch ? asArray(patch.value) : plugins
+  const left = patch ? asArray({ value: patch.value }) : plugins
   const leaks = left
-    .map((entry) => String(pluginName(entry)))
+    .map((entry) => String(pluginName({ entry: entry })))
     .filter((specifier) => namesDependency({ dependencies, specifier }))
     .map((specifier) => ({ file, kind: 'plugin', specifier }))
   const expected = withoutRemovedPlugins({ dependencies, plugins })
@@ -221,7 +206,7 @@ const pluginLeaksOf = ({ capability, dependencies, file, text }) => {
 }
 
 // The package an entry names: a subpath (next/cache) names its package.
-const packageOf = (name) =>
+const packageOf = ({ name }) =>
   name
     .split(PATH_SEPARATOR)
     .slice(0, name.startsWith(SCOPE_MARK) ? SCOPED_NAME_PARTS : 1)
@@ -238,7 +223,7 @@ const declarationsOf = ({ capability, kept, readKept }) => {
   return kept
     .filter((file) => WORKSPACE_MANIFEST.test(file))
     .map((file) => {
-      const manifest = JSON.parse(readKept(file))
+      const manifest = JSON.parse(readKept({ path: file }))
       const names = DEPENDENCY_FIELDS.flatMap((scope) =>
         Object.keys(manifest?.[scope] ?? {}).filter(
           (name) => !removed.has(removalKey({ file, name, scope }))
@@ -250,7 +235,7 @@ const declarationsOf = ({ capability, kept, readKept }) => {
 
 const registryLeaksOf = ({ capability, kept, readKept }) => {
   if (!kept.includes(REGISTRY_FILE)) return []
-  const registry = JSON.parse(readKept(REGISTRY_FILE))
+  const registry = JSON.parse(readKept({ path: REGISTRY_FILE }))
   const declarations = declarationsOf({ capability, kept, readKept })
   const declared = new Set(declarations.flatMap(({ names }) => names))
   const removedPackages = new Set(
@@ -262,19 +247,19 @@ const registryLeaksOf = ({ capability, kept, readKept }) => {
   const goes = ({ name, owner }) =>
     owner === capability.id ||
     (owner !== CORE_OWNER &&
-      removedPackages.has(packageOf(name)) &&
-      !declared.has(packageOf(name)))
-  const entries = asArray(registry?.packages).filter(
+      removedPackages.has(packageOf({ name: name })) &&
+      !declared.has(packageOf({ name: name })))
+  const entries = asArray({ value: registry?.packages }).filter(
     (entry) => !goes(entry)
   )
   const registered = new Set(entries.map(({ name }) => name))
   const workspaceFiles = kept.filter((path) => WORKSPACE_FILE.test(path))
-  const matchesAFile = (glob) =>
+  const matchesAFile = ({ glob }) =>
     workspaceFiles.some((path) => posix.matchesGlob(path, glob))
 
   const stale = entries
     .filter(({ name }) => name !== BUILTIN_ENTRY)
-    .filter(({ name }) => !declared.has(packageOf(name)))
+    .filter(({ name }) => !declared.has(packageOf({ name: name })))
     .map(({ name }) => ({
       file: REGISTRY_FILE,
       kind: 'registry-stale',
@@ -282,14 +267,14 @@ const registryLeaksOf = ({ capability, kept, readKept }) => {
     }))
   const seams = [
     ...entries.flatMap(({ name, seam }) =>
-      asArray(seam).map((glob) => ({ glob, owner: name }))
+      asArray({ value: seam }).map((glob) => ({ glob, owner: name }))
     ),
-    ...asArray(registry?.testInfrastructure).map((glob) => ({
+    ...asArray({ value: registry?.testInfrastructure }).map((glob) => ({
       glob,
       owner: 'testInfrastructure'
     }))
   ]
-    .filter(({ glob }) => !matchesAFile(glob))
+    .filter(({ glob }) => !matchesAFile({ glob: glob }))
     .map(({ glob, owner }) => ({
       file: REGISTRY_FILE,
       kind: 'registry-seam',
@@ -322,7 +307,7 @@ export const findPruneLeaks = ({
   matches,
   readText
 }) => {
-  const capability = asArray(manifest?.capabilities).find(
+  const capability = asArray({ value: manifest?.capabilities }).find(
     ({ id }) => id === capabilityId
   )
   if (!capability) {
@@ -332,9 +317,9 @@ export const findPruneLeaks = ({
   }
 
   const patterns = [
-    ...asArray(capability.claims),
+    ...asArray({ value: capability.claims }),
     ...actionsOf({ capability, verb: 'remove' }).flatMap(({ paths }) =>
-      asArray(paths)
+      asArray({ value: paths })
     )
   ]
   const pruned = new Set(
@@ -347,7 +332,7 @@ export const findPruneLeaks = ({
   // A kept file is judged as the prune leaves it: without the regions of
   // the capability, read with the region reader of the manifest engine.
   const keptTexts = new Map()
-  const readKept = (path) => {
+  const readKept = ({ path }) => {
     if (!keptTexts.has(path)) {
       keptTexts.set(
         path,
@@ -364,7 +349,7 @@ export const findPruneLeaks = ({
         dependencies,
         file,
         pruned,
-        text: readKept(file)
+        text: readKept({ path: file })
       })
     )
   const pluginLeaks = kept
@@ -374,17 +359,17 @@ export const findPruneLeaks = ({
         capability,
         dependencies,
         file,
-        text: readKept(file)
+        text: readKept({ path: file })
       })
     )
 
   const pathLeaks = kept
     .filter((file) => SOURCE_FILE.test(file))
-    .flatMap((file) => pathLeaksOf({ file, pruned, text: readKept(file) }))
+    .flatMap((file) => pathLeaksOf({ file, pruned, text: readKept({ path: file }) }))
   const envLeaks = envLeaksOf({ kept, pruned, readKept, readText })
   const specLeaks = kept
     .filter((file) => LIVING_SPEC.test(file))
-    .flatMap((file) => specLeaksOf({ file, pruned, text: readKept(file) }))
+    .flatMap((file) => specLeaksOf({ file, pruned, text: readKept({ path: file }) }))
   const registryLeaks = registryLeaksOf({ capability, kept, readKept })
 
   return [

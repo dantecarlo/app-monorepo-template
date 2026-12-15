@@ -12,10 +12,13 @@ import {
 } from '@/tokens.constant'
 
 // Collect every dot-separated leaf path of a nested object.
-const collectLeafPaths = (
-  obj: Record<string, unknown>,
+const collectLeafPaths = ({
+  obj,
   prefix = ''
-): string[] =>
+}: {
+  obj: Record<string, unknown>
+  prefix?: string
+}): string[] =>
   Object.entries(obj).flatMap(([key, value]) => {
     const path = prefix ? `${prefix}.${key}` : key
     if (
@@ -23,19 +26,22 @@ const collectLeafPaths = (
       typeof value === 'object' &&
       !Array.isArray(value)
     ) {
-      return collectLeafPaths(value as Record<string, unknown>, path)
+      return collectLeafPaths({
+        obj: value as Record<string, unknown>,
+        prefix: path
+      })
     }
     return [path]
   })
 
 describe('theme tokens', () => {
   test('dark and light themes expose an identical semantic key set', () => {
-    const darkPaths = collectLeafPaths(
-      THEMES.dark as unknown as Record<string, unknown>
-    ).sort()
-    const lightPaths = collectLeafPaths(
-      THEMES.light as unknown as Record<string, unknown>
-    ).sort()
+    const darkPaths = collectLeafPaths({
+      obj: THEMES.dark as unknown as Record<string, unknown>
+    }).sort()
+    const lightPaths = collectLeafPaths({
+      obj: THEMES.light as unknown as Record<string, unknown>
+    }).sort()
     expect(lightPaths).toEqual(darkPaths)
   })
 
@@ -63,10 +69,10 @@ describe('theme tokens', () => {
       accentTint: 'rgba(255,106,26,0.16)',
       coolGlow: '#5B6CFF'
     })
-    for (const [key, value] of Object.entries(SHARED_COLORS)) {
+    Object.entries(SHARED_COLORS).forEach(([key, value]) => {
       expect(THEMES.dark).toHaveProperty(key, value)
       expect(THEMES.light).toHaveProperty(key, value)
-    }
+    })
   })
 
   test('the font fallback, the web font variables and the shimmer motion are tokens', () => {

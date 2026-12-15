@@ -61,6 +61,9 @@ test('a folder is removed with everything under it', () => {
 
 test('an injected fs removes the path recursively, and its missing path returns', () => {
   const calls = []
+  // A stand-in for node:fs, whose rmSync signature node:fs dictates; the
+  // test reaches rmSync alone.
+  /** @type {import('node:fs')} */
   const fs = {
     rmSync: (path, options) => {
       calls.push({ options, path })

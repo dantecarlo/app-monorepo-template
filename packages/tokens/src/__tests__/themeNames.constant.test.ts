@@ -52,7 +52,7 @@ const declared = () =>
 
 // The longest namespace a variable starts with: font-weight-* would be
 // font-weight, not font.
-const namespaceOf = (variable: string) =>
+const namespaceOf = ({ variable }: { variable: string }) =>
   NAMESPACES.filter((namespace) =>
     variable.startsWith(`${namespace}-`)
   ).sort((left, right) => right.length - left.length)[0]
@@ -60,20 +60,22 @@ const namespaceOf = (variable: string) =>
 describe('theme names', () => {
   test('names every token utility theme.css declares, and nothing it does not', () => {
     const variables = declared()
-    const namesIn = (namespace: string) =>
+    const namesIn = ({ namespace }: { namespace: string }) =>
       variables
-        .filter((variable) => namespaceOf(variable) === namespace)
+        .filter((variable) => namespaceOf({ variable }) === namespace)
         .map((variable) => variable.slice(namespace.length + 1))
         .sort()
 
     expect(variables).not.toHaveLength(0)
     expect(
-      variables.filter((variable) => namespaceOf(variable) === undefined)
+      variables.filter(
+        (variable) => namespaceOf({ variable }) === undefined
+      )
     ).toEqual([])
     expect(THEME_NAMES).toEqual(
       Object.fromEntries(
         Object.keys(UTILITY_NAMESPACES)
-          .map((namespace) => [namespace, namesIn(namespace)])
+          .map((namespace) => [namespace, namesIn({ namespace })])
           .filter(([, names]) => names.length > 0)
       )
     )
@@ -86,7 +88,7 @@ describe('theme names', () => {
       ([namespace, reason]) => {
         expect(
           variables.some(
-            (variable) => namespaceOf(variable) === namespace
+            (variable) => namespaceOf({ variable }) === namespace
           ),
           `theme.css declares --${namespace}-*`
         ).toBe(true)
