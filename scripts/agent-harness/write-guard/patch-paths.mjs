@@ -1,0 +1,25 @@
+// ---------------------------------------------------------------------------
+// patch-paths — the files a patch in the `*** Begin Patch` format writes,
+// the format of Codex's apply_patch tool and of OpenCode's patch tool: one
+// path per `Add File`, `Delete File` and `Update File` header, and the
+// target of each `Move to`.
+//
+// A header is read with the space around it trimmed, as Codex's lenient
+// parser reads one, so a header indented by a model still counts. That
+// over-reads in one case: a context line of an update hunk whose own text
+// is a header, read as a file the patch writes. An extra path only makes
+// the guard look at one more file; a missed one would let a write through.
+// A header that names no file gives an empty path, which `decide` refuses
+// to read.
+// ---------------------------------------------------------------------------
+
+const HEADER =
+  /^\*\*\* (?:Add File|Delete File|Update File|Move to):(?<path>.*)$/u
+const LINE_BREAK = /\r?\n/u
+
+/** The paths the patch `text` writes, in the order its headers name them. */
+export const patchPaths = ({ text }) =>
+  text
+    .split(LINE_BREAK)
+    .map((line) => HEADER.exec(line.trim())?.groups.path.trim())
+    .filter((path) => path !== undefined)
