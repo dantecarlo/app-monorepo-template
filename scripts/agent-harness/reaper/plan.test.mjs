@@ -167,7 +167,7 @@ test('a live MSYS shell that runs pnpm turbo run dev is never a candidate, whate
   )
 })
 
-for (const [name, processes] of [
+;[
   [
     'bash.exe running npx turbo run dev',
     [
@@ -198,14 +198,14 @@ for (const [name, processes] of [
       proc({ command: 'node "C:\\r\\node_modules\\turbo\\bin\\turbo" run test', pid: 79, ppid: 78 })
     ]
   ]
-]) {
+].forEach(([name, processes]) => {
   test(`on Windows ${name} is never a candidate`, () => {
     const result = plan({ processes: [...SESSION, ...processes] })
     assert.deepEqual(result.candidates, [])
   })
-}
+})
 
-for (const [name, processes] of [
+;[
   [
     'a tmux server running pnpm turbo run dev',
     [
@@ -229,15 +229,15 @@ for (const [name, processes] of [
       proc({ command: 'sleep 200', name: 'sleep', pid: 4021, ppid: 4020 })
     ]
   ]
-]) {
+].forEach(([name, processes]) => {
   test(`on POSIX ${name} is never a candidate`, () => {
-    const processes2 = [
+    const withInit = [
       proc({ ago: 9 * HOUR, command: '/sbin/init', name: 'init', pid: 1, ppid: 0 }),
       ...processes
     ]
-    assert.deepEqual(rootsOf({ platform: LINUX, processes: processes2 }), [])
+    assert.deepEqual(rootsOf({ platform: LINUX, processes: withInit }), [])
   })
-}
+})
 
 test('on POSIX a reparented shell that wraps one reapable run goes with it', () => {
   const processes = [

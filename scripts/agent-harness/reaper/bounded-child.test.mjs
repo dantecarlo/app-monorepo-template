@@ -69,20 +69,22 @@ test('a child that outlasts its bound has its tree ended and reads as timed out'
   const child = hangingChild()
   const ended = []
   const spawned = []
+  /** @type {import('node:child_process').spawn} */
+  const spawn = (command, args, options) => {
+    spawned.push({ args, command, options })
+    child.stdout.write('partial')
+    return child
+  }
   const result = await runBounded({
     args: ['fetch'],
     command: 'git',
     cwd: '/repo',
-    endTree: (call) => {
+    endTree: ({ ...call }) => {
       ended.push(call)
       return true
     },
     env: { A: '1' },
-    spawn: (command, args, options) => {
-      spawned.push({ args, command, options })
-      child.stdout.write('partial')
-      return child
-    },
+    spawn,
     timeoutMs: SHORT_BOUND_MS
   })
   assert.equal(result.timedOut, true)

@@ -18,33 +18,40 @@ import {
   SOURCE_SUFFIX
 } from './neutral-source.constant.mjs'
 
-// Read in one pass into records, then interpret them. A blank line closes an
-// open fold, and an indented line outside one fails FIELD_RE and trips the
-// assert.
-const parseFrontmatterFields = ({ path, text }) => {
-  const records = []
-  const state = { folding: false }
-
-  for (const line of text.split('\n')) {
-    if (line.trim() === '') {
-      state.folding = false
-      continue
+// The state after one more line. A blank line closes an open fold, and an
+// indented line outside one fails FIELD_RE and trips the assert.
+const readFrontmatterLine = ({ line, path, state }) => {
+  if (line.trim() === '') return { ...state, folding: false }
+  if (state.folding && INDENTED_RE.test(line)) {
+    const open = state.records.at(-1)
+    return {
+      ...state,
+      records: [
+        ...state.records.slice(0, -1),
+        { ...open, folded: [...open.folded, line.trim()] }
+      ]
     }
-
-    if (state.folding && INDENTED_RE.test(line)) {
-      records.at(-1).folded.push(line.trim())
-      continue
-    }
-
-    const match = FIELD_RE.exec(line)
-    assert.ok(
-      match,
-      `${path}: cannot read frontmatter line as a field: ${line}`
-    )
-    const [, key, inlineValue] = match
-    state.folding = FOLD_MARKERS.includes(inlineValue)
-    records.push({ folded: [], inlineValue, key })
   }
+  const match = FIELD_RE.exec(line)
+  assert.ok(
+    match,
+    `${path}: cannot read frontmatter line as a field: ${line}`
+  )
+  const [, key, inlineValue] = match
+  return {
+    folding: FOLD_MARKERS.includes(inlineValue),
+    records: [...state.records, { folded: [], inlineValue, key }]
+  }
+}
+
+// Read in one pass into records, then interpret them.
+const parseFrontmatterFields = ({ path, text }) => {
+  const { records } = text
+    .split('\n')
+    .reduce((state, line) => readFrontmatterLine({ line, path, state }), {
+      folding: false,
+      records: []
+    })
 
   return Object.fromEntries(
     records.map(({ folded, inlineValue, key }) => [

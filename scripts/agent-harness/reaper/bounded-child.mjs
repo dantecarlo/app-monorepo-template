@@ -37,7 +37,7 @@ export const runBounded = ({
     const out = []
     const err = []
     const state = { child: undefined, settled: false, timer: undefined }
-    const finish = (result) => {
+    const finish = ({ ...result }) => {
       if (state.settled) return
       state.settled = true
       clearTimeout(state.timer)

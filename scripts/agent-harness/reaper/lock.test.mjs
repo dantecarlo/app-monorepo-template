@@ -60,7 +60,8 @@ const tokenOf = ({ token }) => () => token
 // after it read the file's age, before the caller acts on it.
 const racingFs = ({ onStat, path }) => {
   const race = { fired: false }
-  return {
+  /** @type {import('node:fs')} */
+  const fs = {
     ...nodeFs,
     statSync: (target, ...rest) => {
       const stats = nodeFs.statSync(target, ...rest)
@@ -71,23 +72,37 @@ const racingFs = ({ onStat, path }) => {
       return stats
     }
   }
+  return fs
 }
 
 // The real fs, numbering every call; before call N it runs `steps[N]`.
 const steppedFs = ({ steps }) => {
   const counter = { call: 0 }
-  const step = (name) => (...args) => {
+  const count = () => {
     counter.call += 1
     steps[counter.call]?.()
-    return nodeFs[name](...args)
   }
-  return {
+  /** @type {import('node:fs')} */
+  const fs = {
     ...nodeFs,
-    readFileSync: step('readFileSync'),
-    rmSync: step('rmSync'),
-    statSync: step('statSync'),
-    writeFileSync: step('writeFileSync')
+    readFileSync: (...args) => {
+      count()
+      return nodeFs.readFileSync(...args)
+    },
+    rmSync: (...args) => {
+      count()
+      return nodeFs.rmSync(...args)
+    },
+    statSync: (...args) => {
+      count()
+      return nodeFs.statSync(...args)
+    },
+    writeFileSync: (...args) => {
+      count()
+      return nodeFs.writeFileSync(...args)
+    }
   }
+  return fs
 }
 
 test('a lock released and re-created during a takeover is never held twice', () => {
@@ -332,22 +347,26 @@ const EACCES = 'EACCES'
 // The real fs, except that a read of a file holding UNREADABLE_TEXT fails
 // with `code`, as a file whose permissions deny the read answers: EACCES on
 // POSIX, EPERM on Windows. Its age stays readable.
-const deniedFs = ({ code }) => ({
-  ...nodeFs,
-  readFileSync: (path, encoding) => {
-    const text = nodeFs.readFileSync(path, encoding)
-    if (text === UNREADABLE_TEXT) {
-      throw Object.assign(
-        new Error(`${code}: permission denied, open '${path}'`),
-        {
-          code,
-          syscall: 'open'
-        }
-      )
+const deniedFs = ({ code }) => {
+  /** @type {import('node:fs')} */
+  const fs = {
+    ...nodeFs,
+    readFileSync: (path, encoding) => {
+      const text = nodeFs.readFileSync(path, encoding)
+      if (text === UNREADABLE_TEXT) {
+        throw Object.assign(
+          new Error(`${code}: permission denied, open '${path}'`),
+          {
+            code,
+            syscall: 'open'
+          }
+        )
+      }
+      return text
     }
-    return text
   }
-})
+  return fs
+}
 
 test('an unreadable lock reads as held for an hour, and is taken over after', () => {
   ;[EPERM, EACCES].forEach((code) => {

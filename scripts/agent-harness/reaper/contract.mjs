@@ -34,7 +34,7 @@ const refuse = ({ problem }) => {
   throw new Error(`${CONTRACT}: ${problem}`)
 }
 
-const isObject = (value) =>
+const isObject = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
 const unknownKeys = ({ allowed, value }) =>
@@ -52,7 +52,7 @@ const compile = ({ label, pattern, where }) => {
 
 const parseMatch = ({ entry, index, label }) => {
   const where = `match[${index}]`
-  if (!isObject(entry)) refuse({ problem: `family ${label}: ${where} is not an object` })
+  if (!isObject({ value: entry })) refuse({ problem: `family ${label}: ${where} is not an object` })
   const unknown = unknownKeys({ allowed: MATCH_KEYS, value: entry })
   if (unknown.length > 0) {
     refuse({ problem: `family ${label}: ${where}: unknown key ${unknown.join(', ')}` })
@@ -71,7 +71,7 @@ const parseMatch = ({ entry, index, label }) => {
 }
 
 const parseFamily = ({ family, index, list }) => {
-  if (!isObject(family)) refuse({ problem: `${list}[${index}] is not an object` })
+  if (!isObject({ value: family })) refuse({ problem: `${list}[${index}] is not an object` })
   const label = typeof family.id === 'string' ? family.id : `${list}[${index}]`
   const allowed =
     list === FAMILIES ? FAMILY_KEYS : FAMILY_KEYS.filter((key) => key !== 'wrapper')
@@ -113,7 +113,7 @@ export const parseContract = ({ text }) => {
       return refuse({ problem: `does not parse (${error.message})` })
     }
   })()
-  if (!isObject(parsed)) refuse({ problem: 'is not a JSON object' })
+  if (!isObject({ value: parsed })) refuse({ problem: 'is not a JSON object' })
   const unknown = unknownKeys({ allowed: TOP_KEYS, value: parsed })
   if (unknown.length > 0) refuse({ problem: `unknown key ${unknown.join(', ')}` })
   SECONDS_KEYS.forEach((key) => {

@@ -58,13 +58,16 @@ const two = ({ value }) => String(value).padStart(2, '0')
 // `Sun Nov  1 05:50:00 2026`, in UTC or in the zone of this process.
 const lstartOf = ({ startMs, utc }) => {
   const at = new Date(startMs)
-  const part = (name) => at[`get${utc ? 'UTC' : ''}${name}`]()
+  const part = ({ name }) => at[`get${utc ? 'UTC' : ''}${name}`]()
+  const clock = ['Hours', 'Minutes', 'Seconds']
+    .map((name) => two({ value: part({ name }) }))
+    .join(':')
   return [
-    DAYS[part('Day')],
-    MONTHS[part('Month')],
-    String(part('Date')).padStart(2, ' '),
-    `${two({ value: part('Hours') })}:${two({ value: part('Minutes') })}:${two({ value: part('Seconds') })}`,
-    part('FullYear')
+    DAYS[part({ name: 'Day' })],
+    MONTHS[part({ name: 'Month' })],
+    String(part({ name: 'Date' })).padStart(2, ' '),
+    clock,
+    part({ name: 'FullYear' })
   ].join(' ')
 }
 
@@ -80,7 +83,8 @@ const etimeOf = ({ startMs }) => {
 }
 
 // A `ps` that prints the columns its `-o` list names, in that order.
-const psSpawn = () => (command, args, options) => {
+/** @type {import('node:child_process').spawn} */
+const psSpawn = (command, args, options) => {
   const utc = options?.env?.TZ === 'UTC'
   const columns = args[1].split(',').map((column) => column.replace(/=$/u, ''))
   const cell = ({ column, row }) => {
@@ -105,7 +109,7 @@ test('in the hour the clock falls back, a live child never reads as older than i
   // The New York wall clock reads the server's start before the session's.
   assert.equal(lstartOf({ startMs: sessionStart, utc: false }), 'Sun Nov  1 01:50:00 2026')
   assert.equal(lstartOf({ startMs: serverStart, utc: false }), 'Sun Nov  1 01:10:00 2026')
-  const processes = await listProcesses({ platform: 'linux', spawn: psSpawn(), timeoutMs: BOUND_MS })
+  const processes = await listProcesses({ platform: 'linux', spawn: psSpawn, timeoutMs: BOUND_MS })
   assert.equal(processes.length, PROCESSES.length, 'the listing reads every process')
   const startOf = ({ pid }) => processes.find((process) => process.pid === pid).startMs
   assert.equal(startOf({ pid: SESSION_PID }), sessionStart, 'the session reads at 05:50 UTC')

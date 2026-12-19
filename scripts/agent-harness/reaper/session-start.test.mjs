@@ -55,6 +55,7 @@ const LISTING = [
 
 const recordingSpawn = () => {
   const calls = []
+  /** @type {import('node:child_process').spawn} */
   const spawn = (command, args) => {
     calls.push({ args, command })
     const child = Object.assign(new EventEmitter(), {
@@ -75,7 +76,12 @@ const recordingSpawn = () => {
 const lines = () => {
   const out = []
   const err = []
-  return { err, out, stderr: (line) => err.push(line), stdout: (line) => out.push(line) }
+  return {
+    err,
+    out,
+    stderr: ({ line }) => err.push(line),
+    stdout: ({ line }) => out.push(line)
+  }
 }
 
 test('the session hook runs the reaper in kill mode, quiet, against the real core', async () => {
@@ -125,8 +131,8 @@ test('a reaper that throws, fails or hangs prints one line to stderr and the hoo
       load: async () => ({
         contract: contract,
         runReaper: async ({ stderr }) => {
-          stderr('reap: could not end pid 10: denied')
-          stderr('reap: could not end pid 12: denied')
+          stderr({ line: 'reap: could not end pid 10: denied' })
+          stderr({ line: 'reap: could not end pid 12: denied' })
           return 1
         }
       }),
@@ -183,7 +189,7 @@ test("the session hook prints the MCP check's line first, and a check that throw
   const quietReaper = async () => ({
     contract: contract,
     runReaper: async ({ stdout }) => {
-      stdout('reap: ended 0 trees')
+      stdout({ line: 'reap: ended 0 trees' })
       return EXIT_OK
     }
   })
@@ -272,7 +278,7 @@ test('a hung MCP check still lets the hook process exit 0 with its one line', ()
     `  boundMs: ${HUNG_BOUND_MS},`,
     '  checkMcp: () => new Promise(() => {}),',
     '  load: async () => ({ contract: { boundSeconds: 1 }, runReaper: async () => 0 }),',
-    "  stderr: (line) => process.stderr.write(line + '\\n'),",
+    "  stderr: ({ line }) => process.stderr.write(line + '\\n'),",
     '  stdout: () => {}',
     '})'
   ].join('\n')
@@ -294,7 +300,7 @@ test('a hung reaper still lets the hook process exit 0 with its one line', () =>
     'process.exitCode = await sessionStart({',
     `  boundMs: ${HUNG_BOUND_MS},`,
     '  load: async () => ({ contract: { boundSeconds: 1 }, runReaper: () => new Promise(() => {}) }),',
-    "  stderr: (line) => process.stderr.write(line + '\\n'),",
+    "  stderr: ({ line }) => process.stderr.write(line + '\\n'),",
     '  stdout: () => {}',
     '})'
   ].join('\n')

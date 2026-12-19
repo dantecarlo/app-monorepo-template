@@ -81,6 +81,7 @@ const harness = ({
   const out = []
   const err = []
   const clock = { now: now }
+  /** @type {import('node:child_process').spawn} */
   const spawn = (command, args) => {
     calls.push({ args, command })
     const child = Object.assign(new EventEmitter(), {
@@ -114,8 +115,8 @@ const harness = ({
       platform: 'win32',
       selfPid: SELF,
       spawn,
-      stderr: (line) => err.push(line),
-      stdout: (line) => out.push(line)
+      stderr: ({ line }) => err.push(line),
+      stdout: ({ line }) => out.push(line)
     })
   return {
     calls,
@@ -334,7 +335,7 @@ test('a listing that fails exits 1, naming the command', async () => {
   assert.deepEqual(kills(), [])
 })
 
-for (const argv of [['--force'], ['--kill', '--dry-run']]) {
+;[['--force'], ['--kill', '--dry-run']].forEach((argv) => {
   test(`the options ${argv.join(' ')} are refused with the usage, and nothing runs`, async () => {
     const { calls, err, run } = harness()
     assert.equal(await run({ argv }), EXIT_FAILED)
@@ -342,7 +343,7 @@ for (const argv of [['--force'], ['--kill', '--dry-run']]) {
     assert.match(err[0], /--dry-run \(the default\), --kill, --json or --quiet/u)
     assert.deepEqual(calls, [])
   })
-}
+})
 
 // A lock this process holds by its pid, written `ageSeconds` ago by the real
 // clock the lock reads, and a listing whose row for that pid started

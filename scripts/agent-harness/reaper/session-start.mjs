@@ -57,12 +57,13 @@ export const checkThisCheckout = async () => {
 const reportMcp = async ({ checkMcp, stderr, stdout }) => {
   try {
     const line = await checkMcp()
-    if (line) stdout(line)
+    if (line) stdout({ line })
   } catch (error) {
-    stderr(
-      `${MCP_LABEL}: the session-start MCP check failed ` +
+    stderr({
+      line:
+        `${MCP_LABEL}: the session-start MCP check failed ` +
         `(${String(error?.message ?? error)}); the session goes on`
-    )
+    })
   }
 }
 
@@ -117,7 +118,7 @@ export const sessionStart = async ({
       deadline
     ])
     if (checked === timedOut) {
-      stderr(HUNG_CHECK)
+      stderr({ line: HUNG_CHECK })
       return EXIT_OK
     }
     if (loadError) throw loadError
@@ -128,21 +129,24 @@ export const sessionStart = async ({
         ...options,
         argv: [...SESSION_ARGV],
         contract,
-        stderr: (line) => errors.push(line),
+        stderr: ({ line }) => errors.push(line),
         stdout
       }),
       deadline
     ])
     if (outcome === timedOut) {
-      stderr(`${LABEL}: the session-start reaper outlasted its bound; the session goes on`)
+      stderr({
+        line: `${LABEL}: the session-start reaper outlasted its bound; the session goes on`
+      })
     } else if (outcome !== EXIT_OK || errors.length > 0) {
-      stderr(oneLine({ code: outcome, lines: errors }))
+      stderr({ line: oneLine({ code: outcome, lines: errors }) })
     }
   } catch (error) {
-    stderr(
-      `${LABEL}: the session-start reaper failed ` +
+    stderr({
+      line:
+        `${LABEL}: the session-start reaper failed ` +
         `(${String(error?.message ?? error)}); the session goes on`
-    )
+    })
   } finally {
     clearTimeout(timer)
   }
@@ -151,7 +155,7 @@ export const sessionStart = async ({
 
 if (import.meta.main) {
   process.exitCode = await sessionStart({
-    stderr: (line) => process.stderr.write(`${line}\n`),
-    stdout: (line) => process.stdout.write(`${line}\n`)
+    stderr: ({ line }) => process.stderr.write(`${line}\n`),
+    stdout: ({ line }) => process.stdout.write(`${line}\n`)
   })
 }

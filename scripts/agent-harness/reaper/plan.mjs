@@ -211,16 +211,21 @@ const reapableFamily = ({ families, index, process, seen = new Set() }) => {
     : undefined
 }
 
+// `root` and every process below it, each once, a generation at a time.
 const treeOf = ({ index, root }) => {
-  const tree = []
-  const queue = [root]
-  while (queue.length > 0) {
-    const process = queue.shift()
-    if (tree.includes(process)) continue
-    tree.push(process)
-    queue.push(...index.childrenOf.get(process.pid))
+  const grow = ({ generation, tree }) => {
+    const found = generation.filter(
+      (process, at) =>
+        !tree.includes(process) && generation.indexOf(process) === at
+    )
+    return found.length === 0
+      ? tree
+      : grow({
+          generation: found.flatMap(({ pid }) => index.childrenOf.get(pid)),
+          tree: [...tree, ...found]
+        })
   }
-  return tree
+  return grow({ generation: [root], tree: [] })
 }
 
 // The reaper and every ancestor that holds it.

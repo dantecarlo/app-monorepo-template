@@ -30,6 +30,7 @@ const fakeSpawn = ({ answers }) => {
   const calls = []
   const locales = []
   const zones = []
+  /** @type {import('node:child_process').spawn} */
   const spawn = (command, args, options) => {
     calls.push({ args, command })
     locales.push(options?.env?.LC_ALL)
@@ -179,10 +180,14 @@ const POSIX_CANDIDATE = { ...CANDIDATE, starts: TREE_STARTS }
 
 // A signal that records every call, ends each pid of `dies` at its SIGTERM
 // and any pid at its SIGKILL, and refuses a pid that is gone.
-const fakeSignal = ({ alive, dies, events }) => (pid, name) => {
-  events.push([pid, name])
-  if (!alive.has(pid)) throw Object.assign(new Error('no such process'), { code: 'ESRCH' })
-  if (name === 'SIGKILL' || (name === 'SIGTERM' && dies.includes(pid))) alive.delete(pid)
+const fakeSignal = ({ alive, dies, events }) => {
+  /** @type {import('node:process').kill} */
+  const signal = (pid, name) => {
+    events.push([pid, name])
+    if (!alive.has(pid)) throw Object.assign(new Error('no such process'), { code: 'ESRCH' })
+    if (name === 'SIGKILL' || (name === 'SIGTERM' && dies.includes(pid))) alive.delete(pid)
+  }
+  return signal
 }
 
 test('on POSIX a tree gets SIGTERM, then after 2 s SIGKILL only to each pid still listed with its start time', async () => {
@@ -194,6 +199,7 @@ test('on POSIX a tree gets SIGTERM, then after 2 s SIGKILL only to each pid stil
   ].join('\n')
   const events = []
   const { calls, spawn: answer } = fakeSpawn({ answers: { ps: { stdout: `${ps}\n` } } })
+  /** @type {import('node:child_process').spawn} */
   const spawn = (...args) => {
     events.push(['spawn', args[0]])
     return answer(...args)
@@ -203,7 +209,7 @@ test('on POSIX a tree gets SIGTERM, then after 2 s SIGKILL only to each pid stil
     remainingMs: () => BOUND_MS,
     platform: 'linux',
     signal: fakeSignal({ alive: new Set([11, 12]), dies: [10], events }),
-    sleep: async (ms) => events.push(['sleep', ms]),
+    sleep: async ({ ms }) => events.push(['sleep', ms]),
     spawn
   })
   assert.deepEqual(events, [
