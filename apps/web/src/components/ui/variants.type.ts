@@ -9,7 +9,7 @@ type VariantPropsType<TVariants extends (...args: never[]) => unknown> =
 // The variants a block built with tv takes: each variant's name, required, to
 // the union of its option names, an option `true` read as a boolean. A block's
 // props never name it, nor any type of the kit: they use the unions its
-// *.constant.ts declares, and the block's constant test compares those with
+// *.type.ts declares, and the block's constant test compares those with
 // this type, so typecheck fails when the unions and the config disagree.
 export type VariantUnionsType<
   TVariants extends (...args: never[]) => unknown
