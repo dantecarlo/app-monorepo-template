@@ -159,7 +159,7 @@ The tokens package SHALL define the accent gradient as a vertical CSS linear gra
 
 ### Requirement: TOKENS-11 — The entry point exposes every token
 
-The tokens package SHALL expose every token group as a named export from its entry point, and the tokens aggregate of COLORS, FONT_FAMILY, FONT_SIZE, GRADIENTS, RADIUS, RN_SHADOWS, SHADOWS, SPACING and THEMES as its default export.
+The tokens package SHALL expose every token group as a named export from its entry point, and the tokens aggregate, whose keys are colors, fontFamily, fontSize, gradients, radius, rnShadows, shadows, spacing and themes, as its default export.
 
 **Evidence:** `packages/tokens/src/index.ts:2`, `packages/tokens/src/index.ts:3`, `packages/tokens/src/index.ts:4`, `packages/tokens/src/tokens.constant.ts:309`
 
