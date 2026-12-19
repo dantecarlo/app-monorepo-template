@@ -15,8 +15,8 @@ import type {
 
 // A persisted store writes through the device's key-value storage port, the
 // one seam of AsyncStorage; zustand reads and writes JSON strings through it.
-// zustand's StateStorage calls setItem with the name and the value as two
-// arguments: they arrive as one list and reach the port as one item.
+// zustand's StateStorage hands setItem the name and the value as two
+// arguments, which reach the port as one item.
 const deviceStorage = createJSONStorage(() => ({
   getItem: (name: string) => keyValueStorage.getItem({ key: name }),
   removeItem: (name: string) => keyValueStorage.removeItem({ key: name }),
