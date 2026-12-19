@@ -586,7 +586,7 @@ The supabase database SHALL grant USAGE on the auth_helpers schema to authentica
 
 The supabase database SHALL create every type, table and function a migration uses in that migration or an earlier one, so its migrations apply in number order on an empty Supabase database.
 
-**Evidence:** `packages/supabase/supabase/migrations/0003_rbac.sql:42`, `packages/supabase/supabase/migrations/0003_rbac.sql:56`, `packages/supabase/supabase/migrations/0003_rbac.sql:70`, `packages/supabase/supabase/migrations/0004_auth_helpers.sql:53`, `packages/supabase/supabase/migrations/0004_auth_helpers.sql:62`, `packages/supabase/docs/database.md:35`, `packages/supabase/src/findMigrationOrderViolations.helper.ts:28`
+**Evidence:** `packages/supabase/supabase/migrations/0003_rbac.sql:42`, `packages/supabase/supabase/migrations/0003_rbac.sql:56`, `packages/supabase/supabase/migrations/0003_rbac.sql:70`, `packages/supabase/supabase/migrations/0004_auth_helpers.sql:53`, `packages/supabase/supabase/migrations/0004_auth_helpers.sql:62`, `packages/supabase/docs/database.md:65`, `packages/supabase/src/findMigrationOrderViolations.helper.ts:28`
 
 #### Scenario: an empty database
 
@@ -900,7 +900,7 @@ migrations, and test:db SHALL run nothing when a file's code, quoted identifiers
 bodies included, names that setting or `set_config`, runs `reset all`, or quotes an identifier
 with `U&"..."`.
 
-**Evidence:** `packages/supabase/src/pgTapBundle.constant.ts:3`, `packages/supabase/src/pgTapBundle.constant.ts:22-58`, `packages/supabase/src/pgTapBundle.helper.ts:32-37`, `packages/supabase/src/pgTapBundle.helper.ts:73-119`, `packages/supabase/src/pgTapBundle.helper.ts:136-139`, `packages/supabase/src/pgTapBundle.helper.ts:160-192`, `packages/supabase/src/pgTapBundle.helper.ts:196-199`, `packages/supabase/src/pgTapBundle.helper.ts:210-271`, `packages/supabase/src/pgTapBundle.helper.ts:281-294`, `packages/supabase/src/pgTapCode.constant.ts:7-27`, `packages/supabase/src/pgTapCode.helper.ts:214-248`, `packages/supabase/src/testDbRun.helper.ts:71`, `packages/supabase/docs/database.md:409`, `packages/supabase/docs/database.md:438`, `packages/supabase/docs/database.md:469`, `packages/supabase/docs/database.md:476`, `packages/supabase/docs/database.md:489`
+**Evidence:** `packages/supabase/src/pgTapBundle.constant.ts:3`, `packages/supabase/src/pgTapBundle.constant.ts:22-58`, `packages/supabase/src/pgTapBundle.helper.ts:32-37`, `packages/supabase/src/pgTapBundle.helper.ts:73-119`, `packages/supabase/src/pgTapBundle.helper.ts:136-139`, `packages/supabase/src/pgTapBundle.helper.ts:160-192`, `packages/supabase/src/pgTapBundle.helper.ts:196-199`, `packages/supabase/src/pgTapBundle.helper.ts:210-271`, `packages/supabase/src/pgTapBundle.helper.ts:281-294`, `packages/supabase/src/pgTapCode.constant.ts:7-27`, `packages/supabase/src/pgTapCode.helper.ts:214-248`, `packages/supabase/src/testDbRun.helper.ts:71`, `packages/supabase/docs/database.md:432`, `packages/supabase/docs/database.md:461`, `packages/supabase/docs/database.md:492`, `packages/supabase/docs/database.md:499`, `packages/supabase/docs/database.md:512`
 
 #### Scenario: the checkout's migrations, in order
 
