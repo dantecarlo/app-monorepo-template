@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { buildExampleSchema } from '@/validation/buildExampleSchema.schema'
+import type { ExampleFormValuesType } from '@/validation/buildExampleSchema.type'
 import {
   NOTE_MAX_LENGTH,
   QUANTITY_MAX,
@@ -11,7 +12,8 @@ const t = ({ key }: { key: string }) => key
 
 test('valid input parses successfully', () => {
   const { exampleSchema } = buildExampleSchema({ t })
-  const result = exampleSchema.safeParse({ label: 'Item A', quantity: 10 })
+  const values: ExampleFormValuesType = { label: 'Item A', quantity: 10 }
+  const result = exampleSchema.safeParse(values)
   expect(result.success).toBe(true)
 })
 
