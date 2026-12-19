@@ -21,6 +21,8 @@ import {
   ARCHITECTURE_CONTRACT_FILE,
   BARREL_FILE,
   CASING_PATTERN,
+  HELPER_SUFFIX,
+  HOOK_SUFFIX,
   IGNORED_DIRS,
   LAYER_FINDING,
   NAME_TOKEN,
@@ -72,6 +74,31 @@ export const entryOf = ({ name, shape }) =>
 
 const ownScopes = new Set(Object.values(OWN_SCOPE))
 
+// The shape of a layer's blocks and of every block nested in them.
+const shapesOf = ({ shape }) => [
+  shape,
+  ...Object.values(shape.children ?? {})
+    .filter(Boolean)
+    .flatMap((child) => shapesOf({ shape: child }))
+]
+
+// A block names its one helper, or null for any number; a layer of hooks, each hook's.
+const helperKeyFindings = ({ layer, where }) => {
+  if (layer.block) {
+    return shapesOf({ shape: layer.block }).every(
+      ({ helper }) => helper === null || isText({ value: helper })
+    )
+      ? []
+      : [`${where} has a block with no helper, nor null for any number`]
+  }
+  const holdsHooks = [HOOK_SUFFIX, HELPER_SUFFIX].every((suffix) =>
+    layer.suffixes?.includes(suffix)
+  )
+  return holdsHooks && !isText({ value: layer.helper })
+    ? [`${where} has hooks and names no helper`]
+    : []
+}
+
 const layerShapeFindings = ({ index, layer }) => {
   const where = `layer ${index + 1}${isText({ value: layer?.id }) ? ` (${layer.id})` : ''}`
   if (layer === null || typeof layer !== 'object') {
@@ -90,6 +117,7 @@ const layerShapeFindings = ({ index, layer }) => {
     ...(layer.own === OWN_SCOPE.BLOCK && !layer.block
       ? [`${where} reaches only its own block but holds no blocks`]
       : []),
+    ...helperKeyFindings({ layer, where }),
     ...(layer.free || Array.isArray(layer.suffixes)
       ? []
       : [`${where} has no suffixes list`])

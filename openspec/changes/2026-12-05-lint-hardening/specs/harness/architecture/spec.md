@@ -27,8 +27,12 @@ of one file: its one helper is `<useName>.helper.ts`, beside it.
 - a helper named after anything but its block or its hook;
 - a helper in a `hooks` folder that no hook beside it is named after.
 
-The `layers` generator SHALL print the helper of each block layer in the `src/` tree of
-`docs/architecture/shared.md`, so the doc lists `.helper.ts` in every block it allows.
+A block whose shape in the contract names no helper, nor null for any number, SHALL make the
+contract malformed, so no layer falls out of the rule in silence.
+
+The `layers` generator SHALL print the helper of each block layer, and of the hooks layer, in the
+`src/` tree it writes into `docs/architecture/web.md`, `docs/architecture/mobile.md` and the `arch`
+skill, so each lists the helper a block may hold.
 
 **Evidence:** written at apply time, when the code exists.
 

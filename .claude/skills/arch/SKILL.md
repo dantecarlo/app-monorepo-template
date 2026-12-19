@@ -48,17 +48,17 @@ fails while it differs.
 ```text
 └── src/
     ├── app/  # routes only; each renders one screen (Next App Router, Expo Router)
-    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router
-    │   └── ui/  # the look and the kit: presentational blocks
+    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router; one helper per block, <Name>.helper.ts
+    │   └── ui/  # the look and the kit: presentational blocks; one helper per block, <Name>.helper.ts
     ├── constants/  # constants two or more screens share; created with the first one
     ├── helpers/  # pure helpers and layout.style.ts
-    ├── hooks/  # hooks two or more screens share
+    ├── hooks/  # hooks two or more screens share; one helper per hook, <useName>.helper.ts
     ├── lib/  # one wrapper per vendor or framework concern; its vendor provider stays here
-    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary
-    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only
-    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006)
+    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary; one helper per block, <Name>.helper.ts
+    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only; one helper per block, <Name>.helper.ts
+    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006); one helper per block, <name>Source.helper.ts
     ├── stores/  # app state slices, each through createAppStore
-    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004)
+    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004); one helper per block, <Name>.helper.ts
     ├── test/  # setup, test helpers, MSW and native-module mocks
     └── validation/  # zod schemas two or more screens share
 ```
@@ -443,16 +443,16 @@ the query client:
 const useItemList = ({ limit, search }: IUseItemList) =>
   useAppQuery({
     adapter: adaptItems,
-    key: ITEMS_QUERY_KEYS.list({ limit, search }),
+    key: itemsQueryKeys.list({ limit, search }),
     query: () => getItems({ limit, search })
   })
 
 const useCreateItem = () =>
   useAppMutation({
     adapter: adaptItem,
-    invalidates: [ITEMS_QUERY_KEYS.all],
+    invalidates: [itemsQueryKeys.all],
     key: ITEMS_MUTATION_KEYS.create,
-    mutation: (payload: ICreateItemPayload) => createItem(payload)
+    mutation: ({ ...payload }: ICreateItemPayload) => createItem(payload)
   })
 ```
 
@@ -462,7 +462,7 @@ query's `refetch` as its retry. Only a mutation's failure is a toast.
 
 A domain owns its query keys, in its `<domain>.constant.ts`, built with
 `toQueryKey({ segments, params })` from `@/lib/query/queryKey.helper`. Its segments are members
-of `QueryKeySegmentEnum` (`@/lib/query/queryKeys.constant.ts`, the registry of words), never
+of `QueryKeySegmentEnum` (`@/lib/query/queryKeys.type.ts`, the registry of words), never
 inline strings. When a query fails, the query client reports its key through `sanitizeQueryKey`
 from `@app/core`, which keeps only the values of that enum: an id, a search text or a
 hand-written segment missing from the enum shows up as `[redacted]`. Never pass a live key
@@ -474,7 +474,7 @@ domain's `all` key stays the prefix of each of its keys, so invalidating it reac
 
 A key holds every value its `query` reads, so two queries that read different values
 never share a cache entry: the items list is keyed by
-`ITEMS_QUERY_KEYS.list({ limit, search })`, because `getItems` reads both.
+`itemsQueryKeys.list({ limit, search })`, because `getItems` reads both.
 
 A test of a hook or a screen that runs queries wraps it in `createQueryWrapper()` and reads
 its client from `createTestQueryClient()`, both of `@/test/query.helper`.
@@ -489,27 +489,29 @@ through `lib/query`, owns all async/server state. Context is only for framework-
 providers (theme, auth session).
 
 ```typescript
-// ui.store.ts
+// src/stores/ui.store.ts; IUiState lives in src/constants/ui.type.ts
+import type { IUiState } from '@/constants/ui.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
 
-interface IUiState {
-  isSidebarOpen: boolean
-  setIsSidebarOpen: (open: boolean) => void
-}
-
-export const selectIsSidebarOpen = (s: IUiState): boolean => s.isSidebarOpen
-export const selectSetIsSidebarOpen = (s: IUiState) => s.setIsSidebarOpen
+export const selectSidebarCollapsed = ({
+  state
+}: {
+  state: IUiState
+}): boolean => state.sidebarCollapsed
 
 export const useUiStore = createAppStore<IUiState>({
   initializer: ({ set }) => ({
-    isSidebarOpen: false,
-    setIsSidebarOpen: (open) => set({ isSidebarOpen: open })
+    setSidebarCollapsed({ collapsed }) {
+      set({ sidebarCollapsed: collapsed })
+    },
+    sidebarCollapsed: false
   })
 })
 ```
 
-Consumers subscribe to one selector at a time: `useUiStore(selectIsSidebarOpen)`. An object of
-several fields goes through `useUiStore.useShallow(…)`, the same object while they are unchanged.
+Consumers subscribe to one selector at a time: `useUiStore({ select: selectSidebarCollapsed })`. An
+object of several fields goes through `useUiStore.useShallow({ select })`, the same object while
+they are unchanged.
 `persist: { name, partialize }` keeps fields in local storage on the web and through
 `keyValueStorage` on mobile.
 

@@ -13,6 +13,9 @@ export const LAYERS_DOCUMENTS = Object.freeze([
 
 export const CONTRACT_FILE = '.agents/contracts/architecture.json'
 
+// A name the contract leaves open, such as `{Name}`.
+export const CONTRACT_TOKEN = /\{(?<token>\w+)\}/gu
+
 export const SRC = 'src'
 
 export const EVERY_LAYER = '*'

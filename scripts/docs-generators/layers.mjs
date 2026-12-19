@@ -5,7 +5,8 @@
 // alone, .agents/contracts/architecture.json.
 //
 // Two blocks, each written in whichever of its documents holds its markers:
-// `layers/tree`, one line per layer with what it holds, and `layers/matrix`,
+// `layers/tree`, one line per layer with what it holds and the one helper each
+// of its blocks or hooks may hold (ARCH-11), and `layers/matrix`,
 // one row per layer with the layers it may import through `@/` and how far
 // it reaches its own layer. verify:architecture runs the same blocks over
 // these documents, so a doc that differs from the contract fails both it and
@@ -16,6 +17,7 @@ import { readArchitecture } from '../../eslint-local-rules/architecture.detect.m
 import { renderTable, renderTree } from './render.mjs'
 import {
   CONTRACT_FILE,
+  CONTRACT_TOKEN,
   EVERY_LAYER,
   FENCE_CLOSE,
   FENCE_OPEN,
@@ -43,6 +45,20 @@ const importsOf = (/** @type {{ imports: string[] }} */ { imports }) => {
   return imports.map((text) => ticked({ text })).join(', ')
 }
 
+// What a layer holds, and the one helper of each block or hook in it.
+const noteOf = (
+  /** @type {{ block?: any, helper?: string, holds: string }} */ {
+    block,
+    helper,
+    holds
+  }
+) => {
+  const name = block ? block.helper : helper
+  return name
+    ? `${holds}; one helper per ${block ? 'block' : 'hook'}, ${name.replace(CONTRACT_TOKEN, '<$<token>>')}`
+    : holds
+}
+
 /**
  * The tree and matrix blocks of a contract, keyed by block id.
  * @param {{ contract: { layers: any[] } }} input
@@ -52,8 +68,8 @@ export const layerBlocks = ({ contract }) => {
   const tree = renderTree({
     entries: [
       { path: `${SRC}/` },
-      ...contract.layers.map(({ folder, holds }) => ({
-        note: holds,
+      ...contract.layers.map(({ block, folder, helper, holds }) => ({
+        note: noteOf({ block, helper, holds }),
         path: `${SRC}/${folder}/`
       }))
     ]

@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // The companion of verify-structure: drives the block contract
-// (harness/architecture ARCH-03) from synthetic trees, the repository's own
+// (harness/architecture ARCH-03, ARCH-11) from synthetic trees, the repository's own
 // apps and a contract whose layers moved, including the cases that must NOT
 // fire.
 //
@@ -60,6 +60,21 @@ const SOUND_TREE = [
   'services/Items/index.ts',
   'templates/AuthTemplate/AuthTemplate.component.tsx',
   'templates/AuthTemplate/index.ts'
+]
+
+// Each kind of block with the one helper it may hold, and a lib folder with
+// two.
+const HELPER_TREE = [
+  ...SOUND_TREE,
+  'components/Toast/Toast.helper.ts',
+  'components/ui/Button/Button.helper.ts',
+  'lib/query/omitUndefined.helper.ts',
+  'lib/query/queryKey.helper.ts',
+  'providers/AuthProvider/AuthProvider.helper.ts',
+  'screens/Login/Login.helper.ts',
+  'screens/Login/components/LoginForm/LoginForm.helper.ts',
+  'services/Items/itemsSource.helper.ts',
+  'templates/AuthTemplate/AuthTemplate.helper.ts'
 ]
 
 const without = ({ files, removed }) =>
@@ -134,6 +149,65 @@ export const cases = [
     }),
     expected: 1,
     name: 'the block layers come from the contract'
+  },
+  {
+    context: () => ({
+      apps: readApps({ root: REPO_ROOT }),
+      contract: layerContract
+    }),
+    expected: 0,
+    name: 'the blocks of this repository hold one helper each at most'
+  },
+  {
+    context: treeContext({ files: HELPER_TREE }),
+    expected: 0,
+    name: 'the one helper of each block and any helper of a lib folder pass'
+  },
+  {
+    context: treeContext({
+      files: [
+        ...SOUND_TREE,
+        'components/ui/Card/Card.component.tsx',
+        'components/ui/Card/Card.helper.ts',
+        'components/ui/Card/format.helper.ts',
+        'components/ui/Card/index.ts',
+        'screens/Home/Home.screen.tsx',
+        'screens/Home/index.ts',
+        'screens/Home/layout.helper.ts'
+      ]
+    }),
+    expected: 2,
+    name: 'a block with two helpers or a helper named after something else is refused'
+  },
+  {
+    context: treeContext({
+      files: [
+        ...SOUND_TREE,
+        'hooks/paging.helper.ts',
+        'hooks/useItems.helper.ts',
+        'hooks/useItems.hook.ts',
+        'screens/Login/hooks/form.helper.ts',
+        'screens/Login/hooks/useLogin.helper.ts',
+        'screens/Login/hooks/useLogin.hook.ts'
+      ]
+    }),
+    expected: 2,
+    name: 'a hook is a block whose one helper is named after it'
+  },
+  {
+    context: treeContext({
+      contract: {
+        ...layerContract,
+        layers: layerContract.layers.map((layer) =>
+          layer.id === 'ui'
+            ? { ...layer, block: { ...layer.block, helper: undefined } }
+            : layer
+        )
+      },
+      files: SOUND_TREE
+    }),
+    expected: 1,
+    name: 'a contract whose block names no helper is refused'
   }
 ]
 
@@ -157,6 +231,28 @@ const checks = [
         /^\[block-entry-missing\] apps\/web\/src\/providers\/AuthProvider /u
       )
       assert.match(line, /AuthProvider\.provider\.tsx/u)
+    }
+  },
+  {
+    name: 'names the block and the one helper it may hold',
+    run: () => {
+      const [block, hook] = gate.run(
+        treeContext({
+          files: [
+            ...SOUND_TREE,
+            'hooks/paging.helper.ts',
+            'services/Items/format.helper.ts'
+          ]
+        })()
+      )
+      assert.match(
+        block,
+        /^\[block-helper\] apps\/web\/src\/services\/Items — .*"itemsSource\.helper\.ts", not format\.helper\.ts$/u
+      )
+      assert.match(
+        hook,
+        /^\[block-helper\] apps\/web\/src\/hooks\/paging\.helper\.ts — /u
+      )
     }
   },
   {

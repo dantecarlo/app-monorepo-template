@@ -42,6 +42,16 @@ export const TESTS_FOLDER = '__tests__'
 
 export const NAME_TOKEN = '{Name}'
 
+// What a `helper` key of the contract names: the block in camelCase, and the
+// hook a helper sits beside.
+export const CAMEL_NAME_TOKEN = '{name}'
+
+export const HOOK_NAME_TOKEN = '{useName}'
+
+export const HELPER_SUFFIX = '.helper.ts'
+
+export const HOOK_SUFFIX = '.hook.ts'
+
 export const TREE_RULE = Object.freeze({
   CHILD: 'child-folder-not-allowed',
   FILE: 'file-outside-contract',

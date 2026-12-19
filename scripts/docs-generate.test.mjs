@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 
+import { readArchitecture } from '../eslint-local-rules/architecture.detect.mjs'
 import { applyBlocks, blocksOf, runGenerators } from './docs-generate.mjs'
 import {
   agentsGenerator,
@@ -28,6 +29,7 @@ import {
 import {
   LAYER_MATRIX_BLOCK,
   LAYER_TREE_BLOCK,
+  layerBlocks,
   layersGenerator
 } from './docs-generators/layers.mjs'
 import {
@@ -504,6 +506,27 @@ test('the layer tree and the import matrix match the contract', () => {
     }),
     []
   )
+})
+
+test('the src tree lists the one helper of every block layer', () => {
+  const contract = readArchitecture({ root: REPO_ROOT })
+  const lines = layerBlocks({ contract }).get(LAYER_TREE_BLOCK).split('\n')
+  const noteFor = ({ folder }) =>
+    lines.find((line) =>
+      line.includes(`── ${folder.split('/').at(-1)}/  #`)
+    )
+  contract.layers
+    .filter(({ block }) => Boolean(block?.helper))
+    .forEach(({ folder, id }) => {
+      assert.match(
+        noteFor({ folder }),
+        id === 'services'
+          ? /<name>Source\.helper\.ts$/u
+          : /<Name>\.helper\.ts$/u
+      )
+    })
+  assert.match(noteFor({ folder: 'hooks' }), /<useName>\.helper\.ts$/u)
+  assert.doesNotMatch(noteFor({ folder: 'lib' }), /helper/u)
 })
 
 test('a layer added to the contract leaves the layer tree stale', () => {

@@ -31,17 +31,17 @@ while it differs. What each layer may import: the matrix of [shared.md § 2](sha
 ```text
 └── src/
     ├── app/  # routes only; each renders one screen (Next App Router, Expo Router)
-    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router
-    │   └── ui/  # the look and the kit: presentational blocks
+    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router; one helper per block, <Name>.helper.ts
+    │   └── ui/  # the look and the kit: presentational blocks; one helper per block, <Name>.helper.ts
     ├── constants/  # constants two or more screens share; created with the first one
     ├── helpers/  # pure helpers and layout.style.ts
-    ├── hooks/  # hooks two or more screens share
+    ├── hooks/  # hooks two or more screens share; one helper per hook, <useName>.helper.ts
     ├── lib/  # one wrapper per vendor or framework concern; its vendor provider stays here
-    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary
-    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only
-    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006)
+    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary; one helper per block, <Name>.helper.ts
+    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only; one helper per block, <Name>.helper.ts
+    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006); one helper per block, <name>Source.helper.ts
     ├── stores/  # app state slices, each through createAppStore
-    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004)
+    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004); one helper per block, <Name>.helper.ts
     ├── test/  # setup, test helpers, MSW and native-module mocks
     └── validation/  # zod schemas two or more screens share
 ```

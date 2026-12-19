@@ -651,6 +651,11 @@ names: **PascalCase** under `screens/`, `providers/`, `components/` (the contain
 `templates/`, `components/ui/` and `services/`, and **kebab-case** under `lib/`. A child folder
 keeps its row's name (`components/`, `hooks/`, `models/`), and `app/` takes its router's names.
 
+**A block holds at most one helper, named after it**: `<Name>.helper.ts`, or
+`<domain>Source.helper.ts` in a service domain. A hook in a `hooks/` folder is a block of one
+file, whose one helper is `<useName>.helper.ts`. A second helper is a sign of a second block, or
+belongs in `src/helpers/`. Only a `lib/` folder holds as many as its library needs.
+
 ---
 
 ## 13. Prettier — Format Contract
@@ -1105,6 +1110,7 @@ This table exists so that difference is visible.
 | §10 Auto-sort               | lint          | `simple-import-sort/*`, `perfectionist/sort-*`, `sort-keys`         |
 | §11 No JSX prop spreading   | lint          | `react/jsx-props-no-spreading`, `ui/` included                      |
 | §12 Component folder casing | script+lint   | `verify:structure`, reading the block layers, entries and casing from the layer contract; `check-file/folder-naming-convention` on every app's `src/components/ui/`, `src/templates/` and `src/providers/` |
+| §12 One helper per block    | script        | `verify:structure`, reading the `helper` key of the layer contract: the one helper of a block, or of a hook of a `hooks/` folder, carries its name; a `lib` folder holds as many as its library needs |
 | §13 Prettier                | **partial**   | `prettier/prettier` on workspace TS/TSX; `format:check` has no task |
 | §14 Data flow               | review        | —                                                                   |
 | §14 An adapter only through the wrapper | lint | `local/adapter-only-in-wrapper` on hooks, components and screens: an `adapt*` a module of a `services` folder exports, referenced anywhere but as the value of an `adapter` option; not an adapter reached another way, nor a server read, which adapts by hand because no wrapper runs on the server |
