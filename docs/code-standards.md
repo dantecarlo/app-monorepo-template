@@ -63,7 +63,7 @@ No `function` keyword. Arrow expressions everywhere.
 function formatDate(isoString: string): string { ... }
 
 // ✅ correct
-const formatDate = (isoString: string): string => { ... }
+const formatDate = ({ isoString }: IFormatDate): string => { ... }
 ```
 
 React components follow the same rule — arrow expression assigned to a `const`.
@@ -275,7 +275,7 @@ package barrel has no exception: it re-exports through `#src/`.
 > and `import()`, and its fix writes the `#src/` form from the file's own path,
 > whichever folder ESLint runs from, and only when that alias resolves back to
 > the same file through the package's `imports` map. Test files sit outside both
-> (`TEST_FILE_OVERRIDE` in `eslint.rules.mjs`).
+> (`TEST_FILE_OVERRIDE` in `eslint-local-rules/rule-sets.constant.mjs`).
 
 ---
 
@@ -466,7 +466,9 @@ runner calls it inside its own `try`, so a throw before the first answer becomes
 too.
 
 ```ts
-export const getItems = (params: IGetItemsParams): Promise<IItemDto[]> =>
+export const getItems = ({
+  ...params
+}: IGetItemsParams): Promise<IItemDto[]> =>
   runQuery({ error: ITEMS_FETCH_ERROR, query: () => answerItems(params) })
 ```
 
@@ -1479,7 +1481,9 @@ should follow the same rules".
 
 <!-- endregion template-maintainer -->
 
-**The rule sets live in `eslint.rules.mjs`; `eslint.config.mjs` only says where each applies.** A
+**The rule sets live in `eslint-local-rules/rule-sets.constant.mjs`, and `eslint.rules.mjs`
+re-exports them beside the ones that read a workspace root; `eslint.config.mjs` only says where
+each applies.** A
 rule set more than one workspace shares applies by pattern, never by naming a workspace. What a
 framework forces applies to every app whose `package.json` declares that framework, in any
 dependency field, and the React set to every app and package that declares `react`;
@@ -1494,7 +1498,8 @@ the file. The gates that walk the apps (`verify:allowlist-freshness`, `verify:ma
 | The Node globals of a package                                   | `packages/*/**`                                                 |
 | `UI_FOLDER_CASING_RULES` (§12)                                  | every app: the block folders of its `src/components/ui/`        |
 | The styling pillar (§22)                                        | every app: `apps/*/src/**`                                      |
-| Logic-in-hook, suffix contract, adapter purity, test overrides  | every file of their suffix or folder (`**/*.component.tsx`, …)  |
+| `HARDENING_RULES` (§21)                                         | every JavaScript and TypeScript file of `apps/*/**`, `packages/*/**`, `scripts/**`, `eslint-local-rules/**`, `.claude/**` and the repository root |
+| Logic-in-hook, adapter purity, test overrides                   | every file of their suffix or folder (`**/*.component.tsx`, …)  |
 | `local/dependency-seam` (§23)                                   | every JavaScript and TypeScript file of `apps/*/**` and `packages/*/**` |
 | `REACT_RULES`, the JSX parser, the browser globals              | every app and package that declares `react`                     |
 | The Next.js block: `@next/next` rules, Node globals, the App Router and middleware file names, async server screens, `next-env.d.ts` ignored | every app that declares `next` |
@@ -1526,7 +1531,7 @@ under `eslint-local-rules/` names an app.
 > Status: **test.** The fixture apps under `eslint-local-rules/__fixtures__/apps/` are linted
 > through the config `eslint.config.mjs` builds for that folder (`createConfig`), as files of
 > `apps/<fixture>/`: a plain React app is refused for a violation of each shared family (base,
-> React, filename and folder, styling pillar, logic-in-hook, suffix contract, dependency seam),
+> React, filename and folder, styling pillar, logic-in-hook, dependency seam, hardening),
 > and one app declaring `next` and one declaring `expo` get their framework's block
 > (`pnpm verify:lint-rules:test`). A case also fails when the config or a rule names a folder
 > under `apps/`. **Not covered:** a package that declares `next` or `expo` gets no framework

@@ -111,7 +111,7 @@ in its own session.
 
 ## Other runtimes
 
-Codex CLI and OpenCode take the same tiers. `MODEL_MAP` in `scripts/agent-harness/adapters.mjs`
+Codex CLI and OpenCode take the same tiers. `MODEL_MAP` in `scripts/agent-harness/adapters.constant.mjs`
 is the one source: `pnpm agent-harness:generate` renders it into `.codex/agents/*.toml` (`model`,
 `model_reasoning_effort`), and into `.opencode/agents/*.md` and `opencode.json` (`model`,
 `variant`) ([harness.md](harness.md) § 3e). Copilot has no entry, so its agents run on the model

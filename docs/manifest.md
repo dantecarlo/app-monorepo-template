@@ -153,9 +153,9 @@ capabilities to keep; an argument that is neither fails, naming it. It is the
 plan step of the executor and the answer to what a choice takes.
 
 Code holds a region where a capability adds to a list another owner keeps:
-each app's `src/lib/auth/authGateway.adapter.ts` lists the gateway of every
-backend capability in that capability's region, and serves a no-op gateway
-when none is left. A comment line outside every region keeps the list
+each app lists the gateway of every backend capability in that capability's region, the web in
+`src/lib/auth/authGateway.adapter.ts` and the mobile app in `src/lib/auth/authGateway.constant.ts`,
+and serves a no-op gateway when none is left. A comment line outside every region keeps the list
 printed as it stands once its last entry goes.
 
 <!-- region sdd -->

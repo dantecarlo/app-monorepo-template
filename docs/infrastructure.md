@@ -110,7 +110,7 @@ are versioned with the codebase, not only set in the Cloudflare dashboard:
 
 ```ts
 // next.config.ts
-const securityHeaders = [
+const SECURITY_HEADERS = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

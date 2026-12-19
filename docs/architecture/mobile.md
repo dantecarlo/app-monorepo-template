@@ -88,8 +88,9 @@ A route test sits in the `__tests__/` of its route's folder and is named after i
 default `resolver.blockList` keeps `__tests__/` out of the bundle
 ([code-standards § 9](../code-standards.md)).
 
-A shared `src/constants/` folder is created on first use: its first file, `constants/toast.type.ts`,
-holds the toast the store queues, a mutation raises and `ui/Toast` draws.
+`src/constants/` holds what two or more layers share: the state types of the auth, toast and ui
+stores (`auth.type.ts`, `toast.type.ts`, `ui.type.ts`), the toast the store queues, a mutation
+raises and `ui/Toast` draws among them, and how long a toast stays (`toast.constant.ts`).
 
 ## 3. The decision rule (shared vs specific)
 
@@ -138,8 +139,9 @@ loaded the faces `APP_FONTS` names (or one failed to load) and hidden the splash
 in `AppSafeAreaProvider`. Only those files import `expo-splash-screen`, the font packages and, with
 `ui/Screen`, `react-native-safe-area-context`, so the route's test mocks `@/lib/bootstrap/*`,
 never a vendor. The auth provider receives `authGateway` of `src/lib/auth/authGateway.adapter.ts`:
-the gateway of the backend capability the project keeps, which that capability lists there in its
-region, or a no-op gateway with no session; the route's test mocks that module.
+the gateway of the backend capability the project keeps, which that capability lists in its region
+of `authGateway.constant.ts` beside it, or a no-op gateway with no session; the route's test mocks
+that module.
 
 <!-- region supabase -->
 
@@ -228,8 +230,8 @@ that reads a colour inline takes the palette from `useThemeTokens`. `applyTheme`
 `src/lib/theme/colorScheme.adapter.ts` applies a theme to the live scheme without storing it; the
 theme config applies the start-up and the chosen theme through it, and a block's or a route's test
 switches the theme through it, never through nativewind. A module-level StyleSheet over
-the static `colors` stays dark, and `createThemedStyles.helper.test.ts` fails on one. `spacing`,
-`radius`, `fontSize` and the shared colours are read from `@app/tokens` directly. A new value goes
+the static `COLORS` stays dark, and `createThemedStyles.helper.test.ts` fails on one. `SPACING`,
+`RADIUS`, `FONT_SIZE` and the shared colours are read from `@app/tokens` directly. A new value goes
 in the token source, then `pnpm --filter @app/tokens generate`; never edit a generated file
 (`pnpm verify:theme-sync`).
 

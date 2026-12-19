@@ -155,13 +155,20 @@ runtime, and the type system stops enforcing the contract the package exists to
 hold.
 
 **Declare the dependency narrowly and locally instead.** The pattern lives in
-[`packages/core/src/utils/hostConsole.helper.ts`](../../packages/core/src/utils/hostConsole.helper.ts):
+[`packages/core/src/utils/hostConsole.helper.ts`](../../packages/core/src/utils/hostConsole.helper.ts),
+its interface in `hostConsole.type.ts` beside it:
 
 ```ts
+// hostConsole.type.ts
 export interface IHostConsole {
   error: (...args: readonly unknown[]) => void
   warn: (...args: readonly unknown[]) => void
 }
+```
+
+```ts
+// hostConsole.helper.ts
+import type { IHostConsole } from '#src/utils/hostConsole.type'
 
 // Module-scoped: shadows nothing globally, so it cannot collide with the real
 // console types that apps/web (DOM) and apps/mobile already carry.

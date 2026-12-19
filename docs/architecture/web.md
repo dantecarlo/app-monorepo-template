@@ -64,7 +64,7 @@ What this app keeps in them:
   declares, filled from the theme store.
 - **`components/`**: the containers, such as `Toast`, which reads the toast store and renders
   `ui/Toast`; **`components/ui/`**: the presentational blocks, and `variants.helper.ts`, the one
-  `tv` the blocks build with.
+  `tv` the blocks build with, its types in `variants.type.ts`.
 - **`templates/`**: `ScreenTemplate`, `AuthTemplate`, `InfoTemplate` and `StatusTemplate`, each on
   its contract of `@app/ui-contracts` ([screen-templates.md](screen-templates.md)).
 - **`services/`**: `Items`, with its summary, and `Auth`, sign-in through `IAuthGateway`.
@@ -74,12 +74,13 @@ What this app keeps in them:
   API over TanStack Query), routing (`useAppRouter`, the one `next/navigation` import), store
   (`createAppStore`, the one zustand import), supabase and theme.
 - **`stores/`**: auth, theme, toast and ui; **`helpers/`**: `layout.style.ts`, positioning only;
-  **`validation/`**: the shared zod schemas; **`constants/`**: `toast.type.ts`, the toast the store
-  queues, a mutation raises and `ui/Toast` draws; **`test/`**: the setup, the test helper and the
+  **`validation/`**: the shared zod schemas; **`constants/`**: the state types of the auth, theme, toast
+  and ui stores, the toast the store queues, a mutation raises and `ui/Toast` draws among them, and
+  how long a toast stays (`toast.constant.ts`); **`test/`**: the setup, the test helper and the
   MSW mocks.
 
 A constant one screen uses lives in `screens/<S>/<S>.constant.ts`; one two or more screens use
-lives in `src/constants/`, created with the first shared constant, as on mobile
+lives in `src/constants/`, as on mobile
 ([mobile.md § 3](mobile.md)).
 
 <!-- region sentry -->

@@ -276,7 +276,8 @@ Decision rule: **"Used by more than this screen?"** → yes → `src/{components
 
 ### Data chain
 
-1. Add query key to `lib/query/queryKeys.constant.ts`
+1. Add its word to `QueryKeySegmentEnum` in `lib/query/queryKeys.type.ts`, and its keys to
+   `services/<Name>/<name>.constant.ts`
 2. `services/<name>.service.ts` (fetch) + `services/<Name>.adapter.ts` (DTO → ViewModel)
 3. `hooks/use<Name>.hook.ts` using `useAppQuery` (owns derivation)
 4. Build the screen + screen-local components (render-only)

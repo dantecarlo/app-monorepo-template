@@ -25,7 +25,7 @@ The code behind it:
 | Piece | Where |
 | --- | --- |
 | The port, `IAnalyticsPort<TControlId>` | `packages/core/src/ports/analytics/IAnalyticsPort.type.ts` |
-| The closed list of events, `ANALYTICS_EVENT` | `packages/core/src/ports/analytics/analyticsEvent.type.ts` |
+| The closed list of events, `ANALYTICS_EVENT` | `packages/core/src/ports/analytics/analyticsEvent.constant.ts` |
 | The properties each event carries, `ANALYTICS_EVENT_PROPERTIES` | `packages/core/src/ports/analytics/analyticsProperties.constant.ts` |
 | The run-time allowlist, `pickTrackedProperties` | `packages/core/src/ports/analytics/pickTrackedProperties.helper.ts` |
 
@@ -111,7 +111,7 @@ Each rule is enforced at the lowest rung that can decide it.
    control id is a closed union per app. Each `does not compile` case is proven by a test that asks
    the compiler about a snippet (`@app/tooling/type-errors`), never by a suppression comment.
 2. **Lint, one file.** What a call site shows as literals: `local/no-analytics-pii-property`
-   refuses a property key of `PII_KEYS` (read from `packages/core/src/utils/scrubPII.helper.ts`,
+   refuses a property key of `PII_KEYS` (read from `packages/core/src/utils/scrubPII.constant.ts`,
    never a copy) or one that ends in `amount`; `local/analytics-property-shape` refuses a key that
    is not snake_case or that is an origin key. A spread, a computed key and a properties object
    passed as a value are not read; the types and `pickTrackedProperties` hold those.
