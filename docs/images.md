@@ -6,7 +6,7 @@
 > **Governs:** `apps/web/src/lib/image-delivery`
 
 <!-- endregion web-next -->
-> **Verified against the code:** 2026-12-03 at `2f0141bd`
+> **Verified against the code:** 2026-12-19 at `74bde380`
 
 A public image like `/img.png` hit 1M times bills the **origin**. Cloudflare
 cache egress is free. The protection is two layers:
