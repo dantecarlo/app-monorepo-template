@@ -91,7 +91,7 @@ everyone.
 - **GIVEN** a checkout whose `hook.mjs`, or a file it loads at its top, throws when it loads
 - **WHEN** the main session and the `validator` each write a file
 - **THEN** both are refused, with a reason that names the error and the one recovery
-- **Test:** `scripts/agent-harness/write-guard/claude-hook.test.mjs` › "END TO END: a hook whose scripts/agent-harness/write-guard/hook.mjs cannot load refuses every caller, naming the error and the recovery"
+- **Test:** `scripts/agent-harness/write-guard/claude-hook.test.mjs` › "END TO END: a hook whose ${module} cannot load refuses every caller, naming the error and the recovery"
 
 ### Requirement: GUARD-04 — An open approval lets a listed rule file be written unasked
 
