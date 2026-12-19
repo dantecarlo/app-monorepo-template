@@ -1,6 +1,6 @@
 # harness/dependency-seams — living spec
 
-> **Governs:** `.agents/contracts/dependencies.json`, `eslint-dependency-seam-allowlist.json`, `eslint-local-rules/dependency-seam.detect.mjs`, `eslint-local-rules/wrapped-import.detect.mjs`, `eslint-local-rules/data-access.detect.mjs`, `scripts/dependency-seams.detect.mjs`, `scripts/eslint-config.detect.mjs`, `scripts/verify-dependency-seams.mjs`, `eslint.config.mjs`, `eslint.rules.mjs`
+> **Governs:** `.agents/contracts/dependencies.json`, `eslint-dependency-seam-allowlist.json`, `eslint-local-rules/dependency-seam.detect.mjs`, `eslint-local-rules/dependency-seam.constant.mjs`, `eslint-local-rules/wrapped-import.detect.mjs`, `eslint-local-rules/wrapped-import.constant.mjs`, `eslint-local-rules/data-access.detect.mjs`, `eslint-local-rules/data-access.constant.mjs`, `scripts/dependency-seams.detect.mjs`, `scripts/dependency-seams.constant.mjs`, `scripts/eslint-config.detect.mjs`, `scripts/eslint-config.constant.mjs`, `scripts/verify-dependency-seams.mjs`, `scripts/verify-dependency-seams.constant.mjs`, `eslint.config.mjs`, `eslint.rules.mjs`
 > **ID prefix:** `SEAM`
 > **Derived from:** `docs/code-standards.md`, `docs/decisions/0006-data-access-layering.md`
 
@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-07 at `cd2219cb`
+> **Verified against the code:** 2026-12-19 at `a63b72e3`
 
 ## Purpose
 
@@ -38,9 +38,9 @@ capability of `template.manifest.json` whose prune removes the entry, or `core`;
 included, and a name listed twice; whether an entry has an owner, and whether the manifest
 declares it, is `pnpm verify:manifest:coverage`'s to refuse.
 
-**Evidence:** `.agents/contracts/dependencies.json:2-9`, `eslint-local-rules/dependency-seam.detect.mjs:49-59`,
-`scripts/dependency-seams.detect.mjs:56-63`, `scripts/dependency-seams.detect.mjs:101-141`,
-`scripts/dependency-seams.detect.mjs:183-208`, `scripts/manifest-owners.mjs:28-69`
+**Evidence:** `.agents/contracts/dependencies.json:2-9`, `eslint-local-rules/dependency-seam.constant.mjs:9-19`,
+`scripts/dependency-seams.constant.mjs:34-41`, `scripts/dependency-seams.detect.mjs:74-114`,
+`scripts/dependency-seams.detect.mjs:160-193`, `scripts/manifest-owners.mjs:37-78`
 
 #### Scenario: a non-core entry without a seam
 
@@ -83,10 +83,10 @@ declares it, is `pnpm verify:manifest:coverage`'s to refuse.
 every file of `apps/*/**` and `packages/*/**` it lints, test infrastructure included; a Node
 builtin resolves to the registry's `node:*` entry.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:67`,
-`eslint-local-rules/dependency-seam.detect.mjs:141-148`,
-`eslint-local-rules/dependency-seam.detect.mjs:190-193`,
-`eslint-local-rules/dependency-seam.detect.mjs:206-212`, `eslint-local-rules/index.mjs:961-990`
+**Evidence:** `eslint-local-rules/dependency-seam.constant.mjs:27`,
+`eslint-local-rules/dependency-seam.detect.mjs:118-125`,
+`eslint-local-rules/dependency-seam.detect.mjs:167-170`,
+`eslint-local-rules/dependency-seam.detect.mjs:186-192`, `eslint-local-rules/index.mjs:782-811`
 
 #### Scenario: a package nobody registered
 
@@ -110,7 +110,7 @@ builtin resolves to the registry's `node:*` entry.
 any other registered package only in a file one of its seam globs matches; a type-only import is
 judged the same way unless the entry sets `types` to `anywhere`.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:213-223`, `.agents/contracts/dependencies.json:141-144`
+**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:193-203`, `.agents/contracts/dependencies.json:141-144`
 
 #### Scenario: outside the seam
 
@@ -165,11 +165,11 @@ judged the same way unless the entry sets `types` to `anywhere`.
 and the module argument of `vi.mock`, `vi.doMock`, `vi.unmock`, `vi.doUnmock`,
 `vi.importActual` and `vi.importMock`.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:81-88`,
-`eslint-local-rules/dependency-seam.detect.mjs:250-258`,
-`eslint-local-rules/dependency-seam.detect.mjs:267-276`,
-`eslint-local-rules/dependency-seam.detect.mjs:280-324`,
-`eslint-local-rules/dependency-seam.detect.mjs:337-352`
+**Evidence:** `eslint-local-rules/dependency-seam.constant.mjs:46-53`,
+`eslint-local-rules/dependency-seam.detect.mjs:230-238`,
+`eslint-local-rules/dependency-seam.detect.mjs:247-256`,
+`eslint-local-rules/dependency-seam.detect.mjs:260-304`,
+`eslint-local-rules/dependency-seam.detect.mjs:317-332`
 
 #### Scenario: a dynamic import
 
@@ -240,7 +240,7 @@ and the module argument of `vi.mock`, `vi.doMock`, `vi.unmock`, `vi.doUnmock`,
 is the specifier itself or one of its parent paths down to its package, so a subpath entry
 narrows its package and a subpath without an entry of its own takes its package's.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:190-201`, `.agents/contracts/dependencies.json:44-47`,
+**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:167-181`, `.agents/contracts/dependencies.json:44-47`,
 `.agents/contracts/dependencies.json:78-81`
 
 #### Scenario: a narrowed subpath of a core package
@@ -264,8 +264,8 @@ admits, the unit being the file named by the test's stem in the folder that hold
 `__tests__/`, and in a file under a test-infrastructure glob of the registry
 (`{apps,packages}/*/src/test/**`), every registered package.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:74-78`,
-`eslint-local-rules/dependency-seam.detect.mjs:109-125`, `eslint-local-rules/dependency-seam.detect.mjs:214-219`,
+**Evidence:** `eslint-local-rules/dependency-seam.constant.mjs:35-43`,
+`eslint-local-rules/dependency-seam.detect.mjs:86-102`, `eslint-local-rules/dependency-seam.detect.mjs:194-199`,
 `.agents/contracts/dependencies.json:3`
 
 #### Scenario: a test of a unit inside the seam
@@ -307,10 +307,10 @@ does not carry, a pair listed twice, and an entry without a path, a package, a r
 `migration` the registry declares open; the rule and the gate SHALL decide whether an entry names
 an open migration with the one predicate of `eslint-local-rules/dependency-seam.detect.mjs`.
 
-**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:225-244`,
-`eslint-local-rules/dependency-seam.detect.mjs:356-380`, `scripts/dependency-seams.detect.mjs:64`,
-`scripts/dependency-seams.detect.mjs:327-345`, `scripts/dependency-seams.detect.mjs:352-409`,
-`scripts/dependency-seams.detect.mjs:471`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `eslint-local-rules/dependency-seam.detect.mjs:205-224`,
+`eslint-local-rules/dependency-seam.detect.mjs:336-360`, `scripts/dependency-seams.constant.mjs:43`,
+`scripts/dependency-seams.detect.mjs:307-325`, `scripts/dependency-seams.detect.mjs:332-389`,
+`scripts/dependency-seams.detect.mjs:451`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: a listed pair
 
@@ -399,12 +399,12 @@ stale, and when a source file under `apps/` or `packages/` cannot be parsed. It 
 population it judged when it passes, and against a registry it refuses it counts no file-package
 pair.
 
-**Evidence:** `scripts/dependency-seams.detect.mjs:223-232`, `scripts/dependency-seams.detect.mjs:234-245`,
-`scripts/dependency-seams.detect.mjs:247-258`, `scripts/dependency-seams.detect.mjs:260-281`,
-`scripts/dependency-seams.detect.mjs:315-325`, `scripts/dependency-seams.detect.mjs:444-480`,
-`scripts/verify-dependency-seams.mjs:121-129`, `scripts/verify-dependency-seams.mjs:131-155`,
-`scripts/verify-dependency-seams.mjs:201-216`, `scripts/verify-dependency-seams.mjs:231-251`,
-`scripts/eslint-config.detect.mjs:68-84`
+**Evidence:** `scripts/dependency-seams.detect.mjs:208-217`, `scripts/dependency-seams.detect.mjs:219-230`,
+`scripts/dependency-seams.detect.mjs:232-243`, `scripts/dependency-seams.detect.mjs:245-266`,
+`scripts/dependency-seams.detect.mjs:295-305`, `scripts/dependency-seams.detect.mjs:424-460`,
+`scripts/verify-dependency-seams.mjs:109-120`, `scripts/verify-dependency-seams.mjs:122-146`,
+`scripts/verify-dependency-seams.mjs:193-208`, `scripts/verify-dependency-seams.mjs:223-243`,
+`scripts/eslint-config.detect.mjs:67-86`
 
 #### Scenario: an unregistered dependency
 
@@ -489,9 +489,9 @@ naming a workspace. Every block SHALL register the plugins it needs, so an app a
 - `local/dependency-seam` at `error`: every JavaScript and TypeScript file of `apps/*/**` and
   `packages/*/**`.
 
-**Evidence:** `eslint.config.mjs:263-272`, `eslint.config.mjs:315-318`, `eslint.config.mjs:357-377`,
-`eslint.config.mjs:388`, `eslint.config.mjs:390`, `eslint.rules.mjs:338-347`, `eslint.rules.mjs:796-804`, `eslint.rules.mjs:812-816`, `eslint.rules.mjs:685-692`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
-`eslint-local-rules/ui-kit.detect.mjs:63-66`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
+**Evidence:** `eslint.config.mjs:265-274`, `eslint.config.mjs:317-320`, `eslint.config.mjs:359-377`,
+`eslint.config.mjs:391`, `eslint.config.mjs:393`, `eslint-local-rules/rule-sets.constant.mjs:307-316`, `eslint.rules.mjs:75-83`, `eslint.rules.mjs:91-95`, `eslint-local-rules/rule-sets.constant.mjs:558-565`, `eslint-local-rules/rule-sets.constant.mjs:574-601`, `eslint-local-rules/style-positioning.constant.mjs:282-288`,
+`eslint-local-rules/ui-kit.constant.mjs:33-38`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
 
 #### Scenario: the base rules
 
@@ -576,11 +576,11 @@ package and no React rule or browser global; a folder with no `package.json` is 
 a `package.json` that cannot be parsed, or is not a JSON object, fails the config load, naming
 the file.
 
-**Evidence:** `scripts/eslint-config.detect.mjs:51-60`, `scripts/eslint-config.detect.mjs:68-92`,
-`scripts/eslint-config.detect.mjs:96-106`, `scripts/eslint-config.detect.mjs:116-143`,
-`eslint.config.mjs:147-158`, `eslint.config.mjs:164-181`, `eslint.config.mjs:186-212`,
-`eslint.config.mjs:223-238`, `eslint.config.mjs:245`, `eslint.config.mjs:277-280`,
-`eslint.config.mjs:325-327`, `eslint.config.mjs:364`
+**Evidence:** `scripts/eslint-config.detect.mjs:50-59`, `scripts/eslint-config.detect.mjs:67-94`,
+`scripts/eslint-config.detect.mjs:98-108`, `scripts/eslint-config.detect.mjs:116-141`,
+`eslint.config.mjs:146-157`, `eslint.config.mjs:163-180`, `eslint.config.mjs:185-211`,
+`eslint.config.mjs:222-237`, `eslint.config.mjs:244`, `eslint.config.mjs:279-282`,
+`eslint.config.mjs:327-329`, `eslint.config.mjs:364`
 
 #### Scenario: an app that declares next
 
@@ -674,7 +674,7 @@ in a file under that folder of the same app; a name no block of the file's app i
 (`View`, `ScrollView`, `Pressable`) SHALL pass anywhere. A type-only import SHALL be judged the
 same way, and the name judged SHALL be the one `react-native` exports, not the local alias.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:63-74`, `eslint-local-rules/wrapped-import.detect.mjs:227`, `eslint-local-rules/wrapped-import.detect.mjs:334-346`, `.agents/contracts/dependencies.json:60-63`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:60-71`, `eslint-local-rules/wrapped-import.detect.mjs:208`, `eslint-local-rules/wrapped-import.detect.mjs:315-327`, `.agents/contracts/dependencies.json:60-63`
 
 #### Scenario: outside its block
 
@@ -729,7 +729,7 @@ same way, and the name judged SHALL be the one `react-native` exports, not the l
 followed by a capital) or its `router` object only in a file under the `src/lib/routing/` of the
 file's app; its layout components and its types SHALL pass anywhere.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:48-49`, `eslint-local-rules/wrapped-import.detect.mjs:348-358`, `.agents/contracts/dependencies.json:38-41`
+**Evidence:** `eslint-local-rules/wrapped-import.constant.mjs:15-17`, `eslint-local-rules/wrapped-import.detect.mjs:329-339`, `.agents/contracts/dependencies.json:38-41`
 
 #### Scenario: a hook outside lib/routing
 
@@ -774,7 +774,7 @@ narrows would be refused: of `react-native` in an app with `ui/` blocks, of `exp
 other way, and a `vi.mock` or `vi.doMock` with no factory or one whose returned object it cannot
 read.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:153-165`, `eslint-local-rules/wrapped-import.detect.mjs:173-206`, `eslint-local-rules/wrapped-import.detect.mjs:212-290`, `eslint-local-rules/wrapped-import.detect.mjs:364-386`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:154-163`, `eslint-local-rules/wrapped-import.detect.mjs:165-187`, `eslint-local-rules/wrapped-import.detect.mjs:193-271`, `eslint-local-rules/wrapped-import.detect.mjs:345-367`
 
 #### Scenario: a re-export
 
@@ -826,7 +826,7 @@ read.
 by its own path, as the unit beside it is judged: a test under a block's folder or under
 `src/lib/routing/` is inside it, any other is not.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:399`, `eslint-local-rules/wrapped-import.detect.mjs:406`, `.agents/contracts/dependencies.json:3`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:380`, `eslint-local-rules/wrapped-import.detect.mjs:387`, `.agents/contracts/dependencies.json:3`
 
 #### Scenario: test infrastructure
 
@@ -852,7 +852,7 @@ and `packages/*` by pattern, with the workspace root the config is built for, so
 under `apps/` is judged by its own `src/components/ui/` folders and its own `src/lib/routing/`
 with no change to the config; a file outside `apps/*` and `packages/*` SHALL NOT be judged.
 
-**Evidence:** `eslint.rules.mjs:778-785`, `eslint.config.mjs:382`, `eslint-local-rules/index.mjs:1027-1035`, `eslint-local-rules/index.mjs:1043-1047`
+**Evidence:** `eslint.rules.mjs:57-64`, `eslint.config.mjs:385`, `eslint-local-rules/index.mjs:849-857`, `eslint-local-rules/index.mjs:859-863`
 
 #### Scenario: a new app
 
@@ -882,11 +882,11 @@ migration that no entry of `eslint-dependency-seam-allowlist.json` names, as sta
 removing it; while the allowlist cannot be read, it SHALL call no migration stale.
 
 **Evidence:** `.agents/contracts/dependencies.json:693`,
-`eslint-local-rules/dependency-seam.detect.mjs:155-166`,
-`eslint-local-rules/dependency-seam.detect.mjs:183`, `scripts/dependency-seams.detect.mjs:49-55`,
-`scripts/dependency-seams.detect.mjs:146-181`, `scripts/dependency-seams.detect.mjs:195`,
-`scripts/dependency-seams.detect.mjs:411-426`, `scripts/dependency-seams.detect.mjs:452-453`,
-`scripts/dependency-seams.detect.mjs:472`
+`eslint-local-rules/dependency-seam.detect.mjs:132-143`,
+`eslint-local-rules/dependency-seam.detect.mjs:160`, `scripts/dependency-seams.constant.mjs:25-32`,
+`scripts/dependency-seams.detect.mjs:119-158`, `scripts/dependency-seams.detect.mjs:176`,
+`scripts/dependency-seams.detect.mjs:391-406`, `scripts/dependency-seams.detect.mjs:432-433`,
+`scripts/dependency-seams.detect.mjs:452`
 
 #### Scenario: no migration is open
 
@@ -927,7 +927,7 @@ so the vendor a seam wraps stays behind its hook, helper and adapter files and a
 learns the vendor's shapes; a `core` package, the seam's own types, and the seam's other files
 SHALL pass.
 
-**Evidence:** `eslint-local-rules/data-access.detect.mjs:148-159`, `eslint-local-rules/index.mjs:1499-1533`, `eslint.rules.mjs:730-734`
+**Evidence:** `eslint-local-rules/data-access.detect.mjs:137-148`, `eslint-local-rules/index.mjs:1314-1348`, `eslint-local-rules/rule-sets.constant.mjs:639-643`
 
 #### Scenario: a vendor type in a seam's public type
 
