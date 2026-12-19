@@ -1,9 +1,9 @@
 # packages/supabase — living spec
 
-> **Governs:** `packages/supabase/src`, `packages/supabase/supabase/migrations`, `packages/supabase/supabase/config.toml`, `packages/supabase/package.json`, `scripts/supabase-test-db.mjs`
+> **Governs:** `packages/supabase/src`, `packages/supabase/supabase/migrations`, `packages/supabase/supabase/config.toml`, `packages/supabase/package.json`, `scripts/supabase-test-db.mjs`, `scripts/supabase-test-db.constant.mjs`
 > **ID prefix:** `SUPABASE`
 > **Derived from:** `packages/supabase/docs/database.md`, `AGENTS.md`, `docs/code-standards.md`
-> **Verified against the code:** 2026-12-03 at `35c5eff9`
+> **Verified against the code:** 2026-12-19 at `59671751`
 
 ## Purpose
 
@@ -34,7 +34,7 @@ The supabase package SHALL expose from its main entry point buildSupabaseService
 
 The supabase package SHALL build its clients from a URL and an anon key the caller passes, typed by the Database schema inside the package and returned as the opaque BackendClientType (SUPABASE-30): a browser client that satisfies the backend client provider port of packages/core, and a server client that also takes the caller's cookie methods so the user's session reaches RLS.
 
-**Evidence:** `packages/supabase/src/client.adapter.ts:24-28`, `packages/supabase/src/client.adapter.ts:30-32`, `packages/supabase/src/server.adapter.ts:44-51`
+**Evidence:** `packages/supabase/src/client.adapter.ts:24-28`, `packages/supabase/src/client.adapter.ts:30-32`, `packages/supabase/src/server.adapter.ts:56-65`
 
 #### Scenario: a browser client
 
@@ -54,7 +54,7 @@ The supabase package SHALL build its clients from a URL and an anon key the call
 
 The supabase package SHALL map an error of the Postgrest shape (a string message and code, and details and hint fields) to a service error code by its HTTP status: 403 to FORBIDDEN, 404 to NOT_FOUND, 500 and above to SERVER_ERROR, and any other status or none to UNKNOWN.
 
-**Evidence:** `packages/supabase/src/mapSupabaseError.adapter.ts:36`, `packages/supabase/src/mapSupabaseError.adapter.ts:40`, `packages/supabase/src/mapSupabaseError.adapter.ts:48`
+**Evidence:** `packages/supabase/src/mapSupabaseError.adapter.ts:33`, `packages/supabase/src/mapSupabaseError.adapter.ts:35`, `packages/supabase/src/mapSupabaseError.adapter.ts:43-46`
 
 #### Scenario: status 403
 
@@ -102,7 +102,7 @@ The supabase package SHALL map an error of the Postgrest shape (a string message
 
 The supabase package SHALL return null from the error mapper for any value that is not of the Postgrest shape, leaving its classification to packages/core.
 
-**Evidence:** `packages/supabase/src/mapSupabaseError.adapter.ts:47`, `packages/supabase/src/mapSupabaseError.adapter.ts:19`
+**Evidence:** `packages/supabase/src/mapSupabaseError.adapter.ts:42`, `packages/supabase/src/mapSupabaseError.adapter.ts:14`
 
 #### Scenario: a plain Error
 
@@ -129,7 +129,7 @@ The supabase package SHALL return null from the error mapper for any value that 
 
 The supabase package SHALL turn any thrown value into an AppError through the service-error builder of packages/core, with mapSupabaseError as its mapper, so a caller gets a code and a message key instead of the raw backend error.
 
-**Evidence:** `packages/supabase/src/buildSupabaseServiceError.helper.ts:13`
+**Evidence:** `packages/supabase/src/buildSupabaseServiceError.helper.ts:10`
 
 #### Scenario: a Postgrest 403
 
@@ -163,7 +163,7 @@ The supabase package SHALL turn any thrown value into an AppError through the se
 
 The supabase package SHALL make the auth gateway's getSession return the SDK session as the neutral auth session of packages/core (accessToken, expiresAt, userId), with expiresAt null when the SDK gives none, and null when there is no session.
 
-**Evidence:** `packages/supabase/src/supabaseAuth.adapter.ts:16`, `packages/supabase/src/supabaseAuth.adapter.ts:18`, `packages/supabase/src/supabaseAuth.adapter.ts:35`
+**Evidence:** `packages/supabase/src/supabaseAuth.adapter.ts:22`, `packages/supabase/src/supabaseAuth.adapter.ts:24`, `packages/supabase/src/supabaseAuth.adapter.ts:44`
 
 #### Scenario: no session
 
@@ -190,7 +190,7 @@ The supabase package SHALL make the auth gateway's getSession return the SDK ses
 
 The supabase package SHALL make the auth gateway's signIn sign in with email and password and resolve the neutral session, and reject with the SDK's own error, unmapped, when the SDK reports one.
 
-**Evidence:** `packages/supabase/src/supabaseAuth.adapter.ts:52`, `packages/supabase/src/supabaseAuth.adapter.ts:56`, `packages/supabase/src/supabaseAuth.adapter.ts:57`
+**Evidence:** `packages/supabase/src/supabaseAuth.adapter.ts:61`, `packages/supabase/src/supabaseAuth.adapter.ts:65`, `packages/supabase/src/supabaseAuth.adapter.ts:66`
 
 #### Scenario: valid credentials
 
@@ -210,7 +210,7 @@ The supabase package SHALL make the auth gateway's signIn sign in with email and
 
 The supabase package SHALL relay every SDK auth change to the subscriber of onAuthStateChange, as the neutral session or null, and return a subscription whose unsubscribe ends the SDK subscription.
 
-**Evidence:** `packages/supabase/src/supabaseAuth.adapter.ts:43`, `packages/supabase/src/supabaseAuth.adapter.ts:45`
+**Evidence:** `packages/supabase/src/supabaseAuth.adapter.ts:52`, `packages/supabase/src/supabaseAuth.adapter.ts:54`
 
 #### Scenario: a sign-in event
 
@@ -237,7 +237,7 @@ The supabase package SHALL relay every SDK auth change to the subscriber of onAu
 
 The supabase package SHALL make the auth gateway's signOut call the SDK's sign-out.
 
-**Evidence:** `packages/supabase/src/supabaseAuth.adapter.ts:61`
+**Evidence:** `packages/supabase/src/supabaseAuth.adapter.ts:70`
 
 #### Scenario: the user signs out
 
@@ -586,7 +586,7 @@ The supabase database SHALL grant USAGE on the auth_helpers schema to authentica
 
 The supabase database SHALL create every type, table and function a migration uses in that migration or an earlier one, so its migrations apply in number order on an empty Supabase database.
 
-**Evidence:** `packages/supabase/supabase/migrations/0003_rbac.sql:42`, `packages/supabase/supabase/migrations/0003_rbac.sql:56`, `packages/supabase/supabase/migrations/0003_rbac.sql:70`, `packages/supabase/supabase/migrations/0004_auth_helpers.sql:53`, `packages/supabase/supabase/migrations/0004_auth_helpers.sql:62`, `packages/supabase/docs/database.md:35`, `packages/supabase/src/findMigrationOrderViolations.helper.ts:33`
+**Evidence:** `packages/supabase/supabase/migrations/0003_rbac.sql:42`, `packages/supabase/supabase/migrations/0003_rbac.sql:56`, `packages/supabase/supabase/migrations/0003_rbac.sql:70`, `packages/supabase/supabase/migrations/0004_auth_helpers.sql:53`, `packages/supabase/supabase/migrations/0004_auth_helpers.sql:62`, `packages/supabase/docs/database.md:35`, `packages/supabase/src/findMigrationOrderViolations.helper.ts:28`
 
 #### Scenario: an empty database
 
@@ -850,7 +850,7 @@ or reach the SDK client; only `src/backendClient.adapter.ts` SHALL turn the SDK 
 `BackendClientType` and back, for the package's own `*.adapter.ts` files, and the auth gateway
 SHALL take the client as a `BackendClientType` and reach the SDK through it.
 
-**Evidence:** `packages/supabase/src/backendClient.type.ts:1`, `packages/supabase/src/backendClient.type.ts:9-11`, `packages/supabase/src/backendClient.adapter.ts:11-22`, `packages/supabase/src/client.adapter.ts:28`, `packages/supabase/src/server.adapter.ts:49-51`, `packages/supabase/src/supabaseAuth.adapter.ts:29-31`
+**Evidence:** `packages/supabase/src/backendClient.type.ts:1`, `packages/supabase/src/backendClient.type.ts:9-11`, `packages/supabase/src/backendClient.adapter.ts:11-22`, `packages/supabase/src/client.adapter.ts:28`, `packages/supabase/src/server.adapter.ts:61-65`, `packages/supabase/src/supabaseAuth.adapter.ts:35-38`
 
 #### Scenario: the client is wrapped and unwrapped
 
@@ -900,7 +900,7 @@ migrations, and test:db SHALL run nothing when a file's code, quoted identifiers
 bodies included, names that setting or `set_config`, runs `reset all`, or quotes an identifier
 with `U&"..."`.
 
-**Evidence:** `packages/supabase/src/pgTapBundle.constant.ts:3`, `packages/supabase/src/pgTapBundle.constant.ts:22-58`, `packages/supabase/src/pgTapBundle.helper.ts:33-38`, `packages/supabase/src/pgTapBundle.helper.ts:74-120`, `packages/supabase/src/pgTapBundle.helper.ts:137-140`, `packages/supabase/src/pgTapBundle.helper.ts:161-193`, `packages/supabase/src/pgTapBundle.helper.ts:197-200`, `packages/supabase/src/pgTapBundle.helper.ts:211-272`, `packages/supabase/src/pgTapBundle.helper.ts:282-295`, `packages/supabase/src/pgTapCode.constant.ts:7-27`, `packages/supabase/src/pgTapCode.helper.ts:201-227`, `packages/supabase/src/testDbRun.helper.ts:71`, `packages/supabase/docs/database.md:409`, `packages/supabase/docs/database.md:438`, `packages/supabase/docs/database.md:469`, `packages/supabase/docs/database.md:476`, `packages/supabase/docs/database.md:489`
+**Evidence:** `packages/supabase/src/pgTapBundle.constant.ts:3`, `packages/supabase/src/pgTapBundle.constant.ts:22-58`, `packages/supabase/src/pgTapBundle.helper.ts:32-37`, `packages/supabase/src/pgTapBundle.helper.ts:73-119`, `packages/supabase/src/pgTapBundle.helper.ts:136-139`, `packages/supabase/src/pgTapBundle.helper.ts:160-192`, `packages/supabase/src/pgTapBundle.helper.ts:196-199`, `packages/supabase/src/pgTapBundle.helper.ts:210-271`, `packages/supabase/src/pgTapBundle.helper.ts:281-294`, `packages/supabase/src/pgTapCode.constant.ts:7-27`, `packages/supabase/src/pgTapCode.helper.ts:214-248`, `packages/supabase/src/testDbRun.helper.ts:71`, `packages/supabase/docs/database.md:409`, `packages/supabase/docs/database.md:438`, `packages/supabase/docs/database.md:469`, `packages/supabase/docs/database.md:476`, `packages/supabase/docs/database.md:489`
 
 #### Scenario: the checkout's migrations, in order
 
@@ -1121,7 +1121,7 @@ naming the key and the three. A
 run SHALL exit with the CLI's status and remove the bundle; with `--dry-run` it SHALL write the
 bundle and name the command without running it.
 
-**Evidence:** `packages/supabase/package.json:22`, `packages/supabase/package.json:24-26`, `packages/supabase/src/testDbRun.constant.ts:3-10`, `packages/supabase/src/testDbRun.constant.ts:17-22`, `packages/supabase/src/testDbRun.helper.ts:55-69`, `packages/supabase/src/testDbRun.helper.ts:74-95`, `scripts/supabase-test-db.mjs:63-65`, `scripts/supabase-test-db.mjs:68`, `scripts/supabase-test-db.mjs:70-73`
+**Evidence:** `packages/supabase/package.json:22`, `packages/supabase/package.json:24-26`, `packages/supabase/src/testDbRun.constant.ts:3-10`, `packages/supabase/src/testDbRun.constant.ts:17-22`, `packages/supabase/src/testDbRun.helper.ts:55-69`, `packages/supabase/src/testDbRun.helper.ts:74-95`, `scripts/supabase-test-db.mjs:64-66`, `scripts/supabase-test-db.mjs:69`, `scripts/supabase-test-db.mjs:71-74`
 
 #### Scenario: no target set
 
