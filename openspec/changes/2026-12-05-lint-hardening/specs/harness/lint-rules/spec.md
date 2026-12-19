@@ -86,6 +86,7 @@ A comment that names a directive in the middle of its prose is not a directive a
 - **THEN** `local/no-inline-directive` reports the comment at error, and `func-style` still
   reports the declaration
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "an inline directive is refused and silences nothing"
+- **Test:** `eslint-local-rules/no-inline-directive.cases.mjs` › "an ESLint directive of any kind is refused"
 
 #### Scenario: a TypeScript or coverage directive
 
@@ -93,14 +94,14 @@ A comment that names a directive in the middle of its prose is not a directive a
   `// prettier-ignore`
 - **WHEN** the rule runs on each
 - **THEN** it reports each comment, naming the directive and the fix
-- **Test:** `eslint-local-rules/index.test.mjs` › "a TypeScript, formatter or coverage directive is refused"
+- **Test:** `eslint-local-rules/no-inline-directive.cases.mjs` › "a TypeScript, formatter or coverage directive is refused"
 
 #### Scenario: prose that names a directive
 
 - **GIVEN** a comment that reads "the gate refuses an eslint-disable comment"
 - **WHEN** the rule runs
 - **THEN** it reports nothing
-- **Test:** `eslint-local-rules/index.test.mjs` › "a comment that only names a directive passes"
+- **Test:** `eslint-local-rules/no-inline-directive.cases.mjs` › "a comment that only names a directive passes"
 
 ### Requirement: LINT-03 — No JSX spread, `ui/` included
 
@@ -145,14 +146,14 @@ SHALL be in the base rules for every file the unit reaches.
 - **GIVEN** a `let` that is reassigned in a branch, and a `let` that never is
 - **WHEN** the rule runs with fixes applied
 - **THEN** it reports both, and the fix rewrites only the second to `const`
-- **Test:** `eslint-local-rules/index.test.mjs` › "a let is refused, and one never reassigned is fixed to const"
+- **Test:** `eslint-local-rules/no-let.cases.mjs` › "a let is refused, and one never reassigned is fixed to const"
 
 #### Scenario: a var
 
 - **GIVEN** a script under `scripts/` that declares a `var`
 - **WHEN** the root tooling is linted
 - **THEN** `no-var` reports it at error
-- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a var is refused in every file"
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "the root tooling is judged by the hardening rules"
 
 ### Requirement: LINT-05 — No loop statement
 
@@ -173,7 +174,8 @@ It is the one rule over loops; no `no-restricted-syntax` selector repeats it.
 - **GIVEN** one file per loop shape
 - **WHEN** the rule runs
 - **THEN** it reports each loop, naming the shape and its replacement
-- **Test:** `eslint-local-rules/index.test.mjs` › "every loop statement is refused"
+- **Test:** `eslint-local-rules/no-loop.cases.mjs` › "a ${LOOP_FIXES[type].shape} is refused"
+- **Test:** `eslint-local-rules/no-loop.cases.mjs` › "a loop that awaits in sequence names the sequential runner"
 
 #### Scenario: the replacements
 
@@ -181,7 +183,7 @@ It is the one rule over loops; no `no-restricted-syntax` selector repeats it.
   sequential runner
 - **WHEN** the rule runs
 - **THEN** it reports nothing
-- **Test:** `eslint-local-rules/index.test.mjs` › "an array method or the sequential runner passes"
+- **Test:** `eslint-local-rules/no-loop.cases.mjs` › "an array method or the sequential runner passes"
 
 ### Requirement: LINT-06 — A module constant lives in a constant file
 
@@ -194,7 +196,7 @@ script, beside its owner (decision 7).
 The classifier SHALL follow the owner's decision 1 and option C:
 - **A constant:** a data literal, a literal that holds a call, an alias of a constant, an
   expression of constants only, a path built only from constants and `import.meta.url`, a
-  `JSON.stringify` of constants, and a `new Set` or `new Map` whose every argument is a constant
+  `JSON.stringify` or an `Object.freeze` of constants, and a `new Set` or `new Map` whose every argument is a constant
   (the owner, 2026-12-05 09:01); and a value read from a JSON import, which is data read at build
   time (the owner, 2026-12-13 11:29, Q6).
 - **State, not a constant:** a binding the module writes into after binding it (`x.push(…)`,
@@ -220,7 +222,7 @@ The rule replaces the constant half of `local/suffix-contract`.
 - **GIVEN** a helper that declares `const RETRY_LIMIT = 3` at module scope
 - **WHEN** the rule runs
 - **THEN** it reports it, naming the helper's `.constant.ts` beside it
-- **Test:** `eslint-local-rules/index.test.mjs` › "a module constant outside a constant file is refused"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a module constant outside a constant file is refused"
 
 #### Scenario: option C
 
@@ -229,14 +231,23 @@ The rule replaces the constant half of `local/suffix-contract`.
   `new Set(readNames())`
 - **WHEN** the rule runs
 - **THEN** it reports only the object literal that holds a call and the `Set` of literals
-- **Test:** `eslint-local-rules/index.test.mjs` › "the constant classifier follows option C"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "the constant classifier follows option C"
+
+#### Scenario: behaviour and state
+
+- **GIVEN** a script with an object that holds a function beside its data, and one with an array
+  literal it pushes into
+- **WHEN** the rule runs on each
+- **THEN** it reports neither: the first is behaviour, the second state
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "an object that holds a function is behaviour, not a constant"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a literal the module writes into is state, not a constant"
 
 #### Scenario: a path constant of a script
 
 - **GIVEN** a script under `scripts/` with `const ROOT = fileURLToPath(new URL('..', import.meta.url))`
 - **WHEN** the root tooling is linted
 - **THEN** the rule reports it, naming the script's `.constant.mjs`
-- **Test:** `eslint-local-rules/index.test.mjs` › "a path constant of a script moves to its constant file"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a path constant of a script moves to its constant file"
 
 #### Scenario: framework constants
 
@@ -244,14 +255,15 @@ The rule replaces the constant half of `local/suffix-contract`.
   that exports the same two names
 - **WHEN** the rule runs on each
 - **THEN** the route entry passes and the helper is reported
-- **Test:** `eslint-local-rules/index.test.mjs` › "framework constants pass by name in their route files only"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "framework constants pass by name in their route files"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "framework names outside a route file are refused"
 
 #### Scenario: a test keeps its fixtures
 
 - **GIVEN** a test file that declares a fixture object at module scope
 - **WHEN** the rule runs
 - **THEN** it reports nothing
-- **Test:** `eslint-local-rules/index.test.mjs` › "a test keeps its fixtures"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a test keeps its fixtures"
 
 ### Requirement: LINT-07 — A fixed value is ALL_CAPS, a value made at run time is camelCase
 
@@ -274,14 +286,14 @@ and only offer a suggestion for an exported one.
 - **WHEN** the rule runs with fixes applied
 - **THEN** it reports all three, renames the first to `DEFAULT_THEME` and the second to `KEYS`
   with their references, and asks for camelCase on the third
-- **Test:** `eslint-local-rules/index.test.mjs` › "a fixed value is ALL_CAPS and a value made at run time camelCase"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a fixed value is ALL_CAPS and a value made at run time camelCase"
 
 #### Scenario: a framework constant
 
 - **GIVEN** a route entry that exports `metadata` and `viewport`
 - **WHEN** the rule runs
 - **THEN** it reports nothing
-- **Test:** `eslint-local-rules/index.test.mjs` › "a framework constant keeps the name its framework dictates"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a framework constant keeps the name its framework dictates"
 
 #### Scenario: a value read from JSON, and a declaration with no value
 
@@ -289,8 +301,8 @@ and only offer a suggestion for an exported one.
   module, and `declare const BACKEND_CLIENT_BRAND: unique symbol`
 - **WHEN** the rule runs
 - **THEN** it reports neither
-- **Test:** `eslint-local-rules/index.test.mjs` › "a value read from a JSON import is fixed"
-- **Test:** `eslint-local-rules/index.test.mjs` › "a declare const holds no value and is skipped"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a value read from a JSON import is fixed"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a declare const holds no value and is skipped"
 
 ### Requirement: LINT-08 — Every type lives in a type file
 
@@ -312,7 +324,9 @@ LINT-06.
 - **GIVEN** an interface in a component, a type alias in a store and an enum in a constant file
 - **WHEN** the rule runs on each
 - **THEN** it reports all three, naming the type file to move each to
-- **Test:** `eslint-local-rules/index.test.mjs` › "a type outside a type file is refused, a view included"
+- **Test:** `eslint-local-rules/type-and-title.cases.mjs` › "a type outside a type file is refused, a view included"
+- **Test:** `eslint-local-rules/type-and-title.cases.mjs` › "a type in a store is refused"
+- **Test:** `eslint-local-rules/type-and-title.cases.mjs` › "an enum in a constant file is refused"
 
 #### Scenario: a derived type
 
@@ -321,14 +335,15 @@ LINT-06.
   file
 - **WHEN** the rule runs on each
 - **THEN** the type file passes and the constant file is reported
-- **Test:** `eslint-local-rules/index.test.mjs` › "a type derived from a constant lives in the type file"
+- **Test:** `eslint-local-rules/type-and-title.cases.mjs` › "a type derived from a constant lives in the type file"
+- **Test:** `eslint-local-rules/type-and-title.cases.mjs` › "a type derived from a constant outside the type file is refused"
 
 #### Scenario: a declaration file
 
 - **GIVEN** a `.d.ts` that declares a module augmentation
 - **WHEN** the rule runs
 - **THEN** it reports nothing
-- **Test:** `eslint-local-rules/index.test.mjs` › "a declaration file holds types"
+- **Test:** `eslint-local-rules/type-and-title.cases.mjs` › "a declaration file holds types"
 
 ### Requirement: LINT-09 — Every function of ours takes one object
 
@@ -349,7 +364,8 @@ A positional parameter SHALL pass only where its signature is dictated by its ca
   argument or a value nested in an object or array argument, or returned by such a function,
   such as an ESLint rule's visitors. The place is local/dependency-seam's: it refuses a package
   import outside the package's seam in `.agents/contracts/dependencies.json`, so a package import
-  this rule reads is in its seam (Certifipago #960, by place and type);
+  this rule reads is in its seam (Certifipago #960, by place and type). The root tooling holds no
+  seam in that contract, so there the package's type or call decides alone;
 - **by use:** a function bound to a name whose every use is one of those places;
 - **by the language or the framework:** a type predicate (`value is T`), which names its
   parameter; an export a framework reads by name from its route file (a Next route handler such
@@ -417,6 +433,17 @@ A workspace package of ours (`@app/*`) dictates nothing. It SHALL keep no list o
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a callback handed to a call on a package-typed binding passes"
 
+#### Scenario: a signature the language, a framework or a vendor dictates
+
+- **GIVEN** a type predicate, a `POST` a route file exports, a class a `vi.mock` factory returns and
+  a vendor stand-in under `apps/mobile/src/test/mocks/`
+- **WHEN** the rule runs on each
+- **THEN** it reports nothing
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a type predicate keeps the parameter it names"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a route export its framework reads by name passes"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a class a mock factory returns keeps its vendor constructor"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a vendor stand-in keeps its vendor\'s signatures"
+
 ### Requirement: LINT-10 — A `test.each` title names its row
 
 The rule `local/test-each-title` SHALL report a `test.each`, `it.each` or `describe.each` whose
@@ -433,14 +460,14 @@ shapes the owner allowed:
 - **GIVEN** `test.each(ROWS)('parses the row', …)`
 - **WHEN** the rule runs
 - **THEN** it reports the title
-- **Test:** `eslint-local-rules/index.test.mjs` › "a test.each title with no placeholder is refused"
+- **Test:** `eslint-local-rules/type-and-title.cases.mjs` › "a test.each title with no placeholder is refused"
 
 #### Scenario: the allowed titles
 
 - **GIVEN** `'%s'`, `'parses %s as %d'`, `'parses $name'` and a title held in a variable
 - **WHEN** the rule runs
 - **THEN** it reports nothing
-- **Test:** `eslint-local-rules/index.test.mjs` › "a title with a placeholder, a $name or no literal passes"
+- **Test:** `eslint-local-rules/type-and-title.cases.mjs` › "a title with a placeholder, a $name or no literal passes"
 
 ### Requirement: LINT-11 — No tracked file forces or skips a check
 
@@ -541,21 +568,21 @@ before the full gate: `pnpm exec eslint <path>` from the repository root, and
 - **WHEN** the test reads them
 - **THEN** each names the code to write, and the messages of LINT-06 and LINT-08 name the path
   pattern of the file the fix goes to
-- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening message names the fix and where it goes"
+- **Test:** `eslint-local-rules/hardening.cases.mjs` › "every hardening message names the fix and where it goes"
 
 #### Scenario: a fix leaves nothing to report
 
 - **GIVEN** every invalid case of a rule of this unit that declares a fix
 - **WHEN** the fix is applied and the rule runs again on the output
 - **THEN** the output parses and the rule reports nothing on the code it fixed
-- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening fix leaves code its rule no longer reports"
+- **Test:** `eslint-local-rules/hardening.cases.mjs` › "every hardening fix leaves code its rule no longer reports"
 
 #### Scenario: the recipes
 
 - **GIVEN** every rule this spec states, `docs/code-standards.md` and the `arch` skill
 - **WHEN** the test reads each rule's URL, the section it names and the skill
 - **THEN** every section holds a wrong and a right fence, and the skill links every section
-- **Test:** `eslint-local-rules/index.test.mjs` › "every hardening rule has its recipe, and the arch skill points to it"
+- **Test:** `eslint-local-rules/hardening.cases.mjs` › "every hardening rule has its recipe, and the arch skill points to it"
 
 #### Scenario: the one-file check
 
@@ -583,18 +610,18 @@ fragment that is no whole file is fenced as `text`, never as TypeScript.
 - **GIVEN** the eight scaffolding skills of this repository
 - **WHEN** the golden test fills and lints every TypeScript fence
 - **THEN** every fence parses and has no finding of this unit's rules
-- **Test:** `eslint-local-rules/index.test.mjs` › "every scaffolding skill fence passes the hardening rules"
+- **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "every scaffolding skill fence passes the hardening rules"
 
 #### Scenario: a fence that breaks a rule
 
 - **GIVEN** a planted skill whose component fence declares an interface and a `let`
 - **WHEN** the golden test runs on it
 - **THEN** it names the skill, the fence and both findings, and fails
-- **Test:** `eslint-local-rules/index.test.mjs` › "a scaffolding fence that breaks a hardening rule fails the golden test"
+- **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "a scaffolding fence that breaks a hardening rule fails the golden test"
 
 #### Scenario: a fence with no file
 
 - **GIVEN** a planted skill with a TypeScript fence whose first line names no file
 - **WHEN** the golden test runs on it
 - **THEN** it names the fence as one it cannot place, and fails
-- **Test:** `eslint-local-rules/index.test.mjs` › "a scaffolding fence that names no file fails closed"
+- **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "a scaffolding fence that names no file fails closed"

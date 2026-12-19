@@ -28,3 +28,10 @@ sequence of awaits survives `local/no-loop` (harness/lint-rules, LINT-05).
 - **WHEN** `runSequentially` runs them
 - **THEN** it rejects with that error, and the third `run` never starts
 - **Test:** `packages/tooling/src/__tests__/run-sequentially.test.mjs` › "the first failure rejects and starts no later item"
+
+#### Scenario: nothing to run
+
+- **GIVEN** an empty list of items
+- **WHEN** `runSequentially` runs
+- **THEN** it resolves to an empty list and never calls `run`
+- **Test:** `packages/tooling/src/__tests__/run-sequentially.test.mjs` › "no items resolve to no results"
