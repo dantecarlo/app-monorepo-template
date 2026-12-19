@@ -3,7 +3,7 @@
 > **Governs:** `packages/core/src`
 > **ID prefix:** `CORE`
 > **Derived from:** `AGENTS.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `docs/maps/global-map.md`, `docs/decisions/0006-data-access-layering.md`
-> **Verified against the code:** 2026-12-04 at `2d4fa6b0`
+> **Verified against the code:** 2026-12-19 at `314ac37b`
 
 ## Purpose
 
@@ -24,7 +24,7 @@ in apps/web and apps/mobile; the key-value storage over AsyncStorage in apps/mob
 The core package SHALL build an `AppError` as an `Error` named `AppError` whose `message` is its
 `code`, carrying the `code` and the optional `messageKey` it is given.
 
-**Evidence:** `packages/core/src/errors/AppError.helper.ts:11-15`
+**Evidence:** `packages/core/src/errors/AppError.helper.ts:7-11`
 
 #### Scenario: the message is the code
 
@@ -51,7 +51,7 @@ The core package SHALL build an `AppError` as an `Error` named `AppError` whose 
 
 The core package SHALL set `cause` on an `AppError` only when the caller passes one.
 
-**Evidence:** `packages/core/src/errors/AppError.helper.ts:17-19`
+**Evidence:** `packages/core/src/errors/AppError.helper.ts:13-15`
 
 #### Scenario: a cause is passed
 
@@ -72,7 +72,7 @@ The core package SHALL set `cause` on an `AppError` only when the caller passes 
 The core package SHALL keep `AppError` on the prototype chain of every instance, so both
 `instanceof AppError` and `instanceof Error` hold for it.
 
-**Evidence:** `packages/core/src/errors/AppError.helper.ts:21`
+**Evidence:** `packages/core/src/errors/AppError.helper.ts:17`
 
 #### Scenario: an AppError is an Error
 
@@ -93,7 +93,7 @@ The core package SHALL keep `AppError` on the prototype chain of every instance,
 The core package SHALL return an `AppError` given to `buildServiceError` as the same instance,
 before any mapper is consulted.
 
-**Evidence:** `packages/core/src/errors/buildServiceError.helper.ts:17`
+**Evidence:** `packages/core/src/errors/buildServiceError.helper.ts:12`
 
 #### Scenario: an AppError is built again
 
@@ -115,7 +115,7 @@ before any mapper is consulted.
 The core package SHALL turn an error the injected `IServiceErrorMapper` maps into an `AppError`
 with the mapper's code, the message key of that code and the raw error as `cause`.
 
-**Evidence:** `packages/core/src/errors/buildServiceError.helper.ts:19-27`
+**Evidence:** `packages/core/src/errors/buildServiceError.helper.ts:14-22`
 
 #### Scenario: the mapper recognizes the error
 
@@ -138,7 +138,7 @@ The core package SHALL turn any other thrown value, given no mapper or a mapper 
 null, into an `AppError` with the code `UNKNOWN`, the message key `helper.error.generic` and the
 value as `cause`.
 
-**Evidence:** `packages/core/src/errors/buildServiceError.helper.ts:30-35`
+**Evidence:** `packages/core/src/errors/buildServiceError.helper.ts:25-30`
 
 #### Scenario: a thrown string
 
@@ -166,12 +166,12 @@ value as `cause`.
 The core package SHALL define the service error codes `FORBIDDEN`, `NETWORK_ERROR`, `NOT_FOUND`,
 `SERVER_ERROR` and `UNKNOWN`, each mapped to a message key under `helper.error`.
 
-**Evidence:** `packages/core/src/errors/serviceError.type.ts:1-7`,
-`packages/core/src/errors/serviceError.type.ts:12-21`
+**Evidence:** `packages/core/src/errors/serviceError.constant.ts:3-9`,
+`packages/core/src/errors/serviceError.constant.ts:11-20`
 
 #### Scenario: every code has a key
 
-- **GIVEN** the codes of `ServiceErrorCodeEnum`
+- **GIVEN** the codes of `SERVICE_ERROR_CODE`
 - **WHEN** each is looked up in `SERVICE_ERROR_MESSAGE_KEY_BY_CODE`
 - **THEN** every code has a non-empty message key
 - **Test:** `packages/core/src/errors/__tests__/buildServiceError.helper.test.ts` › "exposes a message key for every service error code"
@@ -195,7 +195,7 @@ The core package SHALL define the service error codes `FORBIDDEN`, `NETWORK_ERRO
 The core package SHALL keep a query-key segment only when it is a string the caller lists in
 `structuralSegments`, and replace every other segment with `[redacted]`.
 
-**Evidence:** `packages/core/src/observability/sanitizeQueryKey.helper.ts:25-35`
+**Evidence:** `packages/core/src/observability/sanitizeQueryKey.helper.ts:21-31`
 
 #### Scenario: registered segments
 
@@ -245,7 +245,7 @@ The core package SHALL keep a query-key segment only when it is a string the cal
 The core package SHALL return one sanitized segment for each segment of an array query key, and
 the single segment `[redacted]` for a key that is not an array.
 
-**Evidence:** `packages/core/src/observability/sanitizeQueryKey.helper.ts:29-34`
+**Evidence:** `packages/core/src/observability/sanitizeQueryKey.helper.ts:25-30`
 
 #### Scenario: a key that is not an array
 
@@ -321,8 +321,8 @@ The core package SHALL provide `createPublicImageDelivery`, which builds every i
 or not, as its `baseUrl` and the path joined by exactly one slash, or as the path unchanged when
 no `baseUrl` is set.
 
-**Evidence:** `packages/core/src/ports/image-delivery/createPublicImageDelivery.helper.ts:18-20`,
-`packages/core/src/ports/image-delivery/createPublicImageDelivery.helper.ts:22-31`
+**Evidence:** `packages/core/src/ports/image-delivery/createPublicImageDelivery.helper.ts:15-17`,
+`packages/core/src/ports/image-delivery/createPublicImageDelivery.helper.ts:19-28`
 
 #### Scenario: no base URL
 
@@ -351,7 +351,7 @@ The core package SHALL provide `createPassthroughOriginGuard`, whose `assertTrus
 `trusted` true with the reason `not_configured` whatever the headers hold.
 
 **Evidence:** `packages/core/src/ports/origin-guard/createPassthroughOriginGuard.helper.ts:5-8`,
-`packages/core/src/ports/origin-guard/originGuardReason.type.ts:1-5`
+`packages/core/src/ports/origin-guard/originGuardReason.constant.ts:1-5`
 
 #### Scenario: no origin header
 
@@ -364,7 +364,7 @@ The core package SHALL provide `createPassthroughOriginGuard`, whose `assertTrus
 
 - **GIVEN** headers that hold any value
 - **WHEN** the passthrough guard asserts the origin
-- **THEN** the result has the reason `OriginGuardReasonEnum.NOT_CONFIGURED`
+- **THEN** the result has the reason `ORIGIN_GUARD_REASON.NOT_CONFIGURED`
 - **Test:** `packages/core/src/ports/origin-guard/__tests__/createPassthroughOriginGuard.helper.test.ts` › "assertTrustedOrigin reports the NOT_CONFIGURED reason"
 
 ### Requirement: CORE-15 — A no-op observability default
@@ -407,10 +407,10 @@ record nothing and return `undefined`.
 The core package SHALL pass every context, user and breadcrumb payload that
 `createConsoleObservability` logs through `scrubPII` before it is written.
 
-**Evidence:** `packages/core/src/ports/observability/createConsoleObservability.helper.ts:35`,
-`packages/core/src/ports/observability/createConsoleObservability.helper.ts:45`,
-`packages/core/src/ports/observability/createConsoleObservability.helper.ts:58`,
-`packages/core/src/ports/observability/createConsoleObservability.helper.ts:74`
+**Evidence:** `packages/core/src/ports/observability/createConsoleObservability.helper.ts:39`,
+`packages/core/src/ports/observability/createConsoleObservability.helper.ts:49`,
+`packages/core/src/ports/observability/createConsoleObservability.helper.ts:62`,
+`packages/core/src/ports/observability/createConsoleObservability.helper.ts:78`
 
 #### Scenario: an error context
 
@@ -446,7 +446,7 @@ The core package SHALL reduce the error that `createConsoleObservability` captur
 and `message`, or to `String(error)` for a value that is not an `Error`, leaving out its stack
 and its cause.
 
-**Evidence:** `packages/core/src/ports/observability/createConsoleObservability.helper.ts:16-21`
+**Evidence:** `packages/core/src/ports/observability/createConsoleObservability.helper.ts:16-25`
 
 #### Scenario: an error with a stack and a cause
 
@@ -469,10 +469,10 @@ The core package SHALL write `captureError`, and `captureMessage` at the level `
 `fatal`, to `hostConsole.error`, and every other call of `createConsoleObservability` to
 `hostConsole.warn`.
 
-**Evidence:** `packages/core/src/ports/observability/createConsoleObservability.helper.ts:48`,
-`packages/core/src/ports/observability/createConsoleObservability.helper.ts:62-69`,
-`packages/core/src/ports/observability/createConsoleObservability.helper.ts:39`,
-`packages/core/src/ports/observability/createConsoleObservability.helper.ts:75`
+**Evidence:** `packages/core/src/ports/observability/createConsoleObservability.helper.ts:52`,
+`packages/core/src/ports/observability/createConsoleObservability.helper.ts:66-73`,
+`packages/core/src/ports/observability/createConsoleObservability.helper.ts:43`,
+`packages/core/src/ports/observability/createConsoleObservability.helper.ts:79`
 
 #### Scenario: an error is captured
 
@@ -484,21 +484,21 @@ The core package SHALL write `captureError`, and `captureMessage` at the level `
 #### Scenario: a message at the error level
 
 - **GIVEN** the console adapter
-- **WHEN** it captures a message at `ObservabilityLevelEnum.ERROR`
+- **WHEN** it captures a message at `OBSERVABILITY_LEVEL.ERROR`
 - **THEN** `hostConsole.error` is called once and `hostConsole.warn` is not
 - **Test:** `packages/core/src/ports/observability/__tests__/createConsoleObservability.helper.test.ts` › "captureMessage with ERROR level calls console.error"
 
 #### Scenario: a message at the info level
 
 - **GIVEN** the console adapter
-- **WHEN** it captures a message at `ObservabilityLevelEnum.INFO`
+- **WHEN** it captures a message at `OBSERVABILITY_LEVEL.INFO`
 - **THEN** `hostConsole.warn` is called once and `hostConsole.error` is not
 - **Test:** `packages/core/src/ports/observability/__tests__/createConsoleObservability.helper.test.ts` › "captureMessage with INFO level calls console.warn"
 
 #### Scenario: a message at the fatal level
 
 - **GIVEN** the console adapter
-- **WHEN** it captures a message at `ObservabilityLevelEnum.FATAL`
+- **WHEN** it captures a message at `OBSERVABILITY_LEVEL.FATAL`
 - **THEN** `hostConsole.error` is called
 - **Test:** Not covered — no test captures a message at the fatal level.
 
@@ -507,10 +507,10 @@ The core package SHALL write `captureError`, and `captureMessage` at the level `
 The core package SHALL make every method of `createConsoleObservability` built with `isEnabled`
 false return without writing to the console.
 
-**Evidence:** `packages/core/src/ports/observability/createConsoleObservability.helper.ts:32`,
-`packages/core/src/ports/observability/createConsoleObservability.helper.ts:43`,
-`packages/core/src/ports/observability/createConsoleObservability.helper.ts:56`,
-`packages/core/src/ports/observability/createConsoleObservability.helper.ts:73`
+**Evidence:** `packages/core/src/ports/observability/createConsoleObservability.helper.ts:36`,
+`packages/core/src/ports/observability/createConsoleObservability.helper.ts:47`,
+`packages/core/src/ports/observability/createConsoleObservability.helper.ts:60`,
+`packages/core/src/ports/observability/createConsoleObservability.helper.ts:77`
 
 #### Scenario: an error while disabled
 
@@ -546,7 +546,7 @@ The core package SHALL export `PII_KEYS`, the field names it treats as sensitive
 refresh tokens, API keys, authorization, cookie and set-cookie, email, full name, JWT, password,
 payer name, phone and phone number, raw text, secret, session and token, without `name`.
 
-**Evidence:** `packages/core/src/utils/scrubPII.helper.ts:33-56`
+**Evidence:** `packages/core/src/utils/scrubPII.constant.ts:7-30`
 
 #### Scenario: personal and credential keys
 
@@ -576,8 +576,8 @@ The core package SHALL replace with `[redacted]` the whole value of every key th
 and stripped of every character that is not a letter or a digit, equals a `PII_KEYS` member
 normalized the same way.
 
-**Evidence:** `packages/core/src/utils/scrubPII.helper.ts:58-68`,
-`packages/core/src/utils/scrubPII.helper.ts:90`
+**Evidence:** `packages/core/src/utils/scrubPII.constant.ts:5`, `packages/core/src/utils/scrubPII.helper.ts:44-52`,
+`packages/core/src/utils/scrubPII.helper.ts:69`
 
 #### Scenario: an upper-case key
 
@@ -619,7 +619,7 @@ normalized the same way.
 The core package SHALL apply the redaction at every depth of nested objects and arrays, building
 new objects and arrays, and return primitives, null and undefined as they are.
 
-**Evidence:** `packages/core/src/utils/scrubPII.helper.ts:77-101`
+**Evidence:** `packages/core/src/utils/scrubPII.helper.ts:56-80`
 
 #### Scenario: a deep object
 
@@ -675,8 +675,8 @@ before `beforeSend` runs, which covers every place the apps put a scrubbed value
 
 <!-- endregion sentry -->
 
-**Evidence:** `packages/core/src/utils/scrubPII.helper.ts:77-101`,
-`packages/core/src/utils/scrubPII.helper.ts:18-25`
+**Evidence:** `packages/core/src/utils/scrubPII.helper.ts:56-80`,
+`packages/core/src/utils/scrubPII.helper.ts:19-26`
 
 #### Scenario: an object that holds itself
 
@@ -714,7 +714,7 @@ before `beforeSend` runs, which covers every place the apps put a scrubbed value
 The core package SHALL reach the host console only through `hostConsole`, which types its
 `error` and `warn` members and nothing else, under the ES2022 library with no DOM or Node types.
 
-**Evidence:** `packages/core/src/utils/hostConsole.helper.ts:16-24`, `tsconfig.base.json:5`
+**Evidence:** `packages/core/src/utils/hostConsole.type.ts:1-4`, `packages/core/src/utils/hostConsole.helper.ts:18-21`, `tsconfig.base.json:5`
 
 #### Scenario: the seam resolves in the runtime
 
@@ -735,7 +735,7 @@ The core package SHALL reach the host console only through `hostConsole`, which 
 The core package SHALL import, in its production files, nothing from outside itself: no
 package, no `@/` alias, no `#` key but `#src/`, and no `node:` builtin.
 
-**Evidence:** `eslint-local-rules/index.mjs:541-568`, `eslint.config.mjs:304-306`,
+**Evidence:** `eslint-local-rules/index.mjs:394-421`, `eslint.config.mjs:306-308`,
 `packages/core/package.json:12-14`
 
 #### Scenario: a framework import
@@ -780,7 +780,7 @@ contract of packages/tooling: the no-op adapter hands nothing on, and the consol
 every payload scrubbed, logs nothing while switched off, and logs a `null` user on
 `setUser(null)`.
 
-**Evidence:** `packages/core/src/ports/observability/createNoopObservability.helper.ts:3-8`, `packages/core/src/ports/observability/createConsoleObservability.helper.ts:23-77`
+**Evidence:** `packages/core/src/ports/observability/createNoopObservability.helper.ts:3-8`, `packages/core/src/ports/observability/createConsoleObservability.helper.ts:27-81`
 
 #### Scenario: the no-op adapter
 
@@ -799,15 +799,15 @@ every payload scrubbed, logs nothing while switched off, and logs a `null` user 
 ### Requirement: CORE-27 — The consent port
 
 The core package SHALL declare the consent port, `IConsentPort`, whose `grant`, `revoke` and
-`getStatus` each return a promise, and `ConsentStatusEnum` with the statuses `granted`,
+`getStatus` each return a promise, and `CONSENT_STATUS` with the statuses `granted`,
 `denied`, `pending` and `not-required`, both exported from its barrel and free of any vendor.
 
-**Evidence:** `packages/core/src/ports/consent/IConsentPort.type.ts:5-9`, `packages/core/src/ports/consent/consentStatus.type.ts:3-11`, `packages/core/src/index.ts:55-57`
+**Evidence:** `packages/core/src/ports/consent/IConsentPort.type.ts:5-9`, `packages/core/src/ports/consent/consentStatus.constant.ts:3-8`, `packages/core/src/index.ts:54-55`
 
 #### Scenario: the statuses
 
 - **GIVEN** the core barrel
-- **WHEN** `ConsentStatusEnum` is read
+- **WHEN** `CONSENT_STATUS` is read
 - **THEN** it holds exactly `granted`, `denied`, `pending` and `not-required`
 - **Test:** `packages/core/src/ports/consent/__tests__/consentStatus.type.test.ts` › "names the four consent statuses"
 
@@ -829,7 +829,7 @@ The core package SHALL declare the key-value storage port, `IKeyValueStoragePort
 `createMemoryKeyValueStorage`, a vendor-free implementation that holds its values in memory,
 each storage apart from every other, both exported from its barrel.
 
-**Evidence:** `packages/core/src/ports/storage/IKeyValueStoragePort.type.ts:1-16`, `packages/core/src/ports/storage/createMemoryKeyValueStorage.helper.ts:11-26`, `packages/core/src/index.ts:86-91`
+**Evidence:** `packages/core/src/ports/storage/IKeyValueStoragePort.type.ts:1-16`, `packages/core/src/ports/storage/createMemoryKeyValueStorage.helper.ts:11-26`, `packages/core/src/index.ts:85-90`
 
 #### Scenario: a value and a missing key
 
@@ -860,7 +860,7 @@ name outside the union does not compile. The template's union SHALL hold `contro
 `screen_viewed`. `createNoopAnalytics` SHALL return a port that accepts every event and sends
 nothing. With no control id list, `TControlId` is `never` and `control_pressed` does not compile.
 
-**Evidence:** `packages/core/src/ports/analytics/analyticsEvent.type.ts:10`, `packages/core/src/ports/analytics/IAnalyticsPort.type.ts:10`, `packages/core/src/ports/analytics/createNoopAnalytics.helper.ts:5`
+**Evidence:** `packages/core/src/ports/analytics/analyticsEvent.constant.ts:10`, `packages/core/src/ports/analytics/IAnalyticsPort.type.ts:10`, `packages/core/src/ports/analytics/createNoopAnalytics.helper.ts:5`
 
 #### Scenario: an event outside the closed list
 
@@ -900,7 +900,7 @@ closed set and a missing required key do not compile. `pickTrackedProperties` SH
 shapes at run time and drop a key the event does not declare, a closed value outside its set and
 a value of another type, so a pre-built object or a cast cannot carry one past the adapter.
 
-**Evidence:** `packages/core/src/ports/analytics/analyticsProperties.constant.ts:22`, `packages/core/src/ports/analytics/analyticsProperties.type.ts:78`, `packages/core/src/ports/analytics/pickTrackedProperties.helper.ts:12`, `packages/core/src/ports/analytics/pickPropertiesByShape.helper.ts:33`
+**Evidence:** `packages/core/src/ports/analytics/analyticsProperties.constant.ts:20`, `packages/core/src/ports/analytics/analyticsProperties.type.ts:78`, `packages/core/src/ports/analytics/pickTrackedProperties.helper.ts:12`, `packages/core/src/ports/analytics/pickPropertiesByShape.helper.ts:31`
 
 #### Scenario: a property the event does not declare
 
@@ -948,7 +948,7 @@ classifier `({ error }) => AppError` called with the answer's error. When the qu
 `query` throws before it answers, it SHALL throw the `AppError` `buildServiceError` makes of it,
 so an `AppError` passes through unchanged.
 
-**Evidence:** `packages/core/src/errors/runQuery.helper.ts:9-35`, `packages/core/src/errors/runQuery.type.ts:26-30`, `packages/core/src/errors/runCall.helper.ts:11-19`, `packages/core/src/index.ts:7`
+**Evidence:** `packages/core/src/errors/runQuery.helper.ts:9-35`, `packages/core/src/errors/runQuery.type.ts:24-28`, `packages/core/src/errors/runCall.helper.ts:11-19`, `packages/core/src/index.ts:7`
 
 #### Scenario: an answer with no error
 
@@ -1002,7 +1002,7 @@ port's call, and resolves to the value its promise resolves to; when that promis
 `call` throws before it returns one, it SHALL throw the `AppError` `buildServiceError` makes of
 it, so an `AppError` the port names passes through unchanged.
 
-**Evidence:** `packages/core/src/errors/runCall.helper.ts:11-19`, `packages/core/src/errors/runQuery.type.ts:32-38`, `packages/core/src/index.ts:6`
+**Evidence:** `packages/core/src/errors/runCall.helper.ts:11-19`, `packages/core/src/errors/runQuery.type.ts:30-36`, `packages/core/src/index.ts:6`
 
 #### Scenario: a call that resolves
 
@@ -1029,6 +1029,6 @@ it, so an `AppError` the port names passes through unchanged.
 
 ## Open questions
 
-- **Q4** — `docs/code-standards.md:768` has services throw an `AppError` with a `messageKey`, a
-  `code` and an optional `cause`, but `packages/core/src/errors/AppError.helper.ts:4` makes
+- **Q4** — `docs/code-standards.md:923` has services throw an `AppError` with a `messageKey`, a
+  `code` and an optional `cause`, but `packages/core/src/errors/AppError.type.ts:4` makes
   `messageKey` optional too. See CORE-01.
