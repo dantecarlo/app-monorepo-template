@@ -233,6 +233,73 @@ These categories should be synced proactively:
 
 ---
 
+## Adopting the hardening rules
+
+The rules that hold every file to one standard, with no exclusion and no
+allowlist (`docs/code-standards.md` §1.1, §3.1, §4, §5, §9, §11 and §20). Take
+them in this order:
+
+1. Copy `eslint-local-rules/`, `eslint.config.mjs`, `eslint.rules.mjs`,
+   `scripts/verify-no-force.*` with its `scripts/no-force-sweep.*` modules and
+   the steps `lint:tooling`, `verify:no-force` and
+   `verify:no-force:test` of `.agents/contracts/gates.json`.
+2. In `HARDENING_RULES` of `eslint-local-rules/rule-sets.constant.mjs`, keep only
+   the rules the project already passes. Lint one package at a time with the
+   others turned on from the command line, and fix the code it names:
+   `pnpm exec eslint <package> --rule '{"local/no-let":"error"}'`.
+3. Turn a rule on once the whole repository passes it. Each message names the
+   fix and the file it goes to, and links its recipe.
+4. Copy the scaffolding skills last: their golden test needs every rule on.
+
+What changes its name or its shape:
+
+| Before                                             | After                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------ |
+| `local/suffix-contract`                            | `local/constant-placement` and `local/type-placement`, on every file |
+| `local/single-object-params` at `warn`, with lists of allowed names | at `error`, tests and tooling included: the callee, the JSX attribute or a package's type decides |
+| `ServiceErrorCodeEnum`, `AnalyticsEventEnum`, `ConsentStatusEnum`, `ObservabilityLevelEnum`, `OriginGuardReasonEnum` of `@app/core` | `SERVICE_ERROR_CODE`, `ANALYTICS_EVENT`, `CONSENT_STATUS`, `OBSERVABILITY_LEVEL`, `ORIGIN_GUARD_REASON`; a real `enum` keeps its name |
+| `scrubPII(value)`                                  | `scrubPII({ input: value })`                                 |
+| `t('auth.title', { count })`                       | `t({ key: 'auth.title', params: { count } })`                |
+| `useUiStore(selectX)`, `selectX = (s) => s.x`      | `useUiStore({ select: selectX })`, `selectX = ({ state }) => state.x` |
+| `ITEMS_QUERY_KEYS`                                 | `itemsQueryKeys`: an object that holds functions is behaviour |
+| An `await` inside a loop                           | `runSequentially` of `@app/tooling/run-sequentially`         |
+
+<!-- region i18n -->
+
+- `LanguageEnum` and `resources` of `@app/i18n` are `LANGUAGE` and `RESOURCES`.
+
+<!-- endregion i18n -->
+
+<!-- region cloudflare -->
+
+- `SignedImageUrlRejectionEnum` of `@app/cloudflare` is
+  `SIGNED_IMAGE_URL_REJECTION`.
+
+<!-- endregion cloudflare -->
+
+<!-- region design-tokens -->
+
+- The exports of `@app/tokens` are ALL_CAPS: `COLORS`, `THEMES`, `THEME` (was
+  `ThemeEnum`), `SPACING`, `FONT_SIZE`, `RN_SHADOWS` and the rest.
+
+<!-- endregion design-tokens -->
+
+A file Node loads by itself, such as a framework config, a git hook or a gate,
+imports its new `*.constant.*` sibling by a relative path: no alias resolves
+there.
+
+<!-- region template-maintainer -->
+
+In Certifipago the template's rules take the place of its own: `local/no-let`
+and `local/no-loop` of #1025 keep their names, `local/module-constant-placement`
+becomes `local/constant-placement`, and its `STRICT_ES_AREAS` goes, since the
+rules hold every area. `verify:no-force` replaces the `force-option` scripts of
+#1026 and its `removeIfPresent`.
+
+<!-- endregion template-maintainer -->
+
+---
+
 ## What to propagate carefully
 
 These categories require manual review:
