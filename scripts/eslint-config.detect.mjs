@@ -37,7 +37,7 @@ export {
 
 // `apps/<app>/package.json` or `packages/<package>/package.json`: the
 // manifest of a workspace package, as a repository-relative path.
-export const isWorkspaceManifest = (path) => {
+export const isWorkspaceManifest = ({ path }) => {
   const parts = path.split('/')
   return (
     parts.length === WORKSPACE_MANIFEST_DEPTH &&
@@ -58,7 +58,7 @@ export const declaredPackages = ({ manifest }) =>
     )
   ].sort()
 
-const isPlainObject = (value) =>
+const isPlainObject = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
 // `{ manifest }` for a package.json that reads as a JSON object, else
@@ -80,7 +80,7 @@ export const readManifestAt = ({ path, root }) => {
   const parsed = guarded({ run: () => JSON.parse(text.value), verb: 'parsed' })
   if (parsed.problem) return { problem: parsed.problem }
   const manifest = parsed.value
-  return isPlainObject(manifest)
+  return isPlainObject({ value: manifest })
     ? { manifest }
     : { problem: 'is not a JSON object' }
 }

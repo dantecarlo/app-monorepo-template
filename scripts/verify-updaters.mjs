@@ -65,12 +65,12 @@ export {
   UPDATER_KEYS
 } from './verify-updaters.constant.mjs'
 
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
+const isText = ({ value }) => typeof value === 'string' && value.trim() !== ''
 
-const isObject = (value) =>
+const isObject = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
-const quoted = (value) => JSON.stringify(value)
+const quoted = ({ value }) => JSON.stringify(value)
 
 const keyList = UPDATER_KEYS.join(', ')
 const keySentence = `${UPDATER_KEYS.slice(0, -1).join(', ')} and ${UPDATER_KEYS.at(-1)}`
@@ -129,12 +129,12 @@ const commandProblems = ({ field, scripts, value }) => {
   const script = scriptOf({ command: value })
   if (script === null) {
     return [
-      `${field} ${quoted(value)} is not pnpm <script>, one root script and no argument`
+      `${field} ${quoted({ value })} is not pnpm <script>, one root script and no argument`
     ]
   }
   if (scripts instanceof Error || Object.hasOwn(scripts, script)) return []
   return [
-    `${field} ${quoted(value)} runs the script ${script}, which the root ${PACKAGE_FILE} does not define`
+    `${field} ${quoted({ value })} runs the script ${script}, which the root ${PACKAGE_FILE} does not define`
   ]
 }
 
@@ -146,7 +146,7 @@ const runsInProblems = ({ value }) => {
     .filter((place) => !PLACES.includes(place))
     .map(
       (place) =>
-        `runsIn ${quoted(place)} is not one of ${PLACES.join(', ')}`
+        `runsIn ${quoted({ value: place })} is not one of ${PLACES.join(', ')}`
     )
 }
 
@@ -157,7 +157,7 @@ const ruleSource = ({ rule }) =>
 
 const writesProblems = ({ entry, policyReadable, policy }) => {
   const { proposal, writes } = entry
-  if (!Array.isArray(writes) || !writes.every(isText)) {
+  if (!Array.isArray(writes) || !writes.every((value) => isText({ value }))) {
     return ['writes must be a list of repository-relative paths']
   }
   return writes.flatMap((path) => {
@@ -185,42 +185,42 @@ const writesProblems = ({ entry, policyReadable, policy }) => {
 // The problems of one entry, judged alone, without the name it is reported
 // under.
 const entryProblems = ({ entry, policy, policyReadable, scripts }) => {
-  const has = (key) => Object.hasOwn(entry, key)
+  const has = ({ key }) => Object.hasOwn(entry, key)
   return [
     ...Object.keys(entry)
       .filter((key) => !UPDATER_KEYS.includes(key))
       .map(
         (key) =>
-          `key ${quoted(key)} is not one an updater knows (${keyList})`
+          `key ${quoted({ value: key })} is not one an updater knows (${keyList})`
       ),
-    ...UPDATER_KEYS.filter((key) => !has(key)).map(
+    ...UPDATER_KEYS.filter((key) => !has({ key })).map(
       (key) => `has no ${key}; every updater declares ${keySentence}`
     ),
-    ...(has('id') && !(isText(entry.id) && KEBAB.test(entry.id))
+    ...(has({ key: 'id' }) && !(isText({ value: entry.id }) && KEBAB.test(entry.id))
       ? [
           'id must be kebab-case (lower-case words joined by -), since it names the branch updates/<id>'
         ]
       : []),
-    ...(has('command')
+    ...(has({ key: 'command' })
       ? commandProblems({ field: 'command', scripts, value: entry.command })
       : []),
-    ...(has('verify')
+    ...(has({ key: 'verify' })
       ? Array.isArray(entry.verify)
         ? entry.verify.flatMap((value) =>
             commandProblems({ field: 'verify', scripts, value })
           )
         : ['verify must be a list of pnpm <script> commands']
       : []),
-    ...(has('runsIn') ? runsInProblems({ value: entry.runsIn }) : []),
+    ...(has({ key: 'runsIn' }) ? runsInProblems({ value: entry.runsIn }) : []),
     ...NAME_KEYS.filter(
       (key) =>
-        has(key) &&
-        !(Array.isArray(entry[key]) && entry[key].every(isText))
+        has({ key }) &&
+        !(Array.isArray(entry[key]) && entry[key].every((value) => isText({ value })))
     ).map((key) => `${key} must be a list of non-empty names`),
-    ...(has('writes')
+    ...(has({ key: 'writes' })
       ? writesProblems({ entry, policy, policyReadable })
       : []),
-    ...(has('proposal') && typeof entry.proposal !== 'boolean'
+    ...(has({ key: 'proposal' }) && typeof entry.proposal !== 'boolean'
       ? ['proposal must be true or false']
       : [])
   ]
@@ -230,13 +230,13 @@ const finding = ({ detail, id }) => ({ detail, id })
 
 const registryProblems = ({ registry }) => {
   if (registry instanceof Error) return [registry.message]
-  if (!isObject(registry)) return [`${UPDATERS_FILE} holds no object`]
+  if (!isObject({ value: registry })) return [`${UPDATERS_FILE} holds no object`]
   return [
     ...Object.keys(registry)
       .filter((key) => !REGISTRY_KEYS.includes(key))
       .map(
         (key) =>
-          `${UPDATERS_FILE}: key ${quoted(key)} is not one the registry knows (${REGISTRY_KEYS.join(', ')})`
+          `${UPDATERS_FILE}: key ${quoted({ value: key })} is not one the registry knows (${REGISTRY_KEYS.join(', ')})`
       ),
     ...(Array.isArray(registry.updaters)
       ? []
@@ -247,7 +247,7 @@ const registryProblems = ({ registry }) => {
 const duplicateProblems = ({ updaters }) => {
   const seen = new Set()
   return updaters
-    .filter((entry) => isObject(entry) && isText(entry.id))
+    .filter((entry) => isObject({ value: entry }) && isText({ value: entry.id }))
     .flatMap(({ id }) => {
       if (!seen.has(id)) {
         seen.add(id)
@@ -272,13 +272,13 @@ export const analyzeUpdaters = ({ policy, registry, scripts }) => {
       : [`${policyProblem}, so no written path can be classified`])
   ].map((detail) => finding({ detail, id: UPDATERS_FILE }))
   const updaters =
-    isObject(registry) && Array.isArray(registry.updaters)
+    isObject({ value: registry }) && Array.isArray(registry.updaters)
       ? registry.updaters
       : []
   const single = updaters.flatMap((entry, index) => {
     const name =
-      isObject(entry) && isText(entry.id) ? entry.id : `updater ${index + 1}`
-    if (!isObject(entry)) {
+      isObject({ value: entry }) && isText({ value: entry.id }) ? entry.id : `updater ${index + 1}`
+    if (!isObject({ value: entry })) {
       return [
         finding({
           detail: `${UPDATERS_FILE}: ${name} is not an object`,
@@ -325,11 +325,11 @@ const main = () => {
   const context = collectContext({ root: resolve(values.root) })
   const { policy, registry } = context
   const updaters =
-    isObject(registry) && Array.isArray(registry.updaters)
+    isObject({ value: registry }) && Array.isArray(registry.updaters)
       ? registry.updaters
       : []
   const written = updaters
-    .filter(isObject)
+    .filter((value) => isObject({ value }))
     .flatMap(({ writes }) => (Array.isArray(writes) ? writes : [])).length
   const globs =
     policyProblemOf({ policy }) === null ? policy.ruleFiles.length : 0

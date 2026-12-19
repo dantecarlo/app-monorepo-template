@@ -58,7 +58,7 @@ const docWith = ({ fence = '```yaml', line }) =>
 
 const context =
   ({ docs = {}, workflows = {} }) =>
-  () => ({
+  ({
     docs: Object.entries(docs).map(([path, text]) => ({ path, text })),
     workflows: Object.entries(workflows).map(([path, text]) => ({
       path,
@@ -68,7 +68,7 @@ const context =
 
 export const cases = [
   {
-    context: context({
+    context: () => context({
       docs: { [DOC]: docWith({ line: '    runs-on: ubuntu-latest' }) },
       workflows: { [CI]: workflowWith() }
     }),
@@ -76,7 +76,7 @@ export const cases = [
     name: 'a workflow and a doc with no continue-on-error pass'
   },
   {
-    context: context({
+    context: () => context({
       workflows: {
         [CI]: workflowWith({ line: '    continue-on-error: true' })
       }
@@ -85,7 +85,7 @@ export const cases = [
     name: 'a job that carries continue-on-error is refused'
   },
   {
-    context: context({
+    context: () => context({
       workflows: {
         [CI]: workflowWith().replace(
           '      - run: pnpm test',
@@ -97,7 +97,7 @@ export const cases = [
     name: 'a step that carries continue-on-error, an expression too, is refused'
   },
   {
-    context: context({
+    context: () => context({
       workflows: {
         [CI]: workflowWith({ line: "    'continue-on-error': true" })
       }
@@ -106,7 +106,7 @@ export const cases = [
     name: 'a quoted continue-on-error key is refused'
   },
   {
-    context: context({
+    context: () => context({
       workflows: {
         [CI]: workflowWith({ line: '    continue-on-error: false' })
       }
@@ -115,14 +115,14 @@ export const cases = [
     name: 'continue-on-error: false lets no failure through, and passes'
   },
   {
-    context: context({
+    context: () => context({
       docs: { [DOC]: docWith({ line: '    continue-on-error: true' }) }
     }),
     expected: 1,
     name: 'a fenced yaml block of a doc that carries continue-on-error is refused'
   },
   {
-    context: context({
+    context: () => context({
       docs: {
         [DOC]: docWith({ fence: '~~~yml', line: '    continue-on-error: true' })
       }
@@ -131,7 +131,7 @@ export const cases = [
     name: 'a ~~~yml fence is a yaml block too'
   },
   {
-    context: context({
+    context: () => context({
       docs: {
         [DOC]: docWith({ fence: '```text', line: '    continue-on-error: true' })
       }
@@ -140,7 +140,7 @@ export const cases = [
     name: 'a fence of another language is not judged'
   },
   {
-    context: context({
+    context: () => context({
       docs: {
         [DOC]: [
           'A job with `continue-on-error: true` is a skipped check.',
@@ -152,7 +152,7 @@ export const cases = [
     name: 'prose that names continue-on-error outside a fence is not judged'
   },
   {
-    context: context({
+    context: () => context({
       workflows: {
         [CI]: workflowWith().replace(
           '      - run: pnpm test',
@@ -182,7 +182,7 @@ const checks = [
       const [finding] = gate.run(
         context({
           docs: { [DOC]: docWith({ line: '    continue-on-error: true' }) }
-        })()
+        })
       )
       assert.equal(
         finding.detail,

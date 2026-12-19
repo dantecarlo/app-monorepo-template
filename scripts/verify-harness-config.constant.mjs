@@ -70,14 +70,13 @@ export const ROOT_POINTER = '#'
 
 export const CLOSED = '"additionalProperties": false'
 
-// JSON whitespace, the characters a number or a literal ends at, and the
-// width of an escape's first two characters, which the scan steps over.
-export const JSON_SPACE = [' ', '\t', '\n', '\r']
-
-export const VALUE_END = [',', ']', '}']
-
 export const QUOTE = '"'
 
-export const ESCAPE = '\\'
-
-export const ESCAPE_WIDTH = 2
+// What the scan of a JSON text steps over, each read from where it stands: a
+// run of whitespace, a whole string with its escapes, and a number or a
+// literal up to the character that ends it.
+export const JSON_TOKEN = {
+  scalar: /[^\s,\]}]*/uy,
+  space: /[ \t\n\r]*/uy,
+  string: /"(?:[^"\\]|\\.)*"/uy
+}

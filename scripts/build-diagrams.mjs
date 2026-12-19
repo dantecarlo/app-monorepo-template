@@ -100,9 +100,12 @@ if (specs.length === 0) {
   process.exit(0)
 }
 
-const stale = []
+// Compare line-ending agnostic: with core.autocrlf a Windows checkout holds
+// the committed file as CRLF while the renderer emits LF.
+const normalize = ({ text }) => (text ?? '').replace(/\r\n/g, '\n')
 
-for (const name of specs) {
+// The path of every output a check finds stale; a plain run writes each one.
+const stale = specs.flatMap((name) => {
   const specPath = join(DIAGRAM_DIR, name)
   const spec = JSON.parse(readFileSync(specPath, 'utf8'))
   const outPath = join(
@@ -156,17 +159,14 @@ for (const name of specs) {
       tokens
     })
     if (!checkOnly) writeFileSync(outPath, painted)
-
-    // Compare line-ending agnostic: with core.autocrlf a Windows checkout
-    // holds the committed file as CRLF while the renderer emits LF.
-    const normalize = (text) => (text ?? '').replace(/\r\n/g, '\n')
-    if (checkOnly && normalize(before) !== normalize(painted)) {
-      stale.push(outPath)
-    }
+    return checkOnly &&
+      normalize({ text: before }) !== normalize({ text: painted })
+      ? [outPath]
+      : []
   } finally {
     rmSync(scratch, { recursive: true })
   }
-}
+})
 
 if (checkOnly && stale.length > 0) {
   console.error(

@@ -66,16 +66,20 @@ const flowDepthOf = ({ text }) =>
 // it nests another collection. Quotes and expressions are kept whole.
 const flowEntriesOf = ({ body }) => {
   if (body.trim() === '') return []
-  const entries = ['']
-  for (const [token] of body.matchAll(FLOW_TOKEN)) {
-    if (OPENERS.has(token)) return null
-    if (token === ENTRY_SEPARATOR) {
-      entries.push('')
-    } else {
-      entries[entries.length - FIRST_LINE] += token
-    }
-  }
-  return entries.map((entry) => entry.trim())
+  const tokens = [...body.matchAll(FLOW_TOKEN)].map(([token]) => token)
+  if (tokens.some((token) => OPENERS.has(token))) return null
+  return tokens
+    .reduce(
+      (entries, token) =>
+        token === ENTRY_SEPARATOR
+          ? [...entries, '']
+          : [
+              ...entries.slice(0, NOT_FOUND),
+              `${entries.at(NOT_FOUND)}${token}`
+            ],
+      ['']
+    )
+    .map((entry) => entry.trim())
 }
 
 export const valueOf = ({ node }) =>
@@ -96,13 +100,17 @@ const isEmptyKey = ({ node }) =>
 // its column or deeper; an item closes those deeper, and a sibling item, but
 // stays under an empty key at its own column (`steps:` then `- run:`).
 const parentFor = ({ column, item, stack }) => {
-  const closes = (top) =>
+  const closes = ({ top }) =>
     item
       ? top.column > column ||
         (top.column === column && !isEmptyKey({ node: top }))
       : top.column >= column
-  while (stack.length > 1 && closes(stack.at(NOT_FOUND))) stack.pop()
-  return stack.at(NOT_FOUND)
+  // The root, the first entry, is never closed.
+  const open = stack.findLastIndex(
+    (top, at) => at === 0 || !closes({ top })
+  )
+  stack.splice(open + 1)
+  return stack[open]
 }
 
 export const readWorkflow = ({ text }) => {

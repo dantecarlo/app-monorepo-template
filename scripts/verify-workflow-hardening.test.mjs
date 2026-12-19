@@ -86,17 +86,17 @@ const workflowWith = ({
     ''
   ].join('\n')
 
-const workflows =
-  ({ files }) =>
-  () => ({
-    workflows: Object.entries(files).map(([path, text]) => ({
-      path,
-      text
-    }))
-  })
+const workflows = ({ files }) => ({
+  workflows: Object.entries(files).map(([path, text]) => ({
+    path,
+    text
+  }))
+})
 
-const one = (options) =>
-  workflows({ files: { [CI]: workflowWith(options) } })
+const one =
+  ({ options } = {}) =>
+  () =>
+    workflows({ files: { [CI]: workflowWith(options) } })
 
 const checkoutWith = ({ entry }) => [
   CHECKOUT,
@@ -106,7 +106,7 @@ const checkoutWith = ({ entry }) => [
 
 // A workflow triggered by `on` whose checkout takes one `with:` entry.
 const headCheckout = ({ entry, on = ON_TARGET }) =>
-  one({ checkout: checkoutWith({ entry }), on })
+  one({ options: { checkout: checkoutWith({ entry }), on } })
 
 const HEAD_REF_ENTRY = 'ref: ${{ github.head_ref }}'
 
@@ -118,83 +118,97 @@ export const cases = [
   },
   {
     context: one({
-      checkout: [
-        '      - uses: actions/checkout@v4',
-        ...CHECKOUT_STEP.slice(1)
-      ]
+      options: {
+        checkout: [
+          '      - uses: actions/checkout@v4',
+          ...CHECKOUT_STEP.slice(1)
+        ]
+      }
     }),
     expected: 1,
     name: 'an action pinned to a tag is refused'
   },
   {
-    context: one({ top: [] }),
+    context: one({ options: { top: [] } }),
     expected: 1,
     name: 'a workflow with no top-level permissions is refused'
   },
   ...['write-all', 'read-all'].flatMap((grant) => [
     {
-      context: one({ top: [`permissions: ${grant}`] }),
+      context: one({ options: { top: [`permissions: ${grant}`] } }),
       expected: 1,
       name: `a workflow that grants ${grant} is refused`
     },
     {
-      context: one({ validate: [`    permissions: ${grant}`] }),
+      context: one({
+        options: { validate: [`    permissions: ${grant}`] }
+      }),
       expected: 1,
       name: `a job that grants ${grant} is refused`
     }
   ]),
   {
-    context: one({ top: ['permissions:', '  contents: write'] }),
+    context: one({
+      options: { top: ['permissions:', '  contents: write'] }
+    }),
     expected: 1,
     name: 'a workflow that grants a write scope to every job is refused'
   },
   {
-    context: one({ top: ['permissions: { contents: read }'] }),
+    context: one({
+      options: { top: ['permissions: { contents: read }'] }
+    }),
     expected: 0,
     name: 'a workflow that grants read scopes in flow style passes'
   },
   {
-    context: one({ top: ['permissions:'] }),
+    context: one({ options: { top: ['permissions:'] } }),
     expected: 1,
     name: 'a permissions key that holds nothing is refused'
   },
   {
-    context: one({ validate: [] }),
+    context: one({ options: { validate: [] } }),
     expected: 1,
     name: 'a job with no permissions of its own is refused'
   },
   {
-    context: one({ shared: [] }),
+    context: one({ options: { shared: [] } }),
     expected: 1,
     name: 'a job that calls a reusable workflow with no permissions is refused'
   },
   {
     context: one({
-      validate: ['    permissions: ${{ fromJSON(vars.PERMISSIONS) }}']
+      options: {
+        validate: ['    permissions: ${{ fromJSON(vars.PERMISSIONS) }}']
+      }
     }),
     expected: 1,
     name: 'a job whose permissions are an expression is refused'
   },
   {
     context: one({
-      validate: ['    permissions:', '      contents: admin']
+      options: {
+        validate: ['    permissions:', '      contents: admin']
+      }
     }),
     expected: 1,
     name: 'a scope that is not read, write or none is refused'
   },
   {
     context: one({
-      validate: [
-        '    permissions:',
-        '      contents: read # checkout',
-        '      pull-requests: write'
-      ]
+      options: {
+        validate: [
+          '    permissions:',
+          '      contents: read # checkout',
+          '      pull-requests: write'
+        ]
+      }
     }),
     expected: 0,
     name: 'a job that grants itself a write scope passes'
   },
   {
-    context: one({ shared: ['    permissions: {}'] }),
+    context: one({ options: { shared: ['    permissions: {}'] } }),
     expected: 0,
     name: 'a job that grants no scope passes'
   },
@@ -227,11 +241,13 @@ export const cases = [
   },
   {
     context: one({
-      on: ON_TARGET,
-      checkout: [
-        CHECKOUT,
-        '        with: { ref: "${{ github.event.pull_request.head.sha }}" }'
-      ]
+      options: {
+        on: ON_TARGET,
+        checkout: [
+          CHECKOUT,
+          '        with: { ref: "${{ github.event.pull_request.head.sha }}" }'
+        ]
+      }
     }),
     expected: 1,
     name: 'a head checkout written in flow style is refused'
@@ -270,14 +286,16 @@ export const cases = [
   },
   {
     context: one({
-      on: ON_TARGET,
-      steps: ['      - run: gh pr checkout "$PR_NUMBER"']
+      options: {
+        on: ON_TARGET,
+        steps: ['      - run: gh pr checkout "$PR_NUMBER"']
+      }
     }),
     expected: 1,
     name: 'a pull_request_target workflow that runs gh pr checkout is refused'
   },
   {
-    context: one({ on: ON_TARGET }),
+    context: one({ options: { on: ON_TARGET } }),
     expected: 0,
     name: 'a pull_request_target workflow that checks out its base passes'
   },
@@ -291,112 +309,133 @@ export const cases = [
   },
   {
     context: one({
-      steps: ['      - run: echo "${{ github.event.issue.title }}"']
+      options: {
+        steps: ['      - run: echo "${{ github.event.issue.title }}"']
+      }
     }),
     expected: 1,
     name: 'an event value interpolated into an inline run: is refused'
   },
   {
     context: one({
-      steps: [
-        '      - name: Greet',
-        '        run: |',
-        '          echo "hello"',
-        '          echo "${{github.event.comment.body}}"'
-      ]
+      options: {
+        steps: [
+          '      - name: Greet',
+          '        run: |',
+          '          echo "hello"',
+          '          echo "${{github.event.comment.body}}"'
+        ]
+      }
     }),
     expected: 1,
     name: 'an event value interpolated into a run: block is refused'
   },
   {
     context: one({
-      steps: ['      - run: git switch "${{ github.head_ref }}"']
+      options: {
+        steps: ['      - run: git switch "${{ github.head_ref }}"']
+      }
     }),
     expected: 1,
     name: 'the head ref interpolated into a run: is refused'
   },
   {
     context: one({
-      steps: [
-        '      - run: >-',
-        "          echo '${{ github.event.pull_request.body }}'",
-        "          && echo '${{ github.event.review.body }}'"
-      ]
+      options: {
+        steps: [
+          '      - run: >-',
+          "          echo '${{ github.event.pull_request.body }}'",
+          "          && echo '${{ github.event.review.body }}'"
+        ]
+      }
     }),
     expected: 2,
     name: 'every interpolated event value is a finding of its own'
   },
   {
     context: one({
-      steps: [
-        '      - run: echo "${{ github.event_name }} ${{ github.sha }}"'
-      ]
+      options: {
+        steps: [
+          '      - run: echo "${{ github.event_name }} ${{ github.sha }}"'
+        ]
+      }
     }),
     expected: 0,
     name: 'a value the event sender does not write may be interpolated'
   },
   {
     context: one({
-      validate: [
-        ...JOB_PERMISSIONS,
-        '    defaults:',
-        '      run:',
-        '        shell: bash'
-      ]
+      options: {
+        validate: [
+          ...JOB_PERMISSIONS,
+          '    defaults:',
+          '      run:',
+          '        shell: bash'
+        ]
+      }
     }),
     expected: 0,
     name: 'the run: of a job default is no script'
   },
   {
     context: one({
-      steps: [
-        '      - run: |',
-        '          echo "permissions: write-all"',
-        '          echo "on: pull_request_target"'
-      ]
+      options: {
+        steps: [
+          '      - run: |',
+          '          echo "permissions: write-all"',
+          '          echo "on: pull_request_target"'
+        ]
+      }
     }),
     expected: 0,
     name: 'a key inside a run script is text, not a key'
   },
   {
-    context: workflows({
-      files: {
-        [CI]: [
-          'on: push',
-          ...TOP,
-          'jobs:',
-          '  validate:',
-          ...JOB_PERMISSIONS,
-          '    steps:',
-          CHECKOUT.replace('      - ', '    - '),
-          '    - run: echo "${{ github.event.head_commit.message }}"'
-        ].join('\n')
-      }
-    }),
+    context: () =>
+      workflows({
+        files: {
+          [CI]: [
+            'on: push',
+            ...TOP,
+            'jobs:',
+            '  validate:',
+            ...JOB_PERMISSIONS,
+            '    steps:',
+            CHECKOUT.replace('      - ', '    - '),
+            '    - run: echo "${{ github.event.head_commit.message }}"'
+          ].join('\n')
+        }
+      }),
     expected: 1,
     name: 'a step list at its key column is read'
   },
   {
-    context: one({ top: ['permissions: {', '  contents: read', '}'] }),
+    context: one({
+      options: { top: ['permissions: {', '  contents: read', '}'] }
+    }),
     expected: 0,
     name: 'a flow mapping written over lines is read'
   },
   {
-    context: one({ top: [...TOP, '? complex key'] }),
+    context: one({ options: { top: [...TOP, '? complex key'] } }),
     expected: 1,
     name: 'a line the gate cannot read is refused'
   },
   {
-    context: workflows({
-      files: { [CI]: workflowWith(), [RELEASE]: workflowWith({ top: [] }) }
-    }),
+    context: () =>
+      workflows({
+        files: {
+          [CI]: workflowWith(),
+          [RELEASE]: workflowWith({ top: [] })
+        }
+      }),
     expected: 1,
     name: 'a workflow with the .yaml extension is judged too'
   }
 ]
 
-const details = (options) =>
-  gate.run(one(options)()).map(({ detail }) => detail)
+const details = ({ ...options }) =>
+  gate.run(one({ options })()).map(({ detail }) => detail)
 
 const runGate = ({ files }) =>
   withScratchTree({

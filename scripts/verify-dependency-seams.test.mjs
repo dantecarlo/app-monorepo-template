@@ -44,25 +44,25 @@ const METRO = 'apps/mobile/metro.config.js'
 
 const UNIT = 'F.8 unit 2: the i18n seam takes this import.'
 const MIGRATION = 'f8-unit-2'
-const migration = (id = MIGRATION) => ({
+const migration = ({ id = MIGRATION } = {}) => ({
   id,
   note: 'F.8 unit 2: the translators move behind lib/i18n.'
 })
 
-const core = (name) => ({ category: 'core', name })
-const zod = (seam = ['apps/*/src/validation/**']) => ({
+const core = ({ name }) => ({ category: 'core', name })
+const zod = ({ seam = ['apps/*/src/validation/**'] } = {}) => ({
   category: 'infra',
   name: 'zod',
   seam
 })
 const VITEST = { category: 'build', name: 'vitest', seam: [TESTS] }
-const nativewind = (seam) => ({
+const nativewind = ({ seam }) => ({
   category: 'infra',
   name: 'nativewind',
   seam
 })
 
-const BASE_ENTRIES = [core('react'), zod(), VITEST]
+const BASE_ENTRIES = [core({ name: 'react' }), zod(), VITEST]
 
 const BASE_FILES = {
   'apps/web/package.json': JSON.stringify({
@@ -111,7 +111,7 @@ const entryWithout = ({ key }) =>
 // The registry declares the migration an entry() names.
 const OPEN = [migration()]
 
-const text = (value) =>
+const text = ({ value }) =>
   typeof value === 'string' ? value : JSON.stringify(value)
 
 // `open`, when given, is the registry's openMigrations; a registry without
@@ -125,31 +125,29 @@ const treeOf = ({
 }) => ({
   ...BASE_FILES,
   ...files,
-  [ALLOWLIST]: text(allowlist),
-  [REGISTRY]: text(
-    registry ?? {
+  [ALLOWLIST]: text({ value: allowlist }),
+  [REGISTRY]: text({
+    value: registry ?? {
       packages: entries,
       testInfrastructure: ['{apps,packages}/*/src/test/**'],
       ...(open === undefined ? {} : { openMigrations: open })
     }
-  )
+  })
 })
 
 // The files ESLint does not lint, as the ignore list of eslint.config.mjs
 // spells them.
 const UNLINTED = /(?:\.config\.(?:js|cjs|mjs)|\.cjs)$/u
-const isLinted = (path) => !UNLINTED.test(path)
+const isLinted = ({ path }) => !UNLINTED.test(path)
 
-const walk =
-  (tree = {}) =>
-  () =>
-    withScratchTree({
-      files: treeOf(tree),
-      prefix: 'dependency-seams-',
-      use: ({ root }) => collectContext({ isLinted, root })
-    })
+const walk = ({ tree = {} } = {}) =>
+  withScratchTree({
+    files: treeOf(tree),
+    prefix: 'dependency-seams-',
+    use: ({ root }) => collectContext({ isLinted, root })
+  })
 
-const runGate = (tree) =>
+const runGate = ({ ...tree }) =>
   withScratchTree({
     files: treeOf(tree),
     prefix: 'dependency-seams-run-',
@@ -165,296 +163,397 @@ const BROKEN_MANIFEST = '{ "dependencies": { "react": "1", "zod": '
 
 export const cases = [
   {
-    context: walk(),
+    context: () => walk(),
     expected: 0,
     name: 'a clean tree passes'
   },
   {
-    context: walk({
-      files: {
-        'apps/web/package.json': JSON.stringify({
-          dependencies: { 'left-pad': '1', react: '1', zod: '1' },
-          name: '@app/web'
-        })
-      }
-    }),
+    context: () =>
+      walk({
+        tree: {
+          files: {
+            'apps/web/package.json': JSON.stringify({
+              dependencies: { 'left-pad': '1', react: '1', zod: '1' },
+              name: '@app/web'
+            })
+          }
+        }
+      }),
     expected: 1,
     name: 'a package.json dependency the registry does not name fails'
   },
   {
-    context: walk({
-      files: {
-        'apps/web/package.json': JSON.stringify({
-          dependencies: { react: '1', zod: '1' },
-          name: '@app/web',
-          optionalDependencies: { 'left-pad': '1' },
-          peerDependencies: { 'is-odd': '1' }
-        })
-      }
-    }),
+    context: () =>
+      walk({
+        tree: {
+          files: {
+            'apps/web/package.json': JSON.stringify({
+              dependencies: { react: '1', zod: '1' },
+              name: '@app/web',
+              optionalDependencies: { 'left-pad': '1' },
+              peerDependencies: { 'is-odd': '1' }
+            })
+          }
+        }
+      }),
     expected: 2,
     name: 'a dependency in any dependency field of a package.json is judged'
   },
   {
-    context: walk({ files: { 'apps/web/package.json': BROKEN_MANIFEST } }),
+    context: () =>
+      walk({
+        tree: { files: { 'apps/web/package.json': BROKEN_MANIFEST } }
+      }),
     expected: 1,
     name: 'a package.json that cannot be parsed fails, naming it, and no entry is called stale'
   },
   {
-    context: walk({ files: { 'apps/web/package.json': 'null' } }),
+    context: () =>
+      walk({
+        tree: { files: { 'apps/web/package.json': 'null' } }
+      }),
     expected: 1,
     name: 'a package.json that is not a JSON object fails, naming it'
   },
   {
-    context: walk({ files: { [SCREEN]: 'export const = ;' } }),
+    context: () =>
+      walk({ tree: { files: { [SCREEN]: 'export const = ;' } } }),
     expected: 1,
     name: 'a source file that cannot be parsed fails, naming it'
   },
   {
-    context: walk({
-      entries: [
-        ...BASE_ENTRIES,
-        { category: 'infra', name: 'left-pad', seam: [] }
-      ]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            ...BASE_ENTRIES,
+            { category: 'infra', name: 'left-pad', seam: [] }
+          ]
+        }
+      }),
     expected: 1,
     name: 'a registry entry for a package nothing declares is stale'
   },
   {
-    context: walk({
-      entries: [
-        core('react'),
-        VITEST,
-        { category: 'build', name: 'node:*', seam: [TESTS] }
-      ],
-      files: {
-        'apps/web/package.json': JSON.stringify({
-          dependencies: { react: '1' },
-          name: '@app/web'
-        }),
-        'apps/web/src/validation/__tests__/example.schema.test.ts':
-          "import { test } from 'vitest'\nimport { readFileSync } from 'node:fs'",
-        [SCHEMA]: 'export const SCHEMA = 1'
-      }
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            core({ name: 'react' }),
+            VITEST,
+            { category: 'build', name: 'node:*', seam: [TESTS] }
+          ],
+          files: {
+            'apps/web/package.json': JSON.stringify({
+              dependencies: { react: '1' },
+              name: '@app/web'
+            }),
+            'apps/web/src/validation/__tests__/example.schema.test.ts':
+              "import { test } from 'vitest'\nimport { readFileSync } from 'node:fs'",
+            [SCHEMA]: 'export const SCHEMA = 1'
+          }
+        }
+      }),
     expected: 0,
     name: 'the node:* entry is never stale: no package.json declares a builtin'
   },
   {
-    context: walk({
-      entries: [
-        core('react'),
-        zod(['apps/*/src/validation/**', 'apps/*/src/lib/store/**']),
-        VITEST
-      ]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            core({ name: 'react' }),
+            zod({
+              seam: ['apps/*/src/validation/**', 'apps/*/src/lib/store/**']
+            }),
+            VITEST
+          ]
+        }
+      }),
     expected: 1,
     name: 'a seam glob that matches no file fails'
   },
   {
-    context: walk({
-      entries: [
-        ...BASE_ENTRIES,
-        nativewind(['apps/mobile/src/lib/theme/**'])
-      ],
-      files: MOBILE_FILES
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            ...BASE_ENTRIES,
+            nativewind({ seam: ['apps/mobile/src/lib/theme/**'] })
+          ],
+          files: MOBILE_FILES
+        }
+      }),
     expected: 1,
     name: 'a file ESLint does not lint that imports a package outside its seam fails'
   },
   {
-    context: walk({
-      entries: [
-        ...BASE_ENTRIES,
-        nativewind(['apps/mobile/src/lib/theme/**', METRO])
-      ],
-      files: MOBILE_FILES
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            ...BASE_ENTRIES,
+            nativewind({ seam: ['apps/mobile/src/lib/theme/**', METRO] })
+          ],
+          files: MOBILE_FILES
+        }
+      }),
     expected: 0,
     name: 'a config file inside its seam passes'
   },
   {
-    context: walk({
-      entries: [core('react'), { category: 'infra', name: 'zod' }, VITEST]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            core({ name: 'react' }),
+            { category: 'infra', name: 'zod' },
+            VITEST
+          ]
+        }
+      }),
     expected: 1,
     name: 'a non-core entry without a seam is malformed'
   },
   {
-    context: walk({
-      entries: [
-        core('react'),
-        { category: 'library', name: 'zod', seam: [] },
-        VITEST
-      ]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            core({ name: 'react' }),
+            { category: 'library', name: 'zod', seam: [] },
+            VITEST
+          ]
+        }
+      }),
     expected: 1,
     name: 'an entry with an unknown category is malformed'
   },
   {
-    context: walk({ entries: [...BASE_ENTRIES, zod()] }),
+    context: () => walk({ tree: { entries: [...BASE_ENTRIES, zod()] } }),
     expected: 1,
     name: 'a registry that names one package twice is malformed'
   },
   {
-    context: walk({
-      entries: [{ ...core('react'), seam: [SCREEN] }, zod(), VITEST]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            { ...core({ name: 'react' }), seam: [SCREEN] },
+            zod(),
+            VITEST
+          ]
+        }
+      }),
     expected: 1,
     name: 'a core entry with a seam is malformed'
   },
   {
-    context: walk({
-      entries: [core('react'), { ...zod(), types: 'everywhere' }, VITEST]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            core({ name: 'react' }),
+            { ...zod(), types: 'everywhere' },
+            VITEST
+          ]
+        }
+      }),
     expected: 1,
     name: 'an entry whose types are neither seam nor anywhere is malformed'
   },
   {
-    context: walk({
-      entries: [core('react'), { ...zod(), module: 'web' }, VITEST]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            core({ name: 'react' }),
+            { ...zod(), module: 'web' },
+            VITEST
+          ]
+        }
+      }),
     expected: 1,
     name: 'an entry with a key the registry does not define is malformed'
   },
   {
-    context: walk({
-      entries: [
-        ...BASE_ENTRIES,
-        { category: 'infra', name: 'zod/*', seam: [] }
-      ]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            ...BASE_ENTRIES,
+            { category: 'infra', name: 'zod/*', seam: [] }
+          ]
+        }
+      }),
     expected: 1,
     name: 'an entry whose name is a glob, not a package, is malformed'
   },
   {
-    context: walk({
-      entries: [core('react'), { ...zod(), note: 3 }, VITEST]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [core({ name: 'react' }), { ...zod(), note: 3 }, VITEST]
+        }
+      }),
     expected: 1,
     name: 'an entry whose note is not text is malformed'
   },
   {
-    context: walk({
-      entries: [
-        { ...core('react'), owner: 'core' },
-        { ...zod(), owner: 'web-next' },
-        { ...VITEST, owner: 'core' }
-      ]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            { ...core({ name: 'react' }), owner: 'core' },
+            { ...zod(), owner: 'web-next' },
+            { ...VITEST, owner: 'core' }
+          ]
+        }
+      }),
     expected: 0,
     name: 'an entry that names its owner passes'
   },
   {
-    context: walk({
-      entries: [core('react'), zod(), { ...VITEST, seam: 'apps/**' }]
-    }),
+    context: () =>
+      walk({
+        tree: {
+          entries: [
+            core({ name: 'react' }),
+            zod(),
+            { ...VITEST, seam: 'apps/**' }
+          ]
+        }
+      }),
     expected: 1,
     name: 'an entry whose seam is not an array of globs is malformed'
   },
   {
-    context: walk({ registry: '{ "packages": [' }),
+    context: () => walk({ tree: { registry: '{ "packages": [' } }),
     expected: 1,
     name: 'a registry that is not JSON is refused, and nothing else is judged'
   },
   {
-    context: walk({ allowlist: [entry()], open: OPEN }),
+    context: () => walk({ tree: { allowlist: [entry()], open: OPEN } }),
     expected: 1,
     name: 'an allowlist entry whose file no longer breaks the rule is stale'
   },
   {
-    context: walk({
-      allowlist: [entry()],
-      files: ZOD_IN_SCREEN,
-      open: OPEN
-    }),
+    context: () =>
+      walk({
+        tree: {
+          allowlist: [entry()],
+          files: ZOD_IN_SCREEN,
+          open: OPEN
+        }
+      }),
     expected: 0,
     name: 'an allowlist entry whose file still breaks the rule passes'
   },
   {
-    context: walk({ files: ZOD_IN_SCREEN }),
+    context: () => walk({ tree: { files: ZOD_IN_SCREEN } }),
     expected: 1,
     name: 'a violation the allowlist does not carry is named'
   },
   {
-    context: walk({
-      files: { [SCREEN]: "import leftPad from 'left-pad'" }
-    }),
+    context: () =>
+      walk({
+        tree: {
+          files: { [SCREEN]: "import leftPad from 'left-pad'" }
+        }
+      }),
     expected: 1,
     name: 'an unregistered import is a violation the allowlist does not carry'
   },
   {
-    context: walk({
-      allowlist: [entryWithout({ key: 'migration' })],
-      files: ZOD_IN_SCREEN,
-      open: []
-    }),
+    context: () =>
+      walk({
+        tree: {
+          allowlist: [entryWithout({ key: 'migration' })],
+          files: ZOD_IN_SCREEN,
+          open: []
+        }
+      }),
     expected: 2,
     name: 'an allowlist entry that names no migration is malformed'
   },
   {
-    context: walk({
-      allowlist: [entry({ migration: 'f8-unit-9' })],
-      files: ZOD_IN_SCREEN,
-      open: []
-    }),
+    context: () =>
+      walk({
+        tree: {
+          allowlist: [entry({ migration: 'f8-unit-9' })],
+          files: ZOD_IN_SCREEN,
+          open: []
+        }
+      }),
     expected: 2,
     name: 'an allowlist entry whose migration the registry does not declare open is malformed'
   },
   {
-    context: walk({
-      allowlist: [entry({ reason: 'lib/i18n takes this import.' })],
-      files: ZOD_IN_SCREEN,
-      open: OPEN
-    }),
+    context: () =>
+      walk({
+        tree: {
+          allowlist: [entry({ reason: 'lib/i18n takes this import.' })],
+          files: ZOD_IN_SCREEN,
+          open: OPEN
+        }
+      }),
     expected: 0,
     name: 'an allowlist entry under an open migration needs no F.8 unit in its reason'
   },
   {
-    context: walk({
-      allowlist: [entryWithout({ key: 'reason' })],
-      files: ZOD_IN_SCREEN,
-      open: OPEN
-    }),
+    context: () =>
+      walk({
+        tree: {
+          allowlist: [entryWithout({ key: 'reason' })],
+          files: ZOD_IN_SCREEN,
+          open: OPEN
+        }
+      }),
     expected: 2,
     name: 'an allowlist entry with no reason is malformed'
   },
   {
-    context: walk({
-      allowlist: [entry(), entry()],
-      files: ZOD_IN_SCREEN,
-      open: OPEN
-    }),
+    context: () =>
+      walk({
+        tree: {
+          allowlist: [entry(), entry()],
+          files: ZOD_IN_SCREEN,
+          open: OPEN
+        }
+      }),
     expected: 1,
     name: 'a file and package listed twice is a duplicate'
   },
   {
-    context: walk({
-      allowlist: [{ ...entry(), since: '2026-11-18' }],
-      files: ZOD_IN_SCREEN,
-      open: OPEN
-    }),
+    context: () =>
+      walk({
+        tree: {
+          allowlist: [{ ...entry(), since: '2026-11-18' }],
+          files: ZOD_IN_SCREEN,
+          open: OPEN
+        }
+      }),
     expected: 2,
     name: 'an allowlist entry with a key the allowlist does not define is malformed'
   },
   {
-    context: walk({ allowlist: '{ "path": "x" }' }),
+    context: () => walk({ tree: { allowlist: '{ "path": "x" }' } }),
     expected: 1,
     name: 'an allowlist that is not a JSON array is refused'
   },
   {
-    context: walk({ open: [] }),
+    context: () => walk({ tree: { open: [] } }),
     expected: 0,
     name: 'a registry that declares no open migration passes'
   },
   {
-    context: walk({ open: [migration()] }),
+    context: () => walk({ tree: { open: [migration()] } }),
     expected: 1,
     name: 'a declared migration no allowlist entry names is stale'
   }
 ]
 
-const findingsOf = (tree) => gate.run(walk(tree)())
+const findingsOf = ({ ...tree }) => gate.run(walk({ tree }))
 
 // Registries whose openMigrations break their shape, with what the refusal
 // names.
@@ -535,7 +634,7 @@ const checks = [
     name: 'an entry whose owner is not text is malformed',
     run: () => {
       const findings = findingsOf({
-        entries: [core('react'), { ...zod(), owner: 7 }, VITEST]
+        entries: [core({ name: 'react' }), { ...zod(), owner: 7 }, VITEST]
       })
       assert.equal(findings.length, 1)
       assert.equal(findings[0].kind, FINDING_KIND.registryMalformed)
@@ -635,7 +734,7 @@ const checks = [
     run: () => {
       const malformed = runGate({
         entries: [
-          core('react'),
+          core({ name: 'react' }),
           { category: 'infra', name: 'zod' },
           VITEST
         ],
@@ -674,7 +773,7 @@ const checks = [
       const result = runGate({
         entries: [
           ...BASE_ENTRIES,
-          nativewind(['apps/mobile/src/lib/theme/**'])
+          nativewind({ seam: ['apps/mobile/src/lib/theme/**'] })
         ],
         files: MOBILE_FILES
       })

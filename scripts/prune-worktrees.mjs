@@ -213,7 +213,8 @@ const git = ({ args, cwd, env, trim = true }) => {
 
 // `git fetch --prune origin`, stopped after `seconds`, rounded up to the
 // whole milliseconds Node takes, with every process it started on Windows
-// and alone on POSIX: true when it finished, false when it was stopped. A fetch git fails throws.
+// and alone on POSIX: true when it finished, false when it was stopped. A
+// fetch git fails throws.
 const fetchOrigin = async ({ root, seconds }) => {
   const args = ['fetch', '--quiet', '--prune', REMOTE]
   const run = await runBounded({
@@ -628,6 +629,28 @@ const realOf = ({ path }) => {
   }
 }
 
+// When `path` itself was last modified, a link not followed, or null when it
+// cannot be read.
+const modifiedAt = ({ path }) => {
+  try {
+    return lstatSync(path).mtimeMs
+  } catch {
+    return null
+  }
+}
+
+// The entries of `directory`, or null when it cannot be read.
+const entriesOf = ({ directory }) => {
+  try {
+    return readdirSync(directory, { withFileTypes: true })
+  } catch {
+    return null
+  }
+}
+
+const belowOf = ({ name, relative }) =>
+  relative === '' ? name : `${relative}/${name}`
+
 // One walk of the folder at `path`, links never followed: whether it holds a
 // `.git`, a file or a folder, at any depth (`git`); the newest modification
 // time of the folder and of every entry inside it, in milliseconds
@@ -638,49 +661,57 @@ const realOf = ({ path }) => {
 // `limit` entries, so that a folder it could not look through is kept. A walk
 // that meets a `.git` ends there with `git` true.
 export const walkOrphan = ({ limit = MAX_ENTRIES, path }) => {
-  const found = { atl: [], files: [], git: false, newest: 0 }
-  const pending = [{ directory: path, relative: '' }]
-  const walked = { seen: 0 }
-  try {
-    found.newest = lstatSync(path).mtimeMs
-  } catch {
-    return null
+  const started = modifiedAt({ path })
+  if (started === null) return null
+  const found = { atl: [], files: [], git: false, newest: started }
+  const walked = { failed: false, seen: 0 }
+  // Each answers whether the walk goes on: `every` stops it at the first no.
+  const fail = () => {
+    walked.failed = true
+    return false
   }
-  while (pending.length > 0) {
-    const { directory, relative } = pending.pop()
-    const entries = (() => {
-      try {
-        return readdirSync(directory, { withFileTypes: true })
-      } catch {
-        return null
-      }
-    })()
-    if (entries === null) return null
+  const readEntry = ({ directory, entry, relative }) => {
+    walked.seen += 1
+    if (walked.seen > limit) return fail()
+    if (entry.name === '.git') {
+      found.git = true
+      return false
+    }
+    const modified = modifiedAt({ path: join(directory, entry.name) })
+    if (modified === null) return fail()
+    found.newest = Math.max(found.newest, modified)
+    if (relative === AGENT_TOOLING_DIR.replace(/\/$/u, '')) {
+      found.atl.push({ file: entry.isFile(), name: entry.name })
+    }
+    if (!entry.isDirectory()) {
+      found.files.push({
+        path: belowOf({ name: entry.name, relative }),
+        regular: entry.isFile()
+      })
+    }
+    return true
+  }
+  const walk = ({ directory, relative }) => {
+    const entries = entriesOf({ directory })
+    if (entries === null) return fail()
     if (entries.length === 0 && relative !== '') {
       found.files.push({ path: `${relative}/`, regular: false })
     }
-    for (const entry of entries) {
-      walked.seen += 1
-      if (walked.seen > limit) return null
-      if (entry.name === '.git') return { ...found, git: true }
-      const child = join(directory, entry.name)
-      const below = relative === '' ? entry.name : `${relative}/${entry.name}`
-      try {
-        found.newest = Math.max(found.newest, lstatSync(child).mtimeMs)
-      } catch {
-        return null
-      }
-      if (relative === AGENT_TOOLING_DIR.replace(/\/$/u, '')) {
-        found.atl.push({ file: entry.isFile(), name: entry.name })
-      }
-      if (entry.isDirectory()) {
-        pending.push({ directory: child, relative: below })
-      } else {
-        found.files.push({ path: below, regular: entry.isFile() })
-      }
-    }
+    return (
+      entries.every((entry) => readEntry({ directory, entry, relative })) &&
+      entries
+        .filter((entry) => entry.isDirectory())
+        .toReversed()
+        .every(({ name }) =>
+          walk({
+            directory: join(directory, name),
+            relative: belowOf({ name, relative })
+          })
+        )
+    )
   }
-  return found
+  walk({ directory: path, relative: '' })
+  return walked.failed ? null : found
 }
 
 // git's id of `bytes` stored as a blob, in the hash of the object id

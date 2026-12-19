@@ -38,7 +38,7 @@ import {
 } from './verify-theme-sync.constant.mjs'
 export { SOURCES } from './verify-theme-sync.constant.mjs'
 
-const normalize = (text) => text.replace(/\r\n/gu, '\n')
+const normalize = ({ text }) => text.replace(/\r\n/gu, '\n')
 
 export const collectContext = ({ root }) => {
   const packageDir = join(root, PACKAGE)
@@ -61,7 +61,7 @@ export const collectContext = ({ root }) => {
       const file = join(packageDir, path)
       return {
         committed: existsSync(file)
-          ? normalize(readFileSync(file, 'utf8'))
+          ? normalize({ text: readFileSync(file, 'utf8') })
           : null,
         expected: content,
         path: `${PACKAGE}/${path}`

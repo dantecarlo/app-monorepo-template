@@ -49,19 +49,19 @@ const plant = ({ file, from, to } = {}) => {
   return { ...shipped, [file]: source.replace(from, to) }
 }
 
-const without = (file) =>
+const without = ({ file }) =>
   Object.fromEntries(
     Object.entries(shipped).filter(([path]) => path !== file)
   )
 
-const walk = (files) => () =>
+const walk = ({ files }) =>
   withScratchTree({
     files,
     prefix: 'theme-sync-',
     use: ({ root }) => collectContext({ root })
   })
 
-const runGate = (files) =>
+const runGate = ({ files }) =>
   withScratchTree({
     files,
     prefix: 'theme-sync-run-',
@@ -80,99 +80,106 @@ const WEB_THEME_EDIT = {
 
 export const cases = [
   {
-    context: walk(plant()),
+    context: () => walk({ files: plant() }),
     expected: 0,
     name: 'the shipped outputs equal their regeneration'
   },
   {
-    context: walk(plant(WEB_THEME_EDIT)),
+    context: () => walk({ files: plant(WEB_THEME_EDIT) }),
     expected: 1,
     name: 'a planted edit in the web theme is caught'
   },
   {
-    context: walk(
-      plant({
-        file: SOURCES.nativewindPreset,
-        from: "raised: 'var(--c-bg-raised)'",
-        to: "raised: 'var(--c-bg-raised-x)'"
-      })
-    ),
+    context: () =>
+      walk({
+        files: plant({
+          file: SOURCES.nativewindPreset,
+          from: "raised: 'var(--c-bg-raised)'",
+          to: "raised: 'var(--c-bg-raised-x)'"
+        })
+      }),
     expected: 1,
     name: 'a planted edit in the preset is caught'
   },
   {
-    context: walk(
-      plant({
-        file: SOURCES.themeVars,
-        from: "'--c-bg-raised': '#101216'",
-        to: "'--c-bg-raised': '#101217'"
-      })
-    ),
+    context: () =>
+      walk({
+        files: plant({
+          file: SOURCES.themeVars,
+          from: "'--c-bg-raised': '#101216'",
+          to: "'--c-bg-raised': '#101217'"
+        })
+      }),
     expected: 1,
     name: 'a planted edit in the mobile theme variables is caught'
   },
   {
-    context: walk(
-      plant({
-        file: SOURCES.themeNames,
-        from: "'pill-x'",
-        to: "'pill-z'"
-      })
-    ),
+    context: () =>
+      walk({
+        files: plant({
+          file: SOURCES.themeNames,
+          from: "'pill-x'",
+          to: "'pill-z'"
+        })
+      }),
     expected: 1,
     name: 'a planted edit in the theme names is caught'
   },
   {
     // The dark raised background reaches the web theme and the mobile
     // variables; the preset names its variable.
-    context: walk(
-      plant({
-        file: SOURCES.tokens,
-        from: "raised: '#101216'",
-        to: "raised: '#101217'"
-      })
-    ),
+    context: () =>
+      walk({
+        files: plant({
+          file: SOURCES.tokens,
+          from: "raised: '#101216'",
+          to: "raised: '#101217'"
+        })
+      }),
     expected: 2,
     name: 'a source change that was not regenerated is caught in every output it reaches'
   },
   {
     // The preset carries no themed value.
-    context: walk(
-      plant({
-        file: SOURCES.tokens,
-        from: "base: '#F4F5F7'",
-        to: "base: '#F4F5F8'"
-      })
-    ),
+    context: () =>
+      walk({
+        files: plant({
+          file: SOURCES.tokens,
+          from: "base: '#F4F5F7'",
+          to: "base: '#F4F5F8'"
+        })
+      }),
     expected: 2,
     name: 'a light-theme source change is caught in the web theme and the mobile variables'
   },
   {
     // A name, not a colour: it reaches the web theme, the preset and the
     // theme names, and not the mobile variables.
-    context: walk(
-      plant({
-        file: SOURCES.tokens,
-        from: 'pillY: 5',
-        to: 'pillZ: 5'
-      })
-    ),
+    context: () =>
+      walk({
+        files: plant({
+          file: SOURCES.tokens,
+          from: 'pillY: 5',
+          to: 'pillZ: 5'
+        })
+      }),
     expected: 3,
     name: 'a renamed token that was not regenerated is caught in the theme names too'
   },
   {
-    context: walk(without(SOURCES.webTheme)),
+    context: () => walk({ files: without({ file: SOURCES.webTheme }) }),
     expected: 1,
     name: 'a missing output is named, not skipped'
   },
   {
-    context: walk(
-      plant({
-        file: SOURCES.tokens,
-        from: 'export const SHARED_COLORS = {',
-        to: 'export const SHARED_COLORS = {{'
-      })
-    ),
+    context: () =>
+      walk({
+        files: plant({
+          file: SOURCES.tokens,
+          from: 'export const SHARED_COLORS = {',
+          to: 'export const SHARED_COLORS = {{'
+        })
+      }),
     expected: 1,
     name: 'a source the generator cannot read is named, not passed'
   }
@@ -182,7 +189,7 @@ const checks = [
   {
     name: 'a drift finding names the file, its first differing line and the regenerate command',
     run: () => {
-      const [finding] = gate.run(walk(plant(WEB_THEME_EDIT))())
+      const [finding] = gate.run(walk({ files: plant(WEB_THEME_EDIT) }))
       assert.match(
         finding,
         /^drift: packages\/tokens\/theme\.css differs from its regeneration at line \d+:/u
@@ -195,7 +202,7 @@ const checks = [
   {
     name: 'the gate exits 1 and prints the drift',
     run: () => {
-      const result = runGate(plant(WEB_THEME_EDIT))
+      const result = runGate({ files: plant(WEB_THEME_EDIT) })
       assert.equal(result.status, FAILED, result.stderr)
       assert.match(result.stderr, /verify-theme-sync: 1 problem/u)
       assert.match(result.stderr, /packages\/tokens\/theme\.css/u)
@@ -204,7 +211,7 @@ const checks = [
   {
     name: 'the gate exits 0 over the shipped outputs',
     run: () => {
-      const result = runGate(plant())
+      const result = runGate({ files: plant() })
       assert.equal(result.status, PASSED, result.stderr)
       assert.match(result.stdout, /^verify-theme-sync: PASS/u)
     }

@@ -108,7 +108,7 @@ const valueProblem = ({ entry, label }) => {
       'catalog version is one release, such as 1.2.3, never a range, ' +
       '`latest` or a tag'
     )
-  if (!isInsidePackage(entry.entry))
+  if (!isInsidePackage({ entry: entry.entry }))
     return `${label} names the entry ${entry.entry}, which is not a relative path inside its package`
   if (!ENTRY_FILE.test(entry.entry))
     return `${label} names the entry ${entry.entry}, which is not a .js, .mjs or .cjs file`

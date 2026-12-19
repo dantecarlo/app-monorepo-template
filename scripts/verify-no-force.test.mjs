@@ -18,11 +18,11 @@ import { REGISTERED_EXCEPTIONS } from './no-force-sweep.constant.mjs'
 import { gate } from './verify-no-force.mjs'
 import { REPO_ROOT } from './verify-no-force.constant.mjs'
 
-const files = ({ list }) => () => ({ files: list })
+const files = ({ list }) => ({ files: list })
 
 export const cases = [
   {
-    context: files({
+    context: () => files({
       list: [
         {
           path: '.github/workflows/ci.yml',
@@ -45,7 +45,7 @@ export const cases = [
     name: 'a workflow, a package script and a shell script are read'
   },
   {
-    context: files({
+    context: () => files({
       list: [
         {
           path: 'docs/guide.md',
@@ -65,7 +65,7 @@ export const cases = [
     name: 'a doc fence is read like a command, and one it cannot read fails closed'
   },
   {
-    context: files({
+    context: () => files({
       list: [
         {
           path: 'scripts/clean.mjs',
@@ -83,7 +83,7 @@ export const cases = [
     name: 'a force or skip in code is refused'
   },
   {
-    context: files({
+    context: () => files({
       list: [
         {
           path: 'scripts/agent-harness/reaper/platform.mjs',
@@ -99,7 +99,7 @@ export const cases = [
     name: 'the registered exceptions pass only where AGENTS.md registers them'
   },
   {
-    context: files({
+    context: () => files({
       list: [
         {
           path: 'docs/guide.md',

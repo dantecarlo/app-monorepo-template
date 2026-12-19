@@ -41,13 +41,11 @@ import { defineGate, reportGate } from './gate/gate.mjs'
 import {
   BRANCHES,
   CLOSED,
-  ESCAPE,
-  ESCAPE_WIDTH,
   FINDING_KIND,
   HARNESS_CONFIG,
   HARNESS_CONFIG_SCHEMA,
   HERE,
-  JSON_SPACE,
+  JSON_TOKEN,
   KEYWORDS,
   MERGE_POLICY_KEY,
   MISSING_WHY,
@@ -55,8 +53,7 @@ import {
   QUOTE,
   ROOT_FLAG,
   ROOT_POINTER,
-  SINGULAR,
-  VALUE_END
+  SINGULAR
 } from './verify-harness-config.constant.mjs'
 export {
   FINDING_KIND,
@@ -431,26 +428,16 @@ export const repeatedKeysOf = ({ text }) => {
   const cursor = { at: 0 }
   const found = []
   const peek = () => text[cursor.at]
-  const skipSpace = () => {
-    while (JSON_SPACE.includes(peek())) cursor.at += 1
+  // The text of `token` from the cursor, which moves past it.
+  const take = ({ token }) => {
+    token.lastIndex = cursor.at
+    const [taken] = token.exec(text)
+    cursor.at += taken.length
+    return taken
   }
-  const readString = () => {
-    const start = cursor.at
-    cursor.at += 1
-    while (peek() !== QUOTE)
-      cursor.at += peek() === ESCAPE ? ESCAPE_WIDTH : 1
-    cursor.at += 1
-    return JSON.parse(text.slice(start, cursor.at))
-  }
-  const skipScalar = () => {
-    while (
-      cursor.at < text.length &&
-      !VALUE_END.includes(peek()) &&
-      !JSON_SPACE.includes(peek())
-    ) {
-      cursor.at += 1
-    }
-  }
+  const skipSpace = () => take({ token: JSON_TOKEN.space })
+  const readString = () => JSON.parse(take({ token: JSON_TOKEN.string }))
+  const skipScalar = () => take({ token: JSON_TOKEN.scalar })
   // The members of the object or list the cursor opens, to its close.
   const readMembers = ({ close, member }) => {
     cursor.at += 1

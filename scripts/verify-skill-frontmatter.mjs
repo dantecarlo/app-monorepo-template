@@ -162,14 +162,14 @@ const flowValue = ({ children, line, raw }) => {
 // string, null, or NESTED for an indented mapping or list it does not read.
 export const parseFrontmatter = ({ lines, offset = 0 }) => {
   const fields = {}
-  const cursor = { index: 0 }
-  while (cursor.index < lines.length) {
-    const { index } = cursor
+  // Reads the key at `index`, then goes on from the line after its value.
+  const readFrom = ({ index }) => {
+    if (index >= lines.length) return
     const line = lines[index]
     const number = offset + index + FIRST_LINE
     if (isBlank({ line }) || COMMENT_LINE.test(line)) {
-      cursor.index += 1
-      continue
+      readFrom({ index: index + 1 })
+      return
     }
     const match = line.match(KEY_LINE)
     if (!match)
@@ -210,8 +210,9 @@ export const parseFrontmatter = ({ lines, offset = 0 }) => {
     } else {
       fields[key] = flowValue({ children, line: number, raw })
     }
-    cursor.index = end
+    readFrom({ index: end })
   }
+  readFrom({ index: 0 })
   return fields
 }
 

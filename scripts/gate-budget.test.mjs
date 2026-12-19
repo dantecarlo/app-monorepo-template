@@ -89,7 +89,7 @@ const context = ({
   listing: { error, processes }
 })
 
-const findingsOf = (input) => gate.run(context(input))
+const findingsOf = ({ ...input }) => gate.run(context(input))
 
 const countOf = ({ processes }) =>
   countGates({ commands: BUDGET.commands, processes }).length

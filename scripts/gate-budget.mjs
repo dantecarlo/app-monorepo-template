@@ -88,27 +88,27 @@ const parsed = ({ text }) => {
 // The budget of a harness config's text, or the problems that stop it from
 // being read, each naming the file.
 const budgetOf = ({ configPath, configText }) => {
-  const named = (problems) => ({
+  const named = ({ problems }) => ({
     fields: null,
     problems: problems.map((problem) => `${configPath}: ${problem}`)
   })
   if (configText === null)
-    return named(['the harness config is not there'])
+    return named({ problems: ['the harness config is not there'] })
   const { error, value } = parsed({ text: configText })
-  if (error !== undefined) return named([`does not parse: ${error}`])
+  if (error !== undefined) return named({ problems: [`does not parse: ${error}`] })
   const budget = value?.[BUDGET_KEY]
   if (budget === undefined) {
-    return named([
+    return named({ problems: [
       `holds no \`${BUDGET_KEY}\`; a project that grants gate turns ` +
         'declares its budget there'
-    ])
+    ] })
   }
   if (
     budget === null ||
     typeof budget !== 'object' ||
     Array.isArray(budget)
   ) {
-    return named([`\`${BUDGET_KEY}\` is not an object`])
+    return named({ problems: [`\`${BUDGET_KEY}\` is not an object`] })
   }
   const problems = Object.entries(budgetRules).flatMap(
     ([field, rule]) => {
@@ -119,7 +119,7 @@ const budgetOf = ({ configPath, configText }) => {
     }
   )
   return problems.length > 0
-    ? named(problems)
+    ? named({ problems })
     : { fields: budget, problems }
 }
 

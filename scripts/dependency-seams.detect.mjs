@@ -38,14 +38,15 @@ export {
 const categories = new Set(Object.values(CATEGORY))
 const typePolicies = new Set(Object.values(TYPES))
 
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
-const isObject = (value) =>
+const isText = ({ value }) =>
+  typeof value === 'string' && value.trim() !== ''
+const isObject = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
 const unknownKeys = ({ allowed, value }) =>
   Object.keys(value).filter((key) => !allowed.has(key))
 
-const malformed = (detail) => ({
+const malformed = ({ detail }) => ({
   detail: `${DEPENDENCY_REGISTRY_FILE}: ${detail}`,
   kind: FINDING_KIND.registryMalformed
 })
@@ -58,25 +59,25 @@ const malformed = (detail) => ({
 // against a registry that fails here.
 export const registryUnreadable = ({ registry }) => {
   if (registry?.unreadable) return `cannot be read: ${registry.unreadable}`
-  if (!isObject(registry)) return 'is not a JSON object'
+  if (!isObject({ value: registry })) return 'is not a JSON object'
   if (!Array.isArray(registry.packages)) return 'has no "packages" array'
   return null
 }
 
 const globsProblem = ({ field, value }) => {
   if (!Array.isArray(value)) return `${field} is not an array of globs`
-  return value.every(isText)
+  return value.every((value) => isText({ value }))
     ? null
     : `${field} holds a glob that is not text`
 }
 
 const entryProblem = ({ entry }) => {
-  if (!isObject(entry)) return 'is not an object'
+  if (!isObject({ value: entry })) return 'is not an object'
   const extra = unknownKeys({ allowed: ENTRY_KEYS, value: entry })
   if (extra.length > 0) {
     return `has keys the registry does not define: ${extra.join(', ')}`
   }
-  if (!isText(entry.name)) return 'has no name'
+  if (!isText({ value: entry.name })) return 'has no name'
   const namesPackage =
     entry.name === BUILTIN_ENTRY ||
     (!entry.name.includes(PATTERN_MARK) &&
@@ -101,28 +102,28 @@ const entryProblem = ({ entry }) => {
   if (Object.hasOwn(entry, 'types') && !typePolicies.has(entry.types)) {
     return `has types ${JSON.stringify(entry.types)}, which is neither ${[...typePolicies].join(' nor ')}`
   }
-  if (Object.hasOwn(entry, 'note') && !isText(entry.note)) {
+  if (Object.hasOwn(entry, 'note') && !isText({ value: entry.note })) {
     return 'has a note that is not text'
   }
   // Which capability's prune removes the entry is the manifest's question:
   // verify-manifest-coverage holds the owner to template.manifest.json.
-  if (Object.hasOwn(entry, 'owner') && !isText(entry.owner)) {
+  if (Object.hasOwn(entry, 'owner') && !isText({ value: entry.owner })) {
     return 'has an owner that is not text'
   }
   return null
 }
 
 const labelOf = ({ entry, index }) =>
-  isText(entry?.name) ? entry.name : `entry ${index}`
+  isText({ value: entry?.name }) ? entry.name : `entry ${index}`
 
 const migrationProblem = ({ migration }) => {
-  if (!isObject(migration)) return 'is not an object'
+  if (!isObject({ value: migration })) return 'is not an object'
   const extra = unknownKeys({ allowed: MIGRATION_KEYS, value: migration })
   if (extra.length > 0) {
     return `has keys a migration does not define: ${extra.join(', ')}`
   }
-  if (!isText(migration.id)) return 'has no id'
-  if (!isText(migration.note)) {
+  if (!isText({ value: migration.id })) return 'has no id'
+  if (!isText({ value: migration.note })) {
     return 'has no note: say what the migration moves'
   }
   return null
@@ -134,18 +135,22 @@ const openMigrationFindings = ({ registry }) => {
   if (!Object.hasOwn(registry, 'openMigrations')) return []
   if (!Array.isArray(registry.openMigrations)) {
     return [
-      malformed(
-        '"openMigrations" is not an array: list the open migrations as { id, note }, or [] for none'
-      )
+      malformed({
+        detail:
+          '"openMigrations" is not an array: list the open migrations as { id, note }, or [] for none'
+      })
     ]
   }
   const seen = new Set()
   return registry.openMigrations.flatMap((migration, index) => {
-    const label = isText(migration?.id) ? migration.id : index
+    const label = isText({ value: migration?.id }) ? migration.id : index
     const problem = migrationProblem({ migration })
-    if (problem) return [malformed(`open migration ${label} ${problem}`)]
+    if (problem)
+      return [malformed({ detail: `open migration ${label} ${problem}` })]
     if (seen.has(migration.id)) {
-      return [malformed(`open migration ${label} is declared twice`)]
+      return [
+        malformed({ detail: `open migration ${label} is declared twice` })
+      ]
     }
     seen.add(migration.id)
     return []
@@ -161,17 +166,25 @@ export const registryFindings = ({ registry }) => {
   const seen = new Set()
   return [
     ...(extra.length > 0
-      ? [malformed(`has keys it does not define: ${extra.join(', ')}`)]
+      ? [
+          malformed({
+            detail: `has keys it does not define: ${extra.join(', ')}`
+          })
+        ]
       : []),
-    ...(infrastructure ? [malformed(infrastructure)] : []),
+    ...(infrastructure ? [malformed({ detail: infrastructure })] : []),
     ...openMigrationFindings({ registry }),
     ...registry.packages.flatMap((entry, index) => {
       const problem = entryProblem({ entry })
       if (problem) {
-        return [malformed(`${labelOf({ entry, index })} ${problem}`)]
+        return [
+          malformed({ detail: `${labelOf({ entry, index })} ${problem}` })
+        ]
       }
       if (seen.has(entry.name)) {
-        return [malformed(`${entry.name} is named by two entries`)]
+        return [
+          malformed({ detail: `${entry.name} is named by two entries` })
+        ]
       }
       seen.add(entry.name)
       return []
@@ -230,7 +243,7 @@ export const staleEntryFindings = ({ manifests, registry }) => {
 }
 
 export const unmatchedGlobFindings = ({ files, registry }) => {
-  const matchesAFile = (glob) =>
+  const matchesAFile = ({ glob }) =>
     files.some((path) => posix.matchesGlob(path, glob))
   const owners = [
     ...validEntries({ registry })
@@ -240,12 +253,12 @@ export const unmatchedGlobFindings = ({ files, registry }) => {
       ),
     ...(Array.isArray(registry.testInfrastructure)
       ? registry.testInfrastructure
-          .filter(isText)
+          .filter((value) => isText({ value }))
           .map((glob) => ({ glob, owner: 'testInfrastructure' }))
       : [])
   ]
   return owners
-    .filter(({ glob }) => !matchesAFile(glob))
+    .filter(({ glob }) => !matchesAFile({ glob }))
     .map(({ glob, owner }) => ({
       detail: `${DEPENDENCY_REGISTRY_FILE}: ${owner} lists ${glob}, which matches no file under apps/ or packages/`,
       kind: FINDING_KIND.unmatchedGlob
@@ -294,20 +307,20 @@ export const unlintedFindings = ({ violations }) =>
 // An entry counts only while its migration is open, which the rule decides
 // with the same predicate (namesOpenMigration).
 const allowlistEntryProblem = ({ entry, index }) => {
-  if (!isObject(entry)) return 'is not an object'
+  if (!isObject({ value: entry })) return 'is not an object'
   const extra = unknownKeys({ allowed: ALLOWLIST_KEYS, value: entry })
   if (extra.length > 0) {
     return `has keys the allowlist does not define: ${extra.join(', ')}`
   }
-  if (!isText(entry.path)) return 'has no path'
-  if (!isText(entry.package)) return 'names no package'
-  if (!isText(entry.migration)) {
+  if (!isText({ value: entry.path })) return 'has no path'
+  if (!isText({ value: entry.package })) return 'names no package'
+  if (!isText({ value: entry.migration })) {
     return `names no migration: give the id of the open migration of ${DEPENDENCY_REGISTRY_FILE} that removes it ("migration": "<id>")`
   }
   if (!namesOpenMigration({ entry, index })) {
     return `names the migration ${entry.migration}, which ${DEPENDENCY_REGISTRY_FILE} does not declare open: an entry counts only while its migration is open`
   }
-  if (!isText(entry.reason)) return 'has no reason'
+  if (!isText({ value: entry.reason })) return 'has no reason'
   return null
 }
 
@@ -401,7 +414,7 @@ export const staleMigrationFindings = ({ allowlist, index }) => {
 const refusalOf = ({ registry }) => {
   const unreadable = registryUnreadable({ registry })
   return unreadable
-    ? [malformed(unreadable)]
+    ? [malformed({ detail: unreadable })]
     : registryFindings({ registry })
 }
 

@@ -110,35 +110,45 @@ const printPlan = ({ steps }) => {
   )
 }
 
-// Runs the steps in order and returns the exit code of the run.
+// Runs one step and returns its exit code, 0 when it passed.
+const runStep = ({ count, entry, index, root }) => {
+  const since = Date.now()
+  const result = spawnSync(entry.command, {
+    cwd: root,
+    shell: true,
+    stdio: 'inherit'
+  })
+  if (result.error || result.status !== 0) {
+    const why = result.error
+      ? `could not start: ${result.error.message}`
+      : result.status === null
+        ? `was stopped by ${result.signal}`
+        : `failed with exit code ${result.status}`
+    console.error(
+      `validate: ${entry.id} ${why} (step ${index + 1} of ${count}); ` +
+        `${count - index - 1} step(s) not run.`
+    )
+    return result.status || REFUSED
+  }
+  console.log(
+    `validate: [${index + 1}/${count}] ${entry.id} passed in ` +
+      `${seconds({ since })} s (declared ${entry.cost}).`
+  )
+  return 0
+}
+
+// Runs the steps in order, none after the first that fails, and returns the
+// exit code of the run.
 const runSteps = ({ profile, root, steps }) => {
   const started = Date.now()
-  for (const [index, entry] of steps.entries()) {
-    const since = Date.now()
-    const result = spawnSync(entry.command, {
-      cwd: root,
-      shell: true,
-      stdio: 'inherit'
-    })
-    const position = `step ${index + 1} of ${steps.length}`
-    const left = steps.length - index - 1
-
-    if (result.error || result.status !== 0) {
-      const why = result.error
-        ? `could not start: ${result.error.message}`
-        : result.status === null
-          ? `was stopped by ${result.signal}`
-          : `failed with exit code ${result.status}`
-      console.error(
-        `validate: ${entry.id} ${why} (${position}); ${left} step(s) not run.`
-      )
-      return result.status || REFUSED
-    }
-    console.log(
-      `validate: [${index + 1}/${steps.length}] ${entry.id} passed in ` +
-        `${seconds({ since })} s (declared ${entry.cost}).`
-    )
-  }
+  const code = steps.reduce(
+    (failed, entry, index) =>
+      failed === 0
+        ? runStep({ count: steps.length, entry, index, root })
+        : failed,
+    0
+  )
+  if (code !== 0) return code
   console.log(
     `validate: PASS — ${steps.length} step(s) of ${REGISTRY_FILE}, profile ` +
       `${profile}, in ${seconds({ since: started })} s. NOT covered: ` +

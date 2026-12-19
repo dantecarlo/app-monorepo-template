@@ -22,7 +22,7 @@ import { changeCases } from './verify-specs.change.cases.mjs'
 import { regionedSpec, requirement } from './verify-specs.fixtures.mjs'
 import { specCases } from './verify-specs.spec.cases.mjs'
 
-export const cases = [...specCases, ...changeCases, ...templateCases]
+export const cases = specCases.concat(changeCases, templateCases)
 
 const checks = [
   {

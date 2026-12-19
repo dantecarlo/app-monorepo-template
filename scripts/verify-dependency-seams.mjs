@@ -72,7 +72,7 @@ import {
 
 export { FINDING_KIND }
 
-const toPosix = (path) => path.replaceAll('\\', '/')
+const toPosix = ({ path }) => path.replaceAll('\\', '/')
 
 const readJson = ({ path }) => {
   try {
@@ -94,7 +94,9 @@ const listFiles = ({ root }) =>
       })
         .filter((entry) => entry.isFile())
         .map((entry) =>
-          toPosix(relative(root, join(entry.parentPath, entry.name)))
+          toPosix({
+            path: relative(root, join(entry.parentPath, entry.name))
+          })
         )
         .filter(
           (path) => !path.split('/').some((part) => SKIPPED_DIRS.has(part))
@@ -107,7 +109,10 @@ const listFiles = ({ root }) =>
 // `{ names, path }` for every manifest, or `{ path, problem }` for one that
 // cannot be read: it is reported, never skipped.
 const readManifests = ({ files, root }) =>
-  [MANIFEST_FILE, ...files.filter(isWorkspaceManifest)].map((path) => {
+  [
+    MANIFEST_FILE,
+    ...files.filter((path) => isWorkspaceManifest({ path }))
+  ].map((path) => {
     const { manifest, problem } = readManifestAt({ path, root })
     return problem
       ? { path, problem }
@@ -128,7 +133,7 @@ const readSites = ({ isLinted, paths, root }) => {
   const unparsed = []
   paths.forEach((path) => {
     try {
-      const linted = isLinted(path)
+      const linted = isLinted({ path })
       collectImportSites({ program: parse({ path, root }) }).forEach(
         ({ source, typeOnly }) =>
           sites.push({ linted, path, source, typeOnly })
@@ -140,7 +145,8 @@ const readSites = ({ isLinted, paths, root }) => {
   return { sites, unparsed }
 }
 
-// `isLinted(path)` answers whether ESLint lints a repository-relative path.
+// `isLinted({ path })` answers whether ESLint lints a repository-relative
+// path.
 export const collectContext = ({ isLinted, root }) => {
   const files = listFiles({ root })
   const sources = files.filter((path) => SOURCE_FILE.test(path))
@@ -152,7 +158,7 @@ export const collectContext = ({ isLinted, root }) => {
     registry: readJson({ path: join(root, DEPENDENCY_REGISTRY_FILE) }),
     sites,
     sources,
-    unlinted: sources.filter((path) => !isLinted(path)),
+    unlinted: sources.filter((path) => !isLinted({ path })),
     unparsed
   }
 }
@@ -178,7 +184,7 @@ export const gate = defineGate({
     'a type a wrapper re-exports; whether a seam is the right one, ' +
     'whether a frozen import should be frozen at all, and whether the work ' +
     'of a migration declared open goes on, which review reads.',
-  run: (context) => judgeSeams(context)
+  run: judgeSeams
 })
 
 const plural = ({ count, one, many }) =>
@@ -211,7 +217,7 @@ const main = async () => {
     root
   })
   const context = collectContext({
-    isLinted: (path) => !unlinted.has(path),
+    isLinted: ({ path }) => !unlinted.has(path),
     root
   })
   const entries = Array.isArray(context.registry?.packages)

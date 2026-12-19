@@ -57,12 +57,14 @@ import {
 
 const { dirname, normalize, relative } = posix
 
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+const escapeRegExp = ({ text }) =>
+  text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
-const workspaceOf = (path) =>
+const workspaceOf = ({ path }) =>
   path.split('/').slice(0, WORKSPACE_DEPTH).join('/')
 
-const withDotSlash = (path) => (path.startsWith('.') ? path : `./${path}`)
+const withDotSlash = ({ path }) =>
+  path.startsWith('.') ? path : `./${path}`
 
 // Pure: the relative specifiers of a test moved from `from` to `to`, re-aimed
 // at the same files. `alias` is `{ prefix, folder }` when the workspace maps
@@ -74,7 +76,7 @@ export const rewriteSpecifiers = ({ alias, from, text, to }) => {
     const next =
       alias !== null && target.startsWith(`${alias.folder}/`)
         ? `${alias.prefix}${target.slice(alias.folder.length + 1)}`
-        : withDotSlash(relative(dirname(to), target))
+        : withDotSlash({ path: relative(dirname(to), target) })
     if (next === specifier) return match
     changed.count += 1
     return `${quote}${next}${quote}`
@@ -89,7 +91,7 @@ export const rewriteCitations = ({ moves, text }) =>
   moves.reduce(
     (state, { from, to }) => {
       const pattern = new RegExp(
-        `(?<=(?:^|[^A-Za-z0-9_.\\-/])(?:\\.{1,2}/)*)${escapeRegExp(from)}(?![A-Za-z0-9_\\-/]|\\.[A-Za-z0-9])`,
+        `(?<=(?:^|[^A-Za-z0-9_.\\-/])(?:\\.{1,2}/)*)${escapeRegExp({ text: from })}(?![A-Za-z0-9_\\-/]|\\.[A-Za-z0-9])`,
         'gmu'
       )
       const found = { count: 0 }
@@ -102,7 +104,7 @@ export const rewriteCitations = ({ moves, text }) =>
     { count: 0, text }
   )
 
-const isDirectory = (path) => {
+const isDirectory = ({ path }) => {
   try {
     return statSync(path).isDirectory()
   } catch {
@@ -126,7 +128,7 @@ export const planMoves = ({ context, exists = () => false }) => {
       unplaced.push({ detail, path })
       return
     }
-    if (exists(target) || context.files.includes(target)) {
+    if (exists({ path: target }) || context.files.includes(target)) {
       unplaced.push({
         detail: `${path} belongs at ${target}, which already exists — merge the two by hand.`,
         path
@@ -145,7 +147,7 @@ export const planMoves = ({ context, exists = () => false }) => {
   return { moves, unplaced }
 }
 
-const readJson = (path) => {
+const readJson = ({ path }) => {
   try {
     return JSON.parse(readFileSync(path, 'utf8'))
   } catch {
@@ -155,8 +157,8 @@ const readJson = (path) => {
 
 // The folder `@/` points at in a workspace, from its tsconfig `paths`.
 const aliasOf = ({ root, workspace }) => {
-  const paths = readJson(join(root, workspace, TSCONFIG))?.compilerOptions
-    ?.paths
+  const paths = readJson({ path: join(root, workspace, TSCONFIG) })
+    ?.compilerOptions?.paths
   const [mapped] = paths?.[ALIAS_KEY] ?? []
   if (typeof mapped !== 'string' || !mapped.endsWith(ALIAS_WILDCARD)) {
     return null
@@ -169,19 +171,19 @@ const aliasOf = ({ root, workspace }) => {
 
 const citationFiles = ({ root }) => {
   const out = []
-  const walk = (relativePath) => {
+  const walk = ({ relativePath }) => {
     const absolute = join(root, relativePath)
-    if (!isDirectory(absolute)) return
+    if (!isDirectory({ path: absolute })) return
     readdirSync(absolute).forEach((entry) => {
       const next = `${relativePath}/${entry}`
-      if (isDirectory(join(root, next))) {
-        if (!IGNORED_DIRS.has(entry)) walk(next)
+      if (isDirectory({ path: join(root, next) })) {
+        if (!IGNORED_DIRS.has(entry)) walk({ relativePath: next })
         return
       }
       if (entry.endsWith(CITATION_EXTENSION)) out.push(next)
     })
   }
-  CITATION_ROOTS.forEach(walk)
+  CITATION_ROOTS.forEach((relativePath) => walk({ relativePath }))
   return out.sort()
 }
 
@@ -212,7 +214,7 @@ const applyMoves = ({ moves, root }) => {
     const absolute = join(root, to)
     const text = readFileSync(absolute, 'utf8')
     const { count, text: next } = rewriteSpecifiers({
-      alias: aliasOf({ root, workspace: workspaceOf(to) }),
+      alias: aliasOf({ root, workspace: workspaceOf({ path: to }) }),
       from,
       text,
       to
@@ -253,7 +255,7 @@ const main = () => {
   const context = collectContext({ root })
   const { moves, unplaced } = planMoves({
     context,
-    exists: (path) => existsSync(join(root, path))
+    exists: ({ path }) => existsSync(join(root, path))
   })
   process.exitCode = unplaced.length > 0 ? 1 : 0
 

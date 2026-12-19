@@ -5,10 +5,10 @@
 // Used by: verify-specs.test.mjs.
 // ---------------------------------------------------------------------------
 
+import { PROPOSAL } from './verify-specs.constant.mjs'
 import {
   scenario,
   requirement,
-  PROPOSAL,
   change,
   changeWithout,
   delta,

@@ -163,7 +163,7 @@ const collectPackageJsonPaths = ({ roots }) =>
 
 const discoveredPackagePaths = collectPackageJsonPaths({ roots: ['packages', 'apps'] })
 
-for (const pkgPath of discoveredPackagePaths) {
+discoveredPackagePaths.forEach((pkgPath) => {
   const pkg = readJson({ path: pkgPath })
   if (typeof pkg?.name === 'string' && pkg.name.startsWith(TEMPLATE_SCOPE)) {
     offenders.push({
@@ -172,7 +172,7 @@ for (const pkgPath of discoveredPackagePaths) {
       found: pkg.name
     })
   }
-}
+})
 
 // ---------------------------------------------------------------------------
 // Report.
@@ -187,9 +187,9 @@ console.error(
   `check-identity: FAIL — ${offenders.length} template-default identity ` +
     'token(s) detected. Run `pnpm run init <project-slug>` to rename the repo.\n'
 )
-for (const { field, file, found } of offenders) {
+offenders.forEach(({ field, file, found }) =>
   console.error(`  ${file} — ${field}: "${found}"`)
-}
+)
 console.error(
   '\nRun: node scripts/init-project.mjs <your-slug>'
 )

@@ -58,16 +58,16 @@ const workflowWith = ({ step = PINNED_STEP } = {}) =>
 
 const workflows =
   ({ files }) =>
-  () => ({
+  ({
     workflows: Object.entries(files).map(([path, text]) => ({ path, text }))
   })
 
 const one = ({ step }) =>
-  workflows({ files: { [CI]: workflowWith({ step }) } })
+  () => workflows({ files: { [CI]: workflowWith({ step }) } })
 
 export const cases = [
   {
-    context: workflows({ files: { [CI]: workflowWith() } }),
+    context: () => workflows({ files: { [CI]: workflowWith() } }),
     expected: 0,
     name: 'a workflow whose every uses: is a full commit SHA passes'
   },
@@ -97,7 +97,7 @@ export const cases = [
     name: 'a quoted uses: pinned to a tag is refused'
   },
   {
-    context: workflows({
+    context: () => workflows({
       files: {
         [CI]: workflowWith().replace(`lint.yml@${SHA}`, 'lint.yml@v2')
       }
@@ -116,7 +116,7 @@ export const cases = [
     name: 'a Docker image is exempt'
   },
   {
-    context: workflows({
+    context: () => workflows({
       files: {
         [CI]: workflowWith(),
         [RELEASE]: workflowWith({ step: '      - uses: actions/checkout@v4' })

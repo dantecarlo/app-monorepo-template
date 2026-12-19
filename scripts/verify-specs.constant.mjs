@@ -16,6 +16,16 @@ export const HERE = dirname(fileURLToPath(import.meta.url))
 
 export const REPO_ROOT = resolve(HERE, '..')
 
+export const PROPOSAL =
+  '# Proposal: a change\n' +
+  '\n' +
+  '> **Status:** open\n' +
+  '\n' +
+  '## Why\n' +
+  '## What changes\n' +
+  '## Out of scope\n' +
+  '## Affected specs'
+
 export const CHANGE_FILES = {
   proposal: 'proposal.md',
   tasks: 'tasks.md',

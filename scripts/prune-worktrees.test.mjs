@@ -1369,7 +1369,7 @@ test("the worktree the command runs in survives the post-merge hook the main che
   )
 })
 
-for (const flag of ['--skip-worktree', '--assume-unchanged']) {
+;['--skip-worktree', '--assume-unchanged'].forEach((flag) => {
   test(`a local edit hidden by ${flag} keeps its worktree`, () => {
     const { main, paths } = mergedWorktrees({
       branches: ['feat/hidden'],
@@ -1393,7 +1393,7 @@ for (const flag of ['--skip-worktree', '--assume-unchanged']) {
       run.stdout
     )
   })
-}
+})
 
 // A remote that accepts the connection and never answers: the system
 // completes the handshake while the test waits on the command, and git waits
@@ -1566,7 +1566,7 @@ test('the fetch is bound to 30 s unless PRUNE_WORKTREES_FETCH_SECONDS names anot
   )
 })
 
-for (const value of ['', '0', '-1', 'soon', 'Infinity']) {
+;['', '0', '-1', 'soon', 'Infinity'].forEach((value) => {
   test(`PRUNE_WORKTREES_FETCH_SECONDS="${value}" throws, naming the variable and the value`, () => {
     assert.throws(
       () => fetchSecondsFrom({ env: { [FETCH_SECONDS_VARIABLE]: value } }),
@@ -1575,12 +1575,12 @@ for (const value of ['', '0', '-1', 'soon', 'Infinity']) {
         error.message.includes(`"${value}"`)
     )
   })
-}
+})
 
 // Node takes a timeout in whole milliseconds only; a bound that is not one
 // is rounded up, so the run either fetches or skips, and git never reads
 // as failed.
-for (const value of ['0.0001', '1.0005']) {
+;['0.0001', '1.0005'].forEach((value) => {
   test(`PRUNE_WORKTREES_FETCH_SECONDS="${value}" bounds the fetch in whole milliseconds, rounded up`, () => {
     const { run } = behindMain({
       args: ['--dry-run'],
@@ -1590,7 +1590,7 @@ for (const value of ['0.0001', '1.0005']) {
     assert.equal(run.stderr, '')
     assert.doesNotMatch(run.stdout, /out of range/u)
   })
-}
+})
 
 // A worktree judged clean that is given an ignored file nothing rebuilds
 // before its turn comes, as one written while the pruner removes the
@@ -1908,7 +1908,7 @@ test('a fast-forward that changes pnpm-lock.yaml runs pnpm install', () => {
 })
 
 test('an install that rewrites pnpm-lock.yaml says so in one line, under --quiet too, and the run exits 0', () => {
-  for (const args of [[], ['--quiet']]) {
+  ;[[], ['--quiet']].forEach((args) => {
     const pnpm = fakePnpm({ rewrite: REWRITTEN_LOCK })
     const { head, main, run, tip } = behindMain({
       args,
@@ -1929,7 +1929,7 @@ test('an install that rewrites pnpm-lock.yaml says so in one line, under --quiet
       [rewroteLine({ main })]
     )
     assert.match(lines.at(-1), /: removed 0, kept 1; by reason: /u)
-  }
+  })
 })
 
 test('an install that fails or outlasts PRUNE_WORKTREES_INSTALL_SECONDS names the command to run, and the run exits 0', () => {
@@ -2035,7 +2035,7 @@ test('a fast-forward that leaves pnpm-lock.yaml as it was installs nothing and p
 
 test('an invalid PRUNE_WORKTREES_INSTALL_SECONDS is read only when an install is due', () => {
   const pnpm = fakePnpm()
-  for (const value of ['0', 'ten', '']) {
+  ;['0', 'ten', ''].forEach((value) => {
     const { head, main, run, tip } = behindMain({
       env: { ...pnpm.env, [INSTALL_SECONDS_VARIABLE]: value }
     })
@@ -2048,7 +2048,7 @@ test('an invalid PRUNE_WORKTREES_INSTALL_SECONDS is read only when an install is
         `by 1 commit to origin/${MAIN}`,
       `prune-worktrees: removed 0, kept 1; by reason: ${REASON.MAIN} 1`
     ])
-  }
+  })
   const due = behindMain({
     args: ['--quiet'],
     env: { ...pnpm.env, [INSTALL_SECONDS_VARIABLE]: '0' },
@@ -2140,6 +2140,7 @@ test('a leftover delete that fails partway is tried again until the directory go
   const { done, leftover } = leftoverTree({ prefix: 'prune-retry-' })
   const tries = { count: 0 }
   const waits = []
+  /** @type {import('node:fs')} */
   const fs = {
     rmSync: (path, options) => {
       tries.count += 1
@@ -2214,21 +2215,21 @@ const restoreMode = ({ dir }) => {
 // returns.
 const holdDirectory = async ({ dir }) => {
   const state = { released: false }
-  const once1 = (release) => () => {
+  const once1 = ({ release }) => () => {
     if (state.released) return
     state.released = true
     release()
   }
   if (process.platform !== 'win32') {
     chmodSync(dir, READ_ONLY_DIR)
-    return { release: once1(() => restoreMode({ dir })) }
+    return { release: once1({ release: () => restoreMode({ dir }) }) }
   }
   const holder = spawn(process.execPath, ['-e', HOLDER_SCRIPT], {
     cwd: dir,
     stdio: ['ignore', 'pipe', 'ignore']
   })
   await once(holder.stdout, 'data')
-  return { release: once1(() => holder.kill()) }
+  return { release: once1({ release: () => holder.kill() }) }
 }
 
 // A repository on main and its merged worktree `feat/held`, clean, whose
@@ -2569,13 +2570,13 @@ test('--finish-orphans is read', () => {
 // inside an orphan folder, not the folder's own time.
 const ageTree = ({ minutes, path }) => {
   const then = Date.now() / 1000 - minutes * SECONDS_PER_MINUTE
-  const visit = (entry) => {
+  const visit = ({ entry }) => {
     if (lstatSync(entry).isDirectory()) {
-      readdirSync(entry).forEach((child) => visit(join(entry, child)))
+      readdirSync(entry).forEach((child) => visit({ entry: join(entry, child) }))
     }
     utimesSync(entry, then, then)
   }
-  visit(path)
+  visit({ entry: path })
 }
 
 // The folder a worktree's removal that ended partway leaves: no `.git`, one

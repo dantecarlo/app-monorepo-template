@@ -165,7 +165,7 @@ try {
   console.warn('init-project: WARN — apps/mobile/app.json not found; skipped.')
 }
 
-for (const localePath of I18N_LOCALE_PATHS) {
+I18N_LOCALE_PATHS.forEach((localePath) => {
   try {
     const locale = readJson({ path: localePath })
     if (locale.app && typeof locale.app.name === 'string') {
@@ -178,7 +178,7 @@ for (const localePath of I18N_LOCALE_PATHS) {
       `init-project: WARN — ${localePath} not found or invalid; skipped.`
     )
   }
-}
+})
 
 try {
   const tsconfig = readJson({ path: TSCONFIG_PATH })
@@ -195,15 +195,12 @@ try {
 
 try {
   const turbo = readJson({ path: TURBO_PATH })
-  const tasks = turbo.tasks ?? {}
-  const renamedTasks = {}
-  for (const [key, val] of Object.entries(tasks)) {
-    const newKey = key.includes('@app/')
-      ? key.replaceAll('@app/', `@${slug}/`)
-      : key
-    renamedTasks[newKey] = val
-  }
-  turbo.tasks = renamedTasks
+  turbo.tasks = Object.fromEntries(
+    Object.entries(turbo.tasks ?? {}).map(([key, task]) => [
+      key.replaceAll('@app/', `@${slug}/`),
+      task
+    ])
+  )
   writeJson({ data: turbo, path: TURBO_PATH })
   touched.push(TURBO_PATH)
 } catch {
@@ -252,13 +249,13 @@ try {
 
 const allFiles = collectTextFiles({ dir: REPO_ROOT })
 
-for (const file of allFiles) {
+allFiles.forEach((file) => {
   const rel = toRel({ file })
-  if (!rel.endsWith('package.json')) continue
+  if (!rel.endsWith('package.json')) return
   // Skip root package.json — already handled above.
-  if (rel === 'package.json') continue
+  if (rel === 'package.json') return
   const raw = readFileSync(file, 'utf8')
-  if (!raw.includes(TEMPLATE_NAMESPACE) && !raw.includes(TEMPLATE_SLUG)) continue
+  if (!raw.includes(TEMPLATE_NAMESPACE) && !raw.includes(TEMPLATE_SLUG)) return
   const data = JSON.parse(raw)
   const dirty = typeof data.name === 'string' && data.name.startsWith('@app/')
   if (dirty) {
@@ -266,7 +263,7 @@ for (const file of allFiles) {
     writeFileSync(file, JSON.stringify(data, null, 2) + '\n', 'utf8')
     touched.push(rel)
   }
-}
+})
 
 // ---------------------------------------------------------------------------
 // 3. Text replacement — '@app/' -> '@<slug>/' and 'app-monorepo-template'
@@ -274,23 +271,23 @@ for (const file of allFiles) {
 //    content must be regenerated via pnpm install, not patched).
 // ---------------------------------------------------------------------------
 
-for (const file of allFiles) {
+allFiles.forEach((file) => {
   const rel = toRel({ file })
   // Lockfile: do not string-patch (hashes would corrupt).
-  if (rel === 'pnpm-lock.yaml') continue
+  if (rel === 'pnpm-lock.yaml') return
   // Skip already-handled structured JSON files.
   if (
     rel === 'apps/mobile/app.json' ||
     rel === 'tsconfig.base.json' ||
     rel === 'turbo.json'
-  ) continue
+  ) return
 
   const raw = readFileSync(file, 'utf8')
   if (
     !raw.includes(TEMPLATE_NAMESPACE) &&
     !raw.includes(TEMPLATE_SLUG) &&
     !raw.includes(TEMPLATE_BUNDLE)
-  ) continue
+  ) return
 
   const updated = [
     { next: `@${slug}/`, prev: TEMPLATE_NAMESPACE },
@@ -302,7 +299,7 @@ for (const file of allFiles) {
     writeFileSync(file, updated, 'utf8')
     touched.push(rel)
   }
-}
+})
 
 // ---------------------------------------------------------------------------
 // 4. Optional git remote.
@@ -323,7 +320,7 @@ if (gitOrigin) {
 
 console.log(`\ninit-project: renamed to "${slug}" (bundle: ${bundleId}).`)
 console.log(`  Files touched: ${touched.length}`)
-for (const f of touched) console.log(`    - ${f}`)
+touched.forEach((file) => console.log(`    - ${file}`))
 console.log(
   '\nNext: run `pnpm install` to refresh the lockfile after the rename.'
 )

@@ -102,7 +102,7 @@ export const runGenerators = ({ check, generators, root }) =>
         prefix: generator.id
       })
       const present = blocksOf({ markdown: markdown.replaceAll(CRLF, LF) })
-      for (const id of present.keys()) marked.add(id)
+      present.forEach((_, id) => marked.add(id))
       if (!check && applied.stale.length > 0) {
         writeFileSync(path, applied.markdown)
       }
@@ -141,8 +141,7 @@ if (isMain()) {
   const check = process.argv.includes(CHECK_FLAG)
   const root = resolve(import.meta.dirname, '..')
   const problems = runGenerators({ check, generators: GENERATORS, root })
-  for (const problem of problems)
-    console.error(`docs:generate: ${problem}`)
+  problems.forEach((problem) => console.error(`docs:generate: ${problem}`))
   if (problems.length > 0) process.exit(1)
   console.log(
     `docs:generate: ${GENERATORS.length} generator(s), every block ${check ? 'current' : 'written'}`

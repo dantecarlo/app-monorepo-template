@@ -48,7 +48,7 @@ const SCRATCH_PREFIX = 'gate-registry-'
 // cases — the registry gate over synthetic contexts.
 // ---------------------------------------------------------------------------
 
-const step = (fields) => ({
+const step = ({ ...fields }) => ({
   capability: CORE_CAPABILITY,
   cost: 'seconds',
   id: 'verify:a',
@@ -57,7 +57,7 @@ const step = (fields) => ({
   ...fields
 })
 
-const away = (fields) => ({
+const away = ({ ...fields }) => ({
   capability: CORE_CAPABILITY,
   reason: 'a project runs it in its own CI',
   script: 'verify:c',
@@ -80,15 +80,19 @@ const scriptsOf = ({ registry }) =>
       .map((name) => [name, `node ${name}.mjs`])
   )
 
-const judged =
-  ({ registry, scripts = scriptsOf({ registry }) }) =>
-  () => ({ capabilities: ['sdd'], registry, scripts })
+const judged = ({ registry, scripts = scriptsOf({ registry }) }) => ({
+  capabilities: ['sdd'],
+  registry,
+  scripts
+})
 
-const listing = ({ outside, scripts, steps }) =>
-  judged({
-    registry: outside === undefined ? { steps } : { outside, steps },
-    scripts
-  })
+const listing =
+  ({ outside, scripts, steps }) =>
+  () =>
+    judged({
+      registry: outside === undefined ? { steps } : { outside, steps },
+      scripts
+    })
 
 export const cases = [
   {
@@ -112,7 +116,7 @@ export const cases = [
     name: 'a registry of known steps passes'
   },
   {
-    context: judged({ registry: {} }),
+    context: () => judged({ registry: {} }),
     expected: 1,
     name: 'a registry with no steps array is refused'
   },

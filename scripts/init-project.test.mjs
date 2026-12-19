@@ -62,7 +62,7 @@ before(() => {
       state.copy = mkdtempSync(join(tmpdir(), 'init-project-'))
       process.on('exit', () => rmSync(state.copy, { recursive: true }))
       const listed = listFiles()
-      for (const file of listed) {
+      listed.forEach((file) => {
         const target = join(state.copy, file)
         mkdirSync(dirname(target), { recursive: true })
         try {
@@ -71,7 +71,7 @@ before(() => {
           // A file deleted in the working tree but not yet in git's index.
           if (error.code !== 'ENOENT') throw error
         }
-      }
+      })
       execFileSync(process.execPath, ['scripts/init-project.mjs', SLUG], {
         cwd: state.copy,
         env: gitFreeEnv(),
@@ -104,14 +104,14 @@ test('a renamed tree no longer counts as the template', () => {
   assert.notEqual(name, TEMPLATE_NAME)
 })
 
-for (const file of KEPT_AS_IS) {
+KEPT_AS_IS.forEach((file) => {
   test(`${file} is left byte for byte`, () => {
     assert.equal(
       read({ file, root: state.copy }),
       read({ file, root: REPO_ROOT })
     )
   })
-}
+})
 
 test('no template identity token is left', () => {
   assert.doesNotThrow(() =>

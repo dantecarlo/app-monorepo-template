@@ -81,12 +81,12 @@ test('the screen-templates generator reads only the apps it is given', () => {
   })
   assert.deepEqual(findings, [])
   assert.deepEqual([...blocks.keys()], [...repository.blocks.keys()])
-  for (const text of blocks.values()) {
+  blocks.forEach((text) => {
     const [header] = text.split('\n')
     assert.match(header, /Props \(the contract\)/u)
     assert.match(header, /Only on web/u)
     assert.doesNotMatch(header, /mobile/u)
-  }
+  })
 })
 
 test('writes only between the markers', () => {
@@ -215,8 +215,9 @@ const FIXTURE = {
 }
 
 before(() => {
-  for (const [path, text] of Object.entries(FIXTURE))
+  Object.entries(FIXTURE).forEach(([path, text]) =>
     writeFixture({ path, text })
+  )
   runGenerators({
     check: false,
     generators: [screenTemplatesGenerator],
@@ -403,11 +404,11 @@ test('the skill, agent and gate step lists match their sources', () => {
 })
 
 test('a skill missing from the generated skills list is named stale', () => {
-  const skill = (name) =>
+  const skill = ({ name }) =>
     `---\nname: ${name}\ndescription: Does ${name}. USE WHEN: x. DO NOT USE: y.\n---\n`
   withScratchTree({
     files: {
-      '.claude/skills/one/SKILL.md': skill('one'),
+      '.claude/skills/one/SKILL.md': skill({ name: 'one' }),
       'docs/maps/global-map.md':
         '<!-- generated:skills/core -->\nold\n<!-- /generated:skills/core -->\n'
     },
@@ -424,7 +425,7 @@ test('a skill missing from the generated skills list is named stale', () => {
       mkdirSync(join(root, '.claude/skills/three'), { recursive: true })
       writeFileSync(
         join(root, '.claude/skills/three/SKILL.md'),
-        skill('three')
+        skill({ name: 'three' })
       )
       assert.deepEqual(runGenerators({ check: true, generators, root }), [
         'docs/maps/global-map.md: the block skills/core is stale: run `pnpm docs:generate` and commit the result'
@@ -434,15 +435,15 @@ test('a skill missing from the generated skills list is named stale', () => {
 })
 
 test('the inventories write one block per owner of their entries', () => {
-  const skill = (name) =>
+  const skill = ({ name }) =>
     `---\nname: ${name}\ndescription: Does ${name}. USE WHEN: x. DO NOT USE: y.\n---\n`
-  const marked = (id) =>
+  const marked = ({ id }) =>
     `<!-- generated:${id} -->\nold\n<!-- /generated:${id} -->\n`
   withScratchTree({
     files: {
-      '.claude/skills/one/SKILL.md': skill('one'),
-      '.claude/skills/two/SKILL.md': skill('two'),
-      'docs/maps/global-map.md': `${marked('skills/core')}\n${marked('skills/extra')}`,
+      '.claude/skills/one/SKILL.md': skill({ name: 'one' }),
+      '.claude/skills/two/SKILL.md': skill({ name: 'two' }),
+      'docs/maps/global-map.md': `${marked({ id: 'skills/core' })}\n${marked({ id: 'skills/extra' })}`,
       'template.manifest.json': JSON.stringify({
         capabilities: [{ claims: ['.claude/skills/two/**'], id: 'extra' }],
         core: ['.claude/skills/one/**']
@@ -516,7 +517,7 @@ test('a layer added to the contract leaves the layer tree stale', () => {
   })
   const contractOf = ({ layers }) =>
     JSON.stringify({ layers, rootFiles: [] })
-  const marked = (id) =>
+  const marked = ({ id }) =>
     `<!-- generated:${id} -->\nold\n<!-- /generated:${id} -->\n`
   const stale = ({ document, id }) =>
     `${document}: the block ${id} is stale: run \`pnpm docs:generate\` and commit the result`
@@ -526,8 +527,8 @@ test('a layer added to the contract leaves the layer tree stale', () => {
   withScratchTree({
     files: {
       [contractFile]: contractOf({ layers: [layer({ id: 'helpers' })] }),
-      [shared]: marked(LAYER_MATRIX_BLOCK),
-      [web]: marked(LAYER_TREE_BLOCK)
+      [shared]: marked({ id: LAYER_MATRIX_BLOCK }),
+      [web]: marked({ id: LAYER_TREE_BLOCK })
     },
     prefix: 'docs-generate-layers-',
     use: ({ root }) => {

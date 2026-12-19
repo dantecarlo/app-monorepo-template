@@ -53,9 +53,10 @@ export {
   PROJECT_CAPABILITY
 } from './mcp-docs.constant.mjs'
 
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
+const isText = ({ value }) =>
+  typeof value === 'string' && value.trim() !== ''
 
-const baseOf = (command) => command.split(/[\\/]/u).pop()
+const baseOf = ({ command }) => command.split(/[\\/]/u).pop()
 
 const readJson = ({ path, text }) => {
   try {
@@ -83,7 +84,7 @@ const launchedPackageOf = ({ args }) =>
 // launcher. Null for any other command, or for a name npm would refuse.
 export const npmPackageOf = ({ args, command }) => {
   if (typeof command !== 'string' || !Array.isArray(args)) return null
-  const base = baseOf(command)
+  const base = baseOf({ command })
   const launcher = [
     { read: npxPackageOf, test: NPX },
     { read: launchedPackageOf, test: NODE_COMMAND }
@@ -101,7 +102,7 @@ export const entryFileOf = ({ entry, packageName }) =>
 // launcher, null when it gives none, and undefined for any other command.
 export const launchedNameOf = ({ args, command }) => {
   if (typeof command !== 'string' || !Array.isArray(args)) return undefined
-  if (!NODE_COMMAND.test(baseOf(command)) || args[0] !== LAUNCHER)
+  if (!NODE_COMMAND.test(baseOf({ command })) || args[0] !== LAUNCHER)
     return undefined
   return typeof args[1] === 'string' ? args[1] : null
 }
@@ -113,7 +114,7 @@ const commandLineOf = ({ args, command }) =>
 
 // A relative POSIX path that stays inside the package: no leading `/`, no
 // `.` or `..` segment, no empty segment, no backslash.
-export const isInsidePackage = (entry) =>
+export const isInsidePackage = ({ entry }) =>
   !entry.includes('\\') &&
   entry
     .split('/')
@@ -129,14 +130,14 @@ const isLaunched = ({ args, name }) =>
   args[0] === LAUNCHER &&
   args[1] === name
 
-const isWordList = (value) =>
+const isWordList = ({ value }) =>
   value === undefined ||
-  (Array.isArray(value) && value.every((arg) => isText(arg)))
+  (Array.isArray(value) && value.every((arg) => isText({ value: arg })))
 
 const commandProblem = ({ entry, label }) => {
   const launched = launcherLineOf({ name: entry.name })
   const runs = `${MCP_CATALOG_PATH}: ${label} runs ${commandLineOf(entry)}`
-  if (NPX.test(baseOf(entry.command)))
+  if (NPX.test(baseOf({ command: entry.command })))
     return (
       `${runs}; a catalog command never goes through npx: it is ` +
       `\`${launched}\`, which runs ` +
@@ -151,7 +152,7 @@ const commandProblem = ({ entry, label }) => {
       'exact version: a catalog version is one release, such as 1.2.3, ' +
       'never a range, `latest` or a tag'
     )
-  if (!isInsidePackage(entry.entry))
+  if (!isInsidePackage({ entry: entry.entry }))
     return (
       `${MCP_CATALOG_PATH}: ${label} names the entry ${entry.entry}, which ` +
       'is not a relative path inside its package'
@@ -171,23 +172,27 @@ const commandProblem = ({ entry, label }) => {
 }
 
 const entryProblem = ({ entry, index }) => {
-  const label = isText(entry?.name) ? entry.name : `entry ${index}`
+  const label = isText({ value: entry?.name })
+    ? entry.name
+    : `entry ${index}`
   if (entry === null || typeof entry !== 'object' || Array.isArray(entry))
     return `${MCP_CATALOG_PATH}: ${label} is not an object`
-  const missing = CATALOG_FIELDS.filter((field) => !isText(entry[field]))
+  const missing = CATALOG_FIELDS.filter(
+    (field) => !isText({ value: entry[field] })
+  )
   if (missing.length > 0)
     return `${MCP_CATALOG_PATH}: ${label} has no ${missing.join(', ')}`
   if (!AREAS.includes(entry.area))
     return `${MCP_CATALOG_PATH}: ${label} names the area ${entry.area}, which is not one of ${AREAS.join(', ')}`
   if (!NPM_NAME.test(entry.package))
     return `${MCP_CATALOG_PATH}: ${label} names ${entry.package}, which is not an npm package name`
-  if (!isWordList(entry.serverArgs))
+  if (!isWordList({ value: entry.serverArgs }))
     return `${MCP_CATALOG_PATH}: ${label} has serverArgs that are not a list of non-empty strings`
   const command = commandProblem({ entry, label })
   if (command !== null) return command
   if (
     !Array.isArray(entry.docs) ||
-    !entry.docs.every((path) => isText(path))
+    !entry.docs.every((path) => isText({ value: path }))
   ) {
     return `${MCP_CATALOG_PATH}: ${label} has no docs list (an empty list is allowed)`
   }
@@ -353,7 +358,7 @@ const extraArgsProblem = ({ runs, server }) =>
 // Why one .mcp.json server named like a catalog server does not run as
 // one, or null: `node scripts/mcp/launch.mjs <its name>`, then string args.
 const catalogServerProblem = ({ runs, server }) =>
-  NODE_COMMAND.test(baseOf(server.command ?? '')) &&
+  NODE_COMMAND.test(baseOf({ command: server.command ?? '' })) &&
   launchedNameOf({ args: server.args, command: server.command }) ===
     server.name
     ? extraArgsProblem({ runs, server })
@@ -402,18 +407,21 @@ export const digestOf = ({ lines }) =>
     .digest('hex')
     .slice(0, DIGEST_LENGTH)
 
-const code = (text) => (text === null ? NO_VALUE : `\`${text}\``)
+const code = ({ text }) => (text === null ? NO_VALUE : `\`${text}\``)
 
 // A row's cells: the devDependency line a project adds for a pinned server,
 // the command a client runs, and the registry's latest release.
 const cellsOf = (row) => [
   row.name,
   row.capability,
-  code(row.packageName),
-  code(
-    row.version === null ? null : `"${row.packageName}": "${row.version}"`
-  ),
-  code(row.command),
+  code({ text: row.packageName }),
+  code({
+    text:
+      row.version === null
+        ? null
+        : `"${row.packageName}": "${row.version}"`
+  }),
+  code({ text: row.command }),
   row.latest ?? NOT_ON_NPM,
   row.published ?? NO_VALUE,
   row.checked ?? NO_VALUE
@@ -447,15 +455,15 @@ export const renderBlock = ({ rows }) => {
   ]
 }
 
-const valueOf = (cell) => (cell === NO_VALUE ? null : cell)
+const valueOf = ({ cell }) => (cell === NO_VALUE ? null : cell)
 
-const unquoted = (cell) =>
-  valueOf(cell)?.replace(/^`(.*)`$/u, '$1') ?? null
+const unquoted = ({ cell }) =>
+  valueOf({ cell })?.replace(/^`(.*)`$/u, '$1') ?? null
 
 // The version of a devDependency cell, or the cell itself when it is not
 // one, so a comparison with the catalog names what the block holds.
-const pinOf = (cell) => {
-  const text = unquoted(cell)
+const pinOf = ({ cell }) => {
+  const text = unquoted({ cell })
   return text === null
     ? null
     : (text.match(DEPENDENCY)?.groups.version ?? text)
@@ -480,13 +488,14 @@ const rowOf = (line) => {
   ] = cells
   return {
     capability,
-    checked: valueOf(checked),
-    command: unquoted(command),
+    checked: valueOf({ cell: checked }),
+    command: unquoted({ cell: command }),
     latest: latest === NOT_ON_NPM ? null : latest,
     name,
-    packageName: valueOf(packageCell)?.replaceAll('`', '') ?? null,
-    published: valueOf(published),
-    version: pinOf(dependency)
+    packageName:
+      valueOf({ cell: packageCell })?.replaceAll('`', '') ?? null,
+    published: valueOf({ cell: published }),
+    version: pinOf({ cell: dependency })
   }
 }
 

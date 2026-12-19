@@ -26,6 +26,8 @@ import { dirname, join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { runSequentially } from '@app/tooling/run-sequentially'
+
 import {
   BLOCK_START,
   MCP_CATALOG_PATH,
@@ -214,9 +216,9 @@ const run = async ({ check, json, now, packages, root }) => {
     fetchPackage: registry.fetchPackage,
     json,
     now,
-    print: (line) => lines.out.push(line),
+    print: ({ line }) => lines.out.push(line),
     root,
-    warn: (line) => lines.errors.push(line)
+    warn: ({ line }) => lines.errors.push(line)
   })
   return { ...result, ...lines, asked: registry.asked }
 }
@@ -432,7 +434,7 @@ test("the registry reader takes the latest dist-tag and each release's bin entry
       }
     }
   }
-  const request = async (url) => {
+  const request = async ({ url }) => {
     urls.push(url)
     return { json: async () => document, ok: true }
   }
@@ -818,13 +820,16 @@ test('the update mode prints the lines and exit codes it printed before --check'
     }
   ]
 
-  for (const { code, errors, now, out, packages } of steps) {
-    const result = await run({ now, packages, root })
-    assert.deepEqual(
-      { code: result.code, errors: result.errors, out: result.out },
-      { code, errors, out }
-    )
-  }
+  await runSequentially({
+    items: steps,
+    run: async ({ item: { code, errors, now, out, packages } }) => {
+      const result = await run({ now, packages, root })
+      assert.deepEqual(
+        { code: result.code, errors: result.errors, out: result.out },
+        { code, errors, out }
+      )
+    }
+  })
 })
 
 const OUTDATED = 2

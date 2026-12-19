@@ -71,14 +71,12 @@ const treeOf = ({ entries, files }) => ({
     typeof entries === 'string' ? entries : JSON.stringify(entries)
 })
 
-const walk =
-  ({ entries = [], files }) =>
-  () =>
-    withScratchTree({
-      files: treeOf({ entries, files }),
-      prefix: 'allowlist-freshness-',
-      use: ({ root }) => collectContext({ root })
-    })
+const walk = ({ entries = [], files }) =>
+  withScratchTree({
+    files: treeOf({ entries, files }),
+    prefix: 'allowlist-freshness-',
+    use: ({ root }) => collectContext({ root })
+  })
 
 const runGate = ({ entries, files }) =>
   withScratchTree({
@@ -92,146 +90,164 @@ const runGate = ({ entries, files }) =>
 
 export const cases = [
   {
-    context: walk({ files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN } }),
+    context: () =>
+      walk({ files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN } }),
     expected: 0,
     name: 'a clean tree with an empty list passes'
   },
   {
-    context: walk({
-      entries: [entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY })],
-      files: { [SCREEN_STYLE]: LOOK_IN_SCREEN }
-    }),
+    context: () =>
+      walk({
+        entries: [entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY })],
+        files: { [SCREEN_STYLE]: LOOK_IN_SCREEN }
+      }),
     expected: 0,
     name: 'an entry whose file still breaks its rule passes'
   },
   {
-    context: walk({
-      entries: [entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY })],
-      files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN }
-    }),
+    context: () =>
+      walk({
+        entries: [entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY })],
+        files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN }
+      }),
     expected: 1,
     name: 'an entry whose file no longer breaks its rule is stale'
   },
   {
-    context: walk({
-      entries: [entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY })],
-      files: { [UI_STYLE]: TOKENS_IN_UI }
-    }),
+    context: () =>
+      walk({
+        entries: [entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY })],
+        files: { [UI_STYLE]: TOKENS_IN_UI }
+      }),
     expected: 1,
     name: 'an entry whose file is gone is stale'
   },
   {
-    context: walk({
-      entries: [entry({ path: UI_STYLE, rule: POSITIONS_ONLY })],
-      files: { [UI_STYLE]: "export const CHIP = { ROOT: 'bg-accent' }" }
-    }),
+    context: () =>
+      walk({
+        entries: [entry({ path: UI_STYLE, rule: POSITIONS_ONLY })],
+        files: { [UI_STYLE]: "export const CHIP = { ROOT: 'bg-accent' }" }
+      }),
     expected: 1,
     name: 'a positions-only entry for a component block is stale: the rule never reads it'
   },
   {
-    context: walk({
-      entries: [entry({ path: UI_STYLE, rule: TOKEN_VALUES })],
-      files: { [UI_STYLE]: ARBITRARY_IN_UI }
-    }),
+    context: () =>
+      walk({
+        entries: [entry({ path: UI_STYLE, rule: TOKEN_VALUES })],
+        files: { [UI_STYLE]: ARBITRARY_IN_UI }
+      }),
     expected: 0,
     name: 'a token-values entry for a component block that holds an arbitrary value passes'
   },
   {
-    context: walk({
-      entries: [entry({ path: UI_STYLE, rule: TOKEN_VALUES })],
-      files: { [UI_STYLE]: TOKENS_IN_UI }
-    }),
+    context: () =>
+      walk({
+        entries: [entry({ path: UI_STYLE, rule: TOKEN_VALUES })],
+        files: { [UI_STYLE]: TOKENS_IN_UI }
+      }),
     expected: 1,
     name: 'a token-values entry is stale once the value is a token'
   },
   {
-    context: walk({
-      entries: [entry({ path: SCREEN_STYLE, rule: TOKEN_VALUES })],
-      files: { [SCREEN_STYLE]: LOOK_IN_SCREEN }
-    }),
+    context: () =>
+      walk({
+        entries: [entry({ path: SCREEN_STYLE, rule: TOKEN_VALUES })],
+        files: { [SCREEN_STYLE]: LOOK_IN_SCREEN }
+      }),
     expected: 2,
     name: 'an entry exempts one rule only: a file listed under the other is stale and unlisted'
   },
   {
-    context: walk({ files: { [SCREEN_STYLE]: LOOK_IN_SCREEN } }),
+    context: () => walk({ files: { [SCREEN_STYLE]: LOOK_IN_SCREEN } }),
     expected: 1,
     name: 'a violating file the list does not carry is named'
   },
   {
-    context: walk({
-      files: {
-        [MOBILE_SCREEN]:
-          'const S = () => <View style={{ backgroundColor: bg }} />'
-      }
-    }),
+    context: () =>
+      walk({
+        files: {
+          [MOBILE_SCREEN]:
+            'const S = () => <View style={{ backgroundColor: bg }} />'
+        }
+      }),
     expected: 1,
     name: 'a mobile view is read through the same detection'
   },
   {
-    context: walk({
-      entries: [
-        entry({ path: SCREEN_STYLE, reason: ' ', rule: POSITIONS_ONLY })
-      ],
-      files: { [SCREEN_STYLE]: LOOK_IN_SCREEN }
-    }),
+    context: () =>
+      walk({
+        entries: [
+          entry({ path: SCREEN_STYLE, reason: ' ', rule: POSITIONS_ONLY })
+        ],
+        files: { [SCREEN_STYLE]: LOOK_IN_SCREEN }
+      }),
     expected: 2,
     name: 'an entry without a reason is malformed, and exempts nothing'
   },
   {
-    context: walk({
-      entries: [entry({ path: SCREEN_STYLE, rule: 'style-anything' })],
-      files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN }
-    }),
+    context: () =>
+      walk({
+        entries: [entry({ path: SCREEN_STYLE, rule: 'style-anything' })],
+        files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN }
+      }),
     expected: 1,
     name: 'an entry naming another rule is malformed'
   },
   {
-    context: walk({
-      entries: [
-        entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY }),
-        entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY })
-      ],
-      files: { [SCREEN_STYLE]: LOOK_IN_SCREEN }
-    }),
+    context: () =>
+      walk({
+        entries: [
+          entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY }),
+          entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY })
+        ],
+        files: { [SCREEN_STYLE]: LOOK_IN_SCREEN }
+      }),
     expected: 1,
     name: 'a file listed twice under one rule is a duplicate'
   },
   {
-    context: walk({
-      entries: '{ "path": "x" }',
-      files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN }
-    }),
+    context: () =>
+      walk({
+        entries: '{ "path": "x" }',
+        files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN }
+      }),
     expected: 1,
     name: 'a list that is not a JSON array is refused'
   },
   {
-    context: walk({
-      files: {
-        'apps/web/src/screens/Login/__tests__/Login.fixture.tsx':
-          'const T = () => <div className="bg-accent h-[7px]" />',
-        'apps/web/src/screens/Login/Login.constant.ts':
-          "export const LOOK = 'bg-black/60 text-[13px]'"
-      }
-    }),
+    context: () =>
+      walk({
+        files: {
+          'apps/web/src/screens/Login/__tests__/Login.fixture.tsx':
+            'const T = () => <div className="bg-accent h-[7px]" />',
+          'apps/web/src/screens/Login/Login.constant.ts':
+            "export const LOOK = 'bg-black/60 text-[13px]'"
+        }
+      }),
     expected: 0,
     name: 'tests and constant files are outside both rules'
   },
   {
-    context: walk({
-      files: {
-        'apps/admin/package.json': JSON.stringify({ name: '@app/admin' }),
-        'apps/admin/src/screens/Login/Login.style.ts': LOOK_IN_SCREEN
-      }
-    }),
+    context: () =>
+      walk({
+        files: {
+          'apps/admin/package.json': JSON.stringify({
+            name: '@app/admin'
+          }),
+          'apps/admin/src/screens/Login/Login.style.ts': LOOK_IN_SCREEN
+        }
+      }),
     expected: 1,
     name: 'a style file of an app added under apps/ is judged'
   },
   {
-    context: walk({
-      files: {
-        'apps/notes/src/screens/Login/Login.style.ts': LOOK_IN_SCREEN
-      }
-    }),
+    context: () =>
+      walk({
+        files: {
+          'apps/notes/src/screens/Login/Login.style.ts': LOOK_IN_SCREEN
+        }
+      }),
     expected: 0,
     name: 'a folder under apps/ with no package.json is no app'
   }
@@ -245,7 +261,7 @@ const checks = [
         walk({
           entries: [entry({ path: SCREEN_STYLE, rule: POSITIONS_ONLY })],
           files: { [SCREEN_STYLE]: POSITIONS_IN_SCREEN }
-        })()
+        })
       )
       assert.equal(finding.kind, FINDING_KIND.stale)
       assert.equal(finding.path, SCREEN_STYLE)
@@ -263,7 +279,7 @@ const checks = [
     name: 'an unlisted finding counts what the file breaks',
     run: () => {
       const [finding] = gate.run(
-        walk({ files: { [SCREEN_STYLE]: LOOK_IN_SCREEN } })()
+        walk({ files: { [SCREEN_STYLE]: LOOK_IN_SCREEN } })
       )
       assert.equal(finding.kind, FINDING_KIND.unlisted)
       assert.match(

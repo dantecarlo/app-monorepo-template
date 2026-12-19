@@ -57,7 +57,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import tsModule from 'typescript'
+import ts from 'typescript'
 
 import { listApps } from './eslint-config.detect.mjs'
 import {
@@ -75,15 +75,13 @@ import {
   TEST_INFRA_SEGMENTS
 } from './verify-maps.constant.mjs'
 
-const ts = tsModule.default ?? tsModule
-
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { root: { default: REPO_ROOT, type: 'string' } }
 })
 const scanRoot = resolve(values.root)
 
-const isHexExemptPath = (absPath) => {
+const isHexExemptPath = ({ absPath }) => {
   const normalized = absPath.replaceAll('\\', '/')
   return HEX_EXEMPT_PATH_SEGMENTS.some((seg) => normalized.includes(seg))
 }
@@ -91,16 +89,16 @@ const isHexExemptPath = (absPath) => {
 // The apps of the workspace.
 const appRoots = listApps({ root: scanRoot })
 
-const toRepoRel = (absPath) => absPath.replace(`${scanRoot}/`, '')
+const toRepoRel = ({ absPath }) => absPath.replace(`${scanRoot}/`, '')
 
-const isTestFile = (name) => /\.test\.[cm]?[jt]sx?$/.test(name)
+const isTestFile = ({ name }) => /\.test\.[cm]?[jt]sx?$/.test(name)
 
-const isTestInfra = (path) => {
+const isTestInfra = ({ path }) => {
   const normalized = path.replaceAll('\\', '/')
   return TEST_INFRA_SEGMENTS.some((seg) => normalized.includes(seg))
 }
 
-const exists = (repoRelPath) => {
+const exists = ({ repoRelPath }) => {
   try {
     statSync(resolve(scanRoot, repoRelPath))
     return true
@@ -113,7 +111,7 @@ const exists = (repoRelPath) => {
 // Check (A) — map-path integrity.
 // ---------------------------------------------------------------------------
 
-const looksLikePath = (token) => {
+const looksLikePath = ({ token }) => {
   if (token.includes('*')) return false // glob / alias root, not a real path
   if (token.includes('<') || token.includes('>')) return false // placeholder
   if (token.startsWith('@')) return false // alias import, not a filesystem path
@@ -123,61 +121,59 @@ const looksLikePath = (token) => {
 }
 
 const verifyMapPaths = () => {
-  if (!exists(GLOBAL_MAP)) {
+  if (!exists({ repoRelPath: GLOBAL_MAP })) {
     return { missing: [], ok: false, reason: `${GLOBAL_MAP} not found` }
   }
 
   const content = readFileSync(resolve(scanRoot, GLOBAL_MAP), 'utf8')
-  const referenced = new Set()
-
-  for (const match of content.matchAll(PATH_TOKEN)) {
-    const token = match[1].trim()
-    if (looksLikePath(token)) referenced.add(token)
-  }
-
-  for (const match of content.matchAll(LINK_TARGET)) {
-    const link = match[1].trim()
-    if (link.startsWith('#') || link.startsWith('http')) continue
-    const target = link.split('#')[0] // drop in-page anchor
-    if (!target) continue
+  const tokens = [...content.matchAll(PATH_TOKEN)]
+    .map(([, token]) => token.trim())
+    .filter((token) => looksLikePath({ token }))
+  const links = [...content.matchAll(LINK_TARGET)]
+    .map(([, link]) => link.trim())
+    .filter((link) => !link.startsWith('#') && !link.startsWith('http'))
+    .map((link) => link.split('#')[0]) // drop in-page anchor
+    .filter((target) => target !== '')
     // Map links are relative to docs/maps/ — resolve against that dir.
-    referenced.add(join('docs/maps', target))
-  }
+    .map((target) => join('docs/maps', target))
+  const referenced = [...new Set([...tokens, ...links])]
+  const missing = referenced.filter(
+    // tolerate trailing slash on dirs
+    (ref) => !exists({ repoRelPath: ref.replace(/\/$/, '') })
+  )
 
-  const missing = []
-  for (const ref of referenced) {
-    const normalized = ref.replace(/\/$/, '') // tolerate trailing slash on dirs
-    if (!exists(normalized)) missing.push(ref)
+  return {
+    missing,
+    ok: missing.length === 0,
+    referenced: referenced.length
   }
-
-  return { missing, ok: missing.length === 0, referenced: referenced.size }
 }
 
 // ---------------------------------------------------------------------------
 // Check (B) — inline-literal audit (TS AST, ESLint-faithful).
 // ---------------------------------------------------------------------------
 
-const scannedSuffixFor = (name) =>
+const scannedSuffixFor = ({ name }) =>
   SCANNED_SUFFIXES.find((suffix) => name.endsWith(suffix)) ?? null
 
-const isLiteralExempt = (name) =>
+const isLiteralExempt = ({ name }) =>
   LITERAL_EXEMPT_SUFFIXES.some((suffix) => name.endsWith(suffix))
 
-const collectFiles = (dir, acc) => {
-  for (const entry of readdirSync(dir)) {
-    if (IGNORED_DIRS.has(entry)) continue
-    const full = join(dir, entry)
-    const stats = statSync(full)
-    if (stats.isDirectory()) {
-      collectFiles(full, acc)
-      continue
-    }
-    if (isTestFile(entry)) continue
-    if (isTestInfra(full)) continue
-    if (isLiteralExempt(entry)) continue
-    if (scannedSuffixFor(entry)) acc.push(full)
-  }
-}
+const isAudited = ({ name, path }) =>
+  !isTestFile({ name }) &&
+  !isTestInfra({ path }) &&
+  !isLiteralExempt({ name }) &&
+  scannedSuffixFor({ name }) !== null
+
+// Every file under `dir` the audit reads, at any depth.
+const collectFiles = ({ dir }) =>
+  readdirSync(dir)
+    .filter((name) => !IGNORED_DIRS.has(name))
+    .flatMap((name) => {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) return collectFiles({ dir: path })
+      return isAudited({ name, path }) ? [path] : []
+    })
 
 // A numeric literal is ALLOWED (skipped) when, per the ESLint contract, it is:
 //   - in the allowlist [-1, 0, 1, 2]
@@ -187,7 +183,7 @@ const collectFiles = (dir, acc) => {
 //   - a member of an enum (ignoreEnums)
 //   - a TS literal type / type index (ignoreTypeIndexes)
 // Anything else is a magic-number offender.
-const isAllowedNumeric = (node, value) => {
+const isAllowedNumeric = ({ node, value }) => {
   if (NUMBER_ALLOWLIST.has(value)) return true
 
   // Unwrap a unary minus so `-5` is judged by its real parent context.
@@ -255,18 +251,18 @@ const auditFile = ({ file, hexOffenders, numericOffenders }) => {
     file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   )
 
-  const checkHex = !isHexExemptPath(file)
+  const checkHex = !isHexExemptPath({ absPath: file })
 
-  const visit = (node) => {
+  const visit = ({ node }) => {
     if (ts.isNumericLiteral(node)) {
       const value = Number(node.text)
-      if (!isAllowedNumeric(node, value)) {
+      if (!isAllowedNumeric({ node, value })) {
         const { line } = sourceFile.getLineAndCharacterOfPosition(
           node.getStart(sourceFile)
         )
         numericOffenders.push({
           line: line + 1,
-          path: toRepoRel(file),
+          path: toRepoRel({ absPath: file }),
           value: node.text
         })
       }
@@ -284,35 +280,35 @@ const auditFile = ({ file, hexOffenders, numericOffenders }) => {
           )
           hexOffenders.push({
             line: line + 1,
-            path: toRepoRel(file),
+            path: toRepoRel({ absPath: file }),
             value: node.text
           })
         }
       }
     }
 
-    ts.forEachChild(node, visit)
+    ts.forEachChild(node, (child) => visit({ node: child }))
   }
 
-  visit(sourceFile)
+  visit({ node: sourceFile })
 }
 
-const auditLiterals = (roots) => {
-  const files = []
-  for (const root of roots) {
-    const abs = resolve(scanRoot, root)
+const auditLiterals = ({ roots }) => {
+  const files = roots.flatMap((root) => {
+    const dir = resolve(scanRoot, root)
     try {
-      if (statSync(abs).isDirectory()) collectFiles(abs, files)
+      return statSync(dir).isDirectory() ? collectFiles({ dir }) : []
     } catch {
       // root does not exist — skip silently (template apps may vary)
+      return []
     }
-  }
+  })
 
   const hexOffenders = []
   const numericOffenders = []
-  for (const file of files) {
+  files.forEach((file) =>
     auditFile({ file, hexOffenders, numericOffenders })
-  }
+  )
 
   return { hexOffenders, numericOffenders, scanned: files.length }
 }
@@ -322,13 +318,13 @@ const auditLiterals = (roots) => {
 // ---------------------------------------------------------------------------
 
 // PascalCase folder detection — service domains and screens always use PascalCase.
-const isPascalCase = (name) => /^[A-Z][A-Za-z0-9]*$/.test(name)
+const isPascalCase = ({ name }) => /^[A-Z][A-Za-z0-9]*$/.test(name)
 
 const listPascalDirs = ({ parentPath }) => {
   try {
     return readdirSync(parentPath).filter((entry) => {
       if (IGNORED_DIRS.has(entry)) return false
-      if (!isPascalCase(entry)) return false
+      if (!isPascalCase({ name: entry })) return false
       try {
         return statSync(join(parentPath, entry)).isDirectory()
       } catch {
@@ -340,23 +336,19 @@ const listPascalDirs = ({ parentPath }) => {
   }
 }
 
+// A domain or screen is covered when at least one map reference starts with
+// (or contains) its full repo-relative folder path.
 const verifyReverseMapCoverage = ({ mapContent }) => {
-  const uncovered = []
-
-  for (const appRoot of appRoots) {
-    for (const subdir of ['services', 'screens']) {
-      const parentPath = resolve(scanRoot, appRoot, 'src', subdir)
-      const domains = listPascalDirs({ parentPath })
-      for (const domain of domains) {
-        const stem = `${appRoot}/src/${subdir}/${domain}`
-        // A domain/screen is covered when at least one map reference starts
-        // with (or contains) its full repo-relative folder path.
-        if (!mapContent.includes(stem)) {
-          uncovered.push(stem)
-        }
-      }
-    }
-  }
+  const uncovered = appRoots
+    .flatMap((appRoot) =>
+      ['services', 'screens'].map((subdir) => `${appRoot}/src/${subdir}`)
+    )
+    .flatMap((parent) =>
+      listPascalDirs({ parentPath: resolve(scanRoot, parent) }).map(
+        (domain) => `${parent}/${domain}`
+      )
+    )
+    .filter((stem) => !mapContent.includes(stem))
 
   return { ok: uncovered.length === 0, uncovered }
 }
@@ -372,7 +364,7 @@ const scanRoots = positionals.length
   : [...appRoots.map((app) => `${app}/src`), 'packages']
 
 const map = verifyMapPaths()
-const literals = auditLiterals(scanRoots)
+const literals = auditLiterals({ roots: scanRoots })
 
 // Load map content once for check (D).
 const mapContent = (() => {
@@ -400,7 +392,7 @@ if (!map.ok) {
     console.error(
       `  [A] map integrity: FAIL — ${map.missing.length} dead reference(s) in ${GLOBAL_MAP}:`
     )
-    for (const ref of map.missing) console.error(`        - \`${ref}\``)
+    map.missing.forEach((ref) => console.error(`        - \`${ref}\``))
   }
 } else {
   console.log(
@@ -413,11 +405,9 @@ if (literals.numericOffenders.length > 0) {
   console.error(
     `\n  [B] inline literals: FAIL — ${literals.numericOffenders.length} magic number(s) outside *.constant.ts / *.style.ts:`
   )
-  for (const offender of literals.numericOffenders) {
-    console.error(
-      `        - ${offender.path}:${offender.line} -> ${offender.value}`
-    )
-  }
+  literals.numericOffenders.forEach(({ line, path, value }) =>
+    console.error(`        - ${path}:${line} -> ${value}`)
+  )
   console.error(
     '\n      Move standalone magic numbers into a *.constant.ts value or an enum.'
   )
@@ -432,11 +422,9 @@ if (literals.hexOffenders.length > 0) {
   console.error(
     `\n  [C] color literals: FAIL — ${literals.hexOffenders.length} inline color literal(s) (hex or rgba/rgb/hsl/hsla) outside *.constant.ts / *.style.ts / packages/tokens/src:**`
   )
-  for (const offender of literals.hexOffenders) {
-    console.error(
-      `        - ${offender.path}:${offender.line} -> "${offender.value}"`
-    )
-  }
+  literals.hexOffenders.forEach(({ line, path, value }) =>
+    console.error(`        - ${path}:${line} -> "${value}"`)
+  )
   console.error(
     '\n      Move color values into packages/tokens, a *.constant.ts, or a *.style.ts.'
   )
@@ -451,11 +439,11 @@ if (!reverse.ok) {
   console.error(
     `\n  [D] reverse coverage: FAIL — ${reverse.uncovered.length} domain/screen(s) on disk not referenced in ${GLOBAL_MAP}:`
   )
-  for (const stem of reverse.uncovered) {
+  reverse.uncovered.forEach((stem) =>
     console.error(
       `        - "${stem}" exists on disk but is not referenced in docs/maps/global-map.md`
     )
-  }
+  )
   console.error(
     '\n      Add a row for each missing domain/screen to docs/maps/global-map.md.'
   )

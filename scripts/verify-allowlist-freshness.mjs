@@ -109,16 +109,16 @@ export const collectContext = ({ root }) => {
   }
 }
 
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
+const isText = ({ value }) => typeof value === 'string' && value.trim() !== ''
 
-const entryProblem = (entry) => {
+const entryProblem = ({ entry }) => {
   if (entry === null || typeof entry !== 'object')
     return 'is not an object'
-  if (!isText(entry.path)) return 'has no path'
+  if (!isText({ value: entry.path })) return 'has no path'
   if (!Object.hasOwn(RULES, entry.rule)) {
     return `names the rule ${JSON.stringify(entry.rule)}, which is neither ${Object.keys(RULES).join(' nor ')}`
   }
-  if (!isText(entry.reason)) {
+  if (!isText({ value: entry.reason })) {
     return 'has no reason: an entry says why its value cannot move'
   }
   return null
@@ -137,7 +137,7 @@ const findingsOfList = ({ entries }) => {
   }
   const seen = new Set()
   return entries.flatMap((entry, index) => {
-    const problem = entryProblem(entry)
+    const problem = entryProblem({ entry })
     if (problem) {
       return [
         {
@@ -174,7 +174,7 @@ export const gate = defineGate({
   run: ({ entries, violations }) => {
     const listProblems = findingsOfList({ entries })
     if (!Array.isArray(entries)) return listProblems
-    const valid = entries.filter((entry) => entryProblem(entry) === null)
+    const valid = entries.filter((entry) => entryProblem({ entry }) === null)
     const listed = new Set(valid.map(keyOf))
     const violating = new Set(violations.map(keyOf))
     return [

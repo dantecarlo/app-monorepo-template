@@ -7,6 +7,7 @@
 // ---------------------------------------------------------------------------
 
 import {
+  PROPOSAL,
   SPEC_PATH,
   TASKS,
   TEST_PATH,
@@ -90,16 +91,6 @@ export const regionedSpec = ({
     ].join('\n'),
     requirements: [requirement(), region({ lines: [regionRequirement] })]
   })
-
-export const PROPOSAL =
-  '# Proposal: a change\n' +
-  '\n' +
-  '> **Status:** open\n' +
-  '\n' +
-  '## Why\n' +
-  '## What changes\n' +
-  '## Out of scope\n' +
-  '## Affected specs'
 
 export const change = ({
   deltas = [],
