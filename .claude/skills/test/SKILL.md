@@ -100,43 +100,44 @@ Before writing ANY test:
 
 ## Type A — Component Test
 
-```typescript
-import { describe, expect, test, beforeEach } from 'vitest'
+Each code block below is one whole file that passes the lint rules; its first line is the file's
+path, and stays out of the file.
+
+```tsx
+// apps/web/src/{path}/__tests__/{Name}.component.test.tsx
+import { describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { render, screen, fireEvent } from '@/test/test.helper'
-import type { RenderResult } from '@/test/test.helper'
-import { {ComponentName} } from '@/components/{ComponentName}'
 
-describe('<{ComponentName} />', () => {
-  let component: RenderResult
+import { {Name} } from '@/{path}/{Name}.component'
+import { fireEvent, render, screen } from '@/test/test.helper'
 
-  beforeEach(() => {
-    component = render(<{ComponentName} label="Test label" />)
-  })
-
-  test('renders the label correctly', () => {
-    expect(component).toMatchSnapshot()
+describe('{Name}', () => {
+  test('given a label, renders it', () => {
+    expect(render(<{Name} label="Test label" />)).toMatchSnapshot()
   })
 
   test('has no accessibility violations', async () => {
-    const { container } = component
+    const { container } = render(<{Name} label="Test label" />)
     expect(await axe(container)).toHaveNoViolations()
   })
 
-  test('given click on button, calls onPress handler', () => {
-    const { getByRole } = component
-    const button = getByRole('button', { name: /test label/i })
-    fireEvent.click(button)
-    // assert handler called
+  test('given a click on its button, calls onPress once', () => {
+    const onPress = vi.fn()
+    render(<{Name} label="Test label" onPress={onPress} />)
+    fireEvent.click(screen.getByRole('button', { name: /test label/i }))
+    expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  test('given disabled prop, button is not clickable', () => {
-    const { getByRole } = render(<{ComponentName} disabled label="Test" />)
-    expect(getByRole('button', { name: /test/i })).toBeDisabled()
+  test('given the disabled prop, its button is not clickable', () => {
+    render(<{Name} disabled label="Test label" />)
+    expect(
+      screen.getByRole('button', { name: /test label/i })
+    ).toBeDisabled()
   })
 })
 ```
 
+- Each test renders its own component: no `let` shared through `beforeEach`
 - Snapshot first, axe second, behavior tests after
 - `container` may ONLY be passed to `axe()`. Never `container.querySelector`
 
@@ -145,34 +146,46 @@ describe('<{ComponentName} />', () => {
 ## Type B — Hook Test
 
 ```typescript
+// apps/{app}/src/screens/{Name}/hooks/__tests__/use{Name}.hook.test.ts
+import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test } from 'vitest'
-import { renderHook, act, waitFor } from '@/test/test.helper'
-import { use{Name} } from '@/{path}/use{Name}.hook'
-// import { createQueryWrapper } from '@/test/query.helper' — when the hook queries
+
+import { use{Name} } from '@/screens/{Name}/hooks/use{Name}.hook'
+import { MOCK_{DOMAIN}_DTOS } from '@/test/mocks/{domain}.mock'
+import { createQueryWrapper } from '@/test/query.helper' // only when the hook queries
+import { act, renderHook, waitFor } from '@/test/test.helper'
 
 describe('use{Name}', () => {
-  test('given initial state, returns empty list', () => {
-    const { result } = renderHook(() => use{Name}({ contextId: 'ctx-1' }), {
-      // wrapper: createQueryWrapper()  // omit if the hook runs no query
-    })
-    expect(result.current.data).toBeUndefined()
-    expect(result.current.isLoading).toBe(true)
+  test('given a pending fetch, is loading with no items', () => {
+    const { result } = renderHook(
+      () => use{Name}({ contextId: 'ctx-1' }),
+      { wrapper: createQueryWrapper() }
+    )
+    expect(result.current.state.status).toBe(DataStatusEnum.LOADING)
+    expect(result.current.items).toHaveLength(0)
   })
 
-  test('given successful fetch, returns adapted data', async () => {
-    const { result } = renderHook(() => use{Name}({ contextId: 'ctx-1' }), {
-      // wrapper: createQueryWrapper()
-    })
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    // MSW intercepts the HTTP call — assert on MSW mock data values
+  // MSW answers the request with the mock DTOs
+  test('given a successful fetch, returns the adapted items', async () => {
+    const { result } = renderHook(
+      () => use{Name}({ contextId: 'ctx-1' }),
+      { wrapper: createQueryWrapper() }
+    )
+    await waitFor(() =>
+      expect(result.current.state.status).toBe(DataStatusEnum.READY)
+    )
+    expect(result.current.items).toHaveLength(MOCK_{DOMAIN}_DTOS.length)
   })
 
-  test('given action called, updates state', () => {
-    const { result } = renderHook(() => use{Name}({}))
+  test('given a search, keeps it in its state', () => {
+    const { result } = renderHook(
+      () => use{Name}({ contextId: 'ctx-1' }),
+      { wrapper: createQueryWrapper() }
+    )
     act(() => {
-      result.current.add('new-item')
+      result.current.onSearchChange('new')
     })
-    expect(result.current.items).toContain('new-item')
+    expect(result.current.search).toBe('new')
   })
 })
 ```
@@ -186,9 +199,11 @@ forced error/loading states, or endpoints without MSW handlers.
 ## Type C — Store Test
 
 ```typescript
-import { describe, expect, test, beforeEach } from 'vitest'
-import { act } from '@/test/test.helper'
+// apps/{app}/src/stores/__tests__/{name}.store.test.ts
+import { beforeEach, describe, expect, test } from 'vitest'
+
 import { use{Name}Store } from '@/stores/{name}.store'
+import { act } from '@/test/test.helper'
 
 describe('use{Name}Store', () => {
   beforeEach(() => {
@@ -222,35 +237,37 @@ describe('use{Name}Store', () => {
 ## Type D — Adapter / Pure Function Test
 
 ```typescript
+// apps/{app}/src/services/{Domain}/__tests__/{Domain}.adapter.test.ts
 import { describe, expect, test } from 'vitest'
-import { adapt{Domain} } from '@/services/{Domain}'
-import { {Domain}MockA } from '@/test/mocks/{domain}.mock'
+
+import { adapt{Domain} } from '@/services/{Domain}/{Domain}.adapter'
+import { MOCK_{DOMAIN}_DTO } from '@/test/mocks/{domain}.mock'
 
 describe('adapt{Domain}', () => {
-  test('given valid DTO, returns formatted ViewModel', () => {
-    const result = adapt{Domain}({Domain}MockA)
-    expect(result.id).toBe({Domain}MockA.id)
+  test('given a valid DTO, returns its formatted view model', () => {
+    const result = adapt{Domain}({ dto: MOCK_{DOMAIN}_DTO })
+    expect(result.id).toBe(MOCK_{DOMAIN}_DTO.id)
     expect(result.createdAtDisplay).toMatch(/\w+/)
   })
 
-  test('given null optional field, field is empty string', () => {
-    const dto = { ...{Domain}MockA, optional_field: null }
-    expect(adapt{Domain}(dto).optionalField).toBe('')
+  test('given a null optional field, the field is an empty string', () => {
+    const dto = { ...MOCK_{DOMAIN}_DTO, author_name: null }
+    expect(adapt{Domain}({ dto }).authorLabel).toBe('')
   })
-})
 
-// Parameterized edge cases
-test.each([
-  ['2024-01-01T00:00:00.000Z', 'Jan 1, 2024'],
-  ['2024-12-31T00:00:00.000Z', 'Dec 31, 2024']
-])(
-  'given created_at %s, createdAtDisplay is %s',
-  (created_at, expected) => {
-    expect(
-      adapt{Domain}({ ...{Domain}MockA, created_at }).createdAtDisplay
-    ).toBe(expected)
-  }
-)
+  // Parameterized edge cases: one object per row, each title naming its
+  // values. A midday date reads the same in every time zone of the runner.
+  test.each([
+    { createdAt: '2024-01-01T12:00:00.000Z', expected: 'Jan 1, 2024' },
+    { createdAt: '2024-12-31T12:00:00.000Z', expected: 'Dec 31, 2024' }
+  ])(
+    'given created_at $createdAt, createdAtDisplay is $expected',
+    ({ createdAt, expected }) => {
+      const dto = { ...MOCK_{DOMAIN}_DTO, created_at: createdAt }
+      expect(adapt{Domain}({ dto }).createdAtDisplay).toBe(expected)
+    }
+  )
+})
 ```
 
 ---

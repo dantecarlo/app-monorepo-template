@@ -41,6 +41,7 @@ import { registerNoLetCases } from './no-let.cases.mjs'
 import { registerNoLoopCases } from './no-loop.cases.mjs'
 import { registerConstantRulesCases } from './constant-rules.cases.mjs'
 import { registerHardeningCases } from './hardening.cases.mjs'
+import { registerScaffoldCases } from './scaffolds.cases.mjs'
 import { registerTypeAndTitleCases } from './type-and-title.cases.mjs'
 import { registerSingleObjectParamsCases } from './single-object-params.cases.mjs'
 import { toSrcAlias } from './package-src-alias.detect.mjs'
@@ -1033,3 +1034,4 @@ registerConstantRulesCases()
 registerTypeAndTitleCases()
 registerSingleObjectParamsCases()
 registerHardeningCases()
+registerScaffoldCases()

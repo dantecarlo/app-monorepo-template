@@ -88,17 +88,28 @@ src/screens/{Name}/
 
 ---
 
+Each code block below is one whole file that passes the lint rules; its first line is the file's
+path, and stays out of the file.
+
 ## Step 1 — Types (`models/{Name}.type.ts`) — only if needed
 
 ```typescript
+// apps/{app}/src/screens/{Name}/models/{Name}.type.ts
+import type { I{Domain}ViewModel } from '@/services/{Domain}/{domain}.type'
+
 // Route / URL params (if any)
 export interface I{Name}RouteParams {
   id?: string
 }
 
+export interface I{Name}ScreenProps {
+  /** From the route, a context or a store; absent until it is known. */
+  contextId?: string
+}
+
 // Screen-level ViewModel if you aggregate multiple queries
 export interface I{Name}ScreenData {
-  items: I{Entity}ViewModel[]
+  items: I{Domain}ViewModel[]
   total: number
 }
 ```
@@ -112,24 +123,23 @@ domain sits in `src/services/{Domain}/`, the one service layer; a screen holds n
 folder (`service` skill, `verify:pairing`).
 
 ```typescript
+// apps/{app}/src/services/{Domain}/{domain}.constant.ts
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
+import type { I{Domain}ListKeyParams } from '@/services/{Domain}/{domain}.type'
 
-export const {DOMAIN}_QUERY_KEYS = {
+export const {domain}QueryKeys = {
   all: toQueryKey({ segments: [QueryKeySegmentEnum.{FEATURE_NAME}] }),
-  list: ({ contextId }: { contextId: string }) =>
+  list: ({ contextId }: I{Domain}ListKeyParams) =>
     toQueryKey({
       params: { contextId },
-      segments: [
-        QueryKeySegmentEnum.{FEATURE_NAME},
-        QueryKeySegmentEnum.LIST
-      ]
+      segments: [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.LIST]
     })
 }
 ```
 
 Add the domain's segment as a member of `QueryKeySegmentEnum` in
-`src/lib/query/queryKeys.constant.ts`, the registry of the words a key is built from. When a
+`src/lib/query/queryKeys.type.ts`, the registry of the words a key is built from. When a
 query fails, the query client reports its key through `sanitizeQueryKey` from `@app/core`, which
 keeps only the values of that enum: an id, a search text or a hand-written segment missing from
 the enum shows up as `[redacted]`. Never pass a live key through `sanitizeQueryKey` yourself:
@@ -144,31 +154,46 @@ key stays the prefix of each of its keys, so invalidating it reaches them all.
 ## Step 3 — Hook (`hooks/use{Name}.hook.ts`)
 
 ```typescript
+// apps/{app}/src/screens/{Name}/hooks/use{Name}.type.ts
+export interface IUse{Name} {
+  contextId: string | undefined
+}
+```
+
+```typescript
+// apps/{app}/src/screens/{Name}/hooks/use{Name}.constant.ts
+import type { I{Domain}ViewModel } from '@/services/{Domain}/{domain}.type'
+
+export const EMPTY_ITEMS: I{Domain}ViewModel[] = []
+```
+
+```typescript
+// apps/{app}/src/screens/{Name}/hooks/use{Name}.hook.ts
 'use client' // web only — remove for mobile
 
 import { toDataState } from '@app/ui-contracts'
 
 import { useAppQuery } from '@/lib/query/useAppQuery.hook'
-import { EMPTY_{NAME}_ITEMS } from '@/screens/{Name}/{Name}.constant'
-import {
-  adaptItems,
-  getItems
-} from '@/services/Items'
-import { ITEMS_QUERY_KEYS } from '@/services/Items/items.constant'
-
-import type { IUse{Name} } from '@/screens/{Name}/hooks/use{Name}.type' // its params type (code-standards § 3.1)
+import { EMPTY_ITEMS } from '@/screens/{Name}/hooks/use{Name}.constant'
+import type { IUse{Name} } from '@/screens/{Name}/hooks/use{Name}.type'
+import { adapt{Domain}s, get{Domain}List } from '@/services/{Domain}'
+import { {domain}QueryKeys } from '@/services/{Domain}/{domain}.constant'
 
 export const use{Name} = ({ contextId }: IUse{Name}) => {
   const {
-    data: items = EMPTY_{NAME}_ITEMS,
+    data: items = EMPTY_ITEMS,
     isError,
     isFetching,
     isLoading,
     refetch
   } = useAppQuery({
-    adapter: adaptItems,
-    key: ITEMS_QUERY_KEYS.list({ contextId }),
-    query: () => getItems({ contextId })
+    adapter: adapt{Domain}s,
+    key: {domain}QueryKeys.list({ contextId }),
+    // Held until the context is known: never an id faked as ''
+    query:
+      contextId === undefined
+        ? undefined
+        : () => get{Domain}List({ contextId })
   })
   const onRetry = () => {
     void refetch()
@@ -211,6 +236,7 @@ A screen on a template positions nothing the template does not: write this file 
 the screen places outside the template's parts, such as a nav docked over the content.
 
 ```typescript
+// apps/web/src/screens/{Name}/{Name}.style.ts
 export const {NAME}_SCREEN = {
   CONTAINER: 'flex flex-col gap-4 p-4',
   HEADER: 'flex items-center justify-between',
@@ -233,19 +259,19 @@ imports no UI kit (`local/ui-kit-boundary`).
 
 ## Step 5 — Screen (`{Name}.screen.tsx`)
 
-```typescript
+```tsx
+// apps/{app}/src/screens/{Name}/{Name}.screen.tsx
 'use client' // web only — remove for mobile
 
-import * as ScreenTemplate from '@/templates/ScreenTemplate'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { {Component} } from '@/screens/{Name}/components/{Component}'
 import { use{Name} } from '@/screens/{Name}/hooks/use{Name}.hook'
+import type { I{Name}ScreenProps } from '@/screens/{Name}/models/{Name}.type'
+import * as ScreenTemplate from '@/templates/ScreenTemplate'
 
-export const {Name}Screen = () => {
+export const {Name}Screen = ({ contextId }: I{Name}ScreenProps) => {
   const { t } = useAppTranslator()
-  const { items, state } = use{Name}({
-    contextId: /* from context, route param, or store */
-  })
+  const { items, state } = use{Name}({ contextId })
 
   return (
     <ScreenTemplate.Root>
@@ -254,7 +280,11 @@ export const {Name}Screen = () => {
         title={t({ key: '{name}.title' })}
       />
       <ScreenTemplate.Content>
-        <{Component} items={items} state={state} />
+        <{Component}
+          items={items}
+          state={state}
+          title={t({ key: '{name}.listTitle' })}
+        />
       </ScreenTemplate.Content>
     </ScreenTemplate.Root>
   )
@@ -265,11 +295,19 @@ The block in the screen's own `components/` keeps its frame and hands its `state
 `AsyncBoundary`, which renders the project's `LoadingSkeleton`, `EmptyState` or `ErrorState`,
 or the block's own fallback for a state:
 
-```typescript
-export const {Component} = ({ items, state }: I{Component}Props) => (
+```tsx
+// apps/{app}/src/screens/{Name}/components/{Component}/{Component}.component.tsx
+import { AsyncBoundary } from '@/components/ui/AsyncBoundary'
+import { GlassCard } from '@/components/ui/GlassCard'
+import { Text } from '@/components/ui/Text'
+import type { I{Component}Props } from '@/screens/{Name}/components/{Component}/{Component}.type'
+import { {Component}Row } from '@/screens/{Name}/components/{Component}Row'
+
+// A fallback of the block's own goes in AsyncBoundary's `fallbacks`
+export const {Component} = ({ items, state, title }: I{Component}Props) => (
   <GlassCard>
-    <Text variant="h2">{/* the block's title, from its props */}</Text>
-    <AsyncBoundary fallbacks={{ empty: /* the block's own, optional */ }} state={state}>
+    <Text variant="h2">{title}</Text>
+    <AsyncBoundary state={state}>
       {items.map((item) => (
         <{Component}Row item={item} key={item.id} />
       ))}
@@ -299,9 +337,10 @@ Rules:
 ## Step 6 — Barrel (`index.ts`)
 
 ```typescript
-export { {Name}Screen } from './{Name}.screen'
+// apps/{app}/src/screens/{Name}/index.ts
 export { use{Name} } from './hooks/use{Name}.hook'
 export type { I{Name}RouteParams } from './models/{Name}.type'
+export { {Name}Screen } from './{Name}.screen'
 ```
 
 ---
@@ -310,7 +349,8 @@ export type { I{Name}RouteParams } from './models/{Name}.type'
 
 **Next.js App Router** — create `src/app/{route}/page.tsx`:
 
-```typescript
+```tsx
+// apps/web/src/app/{route}/page.tsx
 import { {Name}Screen } from '@/screens/{Name}'
 
 const {Name}Page = () => <{Name}Screen />
@@ -318,9 +358,11 @@ const {Name}Page = () => <{Name}Screen />
 export default {Name}Page
 ```
 
-**Expo Router** — create `app/(tabs)/{route}.tsx`:
+**Expo Router** — create `src/app/{route}.tsx`, inside a group folder such as `(tabs)/` when the
+route belongs to one:
 
-```typescript
+```tsx
+// apps/mobile/src/app/{route}.tsx
 import { {Name}Screen } from '@/screens/{Name}'
 
 const {Name}Route = () => <{Name}Screen />

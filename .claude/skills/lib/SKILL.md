@@ -109,18 +109,33 @@ src/lib/{name}/
 
 **A UI kit** gets a `components/ui/{Block}/` built through the `component` skill, or an existing
 block changed through `modify`. Only the block's component file imports the kit, and its props
-are its own: variant unions from its `*.constant.ts`, never the kit's `VariantProps` or prop
+are its own: variant unions in its `*.type.ts`, over the tuples of its `*.constant.ts`, never the kit's `VariantProps` or prop
 types (`docs/code-standards.md` §22).
 
 **A vendor SDK** gets a port in `@app/core` and an adapter that implements it:
 
 ```typescript
 // packages/core/src/ports/client/IBackendClientProvider.type.ts
+export interface ICreateBackendClientParams {
+  anonKey: string
+  url: string
+}
+
 export interface IBackendClientProvider<TClient = unknown> {
   createClient(params: ICreateBackendClientParams): TClient
 }
+```
 
-// packages/supabase/src/client.adapter.ts — a factory that satisfies the port
+```typescript
+// packages/supabase/src/client.adapter.ts
+import type { ICreateBackendClientParams } from '@app/core'
+import { createClient } from '@supabase/supabase-js'
+
+import { toBackendClient } from '#src/backendClient.adapter'
+import type { BackendClientType } from '#src/backendClient.type'
+import type { Database } from '#src/types'
+
+// A factory that satisfies the port
 export const createSupabaseClient = ({
   anonKey,
   url
@@ -152,7 +167,7 @@ Rules, on every branch:
 
 Every file listed in pre-flight step 3 imports the project module instead:
 
-```typescript
+```text
 // WRONG — a service reaches the vendor
 import { cacheLife, cacheTag } from 'next/cache'
 
@@ -188,7 +203,8 @@ this procedure never writes one.
 
 ## Worked example — `lib/cache` (web)
 
-`next/cache` is a subpath of the core `next`, narrowed to one file. Copied from the code as it is.
+`next/cache` is a subpath of the core `next`, narrowed to one file. Copied from the code, each test
+shortened to one case. The first line of each block is its file's path, and stays out of the file.
 
 The registry entry, `.agents/contracts/dependencies.json:48-53`:
 
@@ -208,6 +224,7 @@ The app's own values, `apps/web/src/lib/cache/cachePolicy.constant.ts`:
 <!-- endregion web-next -->
 
 ```typescript
+// apps/web/src/lib/cache/cachePolicy.constant.ts
 /**
  * The cache-life profiles Next ships. Each sets how long a cached result
  * stays fresh on the client, when the server revalidates it and when it
@@ -231,10 +248,10 @@ The project-owned types, `apps/web/src/lib/cache/cachePolicy.type.ts`:
 <!-- endregion web-next -->
 
 ```typescript
+// apps/web/src/lib/cache/cachePolicy.type.ts
 import type { CACHE_LIFE } from '@/lib/cache/cachePolicy.constant'
 
-export type CacheLifeType =
-  (typeof CACHE_LIFE)[keyof typeof CACHE_LIFE]
+export type CacheLifeType = (typeof CACHE_LIFE)[keyof typeof CACHE_LIFE]
 
 /** The life and the tags of a cached function's result. */
 export interface ICachePolicy {
@@ -252,6 +269,7 @@ The one file that imports the vendor, `apps/web/src/lib/cache/cachePolicy.adapte
 <!-- endregion web-next -->
 
 ```typescript
+// apps/web/src/lib/cache/cachePolicy.adapter.ts
 import { cacheLife, cacheTag } from 'next/cache'
 
 import { CACHE_LIFE } from '@/lib/cache/cachePolicy.constant'
@@ -262,7 +280,7 @@ import type {
 
 // Each profile of the app, set through the overload of cacheLife that Next
 // declares for that one profile name.
-const SET_CACHE_LIFE: Record<CacheLifeType, () => void> = {
+const setCacheLife: Record<CacheLifeType, () => void> = {
   [CACHE_LIFE.DAYS]: () => cacheLife(CACHE_LIFE.DAYS),
   [CACHE_LIFE.DEFAULT]: () => cacheLife(CACHE_LIFE.DEFAULT),
   [CACHE_LIFE.HOURS]: () => cacheLife(CACHE_LIFE.HOURS),
@@ -278,7 +296,7 @@ const SET_CACHE_LIFE: Record<CacheLifeType, () => void> = {
  * when it runs outside such a function.
  */
 export const applyCachePolicy = ({ life, tags }: ICachePolicy): void => {
-  SET_CACHE_LIFE[life]()
+  setCacheLife[life]()
   cacheTag(...tags)
 }
 ```
@@ -290,6 +308,7 @@ The barrel callers import, `apps/web/src/lib/cache/index.ts`:
 <!-- endregion web-next -->
 
 ```typescript
+// apps/web/src/lib/cache/index.ts
 export { applyCachePolicy } from './cachePolicy.adapter'
 export { CACHE_LIFE } from './cachePolicy.constant'
 ```
@@ -297,11 +316,14 @@ export { CACHE_LIFE } from './cachePolicy.constant'
 <!-- region web-next -->
 
 The wrapper's own test, the one that mocks the vendor,
-`apps/web/src/lib/cache/__tests__/cachePolicy.adapter.test.ts:10-20`:
+`apps/web/src/lib/cache/__tests__/cachePolicy.adapter.test.ts`:
 
 <!-- endregion web-next -->
 
 ```typescript
+// apps/web/src/lib/cache/__tests__/cachePolicy.adapter.test.ts
+import { describe, expect, test, vi } from 'vitest'
+
 // cacheLife and cacheTag run only inside a 'use cache' function of a Next
 // render, so the test replaces them with spies.
 const { cacheLife, cacheTag } = vi.hoisted(() => ({
@@ -312,22 +334,42 @@ const { cacheLife, cacheTag } = vi.hoisted(() => ({
 vi.mock('next/cache', () => ({ cacheLife, cacheTag }))
 
 import { applyCachePolicy, CACHE_LIFE } from '@/lib/cache'
-import type { ICachePolicy } from '@/lib/cache/cachePolicy.type'
+
+describe('applyCachePolicy', () => {
+  test('hands its life profile and every tag to the framework cache, once each', () => {
+    applyCachePolicy({
+      life: CACHE_LIFE.HOURS,
+      tags: ['items', 'items-summary']
+    })
+
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('hours')
+    expect(cacheTag).toHaveBeenCalledExactlyOnceWith(
+      'items',
+      'items-summary'
+    )
+  })
+})
 ```
 
 <!-- region web-next -->
 
-A caller, `apps/web/src/services/Items/itemsSummary.service.ts:1-3` and `:24-30`:
+A caller, `apps/web/src/services/Items/itemsSummary.service.ts`:
 
 <!-- endregion web-next -->
 
 ```typescript
+// apps/web/src/services/Items/itemsSummary.service.ts
 'use cache'
 
 import { applyCachePolicy } from '@/lib/cache'
-```
+import { getItems } from '@/services/Items/items.service'
+import { adaptItemsSummary } from '@/services/Items/ItemsSummary.adapter'
+import {
+  CACHE_LIFE_PROFILE,
+  CACHE_TAG
+} from '@/services/Items/itemsSummary.constant'
+import type { IItemsSummaryViewModel } from '@/services/Items/itemsSummary.type'
 
-```typescript
 export const getItemsSummary =
   async (): Promise<IItemsSummaryViewModel> => {
     applyCachePolicy({ life: CACHE_LIFE_PROFILE, tags: [CACHE_TAG] })
@@ -340,11 +382,14 @@ export const getItemsSummary =
 <!-- region web-next -->
 
 The caller's test mocks the project module, never `next/cache`,
-`apps/web/src/services/Items/__tests__/itemsSummary.service.test.ts:8-15` and `:76-84`:
+`apps/web/src/services/Items/__tests__/itemsSummary.service.test.ts`:
 
 <!-- endregion web-next -->
 
 ```typescript
+// apps/web/src/services/Items/__tests__/itemsSummary.service.test.ts
+import { describe, expect, test, vi } from 'vitest'
+
 const { applyCachePolicy } = vi.hoisted(() => ({
   applyCachePolicy: vi.fn()
 }))
@@ -353,9 +398,16 @@ vi.mock('@/lib/cache', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/cache')>()),
   applyCachePolicy
 }))
-```
 
-```typescript
+vi.mock('@/services/Items/items.service', () => ({
+  getItems: vi.fn().mockResolvedValue([])
+}))
+
+import { CACHE_LIFE } from '@/lib/cache'
+import { CACHE_TAG } from '@/services/Items/itemsSummary.constant'
+import { getItemsSummary } from '@/services/Items/itemsSummary.service'
+
+describe('getItemsSummary', () => {
   test('sets the minutes life profile and the items-summary tag once', async () => {
     await getItemsSummary()
 
@@ -365,6 +417,7 @@ vi.mock('@/lib/cache', async (importOriginal) => ({
     })
     expect(CACHE_TAG).toBe('items-summary')
   })
+})
 ```
 
 What it leaves out on purpose: `revalidateTag`, `revalidatePath` and `updateTag` have no caller,
