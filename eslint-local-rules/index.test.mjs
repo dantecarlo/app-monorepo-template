@@ -147,7 +147,7 @@ const EXPECTED_IMPORTS = {
   tokens: SRC_IMPORTS
 }
 
-for (const [name, expected] of Object.entries(EXPECTED_IMPORTS)) {
+Object.entries(EXPECTED_IMPORTS).forEach(([name, expected]) => {
   test(`${name} maps its #src imports into its own src only`, () => {
     const manifest = JSON.parse(
       readFileSync(
@@ -158,7 +158,7 @@ for (const [name, expected] of Object.entries(EXPECTED_IMPORTS)) {
 
     assert.deepEqual(manifest.imports, expected)
   })
-}
+})
 
 // The packages on disk the rule resolves against: each template package with
 // the "imports" map the test above pins, and `shadow`, whose exact, null and
@@ -860,7 +860,7 @@ describe('style pillar scope', () => {
         'apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.style.ts',
         'apps/web/src/screens/Login/Login.constant.ts',
         'apps/mobile/src/app/__tests__/index.test.tsx'
-      ].map((path) => positionsOnlyScope(path)?.kind ?? null),
+      ].map((filename) => positionsOnlyScope({ filename })?.kind ?? null),
       [
         FILE_KIND.STYLE,
         FILE_KIND.VIEW,
@@ -885,7 +885,7 @@ describe('style pillar scope', () => {
         'apps/web/src/screens/Login/Login.constant.ts',
         'apps/web/src/test/test.helper.ts',
         'packages/tokens/src/tokens.constant.ts'
-      ].map((path) => tokenValuesScope(path)?.path ?? null),
+      ].map((filename) => tokenValuesScope({ filename })?.path ?? null),
       [
         'apps/web/src/components/ui/Button/Button.style.ts',
         'apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.style.ts',
@@ -903,12 +903,14 @@ describe('style pillar scope', () => {
 
     assert.deepEqual(
       {
-        kitOutsideUi: paths.map((path) => isOutsideUiKit(path)),
+        kitOutsideUi: paths.map((path) =>
+          isOutsideUiKit({ filename: path })
+        ),
         positionsOnly: paths.map(
-          (path) => positionsOnlyScope(path)?.kind ?? null
+          (filename) => positionsOnlyScope({ filename })?.kind ?? null
         ),
         tokenValues: paths.map(
-          (path) => tokenValuesScope(path)?.path ?? null
+          (filename) => tokenValuesScope({ filename })?.path ?? null
         )
       },
       {

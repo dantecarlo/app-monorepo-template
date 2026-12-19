@@ -102,7 +102,7 @@ import {
 // Helpers
 // ---------------------------------------------------------------------------
 
-const hasNonAsciiCharacter = (name) =>
+const hasNonAsciiCharacter = ({ name }) =>
   [...name].some(
     (character) => (character.codePointAt(0) ?? 0) > ASCII_MAX_CODE_POINT
   )
@@ -110,6 +110,7 @@ const hasNonAsciiCharacter = (name) =>
 // ---------------------------------------------------------------------------
 // Rule: no-inline-tailwind-classname (#9)
 // ---------------------------------------------------------------------------
+/** @type {import('eslint').Rule.RuleModule} */
 const noInlineTailwindClassname = {
   meta: {
     docs: {
@@ -124,7 +125,7 @@ const noInlineTailwindClassname = {
     type: 'suggestion'
   },
   create(context) {
-    const report = (node) => context.report({ messageId: 'inline', node })
+    const report = ({ node }) => context.report({ messageId: 'inline', node })
 
     return {
       JSXAttribute(node) {
@@ -134,7 +135,7 @@ const noInlineTailwindClassname = {
 
         // className="literal string"
         if (value.type === 'Literal' && typeof value.value === 'string') {
-          report(value)
+          report({ node: value })
           return
         }
 
@@ -145,14 +146,14 @@ const noInlineTailwindClassname = {
         // interpolation). Templates WITH interpolation usually compose
         // *.style constants, so they are left alone.
         if (expr.type === 'Literal' && typeof expr.value === 'string') {
-          report(expr)
+          report({ node: expr })
           return
         }
         if (
           expr.type === 'TemplateLiteral' &&
           expr.expressions.length === 0
         ) {
-          report(expr)
+          report({ node: expr })
         }
       }
     }
@@ -162,6 +163,7 @@ const noInlineTailwindClassname = {
 // ---------------------------------------------------------------------------
 // Rule: no-non-ascii-identifier (#19)
 // ---------------------------------------------------------------------------
+/** @type {import('eslint').Rule.RuleModule} */
 const noNonAsciiIdentifier = {
   meta: {
     docs: {
@@ -178,7 +180,7 @@ const noNonAsciiIdentifier = {
   create(context) {
     return {
       Identifier(node) {
-        if (hasNonAsciiCharacter(node.name)) {
+        if (hasNonAsciiCharacter({ name: node.name })) {
           context.report({
             data: { name: node.name },
             messageId: 'nonAscii',
@@ -219,7 +221,7 @@ const noNonAsciiIdentifier = {
 // True when a function body (arrow or block) contains control-flow branching,
 // 2+ statements, or an await — i.e. it carries behaviour, not a single
 // pass-through expression.
-const handlerBodyHasLogic = (fn) => {
+const handlerBodyHasLogic = ({ fn }) => {
   const body = fn.body
   // Expression-bodied arrow: onPress={() => doThing()} — single expression,
   // allowed. An immediate await still counts as logic.
@@ -243,7 +245,7 @@ const handlerBodyHasLogic = (fn) => {
 }
 
 // True when a function literal is the value of an on*-handler JSX attribute.
-const isHandlerJsxAttribute = (fn) => {
+const isHandlerJsxAttribute = ({ fn }) => {
   const container = fn.parent
   if (!container || container.type !== 'JSXExpressionContainer')
     return false
@@ -258,7 +260,7 @@ const isHandlerJsxAttribute = (fn) => {
 }
 
 // True when a function literal is assigned to a `const handle*/on*` declarator.
-const isHandlerVariable = (fn) => {
+const isHandlerVariable = ({ fn }) => {
   const declarator = fn.parent
   return (
     declarator !== undefined &&
@@ -273,7 +275,7 @@ const isHandlerVariable = (fn) => {
 // container — i.e. it is rendered inline like {arr.map(...)} rather than
 // captured into a const. Walks past wrapping member/call chains so
 // {arr.filter(...).map(...)} is still recognised as inline.
-const isInlineJsxExpression = (node) => {
+const isInlineJsxExpression = ({ node }) => {
   const parent = node.parent
   if (parent === undefined) return false
   if (parent.type === 'JSXExpressionContainer') return true
@@ -283,13 +285,13 @@ const isInlineJsxExpression = (node) => {
       parent.type === 'ChainExpression' ||
       parent.type === 'LogicalExpression' ||
       parent.type === 'ConditionalExpression') &&
-    isInlineJsxExpression(parent)
+    isInlineJsxExpression({ node: parent })
   )
 }
 
 // Extract the trailing array-method name from a (possibly chained) call
 // expression: arr.filter(...).map(...) → 'map'.
-const derivationMethodOf = (node) => {
+const derivationMethodOf = ({ node }) => {
   if (node.type !== 'CallExpression') return undefined
   const callee = node.callee
   if (
@@ -302,6 +304,7 @@ const derivationMethodOf = (node) => {
   return DERIVATION_METHODS.has(name) ? name : undefined
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const logicInView = {
   meta: {
     docs: {
@@ -325,13 +328,13 @@ const logicInView = {
     return {
       'Program:exit'() {
         if (useStateNodes.length >= 2) {
-          for (const node of useStateNodes) {
+          useStateNodes.forEach((node) =>
             context.report({
               data: { count: String(useStateNodes.length) },
               messageId: 'multiState',
               node
             })
-          }
+          )
         }
       },
       CallExpression(node) {
@@ -343,17 +346,17 @@ const logicInView = {
         }
       },
       'ArrowFunctionExpression, FunctionExpression'(node) {
-        if (!isHandlerJsxAttribute(node) && !isHandlerVariable(node))
+        if (!isHandlerJsxAttribute({ fn: node }) && !isHandlerVariable({ fn: node }))
           return
-        if (handlerBodyHasLogic(node)) {
+        if (handlerBodyHasLogic({ fn: node })) {
           context.report({ messageId: 'handler', node })
         }
       },
       VariableDeclarator(node) {
         if (node.init === null || node.init === undefined) return
-        const method = derivationMethodOf(node.init)
+        const method = derivationMethodOf({ node: node.init })
         if (method === undefined) return
-        if (isInlineJsxExpression(node.init)) return
+        if (isInlineJsxExpression({ node: node.init })) return
         context.report({
           data: { method },
           messageId: 'derivation',
@@ -364,6 +367,7 @@ const logicInView = {
   }
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const singleUseState = {
   meta: {
     docs: {
@@ -421,6 +425,7 @@ const literalSource = ({ node }) =>
     ? node.source
     : null
 
+/** @type {import('eslint').Rule.RuleModule} */
 const coreImportBoundary = {
   create(context) {
     const check = (node) => {
@@ -470,6 +475,7 @@ const coreImportBoundary = {
 // files in eslint.config.mjs.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const packageSrcAlias = {
   create(context) {
     const filename = context.filename ?? context.getFilename()
@@ -479,14 +485,14 @@ const packageSrcAlias = {
       const verdict = toSrcAlias({ filename, source: literal.value })
       if (!verdict) return
       const quote = literal.raw[0]
+      /** @type {import('eslint').Rule.ReportFixer} */
+      const fix = (fixer) =>
+        fixer.replaceText(literal, `${quote}${verdict.alias}${quote}`)
       context.report({
         data: { source: literal.value },
         messageId: 'useSrcAlias',
         node: literal,
-        ...(verdict.alias && {
-          fix: (fixer) =>
-            fixer.replaceText(literal, `${quote}${verdict.alias}${quote}`)
-        })
+        ...(verdict.alias && { fix })
       })
     }
 
@@ -520,21 +526,22 @@ const packageSrcAlias = {
 // broader grep tell in §1.2 stays a review aid.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noJustifyingComment = {
   create(context) {
     const source = context.sourceCode ?? context.getSourceCode()
 
     return {
       Program() {
-        for (const comment of source.getAllComments()) {
-          const hit = findJustifyingPhrase(comment.value)
-          if (!hit) continue
+        source.getAllComments().forEach((comment) => {
+          const hit = findJustifyingPhrase({ text: comment.value })
+          if (!hit) return
           context.report({
             data: { phrase: hit.label },
             loc: comment.loc,
             messageId: 'justifyingComment'
           })
-        }
+        })
       }
     }
   },
@@ -560,18 +567,19 @@ const noJustifyingComment = {
 // its fixtures judge a file with the same code.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const suffixContract = {
   create(context) {
     return {
       Program(node) {
-        for (const violation of collectTopLevelViolations(node.body)) {
+        collectTopLevelViolations({ body: node.body }).forEach((violation) =>
           context.report({
             data: { name: violation.name ?? '' },
             messageId:
               violation.kind === 'type' ? 'typeInView' : 'constInView',
             node: violation.node
           })
-        }
+        )
       }
     }
   },
@@ -602,6 +610,7 @@ const suffixContract = {
 // different artifact and out of scope — this rule is wired to services only.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const pureDomainAdapter = {
   create(context) {
     const reportAsync = (node) => {
@@ -677,28 +686,36 @@ const readStyleAllowlist = () => {
 
 const styleAllowlist = readStyleAllowlist()
 
-const styleRule = ({ collect, meta, rule, scopeOf }) => ({
-  create(context) {
-    const scope = scopeOf(context.filename ?? context.getFilename())
-    if (!scope) return {}
-    if (
-      isAllowlisted({ allowlist: styleAllowlist, path: scope.path, rule })
-    ) {
-      return {}
-    }
-    return {
-      Program(program) {
-        for (const { kind, node, ...data } of collect({
-          kind: scope.kind,
-          program
-        })) {
-          context.report({ data, messageId: kind, node })
+const styleRule = ({ collect, meta, rule, scopeOf }) => {
+  /** @type {import('eslint').Rule.RuleModule} */
+  const built = {
+    create(context) {
+      const scope = scopeOf({
+        filename: context.filename ?? context.getFilename()
+      })
+      if (!scope) return {}
+      if (
+        isAllowlisted({
+          allowlist: styleAllowlist,
+          path: scope.path,
+          rule
+        })
+      ) {
+        return {}
+      }
+      return {
+        Program(program) {
+          collect({ kind: scope.kind, program }).forEach(
+            ({ kind, node, ...data }) =>
+              context.report({ data, messageId: kind, node })
+          )
         }
       }
-    }
-  },
-  meta
-})
+    },
+    meta
+  }
+  return built
+}
 
 const stylePositionsOnly = styleRule({
   collect: collectPositioningViolations,
@@ -752,13 +769,14 @@ const styleTokenValues = styleRule({
 // the file's path, like the two style rules.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const uiKitBoundary = {
   create(context) {
-    if (!isOutsideUiKit(context.filename ?? context.getFilename()))
+    if (!isOutsideUiKit({ filename: context.filename ?? context.getFilename() }))
       return {}
     const check = (node) => {
       const source = literalSource({ node })?.value
-      if (typeof source !== 'string' || !isUiKitSource(source)) return
+      if (typeof source !== 'string' || !isUiKitSource({ source })) return
       context.report({
         data: { source },
         messageId: 'kitOutsideUi',
@@ -800,6 +818,7 @@ const uiKitBoundary = {
 const seamInputs = readSeamInputs({ root: SEAM_ROOT })
 const seamIndex = indexRegistry({ registry: seamInputs.registry })
 
+/** @type {import('eslint').Rule.RuleModule} */
 const dependencySeam = {
   create(context) {
     const path = toRepoPath({
@@ -809,12 +828,12 @@ const dependencySeam = {
     if (!path || !isInScope({ path })) return {}
     return {
       Program(program) {
-        for (const { entry, kind, node, source } of collectSeamViolations({
+        collectSeamViolations({
           allowlist: seamInputs.allowlist,
           index: seamIndex,
           path,
           program
-        })) {
+        }).forEach(({ entry, kind, node, source }) => {
           const seam = Array.isArray(entry?.seam) ? entry.seam : []
           context.report({
             data: {
@@ -826,7 +845,7 @@ const dependencySeam = {
             messageId: kind,
             node
           })
-        }
+        })
       }
     }
   },
@@ -866,6 +885,7 @@ const uiBlocksUnder = ({ root }) => {
   return uiBlockReaders.get(root)
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const wrappedImport = {
   create(context) {
     const path = toRepoPath({
@@ -876,24 +896,18 @@ const wrappedImport = {
     const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
     return {
       Program(program) {
-        for (const {
-          kind,
-          name,
-          node,
-          owner,
-          source
-        } of collectWrappedViolations({
+        collectWrappedViolations({
           blocksOf: uiBlocksUnder({ root: workspaceRoot }),
           path,
           program,
           testInfrastructure: seamIndex.testInfrastructure
-        })) {
+        }).forEach(({ kind, name, node, owner, source }) =>
           context.report({
             data: { name, owner, source },
             messageId: kind,
             node
           })
-        }
+        )
       }
     }
   },
@@ -929,18 +943,20 @@ const wrappedImport = {
 // once normalised is refused beside them.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noAnalyticsPiiProperty = {
   create(context) {
     return {
       CallExpression(node) {
-        for (const { key, node: keyNode } of trackPropertyKeys({ node })) {
-          if (!isPiiPropertyKey({ key })) continue
-          context.report({
-            data: { key },
-            messageId: 'piiKey',
-            node: keyNode
-          })
-        }
+        trackPropertyKeys({ node })
+          .filter(({ key }) => isPiiPropertyKey({ key }))
+          .forEach(({ key, node: keyNode }) =>
+            context.report({
+              data: { key },
+              messageId: 'piiKey',
+              node: keyNode
+            })
+          )
       }
     }
   },
@@ -966,11 +982,12 @@ const noAnalyticsPiiProperty = {
 // properties object passed as a value are not read.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const analyticsPropertyShape = {
   create(context) {
     return {
       CallExpression(node) {
-        for (const { key, node: keyNode } of trackPropertyKeys({ node })) {
+        trackPropertyKeys({ node }).forEach(({ key, node: keyNode }) => {
           if (isOriginKey({ key })) {
             context.report({
               data: { key },
@@ -984,7 +1001,7 @@ const analyticsPropertyShape = {
               node: keyNode
             })
           }
-        }
+        })
       }
     }
   },
@@ -1013,6 +1030,7 @@ const analyticsPropertyShape = {
 // createElement among them, and holds no exception list.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noDynamicInnerHtml = {
   create(context) {
     const sourceCode = context.sourceCode ?? context.getSourceCode()
@@ -1059,7 +1077,7 @@ const templatesUnder = ({ root }) => {
 }
 
 // The repository path of the linted file, once its app has templates.
-const templatedPathOf = (context) => {
+const templatedPathOf = ({ context }) => {
   const path = toRepoPath({
     filename: context.filename ?? context.getFilename(),
     root: SEAM_ROOT
@@ -1067,21 +1085,20 @@ const templatedPathOf = (context) => {
   const app = path ? appOf({ path }) : null
   if (!app) return null
   const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
-  return templatesUnder({ root: workspaceRoot })(app) ? path : null
+  return templatesUnder({ root: workspaceRoot })({ app }) ? path : null
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const screenImportsTemplates = {
   create(context) {
-    const path = templatedPathOf(context)
+    const path = templatedPathOf({ context })
     if (!path || !isScreenFile({ path })) return {}
     return {
       Program(program) {
-        for (const { kind, node, source } of collectScreenViolations({
-          path,
-          program
-        })) {
-          context.report({ data: { source }, messageId: kind, node })
-        }
+        collectScreenViolations({ path, program }).forEach(
+          ({ kind, node, source }) =>
+            context.report({ data: { source }, messageId: kind, node })
+        )
       }
     }
   },
@@ -1105,19 +1122,18 @@ const screenImportsTemplates = {
   }
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const templateImportsUi = {
   create(context) {
-    const path = templatedPathOf(context)
+    const path = templatedPathOf({ context })
     const template = path ? templateOf({ path }) : null
     if (!template) return {}
     return {
       Program(program) {
-        for (const { kind, node, source } of collectTemplateViolations({
-          program,
-          template
-        })) {
-          context.report({ data: { source }, messageId: kind, node })
-        }
+        collectTemplateViolations({ program, template }).forEach(
+          ({ kind, node, source }) =>
+            context.report({ data: { source }, messageId: kind, node })
+        )
       }
     }
   },
@@ -1153,6 +1169,7 @@ const declarationsUnder = ({ root }) => {
   return declarationReaders.get(root)
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const dataStateContract = {
   create(context) {
     const path = toRepoPath({
@@ -1164,14 +1181,11 @@ const dataStateContract = {
     const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
     return {
       Program(program) {
-        const index = declarationsUnder({ root: workspaceRoot })(app)
-        for (const { kind, name, node } of collectDataStateViolations({
-          index,
-          path,
-          program
-        })) {
-          context.report({ data: { name }, messageId: kind, node })
-        }
+        const index = declarationsUnder({ root: workspaceRoot })({ app })
+        collectDataStateViolations({ index, path, program }).forEach(
+          ({ kind, name, node }) =>
+            context.report({ data: { name }, messageId: kind, node })
+        )
       }
     }
   },
@@ -1200,17 +1214,19 @@ const dataStateContract = {
 // every *.service.ts of the apps by eslint.rules.mjs.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const serviceCallsRunner = {
   create(context) {
-    const report = (messageId) => (node) =>
+    const report = ({ messageId, node }) =>
       context.report({ messageId, node })
     const reportBuiltError = (node) => {
-      if (buildsError({ node }))
-        report(DATA_ACCESS_FINDING.ERROR_IN_SERVICE)(node)
+      if (buildsError({ node })) {
+        report({ messageId: DATA_ACCESS_FINDING.ERROR_IN_SERVICE, node })
+      }
     }
     const reportErrorBranch = (node) => {
       if (branchesOnError({ node })) {
-        report(DATA_ACCESS_FINDING.BRANCH_ON_ERROR)(node)
+        report({ messageId: DATA_ACCESS_FINDING.BRANCH_ON_ERROR, node })
       }
     }
     return {
@@ -1218,8 +1234,10 @@ const serviceCallsRunner = {
       ConditionalExpression: reportErrorBranch,
       IfStatement: reportErrorBranch,
       NewExpression: reportBuiltError,
-      ThrowStatement: report(DATA_ACCESS_FINDING.THROW_IN_SERVICE),
-      TryStatement: report(DATA_ACCESS_FINDING.TRY_IN_SERVICE)
+      ThrowStatement: (node) =>
+        report({ messageId: DATA_ACCESS_FINDING.THROW_IN_SERVICE, node }),
+      TryStatement: (node) =>
+        report({ messageId: DATA_ACCESS_FINDING.TRY_IN_SERVICE, node })
     }
   },
   meta: {
@@ -1251,6 +1269,7 @@ const serviceCallsRunner = {
 // wrapper is a service, which this rule does not read.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const adapterOnlyInWrapper = {
   create(context) {
     const sourceCode = context.sourceCode ?? context.getSourceCode()
@@ -1294,6 +1313,7 @@ const adapterOnlyInWrapper = {
 // id no row has (./data-access.detect.mjs).
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noEmptyIdFallback = {
   create(context) {
     return {
@@ -1330,6 +1350,7 @@ const noEmptyIdFallback = {
 // local/dependency-seam takes it. It has no allowlist.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const seamTypeVendorFree = {
   create(context) {
     const path = toRepoPath({
@@ -1384,6 +1405,7 @@ const architectureAt = ({ root }) => {
   return architectureReads.get(root)
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const layerImports = {
   create(context) {
     const path = toRepoPath({
@@ -1394,7 +1416,7 @@ const layerImports = {
     if (!placed || !isJudgedSource({ srcPath: placed.srcPath })) return {}
     const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
     const contract = architectureAt({ root: workspaceRoot })
-    const judge = (source) => {
+    const judge = ({ source }) => {
       if (source?.type !== 'Literal' || typeof source.value !== 'string') {
         return
       }
@@ -1411,12 +1433,12 @@ const layerImports = {
       })
     }
     return {
-      ExportAllDeclaration: (node) => judge(node.source),
-      ExportNamedDeclaration: (node) => judge(node.source),
-      ImportDeclaration: (node) => judge(node.source),
-      ImportExpression: (node) => judge(node.source),
+      ExportAllDeclaration: (node) => judge({ source: node.source }),
+      ExportNamedDeclaration: (node) => judge({ source: node.source }),
+      ImportDeclaration: (node) => judge({ source: node.source }),
+      ImportExpression: (node) => judge({ source: node.source }),
       TSImportType: (node) =>
-        judge(node.argument?.literal ?? node.argument)
+        judge({ source: node.argument?.literal ?? node.argument })
     }
   },
   meta: {

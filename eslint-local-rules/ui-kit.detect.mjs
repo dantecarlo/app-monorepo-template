@@ -22,13 +22,13 @@ import {
 } from './ui-kit.constant.mjs'
 export { UI_KIT_PACKAGES } from './ui-kit.constant.mjs'
 
-const packageOf = (source) => {
+const packageOf = ({ source }) => {
   const parts = source.split('/')
   return source.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
 }
 
-export const isUiKitSource = (source) => {
-  const name = packageOf(String(source))
+export const isUiKitSource = ({ source }) => {
+  const name = packageOf({ source: String(source) })
   return UI_KIT_PACKAGES.some((entry) =>
     entry.endsWith('/*')
       ? name.startsWith(entry.slice(0, -1))
@@ -38,7 +38,7 @@ export const isUiKitSource = (source) => {
 
 // True when the file may not import a UI kit: an app source file outside
 // components/ui, tests and test infrastructure excepted.
-export const isOutsideUiKit = (filename) => {
+export const isOutsideUiKit = ({ filename }) => {
   const match = APP_SOURCE_RE.exec(String(filename).replaceAll('\\', '/'))
   if (!match) return false
   const path = match[1]

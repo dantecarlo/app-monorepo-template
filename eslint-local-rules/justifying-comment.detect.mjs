@@ -16,5 +16,5 @@
 import { JUSTIFYING_PHRASES } from './justifying-comment.constant.mjs'
 export { JUSTIFYING_PHRASES } from './justifying-comment.constant.mjs'
 
-export const findJustifyingPhrase = (text) =>
+export const findJustifyingPhrase = ({ text }) =>
   JUSTIFYING_PHRASES.find(({ pattern }) => pattern.test(text)) ?? null

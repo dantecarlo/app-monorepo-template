@@ -24,7 +24,7 @@ export {
 
 // A top-level `export` carries its declaration in `.declaration`; unwrap it so
 // `export interface I {}` and a bare `interface I {}` are judged identically.
-const unwrapExport = (statement) => {
+const unwrapExport = ({ statement }) => {
   if (
     (statement.type === 'ExportNamedDeclaration' ||
       statement.type === 'ExportDefaultDeclaration') &&
@@ -35,38 +35,27 @@ const unwrapExport = (statement) => {
   return statement
 }
 
-export const collectTopLevelViolations = (body) => {
-  const violations = []
-
-  for (const statement of body) {
-    const declaration = unwrapExport(statement)
-    if (!declaration || typeof declaration.type !== 'string') continue
-
-    if (BANNED_TYPE_NODE_TYPES.has(declaration.type)) {
-      violations.push({ kind: 'type', node: declaration })
-      continue
-    }
-
-    if (
-      declaration.type === 'VariableDeclaration' &&
-      declaration.kind === 'const'
-    ) {
-      for (const declarator of declaration.declarations) {
-        const id = declarator.id
-        if (
-          id &&
-          id.type === 'Identifier' &&
-          SCREAMING_SNAKE_RE.test(id.name)
-        ) {
-          violations.push({
-            kind: 'const',
-            name: id.name,
-            node: declarator
-          })
-        }
+export const collectTopLevelViolations = ({ body }) =>
+  body
+    .map((statement) => unwrapExport({ statement }))
+    .flatMap((declaration) => {
+      if (BANNED_TYPE_NODE_TYPES.has(declaration?.type)) {
+        return [{ kind: 'type', node: declaration }]
       }
-    }
-  }
-
-  return violations
-}
+      if (
+        declaration?.type !== 'VariableDeclaration' ||
+        declaration.kind !== 'const'
+      ) {
+        return []
+      }
+      return declaration.declarations
+        .filter(
+          ({ id }) =>
+            id?.type === 'Identifier' && SCREAMING_SNAKE_RE.test(id.name)
+        )
+        .map((declarator) => ({
+          kind: 'const',
+          name: declarator.id.name,
+          node: declarator
+        }))
+    })

@@ -80,12 +80,13 @@ const parse = ({ path, root }) =>
 const collectViolations = ({ paths, root }) =>
   paths.flatMap((path) => {
     const rules = Object.entries(RULES).filter(([, { scopeOf }]) =>
-      scopeOf(path)
+      scopeOf({ filename: path })
     )
     if (rules.length === 0) return []
     const program = parse({ path, root })
     return rules.flatMap(([rule, { collect, scopeOf }]) => {
-      const count = collect({ kind: scopeOf(path).kind, program }).length
+      const { kind } = scopeOf({ filename: path })
+      const count = collect({ kind, program }).length
       return count > 0 ? [{ count, path, rule }] : []
     })
   })

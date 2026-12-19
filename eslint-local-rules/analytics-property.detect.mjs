@@ -33,7 +33,7 @@ import {
 } from './analytics-property.constant.mjs'
 export { ORIGIN_KEYS } from './analytics-property.constant.mjs'
 
-export const normalizeKey = (key) =>
+export const normalizeKey = ({ key }) =>
   key.toLowerCase().replace(NON_ALPHANUMERIC, '')
 
 export const readPiiKeys = ({ file, source }) => {
@@ -65,14 +65,16 @@ export const analyticsPiiKeys = Object.freeze(
   })
 )
 
-const normalizedPiiKeys = new Set(analyticsPiiKeys.map(normalizeKey))
+const normalizedPiiKeys = new Set(
+  analyticsPiiKeys.map((key) => normalizeKey({ key }))
+)
 
 export const isPiiPropertyKey = ({ key, piiKeys = null }) => {
-  const normalized = normalizeKey(key)
+  const normalized = normalizeKey({ key })
   const listed =
     piiKeys === null
       ? normalizedPiiKeys
-      : new Set(piiKeys.map(normalizeKey))
+      : new Set(piiKeys.map((key) => normalizeKey({ key })))
   return listed.has(normalized) || normalized.endsWith(AMOUNT)
 }
 
@@ -80,7 +82,7 @@ export const isSnakeCaseKey = ({ key }) => SNAKE_CASE.test(key)
 
 export const isOriginKey = ({ key }) => ORIGIN_KEYS.includes(key)
 
-const keyNameOf = (property) => {
+const keyNameOf = ({ property }) => {
   if (property.type !== 'Property' || property.computed) return null
   if (property.key.type === 'Identifier') return property.key.name
   if (
@@ -93,33 +95,42 @@ const keyNameOf = (property) => {
 
 // The expression under any cast, satisfies, non-null assertion or optional
 // chain.
-const unwrap = (node) =>
-  node && TYPE_WRAPPERS.has(node.type) ? unwrap(node.expression) : node
+const unwrap = ({ node }) =>
+  node && TYPE_WRAPPERS.has(node.type)
+    ? unwrap({ node: node.expression })
+    : node
 
 // The object literals an expression can evaluate to: itself, or each branch
 // of a conditional or a logical expression.
-const objectsOf = (node) => {
-  const value = unwrap(node)
+const objectsOf = ({ node }) => {
+  const value = unwrap({ node })
   if (value?.type === 'ObjectExpression') return [value]
   if (value?.type === 'ConditionalExpression')
-    return [...objectsOf(value.consequent), ...objectsOf(value.alternate)]
+    return [
+      ...objectsOf({ node: value.consequent }),
+      ...objectsOf({ node: value.alternate })
+    ]
   if (value?.type === 'LogicalExpression')
-    return [...objectsOf(value.left), ...objectsOf(value.right)]
+    return [
+      ...objectsOf({ node: value.left }),
+      ...objectsOf({ node: value.right })
+    ]
   return []
 }
 
-const isTrackName = (node) =>
+const isTrackName = ({ node }) =>
   (node.type === 'Identifier' && node.name === TRACK_METHOD) ||
   (node.type === 'Literal' && node.value === TRACK_METHOD)
 
 // `track(`, `x.track(`, `x?.track(` and `x['track'](`.
-const isTrackCall = (node) => {
-  const callee = unwrap(node.callee)
+const isTrackCall = ({ node }) => {
+  const callee = unwrap({ node: node.callee })
   if (callee.type === 'Identifier') return callee.name === TRACK_METHOD
   if (callee.type !== 'MemberExpression') return false
   return callee.computed
-    ? callee.property.type === 'Literal' && isTrackName(callee.property)
-    : isTrackName(callee.property)
+    ? callee.property.type === 'Literal' &&
+        isTrackName({ node: callee.property })
+    : isTrackName({ node: callee.property })
 }
 
 // The literal keys of the properties objects of a track call, each with the
@@ -127,14 +138,14 @@ const isTrackCall = (node) => {
 // Any other call, or a properties value that is no object literal, yields
 // none.
 export const trackPropertyKeys = ({ node }) => {
-  if (!isTrackCall(node)) return []
-  return objectsOf(node.arguments[0]).flatMap((params) => {
+  if (!isTrackCall({ node })) return []
+  return objectsOf({ node: node.arguments[0] }).flatMap((params) => {
     const properties = params.properties.find(
-      (entry) => keyNameOf(entry) === PROPERTIES_KEY
+      (entry) => keyNameOf({ property: entry }) === PROPERTIES_KEY
     )
-    return objectsOf(properties?.value).flatMap((object) =>
+    return objectsOf({ node: properties?.value }).flatMap((object) =>
       object.properties.flatMap((entry) => {
-        const key = keyNameOf(entry)
+        const key = keyNameOf({ property: entry })
         return key === null ? [] : [{ key, node: entry.key }]
       })
     )

@@ -72,14 +72,14 @@ const lintFixture = async ({ paths, texts }) =>
     ])
   )
 
-const inFixture = (path) => `apps/fixture/src/${path}`
+const inFixture = ({ path }) => `apps/fixture/src/${path}`
 
 // One case per rule family the fixture app inherits: each file breaks one
 // family, and nothing else reports on it.
 const FAMILY_CASES = [
   {
     expected: {
-      [inFixture('helpers/greeting.helper.ts')]: [
+      [inFixture({ path: 'helpers/greeting.helper.ts' })]: [
         `${ERROR} @typescript-eslint/naming-convention`
       ]
     },
@@ -87,7 +87,7 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/Card/Card.component.tsx')]: [
+      [inFixture({ path: 'components/Card/Card.component.tsx' })]: [
         `${ERROR} react/jsx-sort-props`
       ]
     },
@@ -95,10 +95,10 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/ui/statusDot/StatusDot.component.tsx')]: [
+      [inFixture({ path: 'components/ui/statusDot/StatusDot.component.tsx' })]: [
         `${ERROR} check-file/folder-naming-convention`
       ],
-      [inFixture('helpers/format.ts')]: [
+      [inFixture({ path: 'helpers/format.ts' })]: [
         `${ERROR} check-file/filename-naming-convention`
       ]
     },
@@ -106,11 +106,11 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('screens/Home/Home.style.ts')]: [
+      [inFixture({ path: 'screens/Home/Home.style.ts' })]: [
         `${ERROR} local/style-positions-only`,
         `${ERROR} local/style-token-values`
       ],
-      [inFixture('screens/Home/homeVariants.helper.ts')]: [
+      [inFixture({ path: 'screens/Home/homeVariants.helper.ts' })]: [
         `${ERROR} local/dependency-seam`,
         `${ERROR} local/ui-kit-boundary`
       ]
@@ -119,7 +119,7 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/Counter/Counter.component.tsx')]: [
+      [inFixture({ path: 'components/Counter/Counter.component.tsx' })]: [
         `${ERROR} no-restricted-syntax`
       ]
     },
@@ -127,7 +127,7 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/Badge/Badge.component.tsx')]: [
+      [inFixture({ path: 'components/Badge/Badge.component.tsx' })]: [
         `${ERROR} local/suffix-contract`
       ]
     },
@@ -135,7 +135,7 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/Note/Note.component.tsx')]: [
+      [inFixture({ path: 'components/Note/Note.component.tsx' })]: [
         `${ERROR} local/no-dynamic-inner-html`
       ]
     },
@@ -146,7 +146,7 @@ const FAMILY_CASES = [
     // id), and the rules it names still report. The text is built here: no
     // tracked file may hold the directive.
     expected: {
-      [inFixture('helpers/silenced.helper.ts')]: [
+      [inFixture({ path: 'helpers/silenced.helper.ts' })]: [
         `${WARNING} null`,
         `${ERROR} func-style`,
         `${ERROR} local/no-inline-directive`,
@@ -155,7 +155,7 @@ const FAMILY_CASES = [
     },
     name: 'an inline directive is refused and silences nothing',
     texts: {
-      [inFixture('helpers/silenced.helper.ts')]: [
+      [inFixture({ path: 'helpers/silenced.helper.ts' })]: [
         ['//', 'eslint-disable-next-line func-style'].join(' '),
         'export function silenced() {',
         "  return 'silenced'",
@@ -166,7 +166,7 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/ui/Panel/Panel.component.tsx')]: [
+      [inFixture({ path: 'components/ui/Panel/Panel.component.tsx' })]: [
         `${ERROR} react/jsx-props-no-spreading`
       ]
     },
@@ -272,7 +272,7 @@ const registerTokensCase = () =>
     )
   })
 
-const manifest = (fields) => JSON.stringify({ private: true, ...fields })
+const manifest = ({ ...fields }) => JSON.stringify({ private: true, ...fields })
 
 const registerDetectionCases = () => {
   test('a framework declared in any dependency field counts, and a folder with no package.json is no app', () => {

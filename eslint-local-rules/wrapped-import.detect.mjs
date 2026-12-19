@@ -73,7 +73,7 @@ const readUiBlocks = ({ appDir, root }) => {
 // A reader of the ui blocks under `root` that reads each app once.
 export const createUiBlockReader = ({ root }) => {
   const cache = new Map()
-  return (appDir) => {
+  return ({ appDir }) => {
     if (!cache.has(appDir)) {
       cache.set(appDir, readUiBlocks({ appDir, root }))
     }
@@ -85,7 +85,7 @@ export const createUiBlockReader = ({ root }) => {
 // Where a file reaches one of the two packages, and which names
 // ---------------------------------------------------------------------------
 
-const literalOf = (node) => {
+const literalOf = ({ node }) => {
   if (node?.type === 'Literal' && typeof node.value === 'string') {
     return node.value
   }
@@ -95,10 +95,10 @@ const literalOf = (node) => {
   return null
 }
 
-const isWrappedPackage = (source) =>
+const isWrappedPackage = ({ source }) =>
   source === PRIMITIVE_PACKAGE || source === ROUTER_PACKAGE
 
-const nameOf = (node) =>
+const nameOf = ({ node }) =>
   node?.type === 'Identifier'
     ? node.name
     : typeof node?.value === 'string'
@@ -113,41 +113,53 @@ const isViCall = ({ helpers, node }) =>
   node.callee.property.type === 'Identifier' &&
   helpers.has(node.callee.property.name)
 
-const isRequireCall = (node) =>
+const isRequireCall = ({ node }) =>
   node.callee.type === 'Identifier' && node.callee.name === 'require'
 
-const unwrap = (node) =>
-  UNWRAPPED_TYPES.has(node?.type) ? unwrap(node.expression) : node
+const unwrap = ({ node }) =>
+  UNWRAPPED_TYPES.has(node?.type)
+    ? unwrap({ node: node.expression })
+    : node
 
 // The object a mock factory returns: its expression body, or the argument
 // of the last top-level `return` of its block.
-const returnedObject = (factory) => {
-  const body = unwrap(factory.body)
+const returnedObject = ({ factory }) => {
+  const body = unwrap({ node: factory.body })
   if (body?.type === 'ObjectExpression') return body
   if (body?.type !== 'BlockStatement') return null
   const returns = body.body.filter(
     (statement) => statement.type === 'ReturnStatement'
   )
-  const object = unwrap(returns.at(-1)?.argument)
+  const object = unwrap({ node: returns.at(-1)?.argument })
   return object?.type === 'ObjectExpression' ? object : null
+}
+
+// The names the keys of an object literal or pattern give, each with its
+// key, or null when one cannot be read: a computed key or a rest element.
+const namesOfKeys = ({ properties }) => {
+  const names = properties.map((property) => ({
+    name:
+      property.type === 'Property' && !property.computed
+        ? nameOf({ node: property.key })
+        : null,
+    node: property.key
+  }))
+  return names.some(({ name }) => name === null) ? null : names
 }
 
 // The names a mock factory replaces, or null when they cannot be read: no
 // factory, a factory that is not a function literal, a returned value that
 // is not an object literal, or a computed key. A spread re-provides the
 // module's own names unchanged, so it replaces none.
-const factoryNames = (factory) => {
+const factoryNames = ({ factory }) => {
   if (!FACTORY_TYPES.has(factory?.type)) return null
-  const object = returnedObject(factory)
+  const object = returnedObject({ factory })
   if (!object) return null
-  const names = []
-  for (const property of object.properties) {
-    if (property.type === 'SpreadElement') continue
-    const name = property.computed ? null : nameOf(property.key)
-    if (name === null) return null
-    names.push({ name, node: property.key })
-  }
-  return names
+  return namesOfKeys({
+    properties: object.properties.filter(
+      ({ type }) => type !== 'SpreadElement'
+    )
+  })
 }
 
 const namesTakenFrom = ({ ancestors, node }) => {
@@ -161,7 +173,7 @@ const namesTakenFrom = ({ ancestors, node }) => {
     parent.object === child &&
     !parent.computed
   ) {
-    const name = nameOf(parent.property)
+    const name = nameOf({ node: parent.property })
     return name === null ? null : [{ name, node: parent.property }]
   }
   if (
@@ -171,16 +183,7 @@ const namesTakenFrom = ({ ancestors, node }) => {
   ) {
     return null
   }
-  const names = []
-  for (const property of parent.id.properties) {
-    const name =
-      property.type === 'Property' && !property.computed
-        ? nameOf(property.key)
-        : null
-    if (name === null) return null
-    names.push({ name, node: property.key })
-  }
-  return names
+  return namesOfKeys({ properties: parent.id.properties })
 }
 
 // `{ names, node, source }` when the node reaches one of the two packages,
@@ -190,8 +193,8 @@ const namesTakenFrom = ({ ancestors, node }) => {
 const siteOf = ({ ancestors, node }) => {
   switch (node.type) {
     case 'ImportDeclaration': {
-      const source = literalOf(node.source)
-      if (!isWrappedPackage(source)) return null
+      const source = literalOf({ node: node.source })
+      if (!isWrappedPackage({ source })) return null
       const whole = node.specifiers.some(
         (specifier) => specifier.type === 'ImportNamespaceSpecifier'
       )
@@ -202,7 +205,7 @@ const siteOf = ({ ancestors, node }) => {
               .filter((specifier) => specifier.type === 'ImportSpecifier')
               // A type-only specifier is judged as a value one.
               .map((specifier) => ({
-                name: nameOf(specifier.imported),
+                name: nameOf({ node: specifier.imported }),
                 node: specifier
               })),
         node: node.source,
@@ -210,11 +213,11 @@ const siteOf = ({ ancestors, node }) => {
       }
     }
     case 'ExportNamedDeclaration': {
-      const source = literalOf(node.source)
-      if (!isWrappedPackage(source)) return null
+      const source = literalOf({ node: node.source })
+      if (!isWrappedPackage({ source })) return null
       return {
         names: node.specifiers.map((specifier) => ({
-          name: nameOf(specifier.local),
+          name: nameOf({ node: specifier.local }),
           node: specifier
         })),
         node: node.source,
@@ -222,14 +225,14 @@ const siteOf = ({ ancestors, node }) => {
       }
     }
     case 'ExportAllDeclaration': {
-      const source = literalOf(node.source)
-      return isWrappedPackage(source)
+      const source = literalOf({ node: node.source })
+      return isWrappedPackage({ source })
         ? { names: null, node: node.source, source }
         : null
     }
     case 'ImportExpression': {
-      const source = literalOf(node.source)
-      return isWrappedPackage(source)
+      const source = literalOf({ node: node.source })
+      return isWrappedPackage({ source })
         ? {
             names: namesTakenFrom({ ancestors, node }),
             node: node.source,
@@ -241,16 +244,16 @@ const siteOf = ({ ancestors, node }) => {
       if (node.moduleReference?.type !== 'TSExternalModuleReference') {
         return null
       }
-      const source = literalOf(node.moduleReference.expression)
-      return isWrappedPackage(source)
+      const source = literalOf({ node: node.moduleReference.expression })
+      return isWrappedPackage({ source })
         ? { names: null, node: node.moduleReference.expression, source }
         : null
     }
     case 'CallExpression': {
       const [first, factory] = node.arguments
-      const source = literalOf(first)
-      if (!isWrappedPackage(source)) return null
-      if (isRequireCall(node)) {
+      const source = literalOf({ node: first })
+      if (!isWrappedPackage({ source })) return null
+      if (isRequireCall({ node })) {
         return {
           names: namesTakenFrom({ ancestors, node }),
           node: first,
@@ -258,7 +261,7 @@ const siteOf = ({ ancestors, node }) => {
         }
       }
       if (isViCall({ helpers: VI_REPLACING_HELPERS, node })) {
-        return { names: factoryNames(factory), node: first, source }
+        return { names: factoryNames({ factory }), node: first, source }
       }
       return null
     }
@@ -267,7 +270,7 @@ const siteOf = ({ ancestors, node }) => {
   }
 }
 
-const childNodes = (node) =>
+const childNodes = ({ node }) =>
   Object.entries(node)
     .filter(
       ([key, value]) =>
@@ -283,7 +286,7 @@ const collectWrappedSites = ({ program }) => {
   const visit = ({ ancestors, node }) => {
     const site = siteOf({ ancestors, node })
     if (site) sites.push(site)
-    childNodes(node).forEach((child) =>
+    childNodes({ node }).forEach((child) =>
       visit({ ancestors: [...ancestors, node], node: child })
     )
   }
@@ -298,7 +301,7 @@ const collectWrappedSites = ({ program }) => {
 const insideAny = ({ folder, paths }) =>
   paths.some((candidate) => candidate.startsWith(`${folder}/`))
 
-const isRouterName = (name) =>
+const isRouterName = ({ name }) =>
   ROUTER_HOOK_RE.test(name) || name === ROUTER_OBJECT
 
 // A package has no app, so no ui block and no lib/routing of its own: a
@@ -323,7 +326,7 @@ const judgeName = ({ appDir, blocks, name, node, paths, source }) => {
           source
         }
   }
-  if (!isRouterName(name)) return null
+  if (!isRouterName({ name })) return null
   const folder = routingFolderOf({ appDir })
   return folder && insideAny({ folder, paths })
     ? null
@@ -365,8 +368,8 @@ const judgeWhole = ({ appDir, blocks, node, paths, source }) => {
 
 // Every import of the file the rule reports: `{ kind, name, node, owner,
 // source }`. A file outside `apps/*` and `packages/*`, or under a
-// test-infrastructure glob, has none. `blocksOf(appDir)` gives the ui block
-// names of an app. A test is judged as the unit beside it.
+// test-infrastructure glob, has none. `blocksOf({ appDir })` gives the ui
+// block names of an app. A test is judged as the unit beside it.
 export const collectWrappedViolations = ({
   blocksOf,
   path,
@@ -380,7 +383,7 @@ export const collectWrappedViolations = ({
   const appDir = APP_RE.exec(path)?.groups?.app ?? null
   const context = {
     appDir,
-    blocks: appDir ? blocksOf(appDir) : new Set(),
+    blocks: appDir ? blocksOf({ appDir }) : new Set(),
     paths: [path, ...unitPathsOf({ path })]
   }
   return collectWrappedSites({ program }).flatMap(

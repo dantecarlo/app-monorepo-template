@@ -36,7 +36,7 @@ import {
 } from './data-access.constant.mjs'
 export { DATA_ACCESS_FINDING } from './data-access.constant.mjs'
 
-const childNodes = (node) =>
+const childNodes = ({ node }) =>
   Object.entries(node)
     .filter(
       ([key, value]) =>
@@ -46,10 +46,10 @@ const childNodes = (node) =>
     .filter((child) => typeof child?.type === 'string')
 
 const someNode = ({ node, test }) =>
-  test(node) ||
-  childNodes(node).some((child) => someNode({ node: child, test }))
+  test({ node }) ||
+  childNodes({ node }).some((child) => someNode({ node: child, test }))
 
-const propertyNameOf = (node) =>
+const propertyNameOf = ({ node }) =>
   node.type === 'MemberExpression' &&
   !node.computed &&
   node.property.type === 'Identifier'
@@ -60,9 +60,9 @@ const propertyNameOf = (node) =>
 // service-calls-runner
 // ---------------------------------------------------------------------------
 
-const namesError = (node) =>
+const namesError = ({ node }) =>
   (node.type === 'Identifier' && node.name === ERROR_NAME) ||
-  propertyNameOf(node) === ERROR_NAME
+  propertyNameOf({ node }) === ERROR_NAME
 
 // An `if` or a `?:` whose test reads an `error` or an answer's `.error`.
 export const branchesOnError = ({ node }) =>
@@ -91,7 +91,7 @@ export const serviceAdapterSpecifiers = ({ node }) =>
       )
     : []
 
-const keyNameOf = (key) =>
+const keyNameOf = ({ key }) =>
   key.type === 'Identifier' ? key.name : String(key.value ?? '')
 
 // A reference that is the value of an `adapter` option: `{ adapter: adaptX }`.
@@ -101,7 +101,7 @@ export const isAdapterOption = ({ identifier }) => {
     parent?.type === 'Property' &&
     parent.value === identifier &&
     !parent.computed &&
-    keyNameOf(parent.key) === ADAPTER_OPTION
+    keyNameOf({ key: parent.key }) === ADAPTER_OPTION
   )
 }
 
@@ -109,13 +109,14 @@ export const isAdapterOption = ({ identifier }) => {
 // no-empty-id-fallback
 // ---------------------------------------------------------------------------
 
-const valueNameOf = (node) => {
+const valueNameOf = ({ node }) => {
   if (node.type === 'Identifier') return node.name
-  if (node.type === 'ChainExpression') return valueNameOf(node.expression)
-  return propertyNameOf(node)
+  if (node.type === 'ChainExpression')
+    return valueNameOf({ node: node.expression })
+  return propertyNameOf({ node })
 }
 
-const isEmptyString = (node) =>
+const isEmptyString = ({ node }) =>
   (node.type === 'Literal' && node.value === '') ||
   (node.type === 'TemplateLiteral' &&
     node.expressions.length === 0 &&
@@ -125,8 +126,8 @@ const isEmptyString = (node) =>
 // place of an id that is not known yet.
 export const isEmptyIdFallback = ({ node }) =>
   FALLBACK_OPERATORS.has(node.operator) &&
-  isEmptyString(node.right) &&
-  ID_NAME_RE.test(valueNameOf(node.left) ?? '')
+  isEmptyString({ node: node.right }) &&
+  ID_NAME_RE.test(valueNameOf({ node: node.left }) ?? '')
 
 // ---------------------------------------------------------------------------
 // seam-type-vendor-free

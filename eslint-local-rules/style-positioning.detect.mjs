@@ -63,29 +63,29 @@ export {
 // The repository-relative path of an app source file (`apps/<app>/src/…`),
 // or null for any other file. Absolute paths and Windows separators are
 // accepted: only the part from `apps/` on is kept.
-export const toAppSourcePath = (filename) => {
+export const toAppSourcePath = ({ filename }) => {
   const match = APP_SOURCE_RE.exec(String(filename).replaceAll('\\', '/'))
   return match ? match[1] : null
 }
 
-const fileKindOf = (path) => {
+const fileKindOf = ({ path }) => {
   if (path.endsWith('.style.ts')) return FILE_KIND.STYLE
   if (path.endsWith('.tsx')) return FILE_KIND.VIEW
   return null
 }
 
 // `{ kind }` when the token-values check applies to the file, else null.
-export const tokenValuesScope = (filename) => {
-  const path = toAppSourcePath(filename)
+export const tokenValuesScope = ({ filename }) => {
+  const path = toAppSourcePath({ filename })
   if (!path || TEST_PATH_RE.test(path)) return null
-  const kind = fileKindOf(path)
+  const kind = fileKindOf({ path })
   return kind ? { kind, path } : null
 }
 
 // `{ kind }` when the positions-only check applies: a screen, a route entry
 // or a container outside the component blocks.
-export const positionsOnlyScope = (filename) => {
-  const scope = tokenValuesScope(filename)
+export const positionsOnlyScope = ({ filename }) => {
+  const scope = tokenValuesScope({ filename })
   if (!scope || COMPONENT_BLOCK_RE.test(scope.path)) return null
   return scope
 }
@@ -97,16 +97,16 @@ export const isAllowlisted = ({ allowlist, path, rule }) =>
 // Class tokens
 // ---------------------------------------------------------------------------
 
-const toKebab = (name) =>
+const toKebab = ({ name }) =>
   name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
-const isPositioningProperty = (property) =>
+const isPositioningProperty = ({ property }) =>
   POSITIONING_PROPERTIES.has(property) ||
   POSITIONING_PROPERTY_PREFIXES.some(
     (prefix) => property === prefix || property.startsWith(`${prefix}-`)
   )
 
-const baseUtility = (token) => {
+const baseUtility = ({ token }) => {
   const { start } = [...token].reduce(
     (scan, char, index) => {
       if (OPENERS.has(char)) return { ...scan, depth: scan.depth + 1 }
@@ -125,9 +125,9 @@ const baseUtility = (token) => {
     .replace(/^-/, '')
 }
 
-const isPositioningUtility = (base) => {
+const isPositioningUtility = ({ base }) => {
   const arbitrary = /^\[([a-z-]+):.+\]$/.exec(base)
-  if (arbitrary) return isPositioningProperty(arbitrary[1])
+  if (arbitrary) return isPositioningProperty({ property: arbitrary[1] })
   if (POSITIONING_EXACT.has(base)) return true
   if (/^(inset-shadow|inset-ring)/.test(base)) return false
   return POSITIONING_PREFIXES.some((prefix) =>
@@ -135,33 +135,33 @@ const isPositioningUtility = (base) => {
   )
 }
 
-const categoryOf = (base) => {
+const categoryOf = ({ base }) => {
   if (/^\[[a-z-]+:.+\]$/.test(base)) return 'arbitrary-property'
   const match = CATEGORIES.find(([, pattern]) => pattern.test(base))
   return match ? match[0] : 'other'
 }
 
-const splitTokens = (value) => value.split(/\s+/).filter(Boolean)
+const splitTokens = ({ value }) => value.split(/\s+/).filter(Boolean)
 
 // Every non-positioning token of one class string. A token an expression
 // cuts in half (`text-${tone}`) is judged by the half it shows.
-const findStylingClassTokens = (value) =>
-  splitTokens(value).flatMap((token) => {
-    const base = baseUtility(token)
-    if (!base || isPositioningUtility(base)) return []
-    return [{ category: categoryOf(base), token }]
+const findStylingClassTokens = ({ value }) =>
+  splitTokens({ value }).flatMap((token) => {
+    const base = baseUtility({ token })
+    if (!base || isPositioningUtility({ base })) return []
+    return [{ category: categoryOf({ base }), token }]
   })
 
-const isRawColor = (value) =>
+const isRawColor = ({ value }) =>
   RAW_HEX_RE.test(value.trim()) ||
   COLOR_FUNCTION_RE.test(value) ||
-  splitTokens(value).some((token) => RAW_HEX_RE.test(token))
+  splitTokens({ value }).some((token) => RAW_HEX_RE.test(token))
 
 // Every token-value problem of one class string: a raw colour, a palette
 // colour or an arbitrary value in the base utility.
-const findClassValueProblems = (value) =>
-  splitTokens(value).flatMap((token) => {
-    const base = baseUtility(token)
+const findClassValueProblems = ({ value }) =>
+  splitTokens({ value }).flatMap((token) => {
+    const base = baseUtility({ token })
     if (!base) return []
     if (RAW_HEX_RE.test(base) || COLOR_FUNCTION_RE.test(base)) {
       return [{ kind: 'rawColor', value: token }]
@@ -176,7 +176,7 @@ const findClassValueProblems = (value) =>
 // AST walking
 // ---------------------------------------------------------------------------
 
-const keyName = (property) => {
+const keyName = ({ property }) => {
   const key = property.key
   if (!key) return undefined
   if (key.type === 'Identifier') return key.name
@@ -184,7 +184,7 @@ const keyName = (property) => {
   return undefined
 }
 
-const childEntries = (node) =>
+const childEntries = ({ node }) =>
   Object.entries(node).filter(
     ([key, value]) =>
       key !== 'parent' &&
@@ -193,16 +193,17 @@ const childEntries = (node) =>
       typeof value === 'object'
   )
 
-const unwrap = (expression) =>
+const unwrap = ({ expression }) =>
   TYPE_WRAPPERS.has(expression?.type)
-    ? unwrap(expression.expression)
+    ? unwrap({ expression: expression.expression })
     : expression
 
 // A style declaration key: a CSS custom property, a positioning property or
 // a visual one. Anything else names a style entry or a constant.
-const declarationKind = (key) => {
+const declarationKind = ({ key }) => {
   if (key.startsWith('--')) return 'positioning'
-  if (isPositioningProperty(toKebab(key))) return 'positioning'
+  if (isPositioningProperty({ property: toKebab({ name: key }) }))
+    return 'positioning'
   if (VISUAL_PROPERTY_RE.test(key)) return 'visual'
   return null
 }
@@ -213,16 +214,18 @@ const declarationKind = (key) => {
 // entry map is not one, so its strings stay class lists.
 const styleObjects = new WeakMap()
 
-const isStyleValue = (value) => {
-  const node = unwrap(value)
-  if (node?.type === 'ObjectExpression') return isStyleObject(node)
+const isStyleValue = ({ value }) => {
+  const node = unwrap({ expression: value })
+  if (node?.type === 'ObjectExpression') return isStyleObject({ node })
   if (node?.type === 'ArrayExpression') {
-    return node.elements.every((element) => isStyleObject(unwrap(element)))
+    return node.elements.every((element) =>
+      isStyleObject({ node: unwrap({ expression: element }) })
+    )
   }
   return true
 }
 
-const isStyleObject = (node) => {
+const isStyleObject = ({ node }) => {
   if (node?.type !== 'ObjectExpression') return false
   if (styleObjects.has(node)) return styleObjects.get(node)
   const verdict =
@@ -231,9 +234,9 @@ const isStyleObject = (node) => {
       (property) =>
         property.type === 'Property' &&
         !property.computed &&
-        keyName(property) !== undefined &&
-        declarationKind(keyName(property)) !== null &&
-        isStyleValue(property.value)
+        keyName({ property }) !== undefined &&
+        declarationKind({ key: keyName({ property }) }) !== null &&
+        isStyleValue({ value: property.value })
     )
   styleObjects.set(node, verdict)
   return verdict
@@ -243,20 +246,22 @@ const isStyleObject = (node) => {
 // `compoundVariants: [{ size: 'lg', class: '…' }]` every property but
 // `class` is a condition: neither holds a class.
 const holdsVariantNames = ({ ancestors, property }) => {
-  const name = keyName(property) ?? ''
+  const name = keyName({ property }) ?? ''
   if (VARIANT_NAME_KEYS.has(name)) return true
   const [object, array, owner] = [...ancestors].reverse()
   return (
     owner?.type === 'Property' &&
-    keyName(owner) === 'compoundVariants' &&
+    keyName({ property: owner }) === 'compoundVariants' &&
     array?.type === 'ArrayExpression' &&
     object?.type === 'ObjectExpression' &&
     !CLASS_KEYS.has(name)
   )
 }
 
-const isContainer = (value) =>
-  ['ArrayExpression', 'ObjectExpression'].includes(unwrap(value)?.type)
+const isContainer = ({ value }) =>
+  ['ArrayExpression', 'ObjectExpression'].includes(
+    unwrap({ expression: value })?.type
+  )
 
 // Walks a Program and calls `onString({ node, text, role })` for every
 // string the file holds as a style: `role` is 'class' for a class list and
@@ -273,11 +278,16 @@ const walkStyles = ({ kind, onDeclaration, onString, program }) => {
   // variants.
   const roleOfChild = ({ ancestors, key, node, role }) => {
     if (node.type === 'Property' && key === 'value') {
-      const name = keyName(node) ?? ''
+      const name = keyName({ property: node }) ?? ''
       const inSlot = role === STYLE_SLOT
-      if (inSlot || (!isView && isStyleObject(ancestors.at(-1)))) {
+      if (
+        inSlot ||
+        (!isView && isStyleObject({ node: ancestors.at(-1) }))
+      ) {
         onDeclaration({ key: name, node })
-        return inSlot && isContainer(node.value) ? STYLE_SLOT : 'value'
+        return inSlot && isContainer({ value: node.value })
+          ? STYLE_SLOT
+          : 'value'
       }
       if (CLASS_KEYS.has(name)) return 'class'
       if (isView) {
@@ -329,16 +339,16 @@ const walkStyles = ({ kind, onDeclaration, onString, program }) => {
       )
     }
     const nextAncestors = [...ancestors, node]
-    for (const [key, value] of childEntries(node)) {
-      for (const child of Array.isArray(value) ? value : [value]) {
+    childEntries({ node }).forEach(([key, value]) =>
+      (Array.isArray(value) ? value : [value]).forEach((child) =>
         visit({
           ancestors: nextAncestors,
           node: child,
           parentKey: key,
           role: roleOfChild({ ancestors, key, node, role })
         })
-      }
-    }
+      )
+    )
   }
 
   visit({
@@ -351,9 +361,9 @@ const walkStyles = ({ kind, onDeclaration, onString, program }) => {
 
 // The style props a view cannot be judged by: a spread or a computed key in
 // an inline style object hides what it sets.
-const collectOpaqueStyleProps = (program) => {
+const collectOpaqueStyleProps = ({ program }) => {
   const found = []
-  const visit = (node) => {
+  const visit = ({ node }) => {
     if (!node || typeof node.type !== 'string') return
     if (
       node.type === 'JSXAttribute' &&
@@ -361,10 +371,10 @@ const collectOpaqueStyleProps = (program) => {
       /(^s|S)tyle$/.test(node.name.name) &&
       node.value?.type === 'JSXExpressionContainer'
     ) {
-      const expression = unwrap(node.value.expression)
+      const expression = unwrap({ expression: node.value.expression })
       const objects =
         expression?.type === 'ArrayExpression'
-          ? expression.elements.map(unwrap)
+          ? expression.elements.map((expression) => unwrap({ expression }))
           : [expression]
       objects
         .filter((object) => object?.type === 'ObjectExpression')
@@ -373,18 +383,17 @@ const collectOpaqueStyleProps = (program) => {
           (property) =>
             property.type !== 'Property' ||
             property.computed ||
-            keyName(property) === undefined
+            keyName({ property }) === undefined
         )
         .forEach((property) =>
           found.push({ kind: 'styleNotLiteral', node: property })
         )
     }
-    for (const [, value] of childEntries(node)) {
-      if (Array.isArray(value)) value.forEach(visit)
-      else visit(value)
-    }
+    childEntries({ node })
+      .flatMap(([, value]) => value)
+      .forEach((child) => visit({ node: child }))
   }
-  visit(program)
+  visit({ node: program })
   return found
 }
 
@@ -396,20 +405,20 @@ export const collectPositioningViolations = ({ kind, program }) => {
   walkStyles({
     kind,
     onDeclaration: ({ key, node }) => {
-      if (declarationKind(key) !== 'positioning') {
+      if (declarationKind({ key }) !== 'positioning') {
         violations.push({ key, kind: 'styleKey', node })
       }
     },
     onString: ({ node, role, text }) => {
       if (role !== 'class') return
-      findStylingClassTokens(text).forEach((found) =>
+      findStylingClassTokens({ value: text }).forEach((found) =>
         violations.push({ ...found, kind: 'classToken', node })
       )
     },
     program
   })
   if (kind === FILE_KIND.VIEW) {
-    violations.push(...collectOpaqueStyleProps(program))
+    violations.push(...collectOpaqueStyleProps({ program }))
   }
   return violations
 }
@@ -423,12 +432,12 @@ export const collectTokenValueViolations = ({ kind, program }) => {
     onDeclaration: () => {},
     onString: ({ node, role, text }) => {
       if (role === 'value') {
-        if (isRawColor(text)) {
+        if (isRawColor({ value: text })) {
           violations.push({ kind: 'rawColor', node, value: text })
         }
         return
       }
-      findClassValueProblems(text).forEach((found) =>
+      findClassValueProblems({ value: text }).forEach((found) =>
         violations.push({ ...found, node })
       )
     },

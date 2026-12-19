@@ -64,7 +64,7 @@ export {
   TYPES
 } from './dependency-seam.constant.mjs'
 
-const toPosix = (path) => String(path).replaceAll('\\', '/')
+const toPosix = ({ path }) => String(path).replaceAll('\\', '/')
 
 // ---------------------------------------------------------------------------
 // Paths
@@ -75,7 +75,7 @@ const toPosix = (path) => String(path).replaceAll('\\', '/')
 export const toRepoPath = ({ filename, root }) => {
   const path = relative(root, String(filename))
   if (path === '' || isAbsolute(path) || path.startsWith('..')) return null
-  return toPosix(path)
+  return toPosix({ path })
 }
 
 export const isInScope = ({ path }) => SCOPE_RE.test(path)
@@ -124,7 +124,7 @@ export const packageNameOf = ({ source }) => {
   return source.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
 }
 
-const asGlobs = (value) =>
+const asGlobs = ({ value }) =>
   Array.isArray(value)
     ? value.filter((glob) => typeof glob === 'string')
     : []
@@ -158,7 +158,7 @@ export const indexRegistry = ({ registry }) => {
   return {
     entries,
     openMigrations: openMigrationIdsOf({ registry }),
-    testInfrastructure: asGlobs(registry?.testInfrastructure)
+    testInfrastructure: asGlobs({ value: registry?.testInfrastructure })
   }
 }
 
@@ -180,7 +180,7 @@ export const resolveEntry = ({ index, source }) => {
   return entry ?? null
 }
 
-const seamOf = ({ entry }) => asGlobs(entry.seam)
+const seamOf = ({ entry }) => asGlobs({ value: entry.seam })
 
 // null when the import is allowed, else `{ kind, package, entry }`.
 export const judgeImport = ({ index, path, source, typeOnly }) => {
@@ -227,7 +227,7 @@ export const isSeamAllowlisted = ({
 // Import sites
 // ---------------------------------------------------------------------------
 
-const literalOf = (node) => {
+const literalOf = ({ node }) => {
   if (node?.type === 'Literal' && typeof node.value === 'string') {
     return node
   }
@@ -237,17 +237,17 @@ const literalOf = (node) => {
   return null
 }
 
-const textOf = (node) =>
+const textOf = ({ node }) =>
   node.type === 'Literal' ? node.value : node.quasis[0].value.cooked
 
 const allTyped = ({ key, specifiers }) =>
   specifiers.length > 0 &&
   specifiers.every((specifier) => specifier[key] === 'type')
 
-const isRequireCall = (node) =>
+const isRequireCall = ({ node }) =>
   node.callee.type === 'Identifier' && node.callee.name === 'require'
 
-const isViModuleCall = (node) =>
+const isViModuleCall = ({ node }) =>
   node.callee.type === 'MemberExpression' &&
   !node.callee.computed &&
   node.callee.object.type === 'Identifier' &&
@@ -257,11 +257,11 @@ const isViModuleCall = (node) =>
 
 // `{ node, typeOnly }` when the node reaches a module, else null; `node` is
 // the specifier's literal.
-const siteOf = (node) => {
+const siteOf = ({ node }) => {
   switch (node.type) {
     case 'ImportDeclaration':
       return {
-        node: literalOf(node.source),
+        node: literalOf({ node: node.source }),
         typeOnly:
           node.importKind === 'type' ||
           allTyped({ key: 'importKind', specifiers: node.specifiers })
@@ -269,7 +269,7 @@ const siteOf = (node) => {
     case 'ExportNamedDeclaration':
       return node.source
         ? {
-            node: literalOf(node.source),
+            node: literalOf({ node: node.source }),
             typeOnly:
               node.exportKind === 'type' ||
               allTyped({ key: 'exportKind', specifiers: node.specifiers })
@@ -277,33 +277,33 @@ const siteOf = (node) => {
         : null
     case 'ExportAllDeclaration':
       return {
-        node: literalOf(node.source),
+        node: literalOf({ node: node.source }),
         typeOnly: node.exportKind === 'type'
       }
     case 'ImportExpression':
-      return { node: literalOf(node.source), typeOnly: false }
+      return { node: literalOf({ node: node.source }), typeOnly: false }
     case 'TSImportType':
       return {
-        node: literalOf(node.argument?.literal ?? node.argument),
+        node: literalOf({ node: node.argument?.literal ?? node.argument }),
         typeOnly: true
       }
     case 'TSImportEqualsDeclaration':
       return node.moduleReference?.type === 'TSExternalModuleReference'
         ? {
-            node: literalOf(node.moduleReference.expression),
+            node: literalOf({ node: node.moduleReference.expression }),
             typeOnly: node.importKind === 'type'
           }
         : null
     case 'CallExpression':
-      return isRequireCall(node) || isViModuleCall(node)
-        ? { node: literalOf(node.arguments[0]), typeOnly: false }
+      return isRequireCall({ node }) || isViModuleCall({ node })
+        ? { node: literalOf({ node: node.arguments[0] }), typeOnly: false }
         : null
     default:
       return null
   }
 }
 
-const childNodes = (node) =>
+const childNodes = ({ node }) =>
   Object.entries(node)
     .filter(
       ([key, value]) =>
@@ -316,18 +316,18 @@ const childNodes = (node) =>
 // `{ node, source, typeOnly }`, in source order.
 export const collectImportSites = ({ program }) => {
   const sites = []
-  const visit = (node) => {
-    const site = siteOf(node)
+  const visit = ({ node }) => {
+    const site = siteOf({ node })
     if (site?.node) {
       sites.push({
         node: site.node,
-        source: textOf(site.node),
+        source: textOf({ node: site.node }),
         typeOnly: site.typeOnly
       })
     }
-    childNodes(node).forEach(visit)
+    childNodes({ node }).forEach((node) => visit({ node }))
   }
-  visit(program)
+  visit({ node: program })
   return sites
 }
 

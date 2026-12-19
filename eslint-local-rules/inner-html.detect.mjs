@@ -44,10 +44,10 @@ import {
 
 // The expression under any cast, satisfies, non-null assertion or optional
 // chain.
-const unwrap = (node) =>
-  TYPE_WRAPPERS.has(node.type) ? unwrap(node.expression) : node
+const unwrap = ({ node }) =>
+  TYPE_WRAPPERS.has(node.type) ? unwrap({ node: node.expression }) : node
 
-const isAsConst = (node) =>
+const isAsConst = ({ node }) =>
   node.type === 'TSAsExpression' &&
   node.typeAnnotation.type === 'TSTypeReference' &&
   node.typeAnnotation.typeName.type === 'Identifier' &&
@@ -97,23 +97,23 @@ const isConstantName = ({ judge, variable }) => {
   const { id, init } = definition.node
   if (definition.parent.kind !== CONST_KIND) return false
   if (id.type !== 'Identifier' || !init) return false
-  if (CONTAINERS.has(unwrap(init).type) && !isAsConst(init)) return false
+  if (CONTAINERS.has(unwrap({ node: init }).type) && !isAsConst({ node: init })) return false
   return judge({ node: init, variable })
 }
 
 const isConstantMember = ({ each, node, sourceCode }) => {
   const key = node.computed
-    ? each(node.property)
+    ? each({ part: node.property })
     : node.property.type === 'Identifier'
   if (!key) return false
-  const object = unwrap(node.object)
+  const object = unwrap({ node: node.object })
   const variable =
     object.type === 'Identifier' ? variableOf({ node: object, sourceCode }) : null
   if (variable && isEnum({ variable })) return true
   if (variable && isNamespace({ variable })) {
     return !node.computed && ALL_CAPS.test(node.property.name)
   }
-  return each(node.object)
+  return each({ part: node.object })
 }
 
 const isJsonGlobal = ({ node, sourceCode }) =>
@@ -122,47 +122,50 @@ const isJsonGlobal = ({ node, sourceCode }) =>
   (variableOf({ node, sourceCode })?.defs.length ?? 0) === 0
 
 const isConstantCall = ({ each, node, sourceCode }) => {
-  const callee = unwrap(node.callee)
+  const callee = unwrap({ node: node.callee })
   if (node.optional || callee.type !== 'MemberExpression') return false
   if (callee.computed || callee.property.type !== 'Identifier') return false
   const constantArguments = node.arguments.every(
-    (argument) => argument.type !== 'SpreadElement' && each(argument)
+    (argument) => argument.type !== 'SpreadElement' && each({ part: argument })
   )
   if (!constantArguments) return false
-  if (callee.property.name === JOIN) return each(callee.object)
+  if (callee.property.name === JOIN) return each({ part: callee.object })
   return (
     callee.property.name === STRINGIFY &&
-    isJsonGlobal({ node: unwrap(callee.object), sourceCode })
+    isJsonGlobal({ node: unwrap({ node: callee.object }), sourceCode })
   )
 }
 
 const isConstantProperty = ({ each, property }) =>
   property.type === 'SpreadElement'
-    ? each(property.argument)
+    ? each({ part: property.argument })
     : property.kind === 'init' &&
       !property.method &&
-      (!property.computed || each(property.key)) &&
-      each(property.value)
+      (!property.computed || each({ part: property.key })) &&
+      each({ part: property.value })
 
 // Whether `node` is built only from literals and constants. `seen` holds the
 // variables already being judged, so a cycle of names is no constant.
 export const isConstantValue = ({ node, seen = new Set(), sourceCode }) => {
-  const each = (part) => isConstantValue({ node: part, seen, sourceCode })
-  const value = unwrap(node)
+  const each = ({ part }) =>
+    isConstantValue({ node: part, seen, sourceCode })
+  const value = unwrap({ node })
   if (value.type === 'Literal') return true
-  if (value.type === 'TemplateLiteral') return value.expressions.every(each)
-  if (PAIRS.has(value.type)) return each(value.left) && each(value.right)
+  if (value.type === 'TemplateLiteral') {
+    return value.expressions.every((part) => each({ part }))
+  }
+  if (PAIRS.has(value.type)) return each({ part: value.left }) && each({ part: value.right })
   if (value.type === 'ConditionalExpression') {
-    return each(value.consequent) && each(value.alternate)
+    return each({ part: value.consequent }) && each({ part: value.alternate })
   }
   if (value.type === 'UnaryExpression') {
-    return value.operator !== DELETE && each(value.argument)
+    return value.operator !== DELETE && each({ part: value.argument })
   }
   if (value.type === 'ArrayExpression') {
     return value.elements.every(
       (element) =>
         element === null ||
-        each(element.type === 'SpreadElement' ? element.argument : element)
+        each({ part: element.type === 'SpreadElement' ? element.argument : element })
     )
   }
   if (value.type === 'ObjectExpression') {

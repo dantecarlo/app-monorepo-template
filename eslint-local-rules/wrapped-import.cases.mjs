@@ -228,16 +228,20 @@ const registerDetectionCases = () =>
         prefix: 'wrapped-import-',
         use: ({ root }) => {
           const blocksOf = createUiBlockReader({ root })
-          const judge = (path) =>
+          const judge = ({ path }) =>
             collectWrappedViolations({
               blocksOf,
               path,
               program: parse({ code, path })
             }).map(({ kind, name, owner }) => `${kind} ${name} ${owner}`)
-          assert.deepEqual(judge('apps/a/src/screens/X/X.screen.tsx'), [
-            `${PRIMITIVE_OUTSIDE_BLOCK} Switch Switch`
-          ])
-          assert.deepEqual(judge('apps/b/src/screens/X/X.screen.tsx'), [])
+          assert.deepEqual(
+            judge({ path: 'apps/a/src/screens/X/X.screen.tsx' }),
+            [`${PRIMITIVE_OUTSIDE_BLOCK} Switch Switch`]
+          )
+          assert.deepEqual(
+            judge({ path: 'apps/b/src/screens/X/X.screen.tsx' }),
+            []
+          )
         }
       })
     })

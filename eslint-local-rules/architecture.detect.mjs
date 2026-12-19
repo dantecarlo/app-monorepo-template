@@ -42,7 +42,8 @@ export {
   TREE_RULE
 } from './architecture.constant.mjs'
 
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
+const isText = ({ value }) =>
+  typeof value === 'string' && value.trim() !== ''
 
 // The contract at `root`, or null when it cannot be read: every reader then
 // fails closed, and verify:architecture names the unreadable file.
@@ -61,7 +62,9 @@ export const matchesCasing = ({ casing, name }) =>
 
 // The entry file a block of `shape` named `name` must hold, or null.
 export const entryOf = ({ name, shape }) =>
-  isText(shape?.entry) ? shape.entry.replace(NAME_TOKEN, name) : null
+  isText({ value: shape?.entry })
+    ? shape.entry.replace(NAME_TOKEN, name)
+    : null
 
 // ---------------------------------------------------------------------------
 // The contract's shape
@@ -70,13 +73,13 @@ export const entryOf = ({ name, shape }) =>
 const ownScopes = new Set(Object.values(OWN_SCOPE))
 
 const layerShapeFindings = ({ index, layer }) => {
-  const where = `layer ${index + 1}${isText(layer?.id) ? ` (${layer.id})` : ''}`
+  const where = `layer ${index + 1}${isText({ value: layer?.id }) ? ` (${layer.id})` : ''}`
   if (layer === null || typeof layer !== 'object') {
     return [`${where} is not an object`]
   }
   return [
     ...['id', 'folder', 'holds', 'review'].flatMap((field) =>
-      isText(layer[field]) ? [] : [`${where} has no ${field}`]
+      isText({ value: layer[field] }) ? [] : [`${where} has no ${field}`]
     ),
     ...(Array.isArray(layer.imports)
       ? []
@@ -97,7 +100,7 @@ const duplicateFindings = ({ field, layers }) => {
   const seen = new Set()
   return layers.flatMap((layer) => {
     const value = layer?.[field]
-    if (!isText(value)) return []
+    if (!isText({ value })) return []
     if (seen.has(value)) return [`the ${field} ${value} is named twice`]
     seen.add(value)
     return []
@@ -128,19 +131,14 @@ const cycleOf = ({ layers }) => {
   const visit = ({ id, path }) => {
     if (path.includes(id)) return [...path.slice(path.indexOf(id)), id]
     if (done.has(id) || !edges.has(id)) return null
-    const next = [...path, id]
-    for (const target of edges.get(id)) {
-      const cycle = visit({ id: target, path: next })
-      if (cycle) return cycle
-    }
-    done.add(id)
-    return null
+    const cycle = firstFrom({ ids: edges.get(id), path: [...path, id] })
+    if (cycle === null) done.add(id)
+    return cycle
   }
-  for (const id of edges.keys()) {
-    const cycle = visit({ id, path: [] })
-    if (cycle) return cycle
-  }
-  return null
+  // The first cycle one of `ids` leads to; the ids after it are not visited.
+  const firstFrom = ({ ids, path }) =>
+    ids.reduce((found, id) => found ?? visit({ id, path }), null)
+  return firstFrom({ ids: [...edges.keys()], path: [] })
 }
 
 // Every way the contract is malformed, as one line each; none when it holds.
@@ -155,7 +153,9 @@ export const contractFindings = ({ contract }) => {
   const shape = layers.flatMap((layer, index) =>
     layerShapeFindings({ index, layer })
   )
-  const ids = new Set(layers.map((layer) => layer?.id).filter(isText))
+  const ids = new Set(
+    layers.map((layer) => layer?.id).filter((value) => isText({ value }))
+  )
   const cycle = shape.length === 0 ? cycleOf({ layers }) : null
   return [
     ...shape,
@@ -187,14 +187,14 @@ const byDepth = ({ contract }) =>
 // layer holds blocks, and `rest` the segments below the layer's folder.
 export const layerOf = ({ contract, srcPath }) => {
   const segments = segmentsOf({ path: srcPath })
-  for (const layer of byDepth({ contract })) {
-    const folder = segmentsOf({ path: layer.folder })
-    const inside = folder.every((part, index) => segments[index] === part)
-    if (!inside) continue
-    const rest = segments.slice(folder.length)
-    return { block: layer.block ? (rest[0] ?? null) : null, layer, rest }
-  }
-  return null
+  const layer = byDepth({ contract }).find(({ folder }) =>
+    segmentsOf({ path: folder }).every(
+      (part, index) => segments[index] === part
+    )
+  )
+  if (layer === undefined) return null
+  const rest = segments.slice(segmentsOf({ path: layer.folder }).length)
+  return { block: layer.block ? (rest[0] ?? null) : null, layer, rest }
 }
 
 export const layerById = ({ contract, id }) =>
@@ -304,21 +304,19 @@ const fileFinding = ({ contract, srcPath }) => {
 // forward slashes; nothing below a refused folder is judged again.
 export const treeFindings = ({ contract, entries }) => {
   const refused = []
-  const findings = []
-  const sorted = [...entries].sort((left, right) =>
-    left.path.localeCompare(right.path)
-  )
-  for (const { kind, path } of sorted) {
-    if (refused.some((folder) => path.startsWith(`${folder}/`))) continue
-    const finding =
-      kind === 'dir'
-        ? folderFinding({ contract, srcPath: path })
-        : fileFinding({ contract, srcPath: path })
-    if (!finding) continue
-    if (kind === 'dir') refused.push(path)
-    findings.push({ ...finding, path })
-  }
-  return findings
+  return [...entries]
+    .sort((left, right) => left.path.localeCompare(right.path))
+    .flatMap(({ kind, path }) => {
+      if (refused.some((folder) => path.startsWith(`${folder}/`)))
+        return []
+      const finding =
+        kind === 'dir'
+          ? folderFinding({ contract, srcPath: path })
+          : fileFinding({ contract, srcPath: path })
+      if (!finding) return []
+      if (kind === 'dir') refused.push(path)
+      return [{ ...finding, path }]
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -376,7 +374,7 @@ export const blocksOf = ({ contract, entries }) => {
 // Reading the apps of a repository
 // ---------------------------------------------------------------------------
 
-const isDir = (path) => {
+const isDir = ({ path }) => {
   try {
     return statSync(path).isDirectory()
   } catch {
@@ -394,7 +392,7 @@ export const walkTree = ({ base, dir = base }) =>
         .slice(base.length + 1)
         .split(sep)
         .join('/')
-      return isDir(full)
+      return isDir({ path: full })
         ? [{ kind: 'dir', path }, ...walkTree({ base, dir: full })]
         : [{ kind: 'file', path }]
     })
@@ -402,7 +400,7 @@ export const walkTree = ({ base, dir = base }) =>
 // Every app under apps/ that has a src/, with the entries of that src/.
 export const readApps = ({ root }) =>
   readdirSync(join(root, APPS_DIR))
-    .filter((name) => isDir(join(root, APPS_DIR, name, SRC_DIR)))
+    .filter((name) => isDir({ path: join(root, APPS_DIR, name, SRC_DIR) }))
     .map((name) => ({
       app: `${APPS_DIR}/${name}`,
       entries: walkTree({ base: join(root, APPS_DIR, name, SRC_DIR) })

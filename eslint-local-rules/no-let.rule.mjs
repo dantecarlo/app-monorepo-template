@@ -31,10 +31,10 @@ export const noLet = {
       VariableDeclaration(declaration) {
         if (declaration.kind !== 'let') return
         const letToken = sourceCode.getFirstToken(declaration)
+        /** @type {import('eslint').Rule.ReportFixer} */
+        const fix = (fixer) => fixer.replaceText(letToken, 'const')
         context.report({
-          fix: isFixable({ declaration, sourceCode })
-            ? (fixer) => fixer.replaceText(letToken, 'const')
-            : null,
+          fix: isFixable({ declaration, sourceCode }) ? fix : null,
           messageId: 'noLet',
           node: declaration
         })

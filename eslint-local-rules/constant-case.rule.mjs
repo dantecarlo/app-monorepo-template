@@ -92,6 +92,7 @@ export const constantCase = {
             // A vendor stand-in exports the vendor's own names.
             if (exported && isVendorStandIn({ path })) return
             const taken = isNameTaken({ expected, variable })
+            /** @type {import('eslint').Rule.ReportFixer} */
             const fix = (fixer) =>
               renameEdits({ expected, fixer, name, variable })
             context.report({
