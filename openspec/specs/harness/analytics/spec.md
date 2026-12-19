@@ -1,6 +1,6 @@
 # harness/analytics — living spec
 
-> **Governs:** `docs/analytics.md`, `.claude/skills/product-analytics/SKILL.md`, `eslint-local-rules/analytics-property.detect.mjs`, `scripts/analytics-standard.test.mjs`
+> **Governs:** `docs/analytics.md`, `.claude/skills/product-analytics/SKILL.md`, `eslint-local-rules/analytics-property.detect.mjs`, `eslint-local-rules/analytics-property.constant.mjs`, `scripts/analytics-standard.test.mjs`
 > **ID prefix:** `ANLY`
 > **Derived from:** `docs/analytics.md`, `docs/decisions/0003-product-analytics-port.md`
 > **Verified against the code:** 2026-12-19 at `e99c4024`

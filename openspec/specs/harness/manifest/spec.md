@@ -1,6 +1,6 @@
 # harness/manifest — living spec
 
-> **Governs:** `scripts/manifest-owners.mjs`, `scripts/prune-plan.mjs`
+> **Governs:** `scripts/manifest-owners.mjs`, `scripts/manifest-owners.constant.mjs`, `scripts/prune-plan.mjs`, `scripts/prune-plan.constant.mjs`
 > **ID prefix:** `MANIFEST`
 > **Derived from:** `docs/manifest.md`
 

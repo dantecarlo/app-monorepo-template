@@ -100,7 +100,7 @@ character by character over the full length, accumulating every difference inste
 at the first, with no node:crypto or Buffer so it runs in the edge runtime; the origin guard and
 the signed-URL verifier both compare through this one function, isConstantTimeEqual.
 
-**Evidence:** `packages/cloudflare/src/constantTimeEqual.helper.ts:20-26`, ,
+**Evidence:** `packages/cloudflare/src/constantTimeEqual.helper.ts:20-26`,
 `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:33`, `packages/cloudflare/src/signedImageUrl.helper.ts:113`
 
 #### Scenario: a wrong secret of the same length
