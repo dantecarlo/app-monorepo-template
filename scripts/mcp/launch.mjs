@@ -159,7 +159,7 @@ const outcomeOf = ({ result }) => {
 }
 
 // The reaper's bounded runner, imported here: it needs an installed tree.
-const runInstalled = async (call) => {
+const runInstalled = async ({ ...call }) => {
   const { runBounded } =
     await import('../agent-harness/reaper/bounded-child.mjs')
   return runBounded(call)
@@ -239,12 +239,13 @@ const sweepLineOf = ({ code, error, name, outcome }) => {
 const sweepBefore = async ({ name, root, stderr, sweep }) => {
   try {
     const line = sweepLineOf({ name, ...(await sweep({ root })) })
-    if (line !== null) stderr(line)
+    if (line !== null) stderr({ line })
   } catch (error) {
-    stderr(
-      `${LABEL}: the orphan sweep failed ` +
+    stderr({
+      line:
+        `${LABEL}: the orphan sweep failed ` +
         `(${String(error?.message ?? error)}); ${name} starts without it`
-    )
+    })
   }
 }
 
@@ -259,7 +260,7 @@ export const launch = async ({
   extra = [],
   name,
   root = ROOT,
-  stderr = (line) => process.stderr.write(`${line}\n`),
+  stderr = ({ line }) => process.stderr.write(`${line}\n`),
   sweep = sweepOrphans
 }) => {
   const { servers } = parseCatalog({
@@ -267,34 +268,38 @@ export const launch = async ({
   })
   const server = servers.find((one) => one.name === name)
   if (server === undefined) {
-    stderr(
-      `${LABEL}: ${name ?? 'no name'} is not a server of ` +
+    stderr({
+      line:
+        `${LABEL}: ${name ?? 'no name'} is not a server of ` +
         `${MCP_CATALOG_PATH}; run \`${CHECK_COMMAND}\` to see why`
-    )
+    })
     return EXIT_FAILED
   }
   const value = env[AREA_VARIABLE]
   const unknown = unknownAreasOf({ value })
   if (unknown.length > 0) {
-    stderr(
-      `${LABEL}: ${AREA_VARIABLE} names the unknown area(s) ` +
+    stderr({
+      line:
+        `${LABEL}: ${AREA_VARIABLE} names the unknown area(s) ` +
         `${unknown.join(', ')}; the areas are ${knownAreasLine()}`
-    )
+    })
   }
   if (!startsIn({ area: server.area, value })) {
-    stderr(
-      `${LABEL}: ${server.name} not started: its area is ${server.area}, ` +
+    stderr({
+      line:
+        `${LABEL}: ${server.name} not started: its area is ${server.area}, ` +
         `and ${AREA_VARIABLE} is ${value}`
-    )
+    })
     return EXIT_HELD
   }
   const entry = entryPathOf({ root, server })
   if (!existsSync(entry)) {
-    stderr(
-      `${LABEL}: ${server.name} cannot start: ` +
+    stderr({
+      line:
+        `${LABEL}: ${server.name} cannot start: ` +
         `${entryFileOf({ entry: server.entry, packageName: server.packageName })} ` +
         `is not installed; run \`${INSTALL_COMMAND}\``
-    )
+    })
     return EXIT_FAILED
   }
   await sweepBefore({ name: server.name, root, stderr, sweep })

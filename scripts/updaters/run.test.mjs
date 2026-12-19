@@ -118,7 +118,11 @@ const fakeOf = ({
 } = {}) => {
   const calls = []
   const state = { changes: [...dirty] }
-  const ok = (stdout = '') => ({ status: PASSED, stderr: '', stdout })
+  const ok = ({ stdout = '' } = {}) => ({
+    status: PASSED,
+    stderr: '',
+    stdout
+  })
   const record = ({ call, env }) => {
     calls.push(call)
     everyCall.push({ ...call, env })
@@ -139,13 +143,14 @@ const fakeOf = ({
   }
   const git = ({ args, env }) => {
     record({ call: { args, tool: 'git' }, env })
-    if (args[0] === 'status') return ok(porcelainOf({ paths: state.changes }))
-    if (args[0] === 'rev-parse') return ok(`${branch}\n`)
+    if (args[0] === 'status')
+      return ok({ stdout: porcelainOf({ paths: state.changes }) })
+    if (args[0] === 'rev-parse') return ok({ stdout: `${branch}\n` })
     if (args[0] === 'commit') state.changes = []
     if (args[0] === 'ls-remote') {
       const ref = args.at(-1)
       const held = remote.includes(ref.replace('refs/heads/updates/', ''))
-      return ok(held ? `0123abc\t${ref}\n` : '')
+      return ok({ stdout: held ? `0123abc\t${ref}\n` : '' })
     }
     if (args[0] === 'merge' && args[1] !== '--abort' && conflicts.length > 0)
       return {
@@ -154,24 +159,24 @@ const fakeOf = ({
         stdout: ''
       }
     if (args[0] === 'diff')
-      return ok(conflicts.map((path) => `${path}\n`).join(''))
+      return ok({ stdout: conflicts.map((path) => `${path}\n`).join('') })
     return ok()
   }
   const gh = ({ args, env }) => {
     record({ call: { args, tool: 'gh' }, env })
-    if (args[0] === 'repo') return ok(`${BASE}\n`)
+    if (args[0] === 'repo') return ok({ stdout: `${BASE}\n` })
     if (args[0] === 'label' && args[1] === 'list')
-      return ok(JSON.stringify(labels))
+      return ok({ stdout: JSON.stringify(labels) })
     if (args[0] === 'pr' && args[1] === 'list') {
       const id = args[args.indexOf('--head') + 1].replace('updates/', '')
-      return ok(
-        JSON.stringify(
+      return ok({
+        stdout: JSON.stringify(
           (pulls[id] ?? []).map((number) => ({ number }))
         )
-      )
+      })
     }
     if (args[0] === 'pr' && args[1] === 'create')
-      return ok('https://github.com/acme/app/pull/12\n')
+      return ok({ stdout: 'https://github.com/acme/app/pull/12\n' })
     return ok()
   }
   return { calls, gh, git, sh }
@@ -184,9 +189,9 @@ const runWith = ({ context = contextOf(), fake, ...options }) => {
     env: ENV,
     gh: fake.gh,
     git: fake.git,
-    print: (line) => lines.out.push(line),
+    print: ({ line }) => lines.out.push(line),
     sh: fake.sh,
-    warn: (line) => lines.errors.push(line),
+    warn: ({ line }) => lines.errors.push(line),
     ...options
   })
   return { code, ...lines }

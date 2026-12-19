@@ -54,7 +54,7 @@ const templatesFolder = `src/${
   })?.folder
 }`
 
-const toPosix = (path) => path.split(sep).join(POSIX_SEPARATOR)
+const toPosix = ({ path }) => path.split(sep).join(POSIX_SEPARATOR)
 
 // ---------------------------------------------------------------------------
 // Reading the templates of one app
@@ -103,19 +103,19 @@ const propsOfPart = ({ checker, contractsDir, symbol }) => {
         checker.getTypeOfSymbolAtLocation(param, declaration)
       )
     : []
-  const isContract = (prop) =>
+  const isContract = ({ prop }) =>
     (prop.getDeclarations() ?? []).some((node) =>
-      toPosix(resolve(node.getSourceFile().fileName)).startsWith(
+      toPosix({ path: resolve(node.getSourceFile().fileName) }).startsWith(
         contractsDir
       )
     )
   return {
     contract: props
-      .filter(isContract)
+      .filter((prop) => isContract({ prop }))
       .map((prop) => prop.getName())
       .sort(),
     own: props
-      .filter((prop) => !isContract(prop))
+      .filter((prop) => !isContract({ prop }))
       .map((prop) => prop.getName())
       .sort()
   }
@@ -134,24 +134,25 @@ export const readAppTemplates = ({ app, root }) => {
     rootNames: barrels
   })
   const checker = program.getTypeChecker()
-  const contractsDir = toPosix(resolve(root, CONTRACTS_FOLDER))
+  const contractsDir = toPosix({ path: resolve(root, CONTRACTS_FOLDER) })
   const templates = new Map()
   names.forEach((name, index) => {
     const source = program.getSourceFile(barrels[index])
     const moduleSymbol = source && checker.getSymbolAtLocation(source)
     if (!moduleSymbol)
       throw new Error(`${barrels[index]} could not be read`)
-    const parts = new Map()
-    for (const exported of checker.getExportsOfModule(moduleSymbol)) {
-      const symbol =
-        exported.flags & ts.SymbolFlags.Alias
-          ? checker.getAliasedSymbol(exported)
-          : exported
-      if (!(symbol.flags & ts.SymbolFlags.Value)) continue
-      const props = propsOfPart({ checker, contractsDir, symbol })
-      if (props) parts.set(exported.getName(), props)
-    }
-    templates.set(name, parts)
+    const parts = checker
+      .getExportsOfModule(moduleSymbol)
+      .flatMap((exported) => {
+        const symbol =
+          exported.flags & ts.SymbolFlags.Alias
+            ? checker.getAliasedSymbol(exported)
+            : exported
+        if (!(symbol.flags & ts.SymbolFlags.Value)) return []
+        const props = propsOfPart({ checker, contractsDir, symbol })
+        return props ? [[exported.getName(), props]] : []
+      })
+    templates.set(name, new Map(parts))
   })
   return templates
 }
@@ -160,7 +161,7 @@ export const readAppTemplates = ({ app, root }) => {
 // The blocks
 // ---------------------------------------------------------------------------
 
-const ticked = (names) =>
+const ticked = ({ names }) =>
   names.length === 0 ? NONE : names.map((name) => `\`${name}\``).join(', ')
 
 // A Markdown table with its columns padded, as Prettier writes one.
@@ -171,56 +172,68 @@ export const formatTable = ({ header, rows }) => {
       ...[header, ...rows].map((row) => row[column].length)
     )
   )
-  const line = (row) =>
+  const line = ({ row }) =>
     `| ${row.map((cell, column) => cell.padEnd(widths[column])).join(' | ')} |`
   return [
-    line(header),
+    line({ row: header }),
     `| ${widths.map((width) => '-'.repeat(width)).join(' | ')} |`,
-    ...rows.map(line)
+    ...rows.map((row) => line({ row }))
   ].join('\n')
 }
 
-const sameList = (a, b) => a.join() === b.join()
+const sameList = ({ one, other }) => one.join() === other.join()
+
+// The table row of one part of a template and its findings.
+const partOf = ({ apps, name, part }) => {
+  const found = apps.map(({ app, parts }) => ({
+    app,
+    props: parts.get(part)
+  }))
+  const contracts = found.filter(({ props }) => props)
+  const [first, ...others] = contracts
+  return {
+    findings: [
+      ...contracts
+        .filter(({ props }) => props.contract.length === 0)
+        .map(
+          ({ app }) =>
+            `${app}/${name}.${part}: its props take nothing from a contract of @app/ui-contracts`
+        ),
+      ...others
+        .filter(
+          ({ props }) =>
+            !sameList({ one: first.props.contract, other: props.contract })
+        )
+        .map(
+          ({ app }) =>
+            `${name}.${part}: ${first.app} and ${app} take different contracts`
+        )
+    ],
+    row: [
+      `\`${part}\``,
+      ticked({ names: first?.props.contract ?? [] }),
+      ...found.map(({ props }) =>
+        props ? ticked({ names: props.own }) : NONE
+      )
+    ]
+  }
+}
 
 // The block of one template and its findings, from the parts each app has.
 const blockOf = ({ apps, name }) => {
-  const findings = []
   const partNames = [
     ...new Set(apps.flatMap(({ parts }) => [...parts.keys()]))
   ].sort()
-  const rows = partNames.map((part) => {
-    const found = apps.map(({ app, parts }) => ({
-      app,
-      props: parts.get(part)
-    }))
-    const contracts = found.filter(({ props }) => props)
-    for (const { app, props } of contracts) {
-      if (props.contract.length === 0) {
-        findings.push(
-          `${app}/${name}.${part}: its props take nothing from a contract of @app/ui-contracts`
-        )
-      }
-    }
-    const [first] = contracts
-    for (const other of contracts.slice(1)) {
-      if (!sameList(first.props.contract, other.props.contract)) {
-        findings.push(
-          `${name}.${part}: ${first.app} and ${other.app} take different contracts`
-        )
-      }
-    }
-    return [
-      `\`${part}\``,
-      ticked(first?.props.contract ?? []),
-      ...found.map(({ props }) => (props ? ticked(props.own) : NONE))
-    ]
-  })
+  const read = partNames.map((part) => partOf({ apps, name, part }))
   const header = [
     'Part',
     'Props (the contract)',
     ...apps.map(({ app }) => `Only on ${app}`)
   ]
-  return { findings, text: formatTable({ header, rows }) }
+  return {
+    findings: read.flatMap(({ findings }) => findings),
+    text: formatTable({ header, rows: read.map(({ row }) => row) })
+  }
 }
 
 // The blocks of every template of the apps it reads, and the findings: the
@@ -232,20 +245,25 @@ export const generateScreenTemplates = ({ apps: read = APPS, root }) => {
   const names = [
     ...new Set(apps.flatMap(({ templates }) => [...templates.keys()]))
   ].sort()
-  const blocks = new Map()
-  const findings = []
-  for (const name of names) {
-    const block = blockOf({
+  const built = names.map((name) => ({
+    ...blockOf({
       apps: apps.map(({ app, templates }) => ({
         app,
         parts: templates.get(name) ?? new Map()
       })),
       name
-    })
-    blocks.set(`${SCREEN_TEMPLATES_ID}/${name}`, block.text)
-    findings.push(...block.findings)
+    }),
+    name
+  }))
+  return {
+    blocks: new Map(
+      built.map(({ name, text }) => [
+        `${SCREEN_TEMPLATES_ID}/${name}`,
+        text
+      ])
+    ),
+    findings: built.flatMap(({ findings }) => findings)
   }
-  return { blocks, findings }
 }
 
 export const screenTemplatesGenerator = Object.freeze({

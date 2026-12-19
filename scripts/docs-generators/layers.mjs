@@ -35,12 +35,12 @@ export {
   LAYER_TREE_BLOCK
 } from './layers.constant.mjs'
 
-const ticked = (/** @type {string} */ text) => `\`${text}\``
+const ticked = (/** @type {{ text: string }} */ { text }) => `\`${text}\``
 
-const importsOf = (/** @type {string[]} */ imports) => {
+const importsOf = (/** @type {{ imports: string[] }} */ { imports }) => {
   if (imports.includes(EVERY_LAYER)) return 'every layer'
   if (imports.length === 0) return NONE
-  return imports.map(ticked).join(', ')
+  return imports.map((text) => ticked({ text })).join(', ')
 }
 
 /**
@@ -61,9 +61,9 @@ export const layerBlocks = ({ contract }) => {
   const matrix = renderTable({
     header: [...MATRIX_HEADER],
     rows: contract.layers.map(({ folder, id, imports = [], own }) => [
-      ticked(id),
-      ticked(`${SRC}/${folder}/`),
-      importsOf(imports),
+      ticked({ text: id }),
+      ticked({ text: `${SRC}/${folder}/` }),
+      importsOf({ imports }),
       OWN_SCOPE[/** @type {keyof typeof OWN_SCOPE} */ (own)] ?? own
     ])
   })

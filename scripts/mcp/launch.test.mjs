@@ -295,10 +295,12 @@ test('the area gate starts a server when ATL_MCP_AREA is unset, empty or names i
 })
 
 test('the area gate holds every server for a list of unknown words, and starts all for separators alone', () => {
-  for (const value of ['desktop', 'we b', 'mobile;web'])
+  ;['desktop', 'we b', 'mobile;web'].forEach((value) =>
     assert.equal(startsIn({ area: 'web', value }), false, value)
-  for (const value of [',', ' ', ' , '])
+  )
+  ;[',', ' ', ' , '].forEach((value) =>
     assert.equal(startsIn({ area: 'mobile', value }), true, value)
+  )
 })
 
 test('an unknown area in ATL_MCP_AREA is named on stderr with the valid ones, and the gate decides as before', () => {
@@ -602,7 +604,7 @@ test('a sweep lock whose holder ended or that outlived its bound is taken over',
   const stamp = join(dir, SWEEP_STAMP)
   const now = Date.now()
   const calls = []
-  const run = async (call) => {
+  const run = async ({ ...call }) => {
     calls.push({ ...call, locked: existsSync(lock) })
     return { code: EXIT_OK, timedOut: false }
   }

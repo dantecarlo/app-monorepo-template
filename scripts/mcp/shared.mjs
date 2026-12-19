@@ -62,9 +62,10 @@ export {
   SHARED_ORIGIN_VARIABLE
 } from './shared.constant.mjs'
 
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
+const isText = ({ value }) =>
+  typeof value === 'string' && value.trim() !== ''
 
-const isObject = (value) =>
+const isObject = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
 // The catalog's parsed value, or null when it is missing or not JSON, which
@@ -88,7 +89,9 @@ const shapeProblem = ({ entry, label }) => {
       `and nothing else (${SHARED_FIELDS.join(', ')}): the origin a client ` +
       `reaches it at is the user-level ${SHARED_ORIGIN_VARIABLE}, never committed`
     )
-  const missing = SHARED_FIELDS.filter((field) => !isText(entry[field]))
+  const missing = SHARED_FIELDS.filter(
+    (field) => !isText({ value: entry[field] })
+  )
   return missing.length > 0
     ? `${label} has no ${missing.join(', ')}`
     : null
@@ -114,10 +117,10 @@ const valueProblem = ({ entry, label }) => {
 
 // Why one shared entry is no pin, or null.
 const entryProblem = ({ entry, index }) => {
-  if (!isObject(entry))
+  if (!isObject({ value: entry }))
     return `${MCP_CATALOG_PATH}: shared entry ${index} is not an object`
   const label = `${MCP_CATALOG_PATH}: the shared pin ${
-    isText(entry.name) ? entry.name : `entry ${index}`
+    isText({ value: entry.name }) ? entry.name : `entry ${index}`
   }`
   return shapeProblem({ entry, label }) ?? valueProblem({ entry, label })
 }
@@ -211,7 +214,7 @@ export const parseSharedPins = ({ config = [], servers = [], text }) => {
  * credential typed into it stays off the screen.
  */
 export const originOf = ({ value }) => {
-  if (!isText(value))
+  if (!isText({ value }))
     return {
       problem:
         `${SHARED_ORIGIN_VARIABLE} is not set; set it at user level to the ` +

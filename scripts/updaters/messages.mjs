@@ -32,10 +32,13 @@ const wrap = ({ text }) =>
 export const subjectOf = ({ entry }) =>
   `chore(updates): run the ${entry.id} updater`
 
-const verifiedBy = ({ entry, quote = (text) => text }) =>
+// `quote` is what stands on each side of a command.
+const verifiedBy = ({ entry, quote = '' }) =>
   entry.verify.length === 0
     ? 'It declares no verify command.'
-    : `Then ${entry.verify.map(quote).join(', ')} passed.`
+    : `Then ${entry.verify
+        .map((command) => `${quote}${command}${quote}`)
+        .join(', ')} passed.`
 
 export const commitBodyOf = ({ branch, entry, start }) =>
   wrap({
@@ -89,7 +92,7 @@ export const pullBodyOf = ({
   [
     `\`pnpm updaters:run\` found \`${entry.id}\` out of date (\`${entry.command} --check\` exited 2). ` +
       `It ran \`${entry.command}\` on \`${branch}\`, ${start.how}. ` +
-      verifiedBy({ entry, quote: (text) => `\`${text}\`` }),
+      verifiedBy({ entry, quote: '`' }),
     '',
     '## Changed',
     '',

@@ -111,20 +111,19 @@ const ownerOf = ({ capabilities, file }) =>
  * }} input
  * @returns {Map<string, string>}
  */
-const blocksOf = ({ capabilities, header, id, rows }) => {
-  /** @type {Map<string, string>} */
-  const blocks = new Map()
-  for (const owner of [CORE_OWNER, ...capabilities.map((item) => item.id)]) {
-    const owned = rows.filter((entry) => entry.owner === owner)
-    if (owned.length > 0) {
-      blocks.set(
+const blocksOf = ({ capabilities, header, id, rows }) =>
+  new Map(
+    [CORE_OWNER, ...capabilities.map((item) => item.id)]
+      .map((owner) => ({
+        owned: rows.filter((entry) => entry.owner === owner),
+        owner
+      }))
+      .filter(({ owned }) => owned.length > 0)
+      .map(({ owned, owner }) => [
         `${id}/${owner}`,
         renderTable({ header, rows: owned.map((entry) => entry.row) })
-      )
-    }
-  }
-  return blocks
-}
+      ])
+  )
 
 /**
  * @param {{ folder: string, id: string, kind: string, root: string }} input

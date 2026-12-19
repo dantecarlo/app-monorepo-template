@@ -43,7 +43,7 @@ export const renderTable = ({ header, rows }) =>
 export const renderTree = ({ entries }) => {
   /** @type {Map<string, any>} */
   const top = new Map()
-  for (const { note, path } of entries) {
+  entries.forEach(({ note, path }) => {
     const parts = path.split('/').filter((part) => part !== '')
     const isFolder = path.endsWith('/')
     parts.reduce((level, part, index) => {
@@ -54,12 +54,14 @@ export const renderTree = ({ entries }) => {
       if (last && note !== undefined) node.note = note
       return node.children
     }, top)
-  }
+  })
   /** @type {string[]} */
   const out = []
   const draw = (
-    /** @type {Map<string, any>} */ level,
-    /** @type {string} */ prefix
+    /** @type {{ level: Map<string, any>, prefix: string }} */ {
+      level,
+      prefix
+    }
   ) => {
     const names = [...level.keys()].sort()
     names.forEach((name, index) => {
@@ -69,10 +71,13 @@ export const renderTree = ({ entries }) => {
       out.push(
         `${prefix}${lastOne ? TREE_LAST : TREE_BRANCH}${name}${note}`
       )
-      draw(node.children, `${prefix}${lastOne ? TREE_GAP : TREE_PIPE}`)
+      draw({
+        level: node.children,
+        prefix: `${prefix}${lastOne ? TREE_GAP : TREE_PIPE}`
+      })
     })
   }
-  draw(top, '')
+  draw({ level: top, prefix: '' })
   return out.join('\n')
 }
 
