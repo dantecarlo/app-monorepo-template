@@ -48,10 +48,10 @@ const main = () => {
   const root =
     index === -1 ? resolve(HERE, '..') : resolve(process.argv[index + 1])
   const paths = listFiles({ root })
-  const read = (path) => readFileSync(join(root, path), 'utf8')
+  const read = ({ path }) => readFileSync(join(root, path), 'utf8')
   const docs = paths
     .filter((path) => inPathScope({ path }))
-    .map((path) => ({ path, text: read(path) }))
+    .map((path) => ({ path, text: read({ path }) }))
   const findings = docPathFindings({
     docs,
     tree: treeOfPaths({ paths, read })

@@ -76,8 +76,7 @@ process.exitCode = runTestDb({
     },
     writeBundle: ({ files }) => {
       const dir = mkdtempSync(join(tmpdir(), BUNDLE_PREFIX))
-      for (const { name, sql } of files)
-        writeFileSync(join(dir, name), sql)
+      files.forEach(({ name, sql }) => writeFileSync(join(dir, name), sql))
       return dir
     }
   }

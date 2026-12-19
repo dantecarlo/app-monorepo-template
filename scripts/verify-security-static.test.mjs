@@ -121,7 +121,7 @@ const contextOf = ({ overrides = {} }) => {
   return {
     appDir: APP_DIR,
     files: Object.keys(tree),
-    readText: (path) => tree[path] ?? null
+    readText: ({ path }) => tree[path] ?? null
   }
 }
 
@@ -133,7 +133,7 @@ const routeCase = ({ expected, files, name }) => ({
 })
 
 export const gate = {
-  run: (context) => judgeRouteCache(context).failures
+  run: ({ ...context }) => judgeRouteCache(context).failures
 }
 
 export const cases = [

@@ -29,7 +29,8 @@ const tenLines = `${Array.from({ length: 10 }, (_, i) => `line ${i}`).join('\n')
 // A tree of one script of ten lines and one folder.
 const tree = {
   directories: new Set(['scripts', 'docs']),
-  files: new Map([['scripts/a.mjs', tenLines]]),
+  files: new Set(['scripts/a.mjs']),
+  read: () => tenLines,
   roots: new Set(['scripts', 'docs']),
   childrenOf: () => []
 }
@@ -84,25 +85,21 @@ test('placeholders, globs, app-relative paths and fenced examples are not read',
 
 test('audits, ADRs and archived changes are not read', () => {
   const text = '`scripts/gone.mjs`\n'
-  for (const path of [
+  ;[
     'docs/audits/2026-11-04-x.md',
     'docs/decisions/0004-x.md',
     'openspec/changes/archive/2026-12-02-x/proposal.md',
     'openspec/changes/2026-12-03-x/proposal.md',
     'docs/maps/notes.txt'
-  ]) {
-    assert.equal(inPathScope({ path }), false, path)
-  }
-  for (const path of [
+  ].forEach((path) => assert.equal(inPathScope({ path }), false, path))
+  ;[
     'docs/harness.md',
     'docs/architecture/web.md',
     'AGENTS.md',
     'README.md',
     '.claude/skills/sdd/SKILL.md',
     'openspec/specs/harness/mcp/spec.md'
-  ]) {
-    assert.equal(inPathScope({ path }), true, path)
-  }
+  ].forEach((path) => assert.equal(inPathScope({ path }), true, path))
   assert.equal(inPathScope({ path: '.claude/skills/sdd/other.md' }), false)
   assert.equal(judge({ path: 'docs/x.md', text }).length, 1)
 })
@@ -156,22 +153,25 @@ test("a skill's own relative path resolves from its folder", () => {
       '.claude/skills/own',
       '.claude/skills/own/scripts'
     ]),
-    files: new Map([
-      ['scripts/a.mjs', tenLines],
-      ['.claude/skills/own/scripts/bin.mjs', tenLines],
-      ['.claude/skills/own/refs.md', tenLines]
+    files: new Set([
+      'scripts/a.mjs',
+      '.claude/skills/own/scripts/bin.mjs',
+      '.claude/skills/own/refs.md'
     ]),
-    childrenOf: (dir) =>
-      dir === '.claude/skills/own' ? ['scripts', 'refs.md'] : [],
+    read: () => tenLines,
+    childrenOf: ({ directory }) =>
+      directory === '.claude/skills/own' ? ['scripts', 'refs.md'] : [],
     roots: new Set(['scripts', '.claude'])
   }
-  const judged = (text) =>
+  const judged = ({ text }) =>
     docPathFindings({ docs: [{ path: skill, text }], tree })
   assert.deepEqual(
-    judged('`scripts/bin.mjs:4` `refs.md` `scripts/a.mjs` `scripts/`\n'),
+    judged({
+      text: '`scripts/bin.mjs:4` `refs.md` `scripts/a.mjs` `scripts/`\n'
+    }),
     []
   )
-  assert.equal(judged('`scripts/bin.mjs:40`\n').length, 1)
+  assert.equal(judged({ text: '`scripts/bin.mjs:40`\n' }).length, 1)
   assert.equal(
     docPathFindings({
       docs: [{ path: 'docs/x.md', text: '`scripts/bin.mjs` `refs.md`\n' }],

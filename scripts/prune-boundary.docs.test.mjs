@@ -122,7 +122,8 @@ const afterPrune = ({ unchosen }) => {
   )
   const chosen = declared.filter((id) => !unchosen.includes(id))
   const kept = allFiles.filter((path) => !pruned.has(path))
-  const read = (path) => selectText({ chosen, text: rawText({ path }) })
+  const read = ({ path }) =>
+    selectText({ chosen, text: rawText({ path }) })
   return { chosen, kept, read }
 }
 
@@ -205,7 +206,7 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
       : generator
   )
   const files = {
-    [ARCHITECTURE_FILE]: read(ARCHITECTURE_FILE),
+    [ARCHITECTURE_FILE]: read({ path: ARCHITECTURE_FILE }),
     [GATES_FILE]: `${JSON.stringify(registry, null, 2)}\n`,
     [MANIFEST_FILE]: `${JSON.stringify(manifest, null, 2)}\n`,
     ...Object.fromEntries(
@@ -214,7 +215,7 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
           (path) =>
             SKILL_OR_AGENT.test(path) || generatedDocuments.includes(path)
         )
-        .map((path) => [path, read(path)])
+        .map((path) => [path, read({ path })])
     )
   }
   return withScratchTree({
@@ -259,13 +260,13 @@ const selectionProblems = ({ unchosen }) => {
   const { chosen, kept, read } = afterPrune({ unchosen })
   const inScope = kept
     .filter((path) => inPathScope({ path }))
-    .map((path) => ({ path, text: read(path) }))
+    .map((path) => ({ path, text: read({ path }) }))
   const specs = kept
     .filter((path) => LIVING_SPEC.test(path))
-    .map((path) => ({ path, text: read(path) }))
+    .map((path) => ({ path, text: read({ path }) }))
   const docs = kept
     .filter((path) => inDocScope({ path }))
-    .map((path) => ({ path, text: read(path) }))
+    .map((path) => ({ path, text: read({ path }) }))
   const { problems } = generatorRun({ chosen, kept, read, unchosen })
   return [
     ...citationFindings({ docs: inScope, kept, read }),

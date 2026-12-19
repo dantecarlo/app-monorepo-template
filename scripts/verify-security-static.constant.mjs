@@ -15,4 +15,15 @@ export const SENTRY_FILES = [
 
 export const WEB_APP_DIR = 'apps/web'
 
+// Folders never walked: dependencies, caches and build output.
+export const SKIPPED_DIRS = [
+  'node_modules',
+  '.next',
+  '.turbo',
+  'dist',
+  'coverage'
+]
+
+export const PUBLIC_PREFIXES = ['NEXT_PUBLIC_', 'EXPO_PUBLIC_']
+
 export const CHECK_IDS = ['39', '40', '41', '42', '46']

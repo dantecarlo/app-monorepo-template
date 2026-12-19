@@ -177,9 +177,7 @@ if (unclaimed.length > 0) {
   console.error(
     `  UNCLAIMED (${unclaimed.length}) — no owner, so init can never prune them:`
   )
-  for (const path of unclaimed) {
-    console.error(`    ${path}`)
-  }
+  unclaimed.forEach((path) => console.error(`    ${path}`))
   console.error('')
 }
 
@@ -187,9 +185,9 @@ if (conflicts.length > 0) {
   console.error(
     `  CONFLICTS (${conflicts.length}) — more than one owner, so pruning is ambiguous:`
   )
-  for (const { owners, path } of conflicts) {
+  conflicts.forEach(({ owners, path }) =>
     console.error(`    ${path}  →  claimed by ${owners.join(', ')}`)
-  }
+  )
   console.error('')
 }
 
@@ -197,9 +195,9 @@ if (staleClaims.length > 0) {
   console.error(
     `  STALE CLAIMS (${staleClaims.length}) — claimed but matching nothing on disk:`
   )
-  for (const { claim, owner } of staleClaims) {
+  staleClaims.forEach(({ claim, owner }) =>
     console.error(`    ${owner}  →  "${claim}"`)
-  }
+  )
   console.error('')
 }
 
@@ -207,9 +205,9 @@ if (unowned.length > 0) {
   console.error(
     `  UNOWNED ENTRIES (${unowned.length}) — registry entries no prune can remove:`
   )
-  for (const { detail } of unowned) {
+  unowned.forEach(({ detail }) =>
     console.error(`    ${REGISTRY_FILE}  →  ${detail}`)
-  }
+  )
   console.error('')
 }
 
@@ -217,9 +215,9 @@ if (regions.length > 0) {
   console.error(
     `  REGIONS (${regions.length}) — capability regions no prune could drop cleanly:`
   )
-  for (const { detail, line, path } of regions) {
+  regions.forEach(({ detail, line, path }) =>
     console.error(`    ${path}:${line}  →  ${detail}`)
-  }
+  )
   console.error('')
 }
 

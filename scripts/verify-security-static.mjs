@@ -45,59 +45,47 @@ import {
   CHECK_IDS,
   MIDDLEWARE_PATH,
   NEXT_CONFIG_PATH,
-  SENTRY_FILES
+  PUBLIC_PREFIXES,
+  SENTRY_FILES,
+  SKIPPED_DIRS
 } from './verify-security-static.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-const readText = (filePath) => {
+// What `read` returns, or null when it throws.
+const orNull = ({ read }) => {
   try {
-    return readFileSync(resolve(REPO_ROOT, filePath), 'utf8')
+    return read()
   } catch {
     return null
   }
 }
 
-const exists = (filePath) => {
-  try {
-    statSync(resolve(REPO_ROOT, filePath))
-    return true
-  } catch {
-    return false
-  }
-}
+const readText = ({ path }) =>
+  orNull({ read: () => readFileSync(resolve(REPO_ROOT, path), 'utf8') })
 
-const walkFiles = (dir, predicate, results = []) => {
-  const entries = (() => {
-    try {
-      return readdirSync(resolve(REPO_ROOT, dir))
-    } catch {
-      return null
-    }
-  })()
-  if (entries === null) return results
-  for (const entry of entries) {
-    const rel = `${dir}/${entry}`
-    const abs = resolve(REPO_ROOT, rel)
-    const stat = (() => {
-      try {
-        return statSync(abs)
-      } catch {
-        return null
-      }
-    })()
-    if (stat === null) continue
+const statOf = ({ path }) =>
+  orNull({ read: () => statSync(resolve(REPO_ROOT, path)) })
+
+const exists = ({ path }) => statOf({ path }) !== null
+
+// Every file under `dir` whose name `keeps` accepts, at any depth.
+const walkFiles = ({ dir, keeps = () => true }) => {
+  const entries =
+    orNull({ read: () => readdirSync(resolve(REPO_ROOT, dir)) }) ?? []
+  return entries.flatMap((name) => {
+    const path = `${dir}/${name}`
+    const stat = statOf({ path })
+    if (stat === null) return []
     if (stat.isDirectory()) {
-      const skip = ['node_modules', '.next', '.turbo', 'dist', 'coverage']
-      if (skip.includes(entry)) continue
-      walkFiles(rel, predicate, results)
-    } else if (predicate(entry, rel)) {
-      results.push(rel)
+      return SKIPPED_DIRS.includes(name)
+        ? []
+        : walkFiles({ dir: path, keeps })
     }
-  }
-  return results
+    return keeps({ name }) ? [path] : []
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -107,11 +95,10 @@ const walkFiles = (dir, predicate, results = []) => {
 const failures = []
 const passes = []
 
-const fail = (check, file, detail) =>
+const fail = ({ check, detail, file }) =>
   failures.push({ check, detail, file })
 
-const pass = (check, detail) =>
-  passes.push({ check, detail })
+const pass = ({ check, detail }) => passes.push({ check, detail })
 
 // ---------------------------------------------------------------------------
 // CHECK 39 — secret-shaped keys in NEXT_PUBLIC_ / EXPO_PUBLIC_
@@ -120,8 +107,8 @@ const pass = (check, detail) =>
 // A var is "secret-shaped" if its name (after the prefix) contains one of
 // these patterns. This deliberately excludes _ANON_KEY, _URL, _DSN,
 // _SITE_KEY, _APP_ENV — those are intentionally browser-accessible.
-const isSecretShaped = (varName) => {
-  const upper = varName.toUpperCase()
+const isSecretShaped = ({ name }) => {
+  const upper = name.toUpperCase()
   return (
     upper.includes('_SECRET') ||
     upper.includes('_PASSWORD') ||
@@ -129,55 +116,86 @@ const isSecretShaped = (varName) => {
   )
 }
 
-const envExampleFiles = walkFiles('.', (name) => name === '.env.example')
+// The names an env file assigns, its comments left out.
+const namesIn = ({ text }) =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => !line.startsWith('#') && line.includes('='))
+    .map((line) => line.split('=')[0].trim())
 
-const failuresBefore39 = failures.length
-for (const envFile of envExampleFiles) {
-  const text = readText(envFile)
-  if (!text) continue
-  for (const line of text.split('\n')) {
-    const trimmed = line.trim()
-    if (trimmed.startsWith('#') || !trimmed.includes('=')) continue
-    const varName = trimmed.split('=')[0].trim()
-    if (!varName.startsWith('NEXT_PUBLIC_') && !varName.startsWith('EXPO_PUBLIC_')) continue
-    if (isSecretShaped(varName)) {
-      fail('39', envFile, `Secret-shaped key in public namespace: ${varName}`)
-    }
-  }
-}
-if (failures.length === failuresBefore39) {
-  if (envExampleFiles.length === 0) {
-    pass('39', 'No .env.example files found — nothing to check')
-  } else {
-    pass(
-      '39',
-      `No secret-shaped NEXT_PUBLIC_*/EXPO_PUBLIC_* keys found in ${envExampleFiles.length} .env.example file(s)`
+const envExampleFiles = walkFiles({
+  dir: '.',
+  keeps: ({ name }) => name === '.env.example'
+})
+
+const publicSecrets = envExampleFiles.flatMap((file) =>
+  namesIn({ text: readText({ path: file }) ?? '' })
+    .filter((name) =>
+      PUBLIC_PREFIXES.some((prefix) => name.startsWith(prefix))
     )
-  }
+    .filter((name) => isSecretShaped({ name }))
+    .map((name) => ({ file, name }))
+)
+publicSecrets.forEach(({ file, name }) =>
+  fail({
+    check: '39',
+    detail: `Secret-shaped key in public namespace: ${name}`,
+    file
+  })
+)
+if (publicSecrets.length === 0) {
+  pass({
+    check: '39',
+    detail:
+      envExampleFiles.length === 0
+        ? 'No .env.example files found — nothing to check'
+        : `No secret-shaped NEXT_PUBLIC_*/EXPO_PUBLIC_* keys found in ${envExampleFiles.length} .env.example file(s)`
+  })
 }
 
 // ---------------------------------------------------------------------------
 // CHECK 40 — middleware wires originGuard.assertTrustedOrigin
 // ---------------------------------------------------------------------------
 
-if (!exists(MIDDLEWARE_PATH)) {
-  fail('40', MIDDLEWARE_PATH, 'File not found — origin-lock middleware is missing')
+if (!exists({ path: MIDDLEWARE_PATH })) {
+  fail({
+    check: '40',
+    detail: 'File not found — origin-lock middleware is missing',
+    file: MIDDLEWARE_PATH
+  })
 } else {
-  const text = readText(MIDDLEWARE_PATH)
+  const text = readText({ path: MIDDLEWARE_PATH })
   const hasOriginGuardImport = /originGuard/.test(text)
   const hasAssertCall = /assertTrustedOrigin/.test(text)
   const has403Response = /403/.test(text)
   if (hasOriginGuardImport && hasAssertCall && has403Response) {
-    pass('40', 'middleware.ts wires originGuard.assertTrustedOrigin and returns 403 on failure')
+    pass({
+      check: '40',
+      detail:
+        'middleware.ts wires originGuard.assertTrustedOrigin and returns 403 on failure'
+    })
   } else {
     if (!hasOriginGuardImport) {
-      fail('40', MIDDLEWARE_PATH, 'Does not import originGuard')
+      fail({
+        check: '40',
+        detail: 'Does not import originGuard',
+        file: MIDDLEWARE_PATH
+      })
     }
     if (!hasAssertCall) {
-      fail('40', MIDDLEWARE_PATH, 'Does not call assertTrustedOrigin')
+      fail({
+        check: '40',
+        detail: 'Does not call assertTrustedOrigin',
+        file: MIDDLEWARE_PATH
+      })
     }
     if (!has403Response) {
-      fail('40', MIDDLEWARE_PATH, 'Does not return 403 for untrusted requests')
+      fail({
+        check: '40',
+        detail: 'Does not return 403 for untrusted requests',
+        file: MIDDLEWARE_PATH
+      })
     }
   }
 }
@@ -186,10 +204,14 @@ if (!exists(MIDDLEWARE_PATH)) {
 // CHECK 41 — required security headers in next.config.ts
 // ---------------------------------------------------------------------------
 
-if (!exists(NEXT_CONFIG_PATH)) {
-  fail('41', NEXT_CONFIG_PATH, 'File not found — next.config.ts is missing')
+if (!exists({ path: NEXT_CONFIG_PATH })) {
+  fail({
+    check: '41',
+    detail: 'File not found — next.config.ts is missing',
+    file: NEXT_CONFIG_PATH
+  })
 } else {
-  const text = readText(NEXT_CONFIG_PATH)
+  const text = readText({ path: NEXT_CONFIG_PATH })
   const REQUIRED_HEADERS = [
     'X-Frame-Options',
     'X-Content-Type-Options',
@@ -199,11 +221,18 @@ if (!exists(NEXT_CONFIG_PATH)) {
   const missingHeaders = REQUIRED_HEADERS.filter(
     (header) => !text.includes(header)
   )
-  missingHeaders.forEach((header) => {
-    fail('41', NEXT_CONFIG_PATH, `Required security header missing: ${header}`)
-  })
+  missingHeaders.forEach((header) =>
+    fail({
+      check: '41',
+      detail: `Required security header missing: ${header}`,
+      file: NEXT_CONFIG_PATH
+    })
+  )
   if (missingHeaders.length === 0) {
-    pass('41', `All ${REQUIRED_HEADERS.length} required security headers present in next.config.ts`)
+    pass({
+      check: '41',
+      detail: `All ${REQUIRED_HEADERS.length} required security headers present in next.config.ts`
+    })
   }
 }
 
@@ -213,7 +242,9 @@ if (!exists(NEXT_CONFIG_PATH)) {
 
 const webDependencies = (() => {
   try {
-    const manifest = JSON.parse(readText('apps/web/package.json') ?? '{}')
+    const manifest = JSON.parse(
+      readText({ path: 'apps/web/package.json' }) ?? '{}'
+    )
     return { ...manifest.dependencies, ...manifest.devDependencies }
   } catch {
     return {}
@@ -221,32 +252,49 @@ const webDependencies = (() => {
 })()
 const sentryInstalled = '@sentry/nextjs' in webDependencies
 
-if (!sentryInstalled) {
-  pass('42', 'Sentry is not installed (@sentry/nextjs is no web dependency): no Sentry config to check')
-}
-
-for (const sentryFile of sentryInstalled ? SENTRY_FILES : []) {
-  if (!exists(sentryFile)) {
-    fail('42', sentryFile, 'Sentry config file not found')
-    continue
+const checkSentryFile = ({ file }) => {
+  if (!exists({ path: file })) {
+    fail({ check: '42', detail: 'Sentry config file not found', file })
+    return
   }
-  const text = readText(sentryFile)
+  const text = readText({ path: file })
   const hasScrubPIIImport = /scrubPII/.test(text)
   const hasBeforeSend = /beforeSend/.test(text)
   const hasBeforeSendWithScrub = /beforeSend[^}]*scrubPII/.test(text.replace(/\n/g, ' '))
   if (hasScrubPIIImport && hasBeforeSend && hasBeforeSendWithScrub) {
-    pass('42', `${sentryFile}: scrubPII is wired at beforeSend`)
+    pass({
+      check: '42',
+      detail: `${file}: scrubPII is wired at beforeSend`
+    })
   } else {
     if (!hasScrubPIIImport) {
-      fail('42', sentryFile, 'scrubPII is not imported')
+      fail({ check: '42', detail: 'scrubPII is not imported', file })
     }
     if (!hasBeforeSend) {
-      fail('42', sentryFile, 'beforeSend hook is missing from Sentry.init()')
+      fail({
+        check: '42',
+        detail: 'beforeSend hook is missing from Sentry.init()',
+        file
+      })
     }
     if (hasScrubPIIImport && hasBeforeSend && !hasBeforeSendWithScrub) {
-      fail('42', sentryFile, 'beforeSend does not call scrubPII')
+      fail({
+        check: '42',
+        detail: 'beforeSend does not call scrubPII',
+        file
+      })
     }
   }
+}
+
+if (sentryInstalled) {
+  SENTRY_FILES.forEach((file) => checkSentryFile({ file }))
+} else {
+  pass({
+    check: '42',
+    detail:
+      'Sentry is not installed (@sentry/nextjs is no web dependency): no Sentry config to check'
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -255,12 +303,14 @@ for (const sentryFile of sentryInstalled ? SENTRY_FILES : []) {
 
 const routeCache = judgeRouteCache({
   appDir: WEB_APP_DIR,
-  files: walkFiles(WEB_APP_DIR, () => true),
+  files: walkFiles({ dir: WEB_APP_DIR }),
   readText
 })
 
-routeCache.failures.forEach(({ detail, file }) => fail('46', file, detail))
-routeCache.passes.forEach(({ detail }) => pass('46', detail))
+routeCache.failures.forEach(({ detail, file }) =>
+  fail({ check: '46', detail, file })
+)
+routeCache.passes.forEach(({ detail }) => pass({ check: '46', detail }))
 
 // ---------------------------------------------------------------------------
 // Report
@@ -272,16 +322,16 @@ const passedChecks = CHECK_IDS.filter((id) => !failedChecks.includes(id))
 console.log('\nverify-security-static results:')
 console.log('─'.repeat(50))
 
-for (const { check, detail } of passes) {
+passes.forEach(({ check, detail }) =>
   console.log(`  PASS [#${check}] ${detail}`)
-}
+)
 
 if (failures.length > 0) {
   console.error('')
-  for (const { check, file, detail } of failures) {
+  failures.forEach(({ check, detail, file }) => {
     console.error(`  FAIL [#${check}] ${file}`)
     console.error(`    ${detail}`)
-  }
+  })
 }
 
 console.log('')

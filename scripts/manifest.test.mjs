@@ -390,7 +390,7 @@ test('a stale core claim is reported too', () => {
 // knows, so a prune knows which entries go with it
 // ---------------------------------------------------------------------------
 
-const registryOf = (packages) => ({ packages })
+const registryOf = ({ packages }) => ({ packages })
 const webManifest = manifestOf({
   capabilities: [capability({ claims: ['apps/web/**'], id: 'web-next' })]
 })
@@ -399,10 +399,12 @@ test('a registry entry owned by core or by a declared capability passes', () => 
   assert.deepEqual(
     analyzeRegistryOwners({
       manifest: webManifest,
-      registry: registryOf([
-        { category: 'core', name: 'react', owner: 'core' },
-        { category: 'core', name: 'next', owner: 'web-next' }
-      ])
+      registry: registryOf({
+        packages: [
+          { category: 'core', name: 'react', owner: 'core' },
+          { category: 'core', name: 'next', owner: 'web-next' }
+        ]
+      })
     }),
     []
   )
@@ -412,11 +414,13 @@ test('a registry entry that names no owner is unowned', () => {
   assert.deepEqual(
     analyzeRegistryOwners({
       manifest: webManifest,
-      registry: registryOf([
-        { category: 'core', name: 'react', owner: 'core' },
-        { category: 'core', name: 'next' },
-        { category: 'core', name: 'expo', owner: '' }
-      ])
+      registry: registryOf({
+        packages: [
+          { category: 'core', name: 'react', owner: 'core' },
+          { category: 'core', name: 'next' },
+          { category: 'core', name: 'expo', owner: '' }
+        ]
+      })
     }),
     [
       {
@@ -437,9 +441,11 @@ test('a registry entry whose owner the manifest does not declare is unowned', ()
   assert.deepEqual(
     analyzeRegistryOwners({
       manifest: webManifest,
-      registry: registryOf([
-        { category: 'core', name: 'expo', owner: 'mobile-expo' }
-      ])
+      registry: registryOf({
+        packages: [
+          { category: 'core', name: 'expo', owner: 'mobile-expo' }
+        ]
+      })
     }),
     [
       {
@@ -454,12 +460,14 @@ test('a registry entry whose owner the manifest does not declare is unowned', ()
 test('a registry entry whose owner is missing or undeclared is reported', () => {
   const findings = analyzeRegistryOwners({
     manifest: webManifest,
-    registry: registryOf([
-      { category: 'core', name: 'react', owner: 'core' },
-      { category: 'core', name: 'next', owner: 'web-next' },
-      { category: 'core', name: 'expo', owner: 'mobile-expo' },
-      { category: 'core', name: 'zod' }
-    ])
+    registry: registryOf({
+      packages: [
+        { category: 'core', name: 'react', owner: 'core' },
+        { category: 'core', name: 'next', owner: 'web-next' },
+        { category: 'core', name: 'expo', owner: 'mobile-expo' },
+        { category: 'core', name: 'zod' }
+      ]
+    })
   })
 
   assert.deepEqual(
@@ -510,10 +518,12 @@ const runCoverageGate = ({ files }) =>
   })
 
 const ownedRegistry = JSON.stringify(
-  registryOf([
-    { category: 'core', name: 'react', owner: 'core' },
-    { category: 'core', name: 'next', owner: 'web-next' }
-  ])
+  registryOf({
+    packages: [
+      { category: 'core', name: 'react', owner: 'core' },
+      { category: 'core', name: 'next', owner: 'web-next' }
+    ]
+  })
 )
 
 test('the coverage gate passes a tree whose files and registry entries each have one owner', () => {
@@ -564,10 +574,12 @@ test('the coverage gate fails a registry entry with no owner or an undeclared on
   const result = runCoverageGate({
     files: {
       [REGISTRY]: JSON.stringify(
-        registryOf([
-          { category: 'core', name: 'react' },
-          { category: 'core', name: 'expo', owner: 'mobile-expo' }
-        ])
+        registryOf({
+          packages: [
+            { category: 'core', name: 'react' },
+            { category: 'core', name: 'expo', owner: 'mobile-expo' }
+          ]
+        })
       ),
       'apps/web/a.ts': 'export {}\n'
     }
@@ -588,7 +600,7 @@ test('the coverage gate fails a registry entry with no owner or an undeclared on
 // a marker on a line of its own here would be a region of this file.
 // ---------------------------------------------------------------------------
 
-const linesOf = (...lines) => lines.join('\n')
+const linesOf = ({ lines }) => lines.join('\n')
 const open = ({ mark = '#', owner }) => `${mark} region ${owner}`
 const close = ({ mark = '#', owner }) => `${mark} endregion ${owner}`
 const sentryManifest = manifestOf({
@@ -599,29 +611,33 @@ const sentryManifest = manifestOf({
 })
 
 test('a prune drops its own regions, markers included, and keeps the others', () => {
-  const text = linesOf(
-    'kept: 1',
-    open({ owner: 'sentry' }),
-    'sentry: 1',
-    close({ owner: 'sentry' }),
-    `  ${open({ mark: '//', owner: 'web-next' })}`,
-    'web: 1',
-    `  ${close({ mark: '//', owner: 'web-next' })}`,
-    '<!-- region sentry -->',
-    'more: 1',
-    '<!-- endregion sentry -->',
-    'last: 1'
-  )
-
-  assert.equal(
-    dropRegions({ owner: 'sentry', text }),
-    linesOf(
+  const text = linesOf({
+    lines: [
       'kept: 1',
+      open({ owner: 'sentry' }),
+      'sentry: 1',
+      close({ owner: 'sentry' }),
       `  ${open({ mark: '//', owner: 'web-next' })}`,
       'web: 1',
       `  ${close({ mark: '//', owner: 'web-next' })}`,
+      '<!-- region sentry -->',
+      'more: 1',
+      '<!-- endregion sentry -->',
       'last: 1'
-    )
+    ]
+  })
+
+  assert.equal(
+    dropRegions({ owner: 'sentry', text }),
+    linesOf({
+      lines: [
+        'kept: 1',
+        `  ${open({ mark: '//', owner: 'web-next' })}`,
+        'web: 1',
+        `  ${close({ mark: '//', owner: 'web-next' })}`,
+        'last: 1'
+      ]
+    })
   )
   assert.equal(dropRegions({ owner: 'i18n', text }), text)
 })
@@ -632,11 +648,13 @@ test('a well-formed region of a declared capability reports nothing', () => {
       files: [
         {
           path: '.env.example',
-          text: linesOf(
-            open({ owner: 'sentry' }),
-            'A=1',
-            close({ owner: 'sentry' })
-          )
+          text: linesOf({
+            lines: [
+              open({ owner: 'sentry' }),
+              'A=1',
+              close({ owner: 'sentry' })
+            ]
+          })
         },
         {
           path: 'README.md',
@@ -657,7 +675,12 @@ test('a line that reads as a region marker but breaks its grammar is reported', 
     `<!--${close({ mark: '', owner: 'Sentry' })} -->`
   ]
   const findings = analyzeRegions({
-    files: [{ path: 'pnpm-workspace.yaml', text: linesOf(...nearMisses) }],
+    files: [
+      {
+        path: 'pnpm-workspace.yaml',
+        text: linesOf({ lines: [...nearMisses] })
+      }
+    ],
     manifest: sentryManifest
   })
   assert.deepEqual(
@@ -675,7 +698,9 @@ test('a prose comment that only mentions a region is not a marker', () => {
       files: [
         {
           path: 'a.test.mjs',
-          text: linesOf('// region of this file.', '# regions stay closed')
+          text: linesOf({
+            lines: ['// region of this file.', '# regions stay closed']
+          })
         }
       ],
       manifest: sentryManifest
@@ -690,13 +715,15 @@ test('a region whose owner the manifest does not declare is reported, core inclu
       files: [
         {
           path: 'pnpm-workspace.yaml',
-          text: linesOf(
-            open({ owner: 'stripe' }),
-            'x: 1',
-            close({ owner: 'stripe' }),
-            open({ owner: 'core' }),
-            close({ owner: 'core' })
-          )
+          text: linesOf({
+            lines: [
+              open({ owner: 'stripe' }),
+              'x: 1',
+              close({ owner: 'stripe' }),
+              open({ owner: 'core' }),
+              close({ owner: 'core' })
+            ]
+          })
         }
       ],
       manifest: sentryManifest
@@ -721,26 +748,30 @@ test('a region whose owner the manifest does not declare is reported, core inclu
 test('an unbalanced or nested region is reported', () => {
   const findings = analyzeRegions({
     files: [
-      { path: 'a.yaml', text: linesOf(open({ owner: 'sentry' }), 'x: 1') },
+      {
+        path: 'a.yaml',
+        text: linesOf({ lines: [open({ owner: 'sentry' }), 'x: 1'] })
+      },
       {
         path: 'b.yaml',
-        text: linesOf('x: 1', close({ owner: 'sentry' }))
+        text: linesOf({ lines: ['x: 1', close({ owner: 'sentry' })] })
       },
       {
         path: 'c.yaml',
-        text: linesOf(
-          open({ owner: 'sentry' }),
-          open({ owner: 'web-next' }),
-          close({ owner: 'web-next' }),
-          close({ owner: 'sentry' })
-        )
+        text: linesOf({
+          lines: [
+            open({ owner: 'sentry' }),
+            open({ owner: 'web-next' }),
+            close({ owner: 'web-next' }),
+            close({ owner: 'sentry' })
+          ]
+        })
       },
       {
         path: 'd.yaml',
-        text: linesOf(
-          open({ owner: 'sentry' }),
-          close({ owner: 'web-next' })
-        )
+        text: linesOf({
+          lines: [open({ owner: 'sentry' }), close({ owner: 'web-next' })]
+        })
       }
     ],
     manifest: sentryManifest
@@ -764,7 +795,7 @@ test('dropping the regions of a file whose regions are unbalanced throws', () =>
     () =>
       dropRegions({
         owner: 'sentry',
-        text: linesOf(open({ owner: 'sentry' }), 'x: 1')
+        text: linesOf({ lines: [open({ owner: 'sentry' }), 'x: 1'] })
       }),
     /region "sentry" is never closed/u
   )
@@ -780,48 +811,54 @@ const twoChoiceManifest = manifestOf({
 const TWO_CHOICES = 'i18n+web-next'
 
 const regionsText = () =>
-  linesOf(
-    'core: 1',
-    open({ owner: 'web-next' }),
-    'web: 1',
-    close({ owner: 'web-next' }),
-    open({ owner: 'i18n' }),
-    'i18n: 1',
-    close({ owner: 'i18n' }),
-    open({ owner: TWO_CHOICES }),
-    'both: 1',
-    close({ owner: TWO_CHOICES }),
-    open({ owner: 'sentry' }),
-    'sentry: 1',
-    close({ owner: 'sentry' })
-  )
+  linesOf({
+    lines: [
+      'core: 1',
+      open({ owner: 'web-next' }),
+      'web: 1',
+      close({ owner: 'web-next' }),
+      open({ owner: 'i18n' }),
+      'i18n: 1',
+      close({ owner: 'i18n' }),
+      open({ owner: TWO_CHOICES }),
+      'both: 1',
+      close({ owner: TWO_CHOICES }),
+      open({ owner: 'sentry' }),
+      'sentry: 1',
+      close({ owner: 'sentry' })
+    ]
+  })
 
 test('a region of two choices goes with the prune of either', () => {
   const text = regionsText()
 
   assert.equal(
     dropRegions({ owner: 'i18n', text }),
-    linesOf(
-      'core: 1',
-      open({ owner: 'web-next' }),
-      'web: 1',
-      close({ owner: 'web-next' }),
-      open({ owner: 'sentry' }),
-      'sentry: 1',
-      close({ owner: 'sentry' })
-    )
+    linesOf({
+      lines: [
+        'core: 1',
+        open({ owner: 'web-next' }),
+        'web: 1',
+        close({ owner: 'web-next' }),
+        open({ owner: 'sentry' }),
+        'sentry: 1',
+        close({ owner: 'sentry' })
+      ]
+    })
   )
   assert.equal(
     dropRegions({ owner: 'web-next', text }),
-    linesOf(
-      'core: 1',
-      open({ owner: 'i18n' }),
-      'i18n: 1',
-      close({ owner: 'i18n' }),
-      open({ owner: 'sentry' }),
-      'sentry: 1',
-      close({ owner: 'sentry' })
-    )
+    linesOf({
+      lines: [
+        'core: 1',
+        open({ owner: 'i18n' }),
+        'i18n: 1',
+        close({ owner: 'i18n' }),
+        open({ owner: 'sentry' }),
+        'sentry: 1',
+        close({ owner: 'sentry' })
+      ]
+    })
   )
 })
 
@@ -830,24 +867,30 @@ test('a condition repeated, unsorted or undeclared is reported', () => {
     files: [
       {
         path: 'a.yaml',
-        text: linesOf(
-          open({ owner: 'web-next+i18n' }),
-          close({ owner: 'web-next+i18n' })
-        )
+        text: linesOf({
+          lines: [
+            open({ owner: 'web-next+i18n' }),
+            close({ owner: 'web-next+i18n' })
+          ]
+        })
       },
       {
         path: 'b.yaml',
-        text: linesOf(
-          open({ owner: 'i18n+i18n' }),
-          close({ owner: 'i18n+i18n' })
-        )
+        text: linesOf({
+          lines: [
+            open({ owner: 'i18n+i18n' }),
+            close({ owner: 'i18n+i18n' })
+          ]
+        })
       },
       {
         path: 'c.yaml',
-        text: linesOf(
-          open({ owner: 'i18n+unknown' }),
-          close({ owner: 'i18n+unknown' })
-        )
+        text: linesOf({
+          lines: [
+            open({ owner: 'i18n+unknown' }),
+            close({ owner: 'i18n+unknown' })
+          ]
+        })
       }
     ],
     manifest: twoChoiceManifest
@@ -867,11 +910,13 @@ test("an endregion must repeat its region's condition", () => {
     files: [
       {
         path: 'a.yaml',
-        text: linesOf(
-          'x: 1',
-          open({ owner: TWO_CHOICES }),
-          close({ owner: 'web-next' })
-        )
+        text: linesOf({
+          lines: [
+            'x: 1',
+            open({ owner: TWO_CHOICES }),
+            close({ owner: 'web-next' })
+          ]
+        })
       }
     ],
     manifest: twoChoiceManifest
@@ -886,30 +931,34 @@ test("an endregion must repeat its region's condition", () => {
 })
 
 test('a selection keeps exactly the regions its choices meet', () => {
-  const text = linesOf(
-    'core: 1',
-    open({ owner: 'i18n' }),
-    'i18n: 1',
-    close({ owner: 'i18n' }),
-    open({ owner: 'sentry' }),
-    'sentry: 1',
-    close({ owner: 'sentry' }),
-    open({ owner: TWO_CHOICES }),
-    'both: 1',
-    close({ owner: TWO_CHOICES })
-  )
-
-  assert.equal(
-    selectText({ chosen: ['i18n', 'web-next'], text }),
-    linesOf(
+  const text = linesOf({
+    lines: [
       'core: 1',
       open({ owner: 'i18n' }),
       'i18n: 1',
       close({ owner: 'i18n' }),
+      open({ owner: 'sentry' }),
+      'sentry: 1',
+      close({ owner: 'sentry' }),
       open({ owner: TWO_CHOICES }),
       'both: 1',
       close({ owner: TWO_CHOICES })
-    )
+    ]
+  })
+
+  assert.equal(
+    selectText({ chosen: ['i18n', 'web-next'], text }),
+    linesOf({
+      lines: [
+        'core: 1',
+        open({ owner: 'i18n' }),
+        'i18n: 1',
+        close({ owner: 'i18n' }),
+        open({ owner: TWO_CHOICES }),
+        'both: 1',
+        close({ owner: TWO_CHOICES })
+      ]
+    })
   )
   assert.equal(selectText({ chosen: ['web-next'], text }), 'core: 1')
 })
@@ -919,7 +968,9 @@ test('a text with unbalanced regions is refused, not guessed', () => {
     () =>
       selectText({
         chosen: ['sentry'],
-        text: linesOf('x: 1', open({ owner: 'sentry' }), 'y: 1')
+        text: linesOf({
+          lines: ['x: 1', open({ owner: 'sentry' }), 'y: 1']
+        })
       }),
     /line 2: region "sentry" is never closed/u
   )
@@ -929,13 +980,15 @@ test('the coverage gate fails a region it cannot drop cleanly, naming the file a
   const result = runCoverageGate({
     files: {
       [REGISTRY]: ownedRegistry,
-      'apps/web/a.ts': linesOf(
-        'export {}',
-        open({ mark: '//', owner: 'mobile-expo' }),
-        'export const x = 1',
-        close({ mark: '//', owner: 'mobile-expo' }),
-        open({ mark: '//', owner: 'web-next' })
-      )
+      'apps/web/a.ts': linesOf({
+        lines: [
+          'export {}',
+          open({ mark: '//', owner: 'mobile-expo' }),
+          'export const x = 1',
+          close({ mark: '//', owner: 'mobile-expo' }),
+          open({ mark: '//', owner: 'web-next' })
+        ]
+      })
     }
   })
 

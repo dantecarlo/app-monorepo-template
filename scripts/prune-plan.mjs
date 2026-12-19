@@ -71,12 +71,9 @@ const regionsDropped = ({ path, unchosen }) => {
 
 // What the prune of `unchosen` takes from this repository, in four lists.
 export const planOf = ({ unchosen }) => {
-  const deleted = new Map()
-  for (const capabilityId of unchosen) {
-    for (const path of prunedFilesOf({ capabilityId })) {
-      if (!deleted.has(path)) deleted.set(path, capabilityId)
-    }
-  }
+  const deleted = new Set(
+    unchosen.flatMap((capabilityId) => prunedFilesOf({ capabilityId }))
+  )
   const regions = listRepositoryFiles()
     .filter((path) => !deleted.has(path))
     .flatMap((path) => regionsDropped({ path, unchosen }))
@@ -88,7 +85,7 @@ export const planOf = ({ unchosen }) => {
   ).steps.filter(({ capability }) => unchosen.includes(capability))
   return {
     entries: entries.map(({ name, owner }) => `${name} (${owner})`),
-    files: [...deleted.keys()].sort(),
+    files: [...deleted].sort(),
     regions,
     steps: steps.map(({ capability, id }) => `${id} (${capability})`)
   }

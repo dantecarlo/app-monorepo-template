@@ -12,7 +12,7 @@ import {
 
 const isWindows = process.platform === 'win32'
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const sleep = ({ ms }) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const pollUntilReady = async ({ attempt = 1 } = {}) => {
   try {
@@ -25,7 +25,7 @@ const pollUntilReady = async ({ attempt = 1 } = {}) => {
   if (attempt >= MAX_RETRIES) {
     throw new Error(`Server at ${BASE_URL} did not respond with HTTP 200 after ${MAX_RETRIES} attempts`)
   }
-  await sleep(RETRY_INTERVAL_MS)
+  await sleep({ ms: RETRY_INTERVAL_MS })
   return pollUntilReady({ attempt: attempt + 1 })
 }
 

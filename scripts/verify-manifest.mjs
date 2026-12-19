@@ -57,10 +57,10 @@ console.error(
   `\nverify-manifest: FAIL — ${violations.length} violation(s) found:\n`
 )
 
-for (const { detail, owner, rule } of violations) {
+violations.forEach(({ detail, owner, rule }) => {
   console.error(`  [${rule}] ${owner}`)
   console.error(`    ${detail}`)
-}
+})
 
 console.error(
   '\nThe manifest is the deterministic contract behind `pnpm init`. A malformed\n' +

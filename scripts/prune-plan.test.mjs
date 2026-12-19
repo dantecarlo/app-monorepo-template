@@ -56,13 +56,13 @@ test('the plan of a preset lists what its unchosen capabilities take and changes
   const lines = stdout.split(LINE_BREAK).map((line) => line.trim())
 
   assert.equal(status, 0)
-  for (const capabilityId of unchosen) {
+  unchosen.forEach((capabilityId) => {
     const [file] = prunedFilesOf({ capabilityId })
     assert.ok(
       lines.includes(file),
       `${capabilityId}: ${file} is not listed`
     )
-  }
+  })
   assert.ok(
     lines.some((line) =>
       new RegExp(`^${MAP}:\\d+-\\d+ i18n\\+web-next$`, 'u').test(line)

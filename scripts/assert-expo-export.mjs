@@ -6,30 +6,24 @@ import {
   PLATFORMS
 } from './assert-expo-export.constant.mjs'
 
-const findBundlesForPlatform = (platform) => {
-  const results = []
-
-  const scan = (dir) => {
-    if (!existsSync(dir)) return
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const fullPath = join(dir, entry.name)
-      if (entry.isDirectory()) {
-        scan(fullPath)
-      } else if (BUNDLE_EXTENSIONS.some((ext) => entry.name.endsWith(ext))) {
-        results.push(fullPath)
-      }
-    }
-  }
-
-  scan(join(DIST_DIR, '_expo', 'static', 'js', platform))
-  return results
-}
+// Every bundle file under `dir`, at any depth.
+const findBundles = ({ dir }) =>
+  existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name)
+        if (entry.isDirectory()) return findBundles({ dir: path })
+        return BUNDLE_EXTENSIONS.some((ext) => entry.name.endsWith(ext))
+          ? [path]
+          : []
+      })
+    : []
 
 const failed = PLATFORMS.map((platform) => {
-  const bundles = findBundlesForPlatform(platform)
+  const dir = join(DIST_DIR, '_expo', 'static', 'js', platform)
+  const bundles = findBundles({ dir })
   if (bundles.length === 0) {
     console.error(
-      `[assert-expo-export] FAIL: no .hbc or .bundle found for platform "${platform}" under ${join(DIST_DIR, '_expo', 'static', 'js', platform)}`
+      `[assert-expo-export] FAIL: no .hbc or .bundle found for platform "${platform}" under ${dir}`
     )
     return true
   }
