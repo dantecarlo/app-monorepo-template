@@ -37,6 +37,7 @@ import { registerLayerImportsCases } from './layer-imports.cases.mjs'
 import localRules from './index.mjs'
 import { registerNoDynamicInnerHtmlCases } from './no-dynamic-inner-html.cases.mjs'
 import { registerNoInlineDirectiveCases } from './no-inline-directive.cases.mjs'
+import { registerNoJsxSpreadCases } from './no-jsx-spread.cases.mjs'
 import { registerNoLetCases } from './no-let.cases.mjs'
 import { registerNoLoopCases } from './no-loop.cases.mjs'
 import { registerConstantRulesCases } from './constant-rules.cases.mjs'
@@ -1033,5 +1034,6 @@ registerNoLoopCases()
 registerConstantRulesCases()
 registerTypeAndTitleCases()
 registerSingleObjectParamsCases()
+registerNoJsxSpreadCases()
 registerHardeningCases()
 registerScaffoldCases()

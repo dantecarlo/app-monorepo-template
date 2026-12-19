@@ -8,11 +8,12 @@ export const STANDARDS_FILE = 'docs/code-standards.md'
 
 export const ARCH_SKILL_FILE = '.claude/skills/arch/SKILL.md'
 
-// The local rules of the unit, LINT-02 and LINT-04 to LINT-10.
+// The local rules of the unit, LINT-02 to LINT-10.
 export const HARDENING_LOCAL_RULES = [
   'constant-case',
   'constant-placement',
   'no-inline-directive',
+  'no-jsx-spread',
   'no-let',
   'no-loop',
   'single-object-params',
@@ -20,10 +21,9 @@ export const HARDENING_LOCAL_RULES = [
   'type-placement'
 ]
 
-// The recipe of each check of the unit that is no local rule: a plugin's rule
-// (LINT-03) and the sweep (LINT-11).
+// The recipe of the check of the unit that is no local rule: the sweep
+// (LINT-11).
 export const OTHER_RECIPES = {
-  'react/jsx-props-no-spreading': `${STANDARDS_FILE}#11-no-jsx-prop-spreading`,
   'verify:no-force': `${STANDARDS_FILE}#20-lint-severity-ratchet`
 }
 

@@ -257,6 +257,7 @@ What changes its name or its shape:
 | -------------------------------------------------- | ------------------------------------------------------------ |
 | `local/suffix-contract`                            | `local/constant-placement` and `local/type-placement`, on every file |
 | `local/single-object-params` at `warn`, with lists of allowed names | at `error`, tests and tooling included: the callee, the JSX attribute or a package's type decides |
+| `react/jsx-props-no-spreading`, off in `components/ui` | `local/no-jsx-spread`, `components/ui` included: the same detection, its message naming the fix |
 | `ServiceErrorCodeEnum`, `AnalyticsEventEnum`, `ConsentStatusEnum`, `ObservabilityLevelEnum`, `OriginGuardReasonEnum` of `@app/core` | `SERVICE_ERROR_CODE`, `ANALYTICS_EVENT`, `CONSENT_STATUS`, `OBSERVABILITY_LEVEL`, `ORIGIN_GUARD_REASON`; a real `enum` keeps its name |
 | `scrubPII(value)`                                  | `scrubPII({ input: value })`                                 |
 | `t('auth.title', { count })`                       | `t({ key: 'auth.title', params: { count } })`                |

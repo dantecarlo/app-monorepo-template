@@ -221,6 +221,8 @@ export const BASE_RULES = {
 // spread so they cannot be silently downgraded by a future update.
 // ---------------------------------------------------------------------------
 export const REACT_RULES = {
+  // react/jsx-props-no-spreading, under a message that names the fix.
+  'local/no-jsx-spread': 'error',
   'jsx-a11y/anchor-ambiguous-text': 'error',
   // Every interactive control must expose an accessible label (code-standards:
   // aria-label on icon-only elements). Promoted from warn to a hard error.
@@ -253,7 +255,6 @@ export const REACT_RULES = {
     'error',
     { validStrategies: ['ternary', 'coerce'] }
   ],
-  'react/jsx-props-no-spreading': 'error',
   'react/jsx-sort-props': 'error',
   'react/no-multi-comp': ['error', { ignoreStateless: false }],
   'react/react-in-jsx-scope': 'off'

@@ -1541,6 +1541,7 @@ was being broken with nothing to notice.
 | `local/type-placement`               | every TypeScript file          | §3.1 — a type lives in a `*.type.ts`         |
 | `local/test-each-title`              | everywhere, the root tooling included | §9 — a `test.each` title names its row |
 | `local/no-inline-directive`          | everywhere, the root tooling included | §20 — no comment silences a check     |
+| `local/no-jsx-spread`                | every file the React rules reach | §11 — an element names every prop it takes |
 | `local/no-justifying-comment`        | everywhere                     | §1.2 — comments say what the code does       |
 | `local/logic-in-view`                | views                          | §14a — logic lives in hooks                  |
 | `local/single-use-state`             | views                          | §14a                                         |

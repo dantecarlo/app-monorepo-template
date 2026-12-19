@@ -104,9 +104,12 @@ A comment that names a directive in the middle of its prose is not a directive a
 
 ### Requirement: LINT-03 — No JSX spread, `ui/` included
 
-The ESLint config SHALL set `react/jsx-props-no-spreading` at `error` for every file the React
-rules reach, `src/components/ui/**` included, with no override that switches it off. A block
-names every prop it hands on.
+The ESLint config SHALL set `local/no-jsx-spread` at `error` for every file the React rules reach,
+`src/components/ui/**` included, with no override that switches it off. A block names every prop
+it hands on.
+
+The rule SHALL be `react/jsx-props-no-spreading` in all but its message: it runs the plugin's own
+detection, with the plugin's options, and says what to write instead (LINT-12).
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -114,8 +117,16 @@ names every prop it hands on.
 
 - **GIVEN** a block under the fixture app's `src/components/ui/` that renders `<View {...rest} />`
 - **WHEN** ESLint lints it
-- **THEN** `react/jsx-props-no-spreading` reports it at error
+- **THEN** `local/no-jsx-spread` reports it at error
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a ui block that spreads its props is refused"
+
+#### Scenario: the plugin's rule and this one
+
+- **GIVEN** samples that spread into an HTML tag, a component and a member component, that spread
+  in another place, and that set an option of the plugin
+- **WHEN** both rules lint them
+- **THEN** they report the same nodes under the same message id, and only the text differs
+- **Test:** `eslint-local-rules/no-jsx-spread.cases.mjs` › "reports what the plugin's rule reports: ${name}"
 
 ### Requirement: LINT-04 — No `let`, no `var`
 

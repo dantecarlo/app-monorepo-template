@@ -168,7 +168,7 @@ const FAMILY_CASES = [
   {
     expected: {
       [inFixture({ path: 'components/ui/Panel/Panel.component.tsx' })]: [
-        `${ERROR} react/jsx-props-no-spreading`
+        `${ERROR} local/no-jsx-spread`
       ]
     },
     name: 'a ui block that spreads its props is refused'

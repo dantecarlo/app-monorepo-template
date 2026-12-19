@@ -48,7 +48,7 @@ const plantedNameless = [
 // reported under no rule.
 const OWN_RULES = new Set([
   ...Object.keys(HARDENING_RULES),
-  'react/jsx-props-no-spreading',
+  'local/no-jsx-spread',
   null
 ])
 

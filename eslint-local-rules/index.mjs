@@ -26,6 +26,7 @@ import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
 import { constantCase } from './constant-case.rule.mjs'
 import { constantPlacement } from './constant-placement.rule.mjs'
 import { noInlineDirective } from './no-inline-directive.rule.mjs'
+import { noJsxSpread } from './no-jsx-spread.rule.mjs'
 import { noLet } from './no-let.rule.mjs'
 import { noLoop } from './no-loop.rule.mjs'
 import { singleObjectParams } from './single-object-params.rule.mjs'
@@ -1439,6 +1440,7 @@ const plugin = {
     'no-inline-tailwind-classname': noInlineTailwindClassname,
     'no-empty-id-fallback': noEmptyIdFallback,
     'no-inline-directive': noInlineDirective,
+    'no-jsx-spread': noJsxSpread,
     'no-let': noLet,
     'no-loop': noLoop,
     'no-justifying-comment': noJustifyingComment,

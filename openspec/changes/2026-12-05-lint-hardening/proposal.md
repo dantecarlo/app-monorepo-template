@@ -83,7 +83,7 @@ no member adds an allowlist.
 | Member | Rule or gate | Replaces or extends |
 | ------ | ------------ | ------------------- |
 | 1. No inline directive (LINT-02) | `linterOptions.noInlineConfig` and `local/no-inline-directive` at `error`; the same detector inside `verify:no-force` for the files ESLint does not lint | replaces `@typescript-eslint/ban-ts-comment`, switched off so one rule owns TypeScript directives; settles §20's `reportUnusedDisableDirectives`, since no directive can exist |
-| 2. No JSX spread (LINT-03) | `react/jsx-props-no-spreading` at `error` in every file | extends it to `ui/`: the `UI_COMPONENT_OVERRIDE` of `eslint.rules.mjs` goes |
+| 2. No JSX spread (LINT-03) | `local/no-jsx-spread` at `error` in every file: the detection of `react/jsx-props-no-spreading`, under a message that names the fix (LINT-12) | extends it to `ui/`: the `UI_COMPONENT_OVERRIDE` of `eslint.rules.mjs` goes |
 | 3. Strict ES (LINT-04, LINT-05, LINT-06) | `local/no-let` with `no-var`; `local/no-loop`, which owns every loop shape; `local/constant-placement` | new; `no-var` moves into the base rules for every file, where tseslint set it for TypeScript only; `prefer-const` is not added, as `local/no-let` leaves it nothing |
 | 4. Single-object params (LINT-09) | `local/single-object-params` at `error`, one positional parameter included, tests and `.mjs` included, dictated shapes by callee, by JSX attribute, or by a package's type inside the package's seam | extends the rule; its name lists (`THIRD_PARTY_CALLBACK_NAMES`, `EVENT_PARAM_RE`) go |
 | 5. Force sweep (LINT-11) | `verify:no-force`, a gate step that reads every tracked script, config, workflow, hook, `package.json` script and doc fence with the no-force hook's own readers | extends the hook of `scripts/agent-harness/no-force/` from an agent's commands to files |
@@ -138,7 +138,7 @@ What §21 of `docs/code-standards.md` reads after the change:
 | §4 Naming conventions | lint | `@typescript-eslint/naming-convention` + `local/constant-case` |
 | §5 Single-object params | lint | `local/single-object-params` at `error`, dictated shapes by callee, JSX attribute, or a package's type inside its seam |
 | §9 `test.each` titles | lint | `local/test-each-title` |
-| §11 No JSX prop spreading | lint | `react/jsx-props-no-spreading`, `ui/` included |
+| §11 No JSX prop spreading | lint | `local/no-jsx-spread`, `ui/` included |
 | §20 No inline disable | lint + script | `noInlineConfig` + `local/no-inline-directive`; `verify:no-force` for files ESLint ignores |
 | §20 Severity ratchet | **partial** | no inline directive is possible; `--max-warnings 0` is still missing (out of scope) |
 | §12 One helper per block | script | `verify:structure` reading the contract's `helper` key |

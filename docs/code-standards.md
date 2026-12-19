@@ -618,7 +618,8 @@ Run `pnpm lint:fix` to auto-correct before committing.
 
 ## 11. No JSX Prop Spreading
 
-Every file, a `ui/` block included (`react/jsx-props-no-spreading`,
+Every file, a `ui/` block included (`local/no-jsx-spread`, the detection of
+`react/jsx-props-no-spreading` under a message that names the fix,
 harness/lint-rules LINT-03; the owner, 2026-12-03, translated from Spanish:
 "never ...props… if something is needed it is connected and that's it"). A
 block names each prop it hands on, and its props type declares only those.
@@ -1108,7 +1109,7 @@ This table exists so that difference is visible.
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |
 | §9 `test.each` titles       | lint          | `local/test-each-title`                                             |
 | §10 Auto-sort               | lint          | `simple-import-sort/*`, `perfectionist/sort-*`, `sort-keys`         |
-| §11 No JSX prop spreading   | lint          | `react/jsx-props-no-spreading`, `ui/` included                      |
+| §11 No JSX prop spreading   | lint          | `local/no-jsx-spread`, which is `react/jsx-props-no-spreading` with a message that names the fix; `ui/` included |
 | §12 Component folder casing | script+lint   | `verify:structure`, reading the block layers, entries and casing from the layer contract; `check-file/folder-naming-convention` on every app's `src/components/ui/`, `src/templates/` and `src/providers/` |
 | §12 One helper per block    | script        | `verify:structure`, reading the `helper` key of the layer contract: the one helper of a block, or of a hook of a `hooks/` folder, carries its name; a `lib` folder holds as many as its library needs |
 | §13 Prettier                | **partial**   | `prettier/prettier` on workspace TS/TSX; `format:check` has no task |

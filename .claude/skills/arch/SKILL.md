@@ -297,7 +297,7 @@ wrong and right for each kind of finding.
 | `ALL_CAPS` for a fixed value, camelCase for one made at run time     | `local/constant-case`                     | [§4](../../../docs/code-standards.md#4-typescript-naming-conventions) |
 | One destructured object, even for one parameter                      | `local/single-object-params`              | [§5](../../../docs/code-standards.md#5-single-object-parameters) |
 | A `test.each` title that names its row                               | `local/test-each-title`                   | [§9](../../../docs/code-standards.md#9-tests--test--semantic-queries) |
-| Every prop by its name, never a spread                               | `react/jsx-props-no-spreading`            | [§11](../../../docs/code-standards.md#11-no-jsx-prop-spreading) |
+| Every prop by its name, never a spread                               | `local/no-jsx-spread`                     | [§11](../../../docs/code-standards.md#11-no-jsx-prop-spreading) |
 | The shape a check asks for, never a comment or an option that silences it | `local/no-inline-directive`, `verify:no-force` | [§20](../../../docs/code-standards.md#20-lint-severity-ratchet) |
 
 Check one file before the full gate: `pnpm exec eslint <path>` from the
