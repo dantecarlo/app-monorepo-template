@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-19 at `76582732`
+> **Verified against the code:** 2026-12-19 at `61efc9bd`
 
 ## Purpose
 
