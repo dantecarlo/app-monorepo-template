@@ -54,8 +54,8 @@ what it would remove and move, touching nothing. It starts with `git fetch
 --prune origin`, stopped after 30 s or the seconds
 `PRUNE_WORKTREES_FETCH_SECONDS` names, rounded up to whole milliseconds
 (any value that is not a positive number fails the run before it touches
-anything); a fetch stopped there is ended with every process it started
-(`taskkill /T /F` on Windows, section 3g), skips the prune and the fast-forward, prints one line that says so, under
+anything); a fetch stopped there is ended with every process it started on
+Windows (`taskkill /T /F`, section 3g) and alone on POSIX, skips the prune and the fast-forward, prints one line that says so, under
 `--quiet` too, and exits 0, so a stalled remote holds a merge or a pull for
 that long at most. After the fetch it removes a linked worktree only when
 its branch's upstream is gone, its HEAD is in the default branch (the one
@@ -165,7 +165,7 @@ will always be a constant increment of everything, and if we leave it locked
 it could be a security error in the future; I prefer to prevent that over
 something getting misconfigured by the dependencies, which in the end we can
 fix". It runs through `runBounded` and
-is stopped with its whole tree after 120 s or the seconds
+is stopped, with its whole tree on Windows, after 120 s or the seconds
 `PRUNE_WORKTREES_INSTALL_SECONDS` names, read as the fetch's bound is read
 but only when an install is due: a value that is not a positive number then
 skips the install with the failure line below, and a fast-forward that
@@ -1031,7 +1031,7 @@ priority 1 on 2026-11-20.
 | `.agents/contracts/process-reaper.json`          | The families it may end, the processes it spares, the 60 s grace and the 8 s bound; a rule file |
 | `scripts/agent-harness/reaper/plan.mjs`          | The pure core: from the process list, as data, each process's entry and the trees to end and keep, each with its reason |
 | `scripts/agent-harness/reaper/platform.mjs`      | The adapter: it lists with `Get-CimInstance Win32_Process` on Windows and `ps -eo pid=,ppid=,lstart=,rss=,args=` under `LC_ALL=C` and `TZ=UTC` on POSIX: each absolute `lstart` is a UTC time, the same in every listing and never repeated when a clock falls back, and gives a process its age, its order against its parent and its identity. It ends a tree with `taskkill /PID <pid> /T /F`, or SIGTERM, then after 2 s a second listing and SIGKILL only to each pid still listed with the start time the plan read, none when that listing fails, returns no process or the bound has run out |
-| `scripts/agent-harness/reaper/bounded-child.mjs` | `runBounded`: a child with a time bound, ended with its whole tree at the bound; the worktree pruner's fetch runs through it |
+| `scripts/agent-harness/reaper/bounded-child.mjs` | `runBounded`: a child with a time bound, ended at the bound with its whole tree on Windows and alone on POSIX; the worktree pruner's fetch runs through it |
 | `scripts/agent-harness/reaper/lock.mjs`          | The lock that keeps one killing reaper at a time |
 | `scripts/agent-harness/reaper/reap.mjs`          | The command, `pnpm reap` and `pnpm reap:kill` |
 | `scripts/agent-harness/reaper/session-start.mjs` | The Claude Code `SessionStart` hook |

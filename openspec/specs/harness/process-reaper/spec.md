@@ -502,11 +502,13 @@ a `SessionStart` hook without a matcher into `.claude/settings.json`, and still 
 - **THEN** the process prints its one line and exits 0, never Node's unsettled-await exit 13
 - **Test:** `scripts/agent-harness/reaper/session-start.test.mjs` › "a hung reaper still lets the hook process exit 0 with its one line"
 
-### Requirement: REAP-10 — A child stopped at its bound takes its tree with it
+### Requirement: REAP-10 — A child is stopped at its bound, with its tree on Windows
 
-`runBounded` SHALL run a command with a time bound and, at the bound, end the child's whole tree
-with `signalProcessTree` (`taskkill /T /F` on Windows, the child's signal on POSIX), release its
-pipes and read as timed out. The worktree pruner runs its fetch and its install through it
+`runBounded` SHALL run a command with a time bound and, at the bound, stop the child with
+`signalProcessTree`, release its pipes and read as timed out. On Windows the stop SHALL end the
+child's whole tree (`taskkill /T /F`). On POSIX it SHALL signal the child alone, which is spawned
+without `detached` so that a terminal and a Ctrl-C still reach it, so a process it started may
+outlive it. The worktree pruner runs its fetch and its install through it
 (PRUNE-02 and PRUNE-10 of harness/worktree-pruner).
 
 **Evidence:** `scripts/agent-harness/reaper/bounded-child.mjs:29-78`
@@ -523,6 +525,13 @@ pipes and read as timed out. The worktree pruner runs its fetch and its install 
 - **GIVEN** a node child that starts a node grandchild and waits
 - **WHEN** `runBounded` reaches its bound on Windows
 - **THEN** both the child and the grandchild have ended
+- **Test:** `scripts/agent-harness/reaper/bounded-child.test.mjs` › "a real child stopped at its bound takes the process it started with it on Windows, and ends alone on POSIX"
+
+#### Scenario: a real tree on POSIX
+
+- **GIVEN** a node child that starts a node grandchild and waits
+- **WHEN** `runBounded` reaches its bound on POSIX
+- **THEN** the child has ended and the grandchild still runs
 - **Test:** `scripts/agent-harness/reaper/bounded-child.test.mjs` › "a real child stopped at its bound takes the process it started with it on Windows, and ends alone on POSIX"
 
 ### Requirement: REAP-11 — One killing reaper at a time

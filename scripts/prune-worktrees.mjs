@@ -4,11 +4,11 @@
 // request merged, and that branch, then fast-forwards the main checkout.
 //
 // It starts with `git fetch --prune origin`, stopped after 30 s or the
-// seconds PRUNE_WORKTREES_FETCH_SECONDS names, with every process it
-// started, a remote helper or an ssh command included (`runBounded` of
-// scripts/agent-harness/reaper/, `taskkill /T /F` on Windows); a fetch
-// stopped there skips the prune and the fast-forward, says so in one line
-// and exits 0. After
+// seconds PRUNE_WORKTREES_FETCH_SECONDS names (`runBounded` of
+// scripts/agent-harness/reaper/): on Windows with every process it started,
+// a remote helper or an ssh command included (`taskkill /T /F`), on POSIX
+// alone, so such a process may outlive it. A fetch stopped there skips the
+// prune and the fast-forward, says so in one line and exits 0. After
 // it, the default branch is the one `origin/HEAD` names. A linked worktree
 // is removed only when it is not the main checkout, not the worktree this
 // runs in, not under `.claude/worktrees/` (the Claude app manages those),
@@ -43,8 +43,8 @@
 // so it names a local commit or an untracked file the fast-forward would
 // overwrite, never a file whose timestamp alone changed, and takes no lock
 // in the main checkout. A fast-forward that changes pnpm-lock.yaml then runs
-// `pnpm install` in the main checkout, through `runBounded` and stopped with
-// its tree after 120 s or the seconds PRUNE_WORKTREES_INSTALL_SECONDS names,
+// `pnpm install` in the main checkout, through `runBounded` and stopped as
+// the fetch is after 120 s or the seconds PRUNE_WORKTREES_INSTALL_SECONDS names,
 // so the pinned MCP entries and every other dependency follow the lockfile
 // the checkout now holds; an install that fails or is stopped prints one
 // line with the `pnpm install` to run, and the run still exits 0. An install
@@ -212,8 +212,8 @@ const git = ({ args, cwd, env, trim = true }) => {
 }
 
 // `git fetch --prune origin`, stopped after `seconds`, rounded up to the
-// whole milliseconds Node takes, with every process it started: true when
-// it finished, false when it was stopped. A fetch git fails throws.
+// whole milliseconds Node takes, with every process it started on Windows
+// and alone on POSIX: true when it finished, false when it was stopped. A fetch git fails throws.
 const fetchOrigin = async ({ root, seconds }) => {
   const args = ['fetch', '--quiet', '--prune', REMOTE]
   const run = await runBounded({

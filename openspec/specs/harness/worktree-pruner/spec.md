@@ -74,9 +74,11 @@ prints the decisions a real run carries out, removes and moves nothing, and ends
 ### Requirement: PRUNE-02 — The fetch is bounded, and a stalled one skips the run
 
 The pruner SHALL start with `git fetch --quiet --prune origin` through `runBounded` (harness/
-process-reaper), stopped with every process it started after 30 s or the positive number of
-seconds `PRUNE_WORKTREES_FETCH_SECONDS` names, rounded up to whole milliseconds; any other value
-of the variable, an empty one included, makes the run throw, naming the variable and the value. A
+process-reaper), stopped after 30 s or the positive number of seconds
+`PRUNE_WORKTREES_FETCH_SECONDS` names, rounded up to whole milliseconds; any other value of the
+variable, an empty one included, makes the run throw, naming the variable and the value. On
+Windows the stop SHALL end git with every process it started; on POSIX it SHALL signal git alone,
+so a process git started, such as an ssh command that never answers, may outlive the fetch. A
 fetch that is stopped there SHALL skip the prune and the fast-forward, print one line that says
 so, `--quiet` included, and exit 0. A fetch that fails SHALL throw git's stderr, else the spawn's
 error, else its exit code, never `undefined`.
@@ -95,6 +97,13 @@ error, else its exit code, never `undefined`.
 - **GIVEN** a clone whose remote runs an ssh command that never answers
 - **WHEN** the pruner's fetch is stopped at its bound on Windows
 - **THEN** the run skips and exits 0, and the ssh command git started has ended
+- **Test:** `scripts/prune-worktrees.test.mjs` › "a fetch stopped at its bound ends the processes git started on Windows, and git alone on POSIX"
+
+#### Scenario: the fetch on POSIX
+
+- **GIVEN** a clone whose remote runs an ssh command that never answers
+- **WHEN** the pruner's fetch is stopped at its bound on POSIX
+- **THEN** the run skips and exits 0, and the ssh command git started still runs
 - **Test:** `scripts/prune-worktrees.test.mjs` › "a fetch stopped at its bound ends the processes git started on Windows, and git alone on POSIX"
 
 #### Scenario: a silent fetch failure
@@ -445,8 +454,8 @@ origin --auto`, and moves nothing.
 ### Requirement: PRUNE-10 — A fast-forward that changed the lockfile is followed by a bounded install
 
 After a fast-forward it made that changed `pnpm-lock.yaml`, the pruner SHALL run a plain `pnpm
-install` in the main checkout (through `cmd.exe` on Windows), through `runBounded`, stopped with
-its tree after 120 s or the positive number of seconds `PRUNE_WORKTREES_INSTALL_SECONDS` names,
+install` in the main checkout (through `cmd.exe` on Windows), through `runBounded`, stopped, with
+its tree on Windows and alone on POSIX, after 120 s or the positive number of seconds `PRUNE_WORKTREES_INSTALL_SECONDS` names,
 and read only when such an install is due. An install that fails or is stopped, or a bound that
 is not a positive number when one is due, prints one line, `--quiet` included, with the exit code
 or the bound and the `pnpm install` to run, and leaves the run's exit code at 0. An install that

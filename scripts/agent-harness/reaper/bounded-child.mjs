@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
-// bounded-child — runs one command with a time bound, and at the bound ends
-// the child with every process it started.
+// bounded-child — runs one command with a time bound, and at the bound stops
+// the child: with every process it started on Windows, alone on POSIX.
 //
 // On Windows a killed parent does not take its children with it: a child
 // stopped with `child.kill()`, as Node's own `timeout` option stops it,

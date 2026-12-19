@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
 // bounded-child — `runBounded` runs a command with a time bound and, at the
-// bound, ends the child's whole tree. The bound itself is driven by an
-// injected child; the real tree runs on Windows only, where a killed parent
-// leaves its children running.
+// bound, stops the child, with its whole tree on Windows and alone on POSIX.
+// The bound itself is driven by an injected child, and a real tree runs on
+// each system.
 //
 // Usage:
 //   node --test scripts/agent-harness/reaper/bounded-child.test.mjs
