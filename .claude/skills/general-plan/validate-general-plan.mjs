@@ -34,6 +34,17 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
+import {
+  BOARD_POINTER,
+  CATALOG_HEADER,
+  CATALOG_HEADING,
+  HTML_COMMENT,
+  NOT_FOUND,
+  REQUIRED_FIELDS,
+  REQUIRED_SECTIONS,
+  TICKET_FLOW_MARK
+} from './validate-general-plan.constant.mjs'
+
 const target = process.argv[2]
 
 if (!target) {
@@ -74,8 +85,7 @@ check({
   detail: frontmatterMatch ? '' : 'no leading --- ... --- block found'
 })
 
-const requiredFields = ['project', 'last_updated', 'status']
-for (const field of requiredFields) {
+REQUIRED_FIELDS.forEach((field) => {
   const fieldRegex = new RegExp(`^${field}\\s*:\\s*\\S+`, 'm')
   const present = fieldRegex.test(frontmatter)
   check({
@@ -83,34 +93,20 @@ for (const field of requiredFields) {
     ok: present,
     detail: present ? '' : `missing or empty "${field}:" in frontmatter`
   })
-}
+})
 
 // ---------------------------------------------------------------------------
-// Required section headings — matched on a stable keyword per heading so small
-// title edits (emoji, casing, trailing words) don't break the gate.
+// Required section headings — REQUIRED_SECTIONS holds each one's keyword.
 // ---------------------------------------------------------------------------
 
-const requiredSections = [
-  { label: 'Header & Snapshot', pattern: /^##?\s+.*\bsnapshot\b/im, alt: /general plan/im },
-  { label: 'Status Snapshot', pattern: /^##\s+status snapshot/im },
-  { label: 'Product Vision & Scope', pattern: /^##\s+.*\b(vision|scope)\b/im },
-  { label: 'Current Stack & Architecture', pattern: /^##\s+.*\b(stack|architecture)\b/im },
-  { label: 'What\'s DONE', pattern: /^##\s+.*\bdone\b/im },
-  { label: 'What\'s PENDING', pattern: /^##\s+.*\bpending\b/im },
-  { label: 'Needs from user / owner', pattern: /^##\s+.*\bneeds from\b/im },
-  { label: 'Path to Launch', pattern: /^##\s+.*\blaunch\b/im },
-  { label: 'Technical Details, Conventions & Gotchas', pattern: /^##\s+.*\bgotchas\b/im },
-  { label: 'Risks & Open Decisions', pattern: /^##\s+.*\brisks?\b/im }
-]
-
-for (const section of requiredSections) {
-  const present = section.pattern.test(raw) || (section.alt ? section.alt.test(raw) : false)
+REQUIRED_SECTIONS.forEach(({ alt, label, pattern }) => {
+  const present = pattern.test(raw) || (alt ? alt.test(raw) : false)
   check({
-    name: `Section "${section.label}" present`,
+    name: `Section "${label}" present`,
     ok: present,
-    detail: present ? '' : `no heading matched for "${section.label}"`
+    detail: present ? '' : `no heading matched for "${label}"`
   })
-}
+})
 
 // ---------------------------------------------------------------------------
 // Non-empty section bodies — the heading must be followed by real content
@@ -151,15 +147,9 @@ check({
 // tickets in its catalog and points its pending work at the board.
 // ---------------------------------------------------------------------------
 
-const TICKET_FLOW_LAYER = resolve(dirname(absPath), 'process', 'ticket-flow.md')
-const BOARD_POINTER = 'process/ticket-flow.md'
-const CATALOG_HEADING = '## Closed Ticket Catalog'
-const CATALOG_HEADER = ['Ticket', 'Title', 'Type', 'Version', 'Closed', 'Pull request']
-const TICKET_FLOW_MARK = '(ticket flow)'
-const NOT_FOUND = -1
-const HTML_COMMENT = /<!--[\s\S]*?-->/gu
+const ticketFlowLayer = resolve(dirname(absPath), 'process', 'ticket-flow.md')
 
-const hasTicketFlow = existsSync(TICKET_FLOW_LAYER) && statSync(TICKET_FLOW_LAYER).isFile()
+const hasTicketFlow = existsSync(ticketFlowLayer) && statSync(ticketFlowLayer).isFile()
 
 // The lines under the first heading the pattern matches, up to the next
 // "## " heading, from the plan's text with its HTML comments removed; null
@@ -225,13 +215,13 @@ if (hasTicketFlow) {
 // Report.
 // ---------------------------------------------------------------------------
 
-for (const { name, ok, detail } of results) {
+results.forEach(({ name, ok, detail }) => {
   if (ok) {
     console.log(`PASS — ${name}`)
   } else {
     console.error(`FAIL — ${name}${detail ? ` (${detail})` : ''}`)
   }
-}
+})
 
 const failed = results.filter((r) => !r.ok)
 

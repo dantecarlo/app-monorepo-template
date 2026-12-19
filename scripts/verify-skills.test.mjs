@@ -21,7 +21,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { GENERAL_PLAN_CHECKS } from '../.claude/skills/general-plan/validate-general-plan.test.mjs'
+import { generalPlanChecks } from '../.claude/skills/general-plan/validate-general-plan.test.mjs'
 import { registerCases, runCases } from './gate/cases.mjs'
 import { blindGate } from './gate/gate.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
@@ -1910,7 +1910,7 @@ const checks = [
 
 registerCases({
   cases,
-  checks: [...checks, ...GENERAL_PLAN_CHECKS],
+  checks: [...checks, ...generalPlanChecks],
   gate,
   meta: import.meta
 })
