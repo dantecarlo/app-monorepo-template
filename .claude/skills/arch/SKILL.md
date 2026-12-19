@@ -284,6 +284,28 @@ third-party library callbacks (a wrapper's `onSuccess`, MSW handlers).
 
 ---
 
+## 9a. Recipes of the Hardening Rules
+
+Each rule reports at `error` in every file, tests and the root tooling
+included. Write the shape on the left the first time; the recipe shows it
+wrong and right for each kind of finding.
+
+| Write                                                                | Rule                                      | Recipe |
+| -------------------------------------------------------------------- | ----------------------------------------- | ------ |
+| A `const` bound once, an array method for a loop, `runSequentially` for awaits in sequence | `local/no-let`, `local/no-loop` | [§1.1](../../../docs/code-standards.md#11-es6-over-es5) |
+| Every type in `*.type.ts`, every fixed value in `*.constant.ts`      | `local/type-placement`, `local/constant-placement` | [§3.1](../../../docs/code-standards.md#31-type-placement) |
+| `ALL_CAPS` for a fixed value, camelCase for one made at run time     | `local/constant-case`                     | [§4](../../../docs/code-standards.md#4-typescript-naming-conventions) |
+| One destructured object, even for one parameter                      | `local/single-object-params`              | [§5](../../../docs/code-standards.md#5-single-object-parameters) |
+| A `test.each` title that names its row                               | `local/test-each-title`                   | [§9](../../../docs/code-standards.md#9-tests--test--semantic-queries) |
+| Every prop by its name, never a spread                               | `react/jsx-props-no-spreading`            | [§11](../../../docs/code-standards.md#11-no-jsx-prop-spreading) |
+| The shape a check asks for, never a comment or an option that silences it | `local/no-inline-directive`, `verify:no-force` | [§20](../../../docs/code-standards.md#20-lint-severity-ratchet) |
+
+Check one file before the full gate: `pnpm exec eslint <path>` from the
+repository root, and `pnpm verify:no-force --path <path>` for a script, a
+config, a workflow or a doc.
+
+---
+
 ## 10. Tailwind Classes in Constants (no inline class strings)
 
 ```typescript

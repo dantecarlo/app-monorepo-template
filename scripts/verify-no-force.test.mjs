@@ -14,7 +14,10 @@ import { join } from 'node:path'
 import { registerCases, runCases } from './gate/cases.mjs'
 import { blindGate } from './gate/gate.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
-import { REGISTERED_EXCEPTIONS } from './no-force-sweep.constant.mjs'
+import {
+  REGISTERED_EXCEPTIONS,
+  SWEEP_FIX
+} from './no-force-sweep.constant.mjs'
 import { gate } from './verify-no-force.mjs'
 import { REPO_ROOT } from './verify-no-force.constant.mjs'
 
@@ -86,6 +89,22 @@ export const cases = [
     context: () => files({
       list: [
         {
+          path: 'scripts/commit.mjs',
+          text: [
+            "import { spawnSync } from 'node:child_process'",
+            "spawnSync('git', ['commit', '-m', 'x'], { env: { HUSKY: '0' } })",
+            '// @ts-nocheck'
+          ].join('\n')
+        }
+      ]
+    }),
+    expected: 2,
+    name: 'a hook switched off for a process and an inline directive are refused'
+  },
+  {
+    context: () => files({
+      list: [
+        {
           path: 'scripts/agent-harness/reaper/platform.mjs',
           text: "spawnSync('taskkill', ['/T', '/F', '/PID', pid])"
         },
@@ -138,6 +157,26 @@ const runSweep = ({ args }) =>
   })
 
 const checks = [
+  {
+    name: 'every finding says what to do instead',
+    run: () => {
+      const findings = cases.flatMap(({ context }) => gate.run(context()))
+      const fixes = Object.values(SWEEP_FIX)
+      assert.deepEqual(
+        findings.filter(
+          (finding) => !fixes.some((fix) => finding.endsWith(`: ${fix}`))
+        ),
+        []
+      )
+      assert.deepEqual(
+        fixes.filter(
+          (fix) => !findings.some((finding) => finding.endsWith(`: ${fix}`))
+        ),
+        [],
+        'a fix no case shows'
+      )
+    }
+  },
   {
     name: 'the cases fail against a blind gate',
     run: () =>

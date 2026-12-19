@@ -73,7 +73,7 @@ export const gate = defineGate({
     files.flatMap(({ path, text }) =>
       sweepFile({ path, text })
         .filter((finding) => !isRegistered({ finding, path }))
-        .map(({ detail, line }) => `${path}:${line} — ${detail}`)
+        .map(({ detail, fix, line }) => `${path}:${line} — ${detail}: ${fix}`)
     )
 })
 

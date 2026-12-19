@@ -69,6 +69,22 @@ export const HUSKY_OFF = Object.freeze({ key: 'HUSKY', value: '0' })
 
 export const FORCE_KEY = 'force'
 
+// What each finding says to do instead (harness/lint-rules LINT-12).
+export const SWEEP_FIX = Object.freeze({
+  DIRECTIVE:
+    'remove the comment and fix what it hides, in the shape the check asks for',
+  FORCE:
+    'drop the option, read what it overrides and fix that cause',
+  FORCE_TRUE:
+    'drop `force: true` and fix what it overrides; a path that may already be gone goes through `removePath` of `@app/tooling/remove-path`',
+  HUSKY: "drop `HUSKY: '0'` and fix what the hook refuses",
+  SKIPPED_TEST:
+    'run the test: a case that differs by system asserts what each one does, and one that tests nothing is deleted',
+  UNREADABLE:
+    'write it as a concrete command the reader parses, or tag an example that is no command as `text`',
+  WORKFLOW: 'remove the key and fix the step that fails'
+})
+
 // The registered exceptions of the LAW, each only in the files its glob names.
 export const REGISTERED_EXCEPTIONS = Object.freeze([
   {

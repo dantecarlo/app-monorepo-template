@@ -33,6 +33,7 @@ import {
   SKIP_MEMBERS,
   SKIP_OPTIONS,
   SKIPPED_TEST_NAMES,
+  SWEEP_FIX,
   TEST_FUNCTIONS,
   WORKFLOW_SKIP_KEY
 } from './no-force-sweep.constant.mjs'
@@ -52,6 +53,7 @@ const commandFindings = ({ command, language, line }) => {
     return [
       {
         detail: `a command the no-force reader cannot read: ${verdict.unreadable}`,
+        fix: SWEEP_FIX.UNREADABLE,
         line
       }
     ]
@@ -59,6 +61,7 @@ const commandFindings = ({ command, language, line }) => {
   return [
     {
       detail: `${verdict.program} ${verdict.option}`,
+      fix: SWEEP_FIX.FORCE,
       line:
         line - 1 + lineAt({ index: command.indexOf(verdict.option), text: command }),
       option: verdict.option,
@@ -125,7 +128,11 @@ const workflowFindings = ({ text }) => {
   const skips = workflowNodes({ node: root })
     .filter(({ key }) => key === WORKFLOW_SKIP_KEY)
     .filter((node) => valueOf({ node }) !== 'false')
-    .map(({ line }) => ({ detail: `${WORKFLOW_SKIP_KEY}: true`, line: line + 1 }))
+    .map(({ line }) => ({
+      detail: `${WORKFLOW_SKIP_KEY}: true`,
+      fix: SWEEP_FIX.WORKFLOW,
+      line: line + 1
+    }))
   const runs = scriptsOf({ node: root }).flatMap((lines) =>
     commandFindings({
       command: lines.map(({ text: content }) => content).join('\n'),
@@ -289,16 +296,38 @@ const callFindings = ({ call, source }) => {
       : null
   return [
     ...(forced
-      ? [{ detail: `${callee} force: true`, line, option: 'force: true', program: callee }]
+      ? [
+          {
+            detail: `${callee} force: true`,
+            fix: SWEEP_FIX.FORCE_TRUE,
+            line,
+            option: 'force: true',
+            program: callee
+          }
+        ]
       : []),
     ...(command === null
       ? []
       : commandFindings({ command, language: LANGUAGE.BASH, line })),
     ...(command !== null && huskyOffIn({ call })
-      ? [{ detail: `${callee} HUSKY=0`, line, option: 'HUSKY=0', program: callee }]
+      ? [
+          {
+            detail: `${callee} HUSKY=0`,
+            fix: SWEEP_FIX.HUSKY,
+            line,
+            option: 'HUSKY=0',
+            program: callee
+          }
+        ]
       : []),
     ...(isCall && isSkippedTest({ call })
-      ? [{ detail: `a skipped test: ${callee}`, line }]
+      ? [
+          {
+            detail: `a skipped test: ${callee}`,
+            fix: SWEEP_FIX.SKIPPED_TEST,
+            line
+          }
+        ]
       : [])
   ]
 }
@@ -329,6 +358,7 @@ const directiveFindings = ({ nodes, text }) =>
       : [
           {
             detail: `an inline ${found.kind} directive: ${found.directive}`,
+            fix: SWEEP_FIX.DIRECTIVE,
             line: lineAt({ index: pos, text })
           }
         ]
@@ -369,8 +399,9 @@ const readers = [
 export const isSwept = ({ path }) => readers.some(({ kind }) => kind.test(path))
 
 /**
- * Every force or skip a tracked file holds, as `{ detail, line, option?,
- * program? }`; `path` is relative to the repository root, with `/`.
+ * Every force or skip a tracked file holds, as `{ detail, fix, line, option?,
+ * program? }`, `fix` being what to do instead; `path` is relative to the
+ * repository root, with `/`.
  */
 export const sweepFile = ({ path, text }) =>
   readers.find(({ kind }) => kind.test(path))?.read({ path, text }) ?? []
