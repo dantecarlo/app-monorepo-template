@@ -523,7 +523,7 @@ pipes and read as timed out. The worktree pruner runs its fetch and its install 
 - **GIVEN** a node child that starts a node grandchild and waits
 - **WHEN** `runBounded` reaches its bound on Windows
 - **THEN** both the child and the grandchild have ended
-- **Test:** `scripts/agent-harness/reaper/bounded-child.test.mjs` › "on Windows a child stopped at its bound takes the process it started with it"
+- **Test:** `scripts/agent-harness/reaper/bounded-child.test.mjs` › "a real child stopped at its bound takes the process it started with it on Windows, and ends alone on POSIX"
 
 ### Requirement: REAP-11 — One killing reaper at a time
 

@@ -8,10 +8,11 @@ export declare const TREE_SPAWN_OPTIONS: Readonly<{ detached: boolean }>
  * without them receives `signal` alone, and a descendant that left the group
  * is not reached. On Windows taskkill is stopped after 5 s.
  * Returns false only when the tree could not be signalled and the child is
- * still running.
+ * still running. `platform` is injected by tests.
  */
 export declare const signalProcessTree: (params: {
   child: { kill: (signal?: NodeJS.Signals) => boolean; pid?: number }
+  platform?: NodeJS.Platform
   signal: NodeJS.Signals
   wait?: boolean
 }) => boolean

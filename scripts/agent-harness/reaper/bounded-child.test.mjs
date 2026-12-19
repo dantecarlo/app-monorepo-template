@@ -117,28 +117,26 @@ const parentSource = [
   'setInterval(() => {}, 1000)'
 ].join('\n')
 
-test(
-  'on Windows a child stopped at its bound takes the process it started with it',
-  {
-    skip:
-      !isWindows &&
-      "a POSIX child keeps its signal alone; CI's windows-process-trees job runs this"
-  },
-  async () => {
-    const started = { pids: [] }
-    try {
-      const result = await runBounded({
-        args: ['-e', parentSource],
-        command: process.execPath,
-        timeoutMs: TREE_BOUND_MS
-      })
-      const grandchild = Number(result.stdout.trim())
-      assert.ok(Number.isInteger(grandchild) && grandchild > 0, result.stdout)
-      started.pids = [result.pid, grandchild]
-      assert.equal(result.timedOut, true)
-      assert.equal(await endedWithin({ pids: started.pids }), true)
-    } finally {
-      started.pids.filter((pid) => isRunning({ pid })).forEach((pid) => process.kill(pid))
-    }
+// The signal reaches the child alone on POSIX, so there the process it
+// started still runs once the child has ended; `finally` ends it.
+test('a real child stopped at its bound takes the process it started with it on Windows, and ends alone on POSIX', async () => {
+  const started = { pids: [] }
+  try {
+    const result = await runBounded({
+      args: ['-e', parentSource],
+      command: process.execPath,
+      timeoutMs: TREE_BOUND_MS
+    })
+    const grandchild = Number(result.stdout.trim())
+    assert.ok(Number.isInteger(grandchild) && grandchild > 0, result.stdout)
+    started.pids = [result.pid, grandchild]
+    assert.equal(result.timedOut, true)
+    assert.equal(await endedWithin({ pids: [result.pid] }), true)
+    const grandchildEnded = isWindows
+      ? await endedWithin({ pids: [grandchild] })
+      : !isRunning({ pid: grandchild })
+    assert.equal(grandchildEnded, isWindows)
+  } finally {
+    started.pids.filter((pid) => isRunning({ pid })).forEach((pid) => process.kill(pid))
   }
-)
+})

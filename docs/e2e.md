@@ -170,7 +170,7 @@ default ignores pass: one with any line that starts `Merge pull request`,
 `Reapply`, `fixup!`, `squash!` or `amend!`, or a version alone), both blocking;
 six runtime jobs, `expo-health`, `mobile-export`, `web-render`, `e2e`,
 `responsive` and `mobile-web`; and `windows-process-trees`, which runs the
-Windows-only process-tree cases and the reaper suite on `windows-latest`. Every
+process-tree, reaper and worktree-pruner suites on `windows-latest`. Every
 job blocks: none carries `continue-on-error`, which would skip the check its
 failure is (the LAW "A check is never forced or skipped", `AGENTS.md`). The six
 runtime jobs had passed in their last six runs when they became blocking.

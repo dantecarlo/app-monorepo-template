@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
-// ci-windows — a test case that skips on POSIX because it only means
-// something on Windows is a skipped check unless CI runs it on Windows (the
-// LAW "A check is never forced or skipped", AGENTS.md). Every tracked test
-// file whose `skip:` tests `process.platform !== 'win32'` or `!isWindows`
-// must be run by a step of the `windows-process-trees` job of
+// ci-windows — a test case that expects something else on Windows proves that
+// half only where CI runs it on Windows. No case skips (the LAW "A check is
+// never forced or skipped", AGENTS.md; `verify:no-force` refuses one), so a
+// case that differs by system runs on each and asserts what that system does.
+// Every tracked test file that compares `process.platform` with win32 must be
+// run by a step of the `windows-process-trees` job of
 // `.github/workflows/ci.yml`: a `node --test <file>` naming it, or a
 // `pnpm <script>` whose root package.json script does.
 //
-// Not covered: a skip spelled another way (`os.platform()`, a variable of
-// another name), and whether the case asserts what its title says.
+// Not covered: a platform read another way (`os.platform()`), and whether the
+// case asserts what its title says.
 //
 // Usage:
 //   node --test scripts/ci-windows.test.mjs
@@ -26,21 +27,20 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const WORKFLOW = '.github/workflows/ci.yml'
 const JOB = 'windows-process-trees'
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u
-const WINDOWS_SKIP =
-  /skip:\s*(?:process\.platform\s*!==\s*['"]win32['"]|!(?:IS_WINDOWS|isWindows)\b)/u
+const PLATFORM_BRANCH = /process\.platform\s*[!=]==\s*['"]win32['"]/u
 const NODE_TEST = /\bnode\s+--test\s+(?<files>[^&|;]+)/gu
 const PNPM_SCRIPT = /^pnpm\s+(?:run\s+)?(?<script>[\w:.-]+)\s*$/u
 const RUN = /^\s+run:\s*(?<command>.+)$/u
 const JOB_START = /^ {2}(?<name>[\w-]+):\s*$/u
 const STAR = '*'
 
-/** The tracked test files whose cases skip everywhere but Windows. */
-export const windowsOnlyTests = ({ root }) =>
+/** The tracked test files with a case that differs on Windows. */
+export const platformTests = ({ root }) =>
   spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
     .stdout.split('\0')
     .filter((path) => TEST_FILE.test(path) && existsSync(join(root, path)))
     .filter((path) =>
-      WINDOWS_SKIP.test(readFileSync(join(root, path), 'utf8'))
+      PLATFORM_BRANCH.test(readFileSync(join(root, path), 'utf8'))
     )
     .sort()
 
@@ -89,15 +89,13 @@ export const filesRun = ({ commands, root, scripts }) =>
 const readScripts = ({ root }) =>
   JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts
 
-test('the scan finds the Windows-only cases this repository holds', () => {
-  const found = windowsOnlyTests({ root: ROOT })
-  for (const path of [
+test('the scan finds the cases of this repository that differ on Windows', () => {
+  const found = platformTests({ root: ROOT })
+  ;[
     'packages/tooling/src/__tests__/process-tree.test.mjs',
     'scripts/agent-harness/reaper/bounded-child.test.mjs',
     'scripts/prune-worktrees.test.mjs'
-  ]) {
-    assert.ok(found.includes(path), `${path} is found`)
-  }
+  ].forEach((path) => assert.ok(found.includes(path), `${path} is found`))
   assert.ok(!found.includes('scripts/ci-windows.test.mjs'))
 })
 
@@ -119,7 +117,7 @@ test('a pnpm script and a glob are read through to the files they run', () => {
   )
 })
 
-test(`every Windows-only case runs in CI's ${JOB} job`, () => {
+test(`every case that differs on Windows runs in CI's ${JOB} job`, () => {
   const run = new Set(
     filesRun({
       commands: jobCommands({
@@ -130,12 +128,12 @@ test(`every Windows-only case runs in CI's ${JOB} job`, () => {
       scripts: readScripts({ root: ROOT })
     })
   )
-  const missing = windowsOnlyTests({ root: ROOT }).filter(
+  const missing = platformTests({ root: ROOT }).filter(
     (path) => !run.has(path)
   )
   assert.deepEqual(
     missing,
     [],
-    `${missing.join(', ')} skip on POSIX, and no ${JOB} step runs them`
+    `${missing.join(', ')} expect something else on Windows, and no ${JOB} step runs them`
   )
 })

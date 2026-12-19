@@ -762,7 +762,9 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Worktree pruner         | `scripts/prune-worktrees.mjs`, `.husky/post-merge` | Removes merged worktrees nothing in them would be lost from, records a folder a removal left, then fast-forwards the main checkout, installs when that changes `pnpm-lock.yaml`, and finishes the orphan folders under the worktree root with `--finish-orphans` or its marker (`pnpm worktrees:prune`, run by `post-merge`) |
 | Worktree pruner detector | `scripts/prune-worktrees.detect.mjs` | Pure reading of what git printed and every decision and line behind `worktrees:prune` |
 | Worktree pruner tests   | `scripts/prune-worktrees.test.mjs` | Every reason to keep a worktree, the fast-forward and its refusals, the install after one that changes the lockfile, the orphan folders and the leftover record, and the real `post-merge` over scratch repositories (`pnpm worktrees:prune:test`) |
-| Windows CI coverage     | `scripts/ci-windows.test.mjs` | Every test case that skips on POSIX because it means something only on Windows is run by a step of CI's `windows-process-trees` job (`pnpm ci-windows:test`) |
+| Windows CI coverage     | `scripts/ci-windows.test.mjs` | Every test file with a case that differs on Windows is run by a step of CI's `windows-process-trees` job (`pnpm ci-windows:test`) |
+| No-force sweep          | `scripts/verify-no-force.mjs`, `scripts/no-force-sweep.detect.mjs` | No tracked file forces or skips a check: scripts, git hooks, CI workflows, JSON configs, shell fences of the docs, and JavaScript and TypeScript source (`pnpm verify:no-force`, `--path <file>` for one file) |
+| No-force sweep tests    | `scripts/verify-no-force.test.mjs` | Every force and skip planted in each kind of file, the registered exceptions held to `AGENTS.md`, and one run over this repository (`pnpm verify:no-force:test`) |
 
 <!-- endregion template-maintainer -->
 

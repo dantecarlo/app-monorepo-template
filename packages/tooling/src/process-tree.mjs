@@ -18,8 +18,6 @@ import {
   WINDOWS_PLATFORM
 } from './process-tree.constant.mjs'
 
-const isWindows = process.platform === WINDOWS_PLATFORM
-
 // The spawn options whose children this module can end as a tree.
 export { TREE_SPAWN_OPTIONS } from './process-tree.constant.mjs'
 
@@ -42,13 +40,19 @@ const isRunning = ({ pid }) => {
  * With `wait`, the call returns once Windows' taskkill has, and the tree has
  * ended; without it, taskkill runs in the background. Either way taskkill is
  * stopped after 5 s. An `exit` handler completes only synchronous work.
+ * `platform` is injected by tests.
  *
  * Returns false only when the tree could not be signalled and the child is
  * still running; a child that never started, or already ended, returns true.
  */
-export const signalProcessTree = ({ child, signal, wait = false }) => {
+export const signalProcessTree = ({
+  child,
+  platform = process.platform,
+  signal,
+  wait = false
+}) => {
   if (child.pid === undefined) return true
-  if (isWindows) {
+  if (platform === WINDOWS_PLATFORM) {
     const args = ['/pid', String(child.pid), '/T', '/F']
     if (!wait) {
       execFile(

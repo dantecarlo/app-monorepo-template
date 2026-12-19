@@ -95,7 +95,7 @@ error, else its exit code, never `undefined`.
 - **GIVEN** a clone whose remote runs an ssh command that never answers
 - **WHEN** the pruner's fetch is stopped at its bound on Windows
 - **THEN** the run skips and exits 0, and the ssh command git started has ended
-- **Test:** `scripts/prune-worktrees.test.mjs` › "on Windows a fetch stopped at its bound ends the processes git started"
+- **Test:** `scripts/prune-worktrees.test.mjs` › "a fetch stopped at its bound ends the processes git started on Windows, and git alone on POSIX"
 
 #### Scenario: a silent fetch failure
 

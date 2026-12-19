@@ -1479,66 +1479,64 @@ const isRunning = ({ pid }) => {
   }
 }
 
-test(
-  'on Windows a fetch stopped at its bound ends the processes git started',
-  {
-    skip:
-      process.platform !== 'win32' &&
-      "on POSIX the bound stops git alone; CI's windows-process-trees job runs this"
-  },
-  async () => {
-    const { main, paths } = mergedWorktrees({
-      branches: ['feat/stalled-ssh'],
-      hook: false
+// Polls every POLL_MS until the process has ended, for ENDED_WITHIN_MS at most.
+const endedWithin = async ({ pid, waited = 0 }) => {
+  if (!isRunning({ pid })) return true
+  if (waited >= ENDED_WITHIN_MS) return false
+  await new Promise((done) => setTimeout(done, POLL_MS))
+  return endedWithin({ pid, waited: waited + POLL_MS })
+}
+
+// On POSIX the bound stops git alone, so the ssh command still runs once the
+// pruner has returned; `finally` ends it.
+test('a fetch stopped at its bound ends the processes git started on Windows, and git alone on POSIX', async () => {
+  const isWindows = process.platform === 'win32'
+  const { main, paths } = mergedWorktrees({
+    branches: ['feat/stalled-ssh'],
+    hook: false
+  })
+  const scratch = scratchRoot({ prefix: 'prune-ssh-' })
+  const stall = join(scratch, 'stalled-ssh.cjs')
+  const pidFile = join(scratch, 'ssh.pid')
+  writeFileSync(stall, STALLED_SSH_SOURCE)
+  git({
+    args: [
+      'config',
+      'core.sshCommand',
+      [process.execPath, stall, pidFile]
+        .map((path) => `"${forward({ path })}"`)
+        .join(' ')
+    ],
+    cwd: main
+  })
+  git({ args: ['config', 'ssh.variant', 'simple'], cwd: main })
+  git({
+    args: ['remote', 'set-url', 'origin', `ssh://${LOOPBACK}/origin.git`],
+    cwd: main
+  })
+  const ssh = { pid: undefined }
+  try {
+    const run = spawnSync(process.execPath, [SCRIPT, '--quiet'], {
+      cwd: main,
+      encoding: 'utf8',
+      env: { ...gitFreeEnv(), [FETCH_SECONDS_VARIABLE]: SSH_BOUND_SECONDS },
+      timeout: STALL_GUARD_MS
     })
-    const scratch = scratchRoot({ prefix: 'prune-ssh-' })
-    const stall = join(scratch, 'stalled-ssh.cjs')
-    const pidFile = join(scratch, 'ssh.pid')
-    writeFileSync(stall, STALLED_SSH_SOURCE)
-    const quoted = (path) => `"${forward({ path })}"`
-    git({
-      args: [
-        'config',
-        'core.sshCommand',
-        [process.execPath, stall, pidFile].map(quoted).join(' ')
-      ],
-      cwd: main
-    })
-    git({ args: ['config', 'ssh.variant', 'simple'], cwd: main })
-    git({
-      args: ['remote', 'set-url', 'origin', `ssh://${LOOPBACK}/origin.git`],
-      cwd: main
-    })
-    const ssh = { pid: undefined }
-    try {
-      const run = spawnSync(process.execPath, [SCRIPT, '--quiet'], {
-        cwd: main,
-        encoding: 'utf8',
-        env: { ...gitFreeEnv(), [FETCH_SECONDS_VARIABLE]: SSH_BOUND_SECONDS },
-        timeout: STALL_GUARD_MS
-      })
-      assert.ok(existsSync(pidFile), `the ssh command never started: ${run.stderr}`)
-      ssh.pid = Number(readFileSync(pidFile, 'utf8'))
-      assert.equal(run.status, EXIT_OK, `${run.error ?? ''} ${run.stderr}`)
-      assert.match(run.stdout, /skipped: git fetch --prune origin did not finish/u)
-      assert.ok(existsSync(paths['feat/stalled-ssh']))
-      const wait = { waited: 0 }
-      while (isRunning({ pid: ssh.pid }) && wait.waited < ENDED_WITHIN_MS) {
-        await new Promise((done) => setTimeout(done, POLL_MS))
-        wait.waited += POLL_MS
-      }
-      assert.equal(
-        isRunning({ pid: ssh.pid }),
-        false,
-        `ssh command ${ssh.pid} still runs`
-      )
-    } finally {
-      if (ssh.pid !== undefined && isRunning({ pid: ssh.pid })) {
-        process.kill(ssh.pid)
-      }
+    assert.ok(existsSync(pidFile), `the ssh command never started: ${run.stderr}`)
+    ssh.pid = Number(readFileSync(pidFile, 'utf8'))
+    assert.equal(run.status, EXIT_OK, `${run.error ?? ''} ${run.stderr}`)
+    assert.match(run.stdout, /skipped: git fetch --prune origin did not finish/u)
+    assert.ok(existsSync(paths['feat/stalled-ssh']))
+    const sshEnded = isWindows
+      ? await endedWithin({ pid: ssh.pid })
+      : !isRunning({ pid: ssh.pid })
+    assert.equal(sshEnded, isWindows, `the ssh command is ${ssh.pid}`)
+  } finally {
+    if (ssh.pid !== undefined && isRunning({ pid: ssh.pid })) {
+      process.kill(ssh.pid)
     }
   }
-)
+})
 
 test('a fetch that fails with nothing on stderr names its error or its exit code, never undefined', () => {
   const args = ['fetch', '--quiet', '--prune', 'origin']

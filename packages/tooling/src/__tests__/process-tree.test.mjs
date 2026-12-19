@@ -89,32 +89,29 @@ test('a child that never started has nothing to end', () => {
 
 // taskkill itself can hang; the module's own child_process calls are
 // replaced, through the builtin's live bindings, to read what they are given.
-test(
-  'on Windows taskkill is bounded at 5 s, waited for or not',
-  {
-    skip:
-      !isWindows &&
-      "taskkill runs on Windows only; CI's windows-process-trees job runs this"
-  },
-  () => {
-    const seen = []
-    const record = ({ name }) =>
-      mock.method(childProcess, name, (file, args, options) => {
-        seen.push({ file, name, timeout: options.timeout })
-      })
-    const mocks = [record({ name: 'execFileSync' }), record({ name: 'execFile' })]
-    syncBuiltinESMExports()
-    try {
-      const child = { kill: () => true, pid: 2_147_483_000 }
-      signalProcessTree({ child, signal: 'SIGTERM', wait: true })
-      signalProcessTree({ child, signal: 'SIGTERM', wait: false })
-    } finally {
-      mocks.forEach((one) => one.mock.restore())
-      syncBuiltinESMExports()
+// The platform is injected, so the case runs on every system.
+test('on Windows taskkill is bounded at 5 s, waited for or not', () => {
+  const seen = []
+  const record = ({ name }) =>
+    mock.method(childProcess, name, (file, args, options) => {
+      seen.push({ file, name, timeout: options.timeout })
+    })
+  const mocks = [record({ name: 'execFileSync' }), record({ name: 'execFile' })]
+  syncBuiltinESMExports()
+  try {
+    const call = {
+      child: { kill: () => true, pid: 2_147_483_000 },
+      platform: 'win32',
+      signal: 'SIGTERM'
     }
-    assert.deepEqual(seen, [
-      { file: 'taskkill', name: 'execFileSync', timeout: KILL_BOUND_MS },
-      { file: 'taskkill', name: 'execFile', timeout: KILL_BOUND_MS }
-    ])
+    signalProcessTree({ ...call, wait: true })
+    signalProcessTree({ ...call, wait: false })
+  } finally {
+    mocks.forEach((one) => one.mock.restore())
+    syncBuiltinESMExports()
   }
-)
+  assert.deepEqual(seen, [
+    { file: 'taskkill', name: 'execFileSync', timeout: KILL_BOUND_MS },
+    { file: 'taskkill', name: 'execFile', timeout: KILL_BOUND_MS }
+  ])
+})

@@ -286,6 +286,21 @@
       "blind": "exported-cases"
     },
     {
+      "id": "verify:no-force:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "verify:no-force",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds",
+      "blind": "exported-cases"
+    },
+    {
       "id": "verify:unicode-safety:test",
       "capability": "core",
       "stage": "repository",
