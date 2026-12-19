@@ -1534,12 +1534,18 @@ was being broken with nothing to notice.
 | `local/adapter-only-in-wrapper`      | hooks and views                | §14 — a service adapter is only a wrapper's `adapter` option |
 | `local/no-empty-id-fallback`         | `apps/*/src/**`                | §14 — an id not known yet stays undefined, never `''` |
 | `local/seam-type-vendor-free`        | `apps/*/src/lib/**/*.type.ts`  | §23 — a seam's public types import no vendor |
-| `local/suffix-contract`              | views and hooks                | §3.1 — types live in the block's `*.type.ts` |
+| `local/no-let`, `no-var`             | everywhere, the root tooling included | §1.1 — a value is bound once          |
+| `local/no-loop`                      | everywhere, the root tooling included | §1.1 — an array method, or `runSequentially` for awaits in order |
+| `local/constant-placement`           | everywhere, the root tooling included | §3.1 — a module constant lives in a `*.constant.*` file |
+| `local/constant-case`                | everywhere, the root tooling included | §4 — `UPPER_CASE` for a fixed value, camelCase for behaviour |
+| `local/type-placement`               | every TypeScript file          | §3.1 — a type lives in a `*.type.ts`         |
+| `local/test-each-title`              | everywhere, the root tooling included | §9 — a `test.each` title names its row |
+| `local/no-inline-directive`          | everywhere, the root tooling included | §20 — no comment silences a check     |
 | `local/no-justifying-comment`        | everywhere                     | §1.2 — comments say what the code does       |
 | `local/logic-in-view`                | views                          | §14a — logic lives in hooks                  |
 | `local/single-use-state`             | views                          | §14a                                         |
 | `local/no-inline-tailwind-classname` | views                          | Classes live in `*.style.ts`                 |
-| `local/single-object-params`         | everywhere                     | Rule 5                                       |
+| `local/single-object-params`         | everywhere, the root tooling included | Rule 5 — one object, its fields by name |
 | `local/no-non-ascii-identifier`      | everywhere                     | §15 — English everywhere                     |
 | `local/style-positions-only`         | every app, outside the component blocks | §22 — a screen or section only positions |
 | `local/style-token-values`           | every style file and view of every app | §22 — every value is a token        |

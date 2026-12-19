@@ -79,7 +79,7 @@ const inFixture = ({ path }) => `apps/fixture/src/${path}`
 const FAMILY_CASES = [
   {
     expected: {
-      [inFixture({ path: 'helpers/greeting.helper.ts' })]: [
+      [inFixture({ path: 'helpers/greeting.type.ts' })]: [
         `${ERROR} @typescript-eslint/naming-convention`
       ]
     },
@@ -128,10 +128,11 @@ const FAMILY_CASES = [
   {
     expected: {
       [inFixture({ path: 'components/Badge/Badge.component.tsx' })]: [
-        `${ERROR} local/suffix-contract`
+        `${ERROR} local/constant-placement`,
+        `${ERROR} local/type-placement`
       ]
     },
-    name: 'a new app inherits the suffix contract'
+    name: 'a new app inherits the placement rules'
   },
   {
     expected: {
@@ -171,6 +172,22 @@ const FAMILY_CASES = [
       ]
     },
     name: 'a ui block that spreads its props is refused'
+  },
+  {
+    expected: {
+      [inFixture({ path: 'helpers/counter.helper.ts' })]: [
+        `${ERROR} local/no-let`
+      ]
+    },
+    name: 'a new app inherits the hardening rules'
+  },
+  {
+    expected: {
+      'eslint-local-rules/empty.detect.mjs': [`${ERROR} local/no-loop`],
+      'scripts/drain.mjs': [`${ERROR} local/no-loop`],
+      'scripts/legacy.mjs': [`${ERROR} no-var`]
+    },
+    name: 'the root tooling is judged by the hardening rules'
   }
 ]
 
@@ -368,7 +385,7 @@ const CONFIG_SOURCES = [
   'eslint-local-rules/justifying-comment.detect.mjs',
   'eslint-local-rules/package-src-alias.detect.mjs',
   'eslint-local-rules/style-positioning.detect.mjs',
-  'eslint-local-rules/suffix-contract.detect.mjs',
+  'eslint-local-rules/type-placement.detect.mjs',
   'eslint-local-rules/ui-kit.detect.mjs'
 ]
 const NAMED_APP_RE = /apps(?:\/|\\\/)(?:\(\?:)?[a-z]/u

@@ -135,13 +135,6 @@ export const BASE_RULES = {
   // some legitimate edge cases, e.g. interop, may exist).
   'local/no-non-ascii-identifier': 'warn',
 
-  // Single-object params (code-standards Rule 5). WARN, not error: the static
-  // allow-list (event handlers / array callbacks / documented 3p callbacks)
-  // cannot perfectly distinguish every legitimate positional signature (e.g.
-  // a recursive walk that threads its own state), and the gate must never go
-  // red. Surfaced as guidance, escalate per-project if desired.
-  'local/single-object-params': 'warn',
-
   // import sorting — simple-import-sort owns order; turn off the built-in.
   'import/extensions': 'off',
   'import/order': 'off',
@@ -528,25 +521,6 @@ export const DTS_FILE_OVERRIDE = {
 }
 
 // ---------------------------------------------------------------------------
-// Suffix contract (code-standards §3.1) — a view or hook declares no top-level
-// type and no top-level SCREAMING_SNAKE const. Scoped to exactly those three
-// suffixes: the sibling *.type.ts and *.constant.ts are where those
-// declarations are supposed to live, so the rule must never look at them.
-//
-// It lands at `error` because the 133 pre-existing declarations were moved to
-// their siblings first, so it enters with no exemption file.
-// ---------------------------------------------------------------------------
-export const SUFFIX_CONTRACT_OVERRIDE = {
-  files: [
-    '**/*.component.tsx',
-    '**/*.screen.tsx',
-    '**/*.provider.tsx',
-    '**/*.hook.ts'
-  ],
-  rules: { 'local/suffix-contract': 'error' }
-}
-
-// ---------------------------------------------------------------------------
 // Pure domain adapter (code-standards Rule 6) — scoped to the domain adapters
 // under src/services. The transport adapters under src/lib (a backend client,
 // an edge adapter) are a different artifact and legitimately async, so they
@@ -594,8 +568,7 @@ export const DEPENDENCY_SEAM_OVERRIDE = {
 // JavaScript and TypeScript file of every app and package and of the root
 // tooling, by pattern, so an app or package added later is judged with no
 // change here. `pnpm lint:tooling` lints the root tooling, which no
-// workspace's lint reaches. Each rule joins HARDENING_RULES only once the tree
-// passes it (openspec/changes/2026-12-05-lint-hardening/tasks.md).
+// workspace's lint reaches. No file is excluded and no allowlist exists.
 // ---------------------------------------------------------------------------
 export const HARDENING_FILES = [
   `apps/*/**/*.${SEAM_EXTENSIONS}`,
@@ -609,7 +582,15 @@ export const HARDENING_FILES = [
 export const HARDENING_RULES = {
   // local/no-inline-directive owns TypeScript directives too.
   '@typescript-eslint/ban-ts-comment': 'off',
-  'local/no-inline-directive': 'error'
+  'local/constant-case': 'error',
+  'local/constant-placement': 'error',
+  'local/no-inline-directive': 'error',
+  'local/no-let': 'error',
+  'local/no-loop': 'error',
+  'local/single-object-params': 'error',
+  'local/test-each-title': 'error',
+  'local/type-placement': 'error',
+  'no-var': 'error'
 }
 
 export const HARDENING_OVERRIDE = {

@@ -39,7 +39,6 @@ import {
   PURE_DOMAIN_ADAPTER_OVERRIDE,
   STYLE_FILE_OVERRIDE,
   STYLE_PILLAR_OVERRIDE,
-  SUFFIX_CONTRACT_OVERRIDE,
   TEST_FILE_OVERRIDE,
   TEST_INFRA_OVERRIDE,
   TESTING_LIBRARY_ALLOWED_OVERRIDE,
@@ -358,7 +357,6 @@ export const createConfig = ({
     // later wins).
     // -----------------------------------------------------------------------
     LOGIC_IN_HOOK_OVERRIDE,
-    SUFFIX_CONTRACT_OVERRIDE,
     PURE_DOMAIN_ADAPTER_OVERRIDE,
     STYLE_PILLAR_OVERRIDE,
     // The async server screens of every Next.js app: after

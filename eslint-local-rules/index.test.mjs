@@ -413,39 +413,6 @@ test('the #src/ resolver reads each package map once per run', () => {
   assert.deepEqual(second, first)
 })
 
-ruleTester.run('suffix-contract', rules['suffix-contract'], {
-  invalid: [
-    invalid({
-      code: 'export interface IButtonProps { label: string }',
-      errors: ['typeInView']
-    }),
-    invalid({
-      code: 'type StateType = "idle" | "busy"',
-      errors: ['typeInView']
-    }),
-    invalid({
-      code: 'export enum ToneEnum { Calm = "calm" }',
-      errors: ['typeInView']
-    }),
-    invalid({
-      code: 'export const MAX_RETRY = 3',
-      errors: ['constInView']
-    }),
-    invalid({
-      code: 'const DEFAULT_LIMIT = 50, _PRIVATE_KEY = "k"',
-      errors: ['constInView', 'constInView']
-    })
-  ],
-  valid: [
-    'export const useItems = () => ({ items: [] })',
-    'export const Button = () => null',
-    'const helperValue = 3',
-    'let MUTABLE_FLAG = false',
-    'const useLocal = () => { const LIMIT = 2; return LIMIT }',
-    'const build = () => { interface ILocal { id: string }; return {} as ILocal }'
-  ]
-})
-
 ruleTester.run('pure-domain-adapter', rules['pure-domain-adapter'], {
   invalid: [
     invalid({
@@ -576,7 +543,7 @@ test('a provider file is judged as a view', async () => {
   })
   assert.deepEqual(
     [...new Set(messages.map(({ ruleId }) => ruleId))].sort(),
-    ['local/suffix-contract', 'no-restricted-syntax']
+    ['local/type-placement', 'no-restricted-syntax']
   )
 })
 

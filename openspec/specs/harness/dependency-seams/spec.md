@@ -476,14 +476,18 @@ pair.
 ### Requirement: SEAM-09 — A new app inherits every shared rule by pattern
 
 The ESLint config SHALL apply every rule set more than one workspace shares by pattern, never by
-naming a workspace: the base rules and the filename suffix rules to every TypeScript file of
-`apps/*/**` and `packages/*/**`; the casing of `src/components/ui/`, `src/templates/` and
-`src/providers/` folders, the styling pillar, the screen-template rules and `local/layer-imports`
-to every app; the fractal, logic-in-hook, suffix-contract and test overrides to every file of
-their suffix, `*.provider.tsx` among them; and `local/dependency-seam` at `error` to every
-JavaScript and TypeScript file of `apps/*/**` and `packages/*/**`; each block registering the
-plugins it needs, so an app added under `apps/` is judged by every shared rule with no config
-change.
+naming a workspace. Every block SHALL register the plugins it needs, so an app added under
+`apps/` is judged by every shared rule with no config change. The rule sets and their reach:
+- the base rules and the filename suffix rules: every TypeScript file of `apps/*/**` and
+  `packages/*/**`;
+- the rules harness/lint-rules states: every JavaScript and TypeScript file of `apps/*/**` and
+  `packages/*/**`, and the root tooling;
+- the casing of `src/components/ui/`, `src/templates/` and `src/providers/` folders, the styling
+  pillar, the screen-template rules and `local/layer-imports`: every app;
+- the fractal, logic-in-hook and test overrides: every file of their suffix,
+  `*.provider.tsx` among them;
+- `local/dependency-seam` at `error`: every JavaScript and TypeScript file of `apps/*/**` and
+  `packages/*/**`.
 
 **Evidence:** `eslint.config.mjs:263-272`, `eslint.config.mjs:315-318`, `eslint.config.mjs:357-377`,
 `eslint.config.mjs:388`, `eslint.config.mjs:390`, `eslint.rules.mjs:338-347`, `eslint.rules.mjs:796-804`, `eslint.rules.mjs:812-816`, `eslint.rules.mjs:685-692`, `eslint-local-rules/style-positioning.detect.mjs:310-314`,
@@ -493,9 +497,9 @@ change.
 
 - **GIVEN** the fixture app `eslint-local-rules/__fixtures__/apps/fixture/`, whose `package.json`
   declares `react` and neither `next` nor `expo`, linted through the config `eslint.config.mjs`
-  builds for the fixture's folder, as apps/fixture/; and a helper of it that declares an
+  builds for the fixture's folder, as apps/fixture/; and a type file of it that declares an
   interface without the `I` prefix
-- **WHEN** ESLint lints the helper
+- **WHEN** ESLint lints the type file
 - **THEN** `@typescript-eslint/naming-convention` reports it at error, and nothing else
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a new app inherits the base rules"
 
@@ -531,12 +535,14 @@ change.
 - **THEN** `no-restricted-syntax` reports it at error, and nothing else
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a new app inherits the logic-in-hook rules"
 
-#### Scenario: the suffix contract
+#### Scenario: the placement rules
 
-- **GIVEN** a component of the fixture app that declares a top-level SCREAMING_SNAKE const
+- **GIVEN** a component of the fixture app that declares a top-level SCREAMING_SNAKE const and an
+  interface
 - **WHEN** ESLint lints it
-- **THEN** `local/suffix-contract` reports it at error, and nothing else
-- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a new app inherits the suffix contract"
+- **THEN** `local/constant-placement` reports the const and `local/type-placement` the interface,
+  at error, and nothing else
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a new app inherits the placement rules"
 
 #### Scenario: the dependency seam
 

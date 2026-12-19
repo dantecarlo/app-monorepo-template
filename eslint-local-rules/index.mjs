@@ -32,7 +32,6 @@ import { singleObjectParams } from './single-object-params.rule.mjs'
 import { testEachTitle } from './test-each-title.rule.mjs'
 import { typePlacement } from './type-placement.rule.mjs'
 import { toSrcAlias } from './package-src-alias.detect.mjs'
-import { collectTopLevelViolations } from './suffix-contract.detect.mjs'
 import { readFileSync } from 'node:fs'
 import {
   collectPositioningViolations,
@@ -556,46 +555,6 @@ const noJustifyingComment = {
     },
     schema: [],
     type: 'suggestion'
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Rule: suffix-contract (code-standards §3.1)
-// A *.component.tsx / *.screen.tsx / *.hook.ts declares no top-level type and
-// no top-level SCREAMING_SNAKE const. Those belong to the block's *.type.ts
-// and *.constant.ts. Detection is shared with the test suite so the gate and
-// its fixtures judge a file with the same code.
-// ---------------------------------------------------------------------------
-
-/** @type {import('eslint').Rule.RuleModule} */
-const suffixContract = {
-  create(context) {
-    return {
-      Program(node) {
-        collectTopLevelViolations({ body: node.body }).forEach((violation) =>
-          context.report({
-            data: { name: violation.name ?? '' },
-            messageId:
-              violation.kind === 'type' ? 'typeInView' : 'constInView',
-            node: violation.node
-          })
-        )
-      }
-    }
-  },
-  meta: {
-    docs: {
-      description:
-        'A view or hook file declares no top-level types and no SCREAMING_SNAKE constants — they belong to the block siblings that own them by suffix (code-standards §3.1).'
-    },
-    messages: {
-      constInView:
-        "Top-level constant '{{name}}' in a view or hook — move it to the block's *.constant.ts (code-standards §3.1).",
-      typeInView:
-        "Top-level type declaration in a view or hook — move it to the block's *.type.ts (code-standards §3.1). There is no single-use exception: that is how a block's contract ends up buried in a .tsx with a dozen importers."
-    },
-    schema: [],
-    type: 'problem'
   }
 }
 
@@ -1489,7 +1448,6 @@ const plugin = {
     'single-use-state': singleUseState,
     'style-positions-only': stylePositionsOnly,
     'style-token-values': styleTokenValues,
-    'suffix-contract': suffixContract,
     'template-imports-ui': templateImportsUi,
     'test-each-title': testEachTitle,
     'type-placement': typePlacement,

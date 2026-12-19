@@ -1083,17 +1083,17 @@ This table exists so that difference is visible.
 | §0 A ui block holds no domain; a provider holds only root wiring | lint + review | the matrix in part (`local/layer-imports`: a ui block reaches no store, service or hook); the rest G-architecture, since it needs the code's intent |
 | §0 Listings come from their source | script + test | `docs:generate:check`: the skills, agents and gate steps lists are generated between `generated` markers from their folders and registry; its cases in `docs:generate:test` |
 | §1 Arrow only               | lint          | `func-style` + `no-restricted-syntax`                               |
-| §1.1 ES6+ over ES5          | **none yet**  | needs `no-var`, `prefer-const`, ES5-shape selectors                 |
+| §1.1 ES6+ over ES5          | lint          | `local/no-let` + `no-var` + `local/no-loop` + `local/constant-placement`, by pattern, the root tooling included |
 | §1.2 Comment discipline     | lint          | `local/no-justifying-comment` — narrow set; broad tell stays review |
 | §1.2 No comment by default; one that disagrees with its code is fixed or deleted | review | no check compares what a comment claims with what its code does; `qa-ticket` reads each comment of a pull request against its code before the merge; the [code quality loop](code-quality-loop.md) scores it as Q8 and turns a repeat into a proposed check |
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
 | §3 File suffixes            | lint          | `check-file/filename-naming-convention`                             |
-| §3.1 Type placement         | lint          | `local/suffix-contract` on views and hooks                          |
+| §3.1 Type placement         | lint          | `local/type-placement` on every TypeScript file; a `.d.ts` is a type file |
 | §3.1 Constant placement     | lint          | `local/constant-placement`: a module constant the classifier calls one (LINT-06) outside a `*.constant.*` or `*.style.ts` file; not a test or its fixtures, nor a framework name in its route file |
 | §3 A file's suffix is one its layer allows | script | `verify:architecture`; not covered: `app/` and `test/`, named by their frameworks |
 | §3 A provider is a view with its test | lint + script | `check-file` and the view overrides on `*.provider.tsx`; `verify:tests` reports a provider with no test |
-| §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention`                              |
-| §5 Single-object params     | **warn only** | `local/single-object-params` at `warn`; no `--max-warnings 0` (§20) |
+| §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention` + `local/constant-case`      |
+| §5 Single-object params     | lint          | `local/single-object-params` at `error`, tests and the root tooling included; a shape another API dictates is read from the callee, the JSX attribute, or a package's type |
 | §6 Service + adapter paired | script + test | `verify:pairing` (and `:test`): every domain folder of `src/services/` PascalCase, with its barrel, a service and each service's adapter |
 | §6 One service layer        | script + test | `verify:pairing` (and `:test`): a folder named `services` anywhere under `src/screens/` fails, with no allowlist; not a `*.service.ts` outside any `services` folder, or a service that imports a screen's files, which review reads |
 | §6 A service is one runner call | lint      | `local/service-calls-runner` on `apps/*/src/**/*.service.ts`: a `throw`, a `try`, an `AppError` or `Error` it builds, an `if` or `?:` whose test reads an `error`; not whether the descriptor it names is the right one, or a service outside the apps, which review reads |
@@ -1101,8 +1101,9 @@ This table exists so that difference is visible.
 | §7 No magic values          | lint+script   | `no-magic-numbers` + `verify:maps` literal audit                    |
 | §8 Max 500 lines            | lint          | `max-lines`                                                         |
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |
+| §9 `test.each` titles       | lint          | `local/test-each-title`                                             |
 | §10 Auto-sort               | lint          | `simple-import-sort/*`, `perfectionist/sort-*`, `sort-keys`         |
-| §11 No JSX prop spreading   | lint          | `react/jsx-props-no-spreading`                                      |
+| §11 No JSX prop spreading   | lint          | `react/jsx-props-no-spreading`, `ui/` included                      |
 | §12 Component folder casing | script+lint   | `verify:structure`, reading the block layers, entries and casing from the layer contract; `check-file/folder-naming-convention` on every app's `src/components/ui/`, `src/templates/` and `src/providers/` |
 | §13 Prettier                | **partial**   | `prettier/prettier` on workspace TS/TSX; `format:check` has no task |
 | §14 Data flow               | review        | —                                                                   |
@@ -1137,7 +1138,8 @@ This table exists so that difference is visible.
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §19 Error surfacing         | **none yet**  | needs an `error-contract` verify script                             |
 | §19 A service throws only through a runner | lint | `local/service-calls-runner` (§6 row above)              |
-| §20 Severity ratchet        | **none yet**  | needs `--max-warnings 0` + `reportUnusedDisableDirectives`          |
+| §20 No inline disable       | lint + script | `noInlineConfig` + `local/no-inline-directive`; `verify:no-force` in the files ESLint ignores |
+| §20 Severity ratchet        | **partial**   | no inline directive is possible; `--max-warnings 0` is still missing |
 | §21 This table              | review        | —                                                                   |
 | File ownership / init prune | script        | `verify:manifest` + `verify:manifest:coverage`                      |
 | One instruction entry       | script        | `verify:instruction-entry` — `AGENTS.md` present, no `CLAUDE.md`    |
