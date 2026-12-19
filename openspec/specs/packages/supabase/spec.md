@@ -45,10 +45,10 @@ The supabase package SHALL build its clients from a URL and an anon key the call
 
 #### Scenario: a server client
 
-- **GIVEN** a URL, an anon key and the request's cookie methods
+- **GIVEN** a URL, an anon key and the request's cookie store
 - **WHEN** server code calls createSupabaseServerClient
-- **THEN** the SSR SDK creates a client for that project with that key and those cookie methods, and the backend client returned is that SDK client
-- **Test:** `packages/supabase/src/__tests__/server.adapter.test.ts` › "creates the SSR client over the cookie methods it is handed"
+- **THEN** the SSR SDK creates a client for that project with that key and cookie methods that read that store, and the backend client returned is that SDK client
+- **Test:** `packages/supabase/src/__tests__/server.adapter.test.ts` › "creates the SSR client over the cookie store it is handed"
 
 ### Requirement: SUPABASE-03 — A Postgrest error maps to a service code by HTTP status
 
