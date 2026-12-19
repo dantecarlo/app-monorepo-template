@@ -19,7 +19,7 @@
 > **Derived from:** `docs/e2e.md`, `docs/responsive.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-19 at `3fb0fd49`
+> **Verified against the code:** 2026-12-19 at `61efc9bd`
 
 ## Purpose
 
