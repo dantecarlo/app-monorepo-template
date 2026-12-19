@@ -45,12 +45,12 @@ const checkOnly = process.argv.includes('--check')
 // Imports the token module itself (Node strips its type annotations), so a
 // value is read by its path in the object, never by the first text match.
 const readTokens = async () => {
-  const { DEFAULT_THEME, themes } = await import(
+  const { DEFAULT_THEME, THEMES } = await import(
     pathToFileURL(
       resolve(REPO_ROOT, 'packages/tokens/src/tokens.constant.ts')
     ).href
   )
-  const palette = themes[DEFAULT_THEME]
+  const palette = THEMES[DEFAULT_THEME]
   return {
     accent: palette.accent,
     bgBase: palette.bg.base,

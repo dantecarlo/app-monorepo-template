@@ -169,8 +169,8 @@ export const cases = [
     context: walk(
       plant({
         file: SOURCES.tokens,
-        from: 'export const sharedColors = {',
-        to: 'export const sharedColors = {{'
+        from: 'export const SHARED_COLORS = {',
+        to: 'export const SHARED_COLORS = {{'
       })
     ),
     expected: 1,
