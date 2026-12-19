@@ -8,14 +8,19 @@
 // It is one of the files the `@sentry/nextjs` entry of
 // .agents/contracts/dependencies.json names as its seam, so
 // local/dependency-seam lets it import the SDK.
+//
+// next.config.ts imports it at run time, so Node, not the bundler, resolves
+// its imports: it imports packages only, never the `@/` alias.
 import { withSentryConfig } from '@sentry/nextjs'
 import type { NextConfig } from 'next'
 
-import { VERCEL_PRODUCTION_ENVIRONMENT } from '@/lib/observability/observability.constant'
-
-const uploadsSourceMaps = (): boolean =>
-  process.env.VERCEL_ENV === VERCEL_PRODUCTION_ENVIRONMENT &&
-  Boolean(process.env.SENTRY_AUTH_TOKEN)
+const uploadsSourceMaps = (): boolean => {
+  const productionEnvironment = 'production'
+  return (
+    process.env.VERCEL_ENV === productionEnvironment &&
+    Boolean(process.env.SENTRY_AUTH_TOKEN)
+  )
+}
 
 const withSentry = ({ config }: { config: NextConfig }): NextConfig =>
   withSentryConfig(config, {
