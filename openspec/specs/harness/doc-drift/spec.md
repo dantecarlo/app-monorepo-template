@@ -1,9 +1,9 @@
 # harness/doc-drift — living spec
 
-> **Governs:** `scripts/report-doc-drift.mjs`, `scripts/doc-drift.detect.mjs`, `scripts/verify-doc-paths.mjs`, `scripts/doc-paths.detect.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generators`
+> **Governs:** `scripts/report-doc-drift.mjs`, `scripts/report-doc-drift.constant.mjs`, `scripts/doc-drift.detect.mjs`, `scripts/doc-drift.constant.mjs`, `scripts/verify-doc-paths.mjs`, `scripts/verify-doc-paths.constant.mjs`, `scripts/doc-paths.detect.mjs`, `scripts/doc-paths.constant.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generate.constant.mjs`, `scripts/docs-generators`
 > **ID prefix:** `DOCDRIFT`
 > **Derived from:** `docs/harness.md`, `openspec/README.md`
-> **Verified against the code:** 2026-12-07 at `2c5990a7`
+> **Verified against the code:** 2026-12-19 at `12960320`
 
 ## Purpose
 
@@ -28,7 +28,7 @@ outside it. A `Governs` line a pruned capability removes sits in a region of the
 grammar of `docs/manifest.md` § Regions, and the reader reads every `Governs` line, regions
 included.
 
-**Evidence:** `scripts/doc-drift.detect.mjs:22-37`, `scripts/report-doc-drift.mjs:74-80`
+**Evidence:** `scripts/doc-drift.constant.mjs:8-12`, `scripts/doc-drift.detect.mjs:18-27`, `scripts/report-doc-drift.mjs:76-82`
 
 #### Scenario: the anchor of a doc
 
@@ -57,7 +57,7 @@ included.
 paths that differs from its verified commit, committed, uncommitted or untracked, with a sample of
 the changed files and the sync that clears it, and SHALL exit 1 when it prints any line.
 
-**Evidence:** `scripts/doc-drift.detect.mjs:40`, `scripts/report-doc-drift.mjs:124-168`
+**Evidence:** `scripts/doc-drift.detect.mjs:30`, `scripts/report-doc-drift.mjs:122-165`
 
 #### Scenario: a governed file changed
 
@@ -96,7 +96,7 @@ made from the template SHALL measure each doc from the project's birth commit, o
 commit when that one descends from the birth, exactly as `pnpm report:spec-drift` measures a
 spec.
 
-**Evidence:** `scripts/report-doc-drift.mjs:127-130`, `scripts/report-doc-drift.mjs:159-165`
+**Evidence:** `scripts/report-doc-drift.mjs:125-128`, `scripts/report-doc-drift.mjs:156-162`
 
 #### Scenario: an unknown commit
 
@@ -125,7 +125,7 @@ spec.
 file under their governed paths among the files of the diff from `<ref>` to the working tree, and
 SHALL exit 1 only when it lists one, so a ticket is judged on the docs its own diff reaches.
 
-**Evidence:** `scripts/report-doc-drift.mjs:86-113`, `scripts/report-doc-drift.mjs:134-143`
+**Evidence:** `scripts/report-doc-drift.mjs:88-115`, `scripts/report-doc-drift.mjs:131-140`
 
 #### Scenario: the diff touches a doc's governed path
 
@@ -152,7 +152,7 @@ generator's documents has markers for, and markers under the generator's id that
 generator writes. A document that does not exist, because a pruned capability removed it, is
 skipped, with its blocks.
 
-**Evidence:** `scripts/docs-generate.mjs:63-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`
+**Evidence:** `scripts/docs-generate.mjs:63-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.constant.mjs:8-14`
 
 #### Scenario: one generator, two documents
 
@@ -187,7 +187,7 @@ capability, as a block of its own, so the prune of a capability drops its entrie
 region and what is left equals what the generator then writes; built on shared renderers for a
 table, a folder tree and a frontmatter read, which the generator of a later contract reuses.
 
-**Evidence:** `scripts/docs-generators/index.mjs:20-26`, `scripts/docs-generators/inventories.mjs:86-126`, `scripts/docs-generators/inventories.mjs:130-164`, `scripts/docs-generators/inventories.mjs:166-206`, `scripts/docs-generators/render.mjs:28-40`, `scripts/docs-generators/render.mjs:85`
+**Evidence:** `scripts/docs-generators/index.constant.mjs:8-14`, `scripts/docs-generators/inventories.mjs:88-127`, `scripts/docs-generators/inventories.mjs:131-165`, `scripts/docs-generators/inventories.mjs:167-207`, `scripts/docs-generators/render.mjs:31-43`, `scripts/docs-generators/render.mjs:92`
 
 #### Scenario: the lists match their sources
 
@@ -234,7 +234,7 @@ neighbour spec is. A path that two prunes remove, an app's and a capability's in
 cited in backticks like any other, in a passage whose region names both capabilities
 (`region i18n+web-next`, docs/manifest.md § Regions).
 
-**Evidence:** `scripts/doc-paths.detect.mjs:31-39`, `scripts/doc-paths.detect.mjs:41-67`, `scripts/doc-paths.detect.mjs:78-130`, `scripts/verify-doc-paths.mjs:50-83`
+**Evidence:** `scripts/doc-paths.detect.mjs:29-37`, `scripts/doc-paths.detect.mjs:39-65`, `scripts/doc-paths.detect.mjs:77-131`, `scripts/verify-doc-paths.mjs:46-79`
 
 #### Scenario: a path that is gone
 
@@ -306,7 +306,7 @@ and `report:doc-drift` as steps of `.agents/contracts/gates.json`, the path chec
 `core` capability and the report by `sdd`, whose scripts it imports, so a doc behind its code, a cited path that is gone and a stale generated block each
 stop the gate.
 
-**Evidence:** `.agents/contracts/gates.json:224-237`, `.agents/contracts/gates.json:472-486`
+**Evidence:** `.agents/contracts/gates.json:231-244`, `.agents/contracts/gates.json:494-508`
 
 #### Scenario: the registry of this repository
 
@@ -336,7 +336,7 @@ the cited file holds, or shifts past its end, sits in a region whose condition n
 region's owner. The check iterates the capabilities and presets the manifest declares and names
 none, so a project runs it for those it still declares.
 
-**Evidence:** `scripts/prune-boundary.docs.test.mjs:83-99`, `scripts/prune-boundary.docs.test.mjs:119-127`, `scripts/prune-boundary.docs.test.mjs:133-153`, `scripts/prune-boundary.docs.test.mjs:185-244`, `scripts/prune-boundary.docs.test.mjs:258-276`, `scripts/manifest-owners.mjs:236-243`, `scripts/docs-generators/inventories.mjs:112-126`, `scripts/docs-generate.mjs:89-130`
+**Evidence:** `scripts/prune-boundary.docs.test.mjs:83-99`, `scripts/prune-boundary.docs.test.mjs:119-128`, `scripts/prune-boundary.docs.test.mjs:134-154`, `scripts/prune-boundary.docs.test.mjs:186-245`, `scripts/prune-boundary.docs.test.mjs:259-277`, `scripts/manifest-owners.mjs:228-235`, `scripts/docs-generators/inventories.mjs:114-127`, `scripts/docs-generate.mjs:89-130`
 
 #### Scenario: every selection `/init` offers
 
