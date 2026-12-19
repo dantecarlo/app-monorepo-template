@@ -157,6 +157,31 @@ test('the harness config keeps every other line byte for byte, and its line endi
   })
 })
 
+const WRITE_GUARD_POLICY = '.agents/contracts/write-guard.json'
+const APPROVALS_LINE = /^\s*"approvals":/u
+
+test('init sets the write guard of the new project to stable', () => {
+  assert.equal(
+    JSON.parse(read({ file: WRITE_GUARD_POLICY, root: REPO_ROOT }))
+      .approvals,
+    'build'
+  )
+  assert.equal(
+    JSON.parse(read({ file: WRITE_GUARD_POLICY, root: copy })).approvals,
+    'stable'
+  )
+  const before = read({ file: WRITE_GUARD_POLICY, root: REPO_ROOT }).split(
+    LINE_FEED
+  )
+  const after = read({ file: WRITE_GUARD_POLICY, root: copy }).split(
+    LINE_FEED
+  )
+  assert.equal(after.length, before.length)
+  before.forEach((line, index) => {
+    if (!APPROVALS_LINE.test(line)) assert.equal(after[index], line)
+  })
+})
+
 test('the renamed harness config passes verify:harness-config', () => {
   assert.doesNotThrow(() =>
     execFileSync(process.execPath, ['scripts/verify-harness-config.mjs'], {

@@ -326,7 +326,13 @@ export const FILE_WRITERS = {
       : copyTargets({ args, move: false, short: 'gmoSt', state }),
   ln: ({ args, state }) =>
     copyTargets({ args, move: false, short: 'St', single: true, state }),
-  mkdir: ({ args }) => operandsOf({ args, valued: ['-m', '--mode'] }),
+  // An empty folder: a write the guard still holds a read-only or surface
+  // agent to, but that writes no rule file.
+  mkdir: ({ args }) =>
+    operandsOf({ args, valued: ['-m', '--mode'] }).map((target) => ({
+      ...target,
+      emptyFolder: true
+    })),
   mkfifo: ({ args }) => operandsOf({ args, valued: ['-m'] }),
   mktemp: ({ args, state }) => [
     literal({ text: mktempTarget({ args, state }) })

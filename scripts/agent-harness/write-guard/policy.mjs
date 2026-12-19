@@ -69,6 +69,20 @@ const policyProblem = ({ policy }) => {
         'approvable, when it has one, of true or false'
 }
 
+// Whether approval records count: `build` honours them, while the harness
+// is still being shaped; `stable`, a missing key or any other value reads
+// none, so every rule-file write asks. A project /init makes is `stable`
+// (scripts/init-project.mjs).
+export const APPROVALS_MODE = Object.freeze({
+  build: 'build',
+  stable: 'stable'
+})
+
+export const approvalsModeOf = ({ policy }) =>
+  policy?.approvals === APPROVALS_MODE.build
+    ? APPROVALS_MODE.build
+    : APPROVALS_MODE.stable
+
 export const assertPolicy = ({ policy }) => {
   const problem = policyProblem({ policy })
   if (problem !== null) {

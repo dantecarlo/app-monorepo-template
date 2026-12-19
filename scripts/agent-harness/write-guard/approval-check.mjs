@@ -17,7 +17,13 @@ import { fileURLToPath } from 'node:url'
 
 import { APPROVAL_PLACEHOLDER, recordAt } from './approvals.mjs'
 import { liveHost } from './paths.mjs'
-import { assertPolicy, loadGuardFiles } from './policy.mjs'
+import {
+  APPROVALS_MODE,
+  approvalsModeOf,
+  assertPolicy,
+  loadGuardFiles,
+  POLICY_FILE
+} from './policy.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const OWN_ROOT = resolve(HERE, '..', '..', '..')
@@ -58,6 +64,13 @@ const verdictOf = ({ path }) => {
     assertPolicy({ policy })
   } catch (error) {
     return { problem: error.message }
+  }
+  if (approvalsModeOf({ policy }) !== APPROVALS_MODE.build) {
+    return {
+      problem:
+        `approvals are off: the approvals of ${POLICY_FILE} is not build, ` +
+        'so no record grants and every rule-file write asks the owner'
+    }
   }
   const host = liveHost({ ownRoot: OWN_ROOT })
   const place = placeOf({ host, path })

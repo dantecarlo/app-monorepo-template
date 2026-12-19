@@ -22,12 +22,31 @@ import {
   targetFinding
 } from './shell.findings.mjs'
 import { FINDING_KIND, LEVEL } from './target.mjs'
+import { isArchiveMove } from './writers.folders.mjs'
 import {
   gitFileTargets,
   gitTreeTargets,
   gitWrite,
   rewritesTree
 } from './writers.git.mjs'
+
+const GIT_MOVE = 'mv'
+
+// `git mv openspec/changes/<x> openspec/changes/archive/<x>`: the archive
+// step of an SDD change, which ends a grant and plants none, so neither of
+// its ends is judged (writers.folders.mjs).
+const archivesAChange = ({ rest, state, sub }) => {
+  if (sub !== GIT_MOVE) return false
+  const operands = gitTreeTargets({ rest, sub })
+  return (
+    operands.length === 2 &&
+    isArchiveMove({
+      destination: operands[1],
+      source: operands[0],
+      state
+    })
+  )
+}
 
 const GIT_VALUED = new Set([
   '--config-env',
@@ -136,6 +155,7 @@ export const gitVerdict = ({ args, state }) => {
   const sub = args[at]?.text
   const rest = args.slice(at + 1)
   const scoped = { ...state, cwd }
+  const archived = archivesAChange({ rest, state: scoped, sub })
   return firstOfChecks({
     checks: [
       () => {
@@ -150,10 +170,13 @@ export const gitVerdict = ({ args, state }) => {
         isSurface({ state })
           ? surfaceGitVerdict({ rest, state: scoped, sub })
           : undefined,
-      () => treeRewriteVerdict({ rest, state: scoped, sub }),
+      () =>
+        archived
+          ? undefined
+          : treeRewriteVerdict({ rest, state: scoped, sub }),
       () =>
         strongestOf({
-          items: gitTreeTargets({ rest, sub }),
+          items: archived ? [] : gitTreeTargets({ rest, sub }),
           judge: (target) =>
             targetFinding({
               contained: false,
