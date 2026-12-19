@@ -3,7 +3,7 @@
 > **Governs:** `packages/cloudflare/src`
 > **ID prefix:** `CLOUDFLARE`
 > **Derived from:** `docs/infrastructure.md`, `docs/images.md`, `docs/architecture/shared.md`
-> **Verified against the code:** 2026-11-26 at `35cf057d`
+> **Verified against the code:** 2026-12-19 at `32ecad3e`
 
 ## Purpose
 
@@ -21,16 +21,16 @@ apps/web composition root wires the adapters and turns a result into a 403 or a 
 The cloudflare package SHALL expose from its entry point exactly four factories,
 createCloudflareImagesDelivery, createCloudflareOriginGuard, createR2SignedDelivery and
 createTurnstileBotProtection, each returning a port defined by packages/core, plus
-verifySignedImageUrl and its reasons, SignedImageUrlRejectionEnum; no other helper or constant
+verifySignedImageUrl and its reasons, SIGNED_IMAGE_URL_REJECTION; no other helper or constant
 module is exported.
 
-**Evidence:** `packages/cloudflare/src/index.ts:1`, `packages/cloudflare/src/index.ts:5`, `packages/cloudflare/src/index.ts:11`
+**Evidence:** `packages/cloudflare/src/index.ts:1-6`
 
 #### Scenario: a consumer imports the package
 
 - **GIVEN** an app that depends on the cloudflare package
 - **WHEN** it imports from the package entry point
-- **THEN** exactly the four factories, verifySignedImageUrl and SignedImageUrlRejectionEnum are
+- **THEN** exactly the four factories, verifySignedImageUrl and SIGNED_IMAGE_URL_REJECTION are
   available
 - **Test:** `packages/cloudflare/src/__tests__/index.test.ts` › "the entry point exposes the four adapter factories and the signed-URL verifier"
 
@@ -38,7 +38,7 @@ module is exported.
 
 The cloudflare package SHALL default every factory option it is not given to its environment variable: CF_ORIGIN_SECRET for the origin guard, TURNSTILE_SECRET_KEY for bot protection, CLOUDFLARE_IMAGES_ACCOUNT_HASH and CLOUDFLARE_IMAGES_SIGNING_KEY for Cloudflare Images, and R2_PUBLIC_BASE_URL and R2_SECRET_ACCESS_KEY for R2.
 
-**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:16`, `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:37`, `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:31`, `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:27`
+**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:13`, `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:32`, `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:26`, `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:23`
 
 #### Scenario: a factory is called with no options
 
@@ -51,7 +51,7 @@ The cloudflare package SHALL default every factory option it is not given to its
 
 The cloudflare package SHALL make the origin guard report a request as trusted, with the reason NOT_CONFIGURED, whenever no origin secret is configured.
 
-**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:21`
+**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:18`
 
 #### Scenario: no origin secret
 
@@ -64,7 +64,7 @@ The cloudflare package SHALL make the origin guard report a request as trusted, 
 
 The cloudflare package SHALL make the origin guard report a request as untrusted, with the reason MISSING_HEADER, when a secret is configured and the request carries no x-cf-origin-secret header.
 
-**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:29`, `packages/cloudflare/src/cloudflare.constant.ts:10`
+**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:26`, `packages/cloudflare/src/cloudflare.constant.ts:10`
 
 #### Scenario: the header is absent
 
@@ -77,7 +77,7 @@ The cloudflare package SHALL make the origin guard report a request as untrusted
 
 The cloudflare package SHALL make the origin guard report a request as untrusted, with the reason MISMATCH, when its x-cf-origin-secret header differs from the configured secret, a header of another length included.
 
-**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:36`, `packages/cloudflare/src/constantTimeEqual.helper.ts:19`
+**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:33`, `packages/cloudflare/src/constantTimeEqual.helper.ts:19`
 
 #### Scenario: a different value
 
@@ -100,8 +100,8 @@ character by character over the full length, accumulating every difference inste
 at the first, with no node:crypto or Buffer so it runs in the edge runtime; the origin guard and
 the signed-URL verifier both compare through this one function, isConstantTimeEqual.
 
-**Evidence:** `packages/cloudflare/src/constantTimeEqual.helper.ts:21`, `packages/cloudflare/src/constantTimeEqual.helper.ts:22`,
-`packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:36`, `packages/cloudflare/src/signedImageUrl.helper.ts:111`
+**Evidence:** `packages/cloudflare/src/constantTimeEqual.helper.ts:20-26`, ,
+`packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:33`, `packages/cloudflare/src/signedImageUrl.helper.ts:113`
 
 #### Scenario: a wrong secret of the same length
 
@@ -138,7 +138,7 @@ the signed-URL verifier both compare through this one function, isConstantTimeEq
 
 The cloudflare package SHALL make the origin guard report a request as trusted, with no reason, when its x-cf-origin-secret header equals the configured secret.
 
-**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:43`
+**Evidence:** `packages/cloudflare/src/createCloudflareOriginGuard.adapter.ts:40`
 
 #### Scenario: the header equals the secret
 
@@ -151,7 +151,7 @@ The cloudflare package SHALL make the origin guard report a request as trusted, 
 
 The cloudflare package SHALL make bot protection resolve a verification as successful, without calling Cloudflare, when no Turnstile secret is configured and NODE_ENV is not production.
 
-**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:55`
+**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:50`
 
 #### Scenario: no secret in development
 
@@ -164,7 +164,7 @@ The cloudflare package SHALL make bot protection resolve a verification as succe
 
 The cloudflare package SHALL make bot protection resolve a verification as unsuccessful, with the error code turnstile-secret-not-configured and an error logged, when no Turnstile secret is configured and NODE_ENV is production.
 
-**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:46`, `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:51`
+**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:41`, `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:46`
 
 #### Scenario: no secret in production
 
@@ -184,7 +184,7 @@ The cloudflare package SHALL make bot protection resolve a verification as unsuc
 
 The cloudflare package SHALL verify a token, when a secret is configured, by a POST to the Turnstile siteverify URL whose form body holds the secret, the token as the response field and, when given, the remote IP.
 
-**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:58`, `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:61`, `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:63`, `packages/cloudflare/src/cloudflare.constant.ts:1`
+**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:53`, `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:56`, `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:58`, `packages/cloudflare/src/cloudflare.constant.ts:1`
 
 #### Scenario: a token with a remote IP
 
@@ -204,7 +204,7 @@ The cloudflare package SHALL verify a token, when a secret is configured, by a P
 
 The cloudflare package SHALL return the siteverify answer as the neutral bot-verification result of packages/core, carrying success, hostname, challengeTs and errorCodes, so the Cloudflare response shape never leaves the adapter.
 
-**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:29`
+**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:20-29`
 
 #### Scenario: a successful verification
 
@@ -225,7 +225,7 @@ The cloudflare package SHALL return the siteverify answer as the neutral bot-ver
 The cloudflare package SHALL let a network failure of the siteverify call reject the
 verification with that error, never resolving it as successful.
 
-**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:63`
+**Evidence:** `packages/cloudflare/src/createTurnstileBotProtection.adapter.ts:58`
 
 #### Scenario: the network is down
 
@@ -265,7 +265,7 @@ The cloudflare package SHALL sign a message with HMAC-SHA256 through Web Crypto 
 
 The cloudflare package SHALL build a Cloudflare Images URL as the imagedelivery.net base, the account hash, the path without its leading slash and the variant (public by default), and return the path unchanged when no account hash is configured.
 
-**Evidence:** `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:28`, `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:36`, `packages/cloudflare/src/imageDelivery.constant.ts:3`
+**Evidence:** `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:23`, `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:31`, `packages/cloudflare/src/imageDelivery.constant.ts:3`
 
 #### Scenario: an account hash is configured
 
@@ -295,7 +295,7 @@ signing key are configured, by adding exp (the current Unix time in seconds plus
 lifetime) and then sig, the HMAC-SHA256 hex of the URL path and its query, keyed by the signing
 key, through the signer the verifier of CLOUDFLARE-20 shares.
 
-**Evidence:** `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:46`, `packages/cloudflare/src/signedImageUrl.helper.ts:36`,
+**Evidence:** `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:41`, `packages/cloudflare/src/signedImageUrl.helper.ts:36`,
 `packages/cloudflare/src/signedImageUrl.helper.ts:40`, `packages/cloudflare/src/signedImageUrl.helper.ts:44`
 
 #### Scenario: both credentials are configured
@@ -320,7 +320,7 @@ The cloudflare package SHALL return the unsigned public delivery URL from a Clou
 signed-URL request when the signing key is missing, and the path it was given when the account
 hash is missing, as `buildImageUrl` does.
 
-**Evidence:** `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:44`, `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:36`
+**Evidence:** `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:39`, `packages/cloudflare/src/createCloudflareImagesDelivery.adapter.ts:31`
 
 #### Scenario: no signing key
 
@@ -340,7 +340,7 @@ hash is missing, as `buildImageUrl` does.
 
 The cloudflare package SHALL build an R2 URL by joining the public base URL, without its trailing slash, and the path, without its leading slash, and return the path unchanged when no public base is configured.
 
-**Evidence:** `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:22`, `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:23`
+**Evidence:** `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:18`, `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:19`
 
 #### Scenario: a public base is configured
 
@@ -363,7 +363,7 @@ configured, by adding exp (the current Unix time in seconds plus the requested l
 sig, the HMAC-SHA256 hex of the URL path and its query, keyed by the signing secret, through the
 signer the verifier of CLOUDFLARE-20 shares.
 
-**Evidence:** `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:40`, `packages/cloudflare/src/signedImageUrl.helper.ts:36`,
+**Evidence:** `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:36`, `packages/cloudflare/src/signedImageUrl.helper.ts:36`,
 `packages/cloudflare/src/signedImageUrl.helper.ts:40`, `packages/cloudflare/src/signedImageUrl.helper.ts:44`
 
 #### Scenario: both credentials are configured
@@ -386,7 +386,7 @@ signer the verifier of CLOUDFLARE-20 shares.
 
 The cloudflare package SHALL return the unsigned R2 URL from a signed-URL request when the public base or the signing secret is missing.
 
-**Evidence:** `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:36`
+**Evidence:** `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:32`
 
 #### Scenario: no signing secret
 
@@ -412,9 +412,9 @@ result, `SignedImageUrlVerificationType`, is either
 **Evidence:** `packages/cloudflare/src/signedImageUrl.helper.ts:92`,
 `packages/cloudflare/src/signedImageUrl.helper.ts:97`, `packages/cloudflare/src/signedImageUrl.helper.ts:73`,
 `packages/cloudflare/src/signedImageUrl.helper.ts:76`, `packages/cloudflare/src/signedImageUrl.helper.ts:77`,
-`packages/cloudflare/src/signedImageUrl.helper.ts:106`, `packages/cloudflare/src/signedImageUrl.helper.ts:111`,
-`packages/cloudflare/src/signedImageUrl.helper.ts:117`, `packages/cloudflare/src/imageDelivery.constant.ts:11`,
-`packages/cloudflare/src/imageDelivery.constant.ts:13`, `packages/cloudflare/src/signedImageUrl.type.ts:24-26`
+`packages/cloudflare/src/signedImageUrl.helper.ts:108`, `packages/cloudflare/src/signedImageUrl.helper.ts:113`,
+`packages/cloudflare/src/signedImageUrl.helper.ts:119`, `packages/cloudflare/src/imageDelivery.constant.ts:11`,
+`packages/cloudflare/src/imageDelivery.constant.ts:13`, `packages/cloudflare/src/signedImageUrl.type.ts:19-21`
 
 #### Scenario: a URL signed with the secret, before it expires
 
