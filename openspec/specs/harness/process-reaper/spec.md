@@ -1,6 +1,6 @@
 # harness/process-reaper — living spec
 
-> **Governs:** `.agents/contracts/process-reaper.json`, `scripts/agent-harness/reaper/contract.mjs`, `scripts/agent-harness/reaper/plan.mjs`, `scripts/agent-harness/reaper/platform.mjs`, `scripts/agent-harness/reaper/bounded-child.mjs`, `scripts/agent-harness/reaper/lock.mjs`, `scripts/agent-harness/reaper/reap.mjs`, `scripts/agent-harness/reaper/session-start.mjs`, `scripts/agent-harness/reaper/mcp-check.mjs`
+> **Governs:** `.agents/contracts/process-reaper.json`, `scripts/agent-harness/reaper/contract.mjs`, `scripts/agent-harness/reaper/contract.constant.mjs`, `scripts/agent-harness/reaper/plan.mjs`, `scripts/agent-harness/reaper/plan.constant.mjs`, `scripts/agent-harness/reaper/platform.mjs`, `scripts/agent-harness/reaper/platform.constant.mjs`, `scripts/agent-harness/reaper/bounded-child.mjs`, `scripts/agent-harness/reaper/bounded-child.constant.mjs`, `scripts/agent-harness/reaper/lock.mjs`, `scripts/agent-harness/reaper/lock.constant.mjs`, `scripts/agent-harness/reaper/reap.mjs`, `scripts/agent-harness/reaper/reap.constant.mjs`, `scripts/agent-harness/reaper/session-start.mjs`, `scripts/agent-harness/reaper/session-start.constant.mjs`, `scripts/agent-harness/reaper/mcp-check.mjs`, `scripts/agent-harness/reaper/mcp-check.constant.mjs`
 > **ID prefix:** `REAP`
 > **Derived from:** `docs/harness.md`
 
@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-04 at `36ffa2dc`
+> **Verified against the code:** 2026-12-19 at `33660cdb`
 
 ## Purpose
 
@@ -39,8 +39,8 @@ and no other key; the reaper refuses a contract that breaks this shape, naming t
 entry.
 
 **Evidence:** `.agents/contracts/process-reaper.json:3-5`, `.agents/contracts/process-reaper.json:147-187`,
-`scripts/agent-harness/reaper/contract.mjs:23-30`, `scripts/agent-harness/reaper/contract.mjs:52-104`,
-`scripts/agent-harness/reaper/contract.mjs:107-145`
+`scripts/agent-harness/reaper/contract.constant.mjs:3-17`, `scripts/agent-harness/reaper/contract.mjs:53-105`,
+`scripts/agent-harness/reaper/contract.mjs:108-147`
 
 #### Scenario: the committed contract
 
@@ -73,9 +73,9 @@ cannot be read holds its child. On POSIX every start time SHALL be read in UTC, 
 `TZ=UTC`, which a clock change does not move, so that a child started in the hour a clock falls
 back never reads as older than its parent.
 
-**Evidence:** `scripts/agent-harness/reaper/plan.mjs:35`,
-`scripts/agent-harness/reaper/plan.mjs:176-181`, `scripts/agent-harness/reaper/plan.mjs:204-212`,
-`scripts/agent-harness/reaper/platform.mjs:95-123`
+**Evidence:** `scripts/agent-harness/reaper/plan.constant.mjs:7`,
+`scripts/agent-harness/reaper/plan.mjs:142-147`, `scripts/agent-harness/reaper/plan.mjs:170-178`,
+`scripts/agent-harness/reaper/platform.mjs:63-91`
 
 #### Scenario: a dead parent
 
@@ -132,7 +132,7 @@ that only starts like one, `--watch-preserve-output` among them, starts no watch
 skipped like any other flag; a candidate tree that holds a process in watch mode SHALL be kept,
 with its reason.
 
-**Evidence:** `.agents/contracts/process-reaper.json:5-146`, `scripts/agent-harness/reaper/plan.mjs:41-67`, `scripts/agent-harness/reaper/plan.mjs:81-171`, `scripts/agent-harness/reaper/plan.mjs:214-226`, `scripts/agent-harness/reaper/plan.mjs:278`, `scripts/agent-harness/reaper/plan.mjs:289-340`
+**Evidence:** `.agents/contracts/process-reaper.json:5-146`, `scripts/agent-harness/reaper/plan.constant.mjs:15-47`, `scripts/agent-harness/reaper/plan.mjs:53-143`, `scripts/agent-harness/reaper/plan.mjs:186-198`, `scripts/agent-harness/reaper/plan.mjs:255`, `scripts/agent-harness/reaper/plan.mjs:266-317`
 
 #### Scenario: the whole tree goes
 
@@ -224,7 +224,7 @@ wrappers aside, it has exactly one child and that child matches a family or is s
 itself, and nothing in its own command line ever makes it one.
 
 **Evidence:** `.agents/contracts/process-reaper.json:126-145`,
-`scripts/agent-harness/reaper/plan.mjs:214-219`, `scripts/agent-harness/reaper/plan.mjs:230-246`
+`scripts/agent-harness/reaper/plan.mjs:180-185`, `scripts/agent-harness/reaper/plan.mjs:196-212`
 
 #### Scenario: the wrapper of an npx server
 
@@ -266,8 +266,8 @@ unreadable age. The spare list names the shared MCP proxy however it is launched
 no spared process is ever a candidate itself.
 
 **Evidence:** `.agents/contracts/process-reaper.json:147-187`,
-`scripts/agent-harness/reaper/plan.mjs:68-74`, `scripts/agent-harness/reaper/plan.mjs:166-171`,
-`scripts/agent-harness/reaper/plan.mjs:261-283`
+`scripts/agent-harness/reaper/plan.constant.mjs:49-55`, `scripts/agent-harness/reaper/plan.mjs:132-137`,
+`scripts/agent-harness/reaper/plan.mjs:232-255`
 
 #### Scenario: its own ancestry
 
@@ -323,8 +323,8 @@ total line, and ends nothing; `--kill` ends each candidate tree and prints what 
 `--quiet` prints only the total line; `--json` prints the plan, with the trees kept and why; an
 unknown option exits 1.
 
-**Evidence:** `scripts/agent-harness/reaper/reap.mjs:54-65`,
-`scripts/agent-harness/reaper/reap.mjs:95-133`, `scripts/agent-harness/reaper/reap.mjs:137-186`
+**Evidence:** `scripts/agent-harness/reaper/reap.mjs:57-68`,
+`scripts/agent-harness/reaper/reap.mjs:98-139`, `scripts/agent-harness/reaper/reap.mjs:141-193`
 
 #### Scenario: the dry run
 
@@ -364,10 +364,10 @@ forced or skipped" registers `taskkill /T /F` and `taskkill /F /PID …` in
 `scripts/agent-harness/reaper/**` as its one exception, since on Windows a taskkill without `/F`
 only asks a console process to close, and the reaper ends only trees it has verified.
 
-**Evidence:** `AGENTS.md:343-353`, `scripts/agent-harness/reaper/platform.mjs:34-91`,
-`scripts/agent-harness/reaper/platform.mjs:95-123`,
-`scripts/agent-harness/reaper/platform.mjs:133-187`,
-`scripts/agent-harness/reaper/platform.mjs:201-274`
+**Evidence:** `AGENTS.md:343-353`, `scripts/agent-harness/reaper/platform.constant.mjs:12-52`, `scripts/agent-harness/reaper/platform.mjs:40-92`,
+`scripts/agent-harness/reaper/platform.mjs:63-91`,
+`scripts/agent-harness/reaper/platform.mjs:101-160`,
+`scripts/agent-harness/reaper/platform.mjs:174-247`
 
 #### Scenario: Windows
 
@@ -431,8 +431,8 @@ that fails, a tree it could not end, an unknown option); it SHALL end within the
 bound, and a run that reaches the bound ends no tree it had not already decided on, says so and
 exits 1.
 
-**Evidence:** `scripts/agent-harness/reaper/reap.mjs:188-192`,
-`scripts/agent-harness/reaper/reap.mjs:267-332`, `scripts/agent-harness/reaper/reap.mjs:371-377`
+**Evidence:** `scripts/agent-harness/reaper/reap.mjs:195-199`,
+`scripts/agent-harness/reaper/reap.mjs:291-362`, `scripts/agent-harness/reaper/reap.mjs:403-409`
 
 #### Scenario: a listing that never answers
 
@@ -464,8 +464,8 @@ reaper throws, fails or outlasts its bound, a hung reaper included; the hook pro
 a `SessionStart` hook without a matcher into `.claude/settings.json`, and still refuses a
 `PreToolUse` hook with no matcher as `missing matcher`.
 
-**Evidence:** `.agents/hooks.json:11-16`, `.claude/settings.json:16-26`,
-`scripts/agent-harness/hooks-projection.mjs:28-66`, `scripts/agent-harness/reaper/session-start.mjs:47-159`
+**Evidence:** `.agents/hooks.json:18-23`, `.claude/settings.json:27-37`,
+`scripts/agent-harness/hooks-projection.constant.mjs:15-27`, `scripts/agent-harness/hooks-projection.mjs:37-76`, `scripts/agent-harness/reaper/session-start.mjs:41-154`
 
 #### Scenario: the committed hook
 
@@ -511,7 +511,7 @@ without `detached` so that a terminal and a Ctrl-C still reach it, so a process 
 outlive it. The worktree pruner runs its fetch and its install through it
 (PRUNE-02 and PRUNE-10 of harness/worktree-pruner).
 
-**Evidence:** `scripts/agent-harness/reaper/bounded-child.mjs:29-78`
+**Evidence:** `scripts/agent-harness/reaper/bounded-child.mjs:27-75`
 
 #### Scenario: the bound
 
@@ -564,7 +564,7 @@ its holder ended, and the run takes the lock over, treating only that lock's byt
 younger than the bound is held without a listing. Whether a holder runs is injected
 (`holderRunning`), as `fs`, `now` and `token` are.
 
-**Evidence:** `scripts/agent-harness/reaper/lock.mjs:23-210`, `scripts/agent-harness/reaper/reap.mjs:255-284`, `scripts/agent-harness/reaper/reap.mjs:292-359`, `packages/tooling/src/remove-path.mjs:23-29`
+**Evidence:** `scripts/agent-harness/reaper/lock.constant.mjs:1-25`, `scripts/agent-harness/reaper/lock.mjs:42-207`, `scripts/agent-harness/reaper/reap.mjs:279-308`, `scripts/agent-harness/reaper/reap.mjs:316-392`, `packages/tooling/src/remove-path.mjs:22-28`
 
 #### Scenario: the lock is held
 
@@ -719,9 +719,9 @@ pid. Of each such tree it SHALL hand the kill only the pids still listed with th
 plan read, with those start times, so that neither a per-pid taskkill nor a POSIX signal names a
 pid a newer process took.
 
-**Evidence:** `scripts/agent-harness/reaper/reap.mjs:135`,
-`scripts/agent-harness/reaper/reap.mjs:194-253`, `scripts/agent-harness/reaper/platform.mjs:154-157`,
-`scripts/agent-harness/reaper/platform.mjs:201-274`
+**Evidence:** `scripts/agent-harness/reaper/reap.constant.mjs:21`,
+`scripts/agent-harness/reaper/reap.mjs:201-277`, `scripts/agent-harness/reaper/platform.mjs:122-125`,
+`scripts/agent-harness/reaper/platform.mjs:174-247`
 
 #### Scenario: a reused pid by the kill
 
@@ -751,9 +751,9 @@ budget, the reaper's bound plus its margin: a check that outlasts it prints one 
 the reaper does not run, and a check that throws prints one stderr line, the hook exiting 0
 either way.
 
-**Evidence:** `scripts/agent-harness/reaper/mcp-check.mjs:49-91`,
-`scripts/agent-harness/reaper/session-start.mjs:57-74`,
-`scripts/agent-harness/reaper/session-start.mjs:87-131`
+**Evidence:** `scripts/agent-harness/reaper/mcp-check.mjs:48-90`,
+`scripts/agent-harness/reaper/session-start.mjs:50-68`,
+`scripts/agent-harness/reaper/session-start.mjs:81-123`
 
 #### Scenario: entries that are missing
 
