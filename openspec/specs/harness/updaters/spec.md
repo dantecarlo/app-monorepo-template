@@ -1,6 +1,6 @@
 # harness/updaters — living spec
 
-> **Governs:** `.agents/contracts/updaters.json`, `scripts/verify-updaters.mjs`, `scripts/updaters/run.mjs`, `scripts/updaters/branch.mjs`, `scripts/updaters/label.mjs`, `scripts/updaters/messages.mjs`, `scripts/updaters/steps.mjs`
+> **Governs:** `.agents/contracts/updaters.json`, `scripts/verify-updaters.mjs`, `scripts/verify-updaters.constant.mjs`, `scripts/updaters/run.mjs`, `scripts/updaters/run.constant.mjs`, `scripts/updaters/branch.mjs`, `scripts/updaters/label.mjs`, `scripts/updaters/messages.mjs`, `scripts/updaters/messages.constant.mjs`, `scripts/updaters/steps.mjs`, `scripts/updaters/steps.constant.mjs`
 > **ID prefix:** `UPDATERS`
 > **Derived from:** `docs/harness.md`
 
@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-03 at `35c5eff9`
+> **Verified against the code:** 2026-12-19 at `29c5efb6`
 
 ## Purpose
 
@@ -30,7 +30,7 @@ kebab-case or is listed twice, a `runsIn` that is not a non-empty list of `ci` a
 `network`, `secrets` or `writes` that are not lists of non-empty strings, a `writes` path that is
 not repository-relative, and a `proposal` that is not true or false.
 
-**Evidence:** `.agents/contracts/updaters.json:3`, `scripts/verify-updaters.mjs:60-78`, `scripts/verify-updaters.mjs:153-163`, `scripts/verify-updaters.mjs:199-239`, `scripts/verify-updaters.mjs:243-275`
+**Evidence:** `.agents/contracts/updaters.json:3`, `scripts/verify-updaters.constant.mjs:13-36`, `scripts/verify-updaters.mjs:141-151`, `scripts/verify-updaters.mjs:187-227`, `scripts/verify-updaters.mjs:231-263`
 
 #### Scenario: a registry whose entries are declared
 
@@ -80,7 +80,7 @@ not repository-relative, and a `proposal` that is not true or false.
 `pnpm verify:updaters` SHALL refuse a `command` or a `verify` entry that is not `pnpm <script>`
 naming a script the root `package.json` defines.
 
-**Evidence:** `scripts/verify-updaters.mjs:74`, `scripts/verify-updaters.mjs:140-151`
+**Evidence:** `scripts/verify-updaters.constant.mjs:30`, `scripts/verify-updaters.mjs:128-139`
 
 #### Scenario: a command with no script
 
@@ -110,7 +110,7 @@ holds a path that `ruleFor` (`scripts/agent-harness/write-guard/policy.mjs`) cla
 file under the write guard's policy, `.agents/contracts/write-guard.json`, or a path with a
 wildcard, which no classifier can read; and it SHALL fail when that policy cannot be read.
 
-**Evidence:** `scripts/verify-updaters.mjs:101-107`, `scripts/verify-updaters.mjs:130-138`, `scripts/verify-updaters.mjs:170-195`, `scripts/agent-harness/write-guard/policy.mjs:96-107`
+**Evidence:** `scripts/verify-updaters.mjs:89-95`, `scripts/verify-updaters.mjs:118-126`, `scripts/verify-updaters.mjs:158-183`, `scripts/agent-harness/write-guard/policy.mjs:122-131`
 
 #### Scenario: a rule file written by an updater that proposes nothing
 
@@ -163,7 +163,7 @@ wildcard, which no classifier can read; and it SHALL fail when that policy canno
 one, and nothing more for an updater whose check exits 0; a registry the gate refuses, an
 `--only` that names no updater and a `--where` other than `ci` or `local` run nothing and exit 1.
 
-**Evidence:** `scripts/updaters/run.mjs:332-351`, `scripts/updaters/run.mjs:355-376`, `scripts/updaters/run.mjs:407-416`
+**Evidence:** `scripts/updaters/run.mjs:407-429`, `scripts/updaters/run.mjs:358-393`, `scripts/updaters/run.mjs:458-467`
 
 #### Scenario: an updater that is current
 
@@ -211,7 +211,7 @@ the change with a Conventional Commit that carries no attribution, push it to `u
 only, open one pull request from it or update the one already open, and return to the ref it
 started on; an update that changes nothing commits nothing and opens nothing.
 
-**Evidence:** `scripts/updaters/run.mjs:123-169`, `scripts/updaters/run.mjs:171-234`, `scripts/updaters/run.mjs:238-318`, `scripts/updaters/run.mjs:383-387`, `scripts/updaters/branch.mjs:40-89`
+**Evidence:** `scripts/updaters/run.mjs:121-167`, `scripts/updaters/run.mjs:169-232`, `scripts/updaters/run.mjs:236-316`, `scripts/updaters/run.mjs:320-343`, `scripts/updaters/branch.mjs:40-89`
 
 #### Scenario: no pull request open yet
 
@@ -255,7 +255,7 @@ label current with no force option: read it with `gh label list`, then `gh label
 it is missing, or `gh label edit` it when its colour or description differs, and leave a current
 one alone.
 
-**Evidence:** `scripts/updaters/run.mjs:180-188`, `scripts/updaters/run.mjs:203`, `scripts/updaters/run.mjs:221`, `scripts/updaters/run.mjs:227-232`, `scripts/updaters/run.mjs:272-275`, `scripts/updaters/messages.mjs:55-76`, `scripts/updaters/label.mjs:14-55`
+**Evidence:** `scripts/updaters/run.mjs:178-186`, `scripts/updaters/run.mjs:201`, `scripts/updaters/run.mjs:219`, `scripts/updaters/run.mjs:225-230`, `scripts/updaters/run.mjs:270-273`, `scripts/updaters/messages.mjs:59-80`, `scripts/updaters/label.mjs:14-55`
 
 #### Scenario: a diff that touches a rule file
 
@@ -294,7 +294,7 @@ one alone.
 going on to the next updater, or whose update or `verify` command fails, which commits nothing
 and stops the run with the tree left detached where the update ran, for a person to read.
 
-**Evidence:** `scripts/updaters/run.mjs:251-259`, `scripts/updaters/run.mjs:369-376`, `scripts/updaters/run.mjs:388-395`
+**Evidence:** `scripts/updaters/run.mjs:249-257`, `scripts/updaters/run.mjs:371-378`, `scripts/updaters/run.mjs:344-353`
 
 #### Scenario: a check that fails
 
@@ -319,7 +319,7 @@ push to the default branch, merge with git only the default branch into the deta
 (or abort that merge), and hand git, gh and the updaters the environment it was given,
 unchanged.
 
-**Evidence:** `scripts/updaters/run.mjs:171-234`, `scripts/updaters/run.mjs:291-297`, `scripts/updaters/run.mjs:421-434`, `scripts/updaters/branch.mjs:68-84`
+**Evidence:** `scripts/updaters/run.mjs:169-232`, `scripts/updaters/run.mjs:289-295`, `scripts/updaters/run.mjs:472-485`, `scripts/updaters/branch.mjs:68-84`
 
 #### Scenario: every run of the suite
 
@@ -335,7 +335,7 @@ unchanged.
 `pnpm updaters:run --dry-run` SHALL run the check of each updater it selects and print what it
 would do for each one out of date, and run no git and no gh command.
 
-**Evidence:** `scripts/updaters/run.mjs:379-382`, `scripts/updaters/run.mjs:403`
+**Evidence:** `scripts/updaters/run.mjs:380-383`, `scripts/updaters/run.mjs:452-454`
 
 #### Scenario: a dry run over an out-of-date updater
 
@@ -355,7 +355,7 @@ and the conflicting paths, go on to the next updater and exit 1. No git, gh or s
 SHALL force or skip a check, as the no-force hook reads one, or pass a `+` refspec, following the
 LAW "A check is never forced or skipped" of `AGENTS.md`.
 
-**Evidence:** `scripts/updaters/branch.mjs:40-89`, `scripts/updaters/run.mjs:291-297`, `scripts/updaters/run.mjs:388-395`, `scripts/updaters/label.mjs:14-55`
+**Evidence:** `scripts/updaters/branch.mjs:40-89`, `scripts/updaters/run.mjs:289-295`, `scripts/updaters/run.mjs:344-353`, `scripts/updaters/label.mjs:14-55`
 
 #### Scenario: the remote holds `updates/<id>`
 
