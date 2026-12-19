@@ -7,36 +7,15 @@
 // Ported from Certifipago's .claude/scripts/enforce-agent-writes.mjs.
 // ---------------------------------------------------------------------------
 
-// A path segment whose text is unknown but holds no slash and no `..`: a
-// loop item, `$$`, `$(date +%s)`, the name `mktemp` picks.
-export const SAFE = '\u0001'
-// Text that could be anything, so a path holding it cannot be judged.
-export const UNKNOWN = '\u0002'
-
-// The body of `$'...'`, from just after its opening quote.
-export const ANSI_BODY = /((?:[^'\\]|\\[\s\S])*)'/y
-
-const ANSI_SIMPLE = {
-  '"': '"',
-  "'": "'",
-  '?': '?',
-  E: '\u001b',
-  '\\': '\\',
-  a: '\u0007',
-  b: '\b',
-  e: '\u001b',
-  f: '\f',
-  n: '\n',
-  r: '\r',
-  t: '\t',
-  v: '\v'
-}
-const ANSI_ESCAPE =
-  /\\(?:([abeEfnrtv\\'"?])|([0-7]{1,3})|x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|c(.))/gsu
-const HEX = 16
-const OCTAL = 8
-const MAX_CODE_POINT = 0x10ffff
-const CONTROL_MASK = 0x1f
+import {
+  ANSI_ESCAPE,
+  ANSI_SIMPLE,
+  CONTROL_MASK,
+  HEX,
+  MAX_CODE_POINT,
+  OCTAL
+} from './scan.constant.mjs'
+export { ANSI_BODY, SAFE, UNKNOWN } from './scan.constant.mjs'
 
 const fromCode = ({ code, whole }) =>
   code > MAX_CODE_POINT ? whole : String.fromCodePoint(code)

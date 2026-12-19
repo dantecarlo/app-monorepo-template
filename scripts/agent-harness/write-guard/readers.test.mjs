@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { POLICY } from './decide.fixtures.mjs'
-import { ON_DISK } from './decide.shell.fixtures.mjs'
+import { diskHost } from './decide.shell.fixtures.mjs'
 import { literal } from './expansion.mjs'
 import { ACTOR_KIND } from './policy.mjs'
 import { pathWordsOf, READERS, unknownProgramVerdict } from './readers.mjs'
@@ -27,14 +27,14 @@ const judged = ({ command, kind }) => {
     state: {
       actor: { kind, name: kind === ACTOR_KIND.main ? null : 'x' },
       cwd: 'c:/work/repo',
-      host: ON_DISK,
+      host: diskHost,
       policy: POLICY
     }
   })
 }
 
 test('the readers are the donor workflow commands that only read', () => {
-  for (const name of [
+  ;[
     'cat',
     'grep',
     'rg',
@@ -52,12 +52,12 @@ test('the readers are the donor workflow commands that only read', () => {
     'date',
     'test',
     '['
-  ]) {
+  ].forEach((name) => {
     assert.ok(READERS.has(name), name)
-  }
-  for (const name of ['make', 'docker', 'source', 'vim', 'dos2unix']) {
+  })
+  ;['make', 'docker', 'source', 'vim', 'dos2unix'].forEach((name) => {
     assert.ok(!READERS.has(name), name)
-  }
+  })
 })
 
 test('the words that may name a path are the operands and the values of long options', () => {
@@ -71,7 +71,7 @@ test('the words that may name a path are the operands and the values of long opt
   )
 })
 
-for (const command of [
+;[
   'frob docs/a.md',
   'frob --out=docs/a.md',
   'make -C src',
@@ -80,26 +80,26 @@ for (const command of [
   'frob C:/Users/me/a.txt',
   'frob -oAGENTS.md',
   'frob -o.agents/contracts/new.json'
-]) {
+].forEach((command) => {
   test(`an unknown program that names a path outside scratch is refused to a read-only agent: ${command}`, () => {
     const finding = judged({ command, kind: ACTOR_KIND.readOnly })
     assert.equal(finding?.level, 'deny')
     assert.equal(finding.kind, 'program')
   })
-}
+})
 
-for (const command of [
+;[
   'frob --version',
   'docker ps',
   'frob /tmp/a.log',
   'frob https://e.test/a',
   'frob -Wall',
   'frob -O2'
-]) {
+].forEach((command) => {
   test(`an unknown program that names no path outside scratch passes a read-only agent: ${command}`, () => {
     assert.equal(judged({ command, kind: ACTOR_KIND.readOnly }), undefined)
   })
-}
+})
 
 test('an unknown program is opaque for anyone else, with the words it names', () => {
   const finding = judged({

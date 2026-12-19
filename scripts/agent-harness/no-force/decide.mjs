@@ -16,14 +16,8 @@
 // tool call never types, so nothing here exempts it.
 // ---------------------------------------------------------------------------
 
-import { bashForce, powershellForce } from './command.mjs'
-
-export const LAW = 'A check is never forced or skipped'
-const DENY = 'deny'
-const READERS = Object.freeze({
-  Bash: bashForce,
-  PowerShell: powershellForce
-})
+import { DENY, LAW, NO_COMMAND, READERS } from './decide.constant.mjs'
+export { LAW } from './decide.constant.mjs'
 
 const reasonOf = ({ finding }) =>
   `\`${finding.program}\` passes \`${finding.option}\`, which forces or ` +
@@ -41,8 +35,6 @@ export const unreadableReason = ({ problem }) =>
   'flatter, with fewer wrappers. If the owner agrees, set ' +
   '"disableAllHooks": true in the git-ignored .claude/settings.local.json, ' +
   'which switches every Claude Code hook off.'
-
-const NO_COMMAND = 'the call names no command'
 
 /** The verdict on the PreToolUse `payload`, or undefined. */
 export const decide = ({ payload }) => {

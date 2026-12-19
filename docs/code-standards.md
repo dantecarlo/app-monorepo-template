@@ -1089,6 +1089,7 @@ This table exists so that difference is visible.
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
 | §3 File suffixes            | lint          | `check-file/filename-naming-convention`                             |
 | §3.1 Type placement         | lint          | `local/suffix-contract` on views and hooks                          |
+| §3.1 Constant placement     | lint          | `local/constant-placement`: a module constant the classifier calls one (LINT-06) outside a `*.constant.*` or `*.style.ts` file; not a test or its fixtures, nor a framework name in its route file |
 | §3 A file's suffix is one its layer allows | script | `verify:architecture`; not covered: `app/` and `test/`, named by their frameworks |
 | §3 A provider is a view with its test | lint + script | `check-file` and the view overrides on `*.provider.tsx`; `verify:tests` reports a provider with no test |
 | §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention`                              |

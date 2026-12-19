@@ -45,35 +45,35 @@ const judged = ({ texts, kind, judgeText }) => {
   })
 }
 
-for (const [texts, kind, shape] of [
+;[
   [['npm', 'install'], 'tool', 'npm install'],
   [['pnpm', 'build'], 'tool', 'pnpm build'],
   [['codegraph', 'init'], 'tool', 'codegraph init']
-]) {
+].forEach(([texts, kind, shape]) => {
   test(`a program the guard does not read is refused to a read-only agent, opaque for others: ${texts.join(' ')}`, () => {
     const denied = judged({ kind: ACTOR_KIND.readOnly, texts })
     assert.deepEqual(
       [denied.kind, denied.level, denied.shape],
       [kind, 'deny', shape]
     )
-    for (const actor of [ACTOR_KIND.main, ACTOR_KIND.surface]) {
+    ;[ACTOR_KIND.main, ACTOR_KIND.surface].forEach((actor) => {
       assert.equal(judged({ kind: actor, texts }).level, 'opaque')
-    }
+    })
   })
-}
+})
 
-for (const texts of [
+;[
   ['bash', 'scripts/a.sh'],
   ['pnpm', 'verify:maps'],
   ['node', 'scripts/probe.mjs'],
   ['codegraph', 'explore', 'x']
-]) {
+].forEach((texts) => {
   test(`a program that reads, or runs a script file, has no finding: ${texts.join(' ')}`, () => {
-    for (const kind of [ACTOR_KIND.readOnly, ACTOR_KIND.main]) {
+    ;[ACTOR_KIND.readOnly, ACTOR_KIND.main].forEach((kind) => {
       assert.equal(judged({ kind, texts }), undefined)
-    }
+    })
   })
-}
+})
 
 test('a report file is judged as a target, for anyone', () => {
   const texts = ['eslint', '-o', 'AGENTS.md', 'src']
@@ -111,11 +111,11 @@ test('a command inline code starts is judged as Bash, and a deny of it names the
 })
 
 // -- inner shells, inline perl and ruby, npx ------------------------------------
-for (const texts of [
+;[
   ['bash', '-c', 'ls'],
   ['sh', '-lc', 'ls'],
   ['eval', 'ls']
-]) {
+].forEach((texts) => {
   test(`an inner shell is refused to a read-only agent and judged as Bash for anyone else: ${texts.join(' ')}`, () => {
     const denied = judged({ kind: ACTOR_KIND.readOnly, texts })
     assert.deepEqual([denied.kind, denied.level], ['shell', 'deny'])
@@ -124,12 +124,12 @@ for (const texts of [
       seen.push(command)
       return { kind: 'rule', level: 'ask' }
     }
-    for (const kind of [ACTOR_KIND.main, ACTOR_KIND.surface]) {
+    ;[ACTOR_KIND.main, ACTOR_KIND.surface].forEach((kind) => {
       assert.equal(judged({ judgeText, kind, texts })?.level, 'ask')
-    }
+    })
     assert.deepEqual(seen, ['ls', 'ls'])
   })
-}
+})
 
 test('an inner shell whose text the guard cannot see is opaque', () => {
   const args = [
@@ -152,7 +152,7 @@ test('an inner shell whose text the guard cannot see is opaque', () => {
   assert.deepEqual([finding.kind, finding.level], ['shell', 'opaque'])
 })
 
-for (const [texts, writes] of [
+;[
   [['perl', '-e', 'open(F,">AGENTS.md")'], true],
   [['perl', '-ne', 'unlink $_'], true],
   [['perl', '-e', 'system("ls")'], true],
@@ -165,7 +165,7 @@ for (const [texts, writes] of [
   [['ruby', '-e', 'File.write("AGENTS.md", "x")'], true],
   [['ruby', '-e', 'FileUtils.rm("a")'], true],
   [['ruby', '-e', 'puts 1'], false]
-]) {
+].forEach(([texts, writes]) => {
   test(`perl and ruby code is read for writes: ${texts.join(' ')}`, () => {
     const denied = judged({ kind: ACTOR_KIND.readOnly, texts })
     const opaque = judged({ kind: ACTOR_KIND.main, texts })
@@ -177,7 +177,7 @@ for (const [texts, writes] of [
       assert.equal(opaque, undefined)
     }
   })
-}
+})
 
 test('npx running a JS tool in its read-only form is no finding for the main session, a package manager for a read-only agent', () => {
   const texts = ['npx', 'prettier', '--check', 'AGENTS.md']

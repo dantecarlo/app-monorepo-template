@@ -14,13 +14,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { POLICY } from './decide.fixtures.mjs'
-import { HOST } from './decide.shell.fixtures.mjs'
+import { shellHost } from './decide.shell.fixtures.mjs'
 import { MAX_MENTIONS, namedRule } from './mentions.mjs'
 
 const named = ({ text }) =>
-  namedRule({ cwd: 'C:\\work\\repo', host: HOST, policy: POLICY, text })
+  namedRule({ cwd: 'C:\\work\\repo', host: shellHost, policy: POLICY, text })
 
-for (const [text, token] of [
+;[
   ["bash -c 'echo x > AGENTS.md'", 'AGENTS.md'],
   ['eslint --output-file=AGENTS.md', 'AGENTS.md'],
   ['git show HEAD:AGENTS.md', 'AGENTS.md'],
@@ -37,36 +37,36 @@ for (const [text, token] of [
     '.agents/contracts/write-guard.json'
   ],
   ['rm -rf .claude', '.claude']
-]) {
+].forEach(([text, token]) => {
   test(`a rule path named in the text is found: ${text}`, () => {
     assert.equal(named({ text })?.token, token)
   })
-}
+})
 
-for (const text of [
+;[
   'cat ~/.claude/settings.json',
   'cat $HOME/.claude/settings.json',
   'cat ${HOME}/.claude/settings.json',
   'Get-Content $env:USERPROFILE\\.claude\\settings.json',
   'Get-Content ~\\.claude\\settings.json'
-]) {
+].forEach((text) => {
   test(`the home folder's spellings are expanded: ${text}`, () => {
     assert.equal(named({ text })?.rule.glob, '~/.claude/settings.json')
   })
-}
+})
 
-for (const text of [
+;[
   'ls src',
   'echo $S/AGENTS.md',
   'curl https://example.test/AGENTS.md',
   'echo -o',
   'cat .',
   "echo 'a::b'"
-]) {
+].forEach((text) => {
   test(`a text that names no rule path it can read finds none: ${text}`, () => {
     assert.equal(named({ text }), undefined)
   })
-}
+})
 
 test('a text with more distinct words than the guard reads is too long', () => {
   const words = Array.from({ length: MAX_MENTIONS + 1 }, (_, n) => `w${n}`)

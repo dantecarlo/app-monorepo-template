@@ -201,6 +201,27 @@ The owner approved the three recommendations on 2026-12-05 at 09:01:
   - **Q7, the translator.** `IAppTranslator.t` takes one object, `t({ key, params })`, like every
     other function of the template: the port of packages/i18n, both apps' adapters and every
     call site, with no exception, and the scaffolding skills and the recipe that show it.
+- **Q8, the guard's scanners.** The write guard's and the no-force hook's readers are cursor
+  scanners. Asked whether to rewrite them, change a rule or leave them, the owner answered on
+  2026-12-15 at 19:58 (translated from Spanish): "rewrite them". They meet no-let, no-loop and
+  single-object as the rules stand: regular expressions for a flat scan, `reduce` for a walk
+  over a command's words, `{ at }` holders for a cursor, and the guard's
+  `repeat({ bound, step })` for a scanner that must step. Asked whether `repeat`, a named helper
+  that holds the iteration, may stay under the ruling of 2026-12-15 against wrapping iteration
+  in a helper, he answered on 2026-12-17 at 21:30 (translated from Spanish): "yes, it stays".
+- **Q9, a hook's entry.** `claude-hook.mjs`, the entry of each agent hook, imports no module at
+  its top, so a module that fails to load cannot crash it before the `try` that turns a crash
+  into a refusal and let the call through; moving its constants to a constant file would add
+  such a module. On 2026-12-17 at 21:31 the owner chose to keep them in the entry as a named
+  exception ("a"). On 2026-12-18 at 23:13 he replaced that (translated from Spanish): "But
+  everything should work on the same standard and avoid exceptions". So there is no exception:
+  each entry is a thin starter with no module constant and no static import of a guard module,
+  which loads the hook's body inside one `try` and refuses the call itself when the body, or
+  its constant file, fails to load; the body holds its constants in its constant file like any
+  module. The starter has read no payload, so a body that cannot load is refused to the main
+  session too, which the write guard asked before (GUARD-03); the owner approved that on
+  2026-12-18 at 23:40 (translated from Spanish): "Yes, I approve it". An engine that crashes
+  once the body runs keeps its verdicts.
 
 ## Open questions
 
@@ -237,3 +258,5 @@ constant file and its test live under `scripts/`.
 - `openspec/specs/packages/tooling/spec.md`: added TOOLING-23
 - `openspec/specs/packages/i18n/spec.md`: modified I18N-12, the translator's `t` takes one
   object (Q7)
+- `openspec/specs/harness/write-guard/spec.md`: modified GUARD-03, a hook body that cannot load
+  is refused to everyone (Q9)

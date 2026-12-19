@@ -29,16 +29,16 @@ const CHECKOUTS = [
   'c:/users/me/appdata/local/temp/clone'
 ]
 
-const HOST = {
+const testHost = {
   isCheckout: ({ dir }) => CHECKOUTS.includes(dir.toLowerCase()),
   ownRoot: REPO,
   scratchRoots: [SCRATCH, '/tmp'],
   windows: true
 }
 
-const where = ({ cwd = REPO, text }) => classify({ cwd, host: HOST, text })
+const where = ({ cwd = REPO, text }) => classify({ cwd, host: testHost, text })
 
-for (const [input, expected] of [
+;[
   ['/d/Documents/Dev', 'd:/Documents/Dev'],
   ['D:\\Documents\\Dev\\', 'd:/Documents/Dev'],
   ['C:\\', 'c:/'],
@@ -46,33 +46,33 @@ for (const [input, expected] of [
   ['C:/a/./b//c', 'c:/a/b/c'],
   ['/tmp/a/../b', '/tmp/b'],
   ['C:\\work\\repo\\docs\\..\\AGENTS.md', 'c:/work/repo/AGENTS.md']
-]) {
+].forEach(([input, expected]) => {
   test(`a Windows path normalises to one spelling: ${input}`, () => {
     assert.equal(normalizePath({ path: input, windows: true }), expected)
   })
-}
+})
 
 test('a Git Bash drive is read as a drive only on Windows', () => {
   assert.equal(normalizePath({ path: '/d/x', windows: false }), '/d/x')
 })
 
-for (const text of [
+;[
   'C:\\work\\repo\\AGENTS.md',
   '/c/work/repo/AGENTS.md',
   'c:/WORK/Repo/docs/../AGENTS.md',
   'AGENTS.md',
   './docs/../AGENTS.md'
-]) {
+].forEach((text) => {
   test(`every spelling of a repository file names it by the same relative path: ${text}`, () => {
     const found = where({ text })
     assert.equal(found.kind, 'repo')
     assert.equal(found.relative.toLowerCase(), 'agents.md')
     assert.equal(found.root.toLowerCase(), 'c:/work/repo')
   })
-}
+})
 
 test('a relative target with no cwd resolves against the checkout the hook runs from', () => {
-  const found = classify({ cwd: undefined, host: HOST, text: 'src/a.ts' })
+  const found = classify({ cwd: undefined, host: testHost, text: 'src/a.ts' })
   assert.deepEqual(
     { kind: found.kind, relative: found.relative },
     { kind: 'repo', relative: 'src/a.ts' }
@@ -121,20 +121,20 @@ test('a target in no checkout and no scratch root is outside', () => {
   assert.equal(where({ text: 'C:\\Users\\me\\notes.txt' }).kind, 'outside')
 })
 
-for (const text of ['/dev/null', 'NUL', '/dev/stderr']) {
+;['/dev/null', 'NUL', '/dev/stderr'].forEach((text) => {
   test(`a sink is a sink: ${text}`, () => {
     assert.equal(where({ text }).kind, 'sink')
   })
-}
+})
 
 // -- Windows spellings that name a file another way ------------------------------
-for (const text of [
+;[
   '\\\\?\\C:\\work\\repo\\AGENTS.md',
   '\\\\.\\C:\\work\\repo\\AGENTS.md',
   '\\\\?\\UNC\\localhost\\C$\\work\\repo\\AGENTS.md',
   '\\\\localhost\\C$\\work\\repo\\AGENTS.md',
   '\\\\127.0.0.1\\c$\\work\\repo\\AGENTS.md'
-]) {
+].forEach((text) => {
   test(`a device or local-share prefix is read as the drive path: ${text}`, () => {
     const found = where({ text })
     assert.deepEqual(
@@ -142,9 +142,9 @@ for (const text of [
       { kind: 'repo', relative: 'AGENTS.md' }
     )
   })
-}
+})
 
-for (const [text, problem] of [
+;[
   ['C:\\work\\repo\\AGENTS.md::$DATA', /stream/],
   ['C:\\work\\repo\\AGENTS.md:x', /stream/],
   [
@@ -153,18 +153,18 @@ for (const [text, problem] of [
   ],
   ['C:AGENTS.md', /drive-relative/],
   ['\\\\?\\Volume{0d1e}\\AGENTS.md', /device path/]
-]) {
+].forEach(([text, problem]) => {
   test(`a spelling the guard cannot read throws, naming why: ${text}`, () => {
     assert.throws(() => where({ text }), problem)
   })
-}
+})
 
 test('a share on another host is outside, and its folders are never probed', () => {
   const probed = []
   const found = classify({
     cwd: REPO,
     host: {
-      ...HOST,
+      ...testHost,
       isCheckout: ({ dir }) => {
         probed.push(dir)
         return false
@@ -183,7 +183,7 @@ test('a share on another host is outside, and its folders are never probed', () 
 test('an admin share of a host outside localHosts throws, and is never probed', () => {
   const probed = []
   const host = {
-    ...HOST,
+    ...testHost,
     isCheckout: ({ dir }) => {
       probed.push(dir)
       return false
@@ -193,15 +193,15 @@ test('an admin share of a host outside localHosts throws, and is never probed', 
       return null
     }
   }
-  for (const text of [
+  ;[
     '\\\\192.168.31.168\\C$\\work\\repo\\AGENTS.md',
     '\\\\?\\UNC\\0--1.ipv6-literal.net\\c$\\work\\repo\\AGENTS.md'
-  ]) {
+  ].forEach((text) => {
     assert.throws(
       () => classify({ cwd: REPO, host, text }),
       /admin share of a host/
     )
-  }
+  })
   assert.deepEqual(probed, [])
 })
 
@@ -218,13 +218,13 @@ const DISK = {
   'c:/work/repo/templa~1.jso': 'C:\\work\\repo\\template.manifest.json',
   'c:/work/repo/notes': 'C:\\work\\repo\\.agents\\contracts'
 }
-const ON_DISK = {
-  ...HOST,
+const diskHost = {
+  ...testHost,
   realpath: ({ path }) => DISK[path.toLowerCase()] ?? null
 }
-const onDisk = ({ text }) => classify({ cwd: REPO, host: ON_DISK, text })
+const onDisk = ({ text }) => classify({ cwd: REPO, host: diskHost, text })
 
-for (const [text, relative] of [
+;[
   [
     'C:\\work\\repo\\AGENTS~1\\contracts\\write-guard.json',
     '.agents/contracts/write-guard.json'
@@ -234,11 +234,11 @@ for (const [text, relative] of [
     'C:\\work\\repo\\notes\\write-guard.json',
     '.agents/contracts/write-guard.json'
   ]
-]) {
+].forEach(([text, relative]) => {
   test(`the deepest existing folder is canonicalised, the rest appended: ${text}`, () => {
     assert.equal(onDisk({ text }).relative, relative)
   })
-}
+})
 
 test('a short name that does not resolve throws instead of being read literally', () => {
   assert.throws(
@@ -256,7 +256,7 @@ test('a target lists every checkout that holds it, nearest first', () => {
   const found = classify({
     cwd: REPO,
     host: {
-      ...HOST,
+      ...testHost,
       isCheckout: ({ dir }) =>
         ['c:/work/repo', 'c:/work/repo/.agents'].includes(
           dir.toLowerCase()
@@ -274,7 +274,7 @@ test('a clone under a scratch root lists only the checkouts below that root', ()
   const found = classify({
     cwd: REPO,
     host: {
-      ...HOST,
+      ...testHost,
       isCheckout: ({ dir }) =>
         ['c:/users/me', 'c:/users/me/appdata/local/temp/clone'].includes(
           dir.toLowerCase()
@@ -304,25 +304,25 @@ test('the live host lists the OS temp dir among its scratch roots', () => {
 })
 
 // -- the folder a shell command runs in ----------------------------------------
-for (const [text, path] of [
+;[
   ['src', 'c:/work/repo/src'],
   ['..\\other', 'c:/work/other'],
   ['/c/work/x', 'c:/work/x'],
   ['D:\\a\\', 'd:/a']
-]) {
+].forEach(([text, path]) => {
   test(`a cd target resolves against the folder it runs from: ${text}`, () => {
-    assert.equal(absolutePath({ cwd: REPO, host: HOST, text }), path)
+    assert.equal(absolutePath({ cwd: REPO, host: testHost, text }), path)
   })
-}
+})
 
 test('a cd target the guard cannot read throws', () => {
   assert.throws(
-    () => absolutePath({ cwd: REPO, host: HOST, text: 'notes::$DATA' }),
+    () => absolutePath({ cwd: REPO, host: testHost, text: 'notes::$DATA' }),
     /stream/
   )
 })
 
-for (const [text, absolute] of [
+;[
   ['/tmp', true],
   ['C:\\x', true],
   ['c:', true],
@@ -330,17 +330,17 @@ for (const [text, absolute] of [
   ['src', false],
   ['./a', false],
   ['~/a', false]
-]) {
+].forEach(([text, absolute]) => {
   test(`isAbsolutePath reads ${text} as ${absolute ? 'absolute' : 'relative'}`, () => {
-    assert.equal(isAbsolutePath({ host: HOST, text }), absolute)
+    assert.equal(isAbsolutePath({ host: testHost, text }), absolute)
   })
-}
+})
 
 // -- the checkout root itself, and the cache of one call ---------------------
 test('a checkout root that exists is inside that checkout, by an empty relative path', () => {
   const found = classify({
     cwd: REPO,
-    host: { ...HOST, realpath: ({ path }) => path },
+    host: { ...testHost, realpath: ({ path }) => path },
     text: '.'
   })
   assert.equal(found.kind, 'repo')
@@ -348,26 +348,26 @@ test('a checkout root that exists is inside that checkout, by an empty relative 
 })
 
 test('cachedClassify reads one target from the disk once per call', () => {
-  let walks = 0
+  const walks = { count: 0 }
   const host = {
-    ...HOST,
+    ...testHost,
     cache: new Map(),
-    isCheckout: (call) => {
-      walks += 1
-      return HOST.isCheckout(call)
+    isCheckout: ({ ...call }) => {
+      walks.count += 1
+      return testHost.isCheckout(call)
     }
   }
   const first = cachedClassify({ cwd: REPO, host, text: 'docs/a.md' })
-  const probes = walks
+  const probes = walks.count
   assert.deepEqual(
     cachedClassify({ cwd: REPO, host, text: 'docs/a.md' }),
     first
   )
-  assert.equal(walks, probes)
+  assert.equal(walks.count, probes)
 })
 
 test('cachedClassify throws once the call is past its deadline', () => {
-  const host = { ...HOST, cache: new Map(), deadline: 10, now: () => 11 }
+  const host = { ...testHost, cache: new Map(), deadline: 10, now: () => 11 }
   assert.throws(
     () => cachedClassify({ cwd: REPO, host, text: 'docs/a.md' }),
     /deadline/

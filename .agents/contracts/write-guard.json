@@ -76,8 +76,18 @@
     },
     {
       "approvable": false,
+      "glob": "scripts/manifest.constant.mjs",
+      "what": "the constants of the glob reader of the write guard"
+    },
+    {
+      "approvable": false,
       "glob": "scripts/manifest-owners.mjs",
       "what": "a module the write guard loads"
+    },
+    {
+      "approvable": false,
+      "glob": "scripts/manifest-owners.constant.mjs",
+      "what": "the constants of a module the write guard loads"
     },
     {
       "glob": "scripts/template-identity.mjs",

@@ -19,29 +19,21 @@
 // drift. Both are hard failures.
 // ---------------------------------------------------------------------------
 
-// The closed action vocabulary. A seventh verb is a design conversation,
-// never an ad-hoc script — that is the whole point of the closed set.
-export const ACTION_VERBS = {
-  copy: ['from', 'to'],
-  'patch-json': ['file', 'op', 'path'],
-  'remove-dep': ['file', 'name', 'scope'],
-  'remove-workspace': ['entry'],
-  remove: ['paths'],
-  render: ['from', 'to']
-}
-
-export const MANIFEST_VERSION = 1
-
-const KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+import {
+  ACTION_VERBS,
+  KEBAB_CASE_RE,
+  MANIFEST_VERSION
+} from './manifest.constant.mjs'
+export { ACTION_VERBS, MANIFEST_VERSION } from './manifest.constant.mjs'
 
 // Sentinels stand in for glob tokens while the literal text is escaped, so the
 // regex we emit is never itself re-escaped. They cannot occur in a path.
-const NUL = String.fromCharCode(0)
-const GLOBSTAR_MID = `${NUL}A`
-const GLOBSTAR_HEAD = `${NUL}B`
-const GLOBSTAR_TAIL = `${NUL}C`
-const GLOBSTAR_BARE = `${NUL}D`
-const STAR = `${NUL}E`
+const nul = String.fromCharCode(0)
+const globstarMid = `${nul}A`
+const globstarHead = `${nul}B`
+const globstarTail = `${nul}C`
+const globstarBare = `${nul}D`
+const star = `${nul}E`
 
 // ---------------------------------------------------------------------------
 // Glob contract
@@ -53,24 +45,24 @@ const STAR = `${NUL}E`
 
 export const globToRegExp = ({ pattern }) => {
   const tokenized = pattern
-    .replace(/^\*\*\//, GLOBSTAR_HEAD)
-    .replace(/\/\*\*\//g, GLOBSTAR_MID)
-    .replace(/\/\*\*$/, GLOBSTAR_TAIL)
-    .replace(/\*\*/g, GLOBSTAR_BARE)
-    .replace(/\*/g, STAR)
+    .replace(/^\*\*\//, globstarHead)
+    .replace(/\/\*\*\//g, globstarMid)
+    .replace(/\/\*\*$/, globstarTail)
+    .replace(/\*\*/g, globstarBare)
+    .replace(/\*/g, star)
 
   const escaped = tokenized.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
 
   const source = escaped
-    .split(GLOBSTAR_HEAD)
+    .split(globstarHead)
     .join('(?:.*/)?')
-    .split(GLOBSTAR_MID)
+    .split(globstarMid)
     .join('/(?:.*/)?')
-    .split(GLOBSTAR_TAIL)
+    .split(globstarTail)
     .join('(?:/.*)?')
-    .split(GLOBSTAR_BARE)
+    .split(globstarBare)
     .join('.*')
-    .split(STAR)
+    .split(star)
     .join('[^/]*')
 
   return new RegExp(`^${source}$`)
@@ -83,13 +75,13 @@ export const matchesAny = ({ path, patterns }) =>
 // Structural validation — is the manifest itself well formed?
 // ---------------------------------------------------------------------------
 
-const isNonEmptyString = (value) =>
+const isNonEmptyString = ({ value }) =>
   typeof value === 'string' && value.length > 0
 
-const asArray = (value) => (Array.isArray(value) ? value : [])
+const asArray = ({ value }) => (Array.isArray(value) ? value : [])
 
 const validateClaim = ({ claim, owner, violations }) => {
-  if (!isNonEmptyString(claim)) {
+  if (!isNonEmptyString({ value: claim })) {
     violations.push({
       detail: 'A claim must be a non-empty string',
       owner,
@@ -162,7 +154,7 @@ const validateCapability = ({
   } = capability
   const owner = id ?? '(unnamed)'
 
-  if (!isNonEmptyString(id) || !KEBAB_CASE_RE.test(id)) {
+  if (!isNonEmptyString({ value: id }) || !KEBAB_CASE_RE.test(id)) {
     violations.push({
       detail: `Capability id "${id}" must be kebab-case`,
       owner,
@@ -179,7 +171,7 @@ const validateCapability = ({
   }
   seenIds.add(id)
 
-  if (!isNonEmptyString(title)) {
+  if (!isNonEmptyString({ value: title })) {
     violations.push({
       detail: 'Capability is missing a title',
       owner,
@@ -187,7 +179,7 @@ const validateCapability = ({
     })
   }
 
-  if (!isNonEmptyString(group)) {
+  if (!isNonEmptyString({ value: group })) {
     violations.push({
       detail: 'Capability is missing a group',
       owner,
@@ -204,11 +196,11 @@ const validateCapability = ({
     })
   }
 
-  for (const claim of asArray(claims)) {
+  asArray({ value: claims }).forEach((claim) => {
     validateClaim({ claim, owner, violations })
-  }
+  })
 
-  for (const ref of asArray(requires)) {
+  asArray({ value: requires }).forEach((ref) => {
     if (!knownIds.has(ref)) {
       violations.push({
         detail: `requires "${ref}", which is not a declared capability`,
@@ -216,9 +208,9 @@ const validateCapability = ({
         rule: 'requires-unknown-capability'
       })
     }
-  }
+  })
 
-  for (const ref of asArray(conflictsWith)) {
+  asArray({ value: conflictsWith }).forEach((ref) => {
     if (!knownIds.has(ref)) {
       violations.push({
         detail: `conflictsWith "${ref}", which is not a declared capability`,
@@ -226,34 +218,34 @@ const validateCapability = ({
         rule: 'conflicts-unknown-capability'
       })
     }
-  }
+  })
 
-  const contradictions = asArray(requires).filter((ref) =>
-    asArray(conflictsWith).includes(ref)
+  const contradictions = asArray({ value: requires }).filter((ref) =>
+    asArray({ value: conflictsWith }).includes(ref)
   )
 
-  for (const ref of contradictions) {
+  Array.from(contradictions).forEach((ref) => {
     violations.push({
       detail: `both requires and conflictsWith "${ref}" — unsatisfiable`,
       owner,
       rule: 'requires-conflicts-contradiction'
     })
-  }
+  })
 
-  for (const action of asArray(onPresent)) {
+  asArray({ value: onPresent }).forEach((action) => {
     validateAction({ action, owner, phase: 'onPresent', violations })
-  }
+  })
 
-  for (const action of asArray(onAbsent)) {
+  asArray({ value: onAbsent }).forEach((action) => {
     validateAction({ action, owner, phase: 'onAbsent', violations })
-  }
+  })
 }
 
 const validatePreset = ({ byId, knownIds, preset, violations }) => {
   const { capabilities, id, title } = preset
   const owner = `preset:${id ?? '(unnamed)'}`
 
-  if (!isNonEmptyString(id) || !KEBAB_CASE_RE.test(id)) {
+  if (!isNonEmptyString({ value: id }) || !KEBAB_CASE_RE.test(id)) {
     violations.push({
       detail: `Preset id "${id}" must be kebab-case`,
       owner,
@@ -261,7 +253,7 @@ const validatePreset = ({ byId, knownIds, preset, violations }) => {
     })
   }
 
-  if (!isNonEmptyString(title)) {
+  if (!isNonEmptyString({ value: title })) {
     violations.push({
       detail: 'Preset is missing a title',
       owner,
@@ -269,47 +261,47 @@ const validatePreset = ({ byId, knownIds, preset, violations }) => {
     })
   }
 
-  const selected = asArray(capabilities)
+  const selected = asArray({ value: capabilities })
   const unknown = selected.filter((ref) => !knownIds.has(ref))
 
-  for (const ref of unknown) {
+  Array.from(unknown).forEach((ref) => {
     violations.push({
       detail: `names "${ref}", which is not a declared capability`,
       owner,
       rule: 'preset-unknown-capability'
     })
-  }
+  })
 
   const selectedSet = new Set(selected)
 
-  for (const ref of selected) {
+  Array.from(selected).forEach((ref) => {
     const capability = byId.get(ref)
-    if (!capability) continue
+    if (!capability) return
 
-    const unmet = asArray(capability.requires).filter(
+    const unmet = asArray({ value: capability.requires }).filter(
       (need) => !selectedSet.has(need)
     )
 
-    for (const need of unmet) {
+    Array.from(unmet).forEach((need) => {
       violations.push({
         detail: `includes "${ref}" but omits its required "${need}"`,
         owner,
         rule: 'preset-unsatisfied-requires'
       })
-    }
+    })
 
-    const clashes = asArray(capability.conflictsWith).filter((other) =>
+    const clashes = asArray({ value: capability.conflictsWith }).filter((other) =>
       selectedSet.has(other)
     )
 
-    for (const other of clashes) {
+    Array.from(clashes).forEach((other) => {
       violations.push({
         detail: `includes both "${ref}" and "${other}", which conflict`,
         owner,
         rule: 'preset-conflicting-capabilities'
       })
-    }
-  }
+    })
+  })
 }
 
 export const validateManifest = ({ manifest }) => {
@@ -323,24 +315,24 @@ export const validateManifest = ({ manifest }) => {
     })
   }
 
-  const capabilities = asArray(manifest?.capabilities)
+  const capabilities = asArray({ value: manifest?.capabilities })
   const knownIds = new Set(capabilities.map(({ id }) => id))
   const byId = new Map(
     capabilities.map((capability) => [capability.id, capability])
   )
   const seenIds = new Set()
 
-  for (const capability of capabilities) {
+  Array.from(capabilities).forEach((capability) => {
     validateCapability({ capability, knownIds, seenIds, violations })
-  }
+  })
 
-  for (const claim of asArray(manifest?.core)) {
+  asArray({ value: manifest?.core }).forEach((claim) => {
     validateClaim({ claim, owner: 'core', violations })
-  }
+  })
 
-  for (const preset of asArray(manifest?.presets)) {
+  asArray({ value: manifest?.presets }).forEach((preset) => {
     validatePreset({ byId, knownIds, preset, violations })
-  }
+  })
 
   return violations
 }
@@ -355,10 +347,10 @@ export const validateManifest = ({ manifest }) => {
 
 export const analyzeCoverage = ({ files, manifest }) => {
   const claimSets = [
-    { owner: 'core', patterns: asArray(manifest?.core) },
-    ...asArray(manifest?.capabilities).map(({ claims, id }) => ({
+    { owner: 'core', patterns: asArray({ value: manifest?.core }) },
+    ...asArray({ value: manifest?.capabilities }).map(({ claims, id }) => ({
       owner: id,
-      patterns: asArray(claims)
+      patterns: asArray({ value: claims })
     }))
   ]
 
@@ -366,38 +358,38 @@ export const analyzeCoverage = ({ files, manifest }) => {
   const conflicts = []
   const matchedClaims = new Set()
 
-  for (const path of files) {
+  Array.from(files).forEach((path) => {
     const owners = []
 
-    for (const { owner, patterns } of claimSets) {
+    Array.from(claimSets).forEach(({ owner, patterns }) => {
       const hit = patterns.filter((pattern) =>
         globToRegExp({ pattern }).test(path)
       )
 
-      if (hit.length === 0) continue
+      if (hit.length === 0) return
 
       owners.push(owner)
-      for (const pattern of hit) {
-        matchedClaims.add(`${owner}${NUL}${pattern}`)
-      }
-    }
+      Array.from(hit).forEach((pattern) => {
+        matchedClaims.add(`${owner}${nul}${pattern}`)
+      })
+    })
 
     if (owners.length === 0) {
       unclaimed.push(path)
     } else if (owners.length > 1) {
       conflicts.push({ owners: [...owners].sort(), path })
     }
-  }
+  })
 
   const staleClaims = []
 
-  for (const { owner, patterns } of claimSets) {
-    for (const claim of patterns) {
-      if (!matchedClaims.has(`${owner}${NUL}${claim}`)) {
+  Array.from(claimSets).forEach(({ owner, patterns }) => {
+    Array.from(patterns).forEach((claim) => {
+      if (!matchedClaims.has(`${owner}${nul}${claim}`)) {
         staleClaims.push({ claim, owner })
       }
-    }
-  }
+    })
+  })
 
   return {
     conflicts: conflicts.sort((a, b) => a.path.localeCompare(b.path)),

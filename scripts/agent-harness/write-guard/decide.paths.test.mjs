@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 import {
   AGENT_CONTEXT,
   decisionOf,
-  HOST,
+  testHost,
   POLICY,
   REPO,
   SCRATCH,
@@ -37,22 +37,22 @@ const REPO_ROOT = resolve(
 )
 
 // -- the surface, ported from Certifipago's guard ------------------------------
-for (const filePath of [
+;[
   'apps/mobile/.maestro/flows/login.yaml',
   'docs/qa/traceability.md',
   `${REPO}\\apps\\mobile\\.maestro\\a.yaml`,
   `${SCRATCH}\\shot.png`
-]) {
+].forEach((filePath) => {
   test(`e2e-author may write ${filePath}`, () => {
     assert.equal(verdict({ agent: 'e2e-author', filePath }), undefined)
   })
-}
+})
 
-for (const filePath of [
+;[
   'apps/web/src/a.ts',
   'apps/mobile/.maestro/../src/a.ts',
   'docs/qa-other/a.md'
-]) {
+].forEach((filePath) => {
   test(`e2e-author may not write ${filePath}`, () => {
     const found = verdict({ agent: 'e2e-author', filePath })
     assert.equal(found?.decision, 'deny')
@@ -60,21 +60,21 @@ for (const filePath of [
     assert.match(found.reason, /apps\/mobile\/\.maestro\//)
     assert.match(found.reason, /docs\/qa\//)
   })
-}
+})
 
 // -- path spellings --------------------------------------------------------------
-for (const filePath of [
+;[
   'C:\\work\\repo\\AGENTS.md',
   'c:/work/repo/AGENTS.md',
   '/c/work/repo/AGENTS.md',
   'C:\\WORK\\Repo\\agents.md',
   'docs/../AGENTS.md',
   'C:\\work\\repo\\docs\\..\\AGENTS.md'
-]) {
+].forEach((filePath) => {
   test(`the main session is asked before any spelling of a rule file: ${filePath}`, () => {
     assert.equal(decisionOf({ filePath }), 'ask')
   })
-}
+})
 
 test('a scratch path that walks back out is refused for a read-only agent', () => {
   assert.equal(
@@ -111,7 +111,7 @@ test('a stream of a file no rule names still asks: the guard cannot read it', ()
   )
 })
 
-// The disk under `HOST`: `realpath` canonicalises a path that exists, an 8.3
+// The disk under `testHost`: `realpath` canonicalises a path that exists, an 8.3
 // short name included, and returns null for one that does not.
 const DISK = {
   'c:/': 'C:\\',
@@ -124,49 +124,49 @@ const DISK = {
     'C:\\work\\repo\\.claude\\settings.json',
   'c:/work/repo/templa~1.jso': 'C:\\work\\repo\\template.manifest.json'
 }
-const ON_DISK = {
-  ...HOST,
+const onDisk = {
+  ...testHost,
   realpath: ({ path }) => DISK[path.toLowerCase()] ?? null
 }
 
-for (const filePath of [
+;[
   'C:\\work\\repo\\AGENTS~1\\contracts\\write-guard.json',
   'C:\\work\\repo\\TEMPLA~1.JSO',
   'C:\\work\\repo\\CLAUDE~1\\SETTIN~1.JSO'
-]) {
+].forEach((filePath) => {
   test(`an 8.3 short name of a rule file asks the main session: ${filePath}`, () => {
-    assert.equal(decisionOf({ filePath, host: ON_DISK }), 'ask')
+    assert.equal(decisionOf({ filePath, host: onDisk }), 'ask')
   })
-}
+})
 
 // Win32 drops the dots and spaces that end a path segment, so these name the
 // rule file to any writer that goes through it; one that writes the literal
 // name makes a new file, and the ask costs it nothing.
-for (const filePath of [
+;[
   'C:\\work\\repo\\AGENTS.md.',
   'C:\\work\\repo\\AGENTS.md ',
   'C:\\work\\repo\\AGENTS.md. .',
   'C:\\work\\repo\\.agents.\\contracts\\write-guard.json'
-]) {
+].forEach((filePath) => {
   test(`a segment ending in dots or spaces is read as Win32 reads it: ${JSON.stringify(filePath)}`, () => {
     assert.equal(decisionOf({ filePath }), 'ask')
   })
-}
+})
 
 test('a short name that resolves to nothing asks a writer and refuses a read-only agent', () => {
   const filePath = 'C:\\work\\repo\\NEWDIR~1\\a.md'
-  assert.equal(decisionOf({ filePath, host: ON_DISK }), 'ask')
+  assert.equal(decisionOf({ filePath, host: onDisk }), 'ask')
   assert.equal(
-    decisionOf({ agent: 'validator', filePath, host: ON_DISK }),
+    decisionOf({ agent: 'validator', filePath, host: onDisk }),
     'deny'
   )
 })
 
-for (const filePath of [
+;[
   'C:\\work\\repo\\.agents\\.git',
   'C:\\work\\repo\\.agents\\.git\\HEAD',
   'C:\\work\\repo\\.git\\config'
-]) {
+].forEach((filePath) => {
   test(`a .git file or folder below a checkout root is a rule path: ${filePath}`, () => {
     assert.equal(decisionOf({ filePath }), 'ask')
     assert.equal(decisionOf({ agent: 'sdd-steward', filePath }), 'ask')
@@ -175,7 +175,7 @@ for (const filePath of [
       /\.git.*rule file|rule file.*\.git/
     )
   })
-}
+})
 
 // -- the walk is linear in the depth of the path ------------------------------
 // Spelled with this platform's separator, so on POSIX the case walks a real
@@ -183,10 +183,10 @@ for (const filePath of [
 const DEADLINE_MS = 1000
 const DEPTH = 10_000
 
-for (const [label, agent, segment, expected] of [
+;[
   ['10,000 folders deep', 'validator', `a${sep}`, 'deny'],
   ['10,000 a/../ pairs long', undefined, `a${sep}..${sep}`, 'ask']
-]) {
+].forEach(([label, agent, segment, expected]) => {
   test(`a path ${label} is judged on the real disk in well under a second`, () => {
     withCheckout({
       use: ({ root }) => {
@@ -210,25 +210,25 @@ for (const [label, agent, segment, expected] of [
       }
     })
   })
-}
+})
 
 // -- admin drive shares (verifier probe durable2) ------------------------------
 // `\\<host>\C$\` names drive C: of that host, and this machine answers to its
 // LAN IP and to an IPv6 literal the guard cannot list, so an admin share of a
 // host outside `localHosts` cannot be read: it may be this disk.
 test('Given an admin drive share named by an IP address or an IPv6 literal, when the main session writes a rule file through it, then the guard asks', () => {
-  for (const filePath of [
+  ;[
     '\\\\192.168.31.168\\C$\\work\\repo\\AGENTS.md',
     '\\\\?\\UNC\\192.168.31.168\\C$\\work\\repo\\AGENTS.md',
     '\\\\0--1.ipv6-literal.net\\C$\\work\\repo\\AGENTS.md'
-  ]) {
+  ].forEach((filePath) => {
     assert.equal(decisionOf({ filePath }), 'ask', filePath)
     assert.equal(
       decisionOf({ agent: 'validator', filePath }),
       'deny',
       filePath
     )
-  }
+  })
 })
 
 test('an admin share of another host asks a writer, naming why', () => {
@@ -238,18 +238,18 @@ test('an admin share of another host asks a writer, naming why', () => {
 })
 
 test('a share on another host that is no admin share stays outside', () => {
-  for (const filePath of [
+  ;[
     '\\\\fileserver\\docs\\AGENTS.md',
     '\\\\?\\UNC\\fileserver\\docs\\AGENTS.md'
-  ]) {
+  ].forEach((filePath) => {
     assert.equal(decisionOf({ filePath }), '—', filePath)
     assert.equal(decisionOf({ agent: 'sdd-steward', filePath }), '—')
     assert.equal(decisionOf({ agent: 'validator', filePath }), 'deny')
-  }
+  })
 })
 
 // -- the user-level settings, by their path in the home folder ------------------
-const AT_HOME = { ...HOST, homeDir: 'C:\\Users\\me' }
+const AT_HOME = { ...testHost, homeDir: 'C:\\Users\\me' }
 
 test('the user-level settings ask the main session and refuse a read-only agent', () => {
   const filePath = 'C:\\Users\\me\\.claude\\settings.json'
@@ -265,10 +265,10 @@ test('the user-level settings ask the main session and refuse a read-only agent'
 })
 
 test('another file of the home folder is left to the session', () => {
-  for (const filePath of [
+  ;[
     'C:\\Users\\me\\.claude\\CLAUDE.md',
     'C:\\Users\\other\\.claude\\settings.json'
-  ]) {
+  ].forEach((filePath) => {
     assert.equal(decisionOf({ filePath, host: AT_HOME }), '—', filePath)
-  }
+  })
 })

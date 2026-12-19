@@ -4,38 +4,10 @@
 // ---------------------------------------------------------------------------
 
 import { decide } from './decide.mjs'
+import { AGENT_CONTEXT, POLICY, REPO, SCRATCH } from './decide.constant.mjs'
+export { AGENT_CONTEXT, POLICY, REPO, SCRATCH } from './decide.constant.mjs'
 
-export const REPO = 'C:\\work\\repo'
-export const SCRATCH = 'C:\\Users\\me\\AppData\\Local\\Temp'
-
-export const POLICY = {
-  ruleFiles: [
-    { glob: 'AGENTS.md', what: 'the LAWs and the router' },
-    { glob: '.claude/skills/**', what: 'a skill' },
-    { glob: 'scripts/verify-*', what: 'a gate' },
-    { glob: '.agents/contracts/**', what: 'a contract' },
-    { glob: 'template.manifest.json', what: 'the manifest' },
-    { glob: '.claude/settings*.json', what: 'the hook wiring' },
-    { glob: '~/.claude/settings.json', what: 'the user-level settings' }
-  ]
-}
-
-export const AGENT_CONTEXT = {
-  agents: {
-    'e2e-author': {
-      surface: [
-        'apps/mobile/.maestro/',
-        'docs/qa/',
-        '.claude/skills/e2e/'
-      ],
-      writes: true
-    },
-    'sdd-steward': { writes: true },
-    validator: { writes: false }
-  }
-}
-
-export const HOST = {
+export const testHost = {
   isCheckout: ({ dir }) =>
     ['c:/work/repo', 'c:/users/me/appdata/local/temp/clone'].includes(
       dir.toLowerCase()
@@ -65,7 +37,7 @@ export const verdict = ({
   agentContext = AGENT_CONTEXT,
   cwd,
   filePath,
-  host = HOST,
+  host = testHost,
   policy = POLICY,
   tool
 }) =>
@@ -76,4 +48,4 @@ export const verdict = ({
     policy
   })
 
-export const decisionOf = (input) => verdict(input)?.decision ?? '—'
+export const decisionOf = ({ ...input }) => verdict(input)?.decision ?? '—'

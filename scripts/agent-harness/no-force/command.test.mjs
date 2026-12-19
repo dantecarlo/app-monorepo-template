@@ -24,10 +24,10 @@ test('the reader reads 16 levels of commands inside commands', () => {
   assert.equal(MAX_NESTING, 16)
 })
 
-for (const [name, make] of [
+;[
   ['eval', deepEval],
   ['substitution', deepSubstitution]
-]) {
+].forEach(([name, make]) => {
   test(`a force ${MAX_NESTING} ${name} levels deep is found`, () => {
     assert.deepEqual(
       bashForce({ command: make({ levels: MAX_NESTING, tail: 'git push -f' }) }),
@@ -41,7 +41,7 @@ for (const [name, make] of [
     })
     assert.match(found?.unreadable ?? '', /nested deeper than 16/u)
   })
-}
+})
 
 test('a force the tokenizer cannot reach for nesting is unreadable, not let through', () => {
   const found = bashForce({

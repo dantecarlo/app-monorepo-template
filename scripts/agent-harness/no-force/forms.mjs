@@ -39,177 +39,48 @@
 // ---------------------------------------------------------------------------
 
 import { commandName, unwrap } from '../write-guard/shell.commands.mjs'
-
-/** The languages a command is read in. */
-export const LANGUAGE = Object.freeze({
-  bash: 'bash',
-  powershell: 'powershell'
-})
-
-const LONG_FORCE = /^--?force(?:-[^\s=:]*)?(?:[=:](?<value>[\s\S]*))?$/iu
-const LONG_OPTION =
-  /^(?<dashes>--?)(?<name>[^\s=:]+)(?:[=:](?<value>[\s\S]*))?$/u
-const OFF_VALUE = /^\$?false$/iu
-const LONG_SKIP = /^--no-verify(?:=[\s\S]*)?$/iu
-const DOUBLE_DASH = '--'
-const SINGLE_DASH = '-'
-// The refused long options an abbreviation stands for, from the shortest
-// prefix read as one; `oneDash` also reads PowerShell's `-Fo`.
-const ABBREVIATED = Object.freeze([
-  { from: 'fo', name: 'force', oneDash: true },
-  { from: 'no-v', name: 'no-verify', oneDash: false }
-])
-const HUSKY_OFF = 'HUSKY=0'
-const POWERSHELL_HUSKY_OFF = /^\$(?:env:HUSKY|\{env:HUSKY\})=0$/iu
-const ENV_ITEM = /^env:[\\/]?HUSKY$/iu
-const ITEM_SETTERS = new Set(['new-item', 'ni', 'set-item', 'si'])
-const OFF_TEXT = '0'
-const SET_VARIABLE = /\]::SetEnvironmentVariable$/iu
-const HUSKY_CALL = /^HUSKY,0(?:,|$)/iu
-const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/u
-const DECLARATIONS = new Set([
-  'declare',
-  'export',
-  'local',
-  'readonly',
-  'typeset'
-])
-const TASKKILL = 'taskkill'
-const TASKKILL_FORCE = /^(?:\/{1,2}|-)f$/iu
-const GIT = 'git'
-const GIT_CONFIG = 'config'
-const GIT_GREP = 'grep'
-const END_OF_OPTIONS = '--'
-// The runners whose first `--` forwards what follows as options.
-const FORWARDING = new Set([
-  'bun',
-  'bunx',
-  'npm',
-  'npx',
-  'pnpm',
-  'pnpx',
-  'yarn'
-])
-const SHORT_CLUSTER = /^-[^-]/u
-const NOT_READ = new Set([
-  '[',
-  '[[',
-  'echo',
-  'grep',
-  'printf',
-  'rg',
-  'select-string',
-  'sls',
-  'test',
-  'write',
-  'write-host',
-  'write-output'
-])
-
-// git's own options before the subcommand that take the next word.
-const GIT_GLOBAL_VALUED = new Set([
-  '-C',
-  '-c',
-  '--config-env',
-  '--git-dir',
-  '--namespace',
-  '--super-prefix',
-  '--work-tree'
-])
-const CONFIG_SETTING = '-c'
-const CONFIG_ENV = '--config-env'
-const HOOKS_PATH = /^core\.hookspath(?:=|$)/iu
-const HOOKS_KEY = /^core\.hookspath$/iu
-const CORE_SECTION = /^core$/iu
-
-// `git config`: the options that take the next word, the ones that only
-// read, the ones that write the key they name, and the ones that write a
-// whole section; and the same verbs as subcommands (`git config set`).
-const CONFIG_VALUED = new Set([
-  '--blob',
-  '--comment',
-  '--default',
-  '--file',
-  '--type',
-  '--url',
-  '--value',
-  '-f'
-])
-const CONFIG_READS = new Set([
-  '--get',
-  '--get-all',
-  '--get-color',
-  '--get-colorbool',
-  '--get-regexp',
-  '--get-urlmatch',
-  '--list',
-  '-l',
-  'get',
-  'list'
-])
-const CONFIG_KEY_WRITES = new Set([
-  '--add',
-  '--replace-all',
-  '--unset',
-  '--unset-all',
-  'set',
-  'unset'
-])
-const CONFIG_SECTION_WRITES = new Set([
-  '--remove-section',
-  '--rename-section',
-  'remove-section',
-  'rename-section'
-])
-const CONFIG_VERBS = new Set([
-  'edit',
-  'get',
-  'list',
-  'remove-section',
-  'rename-section',
-  'set',
-  'unset'
-])
-
-// Per subcommand: the short letters that force or skip, the short letters
-// that take a value, the long options that take the next word, and the
-// long options that force.
-const GIT_SHORT = Object.freeze({
-  add: { force: 'f' },
-  branch: { force: 'fDMC', valued: 'u' },
-  checkout: { force: 'fB', valued: 'b' },
-  clean: { force: 'f', longValued: ['--exclude'], valued: 'e' },
-  commit: {
-    force: 'n',
-    longValued: [
-      '--author',
-      '--date',
-      '--file',
-      '--fixup',
-      '--message',
-      '--reedit-message',
-      '--reuse-message',
-      '--squash',
-      '--template',
-      '--trailer'
-    ],
-    valued: 'CFcmt'
-  },
-  fetch: { force: 'f', longValued: ['--server-option'], valued: 'jo' },
-  mv: { force: 'f' },
-  push: { force: 'f', longValued: ['--push-option'], valued: 'o' },
-  rm: { force: 'f' },
-  switch: { force: 'fC', long: ['--discard-changes'], valued: 'c' },
-  tag: {
-    force: 'f',
-    longValued: ['--file', '--local-user', '--message'],
-    valued: 'Fmu'
-  },
-  worktree: { force: 'f', longValued: ['--reason'], valued: 'bB' }
-})
-
-// Programs other than git whose short letters force, read as git's are.
-const PROGRAM_SHORT = Object.freeze({ rm: { force: 'f' } })
+import {
+  ABBREVIATED,
+  ASSIGNMENT,
+  CONFIG_ENV,
+  CONFIG_KEY_WRITES,
+  CONFIG_READS,
+  CONFIG_SECTION_WRITES,
+  CONFIG_SETTING,
+  CONFIG_VALUED,
+  CONFIG_VERBS,
+  CORE_SECTION,
+  DECLARATIONS,
+  DOUBLE_DASH,
+  END_OF_OPTIONS,
+  ENV_ITEM,
+  FORWARDING,
+  GIT,
+  GIT_CONFIG,
+  GIT_GLOBAL_VALUED,
+  GIT_GREP,
+  GIT_SHORT,
+  HOOKS_KEY,
+  HOOKS_PATH,
+  HUSKY_CALL,
+  HUSKY_OFF,
+  ITEM_SETTERS,
+  LANGUAGE,
+  LONG_FORCE,
+  LONG_OPTION,
+  LONG_SKIP,
+  NOT_READ,
+  OFF_TEXT,
+  OFF_VALUE,
+  POWERSHELL_HUSKY_OFF,
+  PROGRAM_SHORT,
+  SET_VARIABLE,
+  SHORT_CLUSTER,
+  SINGLE_DASH,
+  TASKKILL,
+  TASKKILL_FORCE
+} from './forms.constant.mjs'
+export { LANGUAGE } from './forms.constant.mjs'
 
 const isOff = ({ value }) => value !== undefined && OFF_VALUE.test(value)
 
@@ -292,31 +163,37 @@ const powershellSkipsHooks = ({ args, name, words }) =>
 // any letter that takes a value, and `takesNext` when it ends on one.
 const readCluster = ({ table, word }) => {
   const letters = word.slice(1)
-  for (const [at, letter] of [...letters].entries()) {
-    if (table.force.includes(letter)) return { force: true }
-    if ((table.valued ?? '').includes(letter)) {
-      return { force: false, takesNext: at === letters.length - 1 }
-    }
-  }
-  return { force: false, takesNext: false }
+  const valued = table.valued ?? ''
+  const characters = [...letters]
+  const at = characters.findIndex(
+    (letter) => table.force.includes(letter) || valued.includes(letter)
+  )
+  if (at === -1) return { force: false, takesNext: false }
+  if (table.force.includes(characters[at])) return { force: true }
+  return { force: false, takesNext: at === letters.length - 1 }
 }
 
-// The option of `table` that forces among `args`, or undefined.
-const subcommandForce = ({ args, table }) => {
-  for (let at = 0; at < args.length; at += 1) {
-    const word = args[at]
-    if (word === END_OF_OPTIONS) return undefined
-    if ((table.long ?? []).includes(word)) return word
-    if ((table.longValued ?? []).includes(word)) {
-      at += 1
-    } else if (SHORT_CLUSTER.test(word)) {
+// The option of `table` that forces among `args`, or undefined. A word an
+// option takes as its value is skipped, and `--` ends the options.
+const subcommandForce = ({ args, table }) =>
+  args.reduce(
+    (state, word) => {
+      if (state.done) return state
+      if (state.skip) return { ...state, skip: false }
+      if (word === END_OF_OPTIONS) return { ...state, done: true }
+      if ((table.long ?? []).includes(word)) {
+        return { done: true, found: word, skip: false }
+      }
+      if ((table.longValued ?? []).includes(word)) {
+        return { ...state, skip: true }
+      }
+      if (!SHORT_CLUSTER.test(word)) return state
       const cluster = readCluster({ table, word })
-      if (cluster.force) return word
-      if (cluster.takesNext) at += 1
-    }
-  }
-  return undefined
-}
+      if (cluster.force) return { done: true, found: word, skip: false }
+      return { ...state, skip: cluster.takesNext }
+    },
+    { done: false, found: undefined, skip: false }
+  ).found
 
 // A global option that points `core.hooksPath` elsewhere, as typed.
 const hooksSetting = ({ value, word }) => {
@@ -332,30 +209,41 @@ const hooksSetting = ({ value, word }) => {
 // git's subcommand, past its own options, the words after it, and `hooks`,
 // a global option among them that moves the hooks away.
 const gitSubcommand = ({ args }) => {
-  let hooks
-  for (let at = 0; at < args.length; at += 1) {
-    const word = args[at]
-    hooks ??= hooksSetting({ value: args[at + 1], word })
-    if (GIT_GLOBAL_VALUED.has(word)) {
-      at += 1
-    } else if (!word.startsWith('-')) {
-      return { hooks, rest: args.slice(at + 1), subcommand: word }
-    }
-  }
-  return { hooks, rest: [], subcommand: undefined }
+  const read = args.reduce(
+    (state, word, at) => {
+      if (state.done) return state
+      if (state.skip) return { ...state, skip: false }
+      const hooks =
+        state.hooks ?? hooksSetting({ value: args[at + 1], word })
+      if (GIT_GLOBAL_VALUED.has(word)) return { ...state, hooks, skip: true }
+      if (word.startsWith('-')) return { ...state, hooks }
+      return {
+        done: true,
+        hooks,
+        rest: args.slice(at + 1),
+        skip: false,
+        subcommand: word
+      }
+    },
+    { done: false, hooks: undefined, rest: [], skip: false, subcommand: undefined }
+  )
+  return { hooks: read.hooks, rest: read.rest, subcommand: read.subcommand }
 }
 
 // The key or section a `git config` call writes that holds
 // `core.hooksPath`, as typed, or undefined when it only reads.
 const configHooks = ({ args }) => {
-  const options = []
-  const operands = []
-  for (let at = 0; at < args.length; at += 1) {
-    const word = args[at]
-    if (CONFIG_VALUED.has(word)) at += 1
-    else if (word.startsWith('-')) options.push(word)
-    else operands.push(word)
-  }
+  // The options and the operands, a valued option's value skipped.
+  const { operands, options } = args.reduce(
+    (state, word) => {
+      if (state.skip) return { ...state, skip: false }
+      if (CONFIG_VALUED.has(word)) return { ...state, skip: true }
+      return word.startsWith('-')
+        ? { ...state, options: [...state.options, word] }
+        : { ...state, operands: [...state.operands, word] }
+    },
+    { operands: [], options: [], skip: false }
+  )
   const verb = CONFIG_VERBS.has(operands[0]) ? operands[0] : undefined
   const named = verb === undefined ? operands : operands.slice(1)
   const verbs = [...options, ...(verb === undefined ? [] : [verb])]
