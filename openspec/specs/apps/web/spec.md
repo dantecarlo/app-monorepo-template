@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-07 at `2c5990a7`
+> **Verified against the code:** 2026-12-19 at `76582732`
 
 ## Purpose
 
@@ -94,7 +94,7 @@ The web app SHALL load, on the server, the total, active, draft and archived ite
 from the items service, and SHALL render them in a summary card labelled with the `items.summary`
 translation keys.
 
-**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:24-30`, `apps/web/src/services/Items/ItemsSummary.adapter.ts:9-16`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-48`
+**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:24-30`, `apps/web/src/services/Items/ItemsSummary.adapter.ts:9-16`, `apps/web/src/screens/ItemsDashboard/components/ItemsSummary/ItemsSummary.component.tsx:11-52`
 
 #### Scenario: the counts follow the item statuses
 
@@ -123,7 +123,7 @@ The web app SHALL cache the items summary result across requests with the `minut
 profile under the `items-summary` cache tag, which `getItemsSummary` sets once per run through
 `applyCachePolicy` of `src/lib/cache/` (WEB-74).
 
-**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:1`, `apps/web/src/services/Items/itemsSummary.service.ts:26`, `apps/web/src/services/Items/itemsSummary.constant.ts:7`, `apps/web/src/services/Items/itemsSummary.constant.ts:11`, `apps/web/next.config.ts:37`
+**Evidence:** `apps/web/src/services/Items/itemsSummary.service.ts:1`, `apps/web/src/services/Items/itemsSummary.service.ts:26`, `apps/web/src/services/Items/itemsSummary.constant.ts:7`, `apps/web/src/services/Items/itemsSummary.constant.ts:11`, `apps/web/next.config.ts:48`
 
 #### Scenario: a second request reuses the cached summary
 
@@ -147,7 +147,7 @@ The web app SHALL, while the items query is loading, render the items list card'
 rows, with the status role, in place of its list, and the project's skeleton, with the status role,
 in place of the stats card's counts, each through `AsyncBoundary` (WEB-94).
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:54-81`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:31-55`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-16`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:17-26`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:59-90`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:31-55`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-16`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:17-26`
 
 #### Scenario: the list shows skeletons
 
@@ -169,7 +169,7 @@ in place of the stats card's counts, each through `AsyncBoundary` (WEB-94).
 The web app SHALL, once the items load, render one item card per item, the result count in the
 list header, the total item count and the count of items whose status is active.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:51-57`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:35-43`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:78-80`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:51-57`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:37-48`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:87-89`
 
 #### Scenario: the item cards appear
 
@@ -198,7 +198,7 @@ list header, the total item count and the count of items whose status is active.
 The web app SHALL render the empty state with the `items.dashboard.listEmpty` message when the
 loaded item list is empty.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:54-56`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:59-63`
 
 #### Scenario: the service returns no items
 
@@ -216,7 +216,7 @@ runs the items query again, show no result count in the list header, show on the
 own `items.dashboard.statsUnavailable` line in place of its counts (no total, no active count,
 neither of their labels, and no second error state), and queue no toast.
 
-**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:45-55`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:35-43`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:31-39`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:59-72`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-74`
+**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:45-55`, `apps/web/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:37-48`, `apps/web/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:31-39`, `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:59-72`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-77`
 
 #### Scenario: the items service rejects
 
@@ -263,10 +263,10 @@ neither of their labels, and no second error state), and queue no toast.
 ### Requirement: WEB-08 — The dashboard search re-queries the items
 
 The web app SHALL re-run the items query with the typed search text and the item limit, 50 by
-default, under the query key `ITEMS_QUERY_KEYS.list({ search, limit })` of the Items domain,
+default, under the query key `itemsQueryKeys.list({ search, limit })` of the Items domain,
 which holds both, so two limits never share a cache entry.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:45-49`, `apps/web/src/services/Items/items.constant.ts:90-94`, `apps/web/src/services/Items/itemsSource.helper.ts:107-117`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts:45-49`, `apps/web/src/services/Items/items.constant.ts:140-144`, `apps/web/src/services/Items/itemsSource.helper.ts:54-64`
 
 #### Scenario: a search term is typed
 
@@ -279,7 +279,7 @@ which holds both, so two limits never share a cache entry.
 
 - **GIVEN** two dashboard hooks under one query client, with limits of 1 and 2
 - **WHEN** both settle
-- **THEN** each lists the items its own limit fetched, the items service is called once per limit, and the client holds one items list query per limit, keyed by `ITEMS_QUERY_KEYS.list({ search, limit })`
+- **THEN** each lists the items its own limit fetched, the items service is called once per limit, and the client holds one items list query per limit, keyed by `itemsQueryKeys.list({ search, limit })`
 - **Test:** `apps/web/src/screens/ItemsDashboard/hooks/__tests__/useItems.hook.test.ts` › "keeps one cache entry per limit, each with its own items"
 
 #### Scenario: the search box is labelled
@@ -305,7 +305,7 @@ item's age unit and the `items.status` message of its status, in the active lang
 adapter SHALL describe the age as a unit and a count: just now under one minute, then whole
 minutes, hours or days.
 
-**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:18-51`, `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:43`, `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:46`, `apps/web/src/services/Items/Items.adapter.ts:18-24`, `apps/web/src/services/Items/Items.adapter.ts:28-46`, `apps/web/src/services/Items/Items.adapter.ts:52-64`, `apps/web/src/services/Items/items.constant.ts:18-23`
+**Evidence:** `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:10-46`, `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:35-38`, `apps/web/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:41`, `apps/web/src/services/Items/Items.adapter.ts:18-24`, `apps/web/src/services/Items/Items.adapter.ts:28-46`, `apps/web/src/services/Items/Items.adapter.ts:52-66`, `apps/web/src/services/Items/items.type.ts:21-26`
 
 #### Scenario: the card content
 
@@ -373,7 +373,7 @@ The web app SHALL render, at the login route, the login screen on the auth templ
 and language controls, the logo and app name, the `auth.login` title and subtitle, labelled email
 and password fields, a submit button and a Google sign-in button.
 
-**Evidence:** `apps/web/src/app/login/page.tsx:3`, `apps/web/src/templates/AuthTemplate/AuthTemplate.component.tsx:40-106`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:28-38`, `apps/web/src/screens/Login/Login.screen.tsx:22-63`
+**Evidence:** `apps/web/src/app/login/page.tsx:3`, `apps/web/src/templates/AuthTemplate/AuthTemplate.component.tsx:40-106`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:28-38`, `apps/web/src/screens/Login/Login.screen.tsx:22-69`
 
 #### Scenario: the login screen renders
 
@@ -397,7 +397,7 @@ password is shorter than 8 characters, and show the `auth.login.errors.email` or
 form in place, the browser never reloading the page, and hand the screen's hook a submit that
 carries no DOM event.
 
-**Evidence:** `apps/web/src/screens/Login/Login.constant.ts:6-21`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:18-32`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:54-59`, `apps/web/src/templates/AuthTemplate/useAuthTemplate.hook.ts:13-23`
+**Evidence:** `apps/web/src/screens/Login/Login.constant.ts:6-21`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:18-32`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:60-65`, `apps/web/src/templates/AuthTemplate/useAuthTemplate.hook.ts:13-23`
 
 #### Scenario: empty fields are submitted
 
@@ -432,7 +432,7 @@ and when it rejects it SHALL queue an error toast with the message resolved from
 no field error and leave the route unchanged. The sign-in result the screen keeps holds the user
 id and not the access token.
 
-**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:44`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:58`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:28-47`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `apps/web/src/services/Auth/Auth.adapter.ts:11`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:56-65`, `apps/web/src/lib/auth/authGateway.adapter.ts:22-23`
+**Evidence:** `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:50`, `apps/web/src/screens/Login/hooks/useLoginForm.hook.ts:64`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:28-47`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `apps/web/src/services/Auth/Auth.adapter.ts:11`, `apps/web/src/screens/Login/Login.constant.ts:24`, `apps/web/src/lib/query/useAppMutation.hook.ts:56-65`, `apps/web/src/lib/auth/authGateway.adapter.ts:12-23`
 
 #### Scenario: the gateway accepts the credentials
 
@@ -501,7 +501,7 @@ The web app SHALL resolve the locale of server-rendered translations from the `N
 cookie, else the routing locale, falling back to the default language for a missing or unsupported
 value, and load that locale's catalog with the UTC time zone.
 
-**Evidence:** `apps/web/src/lib/i18n/requestConfig.helper.ts:15-28`, `apps/web/src/lib/i18n/request.config.ts:7`, `apps/web/src/lib/i18n/locale.helper.ts:23-28`, `apps/web/next.config.ts:12-14`
+**Evidence:** `apps/web/src/lib/i18n/requestConfig.helper.ts:15-28`, `apps/web/src/lib/i18n/request.config.ts:7`, `apps/web/src/lib/i18n/locale.helper.ts:14-19`, `apps/web/next.config.ts:16-18`
 
 #### Scenario: no cookie is set
 
@@ -533,7 +533,7 @@ that locale: the static document shell writes the default language, a pre-paint 
 it with the supported language the `NEXT_LOCALE` cookie names, and the providers set it whenever
 their locale changes.
 
-**Evidence:** `apps/web/src/app/layout.tsx:64-91`, `apps/web/src/app/layout.tsx:68`, `apps/web/src/app/layout.tsx:79-81`, `apps/web/src/app/layout.tsx:85-87`, `apps/web/src/app/LocaleProviders.tsx:17-30`, `apps/web/src/app/providers.tsx:47`, `apps/web/src/app/providers.tsx:52`, `apps/web/src/lib/i18n/noFlashLocale.constant.ts:12-18`, `apps/web/src/lib/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/lib/i18n/locale.helper.ts:23-34`
+**Evidence:** `apps/web/src/app/layout.tsx:61-88`, `apps/web/src/app/layout.tsx:65`, `apps/web/src/app/layout.tsx:76-78`, `apps/web/src/app/layout.tsx:82-84`, `apps/web/src/app/LocaleProviders.tsx:12-25`, `apps/web/src/app/providers.tsx:38`, `apps/web/src/app/providers.tsx:43`, `apps/web/src/lib/i18n/noFlashLocale.constant.ts:12-17`, `apps/web/src/lib/i18n/useDocumentLanguage.hook.ts:12-18`, `apps/web/src/lib/i18n/locale.helper.ts:14-25`
 
 #### Scenario: the providers receive a locale
 
@@ -586,7 +586,7 @@ the active locale to the `NEXT_LOCALE` cookie for one year on the root path with
 refresh the router, so the server renders the next language and every client component receives
 it; the button shows the active locale.
 
-**Evidence:** `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:18-25`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:31-42`, `apps/web/src/lib/i18n/i18n.constant.ts:3`, `apps/web/src/lib/i18n/i18n.constant.ts:6`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:19`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:24`
+**Evidence:** `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:18-27`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:33-44`, `apps/web/src/lib/i18n/i18n.constant.ts:3`, `apps/web/src/lib/i18n/i18n.constant.ts:11`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:20`, `apps/web/src/components/ui/LanguageSwitcher/LanguageSwitcher.component.tsx:26`
 
 #### Scenario: from the first language to the next
 
@@ -624,7 +624,7 @@ The web app SHALL set the html `data-theme` attribute before first paint from th
 cookie when it holds light or dark, else from the `prefers-color-scheme` media query, and adopt
 that painted value into the theme store on mount.
 
-**Evidence:** `apps/web/src/lib/theme/noFlashTheme.constant.ts:17-25`, `apps/web/src/app/layout.tsx:76-78`, `apps/web/src/providers/ThemeProvider/useThemeBootstrap.hook.ts:14-23`
+**Evidence:** `apps/web/src/lib/theme/noFlashTheme.constant.ts:17-24`, `apps/web/src/app/layout.tsx:73-75`, `apps/web/src/providers/ThemeProvider/useThemeBootstrap.hook.ts:14-25`
 
 #### Scenario: the head script paints the theme
 
@@ -678,7 +678,7 @@ The web app SHALL set the auth status to loading on mount, then to authenticated
 unauthenticated from the auth gateway's current session and from every auth state change, and
 unsubscribe from those changes on unmount.
 
-**Evidence:** `apps/web/src/providers/AuthProvider/useAuthBootstrap.hook.ts:8-33`, `apps/web/src/app/providers.tsx:52`
+**Evidence:** `apps/web/src/providers/AuthProvider/useAuthBootstrap.hook.ts:8-41`, `apps/web/src/app/providers.tsx:43`
 
 #### Scenario: the gateway holds a session
 
@@ -713,7 +713,7 @@ with the not-configured failure (WEB-46), whose cause names both settings; other
 auth gateway per browser, whose sign-in names its failures (WEB-46).
 
 
-**Evidence:** `apps/web/src/lib/supabase/authGateway.adapter.ts:69-100`, `apps/web/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/web/src/app/AuthProviders.tsx:22`
+**Evidence:** `apps/web/src/lib/supabase/authGateway.adapter.ts:67-100`, `apps/web/src/lib/auth/authGateway.adapter.ts:12-23`, `apps/web/src/app/AuthProviders.tsx:17`
 
 #### Scenario: the Supabase settings are missing
 
@@ -750,7 +750,7 @@ The web app SHALL create the browser Supabase client on first use from `NEXT_PUB
 and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, return that same client afterwards, and throw an error naming
 both variables when either is missing.
 
-**Evidence:** `apps/web/src/lib/supabase/client.adapter.ts:21-42`
+**Evidence:** `apps/web/src/lib/supabase/client.adapter.ts:21-44`
 
 #### Scenario: the settings are present
 
@@ -795,7 +795,7 @@ store for reading and writing the session cookies.
 The web app SHALL create its query client with a 30-second stale time and one retry for queries,
 and no retry for mutations.
 
-**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:12`, `apps/web/src/lib/query/createQueryClient.helper.ts:25-35`, `apps/web/src/app/providers.tsx:21-28`
+**Evidence:** `apps/web/src/lib/query/createQueryClient.constant.ts:2`, `apps/web/src/lib/query/createQueryClient.helper.ts:18-28`, `apps/web/src/app/providers.tsx:21-28`
 
 #### Scenario: the defaults of a new client
 
@@ -813,7 +813,7 @@ cache error handlers, to the observability port, passing the query key through
 `sanitizeQueryKey` from packages/core with the values of `QueryKeySegmentEnum` as its structural
 segments, so the trailing params object of a key (WEB-45) is always redacted, whatever it holds.
 
-**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:36-53`
+**Evidence:** `apps/web/src/lib/query/createQueryClient.helper.ts:29-49`
 
 #### Scenario: a query fails
 
@@ -824,14 +824,14 @@ segments, so the trailing params object of a key (WEB-45) is always redacted, wh
 
 #### Scenario: a query keyed by a search text
 
-- **GIVEN** a query keyed by `ITEMS_QUERY_KEYS.list({ limit, search: 'alice' })`
+- **GIVEN** a query keyed by `itemsQueryKeys.list({ limit, search: 'alice' })`
 - **WHEN** it fails
 - **THEN** the capture sink receives the key `['items', 'list', '[redacted]']`
 - **Test:** `apps/web/src/lib/query/__tests__/createQueryClient.helper.test.ts` › "redacts the search text of an items list key on query failure"
 
 #### Scenario: a typed value equal to a registered word
 
-- **GIVEN** a query keyed by `ITEMS_QUERY_KEYS.list({ limit, search: 'list' })`
+- **GIVEN** a query keyed by `itemsQueryKeys.list({ limit, search: 'list' })`
 - **WHEN** it fails
 - **THEN** the capture sink receives the key `['items', 'list', '[redacted]']`
 - **Test:** `apps/web/src/lib/query/__tests__/createQueryClient.helper.test.ts` › "redacts a list search that equals a registered segment on query failure"
@@ -856,7 +856,7 @@ The web app SHALL resolve the message shown for an error from, in order, the cal
 the translated `messageKey` of an `AppError` when the catalog holds it, the error's own message,
 and the `helper.error.generic` message.
 
-**Evidence:** `apps/web/src/lib/query/resolveErrorMessage.helper.ts:11-31`, `apps/web/src/lib/query/useAppQuery.constant.ts:1`
+**Evidence:** `apps/web/src/lib/query/resolveErrorMessage.helper.ts:5-25`, `apps/web/src/lib/query/useAppQuery.constant.ts:1`
 
 #### Scenario: an override is given
 
@@ -893,7 +893,7 @@ The web app SHALL queue each failed mutation as an error toast with the resolved
 mutation's success message as a success toast, in the toast store, which drops each toast after 4
 seconds; a failed query SHALL queue no toast, however many components observe it.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:39-73`, `apps/web/src/lib/query/useAppMutation.hook.ts:65`, `apps/web/src/lib/query/useAppMutation.hook.ts:77`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:13-29`, `apps/web/src/stores/toast.store.ts:29-42`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.hook.ts:42-76`, `apps/web/src/lib/query/useAppMutation.hook.ts:65`, `apps/web/src/lib/query/useAppMutation.hook.ts:78`, `apps/web/src/lib/query/mutationCallbacks.adapter.ts:13-26`, `apps/web/src/stores/toast.store.ts:25-37`
 
 #### Scenario: a query fails
 
@@ -996,7 +996,7 @@ let it through otherwise.
 The web app SHALL answer a POST to the Turnstile verify route whose body is not JSON with status
 400, a body whose success is false, and `Cache-Control: no-store`.
 
-**Evidence:** `apps/web/src/app/api/turnstile/verify/route.ts:5-24`
+**Evidence:** `apps/web/src/app/api/turnstile/verify/route.constant.ts:1`, `apps/web/src/app/api/turnstile/verify/route.ts:7-22`
 
 #### Scenario: the body is empty
 
@@ -1021,7 +1021,7 @@ protection from packages/cloudflare, passing the `x-forwarded-for` header as the
 answer 400 with success false and the error codes when verification fails, or 200 with success
 true, both with `Cache-Control: no-store`.
 
-**Evidence:** `apps/web/src/app/api/turnstile/verify/route.ts:26-43`, `apps/web/src/lib/bot-protection/botProtection.adapter.ts:4-5`
+**Evidence:** `apps/web/src/app/api/turnstile/verify/route.ts:24-38`, `apps/web/src/lib/bot-protection/botProtection.adapter.ts:4-5`
 
 #### Scenario: no Turnstile secret is configured
 
@@ -1053,7 +1053,7 @@ The web app SHALL send, on every path, `X-Frame-Options: SAMEORIGIN`,
 `Permissions-Policy` that denies camera, microphone and geolocation, and a two-year
 `Strict-Transport-Security` with subdomains and preload.
 
-**Evidence:** `apps/web/next.config.ts:16-28`, `apps/web/next.config.ts:41-44`
+**Evidence:** `apps/web/next.config.ts:22-38`, `apps/web/next.config.ts:52`
 
 #### Scenario: a page is served
 
@@ -1070,7 +1070,7 @@ The web app SHALL send a `Cache-Control` header of
 `public, max-age=31536000, immutable, stale-while-revalidate=86400` on every path ending in an
 svg, jpg, jpeg, png, webp, avif, gif or ico extension.
 
-**Evidence:** `apps/web/next.config.ts:30-34`, `apps/web/next.config.ts:43`, `apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts:1-7`
+**Evidence:** `apps/web/next.config.ts:39-44`, `apps/web/next.config.ts:52`, `apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts:1-7`
 
 #### Scenario: the header value
 
@@ -1108,7 +1108,7 @@ The web app SHALL mount the toast viewport inside the root providers, rendering 
 toast store, with its message and a dismiss button, labelled with the `common.dismiss` message of
 the active language, that removes it, in a polite status region.
 
-**Evidence:** `apps/web/src/app/providers.tsx:53`, `apps/web/src/components/Toast/Toast.component.tsx:14-21`, `apps/web/src/components/ui/Toast/Toast.component.tsx:18-41`, `apps/web/src/components/ui/Toast/Toast.component.tsx:31`
+**Evidence:** `apps/web/src/app/providers.tsx:44`, `apps/web/src/components/Toast/Toast.component.tsx:14-24`, `apps/web/src/components/ui/Toast/Toast.component.tsx:18-41`, `apps/web/src/components/ui/Toast/Toast.component.tsx:31`
 
 #### Scenario: a queued error toast is shown and dismissed
 
@@ -1143,7 +1143,7 @@ again button that retries the segment, and report the error it caught to the obs
 once, through `reportBoundaryError` under `src/lib/observability/`, however often the boundary
 renders.
 
-**Evidence:** `apps/web/src/app/error.tsx:19`, `apps/web/src/app/global-error.tsx:23`, `apps/web/src/app/global-error.tsx:26`, `apps/web/src/app/global-error.tsx:32`, `apps/web/src/lib/i18n/useCookieLanguage.hook.ts:22-27`, `apps/web/src/lib/observability/useReportBoundaryError.hook.ts:13`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:26`, `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:20-47`
+**Evidence:** `apps/web/src/app/error.tsx:14`, `apps/web/src/app/global-error.tsx:21`, `apps/web/src/app/global-error.tsx:24`, `apps/web/src/app/global-error.tsx:30`, `apps/web/src/lib/i18n/useCookieLanguage.hook.ts:22-27`, `apps/web/src/lib/observability/useReportBoundaryError.hook.ts:13`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:20`, `apps/web/src/lib/observability/reportBoundaryError.helper.ts:23`, `apps/web/src/components/ui/ErrorState/ErrorState.component.tsx:20-47`
 
 #### Scenario: a route crashes while rendering
 
@@ -1198,7 +1198,7 @@ The web app SHALL keep the look of a screen, a route entry and a container outsi
 blocks in a component block (`src/components/ui/`, or a screen's own `components/`): their class
 strings and style props carry only layout, spacing, size, position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:342`, `eslint.rules.mjs:740`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:87`, `eslint-local-rules/rule-sets.constant.mjs:649`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
 
 #### Scenario: a screen style carries a colour
 
@@ -1226,7 +1226,7 @@ strings and style props carry only layout, spacing, size, position, overflow and
 The web app SHALL take every value of its style files and views from `@app/tokens` or a step of
 Tailwind's scale: no raw colour, no Tailwind palette colour and no arbitrary value.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:721`, `eslint-local-rules/style-positioning.detect.mjs:295`, `apps/web/src/app/globals.css:3`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:428`, `eslint-local-rules/style-positioning.constant.mjs:271`, `apps/web/src/app/globals.css:3`
 
 #### Scenario: a component holds an arbitrary value
 
@@ -1284,7 +1284,7 @@ The web app SHALL import a UI kit, its headless primitives or its class helpers 
 `class-variance-authority`, Radix, `tailwind-variants`, a future `@mui/*`) only from a block under
 `src/components/ui/`, so a kit is swapped by rewriting that folder alone.
 
-**Evidence:** `eslint-local-rules/ui-kit.detect.mjs:17`, `eslint-local-rules/ui-kit.detect.mjs:70`, `eslint-local-rules/index.mjs:890`
+**Evidence:** `eslint-local-rules/ui-kit.constant.mjs:1`, `eslint-local-rules/ui-kit.detect.mjs:41`, `eslint-local-rules/index.mjs:711`
 
 #### Scenario: a screen imports a kit primitive
 
@@ -1311,7 +1311,7 @@ shimmer) SHALL read every colour, shadow, font and motion value through a variab
 theme declares, and spell no colour; and the root layout SHALL load each font family under the CSS
 variable the tokens name for it.
 
-**Evidence:** `apps/web/src/app/globals.css:3`, `apps/web/src/app/globals.css:47`, `apps/web/src/app/globals.css:59`, `apps/web/src/app/globals.css:102`, `apps/web/src/app/globals.css:116`, `apps/web/src/app/layout.tsx:20`, `apps/web/src/app/layout.tsx:27`
+**Evidence:** `apps/web/src/app/globals.css:3`, `apps/web/src/app/globals.css:47`, `apps/web/src/app/globals.css:59`, `apps/web/src/app/globals.css:102`, `apps/web/src/app/globals.css:116`, `apps/web/src/app/layout.tsx:21`, `apps/web/src/app/layout.tsx:28`
 
 #### Scenario: the CSS entry is read
 
@@ -1351,7 +1351,7 @@ variable the tokens name for it.
 
 The web app SHALL build the variants of every `ui/` style file with the shared `tv` of
 `src/components/ui/variants.helper.ts`. Its tailwind-merge config SHALL register every name of
-`themeNames` from `@app/tokens` under the tailwind-merge theme key of its namespace, so that:
+`THEME_NAMES` from `@app/tokens` under the tailwind-merge theme key of its namespace, so that:
 
 - of two classes of one utility that carry token names, only the last stays;
 - a shadow size and a shadow colour both stay;
@@ -1387,7 +1387,7 @@ The web app SHALL build the variants of every `ui/` style file with the shared `
 
 #### Scenario: every theme name is registered
 
-- **GIVEN** `themeNames` and the installed tailwind-merge
+- **GIVEN** `THEME_NAMES` and the installed tailwind-merge
 - **WHEN** each namespace is looked up among tailwind-merge's theme keys, and each name is
   resolved after the previous name of its namespace
 - **THEN** every namespace is a theme key, and every name replaces the one before it
@@ -1428,7 +1428,7 @@ no string segment of a key is a value the user typed or the data supplied. A dom
 keys in its `<domain>.constant.ts`, beside its service, and its `all` key SHALL be a prefix of
 each of its keys.
 
-**Evidence:** `apps/web/src/lib/query/queryKey.helper.ts:12-24`, `apps/web/src/lib/query/queryKeys.constant.ts:14-24`, `apps/web/src/services/Items/items.constant.ts:82-95`, `apps/web/src/services/Auth/auth.constant.ts:5-9`
+**Evidence:** `apps/web/src/lib/query/queryKey.helper.ts:12-24`, `apps/web/src/lib/query/queryKeys.type.ts:14-20`, `apps/web/src/lib/query/queryKeys.constant.ts:3-6`, `apps/web/src/services/Items/items.constant.ts:132-145`, `apps/web/src/services/Auth/auth.constant.ts:5-9`
 
 #### Scenario: a key is built
 
@@ -1441,7 +1441,7 @@ each of its keys.
 
 #### Scenario: every key of a domain is walked
 
-- **GIVEN** every key of `ITEMS_QUERY_KEYS` and `AUTH_MUTATION_KEYS`
+- **GIVEN** every key of `itemsQueryKeys` and `AUTH_MUTATION_KEYS`
 - **WHEN** their string segments are read
 - **THEN** each is a value of `QueryKeySegmentEnum`
 - **Test:** `apps/web/src/services/Items/__tests__/items.constant.test.ts` › "builds every items key from QueryKeySegmentEnum segments"
@@ -1458,7 +1458,7 @@ each of its keys.
 #### Scenario: the items prefix is invalidated
 
 - **GIVEN** a cached list query and a cached detail query of the items
-- **WHEN** the query client invalidates `ITEMS_QUERY_KEYS.all`
+- **WHEN** the query client invalidates `itemsQueryKeys.all`
 - **THEN** both queries are invalidated
 - **Test:** `apps/web/src/services/Items/__tests__/items.constant.test.ts` › "invalidates every items query through the items all key"
 
@@ -1474,7 +1474,7 @@ its `auth.error` message key; and `NETWORK_ERROR` with `helper.error.network` wh
 be reached. Any other rejection SHALL pass through unchanged, and the auth service makes it the
 generic error (WEB-13).
 
-**Evidence:** `apps/web/src/lib/supabase/authGateway.adapter.ts:23-67`, `apps/web/src/lib/supabase/authGateway.adapter.ts:69-71`, `apps/web/src/lib/auth/noopAuthGateway.helper.ts:10-44`, `apps/web/src/lib/auth/authGateway.constant.ts:6-22`, `apps/web/src/lib/supabase/authGateway.constant.ts:4-5`, `apps/web/src/lib/supabase/authGateway.constant.ts:11-23`, `apps/web/src/services/Auth/auth.service.ts:18`, `packages/core/src/errors/runCall.helper.ts:16`
+**Evidence:** `apps/web/src/lib/supabase/authGateway.adapter.ts:23-65`, `apps/web/src/lib/supabase/authGateway.adapter.ts:67-69`, `apps/web/src/lib/auth/noopAuthGateway.helper.ts:10-44`, `apps/web/src/lib/auth/authGateway.type.ts:2-7`, `apps/web/src/lib/auth/authGateway.constant.ts:7-16`, `apps/web/src/lib/supabase/authGateway.constant.ts:4-5`, `apps/web/src/lib/supabase/authGateway.constant.ts:11-23`, `apps/web/src/services/Auth/auth.service.ts:18`, `packages/core/src/errors/runCall.helper.ts:17`
 
 #### Scenario: the Supabase settings are missing
 
@@ -1511,7 +1511,7 @@ generic error (WEB-13).
 The web app SHALL label the busy indicator of `Button` and the `LoadingSkeleton` with the
 `common.loading` message of the active language.
 
-**Evidence:** `apps/web/src/components/ui/Button/Button.component.tsx:23`, `apps/web/src/components/ui/Button/Button.component.tsx:43`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:14`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:20`
+**Evidence:** `apps/web/src/components/ui/Button/Button.component.tsx:19`, `apps/web/src/components/ui/Button/Button.component.tsx:39`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:14`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:20`
 
 #### Scenario: a busy button
 
@@ -1551,7 +1551,7 @@ reset the PostHog identity on `setUser(null)`. It SHALL make no `identify` call 
 a user whose id is not a string holding a character other than whitespace, so the identity
 PostHog holds stays as it was.
 
-**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:14-73`, `apps/web/src/lib/observability/createPostHogObservability.constant.ts:10-19`
+**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:14-79`, `apps/web/src/lib/observability/createPostHogObservability.constant.ts:10-19`
 
 #### Scenario: an error
 
@@ -1600,7 +1600,7 @@ US ingestion host. Without a key, and on the server, it SHALL never load the SDK
 observability call is a no-op and no request leaves the app; and a build without a key, or in
 `opt-in` mode, SHALL ship no `posthog-js` in the client chunks a page loads at start.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:4-19`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:31`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:46-47`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:80-112`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:120-146`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:4-19`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:42`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:57-58`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:91-123`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:131-156`
 
 #### Scenario: no key
 
@@ -1648,7 +1648,7 @@ captured, and as its `before_send` the URL scrub and then the campaign scrub. It
 `disable_capture_url_hashes`, so the SDK stores and sends every ad click id it knows and every
 listed parameter as `<masked>`, and no fragment.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:80-112`, `apps/web/src/lib/posthog/posthogClient.constant.ts:23-27`, `apps/web/src/lib/posthog/posthogClient.constant.ts:48-55`, `apps/web/src/lib/posthog/posthogClient.constant.ts:61-64`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:91-123`, `apps/web/src/lib/posthog/posthogClient.constant.ts:23-27`, `apps/web/src/lib/posthog/posthogClient.constant.ts:45-52`, `apps/web/src/lib/posthog/posthogClient.constant.ts:58-61`
 
 #### Scenario: recording and autocapture
 
@@ -1711,7 +1711,7 @@ part at least a word of three or more letters; a part with an uppercase letter, 
 digits interleaved, refuses that slug. It SHALL keep the scheme and the host of a URL, and every
 other segment in its encoded form, so a route keeps its shape.
 
-**Evidence:** `apps/web/src/lib/posthog/scrubCaptureUrls.helper.ts:27-168`, `apps/web/src/lib/posthog/scrubCaptureUrls.constant.ts:1-57`
+**Evidence:** `apps/web/src/lib/posthog/scrubCaptureUrls.helper.ts:27-177`, `apps/web/src/lib/posthog/scrubCaptureUrls.constant.ts:1-57`
 
 #### Scenario: a page URL with a token
 
@@ -1799,7 +1799,7 @@ other segment in its encoded form, so a route keeps its shape.
 The web app SHALL build its Next.js config and then apply, in name order, the default export of
 every `next-<capability>.config.ts` beside `next.config.ts`, naming no capability itself.
 
-**Evidence:** `apps/web/next.config.ts:54-91`
+**Evidence:** `apps/web/next.config.ts:58-92`
 
 #### Scenario: a capability file beside the config
 
@@ -1820,7 +1820,7 @@ every `next-<capability>.config.ts` beside `next.config.ts`, naming no capabilit
 The web app SHALL ship a PostHog adapter that passes the observability port contract of
 packages/tooling with its SDK replaced at its module.
 
-**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:29-73`
+**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:29-79`
 
 #### Scenario: the PostHog adapter
 
@@ -1837,7 +1837,7 @@ when it names one, initialising PostHog in `granted` mode with the options it ha
 setting existed. It SHALL throw a configuration error that names the variable and the accepted
 values when, with a key set, the value names anything else, on the server too.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:32-43`, `apps/web/src/lib/posthog/resolveConsentMode.helper.ts:15-26`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:38-40`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:32-41`, `apps/web/src/lib/posthog/resolveConsentMode.helper.ts:11-25`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:49-51`
 
 #### Scenario: no setting
 
@@ -1880,7 +1880,7 @@ so it captures and stores nothing until it is opted in. In `memory` mode it SHAL
 PostHog with `persistence: 'memory'`, so it captures but keeps no cookie, local storage or session
 storage. Each mode adds nothing else to the `granted` options.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:48-55`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:89-108`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:136-146`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:45-52`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:100-119`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:146-156`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
 
 #### Scenario: `opt-in` before a grant
 
@@ -2039,7 +2039,7 @@ with its ICU values filled, `has` tells a key that catalog holds from a string i
 `locale` is the active supported language. `AppI18nProvider` gives its children the locale and the
 catalog it is handed, formatting in the UTC time zone.
 
-**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.provider.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/lib/i18n/locale.helper.ts:23-28`
+**Evidence:** `apps/web/src/lib/i18n/useAppTranslator.hook.ts:11-21`, `apps/web/src/lib/i18n/AppI18nProvider.provider.tsx:14-26`, `apps/web/src/lib/i18n/AppI18nProvider.type.ts:5`, `apps/web/src/lib/i18n/locale.helper.ts:14-19`
 
 #### Scenario: a message with a value
 
@@ -2077,7 +2077,7 @@ catalog, and SHALL read the request's locale, reduced to a supported language, t
 `getAppLocale()` and its catalog through `getAppMessages()`, the values the request config
 resolves (WEB-14).
 
-**Evidence:** `apps/web/src/lib/i18n/appTranslator.adapter.ts:15-36`, `apps/web/src/app/LocaleProviders.tsx:17-29`, `.agents/contracts/dependencies.json:85-90`
+**Evidence:** `apps/web/src/lib/i18n/appTranslator.adapter.ts:15-36`, `apps/web/src/app/LocaleProviders.tsx:12-24`, `.agents/contracts/dependencies.json:85-90`
 
 #### Scenario: a server component translates
 
@@ -2109,7 +2109,7 @@ config `apps/web/src/lib/i18n/request.config.ts` that next-intl loads by path, a
 translation through `@/lib/i18n/…`, and a test of any other unit mocks that module or renders
 through `renderWithIntl`, never next-intl.
 
-**Evidence:** `.agents/contracts/dependencies.json:72-81`, `apps/web/src/lib/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:12-14`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `.agents/contracts/dependencies.json:72-81`, `apps/web/src/lib/i18n/request.config.ts:1-7`, `apps/web/next.config.ts:5`, `apps/web/next.config.ts:16-18`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: a block outside the seam imports next-intl
 
@@ -2130,7 +2130,7 @@ and with the values, that the record in `apps/web/src/test/__tests__/intl.helper
 for each language, taken at `571d25b`, and each of those messages SHALL show the copy its
 language's catalog holds.
 
-**Evidence:** `apps/web/src/test/__tests__/intl.helper.test.tsx:138-181`, `apps/web/src/test/__tests__/intl.helper.test.tsx:183-279`, `apps/web/src/test/intl.helper.tsx:77-86`
+**Evidence:** `apps/web/src/test/__tests__/intl.helper.test.tsx:128-171`, `apps/web/src/test/__tests__/intl.helper.test.tsx:173-269`, `apps/web/src/test/intl.helper.tsx:53-62`
 
 #### Scenario: the messages behind the text
 
@@ -2157,7 +2157,7 @@ own, so a held call that throws drops only itself and the start still resolves t
 drop them all if it fails to load; and drop it while no load has started: without a key, on the
 server, in `opt-in` mode before a grant and after a revoke.
 
-**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:29-73`, `apps/web/src/lib/posthog/deferredClient.helper.ts:18-96`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:54-55`, `apps/web/src/lib/posthog/posthogClient.constant.ts:59`
+**Evidence:** `apps/web/src/lib/observability/createPostHogObservability.adapter.ts:29-79`, `apps/web/src/lib/posthog/deferredClient.helper.ts:18-100`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:65-66`, `apps/web/src/lib/posthog/posthogClient.constant.ts:56`
 
 #### Scenario: the SDK loading
 
@@ -2214,7 +2214,7 @@ inferred from the arguments, an option left out SHALL keep the query client's de
 SHALL return the same result object while none of its fields changed, and no type of TanStack
 Query is part of either, nor of any public type of `apps/web/src/lib/query/` (SEAM-17).
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:23-57`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-74`, `apps/web/src/lib/query/useAppMutation.type.ts:36-78`, `apps/web/src/lib/query/useAppMutation.hook.ts:27-88`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:23-57`, `apps/web/src/lib/query/useAppQuery.hook.ts:25-77`, `apps/web/src/lib/query/useAppMutation.type.ts:36-78`, `apps/web/src/lib/query/useAppMutation.hook.ts:27-89`
 
 #### Scenario: a query's result
 
@@ -2388,7 +2388,7 @@ same object for a selection while each of its fields is unchanged; a store creat
 SHALL keep the fields its `partialize` names in local storage under its `name`, and a store
 created later with that name SHALL start with them.
 
-**Evidence:** `apps/web/src/lib/store/createAppStore.helper.ts:16-46`, `apps/web/src/lib/store/createAppStore.type.ts:33-45`, `apps/web/src/stores/ui.store.ts:46-50`, `apps/web/src/stores/auth.store.ts:40-44`
+**Evidence:** `apps/web/src/lib/store/createAppStore.helper.ts:17-59`, `apps/web/src/lib/store/createAppStore.type.ts:49-61`, `apps/web/src/stores/ui.store.ts:44-50`, `apps/web/src/stores/auth.store.ts:35-40`
 
 #### Scenario: a selector's reader
 
@@ -2443,13 +2443,13 @@ hooks, the stores and their tests included, reaches them through `@/lib/query/�
 
 The web app SHALL type the variant props of every `ui/` block that builds variants with the
 shared `tv` (Avatar, Button, Chip, ConfirmDialog, GlassCard, IconButton, LoadingSkeleton, Modal,
-StatusBadge and Text) with unions its `*.constant.ts` declares, each derived from a tuple of the
+StatusBadge and Text) with unions its `*.type.ts` declares, each derived from a tuple its `*.constant.ts` holds of the
 option names of one variant of its `tv` config, so the block's public type names no type of
 `tailwind-variants`; typecheck SHALL fail when a union and its config disagree, through the
-`VariantUnionsType` of `src/components/ui/variants.helper.ts`, the one file that imports
+`VariantUnionsType` of `src/components/ui/variants.type.ts`; `variants.helper.ts` beside it is the one file that imports
 `tailwind-variants`, type-only imports included.
 
-**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.helper.ts:34`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:11`, `apps/web/src/components/ui/Text/Text.type.ts:17`, `.agents/contracts/dependencies.json:165-168`
+**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.type.ts:14`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:8-21`, `apps/web/src/components/ui/Text/Text.type.ts:23`, `.agents/contracts/dependencies.json:165-168`
 
 #### Scenario: a block's unions match its config
 
@@ -2501,7 +2501,7 @@ handler and priority, and renders them through `next/image`, a priority image lo
 any other lazily; the logo SHALL render its asset through it, and only
 `src/components/ui/Image/Image.component.tsx` SHALL import `next/image`, tests included.
 
-**Evidence:** `apps/web/src/components/ui/Image/Image.component.tsx:1`, `apps/web/src/components/ui/Image/Image.component.tsx:17`, `apps/web/src/components/ui/Logo/Logo.component.tsx:5`, `apps/web/src/components/ui/Logo/Logo.component.tsx:29`, `.agents/contracts/dependencies.json:159-162`
+**Evidence:** `apps/web/src/components/ui/Image/Image.component.tsx:1`, `apps/web/src/components/ui/Image/Image.component.tsx:17`, `apps/web/src/components/ui/Logo/Logo.component.tsx:5`, `apps/web/src/components/ui/Logo/Logo.component.tsx:32`, `.agents/contracts/dependencies.json:159-162`
 
 #### Scenario: an image renders
 
@@ -2552,7 +2552,7 @@ while Next's router is the same. An `href` is an `AppRouteType`, a path the type
 `next.config.ts` check. The sign-in mutation replaces the route and the language switcher
 refreshes it through this router (WEB-13, WEB-16).
 
-**Evidence:** `apps/web/src/lib/routing/useAppRouter.hook.ts:13-24`, `apps/web/src/lib/routing/appRouter.type.ts:8-18`, `apps/web/src/lib/routing/index.ts:1-2`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:32`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:38`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:26`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:35`, `apps/web/src/test/routing.helper.ts:21-30`
+**Evidence:** `apps/web/src/lib/routing/useAppRouter.hook.ts:13-24`, `apps/web/src/lib/routing/appRouter.type.ts:8-18`, `apps/web/src/lib/routing/index.ts:1-2`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:34`, `apps/web/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:40`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:26`, `apps/web/src/screens/Login/hooks/useSignIn.hook.ts:35`, `apps/web/src/test/routing.helper.ts:17-26`
 
 #### Scenario: a navigation reaches Next's router
 
@@ -2589,12 +2589,12 @@ refreshes it through this router (WEB-13, WEB-16).
 
 The web app SHALL set the life profile and the tags of a function under `'use cache'` through
 `applyCachePolicy({ life, tags })` of `src/lib/cache/`, which the function calls once while it
-runs: `life` is one of the app's `CacheLifeEnum` profiles, the seven Next ships (`default`,
+runs: `life` is one of the app's `CACHE_LIFE` profiles, the seven Next ships (`default`,
 `seconds`, `minutes`, `hours`, `days`, `weeks` and `max`), and `tags` the strings an on-demand
 revalidation purges the result by; it SHALL hand the profile to Next's `cacheLife` once and every
 tag to Next's `cacheTag` in one call.
 
-**Evidence:** `apps/web/src/lib/cache/cachePolicy.adapter.ts:11-19`, `apps/web/src/lib/cache/cachePolicy.adapter.ts:26-29`, `apps/web/src/lib/cache/cachePolicy.constant.ts:6-14`, `apps/web/src/lib/cache/cachePolicy.type.ts:3-12`, `apps/web/src/lib/cache/index.ts:1-2`
+**Evidence:** `apps/web/src/lib/cache/cachePolicy.adapter.ts:11-19`, `apps/web/src/lib/cache/cachePolicy.adapter.ts:26-29`, `apps/web/src/lib/cache/cachePolicy.constant.ts:6-14`, `apps/web/src/lib/cache/cachePolicy.type.ts:3-11`, `apps/web/src/lib/cache/index.ts:1-2`
 
 #### Scenario: a policy reaches the framework cache
 
@@ -2606,13 +2606,13 @@ tag to Next's `cacheTag` in one call.
 #### Scenario: every profile under its own name
 
 - **GIVEN** `next/cache` replaced at its module by spies
-- **WHEN** `applyCachePolicy` runs once with each profile of `CacheLifeEnum`
+- **WHEN** `applyCachePolicy` runs once with each profile of `CACHE_LIFE`
 - **THEN** `cacheLife` receives each profile's own name, in that order
 - **Test:** `apps/web/src/lib/cache/__tests__/cachePolicy.adapter.test.ts` › "sets every profile of the app under its own name"
 
 #### Scenario: the profiles are the app's own
 
-- **GIVEN** the app's `CacheLifeEnum`
+- **GIVEN** the app's `CACHE_LIFE`
 - **WHEN** its values and the type `applyCachePolicy` takes are read
 - **THEN** they are the seven profiles Next ships, and the policy names no type of `next/cache`
 - **Test:** `apps/web/src/lib/cache/__tests__/cachePolicy.adapter.test.ts` › "takes one of the seven life profiles Next ships, under the app's own type"
@@ -2647,7 +2647,7 @@ packages/supabase (SUPABASE-30): `getSupabaseClient` of `client.adapter.ts` retu
 Supabase client or a Supabase generic; the browser's auth gateway SHALL be built over the very
 client `getSupabaseClient` creates (WEB-20).
 
-**Evidence:** `apps/web/src/lib/supabase/client.adapter.ts:21-23`, `apps/web/src/lib/supabase/server.adapter.ts:14`, `apps/web/src/lib/supabase/authGateway.adapter.ts:96-98`, `packages/supabase/src/backendClient.type.ts:9-11`
+**Evidence:** `apps/web/src/lib/supabase/client.adapter.ts:21-25`, `apps/web/src/lib/supabase/server.adapter.ts:14`, `apps/web/src/lib/supabase/authGateway.adapter.ts:96-98`, `packages/supabase/src/backendClient.type.ts:9-11`
 
 #### Scenario: the browser client's type
 
@@ -2681,7 +2681,7 @@ The web app's Sentry adapter, the optional provider of the `sentry` capability, 
 errors, messages, breadcrumbs and the user to Sentry only when `NEXT_PUBLIC_SENTRY_DSN` is set,
 passing every context, breadcrumb payload and user through `scrubPII` from packages/core first.
 
-**Evidence:** `apps/web/src/lib/observability/createSentryObservability.adapter.ts:24-65`
+**Evidence:** `apps/web/src/lib/observability/createSentryObservability.adapter.ts:14-55`
 
 #### Scenario: an error is captured
 
@@ -2730,7 +2730,7 @@ silent, uploading source maps only from a Vercel production build, one whose `VE
 variables in the `env` of its `build` task, so a build run through turbo's strict environment
 mode reads them.
 
-**Evidence:** `apps/web/next-sentry.config.ts:14-26`, `turbo.json:18`
+**Evidence:** `apps/web/next-sentry.config.ts:17-31`, `turbo.json:18`
 
 #### Scenario: the web app's own folder
 
@@ -2773,7 +2773,7 @@ mode reads them.
 The web app's Sentry adapter SHALL pass the observability port contract of packages/tooling with
 its SDK replaced at its module.
 
-**Evidence:** `apps/web/src/lib/observability/createSentryObservability.adapter.ts:26-65`
+**Evidence:** `apps/web/src/lib/observability/createSentryObservability.adapter.ts:16-55`
 
 #### Scenario: the Sentry adapter
 
@@ -2795,7 +2795,7 @@ local and session storage when a grant is recorded and in every other mode, wher
 its cookies, keep every value of another key or of the app, and throw nothing when the browser
 blocks site data.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:131-146`, `apps/web/src/lib/posthog/sdkStorage.adapter.ts:12-107`, `apps/web/src/lib/posthog/sdkStorage.constant.ts:1-31`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:141-156`, `apps/web/src/lib/posthog/sdkStorage.adapter.ts:12-103`, `apps/web/src/lib/posthog/sdkStorage.constant.ts:1-31`, `apps/web/src/lib/posthog/grantRecord.adapter.ts:23-28`
 
 #### Scenario: a switch from `granted`
 
@@ -2844,7 +2844,7 @@ message key in every catalog.
 
 <!-- region supabase -->
 
-**Evidence:** `apps/web/src/lib/auth/authGateway.adapter.ts:11-23`, `apps/web/src/lib/auth/noopAuthGateway.helper.ts:10-44`, `apps/web/src/lib/auth/authGateway.constant.ts:2-22`, `apps/web/src/services/Auth/auth.service.ts:7`, `apps/web/src/app/AuthProviders.tsx:22`
+**Evidence:** `apps/web/src/lib/auth/authGateway.adapter.ts:12-23`, `apps/web/src/lib/auth/noopAuthGateway.helper.ts:10-44`, `apps/web/src/lib/auth/authGateway.type.ts:1-7`, `apps/web/src/lib/auth/authGateway.constant.ts:3-16`, `apps/web/src/services/Auth/auth.service.ts:7`, `apps/web/src/app/AuthProviders.tsx:17`
 
 <!-- endregion supabase -->
 
@@ -2891,7 +2891,7 @@ apply to a key under its own name and under the `$initial_` and `$session_entry_
 posthog-js writes, on the event's properties, `$set` and `$set_once`, and it SHALL keep every
 other property and an event an earlier hook dropped.
 
-**Evidence:** `apps/web/src/lib/posthog/scrubCampaignParams.helper.ts:18-73`, `apps/web/src/lib/posthog/scrubCampaignParams.constant.ts:1-50`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:96`
+**Evidence:** `apps/web/src/lib/posthog/scrubCampaignParams.helper.ts:18-75`, `apps/web/src/lib/posthog/scrubCampaignParams.constant.ts:1-50`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:107`
 
 #### Scenario: a label-shaped campaign
 
@@ -2929,7 +2929,7 @@ The web app SHALL hold no PostHog client in a build made with `NEXT_PUBLIC_E2E_B
 whatever key it reads, so a local end-to-end run reaches no PostHog project. The root script
 `build:e2e` SHALL make that build, and the end-to-end guide SHALL build with it.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:46-47`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:120-129`, `package.json:23`, `docs/e2e.md:29`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:5-12`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:57-58`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:131-139`, `package.json:24`, `docs/e2e.md:29`
 
 #### Scenario: an e2e build with a key
 
@@ -2987,7 +2987,7 @@ of the sign-in screen; `BulletList`, short statements in one list, which an info
 bullets renders; and `StatusMessage` with a `tone` of `success`, `info`, `wall`, `empty`
 or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
-**Evidence:** `apps/web/src/components/ui/Screen/Screen.type.ts:3-8`, `apps/web/src/components/ui/ScreenList/ScreenList.component.tsx:12-33`, `apps/web/src/components/ui/ScreenHeader/ScreenHeader.style.ts:4-16`, `apps/web/src/components/ui/ScreenFooter/ScreenFooter.component.tsx:6-10`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.constant.ts:12-15`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:21-40`, `apps/web/src/components/ui/BulletList/BulletList.component.tsx:6-18`, `apps/web/src/components/ui/StatusMessage/StatusMessage.constant.ts:3-11`
+**Evidence:** `apps/web/src/components/ui/Screen/Screen.type.ts:3-8`, `apps/web/src/components/ui/ScreenList/ScreenList.component.tsx:12-33`, `apps/web/src/components/ui/ScreenHeader/ScreenHeader.style.ts:4-16`, `apps/web/src/components/ui/ScreenFooter/ScreenFooter.component.tsx:6-10`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.constant.ts:10-11`, `apps/web/src/components/ui/AuthCard/AuthCard.component.tsx:21-40`, `apps/web/src/components/ui/BulletList/BulletList.component.tsx:6-18`, `apps/web/src/components/ui/StatusMessage/StatusMessage.constant.ts:5-11`
 
 #### Scenario: a status message per tone
 
@@ -3067,7 +3067,7 @@ and an optional secondary action in a docked footer) SHALL be built on `ScreenTe
 their props from `@app/ui-contracts`, render only what their props carry, and each be rendered
 by a demo screen of the app.
 
-**Evidence:** `apps/web/src/templates/InfoTemplate/InfoTemplate.component.tsx:10-44`, `apps/web/src/templates/StatusTemplate/StatusTemplate.component.tsx:12-48`, `apps/web/src/screens/About/About.screen.tsx:6-19`, `apps/web/src/screens/UpdateWall/UpdateWall.screen.tsx:9-21`
+**Evidence:** `apps/web/src/templates/InfoTemplate/InfoTemplate.component.tsx:10-44`, `apps/web/src/templates/StatusTemplate/StatusTemplate.component.tsx:12-48`, `apps/web/src/screens/About/About.screen.tsx:6-19`, `apps/web/src/screens/UpdateWall/UpdateWall.screen.tsx:9-24`
 
 #### Scenario: an info screen from props
 
@@ -3099,7 +3099,7 @@ Every route entry under `src/app/` SHALL render exactly one screen, and every
 `src/screens/**/*.screen.tsx` SHALL render a template of `src/templates/` at its root,
 its JSX made only of template elements, its own `components/`, `Suspense` and fragments.
 
-**Evidence:** `apps/web/src/app/page.tsx:9-17`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:402-461`
+**Evidence:** `apps/web/src/app/page.tsx:9-17`, `apps/web/src/app/login/page.tsx:3`, `eslint-local-rules/screen-templates.detect.mjs:374-433`
 
 #### Scenario: the home route
 
@@ -3128,7 +3128,7 @@ render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx`
 `react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
 the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 
-**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-83`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:448-483`
+**Evidence:** `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:14-83`, `apps/web/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:444-480`
 
 #### Scenario: the project's fallback for each state
 
@@ -3173,7 +3173,7 @@ query is a function, it SHALL run with the input the function closes over. No so
 app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
 `?? ''` or `|| ''`, so a query never runs with an invented id.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:35`, `apps/web/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:134-137`, `eslint-local-rules/index.mjs:1463-1487`, `eslint.rules.mjs:724-729`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:35`, `apps/web/src/lib/query/useAppQuery.hook.ts:55-63`, `eslint-local-rules/data-access.detect.mjs:127-130`, `eslint-local-rules/index.mjs:1277-1301`, `eslint-local-rules/rule-sets.constant.mjs:633-638`
 
 #### Scenario: a query passed as undefined
 
@@ -3209,7 +3209,7 @@ The web app SHALL, when a mutation made through `useAppMutation` succeeds, inval
 its `invalidates` lists, a key matching each cached query it is a prefix of, before the caller's
 `onSuccess` runs; a mutation that fails SHALL invalidate none.
 
-**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:70-81`
+**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:71-82`
 
 #### Scenario: a mutation succeeds and then one fails
 
@@ -3235,7 +3235,7 @@ Both catalogs SHALL hold the `items.error.fetch` message:
 
 <!-- endregion i18n -->
 
-**Evidence:** `apps/web/src/services/Items/items.service.ts:19-30`, `apps/web/src/services/Items/items.constant.ts:34-37`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `eslint-local-rules/data-access.detect.mjs:69-76`, `eslint-local-rules/index.mjs:1369-1409`, `eslint.rules.mjs:707-712`
+**Evidence:** `apps/web/src/services/Items/items.service.ts:19-34`, `apps/web/src/services/Items/items.constant.ts:30-33`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `eslint-local-rules/data-access.detect.mjs:68-75`, `eslint-local-rules/index.mjs:1178-1221`, `eslint-local-rules/rule-sets.constant.mjs:616-621`
 
 #### Scenario: the items endpoint fails
 
@@ -3268,7 +3268,7 @@ it maps in its own `*.type.ts`, so no service imports a screen; no folder under
 (`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
 property of a lib/query wrapper.
 
-**Evidence:** `apps/web/src/services/Items/index.ts`, `apps/web/src/services/Auth/index.ts`, `scripts/verify-pairing.mjs:79-100`, `scripts/verify-pairing.mjs:110-187`, `scripts/verify-pairing.mjs:209-243`, `eslint-local-rules/data-access.detect.mjs:88-111`, `eslint-local-rules/index.mjs:1420-1453`, `eslint.rules.mjs:713-723`
+**Evidence:** `apps/web/src/services/Items/index.ts`, `apps/web/src/services/Auth/index.ts`, `scripts/verify-pairing.mjs:70-91`, `scripts/verify-pairing.mjs:101-178`, `scripts/verify-pairing.mjs:201-235`, `eslint-local-rules/data-access.detect.mjs:83-106`, `eslint-local-rules/index.mjs:1233-1266`, `eslint-local-rules/rule-sets.constant.mjs:622-632`
 
 #### Scenario: a services folder under a screen
 
@@ -3305,7 +3305,7 @@ a success with its success message, to the notifier its root providers give `App
 which they bind to the toast store, so `src/lib/query/` imports no store (harness/architecture
 ARCH-04).
 
-**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:43-77`, `apps/web/src/lib/query/useAppQueryNotifier.hook.ts:10-16`, `apps/web/src/lib/query/AppQueryProvider.provider.tsx:21`, `apps/web/src/app/providers.tsx:53`
+**Evidence:** `apps/web/src/lib/query/useAppMutation.hook.ts:43-78`, `apps/web/src/lib/query/useAppQueryNotifier.hook.ts:10-16`, `apps/web/src/lib/query/AppQueryProvider.provider.tsx:21`, `apps/web/src/app/providers.tsx:44`
 
 #### Scenario: the hook and the notifier it is given
 
@@ -3334,7 +3334,7 @@ earlier version of `posthog-js` persisted to for that key, on the host and on ev
 of it, and keep the SDK's stored consent, every other cookie and the key's local and session
 storage.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:57-72`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:105-107`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:131-146`, `apps/web/src/lib/posthog/sdkStorage.adapter.ts:109-117`, `apps/web/src/lib/posthog/posthogClient.constant.ts:66-79`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.adapter.ts:68-83`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:116-118`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:141-156`, `apps/web/src/lib/posthog/sdkStorage.adapter.ts:105-113`, `apps/web/src/lib/posthog/posthogClient.constant.ts:63-73`
 
 #### Scenario: a capture on a landing URL
 
@@ -3362,7 +3362,7 @@ storage.
 
 - **Q1** — `docs/infrastructure.md:133` and `docs/infrastructure.md:135` list `X-XSS-Protection`
   and a `Content-Security-Policy`, and `docs/infrastructure.md:112` puts HSTS at Cloudflare, but
-  `apps/web/next.config.ts:16` sends neither of the first two and adds `Strict-Transport-Security`
+  `apps/web/next.config.ts:22` sends neither of the first two and adds `Strict-Transport-Security`
   itself (WEB-34).
 - **Q2** — `docs/infrastructure.md:170` names the Cloudflare Images or R2 adapters as the default
   image delivery, but `apps/web/src/lib/image-delivery/imageDelivery.adapter.ts:4` defaults to the
