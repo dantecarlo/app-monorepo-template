@@ -19,7 +19,7 @@
 > **Derived from:** `docs/e2e.md`, `docs/responsive.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-19 at `970a8944`
+> **Verified against the code:** 2026-12-19 at `1a4b5ad1`
 
 ## Purpose
 
@@ -713,7 +713,7 @@ gateway of its root layout returns (MOBILE-83) with the status authenticated or 
 and keep both in step with every later auth state change until unmount.
 
 
-**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:16-36`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:10-11`, `apps/mobile/src/app/_layout.tsx:45`
+**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:16-36`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:45`
 
 #### Scenario: before the gateway answers
 
@@ -925,7 +925,7 @@ component blocks in a component block (`src/components/ui/`, or a screen's own `
 their NativeWind classes, StyleSheet entries and style slots carry only layout, spacing, size,
 position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:87`, `eslint-local-rules/rule-sets.constant.mjs:649`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:87`, `eslint-local-rules/rule-sets.constant.mjs:642`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
 
 #### Scenario: a screen StyleSheet entry carries a colour
 
@@ -2287,7 +2287,7 @@ whose sign-in rejects naming both settings; it SHALL list that gateway in the `s
 `src/lib/auth/authGateway.adapter.ts` (MOBILE-83); only the `*.adapter.ts` files of
 `src/lib/supabase/` SHALL import `@app/supabase`, tests included.
 
-**Evidence:** `apps/mobile/src/lib/supabase/authGateway.constant.ts:2-3`, `apps/mobile/src/lib/supabase/authGateway.adapter.ts:17-19`, `apps/mobile/src/lib/auth/authGateway.constant.ts:3-15`, `.agents/contracts/dependencies.json:313-318`
+**Evidence:** `apps/mobile/src/lib/supabase/authGateway.constant.ts:2-3`, `apps/mobile/src/lib/supabase/authGateway.adapter.ts:17-19`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:4-16`, `.agents/contracts/dependencies.json:313-318`
 
 #### Scenario: the gateway over the app's client
 
@@ -2527,7 +2527,7 @@ gateway whose session is none and whose sign-in rejects.
 
 <!-- region supabase -->
 
-**Evidence:** `apps/mobile/src/lib/auth/authGateway.constant.ts:10-15`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:10-11`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:10-19`, `apps/mobile/src/app/_layout.tsx:10`, `apps/mobile/src/app/_layout.tsx:45`
+**Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-16`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:10-19`, `apps/mobile/src/app/_layout.tsx:10`, `apps/mobile/src/app/_layout.tsx:45`
 
 <!-- endregion supabase -->
 
@@ -2795,7 +2795,7 @@ query is a function, it SHALL run with the input the function closes over. No so
 app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
 `?? ''` or `|| ''`, so a query never runs with an invented id.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:127-130`, `eslint-local-rules/index.mjs:1277-1301`, `eslint-local-rules/rule-sets.constant.mjs:633-638`
+**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:127-130`, `eslint-local-rules/index.mjs:1277-1301`, `eslint-local-rules/rule-sets.constant.mjs:628-632`
 
 #### Scenario: a query passed as undefined
 
@@ -2857,7 +2857,7 @@ Both catalogs SHALL hold the `items.error.fetch` message:
 
 <!-- endregion i18n -->
 
-**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-34`, `apps/mobile/src/services/Items/items.constant.ts:28-31`, `eslint-local-rules/data-access.detect.mjs:68-75`, `eslint-local-rules/index.mjs:1178-1221`, `eslint-local-rules/rule-sets.constant.mjs:616-621`
+**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-34`, `apps/mobile/src/services/Items/items.constant.ts:28-31`, `eslint-local-rules/data-access.detect.mjs:68-75`, `eslint-local-rules/index.mjs:1178-1221`, `eslint-local-rules/rule-sets.constant.mjs:613-617`
 
 #### Scenario: the items source answers an error
 
@@ -2883,7 +2883,7 @@ it maps in its own `*.type.ts`, so no service imports a screen; no folder under
 (`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
 property of a lib/query wrapper.
 
-**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:70-91`, `scripts/verify-pairing.mjs:101-178`, `scripts/verify-pairing.mjs:201-235`, `eslint-local-rules/data-access.detect.mjs:83-106`, `eslint-local-rules/index.mjs:1233-1266`, `eslint-local-rules/rule-sets.constant.mjs:622-632`
+**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:70-91`, `scripts/verify-pairing.mjs:101-178`, `scripts/verify-pairing.mjs:201-235`, `eslint-local-rules/data-access.detect.mjs:83-106`, `eslint-local-rules/index.mjs:1233-1266`, `eslint-local-rules/rule-sets.constant.mjs:618-627`
 
 #### Scenario: a services folder under a screen
 
