@@ -19,7 +19,7 @@
 > **Derived from:** `docs/e2e.md`, `docs/responsive.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-19 at `61efc9bd`
+> **Verified against the code:** 2026-12-19 at `970a8944`
 
 ## Purpose
 
@@ -757,7 +757,7 @@ password shorter than 8 characters, showing each field's catalog error under tha
 - **GIVEN** a valid email and a seven-character password
 - **WHEN** the user presses the sign-in button
 - **THEN** the password field shows the auth.login.errors.password copy and the email field shows none
-- **Test:** Not covered — no test calls useLoginForm, and the LoginScreen test mocks it away
+- **Test:** Not covered — the useLoginForm test submits nothing, and the LoginScreen test mocks it away
 
 ### Requirement: MOBILE-31 — The login screen signs no one in
 
@@ -765,14 +765,14 @@ The mobile app SHALL make no authentication request from the login screen: a val
 puts the sign-in button in its loading state, and the screen offers no social sign-in button,
 since the template has no provider for it.
 
-**Evidence:** `apps/mobile/src/screens/Login/hooks/useLoginForm.hook.ts:55-59`, `apps/mobile/src/screens/Login/Login.screen.tsx:50`, `apps/mobile/src/screens/Login/Login.screen.tsx:18-56`
+**Evidence:** `apps/mobile/src/screens/Login/hooks/useLoginForm.hook.ts:56-60`, `apps/mobile/src/screens/Login/Login.screen.tsx:50`, `apps/mobile/src/screens/Login/Login.screen.tsx:18-56`
 
 #### Scenario: a valid submit
 
 - **GIVEN** a valid email and an eight-character password
 - **WHEN** the user presses the sign-in button
 - **THEN** the button shows its loading indicator and no gateway call is made
-- **Test:** Not covered — no test calls useLoginForm
+- **Test:** Not covered — the useLoginForm test submits nothing
 
 #### Scenario: the login screen renders
 
@@ -786,14 +786,14 @@ since the template has no provider for it.
 The mobile app SHALL mask the password field's entry and show a reveal button labelled with the
 show-password copy, switching to plain entry and the hide-password label on each press.
 
-**Evidence:** `apps/mobile/src/components/ui/AuthField/useAuthField.hook.ts:34-38`, `apps/mobile/src/components/ui/AuthField/AuthField.component.tsx:59-74`
+**Evidence:** `apps/mobile/src/components/ui/AuthField/useAuthField.hook.ts:25-28`, `apps/mobile/src/components/ui/AuthField/useAuthField.hook.ts:37`, `apps/mobile/src/components/ui/AuthField/AuthField.component.tsx:60-75`
 
 #### Scenario: revealing the password
 
 - **GIVEN** a masked password field
 - **WHEN** the user presses the reveal button
 - **THEN** the entry shows in plain text and the button is labelled with the hide-password copy
-- **Test:** Not covered — the only AuthField test asserts that the export is a function
+- **Test:** `apps/mobile/src/components/ui/AuthField/__tests__/AuthField.component.test.tsx` › "masks a password until the reveal button is pressed"
 
 <!-- region e2e-playwright -->
 
