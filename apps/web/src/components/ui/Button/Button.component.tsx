@@ -7,6 +7,11 @@ import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 // ---------------------------------------------------------------------------
 
 export const Button = ({
+  'aria-controls': ariaControls,
+  'aria-describedby': ariaDescribedBy,
+  'aria-expanded': ariaExpanded,
+  'aria-haspopup': ariaHasPopup,
+  'aria-pressed': ariaPressed,
   children,
   disabled,
   fullWidth,
@@ -21,6 +26,11 @@ export const Button = ({
   return (
     <button
       aria-busy={isLoading}
+      aria-controls={ariaControls}
+      aria-describedby={ariaDescribedBy}
+      aria-expanded={ariaExpanded}
+      aria-haspopup={ariaHasPopup}
+      aria-pressed={ariaPressed}
       className={buttonVariants({
         fullWidth,
         size,

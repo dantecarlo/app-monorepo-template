@@ -38,6 +38,29 @@ describe('Button', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
+  test('tells what it opens, describes and toggles', () => {
+    renderWithIntl({
+      ui: (
+        <Button
+          aria-controls="menu"
+          aria-describedby="hint"
+          aria-expanded={false}
+          aria-haspopup="menu"
+          aria-pressed
+        >
+          Save
+        </Button>
+      )
+    })
+    const button = screen.getByRole('button', { name: 'Save' })
+
+    expect(button).toHaveAttribute('aria-controls', 'menu')
+    expect(button).toHaveAttribute('aria-describedby', 'hint')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveAttribute('aria-haspopup', 'menu')
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('keeps its token font size beside its text colour', () => {
     renderWithIntl({ ui: <Button>Save</Button> })
 

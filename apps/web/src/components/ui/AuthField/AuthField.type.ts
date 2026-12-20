@@ -17,6 +17,7 @@ export interface IAuthFieldProps {
 }
 
 export interface IUseAuthFieldParams {
+  hasHelper: boolean
   hasLabel: boolean
   id?: string
   isError: boolean
@@ -25,6 +26,7 @@ export interface IUseAuthFieldParams {
 }
 
 export interface IUseAuthFieldResult {
+  helperId?: string
   inputType: HTMLInputTypeAttribute
   labelId?: string
   onTogglePassword: () => void

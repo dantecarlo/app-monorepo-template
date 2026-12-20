@@ -16,7 +16,8 @@ import { Icon } from '@/components/ui/Icon/Icon.component'
 /**
  * Glass labeled text field. Password reveal toggle is i18n-decoupled via props.
  * The input type is always the one the hook resolves, so a password stays
- * masked whatever type a caller hands it.
+ * masked whatever type a caller hands it. The block also tells assistive
+ * technology about its error and its helper text: no caller has to.
  */
 export const AuthField = ({
   autoComplete,
@@ -33,12 +34,14 @@ export const AuthField = ({
   value
 }: IAuthFieldProps): JSX.Element => {
   const {
+    helperId,
     inputType,
     labelId,
     onTogglePassword,
     showPassword,
     wrapperClass
   } = useAuthField({
+    hasHelper: helperText !== undefined,
     hasLabel: label !== undefined,
     id,
     isError,
@@ -59,6 +62,8 @@ export const AuthField = ({
       )}
       <div className={wrapperClass}>
         <input
+          aria-describedby={helperId}
+          aria-invalid={isError}
           aria-labelledby={labelId}
           autoComplete={autoComplete}
           className={AUTH_FIELD_INPUT_CLASS}
@@ -90,6 +95,7 @@ export const AuthField = ({
           className={
             isError ? AUTH_FIELD_ERROR_CLASS : AUTH_FIELD_HELPER_CLASS
           }
+          id={helperId}
         >
           {helperText}
         </p>

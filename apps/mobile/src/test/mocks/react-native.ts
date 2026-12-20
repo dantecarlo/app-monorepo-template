@@ -86,7 +86,7 @@ export const SafeAreaView = host({ tag: 'div' })
 export const ScrollView = host({ tag: 'div' })
 export const StyleSheet = { create: (s: unknown) => s, hairlineWidth: 1 }
 export const Text = host({ tag: 'span' })
-export const TextInput = passThrough
+export { TextInput } from '@/test/mocks/react-native-text-input'
 export const View = host({ tag: 'div' })
 
 export { FlatList } from '@/test/mocks/react-native-flat-list'

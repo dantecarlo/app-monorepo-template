@@ -45,6 +45,7 @@ export const AuthField = ({
       {label !== undefined && <Text style={styles.label}>{label}</Text>}
       <View style={wrapperStyle}>
         <TextInput
+          accessibilityLabel={label}
           autoCapitalize={autoCapitalize}
           autoComplete={autoComplete}
           keyboardType={keyboardType}

@@ -9,7 +9,21 @@ export type ButtonSizeType = (typeof BUTTON_SIZE_VARIANTS)[number]
 
 export type ButtonVariantType = (typeof BUTTON_VARIANT_VARIANTS)[number]
 
-export interface IButtonProps {
+/**
+ * What a button that opens, describes or toggles something tells assistive
+ * technology. TypeScript accepts any hyphenated attribute in JSX, so one a
+ * block does not name here is dropped with no error.
+ */
+export type ButtonAriaPropsType = Pick<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  | 'aria-controls'
+  | 'aria-describedby'
+  | 'aria-expanded'
+  | 'aria-haspopup'
+  | 'aria-pressed'
+>
+
+export interface IButtonProps extends ButtonAriaPropsType {
   children?: ReactNode
   disabled?: boolean
   fullWidth?: boolean
