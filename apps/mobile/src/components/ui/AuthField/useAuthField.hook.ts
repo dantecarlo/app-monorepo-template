@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useReducer, useState } from 'react'
 
 import { authFieldStyles } from '@/components/ui/AuthField/AuthField.style'
 import type {
@@ -22,7 +22,10 @@ export const useAuthField = ({
 }: IUseAuthFieldParams): IUseAuthFieldResult => {
   const styles = useThemedStyles({ styles: authFieldStyles })
 
-  const [showPassword, setShowPassword] = useState(false)
+  const [showPassword, onTogglePassword] = useReducer(
+    (shown: boolean) => !shown,
+    false
+  )
   const [isFocused, setIsFocused] = useState(false)
 
   const wrapperStyle = [
@@ -35,7 +38,6 @@ export const useAuthField = ({
 
   const onBlur = () => setIsFocused(false)
   const onFocus = () => setIsFocused(true)
-  const onTogglePassword = () => setShowPassword(!showPassword)
 
   return {
     onBlur,

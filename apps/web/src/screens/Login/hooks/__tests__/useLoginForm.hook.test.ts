@@ -73,6 +73,22 @@ describe('useLoginForm', () => {
     expect(result.current.values.password).toBe('secret-pass')
   })
 
+  // A password manager fills both fields before the form renders again.
+  test('keeps both fields when both change before a render', () => {
+    const { result } = renderForm()
+    const { onEmailChange, onPasswordChange } = result.current
+
+    act(() => {
+      onEmailChange(VALID_EMAIL)
+      onPasswordChange(validPassword)
+    })
+
+    expect(result.current.values).toEqual({
+      email: VALID_EMAIL,
+      password: validPassword
+    })
+  })
+
   test('reports field error keys for an invalid submit', () => {
     const { result } = renderForm()
 
