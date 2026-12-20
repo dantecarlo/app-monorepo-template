@@ -131,7 +131,7 @@ const buildHeaders = async () => [
 ]
 ```
 
-Two headers are recommended and not sent yet (an open question of the living spec of `apps/web`):
+Two headers are recommended and not sent yet (an open question of the web app's living spec):
 
 ```text
 X-XSS-Protection: 1; mode=block
