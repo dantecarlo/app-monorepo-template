@@ -3,7 +3,7 @@
 > **Governs:** `packages/supabase/src`, `packages/supabase/supabase/migrations`, `packages/supabase/supabase/config.toml`, `packages/supabase/package.json`, `scripts/supabase-test-db.mjs`, `scripts/supabase-test-db.constant.mjs`
 > **ID prefix:** `SUPABASE`
 > **Derived from:** `packages/supabase/docs/database.md`, `AGENTS.md`, `docs/code-standards.md`
-> **Verified against the code:** 2026-12-19 at `59671751`
+> **Verified against the code:** 2026-12-19 at `a38c325d`
 
 ## Purpose
 
@@ -900,7 +900,7 @@ migrations, and test:db SHALL run nothing when a file's code, quoted identifiers
 bodies included, names that setting or `set_config`, runs `reset all`, or quotes an identifier
 with `U&"..."`.
 
-**Evidence:** `packages/supabase/src/pgTapBundle.constant.ts:3`, `packages/supabase/src/pgTapBundle.constant.ts:22-58`, `packages/supabase/src/pgTapBundle.helper.ts:32-37`, `packages/supabase/src/pgTapBundle.helper.ts:73-119`, `packages/supabase/src/pgTapBundle.helper.ts:136-139`, `packages/supabase/src/pgTapBundle.helper.ts:160-192`, `packages/supabase/src/pgTapBundle.helper.ts:196-199`, `packages/supabase/src/pgTapBundle.helper.ts:210-271`, `packages/supabase/src/pgTapBundle.helper.ts:281-294`, `packages/supabase/src/pgTapCode.constant.ts:7-27`, `packages/supabase/src/pgTapCode.helper.ts:214-248`, `packages/supabase/src/testDbRun.helper.ts:71`, `packages/supabase/docs/database.md:432`, `packages/supabase/docs/database.md:461`, `packages/supabase/docs/database.md:492`, `packages/supabase/docs/database.md:499`, `packages/supabase/docs/database.md:512`
+**Evidence:** `packages/supabase/src/pgTapBundle.constant.ts:3`, `packages/supabase/src/pgTapBundle.constant.ts:22-58`, `packages/supabase/src/pgTapBundle.helper.ts:32-37`, `packages/supabase/src/pgTapBundle.helper.ts:73-119`, `packages/supabase/src/pgTapBundle.helper.ts:136-139`, `packages/supabase/src/pgTapBundle.helper.ts:160-192`, `packages/supabase/src/pgTapBundle.helper.ts:196-199`, `packages/supabase/src/pgTapBundle.helper.ts:210-271`, `packages/supabase/src/pgTapBundle.helper.ts:281-294`, `packages/supabase/src/pgTapCode.constant.ts:7-40`, `packages/supabase/src/pgTapCode.helper.ts:125-177`, `packages/supabase/src/testDbRun.helper.ts:71`, `packages/supabase/docs/database.md:432`, `packages/supabase/docs/database.md:461`, `packages/supabase/docs/database.md:492`, `packages/supabase/docs/database.md:499`, `packages/supabase/docs/database.md:512`
 
 #### Scenario: the checkout's migrations, in order
 
