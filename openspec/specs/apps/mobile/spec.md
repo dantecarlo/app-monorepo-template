@@ -2190,7 +2190,7 @@ The mobile app SHALL apply a theme to NativeWind's live color scheme, without st
 theme; the theme config SHALL apply the start-up theme and a chosen one through it, and a block's
 or a route's test SHALL switch the theme through it, never through `nativewind`.
 
-**Evidence:** `apps/mobile/src/lib/theme/colorScheme.adapter.ts:10`, `apps/mobile/src/lib/theme/colorScheme.adapter.ts:11`, `apps/mobile/src/lib/theme/theme.config.ts:27`, `apps/mobile/src/lib/theme/theme.config.ts:49`, `apps/mobile/src/components/ui/Text/__tests__/Text.component.test.tsx:51`, `apps/mobile/src/app/__tests__/layout.route.test.tsx:135`, `.agents/contracts/dependencies.json:154-162`
+**Evidence:** `apps/mobile/src/lib/theme/colorScheme.adapter.ts:10`, `apps/mobile/src/lib/theme/colorScheme.adapter.ts:11`, `apps/mobile/src/lib/theme/theme.config.ts:27`, `apps/mobile/src/lib/theme/theme.config.ts:49`, `apps/mobile/src/components/ui/Text/__tests__/Text.component.test.tsx:33`, `apps/mobile/src/components/ui/Text/__tests__/Text.component.test.tsx:70`, `apps/mobile/src/app/__tests__/layout.route.test.tsx:135`, `.agents/contracts/dependencies.json:154-162`
 
 #### Scenario: a theme is applied
 

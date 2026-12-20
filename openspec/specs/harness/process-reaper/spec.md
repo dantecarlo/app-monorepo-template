@@ -132,7 +132,7 @@ that only starts like one, `--watch-preserve-output` among them, starts no watch
 skipped like any other flag; a candidate tree that holds a process in watch mode SHALL be kept,
 with its reason.
 
-**Evidence:** `.agents/contracts/process-reaper.json:5-146`, `scripts/agent-harness/reaper/plan.constant.mjs:15-47`, `scripts/agent-harness/reaper/plan.mjs:53-151`, `scripts/agent-harness/reaper/plan.mjs:194-206`, `scripts/agent-harness/reaper/plan.mjs:256`, `scripts/agent-harness/reaper/plan.mjs:267-318`
+**Evidence:** `.agents/contracts/process-reaper.json:5-146`, `scripts/agent-harness/reaper/plan.constant.mjs:15-47`, `scripts/agent-harness/reaper/plan.mjs:53-151`, `scripts/agent-harness/reaper/plan.mjs:194-206`, `scripts/agent-harness/reaper/plan.mjs:251`, `scripts/agent-harness/reaper/plan.mjs:267-318`
 
 #### Scenario: the whole tree goes
 

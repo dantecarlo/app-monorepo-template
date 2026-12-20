@@ -34,7 +34,7 @@ The supabase package SHALL expose from its main entry point buildSupabaseService
 
 The supabase package SHALL build its clients from a URL and an anon key the caller passes, typed by the Database schema inside the package and returned as the opaque BackendClientType (SUPABASE-30): a browser client that satisfies the backend client provider port of packages/core, and a server client that also takes the caller's cookie store so the user's session reaches RLS. The store is the project's own shape, with no type of the SSR SDK in it: `getAll` returns the request's cookies, and `setAll` takes one object, `{ cookies, headers }`, the cookies to write and the headers the response must carry with them.
 
-**Evidence:** `packages/supabase/src/client.adapter.ts:24-28`, `packages/supabase/src/client.adapter.ts:30-32`, `packages/supabase/src/server.adapter.ts:56-65`
+**Evidence:** `packages/supabase/src/client.adapter.ts:24-28`, `packages/supabase/src/client.adapter.ts:30-32`, `packages/supabase/src/server.adapter.ts:56-65`, `packages/supabase/src/server.adapter.ts:16-26`, `packages/supabase/src/server.type.ts:29-42`
 
 #### Scenario: a browser client
 
