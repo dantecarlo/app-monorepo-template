@@ -73,6 +73,16 @@ export const registerNoLoopCases = () =>
           'export const loadAll = ({ urls }) => runSequentially({ items: urls, run: ({ item }) => load({ url: item }) })'
         ].join('\n'),
         name: 'an array method or the sequential runner passes'
+      },
+      {
+        code: [
+          'export const loadAll = ({ items }) =>',
+          '  items.reduce(async (previous, item) => {',
+          '    await previous',
+          '    await load({ item })',
+          '  }, Promise.resolve())'
+        ].join('\n'),
+        name: 'awaits chained through a reduce pass, with no import'
       }
     ]
   })

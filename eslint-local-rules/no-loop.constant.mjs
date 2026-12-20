@@ -32,7 +32,10 @@ export const FUNCTION_TYPES = new Set([
   'FunctionExpression'
 ])
 
+// The helper's seam is the tests, the Vitest configs and the root tooling
+// (.agents/contracts/dependencies.json), so code an app or a package ships
+// chains the awaits itself.
 export const SEQUENTIAL_FIX =
-  'await the items one at a time through `runSequentially({ items, run })` of `@app/tooling/run-sequentially`'
+  'await the items one at a time: in app or package code with `items.reduce(async (previous, item) => { await previous; await load({ item }) }, Promise.resolve())`, and in a test, a Vitest config or the root tooling with `runSequentially({ items, run })` of `@app/tooling/run-sequentially`'
 
 export const SEQUENTIAL_SHAPE = 'loop that awaits in sequence'

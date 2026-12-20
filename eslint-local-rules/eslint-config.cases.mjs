@@ -190,6 +190,39 @@ const FAMILY_CASES = [
     name: 'the root tooling is judged by the hardening rules'
   },
   {
+    // The recipe the message of local/no-loop gives an app: no rule of the
+    // whole config reports it, and the tooling package's helper is out of an
+    // app's seam.
+    expected: {
+      [inFixture({ path: 'helpers/loadChained.helper.ts' })]: [],
+      [inFixture({ path: 'helpers/loadRunner.helper.ts' })]: [
+        `${ERROR} local/dependency-seam`
+      ]
+    },
+    name: 'an app awaits in sequence with a reduce, not with the tooling runner',
+    texts: {
+      [inFixture({ path: 'helpers/loadChained.helper.ts' })]: [
+        "import type { ILoadAll } from '@/helpers/loadAll.type'",
+        '',
+        'export const loadAll = ({ items, load }: ILoadAll): Promise<void> =>',
+        '  items.reduce(async (previous, item) => {',
+        '    await previous',
+        '    await load({ item })',
+        '  }, Promise.resolve())',
+        ''
+      ].join('\n'),
+      [inFixture({ path: 'helpers/loadRunner.helper.ts' })]: [
+        "import { runSequentially } from '@app/tooling/run-sequentially'",
+        '',
+        "import type { ILoadAll } from '@/helpers/loadAll.type'",
+        '',
+        'export const loadAll = ({ items, load }: ILoadAll): Promise<void> =>',
+        '  runSequentially({ items, run: load })',
+        ''
+      ].join('\n')
+    }
+  },
+  {
     expected: {
       'e2e/pages.e2e.ts': [`${ERROR} local/no-loop`]
     },
