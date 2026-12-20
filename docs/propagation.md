@@ -259,8 +259,15 @@ What changes its name or its shape:
 | `react/jsx-props-no-spreading`, off in `components/ui` | `local/no-jsx-spread`, `components/ui` included: the same detection, its message naming the fix |
 | `ServiceErrorCodeEnum`, `AnalyticsEventEnum`, `ConsentStatusEnum`, `ObservabilityLevelEnum`, `OriginGuardReasonEnum` of `@app/core` | `SERVICE_ERROR_CODE`, `ANALYTICS_EVENT`, `CONSENT_STATUS`, `OBSERVABILITY_LEVEL`, `ORIGIN_GUARD_REASON`; a real `enum` keeps its name |
 | `scrubPII(value)`                                  | `scrubPII({ input: value })`                                 |
+| `get: (name) => …` of the `IHeaderReader` an app hands the origin guard of `@app/core` | `get: ({ name }) => …`: one left positional finds no header, so an enforcing guard refuses every request |
+| `OBSERVABILITY_PORT_CONTRACT` of `@app/tooling/observability-port-contract` | `observabilityPortContract` |
 | `t('auth.title', { count })`                       | `t({ key: 'auth.title', params: { count } })`                |
-| `useUiStore(selectX)`, `selectX = (s) => s.x`      | `useUiStore({ select: selectX })`, `selectX = ({ state }) => state.x` |
+| `useUiStore(selectX)`, `selectX = (s) => s.x`      | `useUiStore({ select: selectX })`, `selectX = ({ state }) => state.x`; `useShallow` takes the same object |
+| `set((state) => …)` and `partialize: (state) => …` of `createAppStore` | `set(patch)`, the state read first with `get()`, and `partialize: ({ state }) => …` |
+| A store action on one value: `setTheme(theme)`, `setSession(session)`, `remove(id)` | `setTheme({ theme })`, `setSession({ session })`, `remove({ id })` |
+| `onCaptureError(error, ctx)` of `createQueryClient` | one object: `{ ctx, error }` on the web, `{ context, error }` on mobile |
+| `hasKey(key)` and `translate(key)` of `resolveErrorMessage`, `t(key)` of a schema factory | `hasKey({ key })`, `translate({ key })`, `t({ key })` |
+| `Button`, `Chip`, `IconButton`, `GlassCard` and `AuthField` of the web's `ui/`, which handed any DOM prop on | only the props each `*.type.ts` names, since nothing is spread: add the one you need there |
 | `ITEMS_QUERY_KEYS`                                 | `itemsQueryKeys`: an object that holds functions is behaviour |
 | An `await` inside a loop                           | `runSequentially` of `@app/tooling/run-sequentially`         |
 
@@ -269,6 +276,23 @@ What changes its name or its shape:
 - `LanguageEnum` and `resources` of `@app/i18n` are `LANGUAGE` and `RESOURCES`.
 
 <!-- endregion i18n -->
+
+<!-- region supabase -->
+
+- `setAll` of the cookie store handed to `createSupabaseServerClient` of
+  `@app/supabase` takes one object, `({ cookies, headers }) => …`, where
+  `headers` are the ones the response must carry so that no cache keeps a
+  session. One still written `(toSet) => …` throws when a session refreshes.
+
+<!-- endregion supabase -->
+
+<!-- region mobile-expo -->
+
+- `build` of `createThemedStyles` and `createThemedValues` takes
+  `({ palette }) => …`, and the mobile app's `setLanguage` and `setTheme` take
+  `{ language }` and `{ theme }`.
+
+<!-- endregion mobile-expo -->
 
 <!-- region cloudflare -->
 
