@@ -896,7 +896,7 @@ merge a pull request into the production branch (TICKET-24).
 `scripts/verify-skills.constant.mjs:515`, `scripts/verify-skills.mjs:276`,
 `scripts/verify-harness-config.mjs:144`, `scripts/verify-harness-config.mjs:163`,
 `scripts/verify-harness-config.mjs:293`, `scripts/verify-harness-config.mjs:427`,
-`scripts/verify-harness-config.mjs:516`
+`scripts/verify-harness-config.mjs:518`
 
 #### Scenario: the skills of the repository
 
@@ -3038,7 +3038,7 @@ the template's `pnpm validate` SHALL run the tests, never the check, which reads
 **Evidence:** `scripts/gate-budget.mjs:62-78`, `scripts/gate-budget.mjs:90-118`,
 `scripts/gate-budget.mjs:126-154`, `scripts/gate-budget.mjs:162-184`,
 `scripts/gate-budget.mjs:187-214`, `scripts/gate-budget.mjs:238-282`,
-`scripts/agent-harness/reaper/plan.mjs:142`, `package.json:21-22`,
+`scripts/agent-harness/reaper/plan.mjs:150`, `package.json:21-22`,
 `.agents/contracts/gates.json:39-46`
 
 #### Scenario: one more gate with room
