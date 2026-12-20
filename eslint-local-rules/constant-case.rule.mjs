@@ -69,7 +69,7 @@ export const constantCase = {
         classifyModule({ program })
           .constants.filter(
             ({ declarator }) =>
-              !isFrameworkName({ name: declarator.id.name, path })
+              !isFrameworkName({ name: declarator.id.name, path, program })
           )
           .map(({ declaration, declarator, verdict }) => {
             const { name } = declarator.id

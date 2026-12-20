@@ -76,14 +76,58 @@ const registerTestEachTitleCases = () =>
     invalid: [
       {
         code: "test.each(ROWS)('parses the row', ({ row }) => use({ row }))",
-        errors: [{ data: { callee: 'test' }, messageId: 'unnamedRow' }],
+        errors: [{ data: { callee: 'test.each' }, messageId: 'unnamedRow' }],
         name: 'a test.each title with no placeholder is refused'
       },
       {
         code: "describe.each(CASES)(`groups`, () => undefined)",
-        errors: [{ data: { callee: 'describe' }, messageId: 'unnamedRow' }],
+        errors: [{ data: { callee: 'describe.each' }, messageId: 'unnamedRow' }],
         name: 'a describe.each template title with no placeholder is refused'
-      }
+      },
+      ...[
+        {
+          callee: 'test.each',
+          code: 'test.each`a | b\n${1} | ${2}`',
+          shape: 'a tagged-template table'
+        },
+        { callee: 'test.for', code: 'test.for(ROWS)', shape: 'test.for' },
+        {
+          callee: 'test.each',
+          code: 'test.concurrent.only.each(ROWS)',
+          shape: 'a longer chain'
+        },
+        {
+          callee: 'describe.each',
+          code: 'describe.skipIf(IS_CI).each(ROWS)',
+          shape: 'a chain through a condition'
+        }
+      ].map(({ callee, code, shape }) => ({
+        code: `${code}('parses the row', ({ row }) => use({ row }))`,
+        errors: [{ data: { callee }, messageId: 'unnamedRow' }],
+        name: `the table method is read in every shape: ${shape}`
+      })),
+      ...[
+        {
+          code: "const TITLE = 'parses the row'\ntest.each(ROWS)(TITLE, run)",
+          shape: 'a constant'
+        },
+        {
+          code: "test.each(ROWS)('parses ' + 'the row', run)",
+          shape: 'a concatenation'
+        },
+        {
+          code: "const SUBJECT = 'row'\ntest.each(ROWS)(`parses the ${SUBJECT}`, run)",
+          shape: 'a template of constants'
+        },
+        {
+          code: "test.each(ROWS)('parses 50%%of it', run)",
+          shape: 'an escaped percent sign'
+        }
+      ].map(({ code, shape }) => ({
+        code,
+        errors: [{ messageId: 'unnamedRow' }],
+        name: `the title is read however it is written: ${shape}`
+      }))
     ],
     valid: [
       {
@@ -95,6 +139,24 @@ const registerTestEachTitleCases = () =>
           "test('a plain test', () => undefined)"
         ].join('\n'),
         name: 'a title with a placeholder, a $name or no literal passes'
+      },
+      {
+        code: [
+          "import { TITLE } from './title.constant'",
+          "const NAMED = 'parses %s'",
+          "const SHAPE = '%s'",
+          'const LOOP = `${LOOP}`',
+          'test.each(ROWS)(LOOP, run)',
+          "test.each(ROWS)('case %$', run)",
+          "test.each(ROWS)('case $0', run)",
+          'test.each(ROWS)(NAMED, run)',
+          'test.each(ROWS)(`parses ${SHAPE}`, run)',
+          "test.each(ROWS)('parses ' + SHAPE, run)",
+          'test.each(ROWS)(TITLE, run)',
+          "test.each(ROWS)('parses ' + readName(), run)",
+          "rows.each(ROWS)('parses the row', run)"
+        ].join('\n'),
+        name: 'a row number, a placeholder in a constant and a title no one can read here pass'
       }
     ]
   })

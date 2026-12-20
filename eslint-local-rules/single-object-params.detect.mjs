@@ -12,7 +12,9 @@
 //   rooted at a package import, the initializer of a binding typed by a
 //   package type (a TypeScript annotation or a JSDoc `@type {import('pkg')}`),
 //   or a function another dictated function returns;
-// - bound to a name whose every use is one of those places.
+// - bound to a name whose every use is one of those places;
+// - a type predicate or a setter, whose one parameter the language gives it;
+// - an export its framework reads by name from its route file.
 // Which file may import a package is local/dependency-seam's: an import
 // outside its seam is refused there, so a package import here is in its seam.
 // ---------------------------------------------------------------------------
@@ -61,7 +63,8 @@ const rootIdentifier = ({ node }) => {
   return TRANSPARENT.has(node.type) ? rootIdentifier({ node: node.expression }) : null
 }
 
-const variableNamed = ({ name, scope }) =>
+// The variable a name is bound to where `scope` sees it, or null.
+export const variableNamed = ({ name, scope }) =>
   scope === null
     ? null
     : (scope.set.get(name) ?? variableNamed({ name, scope: scope.upper }))
@@ -194,7 +197,11 @@ const isDictatedClass = ({ context, imports, node, seen }) => {
 const isDictatedBinding = ({ context, declarator, imports, seen }) => {
   if (declarator.id.type !== 'Identifier') return false
   if (
-    isFrameworkName({ name: declarator.id.name, path: context.filename }) ||
+    isFrameworkName({
+      name: declarator.id.name,
+      path: context.filename,
+      program: context.sourceCode.ast
+    }) ||
     isPackageTyped({ declarator, imports, sourceCode: context.sourceCode })
   ) {
     return true
@@ -216,8 +223,13 @@ const isDictatedBinding = ({ context, declarator, imports, seen }) => {
 const isTypePredicate = ({ node }) =>
   node.returnType?.typeAnnotation?.type === 'TSTypePredicate'
 
+// A setter, of an object or of a class, takes the value assigned to it.
+const isSetter = ({ node }) =>
+  node.parent?.kind === 'set' && node.parent.value === node
+
 export const isDictatedFunction = ({ context, imports, node, seen = new Set() }) =>
   isTypePredicate({ node }) ||
+  isSetter({ node }) ||
   isDictatedPlace({ context, imports, node, seen }) ||
   (node.type === 'FunctionDeclaration' &&
     node.id !== null &&

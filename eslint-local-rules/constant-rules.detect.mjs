@@ -5,8 +5,7 @@
 
 import {
   CONSTANT_FILE,
-  FRAMEWORK_NAMES,
-  ROUTE_FILE,
+  FRAMEWORK_EXPORTS,
   SCRIPT_EXTENSION,
   TEST_FILE
 } from './constant-rules.constant.mjs'
@@ -18,10 +17,33 @@ export const isConstantFile = ({ path }) =>
 
 export const isTestFile = ({ path }) => TEST_FILE.test(toPosix({ path }))
 
-// A name a framework reads from its route files keeps its place and spelling
-// there, and only there.
-export const isFrameworkName = ({ name, path }) =>
-  FRAMEWORK_NAMES.has(name) && ROUTE_FILE.test(toPosix({ path }))
+// The names `name` is exported under: its own, and any it is renamed to.
+const exportedNames = ({ name, program }) =>
+  program.body
+    .filter(
+      ({ source, type }) => type === 'ExportNamedDeclaration' && !source
+    )
+    .flatMap(({ declaration, specifiers }) => [
+      ...(declaration?.declarations ?? [])
+        .filter(({ id }) => id.type === 'Identifier' && id.name === name)
+        .map(() => name),
+      ...specifiers
+        .filter(({ local }) => local.name === name)
+        .map(({ exported }) => exported.name)
+    ])
+
+// Whether a framework reads the binding `name` of `program` by its export: it
+// keeps its place, spelling and signature in the route file that framework
+// reads it from, exported, and nowhere else.
+export const isFrameworkName = ({ name, path, program }) => {
+  const read = FRAMEWORK_EXPORTS.filter(({ file }) =>
+    file.test(toPosix({ path }))
+  ).flatMap(({ names }) => names)
+  return (
+    read.length > 0 &&
+    exportedNames({ name, program }).some((exported) => read.includes(exported))
+  )
+}
 
 // The constant file beside `path`: `<stem>.constant.mjs` for a script,
 // `<stem>.constant.ts` otherwise, the stem being the name before its first dot.

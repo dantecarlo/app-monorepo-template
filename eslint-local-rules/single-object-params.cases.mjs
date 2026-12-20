@@ -57,7 +57,29 @@ export const registerSingleObjectParamsCases = () =>
         code: 'const toRow = (item) => item\nexport const first = toRow(ITEMS[0])\nexport const rows = ITEMS.map(toRow)',
         errors: [positional({ names: 'item' })],
         name: 'a name called directly anywhere takes one object'
-      }
+      },
+      ...[
+        {
+          code: 'const GET = (request) => answer({ request })\nexport const read = () => GET(INPUT)',
+          filename: 'apps/web/src/app/api/verify/route.ts',
+          why: 'a route file that does not export it'
+        },
+        {
+          code: 'export const POST = (request) => answer({ request })',
+          filename: 'apps/web/src/app/verify.ts',
+          why: 'a file under src/app/ that is no route file'
+        },
+        {
+          code: 'export const middleware = (request) => guard({ request })',
+          filename: 'apps/web/src/app/api/verify/route.ts',
+          why: 'a route file no framework reads that name from'
+        }
+      ].map(({ code, filename, why }) => ({
+        code,
+        errors: [positional({ names: 'request' })],
+        filename,
+        name: `a framework name dictates nothing elsewhere: ${why}`
+      }))
     ],
     valid: [
       {
@@ -121,9 +143,30 @@ export const registerSingleObjectParamsCases = () =>
         name: 'a type predicate keeps the parameter it names'
       },
       {
-        code: "export const POST = async (request: Request) => answer({ request })\nexport const middleware = (request: Request) => guard({ request })",
+        code: 'export const POST = async (request: Request) => answer({ request })\nconst handler = (request: Request) => answer({ request })\nexport { handler as GET, handler as PUT }',
         filename: 'apps/web/src/app/api/verify/route.ts',
         name: 'a route export its framework reads by name passes'
+      },
+      {
+        code: 'export const middleware = (request: Request) => guard({ request })',
+        filename: 'apps/web/src/middleware.ts',
+        name: 'a middleware keeps the signature its framework calls'
+      },
+      {
+        code: 'export const GET = (request: Request) => answer({ request })',
+        filename: 'apps/mobile/src/app/orders+api.ts',
+        name: 'an Expo Router API route keeps the signature its framework calls'
+      },
+      {
+        code: [
+          'export const state = {',
+          '  set value(next) { store({ next }) }',
+          '}',
+          'export class Meter {',
+          '  set level(next) { store({ next }) }',
+          '}'
+        ].join('\n'),
+        name: 'a setter keeps the one parameter the language gives it'
       },
       {
         code: [

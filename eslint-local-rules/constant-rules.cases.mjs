@@ -13,6 +13,9 @@ import localRules from './index.mjs'
 const HELPER = 'apps/web/src/helpers/retry.helper.ts'
 const SCRIPT = 'scripts/report.mjs'
 const ROUTE = 'apps/web/src/app/layout.tsx'
+const ROUTE_HANDLER = 'apps/web/src/app/api/orders/route.ts'
+const MIDDLEWARE = 'apps/web/src/middleware.ts'
+const EXPO_LAYOUT = 'apps/mobile/src/app/(tabs)/_layout.tsx'
 
 const moved = ({ name, target = 'retry.constant.ts' }) => ({
   data: { name, target },
@@ -81,6 +84,45 @@ const registerPlacementCases = () =>
           ],
           filename: HELPER,
           name: 'framework names outside a route file are refused'
+        },
+        ...[
+          {
+            code: "const runtime = 'edge'\nexport const read = () => runtime",
+            filename: ROUTE,
+            names: ['runtime'],
+            target: 'layout.constant.ts',
+            why: 'a route file that does not export it'
+          },
+          {
+            code: "export const runtime = 'edge'\nexport const config = { a: 1 }",
+            filename: 'apps/web/src/app/settings.ts',
+            names: ['runtime', 'config'],
+            target: 'settings.constant.ts',
+            why: 'a file under src/app/ that is no route file'
+          },
+          {
+            code: "export const config = { matcher: '/a' }\nexport const unstable_settings = { a: 1 }",
+            filename: ROUTE,
+            names: ['config', 'unstable_settings'],
+            target: 'layout.constant.ts',
+            why: 'a route file no framework reads that name from'
+          }
+        ].map(({ code, filename, names, target, why }) => ({
+          code,
+          errors: names.map((name) => moved({ name, target })),
+          filename,
+          name: `a framework name passes nowhere else: ${why}`
+        })),
+        {
+          code: [
+            "import { LIMIT } from './limit.helper'",
+            "import { isSlow } from './clock.helper'",
+            'const POLICY = { limit: LIMIT, wait: isSlow ? 2 : 1 }',
+            'export const read = () => POLICY'
+          ].join('\n'),
+          errors: [moved({ name: 'POLICY' })],
+          filename: HELPER,
+          name: 'an object of imported constants is a constant'
         }
       ],
       valid: [
@@ -88,6 +130,39 @@ const registerPlacementCases = () =>
           code: "export const revalidate = 60\nexport const metadata = { title: 'a' }",
           filename: ROUTE,
           name: 'framework constants pass by name in their route files'
+        },
+        ...[
+          {
+            code: "const dynamic = 'force-dynamic'\nexport { dynamic }",
+            filename: ROUTE_HANDLER,
+            why: 'exported below its declaration'
+          },
+          {
+            code: "export const config = { matcher: '/a' }",
+            filename: MIDDLEWARE,
+            why: 'the config of a middleware'
+          },
+          {
+            code: "export const unstable_settings = { initialRouteName: 'index' }",
+            filename: EXPO_LAYOUT,
+            why: 'the settings of an Expo Router layout'
+          }
+        ].map(({ code, filename, why }) => ({
+          code,
+          filename,
+          name: `a framework name passes in the file its framework reads: ${why}`
+        })),
+        {
+          code: [
+            "import { collectA } from './collect.detect.mjs'",
+            "import { Home } from './Home.component.mjs'",
+            "import { shell } from './shell.mjs'",
+            'export const rules = { a: { collect: collectA } }',
+            'export const screens = [Home]',
+            "export const host = { ...shell, home: '/' }"
+          ].join('\n'),
+          filename: SCRIPT,
+          name: 'an object of imported functions is behaviour, read from their names'
         },
         {
           code: 'const FIXTURE = { id: 1 }\nexport const read = () => FIXTURE',
@@ -185,6 +260,18 @@ export const CONSTANT_CASE_CASES = {
         'const offenders = []\nexport const note = ({ item }) => offenders.push(item)'
     },
     {
+      code: "import { collectA } from './collect.detect.mjs'\nconst RULES = { a: { collect: collectA } }\nexport const read = () => RULES",
+      errors: [
+        {
+          data: { expected: 'rules', name: 'RULES' },
+          messageId: 'runtimeValue'
+        }
+      ],
+      name: 'an object of imported functions is named in camelCase',
+      output:
+        "import { collectA } from './collect.detect.mjs'\nconst rules = { a: { collect: collectA } }\nexport const read = () => rules"
+    },
+    {
       code: 'const ROOT = resolve(ARGS.root)\nexport const each = ({ roots }) => roots.map((root) => resolve(ROOT, root))',
       errors: [
         {
@@ -231,6 +318,11 @@ export const CONSTANT_CASE_CASES = {
       ].join('\n'),
       filename: 'packages/i18n/src/locales/resources.constant.ts',
       name: 'a value read from a JSON import is fixed'
+    },
+    {
+      code: "import { Inter_400Regular } from '@expo-google-fonts/inter'\nexport const APP_FONTS = { Inter_400Regular }",
+      filename: 'apps/mobile/src/lib/bootstrap/useAppBootstrap.constant.ts',
+      name: 'an import whose name is neither case says nothing, and its object stays a constant'
     },
     {
       code: [

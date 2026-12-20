@@ -26,7 +26,7 @@ export const constantPlacement = {
           .constants.filter(({ verdict }) => verdict === VERDICT.CONSTANT)
           .filter(
             ({ declarator }) =>
-              !isFrameworkName({ name: declarator.id.name, path })
+              !isFrameworkName({ name: declarator.id.name, path, program })
           )
           .forEach(({ declarator }) =>
             context.report({
