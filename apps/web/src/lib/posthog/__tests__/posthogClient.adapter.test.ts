@@ -294,8 +294,8 @@ test('masks personal data and drops URL fragments in what PostHog stores', async
   })
 })
 
-test('runs the URL scrub and then the campaign scrub before every event', async () => {
-  await startClient({ key: KEY })
+// The started client runs the URL scrub and then the campaign scrub.
+const expectBothScrubs = async () => {
   const { scrubCampaignParams, scrubCaptureUrls } = await beforeSend()
   const hooks = initOptions().before_send
   const sent = {
@@ -309,10 +309,27 @@ test('runs the URL scrub and then the campaign scrub before every event', async 
 
   expect(hooks).toHaveLength(2)
   expect(hooks[0](sent)).toEqual(scrubCaptureUrls({ event: sent }))
+  expect(hooks[0](sent)).not.toEqual(sent)
   expect(hooks[1](sent)).toEqual(scrubCampaignParams({ event: sent }))
+  expect(hooks[1](sent)).not.toEqual(sent)
   expect(hooks[0](null)).toBeNull()
   expect(hooks[1](null)).toBeNull()
+}
+
+test('runs the URL scrub and then the campaign scrub before every event', async () => {
+  await startClient({ key: KEY })
+
+  await expectBothScrubs()
 })
+
+test.each(CONSENT_MODES)(
+  'runs both scrubs before every event in %s mode',
+  async (consent) => {
+    await startClient({ consent, key: KEY })
+
+    await expectBothScrubs()
+  }
+)
 
 test('keeps the granted options when no consent mode is set', async () => {
   await startClient({ key: KEY })
