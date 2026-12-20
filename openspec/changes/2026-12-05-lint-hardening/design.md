@@ -72,7 +72,8 @@ unit's rules, LINT-02 to LINT-11, not the whole base set: the base set's TypeScr
 rules do not fit `.mjs` scripts, and widening it is no member of this change.
 
 `pnpm lint:tooling` runs `eslint` over `scripts`, `eslint-local-rules`, the `.mjs` files under
-`.claude` and the root `.mjs` files. It is a `repository` step of `.agents/contracts/gates.json`
+`.claude`, the root `.mjs` files and `e2e/`. The last two share one pattern, so a project that
+prunes `e2e/` still passes. It is a `repository` step of `.agents/contracts/gates.json`
 owned by `core`. The rule fixtures stay ignored, and the `*.cases.mjs` files count as tests for
 LINT-06.
 

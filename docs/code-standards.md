@@ -343,9 +343,11 @@ literal (a literal that holds a call included), an alias of a constant, an
 expression of constants, a path built from constants and `import.meta.url`, or
 a `Set` or `Map` of constants. A call result, a property of a call result, a
 function, and an object that holds a function are made at run time and stay
-where they are. A test keeps its fixtures, and a framework reads its route
-constants (`metadata`, `viewport`, `revalidate`, `dynamic`, Expo's
-`unstable_settings`) by name from its route files, where they stay.
+where they are. An import is read by its name: a camelCase or PascalCase one is
+behaviour, so an object of imported functions is too. A test keeps its
+fixtures, and a framework reads its route constants (`metadata`, `viewport`,
+`revalidate`, `dynamic`, Expo's `unstable_settings`) by name from the exports
+of its route files (`page`, `layout`, `route`, `_layout`…), where they stay.
 
 ```ts
 // ❌ wrong — retry.helper.ts
@@ -438,7 +440,10 @@ A positional parameter stays only where its caller dictates the signature:
 - **by a package's type**: a function typed by, or handed to, something a
   package exports, in a file inside that package's seam of
   `.agents/contracts/dependencies.json`, such as a cookie adapter of
-  `@supabase/ssr` or an ESLint rule's `create(context)`.
+  `@supabase/ssr` or an ESLint rule's `create(context)`;
+- **by the language or the framework**: a type predicate, a setter, and a
+  function a framework reads by name from the exports of its route file, such
+  as `GET` of a `route.ts`.
 
 ```ts
 // ✅ correct — the callee dictates both
@@ -554,7 +559,9 @@ screen.getByRole('heading', { name: /item title/i })
 - **A `test.each` title names its row** (`local/test-each-title`,
   harness/lint-rules LINT-10): `'%s'` with the row's name as its first
   element, or a descriptive title with a printf placeholder (`%s`, `%d`, `%i`,
-  `%f`, `%j`, `%o`, `%#`) or a `$name`.
+  `%f`, `%j`, `%o`, `%#`, `%$`) or a `$name`. `test.for`, a longer chain and a
+  table written as a tagged template are read the same way, and so is a title
+  held in a constant of the file.
 
 ```ts
 // ❌ wrong — every row prints the same title
@@ -999,9 +1006,10 @@ forced or skipped" (`AGENTS.md`) forbids. A vendor's signature the rules
 reject is met in one adapter that hands the code a shape they accept. The
 config sets `noInlineConfig`, so no comment changes a rule, and
 `local/no-inline-directive` (harness/lint-rules LINT-02) reports every ESLint,
-TypeScript, `prettier-ignore` and coverage (`c8`, `v8`, `istanbul`) directive
-at `error`; `pnpm verify:no-force` reads the same directives in the files ESLint
-does not lint.
+TypeScript, `prettier-ignore` and coverage (`c8`, `v8`, `istanbul`,
+`node:coverage`) directive at `error`, one on the last line of a block comment
+included, where TypeScript obeys it; `pnpm verify:no-force` reads the same
+directives in the files ESLint does not lint.
 
 ```ts
 // ❌ wrong — the comment hides a positional signature from the rule
@@ -1091,7 +1099,7 @@ This table exists so that difference is visible.
 | §0 A ui block holds no domain; a provider holds only root wiring | lint + review | the matrix in part (`local/layer-imports`: a ui block reaches no store, service or hook); the rest G-architecture, since it needs the code's intent |
 | §0 Listings come from their source | script + test | `docs:generate:check`: the skills, agents and gate steps lists are generated between `generated` markers from their folders and registry; its cases in `docs:generate:test` |
 | §1 Arrow only               | lint          | `func-style` + `no-restricted-syntax`                               |
-| §1.1 ES6+ over ES5          | lint          | `local/no-let` + `no-var` + `local/no-loop` + `local/constant-placement`, by pattern, the root tooling included |
+| §1.1 ES6+ over ES5          | lint          | `local/no-let` + `no-var` + `local/no-loop` + `local/constant-placement`, by pattern, the root tooling and `e2e/` included |
 | §1.2 Comment discipline     | lint          | `local/no-justifying-comment` — narrow set; broad tell stays review |
 | §1.2 No comment by default; one that disagrees with its code is fixed or deleted | review | no check compares what a comment claims with what its code does; `qa-ticket` reads each comment of a pull request against its code before the merge; the [code quality loop](code-quality-loop.md) scores it as Q8 and turns a repeat into a proposed check |
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
@@ -1101,7 +1109,7 @@ This table exists so that difference is visible.
 | §3 A file's suffix is one its layer allows | script | `verify:architecture`; not covered: `app/` and `test/`, named by their frameworks |
 | §3 A provider is a view with its test | lint + script | `check-file` and the view overrides on `*.provider.tsx`; `verify:tests` reports a provider with no test |
 | §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention` + `local/constant-case`      |
-| §5 Single-object params     | lint          | `local/single-object-params` at `error`, tests and the root tooling included; a shape another API dictates is read from the callee, the JSX attribute, or a package's type |
+| §5 Single-object params     | lint          | `local/single-object-params` at `error`, tests, the root tooling and `e2e/` included; a shape another API dictates is read from the callee, the JSX attribute, or a package's type |
 | §6 Service + adapter paired | script + test | `verify:pairing` (and `:test`): every domain folder of `src/services/` PascalCase, with its barrel, a service and each service's adapter |
 | §6 One service layer        | script + test | `verify:pairing` (and `:test`): a folder named `services` anywhere under `src/screens/` fails, with no allowlist; not a `*.service.ts` outside any `services` folder, or a service that imports a screen's files, which review reads |
 | §6 A service is one runner call | lint      | `local/service-calls-runner` on `apps/*/src/**/*.service.ts`: a `throw`, a `try`, an `AppError` or `Error` it builds, an `if` or `?:` whose test reads an `error`; not whether the descriptor it names is the right one, or a service outside the apps, which review reads |

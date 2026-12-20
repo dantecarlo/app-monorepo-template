@@ -240,8 +240,9 @@ allowlist (`docs/code-standards.md` §1.1, §3.1, §4, §5, §9, §11 and §20).
 them in this order:
 
 1. Copy `eslint-local-rules/`, `eslint.config.mjs`, `eslint.rules.mjs`,
-   `scripts/verify-no-force.*` and the steps `lint:tooling`, `verify:no-force`
-   and `verify:no-force:test` of `.agents/contracts/gates.json`.
+   `scripts/verify-no-force.*`, the `lint:tooling` script of `package.json`,
+   which lints `e2e/` too, and the steps `lint:tooling`, `verify:no-force` and
+   `verify:no-force:test` of `.agents/contracts/gates.json`.
 2. In `HARDENING_RULES` of `eslint-local-rules/rule-sets.constant.mjs`, keep only
    the rules the project already passes. Lint one package at a time with the
    others turned on from the command line, and fix the code it names:
@@ -268,7 +269,8 @@ What changes its name or its shape:
 | `onCaptureError(error, ctx)` of `createQueryClient` | one object: `{ ctx, error }` on the web, `{ context, error }` on mobile |
 | `hasKey(key)` and `translate(key)` of `resolveErrorMessage`, `t(key)` of a schema factory | `hasKey({ key })`, `translate({ key })`, `t({ key })` |
 | `Button`, `Chip`, `IconButton`, `GlassCard` and `AuthField` of the web's `ui/`, which handed any DOM prop on | only the props each `*.type.ts` names, since nothing is spread: add the one you need there. TypeScript refuses an unnamed prop, but not one with a hyphen: an `aria-*` or `data-*` the type does not name compiles and is dropped with no error |
-| `ITEMS_QUERY_KEYS`                                 | `itemsQueryKeys`: an object that holds functions is behaviour |
+| `ITEMS_QUERY_KEYS`                                 | `itemsQueryKeys`: an object that holds functions is behaviour, imported ones included |
+| `plugins: { local: localRules }` in each rule set of `eslint-local-rules/rule-sets.constant.mjs` | `eslint.config.mjs` registers `local` and `vitest` once for every file; a config that takes one rule set alone registers the plugin itself |
 | An `await` inside a loop                           | `runSequentially` of `@app/tooling/run-sequentially`         |
 
 <!-- region i18n -->
