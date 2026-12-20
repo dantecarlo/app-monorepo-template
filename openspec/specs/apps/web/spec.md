@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-19 at `fbb82cf8`
+> **Verified against the code:** 2026-12-19 at `a39ae08e`
 
 ## Purpose
 
@@ -1198,7 +1198,7 @@ The web app SHALL keep the look of a screen, a route entry and a container outsi
 blocks in a component block (`src/components/ui/`, or a screen's own `components/`): their class
 strings and style props carry only layout, spacing, size, position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:87`, `eslint-local-rules/rule-sets.constant.mjs:649`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:87`, `eslint-local-rules/rule-sets.constant.mjs:642`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
 
 #### Scenario: a screen style carries a colour
 
@@ -2731,7 +2731,7 @@ silent, uploading source maps only from a Vercel production build, one whose `VE
 variables in the `env` of its `build` task, so a build run through turbo's strict environment
 mode reads them.
 
-**Evidence:** `apps/web/next-sentry.config.ts:17-31`, `turbo.json:18`
+**Evidence:** `apps/web/next-sentry.config.ts:17-27`, `turbo.json:18`
 
 #### Scenario: the web app's own folder
 
@@ -3174,7 +3174,7 @@ query is a function, it SHALL run with the input the function closes over. No so
 app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
 `?? ''` or `|| ''`, so a query never runs with an invented id.
 
-**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:35`, `apps/web/src/lib/query/useAppQuery.hook.ts:55-63`, `eslint-local-rules/data-access.detect.mjs:127-130`, `eslint-local-rules/index.mjs:1277-1301`, `eslint-local-rules/rule-sets.constant.mjs:633-638`
+**Evidence:** `apps/web/src/lib/query/useAppQuery.type.ts:35`, `apps/web/src/lib/query/useAppQuery.hook.ts:55-63`, `eslint-local-rules/data-access.detect.mjs:127-130`, `eslint-local-rules/index.mjs:1277-1301`, `eslint-local-rules/rule-sets.constant.mjs:628-632`
 
 #### Scenario: a query passed as undefined
 
@@ -3236,7 +3236,7 @@ Both catalogs SHALL hold the `items.error.fetch` message:
 
 <!-- endregion i18n -->
 
-**Evidence:** `apps/web/src/services/Items/items.service.ts:19-34`, `apps/web/src/services/Items/items.constant.ts:30-33`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `eslint-local-rules/data-access.detect.mjs:68-75`, `eslint-local-rules/index.mjs:1178-1221`, `eslint-local-rules/rule-sets.constant.mjs:616-621`
+**Evidence:** `apps/web/src/services/Items/items.service.ts:19-34`, `apps/web/src/services/Items/items.constant.ts:30-33`, `apps/web/src/services/Auth/auth.service.ts:15-18`, `eslint-local-rules/data-access.detect.mjs:68-75`, `eslint-local-rules/index.mjs:1178-1221`, `eslint-local-rules/rule-sets.constant.mjs:613-617`
 
 #### Scenario: the items endpoint fails
 
@@ -3269,7 +3269,7 @@ it maps in its own `*.type.ts`, so no service imports a screen; no folder under
 (`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
 property of a lib/query wrapper.
 
-**Evidence:** `apps/web/src/services/Items/index.ts`, `apps/web/src/services/Auth/index.ts`, `scripts/verify-pairing.mjs:70-91`, `scripts/verify-pairing.mjs:101-178`, `scripts/verify-pairing.mjs:201-235`, `eslint-local-rules/data-access.detect.mjs:83-106`, `eslint-local-rules/index.mjs:1233-1266`, `eslint-local-rules/rule-sets.constant.mjs:622-632`
+**Evidence:** `apps/web/src/services/Items/index.ts`, `apps/web/src/services/Auth/index.ts`, `scripts/verify-pairing.mjs:70-91`, `scripts/verify-pairing.mjs:101-178`, `scripts/verify-pairing.mjs:201-235`, `eslint-local-rules/data-access.detect.mjs:83-106`, `eslint-local-rules/index.mjs:1233-1266`, `eslint-local-rules/rule-sets.constant.mjs:618-627`
 
 #### Scenario: a services folder under a screen
 
@@ -3361,11 +3361,11 @@ storage.
 
 <!-- region cloudflare -->
 
-- **Q1** — `docs/infrastructure.md:133` and `docs/infrastructure.md:135` list `X-XSS-Protection`
-  and a `Content-Security-Policy`, and `docs/infrastructure.md:112` puts HSTS at Cloudflare, but
-  `apps/web/next.config.ts:22` sends neither of the first two and adds `Strict-Transport-Security`
-  itself (WEB-34).
-- **Q2** — `docs/infrastructure.md:170` names the Cloudflare Images or R2 adapters as the default
+- **Q1** — `docs/infrastructure.md:134-139` recommends an `X-XSS-Protection` and a
+  `Content-Security-Policy`, which `apps/web/next.config.ts:22` does not send, and
+  `docs/infrastructure.md:99-100` puts HSTS at Cloudflare, while the app adds
+  `Strict-Transport-Security` itself (WEB-34). Are the first two owed, and is the third owed twice?
+- **Q2** — `docs/infrastructure.md:158` names the Cloudflare Images or R2 adapters as the default
   image delivery, but `apps/web/src/lib/image-delivery/imageDelivery.adapter.ts:4` defaults to the
   public delivery (WEB-36).
 
