@@ -33,6 +33,27 @@ export const registerSingleObjectParamsCases = () =>
         name: 'a callback handed to a call of ours is refused'
       },
       {
+        code: "import { runQuery } from '@app/core'\nexport const rows = runQuery({ query: (params) => params })",
+        errors: [positional({ names: 'params' })],
+        name: 'a callback handed to a call of a workspace package is refused'
+      },
+      {
+        code: [
+          "/** @type {import('./handler').HandlerType} */",
+          'export const onEvent = (event) => event',
+          "/** @type {import('#src/handler').HandlerType} */",
+          'export const onOther = (other) => other',
+          "/** @type {import('@app/core').HandlerType} */",
+          'export const onCore = (core) => core'
+        ].join('\n'),
+        errors: [
+          positional({ names: 'event' }),
+          positional({ names: 'other' }),
+          positional({ names: 'core' })
+        ],
+        name: 'a JSDoc type of our own, relative or of a workspace package, dictates nothing'
+      },
+      {
         code: 'const toRow = (item) => item\nexport const first = toRow(ITEMS[0])\nexport const rows = ITEMS.map(toRow)',
         errors: [positional({ names: 'item' })],
         name: 'a name called directly anywhere takes one object'

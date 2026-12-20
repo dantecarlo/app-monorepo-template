@@ -41,6 +41,15 @@ const registerPlacementCases = () =>
           name: 'a module constant outside a constant file is refused'
         },
         {
+          code: 'const DEFAULT_LIMIT = 50, _PRIVATE_KEY = "k"\nexport const read = () => [DEFAULT_LIMIT, _PRIVATE_KEY]',
+          errors: [
+            moved({ name: 'DEFAULT_LIMIT' }),
+            moved({ name: '_PRIVATE_KEY' })
+          ],
+          filename: HELPER,
+          name: 'each constant of one declaration is refused, a leading underscore included'
+        },
+        {
           code: [
             'const client = createClient()',
             'const POLICY = { retry: backoff() }',
@@ -106,6 +115,11 @@ const registerPlacementCases = () =>
           ].join('\n'),
           filename: SCRIPT,
           name: 'a literal the module writes into is state, not a constant'
+        },
+        {
+          code: 'export const useLocal = () => { const LIMIT = 2; return LIMIT }',
+          filename: HELPER,
+          name: 'a constant inside a function is local to it'
         }
       ]
     }

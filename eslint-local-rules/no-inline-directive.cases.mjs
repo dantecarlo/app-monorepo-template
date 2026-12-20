@@ -35,11 +35,12 @@ export const registerNoInlineDirectiveCases = () =>
         code: [
           '// eslint-disable-next-line no-console',
           "console.log('a')",
+          "console.log('b') // eslint-disable-line no-console",
           '/* eslint-disable no-console */',
           '/* global window */',
           'const total = 1'
         ].join('\n'),
-        count: 3,
+        count: 4,
         name: 'an ESLint directive of any kind is refused'
       }),
       refused({
@@ -53,9 +54,13 @@ export const registerNoInlineDirectiveCases = () =>
           '/** @ts-ignore */',
           'const other = 1',
           '/* istanbul ignore else */',
-          'const last = 1'
+          'const last = 1',
+          '// @ts-nocheck',
+          'const unchecked = 1',
+          '/* v8 ignore next */',
+          'const uncovered = 1'
         ].join('\n'),
-        count: 5,
+        count: 7,
         name: 'a TypeScript, formatter or coverage directive is refused'
       })
     ],

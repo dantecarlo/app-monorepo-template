@@ -32,16 +32,17 @@ import {
 export const isVendorStandIn = ({ path }) =>
   VENDOR_STAND_IN.test(path.replaceAll('\\', '/'))
 
-// The local names a file imports from a package: not a relative or aliased
-// path, and not a workspace package of ours (`@app/*`).
+// Whether a module is ours, whose signatures dictate nothing: a relative or
+// aliased path, or a workspace package (`@app/*`).
+const isOwnSource = ({ source }) =>
+  RELATIVE_SOURCE.test(source) || source.startsWith('@app/')
+
+// The local names a file imports from a package that is not ours.
 export const packageImportsOf = ({ program }) =>
   new Set(
     program.body
       .filter((statement) => statement.type === 'ImportDeclaration')
-      .filter(
-        ({ source }) =>
-          !RELATIVE_SOURCE.test(source.value) && !source.value.startsWith('@app/')
-      )
+      .filter(({ source }) => !isOwnSource({ source: source.value }))
       .flatMap(({ specifiers }) => specifiers.map(({ local }) => local.name))
   )
 
@@ -123,7 +124,7 @@ const isPackageTyped = ({ declarator, imports, sourceCode }) => {
     .getCommentsBefore(statement)
     .some(({ value }) => {
       const match = value.match(JSDOC_PACKAGE_TYPE)
-      return match !== null && !RELATIVE_SOURCE.test(match.groups.source)
+      return match !== null && !isOwnSource({ source: match.groups.source })
     })
 }
 

@@ -223,6 +223,8 @@ The rule replaces the constant half of `local/suffix-contract`.
 - **WHEN** the rule runs
 - **THEN** it reports it, naming the helper's `.constant.ts` beside it
 - **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a module constant outside a constant file is refused"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "each constant of one declaration is refused, a leading underscore included"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a constant inside a function is local to it"
 
 #### Scenario: option C
 
@@ -376,7 +378,7 @@ A positional parameter SHALL pass only where its signature is dictated by its ca
   export names are the vendor's (the owner's option B: vendor mocks). `local/constant-case`
   leaves its export names as the vendor spells them.
 
-A workspace package of ours (`@app/*`) dictates nothing. It SHALL keep no list of names:
+A workspace package of ours (`@app/*`) dictates nothing, imported or named by a JSDoc type. It SHALL keep no list of names:
 `THIRD_PARTY_CALLBACK_NAMES` and `EVENT_PARAM_RE` go. Its message SHALL name the fix:
 `({ a, b }) =>` at the declaration, and `{ a, b }` at each call.
 
@@ -396,6 +398,8 @@ A workspace package of ours (`@app/*`) dictates nothing. It SHALL keep no list o
 - **WHEN** the rule runs
 - **THEN** it reports both
 - **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a callback handed to a call of ours is refused"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a callback handed to a call of a workspace package is refused"
+- **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a JSDoc type of our own, relative or of a workspace package, dictates nothing"
 - **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a name called directly anywhere takes one object"
 
 #### Scenario: a shape its callee dictates
@@ -534,6 +538,14 @@ guard asks before either is edited.
 - **THEN** it names only the second, and its exception list equals the registered exceptions of
   `AGENTS.md`
 - **Test:** `scripts/verify-no-force.test.mjs` › "the registered exceptions pass only where AGENTS.md registers them"
+
+#### Scenario: where a finding is
+
+- **GIVEN** a shell script, a git hook, a PowerShell script, a doc fence, a workflow, a JavaScript
+  file and a `package.json`, each with a force or a skip past its first line
+- **WHEN** the sweep reads each
+- **THEN** the finding names the file and the line the force or the skip is on
+- **Test:** `scripts/verify-no-force.test.mjs` › "a finding names its file and the line the force is on"
 
 #### Scenario: nothing to read
 
