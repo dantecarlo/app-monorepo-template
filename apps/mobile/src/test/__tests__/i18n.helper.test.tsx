@@ -112,7 +112,9 @@ const samples: ISample[] = [
 ]
 
 // Taken at 571d25b with the key catalog: the two languages differ only in
-// the code the language button shows.
+// the code the language button shows. The accessible name and the placeholder
+// of each text field joined it later: the TextInput stand-in rendered nothing
+// at the base, so no render could show them.
 const recordIn = ({
   locale
 }: {
@@ -157,6 +159,8 @@ const recordIn = ({
     '[[items.dashboard.statsUpdated]]',
     '[[items.dashboard.listTitle]]',
     '[[items.dashboard.listResults|count=2]]',
+    '@aria-label: [[items.dashboard.searchLabel]]',
+    '@placeholder: [[items.dashboard.searchPlaceholder]]',
     'AB',
     'Improve onboarding flow',
     'Streamline the first-run experience.',
@@ -184,7 +188,11 @@ const recordIn = ({
     '[[auth.login.title]]',
     '[[auth.login.subtitle]]',
     '[[auth.login.emailLabel]]',
+    '@aria-label: [[auth.login.emailLabel]]',
+    '@placeholder: [[auth.login.emailPlaceholder]]',
     '[[auth.login.passwordLabel]]',
+    '@aria-label: [[auth.login.passwordLabel]]',
+    '@placeholder: [[auth.login.passwordPlaceholder]]',
     '@aria-label: [[auth.login.showPassword]]',
     '[[auth.login.cta]]'
   ]

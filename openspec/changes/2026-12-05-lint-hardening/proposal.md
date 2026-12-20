@@ -263,6 +263,8 @@ constant file and its test live under `scripts/`.
 - `openspec/specs/packages/i18n/spec.md`: modified I18N-12, the translator's `t` takes one
   object (Q7); modified I18N-10, the entry point also exports that object's type,
   `ITranslateParams`
+- `openspec/specs/apps/mobile/spec.md`: modified MOBILE-59, the record of the sampled screens
+  holds the text fields too, and the email and password fields are named by their label
 - `openspec/specs/packages/supabase/spec.md`: modified SUPABASE-02, the server client takes the
   project's own cookie store, whose `setAll` takes one object, `{ cookies, headers }`
 - `openspec/specs/harness/write-guard/spec.md`: modified GUARD-03, a hook body that cannot load
