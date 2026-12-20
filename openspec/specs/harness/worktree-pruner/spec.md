@@ -3,7 +3,7 @@
 > **Governs:** `scripts/prune-worktrees.mjs`, `scripts/prune-worktrees.constant.mjs`, `scripts/prune-worktrees.detect.mjs`, `.husky/post-merge`
 > **ID prefix:** `PRUNE`
 > **Derived from:** `docs/harness.md`
-> **Verified against the code:** 2026-12-19 at `69b0ecc0`
+> **Verified against the code:** 2026-12-19 at `486bec15`
 
 ## Purpose
 
@@ -83,7 +83,7 @@ fetch that is stopped there SHALL skip the prune and the fast-forward, print one
 so, `--quiet` included, and exit 0. A fetch that fails SHALL throw git's stderr, else the spawn's
 error, else its exit code, never `undefined`.
 
-**Evidence:** `scripts/prune-worktrees.mjs:218-242`, `scripts/prune-worktrees.mjs:1195-1206`, `scripts/prune-worktrees.constant.mjs:48-58`, `scripts/prune-worktrees.detect.mjs:79-103`, `scripts/prune-worktrees.detect.mjs:677-682`, `scripts/prune-worktrees.mjs:1302-1363`
+**Evidence:** `scripts/prune-worktrees.mjs:218-242`, `scripts/prune-worktrees.mjs:1195-1206`, `scripts/prune-worktrees.constant.mjs:48-58`, `scripts/prune-worktrees.detect.mjs:79-103`, `scripts/prune-worktrees.detect.mjs:676-681`, `scripts/prune-worktrees.mjs:1302-1363`
 
 #### Scenario: a fetch that outlasts its bound
 
@@ -337,7 +337,7 @@ removal leaves it as its last line; a dry run prints none. A run that fails afte
 announced, and has not completed one, SHALL end with `a removal had started; the last "removing"
 line above names it` in the place of `nothing was removed`.
 
-**Evidence:** `scripts/prune-worktrees.detect.mjs:641-676`, `scripts/prune-worktrees.mjs:492-498`, `scripts/prune-worktrees.mjs:1302-1363`
+**Evidence:** `scripts/prune-worktrees.detect.mjs:640-675`, `scripts/prune-worktrees.mjs:492-498`, `scripts/prune-worktrees.mjs:1302-1363`
 
 #### Scenario: the announcement
 
@@ -374,7 +374,7 @@ no heading is printed when no line remains. The commit times are read with one
 `git log --no-walk=unsorted --ignore-missing` over the HEADs `git worktree list --porcelain`
 names; a log git cannot run leaves the list out. A dry run prints the list too.
 
-**Evidence:** `scripts/prune-worktrees.detect.mjs:164-181`, `scripts/prune-worktrees.constant.mjs:178-183`, `scripts/prune-worktrees.detect.mjs:441-503`, `scripts/prune-worktrees.mjs:436-463`, `scripts/prune-worktrees.mjs:1152-1194`
+**Evidence:** `scripts/prune-worktrees.detect.mjs:164-181`, `scripts/prune-worktrees.constant.mjs:178-183`, `scripts/prune-worktrees.detect.mjs:440-502`, `scripts/prune-worktrees.mjs:436-463`, `scripts/prune-worktrees.mjs:1152-1194`
 
 #### Scenario: the list
 
@@ -405,7 +405,7 @@ the index, so a file whose timestamp alone changed is no refusal and the checkou
 `index.lock` are left alone. With no `origin/HEAD` the run throws, naming `git remote set-head
 origin --auto`, and moves nothing.
 
-**Evidence:** `scripts/prune-worktrees.mjs:863-1062`, `scripts/prune-worktrees.constant.mjs:82-94`, `scripts/prune-worktrees.detect.mjs:350-371`
+**Evidence:** `scripts/prune-worktrees.mjs:863-1062`, `scripts/prune-worktrees.constant.mjs:82-94`, `scripts/prune-worktrees.detect.mjs:349-370`
 
 #### Scenario: a main checkout behind
 
@@ -464,7 +464,7 @@ included, offering to commit it on a branch or to run `git restore --source=HEAD
 which discards the install's lockfile change, and never `git checkout --`. A dry run says it
 would install and installs nothing.
 
-**Evidence:** `scripts/prune-worktrees.mjs:941-1010`, `scripts/prune-worktrees.constant.mjs:64-66`, `scripts/prune-worktrees.detect.mjs:105-134`, `scripts/prune-worktrees.constant.mjs:172-176`, `scripts/prune-worktrees.detect.mjs:405-440`
+**Evidence:** `scripts/prune-worktrees.mjs:941-1010`, `scripts/prune-worktrees.constant.mjs:64-66`, `scripts/prune-worktrees.detect.mjs:105-134`, `scripts/prune-worktrees.constant.mjs:172-176`, `scripts/prune-worktrees.detect.mjs:404-439`
 
 #### Scenario: an install after a fast-forward that changed the lockfile
 
@@ -527,7 +527,7 @@ reason. A read that fails before anything is removed SHALL exit 1 and say nothin
 step that fails after a removal SHALL still print the report of what was done, then git's message
 and how many worktrees were removed before it, and exit 1.
 
-**Evidence:** `scripts/prune-worktrees.detect.mjs:350-404`, `scripts/prune-worktrees.detect.mjs:469-503`, `scripts/prune-worktrees.detect.mjs:653-682`, `scripts/prune-worktrees.mjs:1302-1363`
+**Evidence:** `scripts/prune-worktrees.detect.mjs:349-403`, `scripts/prune-worktrees.detect.mjs:468-502`, `scripts/prune-worktrees.detect.mjs:652-681`, `scripts/prune-worktrees.mjs:1302-1363`
 
 #### Scenario: the summary
 
@@ -611,7 +611,7 @@ root is read for orphans or deleted as one. Orphan folders are finished last, af
 checkout's fast-forward and its install, and a dry run names each it would finish and deletes
 nothing.
 
-**Evidence:** `scripts/prune-worktrees.constant.mjs:242`, `scripts/prune-worktrees.mjs:624-715`, `scripts/prune-worktrees.mjs:773-859`, `scripts/prune-worktrees.mjs:1119-1191`, `scripts/prune-worktrees.mjs:1195-1289`, `scripts/prune-worktrees.constant.mjs:187-194`, `scripts/prune-worktrees.detect.mjs:543-637`
+**Evidence:** `scripts/prune-worktrees.constant.mjs:242`, `scripts/prune-worktrees.mjs:624-715`, `scripts/prune-worktrees.mjs:773-859`, `scripts/prune-worktrees.mjs:1119-1191`, `scripts/prune-worktrees.mjs:1195-1289`, `scripts/prune-worktrees.constant.mjs:187-194`, `scripts/prune-worktrees.detect.mjs:542-636`
 
 #### Scenario: a merged orphan folder
 
@@ -733,7 +733,7 @@ leaves one on disk writes none, and a dry run writes none. `pnpm worktrees:prune
 SHALL run the pruner with `--finish-orphans`. `.husky/post-merge` runs the pruner as before, with
 `--quiet` alone.
 
-**Evidence:** `scripts/prune-worktrees.mjs:145-147`, `scripts/prune-worktrees.mjs:917-931`, `scripts/prune-worktrees.mjs:1051-1083`, `scripts/prune-worktrees.constant.mjs:35-41`, `scripts/prune-worktrees.detect.mjs:141-160`, `scripts/prune-worktrees.detect.mjs:454-465`, `package.json:127`
+**Evidence:** `scripts/prune-worktrees.mjs:145-147`, `scripts/prune-worktrees.mjs:917-931`, `scripts/prune-worktrees.mjs:1051-1083`, `scripts/prune-worktrees.constant.mjs:35-41`, `scripts/prune-worktrees.detect.mjs:141-160`, `scripts/prune-worktrees.detect.mjs:453-464`, `package.json:127`
 
 #### Scenario: the option
 
@@ -825,7 +825,7 @@ finish is kept as PRUNE-13 keeps it. The decision is read again right before the
 the checks PRUNE-13 reads again then, and a folder that gained such a file in the meantime is kept
 with nothing deleted.
 
-**Evidence:** `scripts/prune-worktrees.detect.mjs:246-265`, `scripts/prune-worktrees.detect.mjs:277-302`, `scripts/prune-worktrees.constant.mjs:193-194`, `scripts/prune-worktrees.detect.mjs:540-544`, `scripts/prune-worktrees.detect.mjs:556-637`, `scripts/prune-worktrees.mjs:717-771`, `scripts/prune-worktrees.mjs:778-818`
+**Evidence:** `scripts/prune-worktrees.detect.mjs:246-265`, `scripts/prune-worktrees.detect.mjs:277-302`, `scripts/prune-worktrees.constant.mjs:193-194`, `scripts/prune-worktrees.detect.mjs:539-543`, `scripts/prune-worktrees.detect.mjs:555-636`, `scripts/prune-worktrees.mjs:717-771`, `scripts/prune-worktrees.mjs:778-818`
 
 #### Scenario: a file nothing writes again
 
@@ -896,7 +896,7 @@ saying so with the file's path, and be left as it is; it never fails the run and
 other orphan folders. Writing the file never fails the removal it follows: a write that fails
 prints one line naming the folder and the error.
 
-**Evidence:** `scripts/prune-worktrees.constant.mjs:199-204`, `scripts/prune-worktrees.detect.mjs:504-538`, `scripts/prune-worktrees.detect.mjs:556-637`, `scripts/prune-worktrees.mjs:477-591`, `scripts/prune-worktrees.mjs:820-847`, `scripts/prune-worktrees.mjs:1149-1191`, `scripts/prune-worktrees.mjs:1195-1289`
+**Evidence:** `scripts/prune-worktrees.constant.mjs:199-204`, `scripts/prune-worktrees.detect.mjs:503-537`, `scripts/prune-worktrees.detect.mjs:555-636`, `scripts/prune-worktrees.mjs:477-591`, `scripts/prune-worktrees.mjs:820-847`, `scripts/prune-worktrees.mjs:1149-1191`, `scripts/prune-worktrees.mjs:1195-1289`
 
 #### Scenario: a leftover is recorded
 
