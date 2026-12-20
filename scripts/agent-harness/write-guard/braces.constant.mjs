@@ -10,3 +10,6 @@ export const ZERO_PADDED = /^-?0\d/u
 export const BRACE_TOKEN = /[{},]/gu
 
 export const OPEN_BRACE = /\{/gu
+
+// What stands between the ends of a sequence.
+export const RANGE = '..'

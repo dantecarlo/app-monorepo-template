@@ -17,6 +17,7 @@ import {
   MAX_BRACE_WORDS,
   NUMBERS,
   OPEN_BRACE,
+  RANGE,
   ZERO_PADDED
 } from './braces.constant.mjs'
 import { repeat } from './scan.mjs'
@@ -49,47 +50,48 @@ const sequenceOf = ({ body }) => {
   }
 }
 
-// The `}` that closes the `{` at `open`, and the commas at its own depth;
-// `end` is undefined when nothing closes it.
-const closingOf = ({ open, text }) =>
-  Array.from(text.slice(open).matchAll(BRACE_TOKEN)).reduce(
-    (state, token) => {
-      if (state.end !== undefined) return state
-      const at = open + token.index
-      if (token[0] === '{') return { ...state, depth: state.depth + 1 }
-      if (token[0] === ',') {
-        return state.depth === 1
-          ? { ...state, commas: [...state.commas, at] }
-          : state
-      }
-      const depth = state.depth - 1
-      return depth > 0 ? { ...state, depth } : { ...state, depth, end: at }
-    },
-    { commas: [], depth: 0, end: undefined }
-  )
+// Every `{` of `text`, in order: where it starts, the commas at its own
+// depth, and the `}` that closes it, `end`, undefined when nothing does. The
+// text is read once, whatever its nesting.
+const bracesOf = ({ text }) => {
+  const braces = []
+  const open = []
+  Array.from(text.matchAll(BRACE_TOKEN)).forEach(({ 0: token, index }) => {
+    if (token === '{') {
+      const brace = { commas: [], end: undefined, start: index }
+      braces.push(brace)
+      open.push(brace)
+    } else if (token === ',') open.at(-1)?.commas.push(index)
+    else if (open.length > 0) open.pop().end = index
+  })
+  return braces
+}
 
-// The group the `{` at `open` starts, when it expands: a list or a sequence.
-const groupAt = ({ open, text }) => {
-  const { commas, end } = closingOf({ open, text })
-  if (end === undefined) return undefined
+// The group one closed brace makes, when it expands: a list or a sequence.
+const groupFrom = ({ commas, end, start, text }) => {
   if (commas.length > 0) {
-    const cuts = [open, ...commas, end]
+    const cuts = [start, ...commas, end]
     const items = cuts
       .slice(0, -1)
       .map((cut, k) => text.slice(cut + 1, cuts[k + 1]))
-    return { end, items, start: open }
+    return { end, items, start }
   }
-  const sequence = sequenceOf({ body: text.slice(open + 1, end) })
-  return sequence === undefined ? undefined : { end, start: open, ...sequence }
+  const sequence = sequenceOf({ body: text.slice(start + 1, end) })
+  return sequence === undefined ? undefined : { end, start, ...sequence }
 }
 
 // The first brace group of `text` that expands: where it starts and ends,
-// and its items (or overflow).
-const groupOf = ({ text }) =>
-  Array.from(text.matchAll(OPEN_BRACE), ({ index }) => index).reduce(
-    (found, open) => found ?? groupAt({ open, text }),
-    undefined
-  )
+// and its items (or overflow). Text with no comma and no `..` holds none.
+const groupOf = ({ text }) => {
+  if (!text.includes(',') && !text.includes(RANGE)) return undefined
+  const found = { group: undefined }
+  bracesOf({ text }).some(({ commas, end, start }) => {
+    if (end === undefined) return false
+    found.group = groupFrom({ commas, end, start, text })
+    return found.group !== undefined
+  })
+  return found.group
+}
 
 // How many braces the word's literal parts hold: each expansion removes two
 // from the word it makes, so the walk below takes a bounded number of steps.
@@ -102,6 +104,19 @@ const bracesIn = ({ word }) =>
 
 const expandable = ({ part }) =>
   'lit' in part && part.quoted !== true && part.lit.includes('{')
+
+// The first part of `word` that expands, as its index and its first group.
+const expansionOf = ({ word }) => {
+  const found = { at: -1, group: undefined }
+  word.parts.some((part, at) => {
+    if (!expandable({ part })) return false
+    found.group = groupOf({ text: part.lit })
+    if (found.group === undefined) return false
+    found.at = at
+    return true
+  })
+  return found
+}
 
 /**
  * The words `word` expands to, `{ words }`, or `{ overflow: true }` past
@@ -116,16 +131,12 @@ export const braceExpand = ({ word }) => {
   const step = () => {
     if (pending.length === 0) return false
     const next = pending.pop()
-    const at = next.parts.findIndex(
-      (part) =>
-        expandable({ part }) && groupOf({ text: part.lit }) !== undefined
-    )
+    const { at, group } = expansionOf({ word: next })
     if (at < 0) {
       done.push(next)
       return true
     }
     const { lit } = next.parts[at]
-    const group = groupOf({ text: lit })
     if (group.overflow) {
       walk.overflow = true
       return false

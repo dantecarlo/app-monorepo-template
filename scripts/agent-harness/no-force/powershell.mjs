@@ -22,6 +22,12 @@
 // regular expression, and only a `$( )` inside a double-quoted string
 // recurses, as deep as it nests.
 //
+// A `$( )` in a string is matched to its `)` and then read again, so a
+// command costs its length times that nesting. `work.read` counts the
+// characters read, and past READ_BUDGET the reader stops and the command is
+// `unreadable`, which the hook refuses: a hook that runs past its timeout
+// lets the call through.
+//
 // Not read: a splatted hashtable (`@{ Force = $true }`) and a variable's
 // value.
 // ---------------------------------------------------------------------------
@@ -35,10 +41,13 @@ import {
   OPENERS,
   PAREN_TOKEN,
   PREFIXED_OPENERS,
+  READ_BUDGET,
   SEPARATORS,
   STREAM,
+  TOO_LONG,
   UNKNOWN_PART
 } from './powershell.constant.mjs'
+export { READ_BUDGET } from './powershell.constant.mjs'
 
 // Sticky, so each read starts where its lastIndex is set.
 const hereStringOpen = /@(['"])[ \t]*\r?\n/uy
@@ -76,29 +85,30 @@ const readSingle = ({ from, source }) => {
   }
 }
 
-// The `)` that closes the `(` at `from`, past the quotes inside.
-const matchingParen = ({ from, source }) => {
-  const close = Array.from(source.slice(from).matchAll(PAREN_TOKEN)).reduce(
-    (state, token) => {
-      if (state.at !== undefined) return state
-      if (token[0] === '(') return { ...state, depth: state.depth + 1 }
-      if (token[0] !== ')') return state
-      const depth = state.depth - 1
-      return depth === 0
-        ? { at: from + token.index, depth }
-        : { ...state, depth }
-    },
-    { at: undefined, depth: 0 }
-  ).at
-  return close ?? source.length
+// The `)` that closes the `(` at `from`, past the quotes inside: the first
+// token that brings the depth back to zero, and none after it is read.
+const matchingParen = ({ from, source, work }) => {
+  const nesting = { depth: 0 }
+  const close = source
+    .slice(from)
+    .matchAll(PAREN_TOKEN)
+    .find(({ 0: token }) => {
+      if (token === '(') nesting.depth += 1
+      if (token === ')') nesting.depth -= 1
+      return nesting.depth === 0
+    })
+  const at = close === undefined ? source.length : from + close.index
+  work.read += at - from
+  return at
 }
 
-const readDouble = ({ from, read, source }) => {
+const readDouble = ({ from, read, source, work }) => {
   const walk = { at: from + 1, depth: 0, nested: [], text: '' }
   repeat({
     bound: source.length,
     step: () => {
-      if (walk.at >= source.length) return false
+      if (walk.at >= source.length || work.read > READ_BUDGET) return false
+      work.read += 1
       const c = source[walk.at]
       if (c === '`') {
         walk.text += source[walk.at + 1] ?? ''
@@ -115,8 +125,11 @@ const readDouble = ({ from, read, source }) => {
         return true
       }
       if (c === '$' && source[walk.at + 1] === '(') {
-        const close = matchingParen({ from: walk.at + 1, source })
-        const inner = read({ command: source.slice(walk.at + 2, close) })
+        const close = matchingParen({ from: walk.at + 1, source, work })
+        const inner = read({
+          command: source.slice(walk.at + 2, close),
+          work
+        })
         walk.nested.push(...inner.statements)
         walk.depth = Math.max(walk.depth, inner.depth + 1)
         walk.text += UNKNOWN_PART
@@ -148,9 +161,11 @@ const redirectEnd = ({ from, source }) => {
 /**
  * The statements of the PowerShell `command`, each its words' texts, and
  * `depth`, how many blocks, groups and subexpressions the deepest one
- * sits in.
+ * sits in; `unreadable` says why when the command costs more than the
+ * budget. `work` counts the characters read, those of an inner command read
+ * again among them; a test passes its own to see the count.
  */
-export const readStatements = ({ command }) => {
+export const readStatements = ({ command, work = { read: 0 } }) => {
   const source = command
   const statements = []
   const outer = []
@@ -211,7 +226,12 @@ export const readStatements = ({ command }) => {
       append({ text: read.text })
       state.at = read.end
     } else if (c === '"') {
-      const read = readDouble({ from: at, read: readStatements, source })
+      const read = readDouble({
+        from: at,
+        read: readStatements,
+        source,
+        work
+      })
       append({ text: read.text })
       statements.push(...read.nested)
       state.depth = Math.max(state.depth, outer.length + read.depth)
@@ -247,15 +267,19 @@ export const readStatements = ({ command }) => {
   repeat({
     bound: source.length,
     step: () => {
-      if (state.at >= source.length) return false
+      if (state.at >= source.length || work.read > READ_BUDGET) return false
+      const before = state.at
       step()
+      // What a string cost was counted as it was read.
+      if (source[before] !== '"') work.read += state.at - before
       return true
     }
   })
   endWord()
   return {
     depth: state.depth,
-    statements: statements.filter((words) => words.length > 0)
+    statements: statements.filter((words) => words.length > 0),
+    ...(work.read > READ_BUDGET ? { unreadable: TOO_LONG } : {})
   }
 }
 

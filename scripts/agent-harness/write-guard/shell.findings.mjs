@@ -38,27 +38,23 @@ import { PARENT, RANK, SCRATCH_KINDS, SEPARATOR } from './shell.constant.mjs'
  * rule path reads the words of each, not only the first's.
  */
 export const strongestOf = ({ items, judge }) => {
+  const read = { best: undefined, deny: undefined, opaques: [] }
   // A deny ends the reading: no item after it is judged.
-  const read = Array.from(items).reduce(
-    (state, item) => {
-      if (state.deny !== undefined) return state
-      const found = judge({ item })
-      if (found === undefined || found === null || found === false) {
-        return state
-      }
-      if (found.level === LEVEL.deny) return { ...state, deny: found }
-      const opaques =
-        found.level === LEVEL.opaque
-          ? [...state.opaques, ...(found.opaques ?? [found])]
-          : state.opaques
-      const best =
-        state.best === undefined || RANK[found.level] > RANK[state.best.level]
-          ? found
-          : state.best
-      return { best, deny: undefined, opaques }
-    },
-    { best: undefined, deny: undefined, opaques: [] }
-  )
+  Array.from(items).some((item) => {
+    const found = judge({ item })
+    if (found === undefined || found === null || found === false) return false
+    if (found.level === LEVEL.deny) {
+      read.deny = found
+      return true
+    }
+    if (found.level === LEVEL.opaque) {
+      read.opaques.push(...(found.opaques ?? [found]))
+    }
+    if (read.best === undefined || RANK[found.level] > RANK[read.best.level]) {
+      read.best = found
+    }
+    return false
+  })
   if (read.deny !== undefined) return read.deny
   return read.best?.level === LEVEL.opaque && read.opaques.length > 1
     ? { ...read.best, opaques: read.opaques }

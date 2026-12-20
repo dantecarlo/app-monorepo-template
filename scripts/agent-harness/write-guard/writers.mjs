@@ -216,35 +216,23 @@ const unzipTargets = ({ args }) => {
   if (args.some(({ text }) => UNZIP_LISTS.test(text))) return []
   // The folder `-d` names, and the operands outside an `-x` list; a word an
   // option takes as its value is skipped.
-  const { dir, operands } = args.reduce(
-    (walk, arg, at) => {
-      if (at <= walk.skip) return walk
-      const { text } = arg
-      if (text === '-x') return { ...walk, excluding: true }
-      if (text.startsWith('-') && text.length > 1) {
-        const d = text.indexOf(UNZIP_FOLDER)
-        if (d > 0) {
-          const rest = text.slice(d + 1)
-          return {
-            ...walk,
-            dir: rest === '' ? args[at + 1] : { ...arg, text: rest },
-            excluding: false,
-            skip: rest === '' ? at + 1 : walk.skip
-          }
-        }
-        return {
-          ...walk,
-          excluding: false,
-          skip: text.endsWith(UNZIP_PASSWORD) ? at + 1 : walk.skip
-        }
-      }
-      return walk.excluding
-        ? walk
-        : { ...walk, operands: [...walk.operands, arg] }
-    },
-    { dir: undefined, excluding: false, operands: [], skip: -1 }
-  )
-  const folder = dir ?? currentFolder
+  const operands = []
+  const walk = { dir: undefined, excluding: false, skip: -1 }
+  args.forEach((arg, at) => {
+    if (at <= walk.skip) return
+    const { text } = arg
+    if (text === '-x') walk.excluding = true
+    else if (text.startsWith('-') && text.length > 1) {
+      walk.excluding = false
+      const d = text.indexOf(UNZIP_FOLDER)
+      if (d > 0) {
+        const rest = text.slice(d + 1)
+        walk.dir = rest === '' ? args[at + 1] : { ...arg, text: rest }
+        if (rest === '') walk.skip = at + 1
+      } else if (text.endsWith(UNZIP_PASSWORD)) walk.skip = at + 1
+    } else if (!walk.excluding) operands.push(arg)
+  })
+  const folder = walk.dir ?? currentFolder
   const members = operands.slice(1)
   return members.length === 0
     ? [folder]

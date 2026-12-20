@@ -26,6 +26,9 @@ export const KEYWORDS = new Set([
   'while'
 ])
 
+// How many words past itself a keyword looks: `coproc NAME {`.
+export const KEYWORD_REACH = 2
+
 export const FUNCTION = 'function'
 
 export const COPROC = 'coproc'

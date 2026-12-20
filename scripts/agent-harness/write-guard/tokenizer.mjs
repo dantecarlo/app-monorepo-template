@@ -44,6 +44,7 @@ import {
   FOR,
   FUNCTION,
   GROUP_OPEN,
+  KEYWORD_REACH,
   KEYWORDS,
   MAX_NESTING,
   PLAIN_DOUBLE,
@@ -65,12 +66,22 @@ export { KEYWORDS } from './tokenizer.constant.mjs'
  * command is read as the command.
  */
 export const commandStart = ({ words }) => {
-  // The first word past the keywords; each step moves past one or two.
-  const walk = { at: 0, done: false }
+  const { at, found } = keywordWalk({ from: 0, words })
+  return found ? at : words.length
+}
+
+// The walk over the keywords of `words` from `from`: `at`, the first word
+// past them, `found`, whether there is one yet, and `settled`, the furthest
+// place a word still to come cannot change, where a later walk goes on.
+const keywordWalk = ({ from, words }) => {
+  // Each step moves past one word or two.
+  const walk = { at: from, found: false, settled: from }
   repeat({
     bound: words.length,
     step: () => {
       if (walk.at >= words.length) return false
+      // A keyword looks two words ahead at most (`coproc NAME {`).
+      if (walk.at + KEYWORD_REACH < words.length) walk.settled = walk.at
       const raw = words[walk.at].raw
       if (raw === FUNCTION) {
         walk.at += 2
@@ -79,13 +90,13 @@ export const commandStart = ({ words }) => {
       } else if (KEYWORDS.has(raw)) {
         walk.at += raw === TIME && words[walk.at + 1]?.raw === TIME_POSIX ? 2 : 1
       } else {
-        walk.done = true
+        walk.found = true
         return false
       }
       return true
     }
   })
-  return walk.done ? walk.at : words.length
+  return walk
 }
 
 // The words before `(` that make it a function's `name()`: one name, or
@@ -103,10 +114,20 @@ const startsArithmetic = ({ words }) => {
   )
 }
 
-// Whether the command `words` begin is inside a `[[ … ]]` not yet closed.
-const inCondition = ({ words }) =>
-  words[commandStart({ words })]?.raw === CONDITION_OPEN &&
-  !words.some((word) => word.raw === CONDITION_CLOSE)
+// Reads, before each word a command takes, whether its `words` so far are
+// inside a `[[ … ]]` not yet closed. It is asked after every word, and reads
+// only the newest one and the keywords a word could still change, so a long
+// condition is not read again at each of its words.
+const conditionReader = ({ words }) => {
+  const seen = { closed: false, from: 0 }
+  return () => {
+    seen.closed = seen.closed || words.at(-1)?.raw === CONDITION_CLOSE
+    if (seen.closed) return false
+    const { at, found, settled } = keywordWalk({ from: seen.from, words })
+    seen.from = settled
+    return found && words[at].raw === CONDITION_OPEN
+  }
+}
 
 // An operator of a condition, kept as a word of its own.
 const operatorWord = ({ text }) => ({
@@ -352,18 +373,13 @@ export const createParser = ({ depth = 0, source }) => {
   }
 
   // Whether the double-quoted text from `from` to `to` holds a command
-  // substitution, `$(` or a backtick, that bash would run: the first token
-  // that starts at or past `to` ends the reading.
-  const substitutes = ({ from, to }) => {
-    const found = s
-      .slice(from)
+  // substitution, `$(` or a backtick, that bash would run. Only that text is
+  // read: a token of what follows could be as long as the command.
+  const substitutes = ({ from, to }) =>
+    s
+      .slice(from, to)
       .matchAll(QUOTED_TOKEN)
-      .find(
-        ({ 0: token, index }) =>
-          from + index >= to || token === '`' || token === SUBSTITUTION_OPEN
-      )
-    return found !== undefined && from + found.index < to
-  }
+      .some(({ 0: token }) => token === '`' || token === SUBSTITUTION_OPEN)
 
   // The `(…)` of an extended glob at the cursor, nested ones included.
   const extglobGroup = () => {
@@ -604,6 +620,7 @@ export const createParser = ({ depth = 0, source }) => {
     const words = []
     const redirects = []
     const command = { group: undefined }
+    const inCondition = conditionReader({ words })
     repeat({
       bound: s.length,
       step: () => {
@@ -611,7 +628,7 @@ export const createParser = ({ depth = 0, source }) => {
         if (cursor.at >= s.length) return false
         const c = s[cursor.at]
         const before = cursor.at
-        const condition = inCondition({ words })
+        const condition = inCondition()
         if (atComment()) skipComment()
         else if (condition && CONDITION_OPERATORS.has(s.slice(cursor.at, cursor.at + 2))) {
           words.push(operatorWord({ text: s.slice(cursor.at, cursor.at + 2) }))

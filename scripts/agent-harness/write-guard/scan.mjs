@@ -13,7 +13,8 @@ import {
   CONTROL_MASK,
   HEX,
   MAX_CODE_POINT,
-  OCTAL
+  OCTAL,
+  STEP_BLOCK
 } from './scan.constant.mjs'
 export { ANSI_BODY, SAFE, UNKNOWN } from './scan.constant.mjs'
 
@@ -51,11 +52,21 @@ export const unreadable = ({ bashRefuses = false, deep = false, problem }) => {
   })
 }
 
-// Runs `step` until it returns false. Each step consumes at least one
-// character, so `bound` steps always suffice: no input can loop the hook
-// past its timeout.
+const stepBlock = Array.from({ length: STEP_BLOCK }, () => 0)
+
+// Runs `step` until it returns false, `bound + 1` times at most. Each step
+// consumes at least one character, so `bound` steps always suffice: no input
+// can loop the hook past its timeout, as long as each step reads only what it
+// consumes (cost.test.mjs counts that).
+//
+// `some` over a block of steps, three blocks deep, is the cheapest loop that
+// stops early: it makes no object per step, which an iterator does, and an
+// engine that reads a long command has no time to spare.
 export const repeat = ({ bound, step }) => {
-  Iterator.from({ next: () => ({ done: false, value: 0 }) })
-    .take(bound + 1)
-    .some(() => !step())
+  const steps = { left: bound + 1 }
+  const ends = () => {
+    steps.left -= 1
+    return steps.left < 0 || !step()
+  }
+  stepBlock.some(() => stepBlock.some(() => stepBlock.some(ends)))
 }

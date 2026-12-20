@@ -59,7 +59,7 @@ const cmdlet = new RegExp(
 // escaped character, an operator `>` or `>>`, or a run of anything else, so
 // a `>` inside quotes or after a backtick is never one.
 const redirectOf = ({ command }) => {
-  const found = Array.from(command.matchAll(REDIRECT_TOKEN)).find(
+  const found = command.matchAll(REDIRECT_TOKEN).find(
     ({ 0: token, index }) => {
       if (!token.startsWith('>')) return false
       const after = index + token.length
@@ -103,34 +103,28 @@ const copyOf = ({ text }) => {
   const tokens = text.match(TOKEN) ?? []
   // The positional tokens, and the first value each role is bound to; a
   // token a parameter takes as its value is skipped.
-  const { bound, positional } = tokens.reduce(
-    (walk, token, at) => {
-      if (at <= walk.skip) return walk
-      const parameter = PARAMETER.exec(token)
-      if (parameter === null) {
-        return { ...walk, positional: [...walk.positional, token] }
-      }
-      const [, name, attached] = parameter
-      const role = roleOf({ name })
-      // A switch takes no next token, unless its `:` leaves the value there.
-      if (role === ROLE.switch) {
-        return attached === '' ? { ...walk, skip: at + 1 } : walk
-      }
-      const value = attached || tokens[at + 1]
-      return {
-        ...walk,
-        bound:
-          role === ROLE.valued
-            ? walk.bound
-            : { ...walk.bound, [role]: walk.bound[role] ?? value },
-        skip: attached ? walk.skip : at + 1
-      }
-    },
-    { bound: {}, positional: [], skip: -1 }
-  )
-  const free = [...positional]
-  const source = bound.source ?? free.shift()
-  return { destination: bound.destination ?? free.shift(), source }
+  const bound = {}
+  const positional = []
+  const walk = { skip: -1 }
+  tokens.forEach((token, at) => {
+    if (at <= walk.skip) return
+    const parameter = PARAMETER.exec(token)
+    if (parameter === null) {
+      positional.push(token)
+      return
+    }
+    const [, name, attached] = parameter
+    const role = roleOf({ name })
+    // A switch takes no next token, unless its `:` leaves the value there.
+    if (role === ROLE.switch) {
+      if (attached === '') walk.skip = at + 1
+      return
+    }
+    if (role !== ROLE.valued) bound[role] ??= attached || tokens[at + 1]
+    if (!attached) walk.skip = at + 1
+  })
+  const source = bound.source ?? positional.shift()
+  return { destination: bound.destination ?? positional.shift(), source }
 }
 
 const isDirectory = ({ cwd, host, text }) => {

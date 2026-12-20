@@ -155,21 +155,23 @@ const findPatterns = ({ args, roots }) =>
  * index of its action and of the `;` or `+` that ends it (args.length
  * when none does).
  */
-export const findExecs = ({ args }) =>
-  args.reduce(
-    (walk, arg, from) => {
-      if (from <= walk.skip || !FIND_EXEC.test(arg.text)) return walk
-      const end = args.findIndex(
-        (one, at) => at > from && FIND_EXEC_ENDS.has(one.text)
-      )
-      const to = end < 0 ? args.length : end
-      return {
-        execs: [...walk.execs, { from, inner: args.slice(from + 1, to), to }],
-        skip: to
-      }
-    },
-    { execs: [], skip: -1 }
-  ).execs
+export const findExecs = ({ args }) => {
+  const execs = []
+  // The index of the action whose command is being read, or undefined.
+  const walk = { from: undefined }
+  const end = ({ to }) => {
+    const { from } = walk
+    execs.push({ from, inner: args.slice(from + 1, to), to })
+    walk.from = undefined
+  }
+  args.forEach(({ text }, at) => {
+    if (walk.from === undefined) {
+      if (FIND_EXEC.test(text)) walk.from = at
+    } else if (FIND_EXEC_ENDS.has(text)) end({ to: at })
+  })
+  if (walk.from !== undefined) end({ to: args.length })
+  return execs
+}
 
 const findVerdict = ({ args, state }) => {
   const firstExpression = args.findIndex(({ text }) => /^[-(!]/.test(text))

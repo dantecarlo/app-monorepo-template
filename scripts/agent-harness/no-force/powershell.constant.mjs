@@ -16,6 +16,11 @@ export const STREAM = /^[\d*]$/u
 
 export const DIGIT = /^\d$/u
 
+// The characters one command may cost to read, about a second: far more than
+// a script typed into a tool call, and far less than the hook's timeout.
+export const READ_BUDGET = 2_000_000
+
+export const TOO_LONG = 'a command too long, or nested too deep, to read in time'
 
 // A quoted run, from its quote to the next same quote or the input's end,
 // or a parenthesis: what matching a `(` reads, past the quotes inside.

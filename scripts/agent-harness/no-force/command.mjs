@@ -188,6 +188,7 @@ export const bashForce = ({ command, depth = 0 }) => {
 /** The force or skip the PowerShell `command` passes, or undefined. */
 export const powershellForce = ({ command, depth = 0 }) => {
   const read = readStatements({ command })
+  if (read.unreadable !== undefined) return { unreadable: read.unreadable }
   if (depth + read.depth > MAX_NESTING) return TOO_DEEP
   return firstFound({
     items: [...read.statements.entries()],

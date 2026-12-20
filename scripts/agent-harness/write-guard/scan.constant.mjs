@@ -34,3 +34,7 @@ export const OCTAL = 8
 export const MAX_CODE_POINT = 0x10ffff
 
 export const CONTROL_MASK = 0x1f
+
+// The steps in one block of `repeat`: a block of blocks of blocks holds more
+// than a string has characters.
+export const STEP_BLOCK = 1024

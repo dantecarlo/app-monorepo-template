@@ -46,11 +46,13 @@ const lit = ({ char }) => ({ char: char.toLowerCase() })
 
 /** Whether `pattern` holds an unescaped `*`, `?` or closed `[…]`. */
 export const hasGlob = ({ pattern }) =>
-  Array.from(pattern.matchAll(GLOB_SPECIAL)).some(
-    ({ 0: token, index }) =>
-      !token.startsWith(ESCAPE) &&
-      (token !== '[' || pattern.indexOf(']', index + 2) > 0)
-  )
+  pattern
+    .matchAll(GLOB_SPECIAL)
+    .some(
+      ({ 0: token, index }) =>
+        !token.startsWith(ESCAPE) &&
+        (token !== '[' || pattern.indexOf(']', index + 2) > 0)
+    )
 
 const isStar = ({ token }) => token?.star === true
 

@@ -234,16 +234,15 @@ const gitSubcommand = ({ args }) => {
 // `core.hooksPath`, as typed, or undefined when it only reads.
 const configHooks = ({ args }) => {
   // The options and the operands, a valued option's value skipped.
-  const { operands, options } = args.reduce(
-    (state, word) => {
-      if (state.skip) return { ...state, skip: false }
-      if (CONFIG_VALUED.has(word)) return { ...state, skip: true }
-      return word.startsWith('-')
-        ? { ...state, options: [...state.options, word] }
-        : { ...state, operands: [...state.operands, word] }
-    },
-    { operands: [], options: [], skip: false }
-  )
+  const operands = []
+  const options = []
+  const walk = { skip: false }
+  args.forEach((word) => {
+    if (walk.skip) walk.skip = false
+    else if (CONFIG_VALUED.has(word)) walk.skip = true
+    else if (word.startsWith('-')) options.push(word)
+    else operands.push(word)
+  })
   const verb = CONFIG_VERBS.has(operands[0]) ? operands[0] : undefined
   const named = verb === undefined ? operands : operands.slice(1)
   const verbs = [...options, ...(verb === undefined ? [] : [verb])]
