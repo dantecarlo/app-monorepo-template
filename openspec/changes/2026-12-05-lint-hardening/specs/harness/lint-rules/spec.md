@@ -485,17 +485,20 @@ that does what the LAW "A check is never forced or skipped" forbids. It reads:
   call, and a skipped or `todo` test.
 - **Directives:** the inline directives of LINT-02, in the files ESLint does not lint.
 
-It SHALL fail closed: a command it cannot read is a finding naming its fence or line. With
-`--path <file>` it reads that one file, the one-file check of LINT-12. It lives under `scripts/`
-and imports the hook's readers: the hook's folder is a locked rule path, and the sweep adds
-nothing there.
+It SHALL fail closed: a command it cannot read is a finding naming its fence or line, and a run
+with nothing to read exits 1 and says why: a git that fails or lists no file, and a `--path` that
+names no file or one no reader takes. With `--path <file>` it reads that one file, the one-file
+check of LINT-12. It lives under `scripts/` and imports the hook's readers: the hook's folder is a
+locked rule path, and the sweep adds nothing there.
 
 The registered exceptions of `AGENTS.md` pass, each only in its own file:
 - `taskkill /T /F` and `taskkill /F /PID` under `scripts/agent-harness/reaper/` and in
   `packages/tooling/src/process-tree.mjs`;
 - the archify preview's `force: true` in `.claude/skills/archify/bin/preview.mjs`.
 
-The sweep reads them from its constant file, which a test holds equal to the LAW's text.
+The sweep reads them from its constant file, `scripts/verify-no-force.constant.mjs`, which a test
+holds equal to the LAW's text. That file and the detector carry the gate's name, so the write
+guard asks before either is edited.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -531,6 +534,16 @@ The sweep reads them from its constant file, which a test holds equal to the LAW
 - **THEN** it names only the second, and its exception list equals the registered exceptions of
   `AGENTS.md`
 - **Test:** `scripts/verify-no-force.test.mjs` › "the registered exceptions pass only where AGENTS.md registers them"
+
+#### Scenario: nothing to read
+
+- **GIVEN** a git that fails, a git that lists no file, `--path` with a file no reader takes, and
+  `--path` with no file
+- **WHEN** the sweep runs on each
+- **THEN** it exits 1, says why, and prints no pass
+- **Test:** `scripts/verify-no-force.test.mjs` › "a git that fails is no clean sweep"
+- **Test:** `scripts/verify-no-force.test.mjs` › "a git that lists no file is no clean sweep"
+- **Test:** `scripts/verify-no-force.test.mjs` › "--path with a file no reader takes, or with none, is no clean sweep"
 
 #### Scenario: this repository
 

@@ -6,7 +6,8 @@
 // shell fences of the docs, and JavaScript and TypeScript source. The no-force
 // hook refuses an agent's own command; this refuses the same force written
 // down in a file. A registered exception of AGENTS.md passes only in the files
-// its glob names.
+// its glob names. A sweep that has nothing to read fails: a git that fails or
+// lists nothing, and a --path no reader takes.
 //
 // Run: pnpm verify:no-force, or pnpm verify:no-force --path <file> for one
 // file.
@@ -19,13 +20,14 @@ import { argv } from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
-import { REGISTERED_EXCEPTIONS } from './no-force-sweep.constant.mjs'
-import { isSwept, sweepFile } from './no-force-sweep.detect.mjs'
 import {
   GLOB_SPECIAL,
+  LISTING_BYTES,
   PATH_FLAG,
+  REGISTERED_EXCEPTIONS,
   REPO_ROOT
 } from './verify-no-force.constant.mjs'
+import { isSwept, sweepFile } from './verify-no-force.detect.mjs'
 
 // `**` crosses folders, `*` stays inside one.
 const globToRegExp = ({ glob }) =>
@@ -77,18 +79,46 @@ export const gate = defineGate({
     )
 })
 
-const trackedPaths = () =>
-  spawnSync('git', ['ls-files', '-z'], { cwd: REPO_ROOT, encoding: 'utf8' })
-    .stdout.split('\0')
-    .filter((path) => path !== '')
+// The tracked files a reader takes: { paths }, or { problem } when git fails
+// or lists none. A sweep over nothing finds nothing, which is no pass.
+const trackedPaths = () => {
+  const { error, status, stderr, stdout } = spawnSync(
+    'git',
+    ['ls-files', '-z'],
+    { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: LISTING_BYTES }
+  )
+  if (error !== undefined || status !== 0) {
+    return { problem: `git ls-files failed: ${error?.message ?? stderr.trim()}` }
+  }
+  const paths = stdout.split('\0').filter((path) => path !== '')
+  if (paths.length === 0) return { problem: 'git ls-files lists no file' }
+  const swept = paths.filter((path) => isSwept({ path }))
+  return swept.length === 0
+    ? { problem: `no reader takes any of the ${paths.length} tracked files` }
+    : { paths: swept }
+}
+
+// The one file `--path` names: { paths }, or { problem } when it names none,
+// or one no reader takes.
+const givenPath = ({ value }) => {
+  if (value === undefined) return { problem: `${PATH_FLAG} names no file` }
+  const path = value.replaceAll('\\', '/')
+  return isSwept({ path })
+    ? { paths: [path] }
+    : { problem: `no reader takes ${path}` }
+}
 
 // Only when run: the companion imports the gate, and an exit at module scope
 // would end the test process on import.
 const main = () => {
   const at = argv.indexOf(PATH_FLAG)
-  const paths = (at === -1 ? trackedPaths() : [argv[at + 1]])
-    .map((path) => path.replaceAll('\\', '/'))
-    .filter((path) => isSwept({ path }))
+  const { paths, problem } =
+    at === -1 ? trackedPaths() : givenPath({ value: argv[at + 1] })
+  if (problem !== undefined) {
+    console.error(`${gate.id}: FAIL — ${problem}.`)
+    process.exitCode = 1
+    return
+  }
   const files = paths.map((path) => ({
     path,
     text: readFileSync(isAbsolute(path) ? path : join(REPO_ROOT, path), 'utf8')

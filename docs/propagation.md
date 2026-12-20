@@ -240,9 +240,8 @@ allowlist (`docs/code-standards.md` §1.1, §3.1, §4, §5, §9, §11 and §20).
 them in this order:
 
 1. Copy `eslint-local-rules/`, `eslint.config.mjs`, `eslint.rules.mjs`,
-   `scripts/verify-no-force.*` with its `scripts/no-force-sweep.*` modules and
-   the steps `lint:tooling`, `verify:no-force` and
-   `verify:no-force:test` of `.agents/contracts/gates.json`.
+   `scripts/verify-no-force.*` and the steps `lint:tooling`, `verify:no-force`
+   and `verify:no-force:test` of `.agents/contracts/gates.json`.
 2. In `HARDENING_RULES` of `eslint-local-rules/rule-sets.constant.mjs`, keep only
    the rules the project already passes. Lint one package at a time with the
    others turned on from the command line, and fix the code it names:

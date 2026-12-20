@@ -16,10 +16,10 @@ import { blindGate } from './gate/gate.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
 import {
   REGISTERED_EXCEPTIONS,
+  REPO_ROOT,
   SWEEP_FIX
-} from './no-force-sweep.constant.mjs'
+} from './verify-no-force.constant.mjs'
 import { gate } from './verify-no-force.mjs'
-import { REPO_ROOT } from './verify-no-force.constant.mjs'
 
 const files = ({ list }) => ({ files: list })
 
@@ -150,11 +150,19 @@ const registeredInAgents = () => {
     .toSorted()
 }
 
-const runSweep = ({ args }) =>
+const runSweep = ({ args, env = {} }) =>
   spawnSync(process.execPath, [join(REPO_ROOT, 'scripts/verify-no-force.mjs'), ...args], {
     cwd: REPO_ROOT,
-    encoding: 'utf8'
+    encoding: 'utf8',
+    env: { ...process.env, ...env }
   })
+
+// The sweep failed, said why, and printed no pass.
+const assertNoSweep = ({ result, why }) => {
+  assert.equal(result.status, 1, result.stdout)
+  assert.match(result.stderr, why)
+  assert.equal(result.stdout, '')
+}
 
 const checks = [
   {
@@ -198,6 +206,47 @@ const checks = [
     run: () => {
       const result = runSweep({ args: [] })
       assert.equal(result.status, 0, result.stderr)
+    }
+  },
+  {
+    name: 'a git that fails is no clean sweep',
+    run: () =>
+      withScratchTree({
+        files: { 'a.txt': 'a' },
+        prefix: 'verify-no-force-',
+        use: ({ root }) =>
+          assertNoSweep({
+            result: runSweep({ args: [], env: { GIT_DIR: join(root, 'missing') } }),
+            why: /git ls-files failed: .*not a git repository/u
+          })
+      })
+  },
+  {
+    name: 'a git that lists no file is no clean sweep',
+    run: () =>
+      withScratchTree({
+        files: { 'a.txt': 'a' },
+        prefix: 'verify-no-force-',
+        use: ({ root }) => {
+          spawnSync('git', ['init', '-q'], { cwd: root })
+          assertNoSweep({
+            result: runSweep({ args: [], env: { GIT_DIR: join(root, '.git') } }),
+            why: /git ls-files lists no file/u
+          })
+        }
+      })
+  },
+  {
+    name: '--path with a file no reader takes, or with none, is no clean sweep',
+    run: () => {
+      assertNoSweep({
+        result: runSweep({ args: ['--path', 'pnpm-lock.yaml'] }),
+        why: /no reader takes pnpm-lock\.yaml/u
+      })
+      assertNoSweep({
+        result: runSweep({ args: ['--path'] }),
+        why: /--path names no file/u
+      })
     }
   },
   {

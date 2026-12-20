@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// no-force-sweep.detect — what a tracked file forces or skips, for the LAW
+// verify-no-force.detect — what a tracked file forces or skips, for the LAW
 // "A check is never forced or skipped" (AGENTS.md; harness/lint-rules
 // LINT-11). Every command is judged by the no-force hook's own readers,
 // `bashForce` and `powershellForce`, so the hook and the sweep share one
@@ -36,7 +36,7 @@ import {
   SWEEP_FIX,
   TEST_FUNCTIONS,
   WORKFLOW_SKIP_KEY
-} from './no-force-sweep.constant.mjs'
+} from './verify-no-force.constant.mjs'
 import { readWorkflow, scriptsOf, valueOf } from './workflow-yaml.detect.mjs'
 
 const lineAt = ({ index, text }) =>
@@ -70,31 +70,26 @@ const commandFindings = ({ command, language, line }) => {
   ]
 }
 
-const markdownFences = ({ text }) =>
-  text
-    .split(/\r?\n/u)
-    .reduce(
-      (state, content, index) => {
-        if (state.open === null) {
-          const opened = content.match(FENCE_OPEN)
-          return opened === null
-            ? state
-            : {
-                ...state,
-                open: {
-                  body: [],
-                  fence: opened.groups.fence,
-                  info: opened.groups.info.toLowerCase(),
-                  start: index + 2
-                }
-              }
-        }
-        return content.trim().startsWith(state.open.fence)
-          ? { fences: [...state.fences, state.open], open: null }
-          : { ...state, open: { ...state.open, body: [...state.open.body, content] } }
-      },
-      { fences: [], open: null }
-    ).fences
+const markdownFences = ({ text }) => {
+  const fences = []
+  const reading = { open: null }
+  text.split(/\r?\n/u).forEach((content, index) => {
+    if (reading.open === null) {
+      const opened = content.match(FENCE_OPEN)
+      if (opened === null) return
+      reading.open = {
+        body: [],
+        fence: opened.groups.fence,
+        info: opened.groups.info.toLowerCase(),
+        start: index + 2
+      }
+    } else if (content.trim().startsWith(reading.open.fence)) {
+      fences.push(reading.open)
+      reading.open = null
+    } else reading.open.body.push(content)
+  })
+  return fences
+}
 
 // A doc's placeholder (`<file>`, `<change>`) stands for one word.
 const withPlaceholdersAsWords = ({ lines }) =>
