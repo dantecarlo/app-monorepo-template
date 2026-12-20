@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { AuthField } from '@/components/ui/AuthField/AuthField.component'
+import { host } from '@/test/hostNode.helper'
 import { fireEvent, render, screen } from '@/test/test.helper'
 
 describe('AuthField', () => {
@@ -29,7 +30,7 @@ describe('AuthField', () => {
         showPasswordLabel="Show password"
       />
     )
-    const input = screen.getByLabelText('Password')
+    const input = host({ node: screen.getByLabelText('Password') })
 
     expect(input.getAttribute('type')).toBe('password')
     fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
