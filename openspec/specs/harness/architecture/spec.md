@@ -3,7 +3,7 @@
 > **Governs:** `.agents/contracts/architecture.json`, `eslint-local-rules/architecture.detect.mjs`, `eslint-local-rules/architecture.constant.mjs`, `eslint-local-rules/layer-imports.cases.mjs`, `scripts/verify-architecture.mjs`, `scripts/verify-architecture.constant.mjs`, `scripts/verify-architecture.test.mjs`, `scripts/verify-structure.mjs`, `scripts/verify-structure.constant.mjs`, `scripts/verify-structure.test.mjs`, `scripts/docs-generators`
 > **ID prefix:** `ARCH`
 > **Derived from:** `docs/decisions/0007-layer-contract.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-19 at `1b4d6429`
+> **Verified against the code:** 2026-12-19 at `0a1205ae`
 
 ## Purpose
 
