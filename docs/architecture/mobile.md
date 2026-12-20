@@ -140,8 +140,7 @@ in `AppSafeAreaProvider`. Only those files import `expo-splash-screen`, the font
 `ui/Screen`, `react-native-safe-area-context`, so the route's test mocks `@/lib/bootstrap/*`,
 never a vendor. The auth provider receives `authGateway` of `src/lib/auth/authGateway.adapter.ts`:
 the gateway of the backend capability the project keeps, which that capability lists in its region
-of `authGateway.constant.ts` beside it, or a no-op gateway with no session; the route's test mocks
-that module.
+of that file, or a no-op gateway with no session; the route's test mocks that module.
 
 <!-- region supabase -->
 

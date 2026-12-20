@@ -153,8 +153,7 @@ import {
   USE_WHEN,
   VERSION_REQUIRED,
   SKILL_CONTRACTS,
-  codeOf,
-  mergePolicySource
+  MERGE_POLICY_SOURCE
 } from './verify-skills.constant.mjs'
 export {
   DEFAULT_MERGE_POLICY,
@@ -325,7 +324,7 @@ const judgeIdentity = ({ folder, identity, lines, path }) => {
     return [
       report({
         detail:
-          `${at} holds no ${codeOf({ text: IDENTITY_INFO })} block, which ` +
+          `${at} holds no \`${IDENTITY_INFO}\` block, which ` +
           "owes the branch check's defaults"
       })
     ]
@@ -548,7 +547,7 @@ export const gate = defineGate({
     `adapter that names the board the ${BOARD_SOURCE}, a deploy ` +
     'targets table, a turns and sessions section, a merge policy section ' +
     'that names both policies and ' +
-    `whose Policy line gives ${mergePolicySource}, a branching model whose ` +
+    `whose Policy line gives ${MERGE_POLICY_SOURCE}, a branching model whose ` +
     `Production branch line gives ${DEFAULT_PRODUCTION_BRANCH}, the ` +
     'default, and a ticket identity ' +
     `section holding one ${IDENTITY_INFO} block that verify-ticket-branch ` +

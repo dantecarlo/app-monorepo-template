@@ -52,13 +52,13 @@ const AGENT = {
   name: 'scratch'
 }
 
-const RENDERERS = [
+const renderers = [
   { adapter: 'opencode', render: renderOpenCodeAgent },
   { adapter: 'codex', render: renderCodexAgent },
   { adapter: 'copilot', render: renderCopilotAgent }
 ]
 
-const yamlRenderers = RENDERERS.filter(
+const yamlRenderers = renderers.filter(
   ({ adapter }) => adapter !== 'codex'
 )
 
@@ -69,7 +69,7 @@ const registeredAgentFiles = ({ projection }) =>
       .matchAll(CONFIG_FILE_LINE)
   ].map(([, value]) => value)
 
-RENDERERS.forEach(({ adapter, render }) => {
+renderers.forEach(({ adapter, render }) => {
   test(`given a field no target maps, ${adapter} refuses to render`, () => {
     assert.throws(
       () =>

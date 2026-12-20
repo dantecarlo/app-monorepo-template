@@ -9,5 +9,19 @@
 // is one entry here.
 // ---------------------------------------------------------------------------
 
-export { GENERATORS } from './index.constant.mjs'
+import {
+  agentsGenerator,
+  gateStepsGenerator,
+  skillsGenerator
+} from './inventories.mjs'
+import { layersGenerator } from './layers.mjs'
+import { screenTemplatesGenerator } from './screen-templates.mjs'
+
+export const docGenerators = Object.freeze([
+  screenTemplatesGenerator,
+  layersGenerator,
+  skillsGenerator,
+  agentsGenerator,
+  gateStepsGenerator
+])
 

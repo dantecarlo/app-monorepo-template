@@ -1,5 +1,3 @@
-import { default as vitestPlugin } from 'eslint-plugin-vitest'
-import { default as localRules } from './index.mjs'
 // ---------------------------------------------------------------------------
 // Magic-number allowlist — keep this minimal on purpose.
 // 0/1/2 cover the overwhelming majority of legitimate inline numbers
@@ -468,7 +466,6 @@ export const TEST_FILE_OVERRIDE = {
     '**/*.spec.ts',
     '**/*.spec.tsx'
   ],
-  plugins: { vitest: vitestPlugin },
   rules: {
     'no-magic-numbers': 'off',
     'no-relative-import-paths/no-relative-import-paths': 'off',
@@ -560,16 +557,16 @@ export const DEPENDENCY_SEAM_OVERRIDE = {
     `apps/*/**/*.${SEAM_EXTENSIONS}`,
     `packages/*/**/*.${SEAM_EXTENSIONS}`
   ],
-  plugins: { local: localRules },
   rules: { 'local/dependency-seam': 'error' }
 }
 
 // ---------------------------------------------------------------------------
 // The hardening rules of harness/lint-rules (LINT-01), at error on every
 // JavaScript and TypeScript file of every app and package and of the root
-// tooling, by pattern, so an app or package added later is judged with no
-// change here. `pnpm lint:tooling` lints the root tooling, which no
-// workspace's lint reaches. No file is excluded and no allowlist exists.
+// tooling and the end-to-end tests, by pattern, so an app or package added
+// later is judged with no change here. `pnpm lint:tooling` lints the root
+// tooling and e2e/, which no workspace's lint reaches. No file is excluded
+// and no allowlist exists.
 // ---------------------------------------------------------------------------
 export const HARDENING_FILES = [
   `apps/*/**/*.${SEAM_EXTENSIONS}`,
@@ -577,7 +574,8 @@ export const HARDENING_FILES = [
   `scripts/**/*.${SEAM_EXTENSIONS}`,
   'eslint-local-rules/**/*.mjs',
   '.claude/**/*.mjs',
-  '*.mjs'
+  '*.mjs',
+  `e2e/**/*.${SEAM_EXTENSIONS}`
 ]
 
 export const HARDENING_RULES = {
@@ -596,7 +594,6 @@ export const HARDENING_RULES = {
 
 export const HARDENING_OVERRIDE = {
   files: HARDENING_FILES,
-  plugins: { local: localRules },
   rules: HARDENING_RULES
 }
 
@@ -616,7 +613,6 @@ export const DATA_ACCESS_OVERRIDES = [
   {
     files: ['apps/*/src/**/*.service.ts'],
     ignores: APP_TESTS,
-    plugins: { local: localRules },
     rules: { 'local/service-calls-runner': 'error' }
   },
   {
@@ -627,18 +623,15 @@ export const DATA_ACCESS_OVERRIDES = [
       'apps/*/src/**/*.screen.tsx'
     ],
     ignores: APP_TESTS,
-    plugins: { local: localRules },
     rules: { 'local/adapter-only-in-wrapper': 'error' }
   },
   {
     files: ['apps/*/src/**/*.{ts,tsx}'],
     ignores: APP_TESTS,
-    plugins: { local: localRules },
     rules: { 'local/no-empty-id-fallback': 'error' }
   },
   {
     files: ['apps/*/src/lib/**/*.type.ts'],
-    plugins: { local: localRules },
     rules: { 'local/seam-type-vendor-free': 'error' }
   }
 ]
@@ -661,7 +654,6 @@ export const DATA_ACCESS_OVERRIDES = [
 export const ANALYTICS_PROPERTY_OVERRIDE = {
   files: ['apps/*/src/**/*.{ts,tsx}'],
   ignores: ['apps/*/src/**/__tests__/**', 'apps/*/src/**/*.test.{ts,tsx}'],
-  plugins: { local: localRules },
   rules: {
     'local/analytics-property-shape': 'error',
     'local/no-analytics-pii-property': 'error'
@@ -680,7 +672,6 @@ export const NO_DYNAMIC_INNER_HTML_OVERRIDE = {
     `apps/*/**/*.${SEAM_EXTENSIONS}`,
     `packages/*/**/*.${SEAM_EXTENSIONS}`
   ],
-  plugins: { local: localRules },
   rules: { 'local/no-dynamic-inner-html': 'error' }
 }
 

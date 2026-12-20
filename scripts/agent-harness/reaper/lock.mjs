@@ -22,6 +22,7 @@
 // ---------------------------------------------------------------------------
 
 import { randomUUID } from 'node:crypto'
+import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -34,10 +35,17 @@ import {
   GUARD_SUFFIX,
   HELD_AT_MOST_MS,
   LEADING_PID,
-  NODE_FS,
   NO_SUCH_PROCESS,
   UNREADABLE_CODES
 } from './lock.constant.mjs'
+
+// The file system a lock lives on, injected by tests.
+const nodeFs = Object.freeze({
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+})
 
 export const lockPath = join(tmpdir(), 'atl-process-reaper.lock')
 
@@ -159,7 +167,7 @@ const takeOver = ({ fs, holderRunning, now, path, seen, text }) => {
  * injected by tests.
  */
 export const lockHolder = ({
-  fs = NODE_FS,
+  fs = nodeFs,
   now = Date.now,
   path = lockPath
 } = {}) => {
@@ -187,7 +195,7 @@ export const lockHolder = ({
  * throws. `fs`, `holderRunning`, `now` and `token` are injected by tests.
  */
 export const takeLock = ({
-  fs = NODE_FS,
+  fs = nodeFs,
   holderRunning = holderRuns,
   now = Date.now,
   path = lockPath,

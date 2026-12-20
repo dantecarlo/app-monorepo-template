@@ -392,13 +392,13 @@ test('the tree and table renderers are deterministic', () => {
 // The inventories: the skills, the agents and the gate steps (DOCDRIFT-06)
 // ---------------------------------------------------------------------------
 
-const INVENTORIES = [skillsGenerator, agentsGenerator, gateStepsGenerator]
+const inventoryGenerators = [skillsGenerator, agentsGenerator, gateStepsGenerator]
 
 test('the skill, agent and gate step lists match their sources', () => {
   assert.deepEqual(
     runGenerators({
       check: true,
-      generators: INVENTORIES,
+      generators: inventoryGenerators,
       root: REPO_ROOT
     }),
     []

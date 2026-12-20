@@ -28,18 +28,34 @@ import { parseArgs } from 'node:util'
 import tseslint from 'typescript-eslint'
 
 import {
-  STYLE_ALLOWLIST_FILE
+  collectPositioningViolations,
+  collectTokenValueViolations,
+  positionsOnlyScope,
+  STYLE_ALLOWLIST_FILE,
+  STYLE_RULE,
+  tokenValuesScope
 } from '../eslint-local-rules/style-positioning.detect.mjs'
 import { listApps } from './eslint-config.detect.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
 import {
   FINDING_KIND,
   REPO_ROOT,
-  RULES,
   SKIPPED_DIRS,
   SOURCE_FOLDER
 } from './verify-allowlist-freshness.constant.mjs'
-export { FINDING_KIND, RULES } from './verify-allowlist-freshness.constant.mjs'
+export { FINDING_KIND } from './verify-allowlist-freshness.constant.mjs'
+
+// What each styling rule reads and reports, by its name.
+const styleRules = Object.freeze({
+  [STYLE_RULE.POSITIONS_ONLY]: {
+    collect: collectPositioningViolations,
+    scopeOf: positionsOnlyScope
+  },
+  [STYLE_RULE.TOKEN_VALUES]: {
+    collect: collectTokenValueViolations,
+    scopeOf: tokenValuesScope
+  }
+})
 
 // The app sources both rules read: the TypeScript files under the src/ of
 // every app the ESLint config reads (scripts/eslint-config.detect.mjs).
@@ -79,7 +95,7 @@ const parse = ({ path, root }) =>
 // One row per file and rule that breaks it: `{ count, path, rule }`.
 const collectViolations = ({ paths, root }) =>
   paths.flatMap((path) => {
-    const rules = Object.entries(RULES).filter(([, { scopeOf }]) =>
+    const rules = Object.entries(styleRules).filter(([, { scopeOf }]) =>
       scopeOf({ filename: path })
     )
     if (rules.length === 0) return []
@@ -116,8 +132,8 @@ const entryProblem = ({ entry }) => {
   if (entry === null || typeof entry !== 'object')
     return 'is not an object'
   if (!isText({ value: entry.path })) return 'has no path'
-  if (!Object.hasOwn(RULES, entry.rule)) {
-    return `names the rule ${JSON.stringify(entry.rule)}, which is neither ${Object.keys(RULES).join(' nor ')}`
+  if (!Object.hasOwn(styleRules, entry.rule)) {
+    return `names the rule ${JSON.stringify(entry.rule)}, which is neither ${Object.keys(styleRules).join(' nor ')}`
   }
   if (!isText({ value: entry.reason })) {
     return 'has no reason: an entry says why its value cannot move'

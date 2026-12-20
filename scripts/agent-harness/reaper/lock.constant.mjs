@@ -1,4 +1,3 @@
-import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 export const HELD_AT_MOST_MS = 3_600_000
 
 export const GUARD_SUFFIX = '.guard'
@@ -21,5 +20,3 @@ export const DENIED = 'EACCES'
 export const UNREADABLE_CODES = new Set([BEING_DELETED, DENIED])
 
 export const LEADING_PID = /^(\d+)(?:\n|$)/u
-
-export const NODE_FS = Object.freeze({ readFileSync, rmSync, statSync, writeFileSync })

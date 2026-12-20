@@ -345,45 +345,30 @@ export const POLICY_FAILS_CLOSED =
 export const POLICY_FROM_DEFAULT_BRANCH =
   "the default branch's copy, never from the pull request's own branch"
 
-const droppedMention = ({ heading }) => ({
-  heading,
-  text: codeOf({ text: DROPPED_MESSAGE })
-})
+// The messages a section must quote, as it quotes them.
+export const DROPPED_TEXT = `\`${DROPPED_MESSAGE}\``
 
-const hotfixMention = ({ heading }) => ({
-  heading,
-  text: codeOf({ text: HOTFIX_MESSAGE })
-})
+export const HOTFIX_TEXT = `\`${HOTFIX_MESSAGE}\``
 
-export const codeOf = ({ text }) => `\`${text}\``
-
-// A section that must name every merge policy, each in backticks, and the
-// file the project records its own in.
-const policyMentions = ({ heading }) => [
-  ...MERGE_POLICIES.map((policy) => ({
-    heading,
-    text: codeOf({ text: policy })
-  })),
-  { heading, text: codeOf({ text: HARNESS_CONFIG }) }
+// What a section that names every merge policy says: each one in backticks,
+// and the file the project records its own in.
+export const POLICY_TEXTS = [
+  ...MERGE_POLICIES.map((policy) => `\`${policy}\``),
+  `\`${HARNESS_CONFIG}\``
 ]
 
-const policyReadMentions = ({ heading }) => [
-  { heading, text: POLICY_FAILS_CLOSED },
-  { heading, text: POLICY_FROM_DEFAULT_BRANCH }
+export const POLICY_READ_TEXTS = [
+  POLICY_FAILS_CLOSED,
+  POLICY_FROM_DEFAULT_BRANCH
 ]
 
 // What the template's Policy line gives: where the policy is read, since the
 // project layer records no policy of its own.
-export const mergePolicySource =
-  `${codeOf({ text: MERGE_POLICY_KEY })} in ` +
-  codeOf({ text: HARNESS_CONFIG })
+export const MERGE_POLICY_SOURCE = `\`${MERGE_POLICY_KEY}\` in \`${HARNESS_CONFIG}\``
 
 // The ticket identity a section must describe: the block the branch check
 // reads, and `branchTypes`, the field a branch's prefix comes from.
-const identityMentions = ({ heading }) => [
-  { heading, text: codeOf({ text: 'branchTypes' }) },
-  { heading, text: codeOf({ text: IDENTITY_INFO }) }
-]
+export const IDENTITY_TEXTS = ['`branchTypes`', `\`${IDENTITY_INFO}\``]
 
 // What each ticket skill carries: the headings of its SKILL.md, the tables
 // under some of them and the keys each table must list in its first column,
@@ -449,30 +434,30 @@ export const SKILL_CONTRACTS = [
       { heading: ROLES_HEADING, text: NO_LEAD_ARCHIVES },
       { heading: ROLES_HEADING, text: QA_ONE_QUEUE },
       { heading: RULES_HEADING, text: MESSAGE_COST },
-      hotfixMention({ heading: MESSAGES_HEADING }),
-      droppedMention({ heading: MESSAGES_HEADING }),
+      { heading: MESSAGES_HEADING, text: HOTFIX_TEXT },
+      { heading: MESSAGES_HEADING, text: DROPPED_TEXT },
       {
         heading: MESSAGES_HEADING,
-        text: codeOf({ text: REQUEST_MESSAGE })
+        text: `\`${REQUEST_MESSAGE}\``
       },
       { heading: MESSAGES_HEADING, text: EVERY_LEAD_TOLD },
       {
         heading: MESSAGES_HEADING,
-        text: codeOf({ text: BRING_CURRENT_MESSAGE })
+        text: `\`${BRING_CURRENT_MESSAGE}\``
       },
       {
         heading: MESSAGES_HEADING,
-        text: codeOf({ text: CURRENT_MESSAGE })
+        text: `\`${CURRENT_MESSAGE}\``
       },
       ...TURN_MESSAGES.map((text) => ({
         heading: MESSAGES_HEADING,
-        text: codeOf({ text })
+        text: `\`${text}\``
       })),
-      ...policyMentions({ heading: RULES_HEADING }),
-      ...policyReadMentions({ heading: RULES_HEADING }),
+      ...POLICY_TEXTS.map((text) => ({ heading: RULES_HEADING, text })),
+      ...POLICY_READ_TEXTS.map((text) => ({ heading: RULES_HEADING, text })),
       { heading: RULES_HEADING, text: RELAY_RULE },
       { heading: RULES_HEADING, text: OWNER_CONTACT },
-      ...identityMentions({ heading: IDENTITY_HEADING })
+      ...IDENTITY_TEXTS.map((text) => ({ heading: IDENTITY_HEADING, text }))
     ],
     tables: [
       {
@@ -497,7 +482,7 @@ export const SKILL_CONTRACTS = [
       }
     ],
     headings: [PO_DROP_STEP, ...SHAPE_HEADINGS],
-    mentions: [droppedMention({ heading: PO_DROP_STEP })],
+    mentions: [{ heading: PO_DROP_STEP, text: DROPPED_TEXT }],
     role: true
   },
   {
@@ -511,21 +496,21 @@ export const SKILL_CONTRACTS = [
       ...SHAPE_HEADINGS
     ],
     mentions: [
-      ...policyMentions({ heading: MERGE_QUEUE }),
-      ...policyReadMentions({ heading: MERGE_QUEUE }),
+      ...POLICY_TEXTS.map((text) => ({ heading: MERGE_QUEUE, text })),
+      ...POLICY_READ_TEXTS.map((text) => ({ heading: MERGE_QUEUE, text })),
       { heading: MERGE_QUEUE, text: RELAY_ELSEWHERE },
       { heading: MERGE_QUEUE, text: CATALOG_CURRENT },
       { heading: MERGE_QUEUE, text: CATALOG_BOARD_CHECK },
       {
         heading: MERGE_QUEUE,
-        text: codeOf({ text: BRING_CURRENT_MESSAGE })
+        text: `\`${BRING_CURRENT_MESSAGE}\``
       },
       { heading: MERGE_QUEUE, text: CONFLICT_TO_DEV },
-      droppedMention({ heading: DROP_STEP }),
+      { heading: DROP_STEP, text: DROPPED_TEXT },
       { heading: RECORD_STEP, text: CLOSED_CATALOG },
       { heading: RECORD_STEP, text: ONE_PULL_REQUEST },
-      { heading: RECORD_STEP, text: codeOf({ text: DROPPED_TABLE }) },
-      hotfixMention({ heading: RELEASE_STEP })
+      { heading: RECORD_STEP, text: `\`${DROPPED_TABLE}\`` },
+      { heading: RELEASE_STEP, text: HOTFIX_TEXT }
     ],
     role: true
   },
@@ -539,10 +524,10 @@ export const SKILL_CONTRACTS = [
     ],
     mentions: [
       { heading: DEV_READY_STEP, text: DOC_DRIFT_REPORT },
-      droppedMention({ heading: DEV_WRITES_BACK_STEP }),
+      { heading: DEV_WRITES_BACK_STEP, text: DROPPED_TEXT },
       {
         heading: BRING_IT_CURRENT,
-        text: codeOf({ text: CURRENT_MESSAGE })
+        text: `\`${CURRENT_MESSAGE}\``
       }
     ],
     role: true
@@ -576,8 +561,8 @@ export const SKILL_CONTRACTS = [
       { heading: QA_DECIDE_STEP, text: HEAD_PUSH },
       { heading: QA_DECIDE_STEP, text: DOC_DRIFT_REPORT },
       { heading: QA_HANDOFF_STEP, text: READY_TO_MERGE_MESSAGE },
-      hotfixMention({ heading: QA_HANDOFF_STEP }),
-      droppedMention({ heading: QA_WRITES_BACK_STEP })
+      { heading: QA_HANDOFF_STEP, text: HOTFIX_TEXT },
+      { heading: QA_WRITES_BACK_STEP, text: DROPPED_TEXT }
     ],
     role: true
   },
@@ -609,12 +594,12 @@ export const SKILL_CONTRACTS = [
           {
             field: POLICY_FIELD,
             heading: MERGE_POLICY_HEADING,
-            value: mergePolicySource
+            value: MERGE_POLICY_SOURCE
           },
           {
             field: PRODUCTION_BRANCH_FIELD,
             heading: BRANCHING_MODEL_HEADING,
-            value: codeOf({ text: DEFAULT_PRODUCTION_BRANCH })
+            value: `\`${DEFAULT_PRODUCTION_BRANCH}\``
           }
         ],
         headings: [
@@ -633,7 +618,7 @@ export const SKILL_CONTRACTS = [
         identity: { heading: IDENTITY_HEADING },
         mentions: [
           { heading: BOARD_ADAPTER_HEADING, text: BOARD_SOURCE },
-          ...policyMentions({ heading: MERGE_POLICY_HEADING })
+          ...POLICY_TEXTS.map((text) => ({ heading: MERGE_POLICY_HEADING, text }))
         ],
         name: 'ticket-flow.template.md',
         tables: [
@@ -658,14 +643,14 @@ export const SKILL_CONTRACTS = [
     folder: 'process-intake',
     headings: [INTAKE_MAPPING_STEP, ...SHAPE_HEADINGS],
     mentions: [
-      ...policyMentions({ heading: INTAKE_MAPPING_STEP }),
+      ...POLICY_TEXTS.map((text) => ({ heading: INTAKE_MAPPING_STEP, text })),
       {
         heading: INTAKE_MAPPING_STEP,
-        text: codeOf({ text: IDENTITY_INFO })
+        text: `\`${IDENTITY_INFO}\``
       },
       {
         heading: INTAKE_MAPPING_STEP,
-        text: codeOf({ text: GATE_BUDGET_KEY })
+        text: `\`${GATE_BUDGET_KEY}\``
       }
     ]
   }

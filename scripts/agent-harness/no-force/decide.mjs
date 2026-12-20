@@ -16,8 +16,15 @@
 // tool call never types, so nothing here exempts it.
 // ---------------------------------------------------------------------------
 
-import { DENY, LAW, NO_COMMAND, READERS } from './decide.constant.mjs'
+import { bashForce, powershellForce } from './command.mjs'
+import { DENY, LAW, NO_COMMAND } from './decide.constant.mjs'
 export { LAW } from './decide.constant.mjs'
+
+// The reader of each shell tool's command.
+const readers = Object.freeze({
+  Bash: bashForce,
+  PowerShell: powershellForce
+})
 
 const reasonOf = ({ finding }) =>
   `\`${finding.program}\` passes \`${finding.option}\`, which forces or ` +
@@ -40,8 +47,8 @@ export const unreadableReason = ({ problem }) =>
 export const decide = ({ payload }) => {
   const tool = payload?.tool_name
   const read =
-    typeof tool === 'string' && Object.hasOwn(READERS, tool)
-      ? READERS[tool]
+    typeof tool === 'string' && Object.hasOwn(readers, tool)
+      ? readers[tool]
       : undefined
   if (read === undefined) return undefined
   const command = payload.tool_input?.command

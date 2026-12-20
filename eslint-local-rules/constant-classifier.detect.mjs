@@ -13,10 +13,15 @@
 //   behaviour, never a constant (2026-12-13 10:24, option B);
 // - a value read from a JSON import is fixed, and a `declare const`, which
 //   holds no value, has no verdict (2026-12-13 11:29).
+//
+// An import is judged by its name, since its module is not read here: by
+// LINT-07 a camelCase or PascalCase one is behaviour and an ALL_CAPS one a
+// constant, so an object of imported functions is behaviour too.
 // ---------------------------------------------------------------------------
 
 import {
   ALL_CAPS,
+  BEHAVIOUR_NAME,
   CONSTANT_GLOBALS,
   CONSTANT_IDENTIFIERS,
   CONSTANT_MODULE,
@@ -70,6 +75,21 @@ const literalVerdict = ({ nodes, verdictOf }) =>
     ? VERDICT.FUNCTION
     : VERDICT.CONSTANT
 
+// An operator makes a value out of the ones it reads, never the function it
+// reads: it is a constant when they all are, and made at run time otherwise.
+const computedVerdict = ({ nodes, verdictOf }) =>
+  verdictOfAll({ nodes, verdictOf }) === VERDICT.CONSTANT
+    ? VERDICT.CONSTANT
+    : VERDICT.RUNTIME
+
+// A choice gives one of its branches, a function when one is a function.
+const chosenVerdict = ({ branches, test, verdictOf }) => {
+  const verdict = verdictOfAll({ nodes: branches, verdictOf })
+  return verdict === VERDICT.CONSTANT
+    ? computedVerdict({ nodes: [test], verdictOf })
+    : verdict
+}
+
 const memberVerdict = ({ node, verdictOf }) => {
   if (isImportMeta({ node })) return VERDICT.CONSTANT
   const isKeyConstant =
@@ -99,11 +119,12 @@ const classifierByType = {
   ArrayExpression: ({ node, verdictOf }) =>
     literalVerdict({ nodes: node.elements, verdictOf }),
   BinaryExpression: ({ node, verdictOf }) =>
-    verdictOfAll({ nodes: [node.left, node.right], verdictOf }),
+    computedVerdict({ nodes: [node.left, node.right], verdictOf }),
   CallExpression: callVerdict,
   ConditionalExpression: ({ node, verdictOf }) =>
-    verdictOfAll({
-      nodes: [node.test, node.consequent, node.alternate],
+    chosenVerdict({
+      branches: [node.consequent, node.alternate],
+      test: node.test,
       verdictOf
     }),
   Identifier: ({ node, verdictOf }) =>
@@ -133,12 +154,12 @@ const classifierByType = {
         }),
   TaggedTemplateExpression: ({ node, verdictOf }) =>
     calleeName({ callee: node.tag }) === 'String.raw'
-      ? verdictOfAll({ nodes: node.quasi.expressions, verdictOf })
+      ? computedVerdict({ nodes: node.quasi.expressions, verdictOf })
       : VERDICT.RUNTIME,
   TemplateLiteral: ({ node, verdictOf }) =>
-    verdictOfAll({ nodes: node.expressions, verdictOf }),
+    computedVerdict({ nodes: node.expressions, verdictOf }),
   UnaryExpression: ({ node, verdictOf }) =>
-    verdictOfAll({ nodes: [node.argument], verdictOf })
+    computedVerdict({ nodes: [node.argument], verdictOf })
 }
 
 /**
@@ -155,16 +176,22 @@ export const classifyValue = ({ node, verdictOf }) => {
   return byType === undefined ? VERDICT.RUNTIME : byType({ node, verdictOf })
 }
 
-// The verdict an import brings: a constant from a constant file or a JSON
-// module, or a name spelled ALL_CAPS or as an enum; anything else is not
-// known to be one.
-const importVerdict = ({ specifier, source }) =>
-  CONSTANT_MODULE.test(source) ||
-  JSON_MODULE.test(source) ||
-  ALL_CAPS.test(specifier.local.name) ||
-  ENUM_NAME.test(specifier.local.name)
-    ? VERDICT.CONSTANT
-    : VERDICT.RUNTIME
+// The verdict an import brings, by its module and its name: a constant from a
+// constant file or a JSON module, or a name spelled ALL_CAPS or as an enum;
+// behaviour for any other camelCase or PascalCase name; and nothing known of
+// a name in neither case.
+const importVerdict = ({ specifier, source }) => {
+  const { name } = specifier.local
+  if (
+    CONSTANT_MODULE.test(source) ||
+    JSON_MODULE.test(source) ||
+    ALL_CAPS.test(name) ||
+    ENUM_NAME.test(name)
+  ) {
+    return VERDICT.CONSTANT
+  }
+  return BEHAVIOUR_NAME.test(name) ? VERDICT.FUNCTION : VERDICT.RUNTIME
+}
 
 const childrenOf = ({ node }) =>
   Object.entries(node)

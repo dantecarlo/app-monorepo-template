@@ -35,7 +35,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { GENERATORS } from './docs-generators/index.mjs'
+import { docGenerators } from './docs-generators/index.mjs'
 import {
   BLOCK_RE,
   CHECK_FLAG,
@@ -140,10 +140,10 @@ const isMain = () =>
 if (isMain()) {
   const check = process.argv.includes(CHECK_FLAG)
   const root = resolve(import.meta.dirname, '..')
-  const problems = runGenerators({ check, generators: GENERATORS, root })
+  const problems = runGenerators({ check, generators: docGenerators, root })
   problems.forEach((problem) => console.error(`docs:generate: ${problem}`))
   if (problems.length > 0) process.exit(1)
   console.log(
-    `docs:generate: ${GENERATORS.length} generator(s), every block ${check ? 'current' : 'written'}`
+    `docs:generate: ${docGenerators.length} generator(s), every block ${check ? 'current' : 'written'}`
   )
 }

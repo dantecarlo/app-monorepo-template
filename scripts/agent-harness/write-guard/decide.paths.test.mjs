@@ -249,17 +249,17 @@ test('a share on another host that is no admin share stays outside', () => {
 })
 
 // -- the user-level settings, by their path in the home folder ------------------
-const AT_HOME = { ...testHost, homeDir: 'C:\\Users\\me' }
+const atHome = { ...testHost, homeDir: 'C:\\Users\\me' }
 
 test('the user-level settings ask the main session and refuse a read-only agent', () => {
   const filePath = 'C:\\Users\\me\\.claude\\settings.json'
-  assert.equal(decisionOf({ filePath, host: AT_HOME }), 'ask')
+  assert.equal(decisionOf({ filePath, host: atHome }), 'ask')
   assert.equal(
-    decisionOf({ agent: 'sdd-steward', filePath, host: AT_HOME }),
+    decisionOf({ agent: 'sdd-steward', filePath, host: atHome }),
     'ask'
   )
   assert.match(
-    verdict({ agent: 'validator', filePath, host: AT_HOME }).reason,
+    verdict({ agent: 'validator', filePath, host: atHome }).reason,
     /~\/\.claude\/settings\.json/
   )
 })
@@ -269,6 +269,6 @@ test('another file of the home folder is left to the session', () => {
     'C:\\Users\\me\\.claude\\CLAUDE.md',
     'C:\\Users\\other\\.claude\\settings.json'
   ].forEach((filePath) => {
-    assert.equal(decisionOf({ filePath, host: AT_HOME }), '—', filePath)
+    assert.equal(decisionOf({ filePath, host: atHome }), '—', filePath)
   })
 })

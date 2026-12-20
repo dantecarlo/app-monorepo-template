@@ -87,3 +87,8 @@ export const NON_CHILD_KEYS = new Set([
 export const ALL_CAPS = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u
 
 export const ENUM_NAME = /Enum$/u
+
+// camelCase or PascalCase, the two spellings of behaviour (LINT-07): a
+// function, a service, a component, a class. A name in neither, such as the
+// font asset `Inter_400Regular`, says nothing of what it holds.
+export const BEHAVIOUR_NAME = /^[A-Za-z][A-Za-z0-9]*$/u

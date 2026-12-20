@@ -29,7 +29,7 @@ import {
   treeOfPaths
 } from './doc-paths.detect.mjs'
 import { runGenerators } from './docs-generate.mjs'
-import { GENERATORS } from './docs-generators/index.mjs'
+import { docGenerators } from './docs-generators/index.mjs'
 import {
   agentsGenerator,
   gateStepsGenerator,
@@ -62,8 +62,8 @@ const TEMPLATES_FOLDER = 'src/templates/'
 const LIVING_SPEC = /^openspec\/specs\/.+\/spec\.md$/u
 const SKILL_OR_AGENT =
   /^(?:\.claude\/skills\/[^/]+\/SKILL\.md|\.agents\/agents\/[^/]+\.agent\.md)$/u
-const INVENTORIES = [skillsGenerator, agentsGenerator, gateStepsGenerator]
-const generatedDocuments = GENERATORS.flatMap(
+const inventoryGenerators = [skillsGenerator, agentsGenerator, gateStepsGenerator]
+const generatedDocuments = docGenerators.flatMap(
   ({ documents }) => documents
 )
 const NO_VERIFIED_COMMIT =
@@ -198,7 +198,7 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
   const apps = APPS.filter((app) =>
     kept.some((path) => path.startsWith(`apps/${app}/${TEMPLATES_FOLDER}`))
   )
-  const generators = GENERATORS.filter(({ documents }) =>
+  const generators = docGenerators.filter(({ documents }) =>
     documents.some((document) => kept.includes(document))
   ).map((generator) =>
     generator.id === SCREEN_TEMPLATES_ID
@@ -225,7 +225,7 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
       const inventories = runGenerators({
         check: true,
         generators: generators.filter(({ id }) =>
-          INVENTORIES.some((inventory) => inventory.id === id)
+          inventoryGenerators.some((inventory) => inventory.id === id)
         ),
         root
       })
@@ -247,7 +247,7 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
 // The documents of the screen-templates generator, as the scratch tree
 // holds them after the generators wrote.
 const readCatalog = ({ root }) =>
-  GENERATORS.find(({ id }) => id === SCREEN_TEMPLATES_ID)
+  docGenerators.find(({ id }) => id === SCREEN_TEMPLATES_ID)
     .documents.filter((document) => existsSync(join(root, document)))
     .map((document) => readFileSync(join(root, document), 'utf8'))
     .join('')

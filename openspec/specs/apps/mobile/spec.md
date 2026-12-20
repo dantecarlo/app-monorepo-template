@@ -2284,7 +2284,7 @@ The mobile app SHALL build the Supabase auth gateway in `src/lib/supabase/authGa
 over the very client `src/lib/supabase/client.adapter.ts` creates, or, without
 `EXPO_PUBLIC_SUPABASE_URL` or `EXPO_PUBLIC_SUPABASE_ANON_KEY`, the no-op gateway of `src/lib/auth/`,
 whose sign-in rejects naming both settings; it SHALL list that gateway in the `supabase` region of
-`src/lib/auth/authGateway.constant.ts`, which the app's gateway reads (MOBILE-83); only the `*.adapter.ts` files of
+`src/lib/auth/authGateway.adapter.ts` (MOBILE-83); only the `*.adapter.ts` files of
 `src/lib/supabase/` SHALL import `@app/supabase`, tests included.
 
 **Evidence:** `apps/mobile/src/lib/supabase/authGateway.constant.ts:2-3`, `apps/mobile/src/lib/supabase/authGateway.adapter.ts:17-19`, `apps/mobile/src/lib/auth/authGateway.constant.ts:3-15`, `.agents/contracts/dependencies.json:313-318`
