@@ -19,7 +19,7 @@
 > **Derived from:** `docs/e2e.md`, `docs/responsive.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-19 at `1a4b5ad1`
+> **Verified against the code:** 2026-12-20 at `f62560cb`
 
 ## Purpose
 
@@ -1830,7 +1830,7 @@ was taken at `571d25b`. It holds every visible text, accessible label and placeh
 text fields included: the email and password fields are named by their visible label, and the
 dashboard's search field by its own.
 
-**Evidence:** `apps/mobile/src/test/__tests__/i18n.helper.test.tsx:89-114`, `apps/mobile/src/test/__tests__/i18n.helper.test.tsx:116-196`, `apps/mobile/src/test/i18n.helper.tsx:44-53`
+**Evidence:** `apps/mobile/src/test/__tests__/i18n.helper.test.tsx:89-114`, `apps/mobile/src/test/__tests__/i18n.helper.test.tsx:118-204`, `apps/mobile/src/test/i18n.helper.tsx:44-53`
 
 #### Scenario: the messages behind the text
 
