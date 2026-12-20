@@ -3,7 +3,7 @@
 > **Governs:** `scripts/report-doc-drift.mjs`, `scripts/report-doc-drift.constant.mjs`, `scripts/doc-drift.detect.mjs`, `scripts/doc-drift.constant.mjs`, `scripts/verify-doc-paths.mjs`, `scripts/verify-doc-paths.constant.mjs`, `scripts/doc-paths.detect.mjs`, `scripts/doc-paths.constant.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generate.constant.mjs`, `scripts/docs-generators`
 > **ID prefix:** `DOCDRIFT`
 > **Derived from:** `docs/harness.md`, `openspec/README.md`
-> **Verified against the code:** 2026-12-19 at `12960320`
+> **Verified against the code:** 2026-12-19 at `e4a318cd`
 
 ## Purpose
 
