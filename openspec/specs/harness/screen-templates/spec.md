@@ -8,7 +8,7 @@
 <!-- endregion screen-templates -->
 > **ID prefix:** `TMPL`
 > **Derived from:** `docs/decisions/0004-screens-are-templates.md`, `docs/architecture/screen-templates.md`, `docs/code-standards.md`, `docs/manifest.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-19 at `d32d3c6e`
+> **Verified against the code:** 2026-12-19 at `2e76f1c0`
 
 ## Purpose
 
@@ -237,7 +237,7 @@ fail, as a step of the gate, naming every stale block. How a generator names sev
 and the generators that list the skills, the agents and the gate steps, are DOCDRIFT-05 and
 DOCDRIFT-06 (harness/doc-drift).
 
-**Evidence:** `scripts/docs-generate.constant.mjs:7-10`, `scripts/docs-generate.mjs:47-83`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.constant.mjs:8-14`, `.agents/contracts/gates.json:515-520`
+**Evidence:** `scripts/docs-generate.constant.mjs:7-10`, `scripts/docs-generate.mjs:47-83`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`, `.agents/contracts/gates.json:515-520`
 
 #### Scenario: hand text around a table
 
