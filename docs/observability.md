@@ -723,13 +723,9 @@ repository keeps every file below; copy them from it rather than retyping.
      import { withSentryConfig } from '@sentry/nextjs'
      import type { NextConfig } from 'next'
 
-     const uploadsSourceMaps = (): boolean => {
-       const productionEnvironment = 'production'
-       return (
-         process.env.VERCEL_ENV === productionEnvironment &&
-         Boolean(process.env.SENTRY_AUTH_TOKEN)
-       )
-     }
+     const uploadsSourceMaps = (): boolean =>
+       process.env.VERCEL_ENV === 'production' &&
+       Boolean(process.env.SENTRY_AUTH_TOKEN)
 
      const withSentry = ({ config }: { config: NextConfig }): NextConfig =>
        withSentryConfig(config, {
