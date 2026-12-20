@@ -32,7 +32,7 @@ The supabase package SHALL expose from its main entry point buildSupabaseService
 
 ### Requirement: SUPABASE-02 — Clients are built over the anon key
 
-The supabase package SHALL build its clients from a URL and an anon key the caller passes, typed by the Database schema inside the package and returned as the opaque BackendClientType (SUPABASE-30): a browser client that satisfies the backend client provider port of packages/core, and a server client that also takes the caller's cookie methods so the user's session reaches RLS.
+The supabase package SHALL build its clients from a URL and an anon key the caller passes, typed by the Database schema inside the package and returned as the opaque BackendClientType (SUPABASE-30): a browser client that satisfies the backend client provider port of packages/core, and a server client that also takes the caller's cookie store so the user's session reaches RLS. The store is the project's own shape, with no type of the SSR SDK in it: `getAll` returns the request's cookies, and `setAll` takes one object, `{ cookies, headers }`, the cookies to write and the headers the response must carry with them.
 
 **Evidence:** `packages/supabase/src/client.adapter.ts:24-28`, `packages/supabase/src/client.adapter.ts:30-32`, `packages/supabase/src/server.adapter.ts:56-65`
 
@@ -49,6 +49,13 @@ The supabase package SHALL build its clients from a URL and an anon key the call
 - **WHEN** server code calls createSupabaseServerClient
 - **THEN** the SSR SDK creates a client for that project with that key and cookie methods that read that store, and the backend client returned is that SDK client
 - **Test:** `packages/supabase/src/__tests__/server.adapter.test.ts` › "creates the SSR client over the cookie store it is handed"
+
+#### Scenario: the session's cookies are written
+
+- **GIVEN** a server client over a cookie store
+- **WHEN** the SSR SDK sets cookies, with the headers that keep the answer out of a shared cache
+- **THEN** the store's `setAll` is called once, with one object that holds both
+- **Test:** `packages/supabase/src/__tests__/server.adapter.test.ts` › "hands the store the cookies and headers the SDK sets, as one object"
 
 ### Requirement: SUPABASE-03 — A Postgrest error maps to a service code by HTTP status
 

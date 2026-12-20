@@ -9,8 +9,9 @@
 The tooling package SHALL export `runSequentially` from `@app/tooling/run-sequentially`, with its
 types beside it. It takes one object `{ items, run }`. It awaits `run({ item, index })` for each
 item in order, starting the next only after the previous one settles. It resolves to the results
-in item order, and rejects with the first failure, starting no item after it. It is the one way a
-sequence of awaits survives `local/no-loop` (harness/lint-rules, LINT-05).
+in item order, and rejects with the first failure, starting no item after it. It serves the places
+the package's seam names, the tests and the Vitest configs, and the root tooling; app and package
+code chains its awaits in a `reduce` (harness/lint-rules, LINT-05).
 
 **Evidence:** written at apply time, when the code exists.
 

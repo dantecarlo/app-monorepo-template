@@ -5,9 +5,33 @@
 The translator's `t` takes one object, as every function of the template does under LINT-09:
 `t({ key, params })`. The owner decided it on 2026-12-13 at 11:29 (Q7 of the proposal). Only the
 call shape changes: the keys, the values and `has` keep their meaning, and a new scenario holds
-the shape.
+the shape. The entry point exports that object's type, ITranslateParams, with the others, so an
+app's adapter can name it (I18N-10).
 
 ## MODIFIED Requirements
+
+### Requirement: I18N-10 — The entry point exposes the language contract
+
+The i18n package SHALL expose from its entry point LANGUAGE, SUPPORTED_LANGUAGES,
+DEFAULT_LANGUAGE, FALLBACK_LANGUAGE, FORMATTING_LOCALE, RESOURCES and APP_NAME, and the types
+ILocaleResources, LanguageEnumType, SupportedLanguageType, IAppTranslator, ITranslateParams,
+TranslationKeyType and TranslationValuesType.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: an app imports the package
+
+- **GIVEN** an app that depends on the i18n package
+- **WHEN** it imports from the package entry point
+- **THEN** those constants and types are available
+- **Test:** `packages/i18n/src/__tests__/index.test.ts` › "the entry point exposes the language contract and the translator types"
+
+#### Scenario: the catalog shape stays inside the package
+
+- **GIVEN** the entry point, read through the TypeScript checker
+- **WHEN** its exported names are listed, types included
+- **THEN** they are exactly those constants and types, and TranslationKeysType is not among them
+- **Test:** `packages/i18n/src/__tests__/index.test.ts` › "the entry point exports no catalog shape, only the types above"
 
 ### Requirement: I18N-12 — One translator type for both apps
 

@@ -183,7 +183,9 @@ the fix:
 - an array method: `map`, `filter`, `reduce`, `flatMap` or `Array.from`;
 - an early exit through `find`, `some` or `every` (the owner's decision 5);
 - `reduce` for a walk that must visit every element, such as a constant-time comparison;
-- the tooling package's sequential runner for a sequential `await` (TOOLING-23).
+- for a sequential `await`, what the place allows: in app and package code a `reduce` whose every
+  step awaits the one before it, which needs no import; in a test, a Vitest config or the root
+  tooling, the only seam of `@app/tooling`, its sequential runner (TOOLING-23).
 
 It is the one rule over loops; no `no-restricted-syntax` selector repeats it.
 
@@ -204,6 +206,15 @@ It is the one rule over loops; no `no-restricted-syntax` selector repeats it.
 - **WHEN** the rule runs
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/no-loop.cases.mjs` › "an array method or the sequential runner passes"
+- **Test:** `eslint-local-rules/no-loop.cases.mjs` › "awaits chained through a reduce pass, with no import"
+
+#### Scenario: the replacement an app can write
+
+- **GIVEN** two helpers of the fixture app that await in sequence, one through a `reduce` and one
+  through the tooling package's runner
+- **WHEN** ESLint lints both with the whole config
+- **THEN** no rule reports the first, and `local/dependency-seam` refuses the second
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "an app awaits in sequence with a reduce, not with the tooling runner"
 
 ### Requirement: LINT-06 — A module constant lives in a constant file
 
@@ -704,9 +715,10 @@ before the full gate: `pnpm exec eslint <path>` from the repository root, and
 
 ### Requirement: LINT-13 — The scaffolding skills emit code this unit passes
 
-The `component`, `screen`, `service`, `feature`, `store`, `lib`, `modify` and `test` skills SHALL
-hold only TypeScript fences that parse and pass every rule of this unit, so an agent's first write
-from them draws no finding (the owner's answer to Q3, 2026-12-05 09:01).
+The `component`, `screen`, `service`, `feature`, `store`, `lib`, `mock`, `modify` and `test` skills
+SHALL hold only TypeScript fences that parse and pass every rule of this unit, so an agent's first
+write from them draws no finding (the owner's answer to Q3, 2026-12-05 09:01; `mock` writes code as
+the other eight do, so it is held too).
 
 Each such fence SHALL name, in its first line, the file it belongs to: a comment holding its path
 with the skill's placeholders. The golden test SHALL fill the placeholders with a sample name, lint
@@ -715,9 +727,9 @@ fragment that is no whole file is fenced as `text`, never as TypeScript.
 
 **Evidence:** written at apply time, when the code exists.
 
-#### Scenario: the eight skills
+#### Scenario: the nine skills
 
-- **GIVEN** the eight scaffolding skills of this repository
+- **GIVEN** the nine scaffolding skills of this repository
 - **WHEN** the golden test fills and lints every TypeScript fence
 - **THEN** every fence parses and has no finding of this unit's rules
 - **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "every scaffolding skill fence passes the hardening rules"

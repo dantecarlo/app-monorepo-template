@@ -209,6 +209,10 @@ The owner approved the three recommendations on 2026-12-05 at 09:01:
   `repeat({ bound, step })` for a scanner that must step. Asked whether `repeat`, a named helper
   that holds the iteration, may stay under the ruling of 2026-12-15 against wrapping iteration
   in a helper, he answered on 2026-12-17 at 21:30 (translated from Spanish): "yes, it stays".
+  That ruling is the owner's of 2026-12-15, between 22:13 and 22:16, given for Certifipago and
+  relayed by its architect (translated from Spanish): declarative code with `map`, `filter`,
+  `reduce`, `flatMap` and `forEach`, never a `for`, a `while` or an index loop, and "no helper
+  functions to wrap iteration". `docs/code-standards.md` § 1.1 states it.
 - **Q9, a hook's entry.** `claude-hook.mjs`, the entry of each agent hook, imports no module at
   its top, so a module that fails to load cannot crash it before the `try` that turns a crash
   into a refusal and let the call through; moving its constants to a constant file would add
@@ -241,7 +245,7 @@ The rule files this change writes, which its `approval.json` lists on the owner'
   hardening rules rewrites (a `let`, a loop, a constant or a parameter list).
 - the contracts: `.agents/contracts/gates.json`, `.agents/contracts/architecture.json`, and
   `.agents/contracts/dependencies.json` for the tooling package's new export.
-- `.claude/skills/**`: the eight scaffolding skills, `arch`, the four skills whose fences the
+- `.claude/skills/**`: the nine scaffolding skills, `arch`, the four skills whose fences the
   sweep cannot read, and the skills' `.mjs` files the hardening rules reach.
 - `AGENTS.md`, for the LAW.
 - `template.manifest.json` and `knip.json`, for the owners and entries of the new files.
@@ -257,6 +261,9 @@ constant file and its test live under `scripts/`.
 - `openspec/specs/harness/dependency-seams/spec.md`: modified SEAM-09
 - `openspec/specs/packages/tooling/spec.md`: added TOOLING-23
 - `openspec/specs/packages/i18n/spec.md`: modified I18N-12, the translator's `t` takes one
-  object (Q7)
+  object (Q7); modified I18N-10, the entry point also exports that object's type,
+  `ITranslateParams`
+- `openspec/specs/packages/supabase/spec.md`: modified SUPABASE-02, the server client takes the
+  project's own cookie store, whose `setAll` takes one object, `{ cookies, headers }`
 - `openspec/specs/harness/write-guard/spec.md`: modified GUARD-03, a hook body that cannot load
   is refused to everyone (Q9)
