@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-19 at `33660cdb`
+> **Verified against the code:** 2026-12-19 at `798df9fa`
 
 ## Purpose
 
@@ -74,7 +74,7 @@ cannot be read holds its child. On POSIX every start time SHALL be read in UTC, 
 back never reads as older than its parent.
 
 **Evidence:** `scripts/agent-harness/reaper/plan.constant.mjs:7`,
-`scripts/agent-harness/reaper/plan.mjs:142-147`, `scripts/agent-harness/reaper/plan.mjs:170-178`,
+`scripts/agent-harness/reaper/plan.mjs:150-155`, `scripts/agent-harness/reaper/plan.mjs:178-186`,
 `scripts/agent-harness/reaper/platform.mjs:63-91`
 
 #### Scenario: a dead parent
@@ -132,7 +132,7 @@ that only starts like one, `--watch-preserve-output` among them, starts no watch
 skipped like any other flag; a candidate tree that holds a process in watch mode SHALL be kept,
 with its reason.
 
-**Evidence:** `.agents/contracts/process-reaper.json:5-146`, `scripts/agent-harness/reaper/plan.constant.mjs:15-47`, `scripts/agent-harness/reaper/plan.mjs:53-143`, `scripts/agent-harness/reaper/plan.mjs:186-198`, `scripts/agent-harness/reaper/plan.mjs:255`, `scripts/agent-harness/reaper/plan.mjs:266-317`
+**Evidence:** `.agents/contracts/process-reaper.json:5-146`, `scripts/agent-harness/reaper/plan.constant.mjs:15-47`, `scripts/agent-harness/reaper/plan.mjs:53-151`, `scripts/agent-harness/reaper/plan.mjs:194-206`, `scripts/agent-harness/reaper/plan.mjs:256`, `scripts/agent-harness/reaper/plan.mjs:267-318`
 
 #### Scenario: the whole tree goes
 
@@ -224,7 +224,7 @@ wrappers aside, it has exactly one child and that child matches a family or is s
 itself, and nothing in its own command line ever makes it one.
 
 **Evidence:** `.agents/contracts/process-reaper.json:126-145`,
-`scripts/agent-harness/reaper/plan.mjs:180-185`, `scripts/agent-harness/reaper/plan.mjs:196-212`
+`scripts/agent-harness/reaper/plan.mjs:188-193`, `scripts/agent-harness/reaper/plan.mjs:204-220`
 
 #### Scenario: the wrapper of an npx server
 
@@ -266,8 +266,8 @@ unreadable age. The spare list names the shared MCP proxy however it is launched
 no spared process is ever a candidate itself.
 
 **Evidence:** `.agents/contracts/process-reaper.json:147-187`,
-`scripts/agent-harness/reaper/plan.constant.mjs:49-55`, `scripts/agent-harness/reaper/plan.mjs:132-137`,
-`scripts/agent-harness/reaper/plan.mjs:232-255`
+`scripts/agent-harness/reaper/plan.constant.mjs:49-55`, `scripts/agent-harness/reaper/plan.mjs:140-145`,
+`scripts/agent-harness/reaper/plan.mjs:233-256`
 
 #### Scenario: its own ancestry
 
