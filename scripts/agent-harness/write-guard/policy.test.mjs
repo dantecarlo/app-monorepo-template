@@ -163,6 +163,7 @@ test('a .git anywhere below a checkout root is a rule path, whatever the policy 
   'scripts/manifest-owners.mjs',
   'scripts/manifest-owners.constant.mjs',
   'scripts/template-identity.mjs',
+  'scripts/template-identity.constant.mjs',
   '.agents/agents/validator.agent.md',
   '.claude/agents/validator.md',
   '.husky/pre-commit',

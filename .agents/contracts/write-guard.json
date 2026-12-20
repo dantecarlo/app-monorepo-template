@@ -93,6 +93,10 @@
       "glob": "scripts/template-identity.mjs",
       "what": "the reader of whether a checkout is the template, which decides which checks run"
     },
+    {
+      "glob": "scripts/template-identity.constant.mjs",
+      "what": "the constants of the reader of whether a checkout is the template"
+    },
     { "glob": ".husky/**", "what": "a git hook" },
     { "glob": ".github/workflows/**", "what": "a CI workflow" }
   ]
