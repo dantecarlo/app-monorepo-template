@@ -3,7 +3,7 @@
 > **Governs:** `scripts/agent-harness/write-guard`, `.agents/contracts/write-guard.json`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-19 at `5604f728`
+> **Verified against the code:** 2026-12-19 at `285395f6`
 
 ## Purpose
 
@@ -146,7 +146,7 @@ a folder that holds rule files, and, written by a Bash or PowerShell command, an
 itself (`openspec/changes/<change>`, the archive folder apart): created, copied, moved, poured or
 extracted into, or removed whole, since a record inside it is never seen by name.
 
-**Evidence:** `.agents/contracts/write-guard.json:4-8`, `scripts/agent-harness/write-guard/policy.constant.mjs:20-52`, `scripts/agent-harness/write-guard/policy.mjs:92-130`, `scripts/agent-harness/write-guard/policy.mjs:184-194`, `scripts/agent-harness/write-guard/globs.mjs:209-237`, `scripts/agent-harness/write-guard/approvals.mjs:87-103`, `scripts/agent-harness/write-guard/approvals.mjs:296-313`, `scripts/agent-harness/write-guard/approvals.mjs:328-336`
+**Evidence:** `.agents/contracts/write-guard.json:4-8`, `scripts/agent-harness/write-guard/policy.constant.mjs:20-52`, `scripts/agent-harness/write-guard/policy.mjs:92-130`, `scripts/agent-harness/write-guard/policy.mjs:184-194`, `scripts/agent-harness/write-guard/globs.mjs:211-239`, `scripts/agent-harness/write-guard/approvals.mjs:87-103`, `scripts/agent-harness/write-guard/approvals.mjs:296-313`, `scripts/agent-harness/write-guard/approvals.mjs:328-336`
 
 #### Scenario: a file of the guard
 
