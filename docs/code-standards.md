@@ -76,6 +76,13 @@ Every binding is a `const`, and no loop statement is written: an expression
 states the intent. This holds in every file, tests and the root tooling
 included (harness/lint-rules LINT-04, LINT-05).
 
+The owner ruled on 2026-12-15 (translated from Spanish): declarative code with
+`map`, `filter`, `reduce`, `flatMap` and `forEach`, never a `for`, a `while` or
+an index loop, and "no helper functions to wrap iteration". So a loop does not
+move into a helper that hides it. Two named helpers stay: the write guard's
+`repeat`, on the owner's word of 2026-12-17, and the tooling package's
+`runSequentially` below, approved with TOOLING-23. Review holds this part.
+
 **No `let`, no `var`** (`local/no-let`, `no-var`). A value is bound once, with
 an expression; state that changes lives in a const holder or a closure.
 `local/no-let` fixes a `let` that is never written again to `const` by itself.
@@ -137,7 +144,16 @@ const sum = Object.values(totals).reduce((total, value) => total + value, 0)
 // ❌ wrong — awaits in sequence
 for (const url of urls) await download({ url })
 
-// ✅ correct — the one sequential runner of the tooling package
+// ✅ correct in app and package code — each step awaits the one before it
+await urls.reduce(async (previous, url) => {
+  await previous
+  await download({ url })
+}, Promise.resolve())
+```
+
+```ts
+// ✅ correct in a test, a Vitest config or the root tooling, the only places
+// whose seam lets `@app/tooling` in — the one sequential runner
 import { runSequentially } from '@app/tooling/run-sequentially'
 
 await runSequentially({ items: urls, run: ({ item }) => download({ url: item }) })
@@ -156,7 +172,8 @@ const poll = async () => (isReady() ? undefined : wait({ ms: POLL_MS }).then(pol
 it was — see `hmacHexSignature.helper.ts` and the origin-guard adapter.
 
 **Check one file** before the full gate: `pnpm exec eslint <path>` from the
-repository root runs every rule of this file on it.
+repository root runs every lint rule that reaches it: the whole set in an app
+or a package, and the hardening rules alone in the root tooling and `e2e/`.
 
 ---
 
@@ -338,16 +355,30 @@ export type StatusType = (typeof STATUS)[keyof typeof STATUS]
 
 **Every module constant lives in a constant file** (`local/constant-placement`):
 a module-scope `const` that holds a fixed value lives in a `*.constant.ts`, a
-`*.constant.mjs` beside a script, or a `*.style.ts`. A fixed value is a data
-literal (a literal that holds a call included), an alias of a constant, an
-expression of constants, a path built from constants and `import.meta.url`, or
-a `Set` or `Map` of constants. A call result, a property of a call result, a
-function, and an object that holds a function are made at run time and stay
-where they are. An import is read by its name: a camelCase or PascalCase one is
-behaviour, so an object of imported functions is too. A test keeps its
-fixtures, and a framework reads its route constants (`metadata`, `viewport`,
-`revalidate`, `dynamic`, Expo's `unstable_settings`) by name from the exports
-of its route files (`page`, `layout`, `route`, `_layout`…), where they stay.
+`*.constant.mjs` beside a script, or a `*.style.ts`. One classifier reads every
+`const` for this rule and for `local/constant-case` (§4):
+
+- **A fixed value**: a data literal, one that holds a call or a value made at
+  run time included; an alias of a constant; an expression or a template of
+  constants only; `Object.freeze`, `JSON.stringify` or `String.raw` of
+  constants; a path built from constants and `import.meta.url`; a `Set`, `Map`,
+  `URL` or `RegExp` whose every argument is a constant; and a value read from a
+  JSON import.
+- **Behaviour**: a function, and an object or an array that holds one anywhere.
+- **State**: a binding the module writes into after binding it (`list.push(…)`,
+  `map.x = …`), a `{ current }` holder among them.
+- **Made at run time**: any other call result, and a property of one.
+- **An import** is read by its name, since its module is not: an ALL_CAPS one,
+  an enum, and anything from a constant file or a JSON module is a constant; a
+  camelCase or PascalCase one is behaviour, so an object of imported functions
+  is too; a name in neither case, such as the font asset `Inter_400Regular`,
+  says nothing, and leaves its object a constant.
+
+Only a fixed value moves. The rule does not judge a test, its fixtures or the
+test infrastructure under `src/test/`, which keep their own; a constant inside a
+function; or a constant a framework reads by name from the exports of its route
+file (`metadata`, `viewport`, `revalidate` or `dynamic` of a `page` or a
+`layout`, `config` of the middleware, `unstable_settings` of an Expo `_layout`).
 
 ```ts
 // ❌ wrong — retry.helper.ts
@@ -400,6 +431,10 @@ that holds a fixed value, as §3.1 defines it, is named in `ALL_CAPS`, a `Set` o
 a `{ current }` holder, a function) is named in camelCase, or PascalCase for a
 component. The rule renames a binding no other module imports, with its
 references; an exported one gets a suggestion, since its importers change too.
+It reads tests as well. It does not judge a `declare const`, which holds only a
+type; a framework name in its route file (§3.1); an export of a vendor stand-in
+(`src/test/mocks/`, `__mocks__/`), whose names are the vendor's; a destructured
+binding; or a name inside a function.
 
 ```ts
 // ❌ wrong
@@ -433,17 +468,30 @@ const double = ({ value }: IDouble) => value * 2
 A positional parameter stays only where its caller dictates the signature:
 
 - **by callee**: a callback handed to an array, iterator or promise method, to
-  `replace` or `replaceAll`, to `sort` or `toSorted`, as the body of a
-  `test.each` row, or to an event emitter's `on`, `once` or `addEventListener`;
+  `Array.from`, to `replace` or `replaceAll`, to `sort` or `toSorted`, to a test
+  function, the body of a `test.each` row included, to an event emitter's `on`,
+  `once`, `off` or `addEventListener`, to a stream's `write`, to a timer, or to
+  `new Promise`, `new Proxy` or an observer;
 - **by JSX attribute**: a function that is the value of a JSX attribute, such
   as `onChangeText={(text) => …}`;
-- **by a package's type**: a function typed by, or handed to, something a
-  package exports, in a file inside that package's seam of
-  `.agents/contracts/dependencies.json`, such as a cookie adapter of
-  `@supabase/ssr` or an ESLint rule's `create(context)`;
-- **by the language or the framework**: a type predicate, a setter, and a
-  function a framework reads by name from the exports of its route file, such
-  as `GET` of a `route.ts`.
+- **by a package's type or call**: a function typed by a package's type (a
+  TypeScript annotation, or a JSDoc `@type {import('<package>')…}`), handed to a
+  call of something a package exports or of a binding annotated with a
+  package's type, or returned by such a function, such as a cookie adapter of
+  `@supabase/ssr` or an ESLint rule's `create(context)`. A package of ours,
+  `@app/*`, dictates nothing. Which file may import a package is
+  `local/dependency-seam`'s to say (§23), not this rule's;
+- **by use**: a function bound to a name whose every use is one of those places;
+- **by the language**: a type predicate (`value is T`), and a setter;
+- **by the framework**: a function a framework reads by name from the exports of
+  its route file, such as `GET` of a `route.ts` or `middleware`;
+- **by a class**: a method of a class that extends a package's class, or that
+  stands where its caller dictates it, such as one a `vi.mock` factory returns;
+- **by stand-in**: every function of a vendor stand-in, under `src/test/mocks/`
+  or a `__mocks__/`, whose signatures are the vendor's.
+
+A callback of our own wrapper is ours, so it takes one object:
+`onSuccess: ({ params, result }) => …`.
 
 ```ts
 // ✅ correct — the callee dictates both
@@ -827,13 +875,13 @@ Every catalog value must be non-empty and keep its ICU MessageFormat braces
 so the structural check is brace balance, not a `{{` scan.
 
 The catalog key type is the shape of the English catalog, the catalog of the
-default and fallback language, and `resources` is typed by it: a catalog that
+default and fallback language, and `RESOURCES` is typed by it: a catalog that
 lacks a key of the English one fails typecheck.
 
 <!-- region i18n -->
 > Status: **cross-locale key parity is enforced** by
 > `packages/i18n/src/locales/__tests__/resources.constant.test.ts` inside `pnpm validate`:
-> it compares every catalog of `resources` with every other and needs one per supported
+> it compares every catalog of `RESOURCES` with every other and needs one per supported
 > language. Key **casing** and brace balance are not yet enforced. Tracked in §21.
 
 <!-- endregion i18n -->
@@ -1059,8 +1107,10 @@ config, a workflow or a doc.
 > declares no open migration, so it refuses any entry (decision 51, F59). See
 > `docs/harness.md`.
 
-> Status: **not in place.** Packages lint with `eslint .` — no
-> `--max-warnings 0`, no `reportUnusedDisableDirectives`. Tracked in §21.
+> Status: **partial.** Every app and package lints with `eslint .`, with no
+> `--max-warnings 0`, so a rule at `warn` does not fail it. No comment can
+> switch a rule off (`noInlineConfig`, below), so there is no disable comment to
+> report as unused. Tracked in §21.
 
 ---
 
@@ -1104,12 +1154,12 @@ This table exists so that difference is visible.
 | §1.2 No comment by default; one that disagrees with its code is fixed or deleted | review | no check compares what a comment claims with what its code does; `qa-ticket` reads each comment of a pull request against its code before the merge; the [code quality loop](code-quality-loop.md) scores it as Q8 and turns a repeat into a proposed check |
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
 | §3 File suffixes            | lint          | `check-file/filename-naming-convention`                             |
-| §3.1 Type placement         | lint          | `local/type-placement` on every TypeScript file; a `.d.ts` is a type file |
+| §3.1 Type placement         | lint          | `local/type-placement` on every TypeScript file; a `.d.ts` is a type file; not an inline object type (`({ a }: { a: string }) =>`), a JSDoc `@typedef` or a class, which review reads |
 | §3.1 Constant placement     | lint          | `local/constant-placement`: a module constant the classifier calls one (LINT-06) outside a `*.constant.*` or `*.style.ts` file; not a test or its fixtures, nor a framework name in its route file |
 | §3 A file's suffix is one its layer allows | script | `verify:architecture`; not covered: `app/` and `test/`, named by their frameworks |
 | §3 A provider is a view with its test | lint + script | `check-file` and the view overrides on `*.provider.tsx`; `verify:tests` reports a provider with no test |
 | §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention` + `local/constant-case`      |
-| §5 Single-object params     | lint          | `local/single-object-params` at `error`, tests, the root tooling and `e2e/` included; a shape another API dictates is read from the callee, the JSX attribute, or a package's type |
+| §5 Single-object params     | lint          | `local/single-object-params` at `error`, tests, the root tooling and `e2e/` included; a shape another API dictates is read from the callee, the JSX attribute, or a package's type; not a method of ours that shares a language method's name, matched by name on any receiver (`api.map(…)`), a function of a stand-in folder, exempt by its path, or `({ ...rest })`, which names no field |
 | §6 Service + adapter paired | script + test | `verify:pairing` (and `:test`): every domain folder of `src/services/` PascalCase, with its barrel, a service and each service's adapter |
 | §6 One service layer        | script + test | `verify:pairing` (and `:test`): a folder named `services` anywhere under `src/screens/` fails, with no allowlist; not a `*.service.ts` outside any `services` folder, or a service that imports a screen's files, which review reads |
 | §6 A service is one runner call | lint      | `local/service-calls-runner` on `apps/*/src/**/*.service.ts`: a `throw`, a `try`, an `AppError` or `Error` it builds, an `if` or `?:` whose test reads an `error`; not whether the descriptor it names is the right one, or a service outside the apps, which review reads |
@@ -1133,7 +1183,7 @@ This table exists so that difference is visible.
 | Product events: the tier, a boolean or date named for what it holds, a personal value under a neutral key | review | the `product-analytics` skill; no rung reads what an event means or what a value holds at run time |
 | §15 English everywhere      | script        | `verify:english` (allowlist: §20 exception); identifier lint `warn` |
 | §15 Copy via the translator | lint + types  | `local/dependency-seam` keeps the runtimes in `src/lib/i18n/`; `TranslationKeyType` refuses a key the catalog lacks |
-| §15.1 i18n catalogs         | test + types  | `resources.constant.test.ts` + typed `resources` — casing not yet   |
+| §15.1 i18n catalogs         | test + types  | `resources.constant.test.ts` + typed `RESOURCES` — casing not yet   |
 | §16 Conventional commits    | hook + CI     | `commitlint` on `commit-msg`, and the CI job `commitlint` over the commits of a pull request; not a message its default ignores pass (`Merge`, `Revert`, `fixup!` and the like) |
 | §17 Loading, empty and error states | lint | `local/data-state-contract`, under `apps/*/src/components/` and `apps/*/src/screens/`: an interface or object type with two or more of `isLoading`, `isError` and `isEmpty`, and a component whose props declare a `DataStateType` it hands to no element; not a props type declared outside the app and `@app/ui-contracts`, nor a state handed to a hook or a call, nor whether the fallback a block passes fits it, which review reads |
 | §17 The rest of the per-feature DoD | review | — |
@@ -1163,7 +1213,7 @@ This table exists so that difference is visible.
 | No invisible Unicode        | script        | `verify:unicode-safety` — no zero-width, direction, tag or filler character in a tracked text file; the emoji joiner only in the i18n catalogs |
 | CI actions pinned           | script        | `verify:workflow-pins` — every `uses:` a full commit SHA; local and `docker://` exempt; not whether the SHA is the tag its comment names |
 | CI workflows hardened       | script + test | `verify:workflow-hardening` (and `:test`): every workflow under `.github/workflows/` pins every `uses:` (the check of `verify:workflow-pins`), declares a top-level `permissions:` with no write scope and a `permissions:` on every job, each a block of scopes at `read`, `write` or `none`, or `{}`, never `read-all` or `write-all`; a `pull_request_target` workflow checks out no pull request head (an `actions/checkout` `ref` or `repository` naming the head, its fork or a `refs/pull/` ref, `gh pr checkout` or a fetched pull ref in a script); no `run:` script holds `${{ github.event.* }}` or `${{ github.head_ref }}`; a line the gate cannot read is refused; not whether a scope is one the job needs, an untrusted value reaching a script through a step output, `inputs.*`, an `eval` of an `env:` value or `actions/github-script`, a `workflow_run` or `issue_comment` workflow that checks out a pull request, a head fetched by another action, YAML anchors and aliases, a composite action's `action.yml`, or a workflow shown in a doc |
-| No markup from data         | lint          | `local/no-dynamic-inner-html`, over `apps/*/**` and `packages/*/**` by pattern, tests included: the value of a `dangerouslySetInnerHTML`, a JSX attribute or an object key (the props of `createElement`), is built only from literals, template literals, operators and choices over constants, arrays and objects written in place, `.join` and `JSON.stringify` of constants, a `const` of those (an array or object behind a name only `as const`), an imported ALL_CAPS name (§4), an enum member or a member read by a constant key; a prop, state, a parameter, a `let`, a global, any other call (a sanitizer included) and any other import are refused, with no exception list; not what an imported ALL_CAPS constant's module computes, which the naming rule (§4) and review hold, a prop spread onto an element, which `react/jsx-props-no-spreading` refuses outside `ui/`, nor `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` |
+| No markup from data         | lint          | `local/no-dynamic-inner-html`, over `apps/*/**` and `packages/*/**` by pattern, tests included: the value of a `dangerouslySetInnerHTML`, a JSX attribute or an object key (the props of `createElement`), is built only from literals, template literals, operators and choices over constants, arrays and objects written in place, `.join` and `JSON.stringify` of constants, a `const` of those (an array or object behind a name only `as const`), an imported ALL_CAPS name (§4), an enum member or a member read by a constant key; a prop, state, a parameter, a `let`, a global, any other call (a sanitizer included) and any other import are refused, with no exception list; not what an imported ALL_CAPS constant's module computes, which the naming rule (§4) and review hold, a prop spread onto an element, which `local/no-jsx-spread` refuses in every file, `ui/` included, nor `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` |
 | Every skill findable        | script        | `verify:skill-frontmatter` — frontmatter parses, `name` is the folder, description within 1,024 characters with `USE WHEN:` and `DO NOT USE:` (vendored skills: parse, name and length only); not whether the triggers are the right ones |
 | No skill names a downstream project | script | `verify:skill-neutrality` — no file under `.claude/skills/` names a name `.agents/contracts/downstream-projects.json` declares, as a whole word in any case; not a name spelled another way, a project's domain vocabulary, or a project described without its name, which review reads |
 | `AGENTS.md` fits Codex      | test          | `codex-budget:test` — CRLF bytes within `project_doc_max_bytes`     |
@@ -1177,7 +1227,7 @@ This table exists so that difference is visible.
 | Every agent names its grader | script       | `verify:agent-context` (and `:test`) — every agent has a `gradedBy` in `.agents/agent-context.json` naming skills that exist, a `writes` that is true or false, a well-formed `surface` if any, and no other key, and no entry outlives its agent; not whether the skill is the right grader, whether `writes` is the right one, or that its evals ever ran |
 | Harness settings in one file | script     | `verify:harness-config` (and `:test`) — `.agents/harness.config.json` holds only the sections and settings `.agents/contracts/harness-config.schema.json` declares, each a value it allows, every list item one its `items` allows, no text shorter than its `minLength`, and every required one there, the project's `identity` among them, and neither file gives a key twice in one object; the schema uses only keywords the gate reads, `additionalProperties` only as `true` or `false`, and every object outside an `if`, `then` or `else` sets it to `false`, so every key the config holds is one the schema declares; not whether a setting is the right one for the project, whether `identity` names this project rather than the template, or whether the tree agrees with it |
 | Heavy gates within the machine's budget | script + test + review | `gate:budget` (`gate:budget:test`, `docs/harness.md` §3h): one more heavy gate may start only while fewer of the command lines `gateBudget.commands` matches run on the machine than `gateBudget.maxGates`, a push and the validation it spawns counted as one, and the available memory reaches `gateBudget.freeMemoryGB`; a budget out of range, a config or a process list it cannot read each refuse; the architect runs it before each gate turn (`ticket-flow` rule 9), which review holds; not a turn granted whose gate has not started, a heavy command no pattern matches, a gate on another machine, or a session that starts a gate with no turn |
-| `AGENTS.md` LAWs            | review        | — no gate reads a LAW; the two below have an agent hook too         |
+| `AGENTS.md` LAWs            | review        | one test reads a LAW: `verify:no-force:test` holds the sweep's exceptions to the ones `AGENTS.md` registers; the two below have an agent hook too |
 | LAW: a rule is not edited to fit the work | agent hook + review | the write guard (`write-guard:test`, `docs/harness.md` §3f): in Claude Code, an Edit, Write, NotebookEdit, Bash or PowerShell write of a rule file of `.agents/contracts/write-guard.json` asks the human, the main session included, and a read-only agent is refused; while an approved SDD change is open, a rule file its `approval.json` lists is judged as any other path, never one the policy marks `"approvable": false`, and a Bash or PowerShell write of an SDD change folder itself asks, so a change copied in or moved back from the archive cannot plant a record; `write-guard:approval` checks one record; Bash globs, braces, folders written by name, git subcommands that rewrite the tree and programs the guard does not know are read too, a command the guard cannot read asks only when it names a rule path, and a call past its 5 s deadline is refused or asked, never let through; not the inside of a script, a rule path a command builds, a command that rewrites rule files without naming one (`git reset --hard`, `rm -rf .`), an `approval.json` a git merge, pull, rebase, cherry-pick, apply or stash pop brings from a commit, a patch or the stash, perl, ruby and git writes the guard does not list, PowerShell writes other than its write cmdlets, Codex, OpenCode or Copilot, which run no adapter yet, a mistake inside a file an open approval lists, or why a rule changed, which review reads |
 | LAW: a check is never forced or skipped | agent hook + script + test + review | `verify:no-force`, over every tracked script, git hook, CI workflow, JSON config, shell fence of a doc, and JavaScript and TypeScript file, skipped tests included; the no-force hook (`no-force:test`, `docs/harness.md` §3j): in Claude Code, a Bash or PowerShell command that passes `--force`, `--force-with-lease`, any `--force-*` or `-Force` on any tool, `--no-verify`, `taskkill /F`, `rm` with an `f` among its short options, `HUSKY=0`, or a git short option that forces or skips (`-f` of add, clean, fetch, mv, push, rm, tag and worktree, `commit -n`, `branch -D`, `-M` and `-C`, `checkout -B`, `switch -C`, `--discard-changes`) is refused with a reason that names the LAW, through a wrapper, a group, a pipeline and a substitution too; it fails closed, refusing every call while it is broken; `updaters:run:test` proves no git, gh or shell call of the updaters' runner forces or skips, or passes a `+` refspec; not a short `-f` outside git, `rm` and taskkill, or a git letter outside its table (`rebase -f`, `submodule -f`, `worktree add -B`); a `+refspec` push; `bash -c`, `cmd /c`, xargs, an alias, a variable or a PowerShell splat or abbreviated `-Fo`; Codex, OpenCode or Copilot, which run no adapter yet |
 | `AGENTS.md` Router          | script        | `verify:router-coverage` — every "Load skill" cell a shipped skill, every skill a row, every "Validated by" script one `package.json` defines; not whether a row routes the right requests, which review reads |

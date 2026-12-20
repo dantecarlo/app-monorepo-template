@@ -716,12 +716,15 @@ quietly: `.claude/settings*.json`, `.agents/agent-context.json`,
 `.agents/hooks.json`, the agent sources and projections (`.agents/agents/**`,
 `.claude/agents/**`: renaming the validator would drop its policing), the
 guard's code and the modules it loads (`scripts/manifest.mjs`, whose glob
-reader it uses, and `scripts/manifest-owners.mjs`), `.husky/**`,
+reader it uses, and `scripts/manifest-owners.mjs`, each with its constants:
+`scripts/manifest.constant.mjs` and `scripts/manifest-owners.constant.mjs`),
+`.husky/**`,
 `.github/workflows/**`, and the user-level `~/.claude/settings.json` and
 `~/.claude/settings.local.json`, where `disableAllHooks` switches every hook
 off; `.agents/harness.config.json`, whose `delivery.mergePolicy: low-risk` lets
-an agent merge without asking (3h); and `scripts/template-identity.mjs`, which
-reads whether a checkout is the template and so decides which checks run.
+an agent merge without asking (3h); and `scripts/template-identity.mjs` with
+its constants, `scripts/template-identity.constant.mjs`, which read whether a
+checkout is the template and so decide which checks run.
 `package.json` is not one. A glob reads as
 the manifest's do, with letter
 case ignored, against the path relative to EVERY checkout that holds the file,
@@ -1546,7 +1549,7 @@ was being broken with nothing to notice.
 | `local/no-empty-id-fallback`         | `apps/*/src/**`                | §14 — an id not known yet stays undefined, never `''` |
 | `local/seam-type-vendor-free`        | `apps/*/src/lib/**/*.type.ts`  | §23 — a seam's public types import no vendor |
 | `local/no-let`, `no-var`             | everywhere, the root tooling included | §1.1 — a value is bound once          |
-| `local/no-loop`                      | everywhere, the root tooling included | §1.1 — an array method, or `runSequentially` for awaits in order |
+| `local/no-loop`                      | everywhere, the root tooling included | §1.1 — an array method; awaits in order through a `reduce`, or `runSequentially` in tests and tooling |
 | `local/constant-placement`           | everywhere, the root tooling included | §3.1 — a module constant lives in a `*.constant.*` file |
 | `local/constant-case`                | everywhere, the root tooling included | §4 — `UPPER_CASE` for a fixed value, camelCase for behaviour |
 | `local/type-placement`               | every TypeScript file          | §3.1 — a type lives in a `*.type.ts`         |

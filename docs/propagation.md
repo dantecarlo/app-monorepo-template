@@ -239,10 +239,19 @@ The rules that hold every file to one standard, with no exclusion and no
 allowlist (`docs/code-standards.md` §1.1, §3.1, §4, §5, §9, §11 and §20). Take
 them in this order:
 
-1. Copy `eslint-local-rules/`, `eslint.config.mjs`, `eslint.rules.mjs`,
-   `scripts/verify-no-force.*`, the `lint:tooling` script of `package.json`,
-   which lints `e2e/` too, and the steps `lint:tooling`, `verify:no-force` and
-   `verify:no-force:test` of `.agents/contracts/gates.json`.
+1. Copy these together, and give each file its owner in `template.manifest.json`,
+   the new `*.constant.mjs` beside each script included, or
+   `verify:manifest:coverage` fails:
+   - `eslint-local-rules/`, `eslint.config.mjs`, `eslint.rules.mjs` and
+     `scripts/eslint-config.detect.mjs`, which the config imports;
+   - `scripts/verify-no-force.*` and what it imports: the whole folders
+     `scripts/agent-harness/no-force/`, `scripts/agent-harness/write-guard/` and
+     `scripts/gate/`, `scripts/workflow-yaml.*` and `scripts/git-free-env.*`;
+   - `run-sequentially.mjs` and its types of `packages/tooling/src/`, with its
+     entry in the `exports` of `packages/tooling/package.json`;
+   - the root scripts `lint:tooling`, which lints `e2e/` too, `verify:no-force`
+     and `verify:no-force:test`, and their steps in
+     `.agents/contracts/gates.json`.
 2. In `HARDENING_RULES` of `eslint-local-rules/rule-sets.constant.mjs`, keep only
    the rules the project already passes. Lint one package at a time with the
    others turned on from the command line, and fix the code it names:
@@ -250,6 +259,23 @@ them in this order:
 3. Turn a rule on once the whole repository passes it. Each message names the
    fix and the file it goes to, and links its recipe.
 4. Copy the scaffolding skills last: their golden test needs every rule on.
+
+What changes the moment these files land, before any rule is turned on:
+
+- `noInlineConfig` in `eslint.config.mjs` stops every disable comment of the
+  project at once, whatever rule it names. List them first
+  (`git grep -n eslint-disable`): each finding they hid reports in the same run.
+- `verify:structure` reads a `helper` key from the `block` of every layer of
+  `.agents/contracts/architecture.json` (ARCH-11), and calls a contract without
+  it malformed. Name the helper, or write `null` for any number.
+- A gate's companion exports `cases`, no longer `CASES`.
+- A hook of the write guard or the no-force folder whose body cannot load
+  refuses everyone, the main session included (GUARD-03), so copy each folder
+  whole.
+- `.agents/contracts/write-guard.json` gained `scripts/manifest.constant.mjs`,
+  `scripts/manifest-owners.constant.mjs` and
+  `scripts/template-identity.constant.mjs`, the constants of files it already
+  held. Add them with the files.
 
 What changes its name or its shape:
 
@@ -271,7 +297,7 @@ What changes its name or its shape:
 | `Button`, `Chip`, `IconButton`, `GlassCard` and `AuthField` of the web's `ui/`, which handed any DOM prop on | only the props each `*.type.ts` names, since nothing is spread: add the one you need there. TypeScript refuses an unnamed prop, but not one with a hyphen: an `aria-*` or `data-*` the type does not name compiles and is dropped with no error |
 | `ITEMS_QUERY_KEYS`                                 | `itemsQueryKeys`: an object that holds functions is behaviour, imported ones included |
 | `plugins: { local: localRules }` in each rule set of `eslint-local-rules/rule-sets.constant.mjs` | `eslint.config.mjs` registers `local` and `vitest` once for every file; a config that takes one rule set alone registers the plugin itself |
-| An `await` inside a loop                           | `runSequentially` of `@app/tooling/run-sequentially`         |
+| An `await` inside a loop                           | a `reduce` that awaits the step before it (`docs/code-standards.md` §1.1); in a test, a Vitest config or the root tooling, `runSequentially` of `@app/tooling/run-sequentially` |
 
 <!-- region i18n -->
 
