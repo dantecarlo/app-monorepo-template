@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-19 at `a63b72e3`
+> **Verified against the code:** 2026-12-19 at `9ac44173`
 
 ## Purpose
 
@@ -489,8 +489,8 @@ naming a workspace. Every block SHALL register the plugins it needs, so an app a
 - `local/dependency-seam` at `error`: every JavaScript and TypeScript file of `apps/*/**` and
   `packages/*/**`.
 
-**Evidence:** `eslint.config.mjs:265-274`, `eslint.config.mjs:317-320`, `eslint.config.mjs:359-377`,
-`eslint.config.mjs:391`, `eslint.config.mjs:393`, `eslint-local-rules/rule-sets.constant.mjs:307-316`, `eslint.rules.mjs:75-83`, `eslint.rules.mjs:91-95`, `eslint-local-rules/rule-sets.constant.mjs:558-565`, `eslint-local-rules/rule-sets.constant.mjs:574-601`, `eslint-local-rules/style-positioning.constant.mjs:282-288`,
+**Evidence:** `eslint.config.mjs:268-277`, `eslint.config.mjs:320-323`, `eslint.config.mjs:362-380`,
+`eslint.config.mjs:394`, `eslint.config.mjs:396`, `eslint-local-rules/rule-sets.constant.mjs:305-314`, `eslint.rules.mjs:75-83`, `eslint.rules.mjs:91-95`, `eslint-local-rules/rule-sets.constant.mjs:555-561`, `eslint-local-rules/rule-sets.constant.mjs:571-598`, `eslint-local-rules/style-positioning.constant.mjs:282-288`,
 `eslint-local-rules/ui-kit.constant.mjs:33-38`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
 
 #### Scenario: the base rules
@@ -579,8 +579,8 @@ the file.
 **Evidence:** `scripts/eslint-config.detect.mjs:50-59`, `scripts/eslint-config.detect.mjs:67-94`,
 `scripts/eslint-config.detect.mjs:98-108`, `scripts/eslint-config.detect.mjs:116-141`,
 `eslint.config.mjs:146-157`, `eslint.config.mjs:163-180`, `eslint.config.mjs:185-211`,
-`eslint.config.mjs:222-237`, `eslint.config.mjs:244`, `eslint.config.mjs:279-282`,
-`eslint.config.mjs:327-329`, `eslint.config.mjs:364`
+`eslint.config.mjs:222-237`, `eslint.config.mjs:244`, `eslint.config.mjs:282-285`,
+`eslint.config.mjs:330-332`, `eslint.config.mjs:367`
 
 #### Scenario: an app that declares next
 
@@ -852,7 +852,7 @@ and `packages/*` by pattern, with the workspace root the config is built for, so
 under `apps/` is judged by its own `src/components/ui/` folders and its own `src/lib/routing/`
 with no change to the config; a file outside `apps/*` and `packages/*` SHALL NOT be judged.
 
-**Evidence:** `eslint.rules.mjs:57-64`, `eslint.config.mjs:385`, `eslint-local-rules/index.mjs:849-857`, `eslint-local-rules/index.mjs:859-863`
+**Evidence:** `eslint.rules.mjs:57-64`, `eslint.config.mjs:388`, `eslint-local-rules/index.mjs:849-857`, `eslint-local-rules/index.mjs:859-863`
 
 #### Scenario: a new app
 
@@ -927,7 +927,7 @@ so the vendor a seam wraps stays behind its hook, helper and adapter files and a
 learns the vendor's shapes; a `core` package, the seam's own types, and the seam's other files
 SHALL pass.
 
-**Evidence:** `eslint-local-rules/data-access.detect.mjs:137-148`, `eslint-local-rules/index.mjs:1314-1348`, `eslint-local-rules/rule-sets.constant.mjs:639-643`
+**Evidence:** `eslint-local-rules/data-access.detect.mjs:137-148`, `eslint-local-rules/index.mjs:1314-1348`, `eslint-local-rules/rule-sets.constant.mjs:633-636`
 
 #### Scenario: a vendor type in a seam's public type
 
