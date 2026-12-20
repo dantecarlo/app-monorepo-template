@@ -316,20 +316,19 @@ export const listDetail = ({ entries, limit = LISTED_IGNORED }) => {
 // Every tracked path a `git status --porcelain -z --untracked-files=no`
 // shows, staged or not, a line-ending-only change included; the source
 // entry that follows a rename or a copy is not a path of its own.
-export const localChangesOf = ({ porcelain }) =>
-  porcelain
+export const localChangesOf = ({ porcelain }) => {
+  // Whether the next entry is the source of the rename or copy before it.
+  const next = { isSource: false }
+  return porcelain
     .split('\0')
     .filter(Boolean)
-    .reduce(
-      ({ paths, source }, entry) =>
-        source
-          ? { paths, source: false }
-          : {
-              paths: [...paths, entry.slice(STATUS_COLUMNS)],
-              source: RENAMED.test(entry)
-            },
-      { paths: [], source: false }
-    ).paths
+    .filter((entry) => {
+      const isPath = !next.isSource
+      next.isSource = isPath && RENAMED.test(entry)
+      return isPath
+    })
+    .map((entry) => entry.slice(STATUS_COLUMNS))
+}
 
 // Why git refused: its first line that is not a hint, followed by the files
 // it lists, one per tab-indented line.

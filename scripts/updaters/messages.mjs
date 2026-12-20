@@ -20,14 +20,16 @@ export {
   RULE_PROPOSAL_LABEL
 } from './messages.constant.mjs'
 
-const wrap = ({ text }) =>
-  text.split(' ').reduce((lines, word) => {
+const wrap = ({ text }) => {
+  const lines = []
+  text.split(' ').forEach((word) => {
     const last = lines.at(-1)
-    if (last === undefined) return [word]
-    return `${last} ${word}`.length <= COMMIT_WIDTH
-      ? [...lines.slice(0, -1), `${last} ${word}`]
-      : [...lines, word]
-  }, [])
+    if (last !== undefined && `${last} ${word}`.length <= COMMIT_WIDTH) {
+      lines[lines.length - 1] = `${last} ${word}`
+    } else lines.push(word)
+  })
+  return lines
+}
 
 export const subjectOf = ({ entry }) =>
   `chore(updates): run the ${entry.id} updater`

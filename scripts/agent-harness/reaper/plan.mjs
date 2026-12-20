@@ -59,21 +59,29 @@ const watchSpan = ({ token }) => {
 // Where an interpreter's script is among `rest`, where its own arguments
 // start, and whether a flag before it runs it in watch mode: inline code is
 // no script.
-const scriptOf = ({ at = 0, rest, watch = false }) => {
-  if (at >= rest.length) return { next: rest.length, script: null, watch }
-  const token = rest[at]
-  const span = watchSpan({ token })
-  if (INLINE_FLAGS.has(token)) return { next: at + 2, script: null, watch }
-  if (INLINE_ATTACHED.test(token)) {
-    return { next: at + 1, script: null, watch }
-  }
-  if (token === MODULE_FLAG) {
-    return { next: at + 2, script: rest[at + 1] ?? null, watch }
-  }
-  if (span > 0) return scriptOf({ at: at + span, rest, watch: true })
-  if (VALUE_FLAGS.has(token)) return scriptOf({ at: at + 2, rest, watch })
-  if (token.startsWith('-')) return scriptOf({ at: at + 1, rest, watch })
-  return { next: at + 1, script: normalized({ path: token }), watch }
+const scriptOf = ({ rest }) => {
+  // Walks the flags up to the script, or to the flag that says there is none.
+  const walk = { at: 0, watch: false }
+  const found = { next: rest.length, script: null }
+  rest.some((token, at) => {
+    if (at < walk.at) return false
+    const span = watchSpan({ token })
+    if (INLINE_FLAGS.has(token)) found.next = at + 2
+    else if (INLINE_ATTACHED.test(token)) found.next = at + 1
+    else if (token === MODULE_FLAG) {
+      found.next = at + 2
+      found.script = rest[at + 1] ?? null
+    } else if (token.startsWith('-') || VALUE_FLAGS.has(token)) {
+      walk.watch = walk.watch || span > 0
+      walk.at = at + (span || (VALUE_FLAGS.has(token) ? 2 : 1))
+      return false
+    } else {
+      found.next = at + 1
+      found.script = normalized({ path: token })
+    }
+    return true
+  })
+  return { ...found, watch: walk.watch }
 }
 
 /**
@@ -211,21 +219,14 @@ const reapableFamily = ({ families, index, process, seen = new Set() }) => {
     : undefined
 }
 
-// `root` and every process below it, each once, a generation at a time.
+// `root` and every process below it, each once, a generation at a time: a
+// Set goes on to the entries added while it is walked.
 const treeOf = ({ index, root }) => {
-  const grow = ({ generation, tree }) => {
-    const found = generation.filter(
-      (process, at) =>
-        !tree.includes(process) && generation.indexOf(process) === at
-    )
-    return found.length === 0
-      ? tree
-      : grow({
-          generation: found.flatMap(({ pid }) => index.childrenOf.get(pid)),
-          tree: [...tree, ...found]
-        })
-  }
-  return grow({ generation: [root], tree: [] })
+  const tree = new Set([root])
+  tree.forEach(({ pid }) =>
+    index.childrenOf.get(pid).forEach((child) => tree.add(child))
+  )
+  return Array.from(tree)
 }
 
 // The reaper and every ancestor that holds it.

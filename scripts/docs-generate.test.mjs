@@ -485,6 +485,11 @@ test('the frontmatter reader and the summary rule', () => {
     name: 'sdd'
   })
   assert.deepEqual(readFrontmatter({ text: '# no frontmatter' }), {})
+  const keys = Array.from({ length: 20_000 }, (_, at) => `k${at}: v`)
+  assert.equal(
+    Object.keys(readFrontmatter({ text: `---\n${keys.join('\n')}\n---\n` })).length,
+    keys.length
+  )
   assert.equal(
     firstSentence({ text: 'One thing. Another.' }),
     'One thing.'

@@ -386,10 +386,13 @@ const runOne = ({ dryRun, where, ...run }) => {
 
 // What the run counts of every entry, one at a time, until one stops it.
 const runEach = ({ entries, ...run }) => {
-  const [entry, ...rest] = entries
-  if (entry === undefined) return []
-  const { counts, stops } = runOne({ ...run, entry })
-  return stops ? counts : [...counts, ...runEach({ ...run, entries: rest })]
+  const counted = []
+  entries.some((entry) => {
+    const { counts, stops } = runOne({ ...run, entry })
+    counted.push(...counts)
+    return stops
+  })
+  return counted
 }
 
 export const runUpdaters = ({

@@ -94,33 +94,29 @@ export const readFrontmatter = ({ text }) => {
   if (body === undefined) return {}
   /** @type {Record<string, string>} */
   const values = {}
-  const lines = body.split(/\r?\n/u)
-  /** @param {{ index: number }} cursor */
-  const read = ({ index }) => {
-    if (index >= lines.length) return
-    const match = lines[index].match(KEY_LINE)
-    if (match?.groups === undefined) {
-      read({ index: index + 1 })
+  // The block scalar being read: what joins its lines, and its key.
+  /** @type {{ key: string | null, joiner: string }} */
+  const block = { joiner: ' ', key: null }
+  body.split(/\r?\n/u).forEach((line) => {
+    if (block.key !== null && /^(\s|$)/u.test(line)) {
+      const text = line.trim()
+      const read = values[block.key]
+      if (text !== '') {
+        values[block.key] = read === '' ? text : `${read}${block.joiner}${text}`
+      }
       return
     }
+    block.key = null
+    const match = line.match(KEY_LINE)
+    if (match?.groups === undefined) return
     const { key } = match.groups
     const value = (match.groups.value ?? '').trim()
-    if (!BLOCK_SCALAR.test(value)) {
-      values[key] = value.replace(/^(["'])(.*)\1$/u, '$2')
-      read({ index: index + 1 })
-      return
-    }
-    const rest = lines.slice(index + 1)
-    const stop = rest.findIndex((line) => !/^(\s|$)/u.test(line))
-    const end = stop === -1 ? lines.length : index + 1 + stop
-    values[key] = lines
-      .slice(index + 1, end)
-      .map((line) => line.trim())
-      .filter((line) => line !== '')
-      .join(value.startsWith('|') ? '\n' : ' ')
-    read({ index: end })
-  }
-  read({ index: 0 })
+    if (BLOCK_SCALAR.test(value)) {
+      block.key = key
+      block.joiner = value.startsWith('|') ? '\n' : ' '
+      values[key] = ''
+    } else values[key] = value.replace(/^(["'])(.*)\1$/u, '$2')
+  })
   return values
 }
 

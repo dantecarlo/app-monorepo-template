@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { registerCases, runCases } from './gate/cases.mjs'
 import { blindGate } from './gate/gate.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
-import { gate } from './verify-skill-frontmatter.mjs'
+import { gate, parseFrontmatter } from './verify-skill-frontmatter.mjs'
 
 const GATE = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -379,6 +379,13 @@ const checks = [
       assert.match(result.stdout, /verify-skill-frontmatter: PASS/u)
       assert.match(result.stdout, /\d+ skill\(s\) under \.claude\/skills/u)
       assert.match(result.stdout, /NOT covered: /u)
+    }
+  },
+  {
+    name: 'a frontmatter of any length is read',
+    run: () => {
+      const lines = Array.from({ length: 20_000 }, (_, at) => `k${at}: v`)
+      assert.equal(Object.keys(parseFrontmatter({ lines })).length, lines.length)
     }
   }
 ]

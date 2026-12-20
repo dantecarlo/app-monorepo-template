@@ -8,12 +8,14 @@
  * Awaits `run({ item, index })` for each item in turn; resolves to the results
  * in item order, and rejects with the first failure, starting no later item.
  */
-export const runSequentially = ({ items, run }) =>
-  items.reduce(
+export const runSequentially = async ({ items, run }) => {
+  const results = []
+  await items.reduce(
     (previous, item, index) =>
-      previous.then(async (results) => [
-        ...results,
-        await run({ index, item })
-      ]),
-    Promise.resolve([])
+      previous.then(async () => {
+        results.push(await run({ index, item }))
+      }),
+    Promise.resolve()
   )
+  return results
+}

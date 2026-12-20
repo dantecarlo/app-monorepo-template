@@ -158,19 +158,28 @@ const flowValue = ({ children, line, raw }) => {
   return plain
 }
 
+// For each line, where a value that starts on it ends: the next line that is
+// neither blank nor indented, or the end. Read once, from the last line up.
+const valueEndsOf = ({ lines }) => {
+  const ends = []
+  lines.reduceRight((end, line, at) => {
+    ends[at] = end
+    return isBlank({ line }) || /^\s/u.test(line) ? end : at
+  }, lines.length)
+  return ends
+}
+
 // Reads the lines between the fences into { key: value }, a value being a
 // string, null, or NESTED for an indented mapping or list it does not read.
 export const parseFrontmatter = ({ lines, offset = 0 }) => {
   const fields = {}
-  // Reads the key at `index`, then goes on from the line after its value.
-  const readFrom = ({ index }) => {
-    if (index >= lines.length) return
-    const line = lines[index]
+  const ends = valueEndsOf({ lines })
+  // The next line to read: a key's value moves it past its own lines.
+  const walk = { next: 0 }
+  lines.forEach((line, index) => {
+    if (index < walk.next) return
     const number = offset + index + FIRST_LINE
-    if (isBlank({ line }) || COMMENT_LINE.test(line)) {
-      readFrom({ index: index + 1 })
-      return
-    }
+    if (isBlank({ line }) || COMMENT_LINE.test(line)) return
     const match = line.match(KEY_LINE)
     if (!match)
       refuse({
@@ -181,11 +190,7 @@ export const parseFrontmatter = ({ lines, offset = 0 }) => {
     if (Object.hasOwn(fields, key))
       refuse({ line: number, reason: `the key ${key} appears twice` })
     const raw = (match.groups.raw ?? '').trim()
-    const stop = lines.findIndex(
-      (candidate, at) =>
-        at > index && !(isBlank({ line: candidate }) || /^\s/u.test(candidate))
-    )
-    const end = stop === NOT_FOUND ? lines.length : stop
+    const end = ends[index]
     lines.slice(index + 1, end).forEach((child, at) => {
       if (TAB_INDENT.test(child)) {
         refuse({
@@ -210,9 +215,8 @@ export const parseFrontmatter = ({ lines, offset = 0 }) => {
     } else {
       fields[key] = flowValue({ children, line: number, raw })
     }
-    readFrom({ index: end })
-  }
-  readFrom({ index: 0 })
+    walk.next = end
+  })
   return fields
 }
 

@@ -14,7 +14,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { loadContract } from './contract.mjs'
-import { KEPT, planReap } from './plan.mjs'
+import { entryOf, KEPT, planReap } from './plan.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const contract = loadContract({ root: resolve(HERE, '..', '..', '..') })
@@ -518,6 +518,14 @@ test('an orphaned node process that runs another script is not a launcher server
   assert.deepEqual(
     launcherRoots({ command: 'node scripts/mcp/other.mjs metro' }),
     []
+  )
+})
+
+test('a command line with any number of flags before its script is read', () => {
+  const command = `node ${'--flag '.repeat(20_000)}scripts/mcp/launch.mjs`
+  assert.equal(
+    entryOf({ process: { command, name: 'node.exe' } }).script,
+    'scripts/mcp/launch.mjs'
   )
 })
 

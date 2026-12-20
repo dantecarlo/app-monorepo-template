@@ -68,18 +68,12 @@ const flowEntriesOf = ({ body }) => {
   if (body.trim() === '') return []
   const tokens = [...body.matchAll(FLOW_TOKEN)].map(([token]) => token)
   if (tokens.some((token) => OPENERS.has(token))) return null
-  return tokens
-    .reduce(
-      (entries, token) =>
-        token === ENTRY_SEPARATOR
-          ? [...entries, '']
-          : [
-              ...entries.slice(0, NOT_FOUND),
-              `${entries.at(NOT_FOUND)}${token}`
-            ],
-      ['']
-    )
-    .map((entry) => entry.trim())
+  const entries = ['']
+  tokens.forEach((token) => {
+    if (token === ENTRY_SEPARATOR) entries.push('')
+    else entries[entries.length - 1] += token
+  })
+  return entries.map((entry) => entry.trim())
 }
 
 export const valueOf = ({ node }) =>

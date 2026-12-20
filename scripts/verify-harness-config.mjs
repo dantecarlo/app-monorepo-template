@@ -446,15 +446,17 @@ export const repeatedKeysOf = ({ text }) => {
       cursor.at += 1
       return
     }
-    const readFrom = ({ index }) => {
-      member({ index })
+    // One member at a time until the one that closes the list, with no frame
+    // per member: only the nesting of the JSON takes a frame.
+    const members = { index: 0 }
+    Iterator.from({ next: () => ({ done: false }) }).some(() => {
+      member({ index: members.index })
+      members.index += 1
       skipSpace()
       const separator = peek()
       cursor.at += 1
-      if (separator === close) return
-      readFrom({ index: index + 1 })
-    }
-    readFrom({ index: 0 })
+      return separator === close
+    })
   }
   const readObject = ({ path }) => {
     const seen = new Set()

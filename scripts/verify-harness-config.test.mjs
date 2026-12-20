@@ -30,7 +30,8 @@ import {
   gate,
   HARNESS_CONFIG,
   HARNESS_CONFIG_SCHEMA,
-  MERGE_POLICY_KEY
+  MERGE_POLICY_KEY,
+  repeatedKeysOf
 } from './verify-harness-config.mjs'
 import { DEFAULT_MERGE_POLICY, MERGE_POLICIES } from './verify-skills.mjs'
 
@@ -1045,6 +1046,16 @@ const checks = [
       assert.match(
         result.stderr,
         /\.agents\/harness\.config\.json is missing/u
+      )
+    }
+  },
+  {
+    name: 'a list of any length is read for repeated keys',
+    run: () => {
+      const list = Array.from({ length: 20_000 }, () => 1)
+      assert.deepEqual(
+        repeatedKeysOf({ text: `{"a":${JSON.stringify(list)},"a":1}` }),
+        [['a']]
       )
     }
   }
