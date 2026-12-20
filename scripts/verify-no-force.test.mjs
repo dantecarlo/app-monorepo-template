@@ -205,6 +205,11 @@ export const cases = [
       text: "/* vendor types are wrong\n   @ts-ignore */\nconst a: number = 'a'"
     },
     {
+      name: 'a JSDoc the TypeScript parser never finishes does not stop the sweep',
+      path: 'scripts/a.mjs',
+      text: "/** @why-*/\nrmSync('a', { force: true })\n"
+    },
+    {
       name: 'a directive of the Node coverage tool is refused',
       path: 'scripts/a.mjs',
       text: '/* node:coverage ignore next 2 */\nexport const a = 1'

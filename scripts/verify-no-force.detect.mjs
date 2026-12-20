@@ -432,11 +432,16 @@ const nodesOf = ({ node, source }) => [
   ...node.getChildren(source).flatMap((child) => nodesOf({ node: child, source }))
 ]
 
+// The JSDoc tree is not built: no reader here uses it, and TypeScript 6.0.3
+// never returns from a JSDoc that ends in `@tag-` and its closing mark.
 const codeFindings = ({ path, text }) => {
   const source = ts.createSourceFile(
     path,
     text,
-    ts.ScriptTarget.Latest,
+    {
+      jsDocParsingMode: ts.JSDocParsingMode.ParseNone,
+      languageVersion: ts.ScriptTarget.Latest
+    },
     true,
     scriptKindOf({ path })
   )
