@@ -912,10 +912,14 @@ else, since a hook that runs past its 10 s timeout lets the call through. On
 the verifier's probes the hook judges 4,000 writes in about 2 s.
 
 Every reader costs in proportion to the command's length, whatever shape it
-repeats: `cost.test.mjs` counts the text read and the elements visited for one
-command and for one twice as long, over the shapes of `cost.constant.mjs`, and
-fails a reader that costs more than 2.4 times as much. It counts and never
-times, so it says the same on every machine.
+repeats: `cost.test.mjs` counts what one command and one twice as long cost,
+over the shapes of `cost.constant.mjs`, and fails a reader that costs more than
+2.05 times as much. The count adds the calls of the hooks' own functions, the
+text every expression and string method reads, and the elements every array
+method, spread or `Array.from` takes (`cost.fixtures.mjs` says what it cannot
+see, which the suite refuses in the source). A quadratic reader of each kind is
+planted and fails. It counts and never times, so it says the same on every
+machine.
 
 The PowerShell tool is not parsed. A read-only or surface agent is refused it
 and told to use Bash. Anyone else is asked when the command holds a write and

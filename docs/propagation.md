@@ -267,7 +267,7 @@ What changes its name or its shape:
 | A store action on one value: `setTheme(theme)`, `setSession(session)`, `remove(id)` | `setTheme({ theme })`, `setSession({ session })`, `remove({ id })` |
 | `onCaptureError(error, ctx)` of `createQueryClient` | one object: `{ ctx, error }` on the web, `{ context, error }` on mobile |
 | `hasKey(key)` and `translate(key)` of `resolveErrorMessage`, `t(key)` of a schema factory | `hasKey({ key })`, `translate({ key })`, `t({ key })` |
-| `Button`, `Chip`, `IconButton`, `GlassCard` and `AuthField` of the web's `ui/`, which handed any DOM prop on | only the props each `*.type.ts` names, since nothing is spread: add the one you need there |
+| `Button`, `Chip`, `IconButton`, `GlassCard` and `AuthField` of the web's `ui/`, which handed any DOM prop on | only the props each `*.type.ts` names, since nothing is spread: add the one you need there. TypeScript refuses an unnamed prop, but not one with a hyphen: an `aria-*` or `data-*` the type does not name compiles and is dropped with no error |
 | `ITEMS_QUERY_KEYS`                                 | `itemsQueryKeys`: an object that holds functions is behaviour |
 | An `await` inside a loop                           | `runSequentially` of `@app/tooling/run-sequentially`         |
 
