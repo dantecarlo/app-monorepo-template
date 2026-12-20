@@ -20,6 +20,7 @@ import { argv } from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
+import { gitFreeEnv } from './git-free-env.mjs'
 import {
   GLOB_SPECIAL,
   LISTING_BYTES,
@@ -60,12 +61,13 @@ export const gate = defineGate({
     'skip option the no-force hook refuses, no workflow continues on error, ' +
     'no call gets `force: true`, no test is skipped or left todo, and no ' +
     'comment holds an inline lint, TypeScript, formatter or coverage ' +
-    'directive; a command the hook cannot read fails; the registered ' +
-    'exceptions of AGENTS.md pass in their own files only.',
+    'directive; a command the hook cannot read and a JSON file that does ' +
+    'not parse fail; the registered exceptions of AGENTS.md pass in their ' +
+    'own files only.',
   id: 'verify-no-force',
   notCovered:
-    'a command a file builds at run time from values it does not write as ' +
-    'literals, which is read word for word with those values as plain ' +
+    'a command a file builds at run time from values it does not write in ' +
+    'the call, which is read word for word with those values as plain ' +
     'words; an options object built apart from the call it reaches; a ' +
     'test skipped at run time through its context (`t.skip()`); a ' +
     'force in a file no reader takes (YAML other than the workflows, TOML, ' +
@@ -79,13 +81,19 @@ export const gate = defineGate({
     )
 })
 
-// The tracked files a reader takes: { paths }, or { problem } when git fails
-// or lists none. A sweep over nothing finds nothing, which is no pass.
-const trackedPaths = () => {
+// The tracked files of `root` a reader takes: { paths }, or { problem } when
+// git fails or lists none. A sweep over nothing finds nothing, which is no
+// pass.
+export const trackedPaths = ({ root }) => {
   const { error, status, stderr, stdout } = spawnSync(
     'git',
     ['ls-files', '-z'],
-    { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: LISTING_BYTES }
+    {
+      cwd: root,
+      encoding: 'utf8',
+      env: gitFreeEnv(),
+      maxBuffer: LISTING_BYTES
+    }
   )
   if (error !== undefined || status !== 0) {
     return { problem: `git ls-files failed: ${error?.message ?? stderr.trim()}` }
@@ -113,7 +121,9 @@ const givenPath = ({ value }) => {
 const main = () => {
   const at = argv.indexOf(PATH_FLAG)
   const { paths, problem } =
-    at === -1 ? trackedPaths() : givenPath({ value: argv[at + 1] })
+    at === -1
+      ? trackedPaths({ root: REPO_ROOT })
+      : givenPath({ value: argv[at + 1] })
   if (problem !== undefined) {
     console.error(`${gate.id}: FAIL — ${problem}.`)
     process.exitCode = 1

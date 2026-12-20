@@ -14,12 +14,13 @@ import { join } from 'node:path'
 import { registerCases, runCases } from './gate/cases.mjs'
 import { blindGate } from './gate/gate.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
+import { gitFreeEnv } from './git-free-env.mjs'
 import {
   REGISTERED_EXCEPTIONS,
   REPO_ROOT,
   SWEEP_FIX
 } from './verify-no-force.constant.mjs'
-import { gate } from './verify-no-force.mjs'
+import { gate, trackedPaths } from './verify-no-force.mjs'
 
 const files = ({ list }) => ({ files: list })
 
@@ -143,16 +144,71 @@ export const cases = [
       path: '.mcp.json',
       text: JSON.stringify({ servers: { git: { args: ['push', '--force'], command: 'git' } } })
     },
-    ...['xit', 'xtest', 'xdescribe', 'test.todo', 'it.skip', 'describe.skip'].map((spelling) => ({
+    ...[
+      'xit',
+      'xtest',
+      'xdescribe',
+      'test.todo',
+      'it.skip',
+      'describe.skip',
+      'test.skip.each(ROWS)',
+      'describe.skip.each(ROWS)',
+      'test.concurrent.skip.for(ROWS)',
+      'test.skip.each`a | b`',
+      'test.skipIf(IS_WINDOWS)',
+      'describe.runIf(IS_WINDOWS)',
+      'test.skipIf(IS_WINDOWS).each(ROWS)',
+      'xit.each(ROWS)'
+    ].map((spelling) => ({
       name: `a skipped test is refused however it is spelled: ${spelling}`,
       path: 'scripts/__tests__/later.test.mjs',
       text: `${spelling}('later', () => {})`
     })),
-    ...['skip', 'todo'].map((option) => ({
-      name: `a test switched off by its options is refused: ${option}`,
+    ...[
+      { code: "test('later', { skip: true }, run)", why: 'skip' },
+      { code: "test('later', { todo: true }, run)", why: 'todo' },
+      { code: "test('later', { skip }, run)", why: 'a shorthand' },
+      { code: "test('later', { 'skip': IS_WINDOWS }, run)", why: 'a quoted key' },
+      { code: "test.each(ROWS)('%s', { skip: true }, run)", why: 'a table' }
+    ].map(({ code, why }) => ({
+      name: `a test switched off by its options is refused: ${why}`,
       path: 'scripts/__tests__/later.test.mjs',
-      text: `test('later', { ${option}: true }, () => {})`
-    }))
+      text: code
+    })),
+    ...[
+      { code: 'execSync(`git push --force ${branch}`)', why: 'a template' },
+      { code: "execSync('git push ' + '--force ' + branch)", why: 'a concatenation' },
+      { code: 'execSync(`git -C ${root} clean -fdx`)', why: 'an option after an expression' },
+      { code: "spawnSync('git', ['push', `--force-with-lease=${ref}`])", why: 'a template argument' },
+      { code: "spawnSync('git', ['push', '--' + 'force'])", why: 'a concatenated argument' },
+      { code: "execSync(command, { env: { HUSKY: '0' } })", why: 'a hook switched off for a command held in a name' },
+      { code: "spawnSync('git', args, { env: { HUSKY: 0 } })", why: 'a hook switched off with a number' },
+      { code: `execSync('git push --force'${" + ' '".repeat(400)})`, why: 'a long concatenation' }
+    ].map(({ code, why }) => ({
+      name: `a command is read however it is written: ${why}`,
+      path: 'scripts/ship.mjs',
+      text: code
+    })),
+    {
+      name: 'a JSON file that does not parse fails closed',
+      path: 'package.json',
+      text: '{ "scripts": { "ship": "git push origin" }'
+    },
+    {
+      name: 'a JSON config with comments is read',
+      path: '.vscode/tasks.json',
+      text: '{\n  // ships\n  "tasks": [{ "command": "git push --force" }],\n}\n'
+    },
+    {
+      name: 'a directive on the last line of a block comment is refused',
+      path: 'apps/web/src/a.ts',
+      text: "/* vendor types are wrong\n   @ts-ignore */\nconst a: number = 'a'"
+    },
+    {
+      name: 'a directive of the Node coverage tool is refused',
+      path: 'scripts/a.mjs',
+      text: '/* node:coverage ignore next 2 */\nexport const a = 1'
+    }
   ].map(({ name, path, text }) => ({
     context: () => files({ list: [{ path, text }] }),
     expected: 1,
@@ -183,8 +239,23 @@ export const cases = [
         },
         {
           path: 'scripts/ok.mjs',
-          text: "spawn('git', ['worktree', 'remove', path])\n// the gate refuses an eslint-disable comment"
-        }
+          text: [
+            "spawn('git', ['worktree', 'remove', path])",
+            'execSync(`git push origin ${branch}`)',
+            'execSync(command)',
+            "PATTERN.exec('a' + text)",
+            '// the gate refuses an eslint-disable comment'
+          ].join('\n')
+        },
+        {
+          path: 'scripts/__tests__/rows.test.mjs',
+          text: [
+            "test.each([{ skip: true }])('$skip', run)",
+            "test.extend({ todo: fixture })('a', run)",
+            "describe.each(ROWS)('%s', { retry: 2 }, run)"
+          ].join('\n')
+        },
+        { path: 'tsconfig.json', text: '{\n  /* strict */\n  "compilerOptions": { "strict": true },\n}\n' }
       ]
     }),
     expected: 0,
@@ -238,7 +309,9 @@ const checks = [
           { path: 'docs/c.md', text: `# a\n\n\`\`\`bash\npnpm lint\n${push}\n\`\`\`\n` },
           { path: '.github/workflows/d.yml', text: `jobs:\n  a:\n    steps:\n      - run: ${push}\n        continue-on-error: true\n` },
           { path: 'scripts/e.mjs', text: "const a = 1\n\nspawn('git', ['push', '--force'])\n\ntest.skip('b', () => {})" },
-          { path: 'package.json', text: `{\n  "scripts": {\n    "ship": "${push}"\n  }\n}` }
+          { path: 'package.json', text: `{\n  "scripts": {\n    "ship": "${push}"\n  }\n}` },
+          { path: 'turbo.json', text: '{\n  "a": 1\n  "b": 2\n}' },
+          { path: 'scripts/f.mjs', text: 'const b = 1\n/* why\n   @ts-ignore */\nconst a = 1' }
         ].flatMap((file) => placeOf(file)),
         [
           'scripts/a.sh:3',
@@ -249,7 +322,9 @@ const checks = [
           '.github/workflows/d.yml:4',
           'scripts/e.mjs:3',
           'scripts/e.mjs:5',
-          'package.json:3'
+          'package.json:3',
+          'turbo.json:3',
+          'scripts/f.mjs:3'
         ]
       )
     }
@@ -304,10 +379,10 @@ const checks = [
         files: { 'a.txt': 'a' },
         prefix: 'verify-no-force-',
         use: ({ root }) =>
-          assertNoSweep({
-            result: runSweep({ args: [], env: { GIT_DIR: join(root, 'missing') } }),
-            why: /git ls-files failed: .*not a git repository/u
-          })
+          assert.match(
+            trackedPaths({ root }).problem,
+            /git ls-files failed: .*not a git repository/u
+          )
       })
   },
   {
@@ -317,11 +392,25 @@ const checks = [
         files: { 'a.txt': 'a' },
         prefix: 'verify-no-force-',
         use: ({ root }) => {
-          spawnSync('git', ['init', '-q'], { cwd: root })
-          assertNoSweep({
-            result: runSweep({ args: [], env: { GIT_DIR: join(root, '.git') } }),
-            why: /git ls-files lists no file/u
+          spawnSync('git', ['init', '-q'], { cwd: root, env: gitFreeEnv() })
+          assert.deepEqual(trackedPaths({ root }), {
+            problem: 'git ls-files lists no file'
           })
+        }
+      })
+  },
+  {
+    name: 'the sweep of a git hook reads this repository, not the one GIT_DIR names',
+    run: () =>
+      withScratchTree({
+        files: { 'a.txt': 'a' },
+        prefix: 'verify-no-force-',
+        use: ({ root }) => {
+          const result = runSweep({
+            args: [],
+            env: { GIT_DIR: join(root, 'missing') }
+          })
+          assert.equal(result.status, 0, result.stderr)
         }
       })
   },

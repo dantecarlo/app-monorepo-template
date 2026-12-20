@@ -49,6 +49,9 @@ export const FILE_KIND = Object.freeze({
   WORKFLOW: /^\.github\/workflows\/[^/]+\.ya?ml$/u
 })
 
+// How many characters open a comment: `//` or `/*`.
+export const COMMENT_OPENING = 2
+
 // The calls that start a process: their command string or argument list is
 // read as a command line.
 export const PROCESS_CALLS = new Set([
@@ -71,7 +74,14 @@ export const PLACEHOLDER = /<[A-Za-z][\w./:-]*(?: [\w./:-]+)*>/gu
 
 export const TEST_FUNCTIONS = new Set(['describe', 'it', 'suite', 'test'])
 
-export const SKIP_MEMBERS = new Set(['fixme', 'skip', 'todo'])
+// `skipIf` and `runIf` skip on a condition, which is a skip on some machine.
+export const SKIP_MEMBERS = new Set([
+  'fixme',
+  'runIf',
+  'skip',
+  'skipIf',
+  'todo'
+])
 
 export const SKIPPED_TEST_NAMES = new Set(['xdescribe', 'xit', 'xtest'])
 
@@ -92,6 +102,7 @@ export const SWEEP_FIX = Object.freeze({
   FORCE_TRUE:
     'drop `force: true` and fix what it overrides; a path that may already be gone goes through `removePath` of `@app/tooling/remove-path`',
   HUSKY: "drop `HUSKY: '0'` and fix what the hook refuses",
+  JSON: 'repair the file: no command it holds is read until it parses',
   SKIPPED_TEST:
     'run the test: a case that differs by system asserts what each one does, and one that tests nothing is deleted',
   UNREADABLE:

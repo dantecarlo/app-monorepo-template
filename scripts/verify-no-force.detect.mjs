@@ -20,6 +20,7 @@ import {
   powershellForce
 } from './agent-harness/no-force/command.mjs'
 import {
+  COMMENT_OPENING,
   CONSOLE_PROMPT,
   DYNAMIC_WORD,
   FENCE_LANGUAGES,
@@ -163,16 +164,30 @@ const jsonCommands = ({ value }) => {
   ]
 }
 
-const jsonFindings = ({ text }) => {
-  const parsed = (() => {
-    try {
-      return { value: JSON.parse(text) }
-    } catch {
-      return null
-    }
-  })()
-  if (parsed === null) return []
-  return jsonCommands({ value: parsed.value }).flatMap((command) =>
+// The value of a JSON file, or the problem that keeps it from being read. A
+// config may hold comments and trailing commas, as tsconfig.json does, which
+// TypeScript's own reader takes.
+const readJson = ({ path, text }) => {
+  try {
+    return { value: JSON.parse(text) }
+  } catch {
+    const { config, error } = ts.parseConfigFileTextToJson(path, text)
+    return error === undefined ? { value: config } : { problem: error }
+  }
+}
+
+const jsonFindings = ({ path, text }) => {
+  const { problem, value } = readJson({ path, text })
+  if (problem !== undefined) {
+    return [
+      {
+        detail: `a JSON file that does not parse: ${ts.flattenDiagnosticMessageText(problem.messageText, ' ')}`,
+        fix: SWEEP_FIX.JSON,
+        line: lineAt({ index: problem.start ?? 0, text })
+      }
+    ]
+  }
+  return jsonCommands({ value }).flatMap((command) =>
     commandFindings({
       command,
       language: LANGUAGE.BASH,
@@ -197,22 +212,54 @@ const nameOf = ({ expression }) => {
 
 const rootName = ({ expression }) => {
   if (ts.isIdentifier(expression)) return expression.text
-  if (ts.isPropertyAccessExpression(expression)) {
+  if (
+    ts.isPropertyAccessExpression(expression) ||
+    ts.isCallExpression(expression)
+  ) {
     return rootName({ expression: expression.expression })
   }
-  return ts.isCallExpression(expression)
-    ? rootName({ expression: expression.expression })
+  return ts.isTaggedTemplateExpression(expression)
+    ? rootName({ expression: expression.tag })
     : null
 }
 
-const literalText = ({ node }) =>
-  node !== undefined &&
-  (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
-    ? node.text
+const isConcatenation = ({ node }) =>
+  ts.isBinaryExpression(node) &&
+  node.operatorToken.kind === ts.SyntaxKind.PlusToken
+
+// The fixed text of a string as the file writes it: a literal, a template or
+// a concatenation, with a plain word for each expression in it. Null for
+// anything that writes no text of its own, such as a name or a call.
+const writtenText = ({ node }) => {
+  if (node === undefined) return null
+  if (ts.isStringLiteralLike(node) || ts.isNumericLiteral(node)) {
+    return node.text
+  }
+  if (ts.isTemplateExpression(node)) {
+    return [
+      node.head.text,
+      ...node.templateSpans.flatMap(({ expression, literal }) => [
+        writtenText({ node: expression }) ?? DYNAMIC_WORD,
+        literal.text
+      ])
+    ].join('')
+  }
+  if (isConcatenation({ node })) {
+    // Each side is read once: a chain of n terms is n readings.
+    const texts = [node.left, node.right].map((part) =>
+      writtenText({ node: part })
+    )
+    return texts.every((text) => text === null)
+      ? null
+      : texts.map((text) => text ?? DYNAMIC_WORD).join('')
+  }
+  return ts.isParenthesizedExpression(node) || ts.isAsExpression(node)
+    ? writtenText({ node: node.expression })
     : null
+}
 
 const asWord = ({ node }) => {
-  const text = literalText({ node })
+  const text = writtenText({ node })
   if (text === null) return DYNAMIC_WORD
   return /^[\w./:=@%+,-]+$/u.test(text) ? text : `'${text.replaceAll("'", '')}'`
 }
@@ -225,15 +272,14 @@ const propertyNamed = ({ name, object }) =>
       property.name.text === name
   )
 
-// The command line a process call runs: a shell string, or a program and
-// its argument list, each word not written as a literal read as a plain word.
+// The command line a process call runs: a shell string, or a program and its
+// argument list, each part the call does not write read as a plain word.
 const processCommand = ({ call }) => {
   const [first, second] = call.arguments
-  const program = literalText({ node: first })
-  if (second !== undefined && ts.isArrayLiteralExpression(second)) {
-    return [program ?? DYNAMIC_WORD, ...second.elements.map((node) => asWord({ node }))].join(' ')
-  }
-  return program
+  const program = writtenText({ node: first }) ?? DYNAMIC_WORD
+  return second !== undefined && ts.isArrayLiteralExpression(second)
+    ? [program, ...second.elements.map((node) => asWord({ node }))].join(' ')
+    : program
 }
 
 const huskyOffIn = ({ call }) =>
@@ -243,35 +289,55 @@ const huskyOffIn = ({ call }) =>
     .filter((env) => env !== undefined && ts.isObjectLiteralExpression(env.initializer))
     .some((env) => {
       const husky = propertyNamed({ name: HUSKY_OFF.key, object: env.initializer })
-      return husky !== undefined && literalText({ node: husky.initializer }) === HUSKY_OFF.value
+      return husky !== undefined && writtenText({ node: husky.initializer }) === HUSKY_OFF.value
     })
 
+// The chain a call is made through, back to the call before it, as its names:
+// `test`, `skip` and `each` of `test.skip.each(rows)`. A table written as a
+// tagged template is part of the chain, since nothing calls its tag.
+const chainOf = ({ expression }) => {
+  if (ts.isIdentifier(expression)) return [expression.text]
+  if (ts.isPropertyAccessExpression(expression)) {
+    return [
+      ...chainOf({ expression: expression.expression }),
+      expression.name.text
+    ]
+  }
+  return ts.isTaggedTemplateExpression(expression)
+    ? chainOf({ expression: expression.tag })
+    : []
+}
+
+// Whether an options object switches its test off: a `skip` or a `todo` set
+// to anything but false.
+const hasSkipOption = ({ options }) =>
+  options.properties.some(
+    (property) =>
+      (ts.isPropertyAssignment(property) ||
+        ts.isShorthandPropertyAssignment(property)) &&
+      (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+      SKIP_OPTIONS.has(property.name.text) &&
+      property.initializer?.kind !== ts.SyntaxKind.FalseKeyword
+  )
+
+// The options of a test call: any argument of a bare `test(…)`, and one after
+// the title of a chained call, whose first argument may be a fixture or a
+// table.
+const testOptions = ({ call }) =>
+  call.arguments
+    .slice(ts.isIdentifier(call.expression) ? 0 : 1)
+    .filter((argument) => ts.isObjectLiteralExpression(argument))
+
+// A test is skipped by its own name (`xit`), by a member of the chain its
+// call is made through, at any place in it, or by an option.
 const isSkippedTest = ({ call }) => {
   const { expression } = call
-  if (ts.isIdentifier(expression) && SKIPPED_TEST_NAMES.has(expression.text)) {
-    return true
-  }
-  if (
-    ts.isPropertyAccessExpression(expression) &&
-    SKIP_MEMBERS.has(expression.name.text) &&
-    TEST_FUNCTIONS.has(rootName({ expression }))
-  ) {
-    return true
-  }
+  const chain = chainOf({ expression })
+  if (chain.some((name) => SKIPPED_TEST_NAMES.has(name))) return true
   return (
-    ts.isIdentifier(expression) &&
-    TEST_FUNCTIONS.has(expression.text) &&
-    call.arguments.some(
-      (argument) =>
-        ts.isObjectLiteralExpression(argument) &&
-        argument.properties.some(
-          (property) =>
-            ts.isPropertyAssignment(property) &&
-            ts.isIdentifier(property.name) &&
-            SKIP_OPTIONS.has(property.name.text) &&
-            property.initializer.kind !== ts.SyntaxKind.FalseKeyword
-        )
-    )
+    TEST_FUNCTIONS.has(rootName({ expression })) &&
+    (chain.some((name) => SKIP_MEMBERS.has(name)) ||
+      testOptions({ call }).some((options) => hasSkipOption({ options })))
   )
 }
 
@@ -345,7 +411,9 @@ const directiveFindings = ({ nodes, text }) =>
     const isLine = kind === ts.SyntaxKind.SingleLineCommentTrivia
     const value = text.slice(pos, end)
     const found = findInlineDirective({
-      text: isLine ? value.slice(2) : value.slice(2, -2),
+      text: isLine
+        ? value.slice(COMMENT_OPENING)
+        : value.slice(COMMENT_OPENING, -2),
       type: isLine ? 'Line' : 'Block'
     })
     return found === null
@@ -354,7 +422,7 @@ const directiveFindings = ({ nodes, text }) =>
           {
             detail: `an inline ${found.kind} directive: ${found.directive}`,
             fix: SWEEP_FIX.DIRECTIVE,
-            line: lineAt({ index: pos, text })
+            line: lineAt({ index: pos + COMMENT_OPENING + found.index, text })
           }
         ]
   })
