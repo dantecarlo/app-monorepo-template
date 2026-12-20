@@ -188,6 +188,18 @@ const FAMILY_CASES = [
       'scripts/legacy.mjs': [`${ERROR} no-var`]
     },
     name: 'the root tooling is judged by the hardening rules'
+  },
+  {
+    expected: {
+      'e2e/pages.e2e.ts': [`${ERROR} local/no-loop`]
+    },
+    name: 'an end-to-end test is judged by the hardening rules',
+    texts: {
+      'e2e/pages.e2e.ts': [
+        "for (const path of ['/', '/about']) console.log(path)",
+        ''
+      ].join('\n')
+    }
   }
 ]
 

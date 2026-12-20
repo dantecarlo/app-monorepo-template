@@ -49,7 +49,7 @@
     "mcp:shared": "node scripts/mcp/shared.mjs",
     "lint": "turbo run lint",
     "lint:fix": "eslint . --fix",
-    "lint:tooling": "eslint scripts eslint-local-rules .claude \"*.mjs\"",
+    "lint:tooling": "eslint scripts eslint-local-rules .claude \"{*.mjs,e2e/**/*.ts}\"",
     "prepare": "husky",
     "report:doc-drift": "node scripts/report-doc-drift.mjs",
     "report:doc-drift:test": "node --test scripts/report-doc-drift.test.mjs",
