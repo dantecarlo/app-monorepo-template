@@ -3,7 +3,7 @@
 > **Governs:** `scripts/report-doc-drift.mjs`, `scripts/report-doc-drift.constant.mjs`, `scripts/doc-drift.detect.mjs`, `scripts/doc-drift.constant.mjs`, `scripts/verify-doc-paths.mjs`, `scripts/verify-doc-paths.constant.mjs`, `scripts/doc-paths.detect.mjs`, `scripts/doc-paths.constant.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generate.constant.mjs`, `scripts/docs-generators`
 > **ID prefix:** `DOCDRIFT`
 > **Derived from:** `docs/harness.md`, `openspec/README.md`
-> **Verified against the code:** 2026-12-19 at `e4a318cd`
+> **Verified against the code:** 2026-12-19 at `127de4ec`
 
 ## Purpose
 
@@ -152,7 +152,7 @@ generator's documents has markers for, and markers under the generator's id that
 generator writes. A document that does not exist, because a pruned capability removed it, is
 skipped, with its blocks.
 
-**Evidence:** `scripts/docs-generate.mjs:63-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.constant.mjs:8-14`
+**Evidence:** `scripts/docs-generate.mjs:63-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`
 
 #### Scenario: one generator, two documents
 
@@ -187,7 +187,7 @@ capability, as a block of its own, so the prune of a capability drops its entrie
 region and what is left equals what the generator then writes; built on shared renderers for a
 table, a folder tree and a frontmatter read, which the generator of a later contract reuses.
 
-**Evidence:** `scripts/docs-generators/index.constant.mjs:8-14`, `scripts/docs-generators/inventories.mjs:88-127`, `scripts/docs-generators/inventories.mjs:131-165`, `scripts/docs-generators/inventories.mjs:167-207`, `scripts/docs-generators/render.mjs:31-43`, `scripts/docs-generators/render.mjs:92`
+**Evidence:** `scripts/docs-generators/index.mjs:20-26`, `scripts/docs-generators/inventories.mjs:88-127`, `scripts/docs-generators/inventories.mjs:131-165`, `scripts/docs-generators/inventories.mjs:167-207`, `scripts/docs-generators/render.mjs:31-43`, `scripts/docs-generators/render.mjs:92`
 
 #### Scenario: the lists match their sources
 
