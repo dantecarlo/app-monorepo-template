@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-19 at `29c5efb6`
+> **Verified against the code:** 2026-12-19 at `e29fe27a`
 
 ## Purpose
 
@@ -163,7 +163,7 @@ wildcard, which no classifier can read; and it SHALL fail when that policy canno
 one, and nothing more for an updater whose check exits 0; a registry the gate refuses, an
 `--only` that names no updater and a `--where` other than `ci` or `local` run nothing and exit 1.
 
-**Evidence:** `scripts/updaters/run.mjs:407-429`, `scripts/updaters/run.mjs:358-393`, `scripts/updaters/run.mjs:458-467`
+**Evidence:** `scripts/updaters/run.mjs:410-432`, `scripts/updaters/run.mjs:358-396`, `scripts/updaters/run.mjs:461-470`
 
 #### Scenario: an updater that is current
 
@@ -255,7 +255,7 @@ label current with no force option: read it with `gh label list`, then `gh label
 it is missing, or `gh label edit` it when its colour or description differs, and leave a current
 one alone.
 
-**Evidence:** `scripts/updaters/run.mjs:178-186`, `scripts/updaters/run.mjs:201`, `scripts/updaters/run.mjs:219`, `scripts/updaters/run.mjs:225-230`, `scripts/updaters/run.mjs:270-273`, `scripts/updaters/messages.mjs:59-80`, `scripts/updaters/label.mjs:14-55`
+**Evidence:** `scripts/updaters/run.mjs:178-186`, `scripts/updaters/run.mjs:201`, `scripts/updaters/run.mjs:219`, `scripts/updaters/run.mjs:225-230`, `scripts/updaters/run.mjs:270-273`, `scripts/updaters/messages.mjs:61-82`, `scripts/updaters/label.mjs:14-55`
 
 #### Scenario: a diff that touches a rule file
 
@@ -319,7 +319,7 @@ push to the default branch, merge with git only the default branch into the deta
 (or abort that merge), and hand git, gh and the updaters the environment it was given,
 unchanged.
 
-**Evidence:** `scripts/updaters/run.mjs:169-232`, `scripts/updaters/run.mjs:289-295`, `scripts/updaters/run.mjs:472-485`, `scripts/updaters/branch.mjs:68-84`
+**Evidence:** `scripts/updaters/run.mjs:169-232`, `scripts/updaters/run.mjs:289-295`, `scripts/updaters/run.mjs:475-488`, `scripts/updaters/branch.mjs:68-84`
 
 #### Scenario: every run of the suite
 
@@ -335,7 +335,7 @@ unchanged.
 `pnpm updaters:run --dry-run` SHALL run the check of each updater it selects and print what it
 would do for each one out of date, and run no git and no gh command.
 
-**Evidence:** `scripts/updaters/run.mjs:380-383`, `scripts/updaters/run.mjs:452-454`
+**Evidence:** `scripts/updaters/run.mjs:380-383`, `scripts/updaters/run.mjs:455-457`
 
 #### Scenario: a dry run over an out-of-date updater
 
