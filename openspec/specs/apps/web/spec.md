@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-19 at `61efc9bd`
+> **Verified against the code:** 2026-12-19 at `fbb82cf8`
 
 ## Purpose
 
@@ -1511,7 +1511,7 @@ generic error (WEB-13).
 The web app SHALL label the busy indicator of `Button` and the `LoadingSkeleton` with the
 `common.loading` message of the active language.
 
-**Evidence:** `apps/web/src/components/ui/Button/Button.component.tsx:19`, `apps/web/src/components/ui/Button/Button.component.tsx:39`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:14`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:20`
+**Evidence:** `apps/web/src/components/ui/Button/Button.component.tsx:24`, `apps/web/src/components/ui/Button/Button.component.tsx:49`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:14`, `apps/web/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:20`
 
 #### Scenario: a busy button
 
@@ -1670,6 +1670,7 @@ listed parameter as `<masked>`, and no fragment.
 - **WHEN** the client is initialised
 - **THEN** its `before_send` runs the URL scrub and then the campaign scrub
 - **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "runs the URL scrub and then the campaign scrub before every event"
+- **Test:** `apps/web/src/lib/posthog/__tests__/posthogClient.adapter.test.ts` › "runs both scrubs before every event in %s mode"
 
 #### Scenario: what the SDK stores is masked
 
@@ -2449,7 +2450,7 @@ option names of one variant of its `tv` config, so the block's public type names
 `VariantUnionsType` of `src/components/ui/variants.type.ts`; `variants.helper.ts` beside it is the one file that imports
 `tailwind-variants`, type-only imports included.
 
-**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.type.ts:14`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:8-21`, `apps/web/src/components/ui/Text/Text.type.ts:23`, `.agents/contracts/dependencies.json:165-168`
+**Evidence:** `apps/web/src/components/ui/variants.helper.ts:2`, `apps/web/src/components/ui/variants.type.ts:14`, `apps/web/src/components/ui/Button/Button.constant.ts:3`, `apps/web/src/components/ui/Button/Button.type.ts:8-35`, `apps/web/src/components/ui/Text/Text.type.ts:23`, `.agents/contracts/dependencies.json:165-168`
 
 #### Scenario: a block's unions match its config
 
