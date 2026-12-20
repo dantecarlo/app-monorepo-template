@@ -66,21 +66,38 @@ export const POWERSHELL_SHAPES = [
 ]
 
 // The units measured, then doubled. Reading twice as much costs twice as
-// much, and the fixed part of a verdict leaves the ratio a little under two;
-// a quadratic reader comes near four.
+// much at most, since the fixed part of a verdict does not grow; the mildest
+// reader that was quadratic measured 2.15, and a plain one nears four.
 export const COST_UNITS = 600
 
-export const MAX_COST_RATIO = 2.4
+export const MAX_COST_RATIO = 2.05
 
-// The array methods whose callback runs once per element.
-export const VISITING_METHODS = [
-  'every',
-  'filter',
-  'find',
-  'findIndex',
-  'flatMap',
-  'forEach',
-  'map',
-  'reduce',
-  'some'
+// The scripts whose calls are counted, the hooks' and their tests', and the
+// one that counts, which is not.
+export const COUNTED_SOURCES = /\/agent-harness\/(?:no-force|write-guard)\//u
+
+export const UNCOUNTED_SOURCE = /\/cost\.fixtures\.mjs$/u
+
+// What closes a token of either shell: an expression that fails, and would
+// match with one of these after the text, read the text to its end.
+export const CLOSING_MARKS = [
+  "'",
+  '"',
+  '`',
+  ')',
+  ']',
+  '}',
+  '\n',
+  ' ',
+  ';',
+  '=',
+  '>',
+  '))',
+  '*/',
+  '#>',
+  "\n'@",
+  '\n"@'
 ]
+
+// An object that takes a copy of another and one more key, computed.
+export const GROWING_OBJECT = /\{\s*\.\.\.[^{}]*\[[^\]]+\]\s*:/gu

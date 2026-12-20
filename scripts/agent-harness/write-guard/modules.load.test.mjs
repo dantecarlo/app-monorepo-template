@@ -29,7 +29,9 @@ const modulesOf = ({ folder }) =>
     .map((name) => join(HOOKS, folder, name))
 
 test('every module of the write guard and the no-force hook loads on its own', () => {
-  const failures = FOLDERS.flatMap((folder) => modulesOf({ folder })).flatMap(
+  const modules = FOLDERS.map((folder) => modulesOf({ folder }))
+  modules.forEach((paths, at) => assert.ok(paths.length > 0, FOLDERS[at]))
+  const failures = modules.flat().flatMap(
     (path) => {
       const url = pathToFileURL(path).href
       const run = spawnSync(

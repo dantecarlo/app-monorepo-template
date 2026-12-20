@@ -44,15 +44,24 @@ export { GLOB_MODE, MAX_GLOB_MATCHES } from './globs.constant.mjs'
 
 const lit = ({ char }) => ({ char: char.toLowerCase() })
 
+// Whether a `[` of `glob` opens a class: a `]` stands past the character
+// after it. The last `]` is looked for once, not at each `[`.
+const classOpener = ({ glob }) => {
+  const last = glob.lastIndexOf(']')
+  return ({ at }) => last >= at + 2
+}
+
 /** Whether `pattern` holds an unescaped `*`, `?` or closed `[…]`. */
-export const hasGlob = ({ pattern }) =>
-  pattern
+export const hasGlob = ({ pattern }) => {
+  const opensClass = classOpener({ glob: pattern })
+  return pattern
     .matchAll(GLOB_SPECIAL)
     .some(
       ({ 0: token, index }) =>
         !token.startsWith(ESCAPE) &&
-        (token !== '[' || pattern.indexOf(']', index + 2) > 0)
+        (token !== '[' || opensClass({ at: index }))
     )
+}
 
 const isStar = ({ token }) => token?.star === true
 
@@ -63,6 +72,7 @@ export const tokensOf = ({ glob, mode }) => {
   const crossing =
     mode === GLOB_MODE.manifest || mode === GLOB_MODE.findName
   const dotless = mode === GLOB_MODE.bash || mode === GLOB_MODE.findName
+  const opensClass = classOpener({ glob })
   const starts = () => {
     const last = tokens.at(-1)
     return last === undefined || last.char === SEPARATOR
@@ -93,7 +103,7 @@ export const tokensOf = ({ glob, mode }) => {
         tokens.push(GLOBSTAR)
         cursor.at = i + 2
       }
-    } else if (!manifest && c === '[' && glob.indexOf(']', i + 2) > 0) {
+    } else if (!manifest && c === '[' && opensClass({ at: i })) {
       pushWild({ any: true })
       cursor.at = glob.indexOf(']', i + 2) + 1
     } else {
