@@ -126,13 +126,13 @@ const workflowFindings = ({ text }) => {
     .map(({ line }) => ({
       detail: `${WORKFLOW_SKIP_KEY}: true`,
       fix: SWEEP_FIX.WORKFLOW,
-      line: line + 1
+      line
     }))
   const runs = scriptsOf({ node: root }).flatMap((lines) =>
     commandFindings({
       command: lines.map(({ text: content }) => content).join('\n'),
       language: LANGUAGE.BASH,
-      line: (lines[0]?.line ?? 0) + 1
+      line: lines[0].line
     })
   )
   return [...skips, ...runs]

@@ -117,6 +117,63 @@ export const cases = [
     expected: 1,
     name: 'the registered exceptions pass only where AGENTS.md registers them'
   },
+  ...[
+    {
+      name: 'a git hook is read as a shell script',
+      path: '.husky/pre-push',
+      text: 'pnpm lint\ngit push --force\n'
+    },
+    {
+      name: 'a PowerShell script is read as PowerShell',
+      path: 'scripts/clean.ps1',
+      text: 'Get-Item dist\nRemove-Item -Recurse -Force dist\n'
+    },
+    {
+      name: 'a run step of a workflow is read',
+      path: '.github/workflows/ship.yml',
+      text: 'jobs:\n  ship:\n    steps:\n      - run: git push --force\n'
+    },
+    {
+      name: 'every line of a run block of a workflow is read',
+      path: '.github/workflows/ship.yml',
+      text: 'jobs:\n  ship:\n    steps:\n      - run: |\n          pnpm build\n          git clean -fdx\n'
+    },
+    {
+      name: 'a JSON command is read with its arguments',
+      path: '.mcp.json',
+      text: JSON.stringify({ servers: { git: { args: ['push', '--force'], command: 'git' } } })
+    },
+    ...['xit', 'xtest', 'xdescribe', 'test.todo', 'it.skip', 'describe.skip'].map((spelling) => ({
+      name: `a skipped test is refused however it is spelled: ${spelling}`,
+      path: 'scripts/__tests__/later.test.mjs',
+      text: `${spelling}('later', () => {})`
+    })),
+    ...['skip', 'todo'].map((option) => ({
+      name: `a test switched off by its options is refused: ${option}`,
+      path: 'scripts/__tests__/later.test.mjs',
+      text: `test('later', { ${option}: true }, () => {})`
+    }))
+  ].map(({ name, path, text }) => ({
+    context: () => files({ list: [{ path, text }] }),
+    expected: 1,
+    name
+  })),
+  {
+    context: () => files({
+      list: [
+        {
+          path: '.github/workflows/ci.yml',
+          text: 'jobs:\n  test:\n    steps:\n      - run: pnpm test\n        continue-on-error: false\n'
+        },
+        {
+          path: 'scripts/__tests__/now.test.mjs',
+          text: "test('now', { skip: false }, () => {})\ntest('also', { todo: false }, () => {})"
+        }
+      ]
+    }),
+    expected: 0,
+    name: 'a step that stops on an error and a test that runs pass, also when they say so'
+  },
   {
     context: () => files({
       list: [
@@ -165,6 +222,38 @@ const assertNoSweep = ({ result, why }) => {
 }
 
 const checks = [
+  {
+    name: 'a finding names its file and the line the force is on',
+    run: () => {
+      const placeOf = ({ path, text }) =>
+        gate
+          .run(files({ list: [{ path, text }] }))
+          .map((finding) => finding.split(' — ')[0])
+      const push = 'git push --force'
+      assert.deepEqual(
+        [
+          { path: 'scripts/a.sh', text: `pnpm lint\npnpm test\n${push}\n` },
+          { path: '.husky/pre-push', text: `\n${push}\n` },
+          { path: 'scripts/b.ps1', text: `Get-Item a\n${push}\n` },
+          { path: 'docs/c.md', text: `# a\n\n\`\`\`bash\npnpm lint\n${push}\n\`\`\`\n` },
+          { path: '.github/workflows/d.yml', text: `jobs:\n  a:\n    steps:\n      - run: ${push}\n        continue-on-error: true\n` },
+          { path: 'scripts/e.mjs', text: "const a = 1\n\nspawn('git', ['push', '--force'])\n\ntest.skip('b', () => {})" },
+          { path: 'package.json', text: `{\n  "scripts": {\n    "ship": "${push}"\n  }\n}` }
+        ].flatMap((file) => placeOf(file)),
+        [
+          'scripts/a.sh:3',
+          '.husky/pre-push:2',
+          'scripts/b.ps1:2',
+          'docs/c.md:5',
+          '.github/workflows/d.yml:5',
+          '.github/workflows/d.yml:4',
+          'scripts/e.mjs:3',
+          'scripts/e.mjs:5',
+          'package.json:3'
+        ]
+      )
+    }
+  },
   {
     name: 'every finding says what to do instead',
     run: () => {
