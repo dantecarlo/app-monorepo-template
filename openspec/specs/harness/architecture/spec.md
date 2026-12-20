@@ -3,7 +3,7 @@
 > **Governs:** `.agents/contracts/architecture.json`, `eslint-local-rules/architecture.detect.mjs`, `eslint-local-rules/architecture.constant.mjs`, `eslint-local-rules/layer-imports.cases.mjs`, `scripts/verify-architecture.mjs`, `scripts/verify-architecture.constant.mjs`, `scripts/verify-architecture.test.mjs`, `scripts/verify-structure.mjs`, `scripts/verify-structure.constant.mjs`, `scripts/verify-structure.test.mjs`, `scripts/docs-generators`
 > **ID prefix:** `ARCH`
 > **Derived from:** `docs/decisions/0007-layer-contract.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-19 at `0a1205ae`
+> **Verified against the code:** 2026-12-19 at `d94adf4c`
 
 ## Purpose
 
@@ -141,7 +141,7 @@ specifier of a source file under `src/` (a static import, a re-export, a side-ef
 `import()` and a type-only import alike) that resolves to a layer the importing file's layer does
 not list in the contract, and a file under `__tests__/` SHALL not be judged.
 
-**Evidence:** `eslint-local-rules/architecture.detect.mjs:452-500`, `eslint-local-rules/index.mjs:1369-1420`, `eslint.rules.mjs:91-95`, `eslint.config.mjs:393`
+**Evidence:** `eslint-local-rules/architecture.detect.mjs:452-500`, `eslint-local-rules/index.mjs:1369-1420`, `eslint.rules.mjs:91-95`, `eslint.config.mjs:396`
 
 #### Scenario: a ui block that reads a store
 
@@ -214,7 +214,7 @@ judges a `*.component.tsx`: `local/constant-placement`, `local/type-placement`, 
 async-view bans, and `verify:tests`, which looks for its test at
 `__tests__/<Name>.provider.test.tsx`.
 
-**Evidence:** `eslint-local-rules/rule-sets.constant.mjs:276`, `eslint-local-rules/rule-sets.constant.mjs:726`, `eslint-local-rules/rule-sets.constant.mjs:494`, `eslint-local-rules/rule-sets.constant.mjs:583-595`, `eslint-local-rules/rule-sets.constant.mjs:626`, `scripts/verify-tests.constant.mjs:45-49`
+**Evidence:** `eslint-local-rules/rule-sets.constant.mjs:274`, `eslint-local-rules/rule-sets.constant.mjs:717`, `eslint-local-rules/rule-sets.constant.mjs:491`, `eslint-local-rules/rule-sets.constant.mjs:581-593`, `eslint-local-rules/rule-sets.constant.mjs:622`, `scripts/verify-tests.constant.mjs:45-49`
 
 #### Scenario: the suffix
 
@@ -247,7 +247,7 @@ per layer with the layers it may import and its own-layer scope, between its mar
 and `verify:architecture`, which runs that generator over the architecture docs, each fail while
 one of them differs from the contract.
 
-**Evidence:** `scripts/docs-generators/layers.mjs:67-90`, `scripts/docs-generators/index.constant.mjs:8-14`, `scripts/verify-architecture.mjs:42-71`
+**Evidence:** `scripts/docs-generators/layers.mjs:67-90`, `scripts/docs-generators/index.mjs:20-26`, `scripts/verify-architecture.mjs:42-71`
 
 #### Scenario: the blocks of this repository
 
@@ -319,7 +319,7 @@ holds domain knowledge a container should add, and whether a provider holds only
 by the `core` capability, and `local/layer-imports` inside `pnpm lint`, so a folder outside the
 contract, a block without its entry and an import against the matrix each stop the gate.
 
-**Evidence:** `.agents/contracts/gates.json:480-508`, `package.json:102-103`, `package.json:114-115`, `eslint.config.mjs:393`
+**Evidence:** `.agents/contracts/gates.json:480-508`, `package.json:102-103`, `package.json:114-115`, `eslint.config.mjs:396`
 
 #### Scenario: the registry of this repository
 
