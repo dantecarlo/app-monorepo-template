@@ -194,7 +194,7 @@ look; a screen, a route entry and a container only position. This block is where
 
 - On web, every `ui/` style file imports `tv` from `@/components/ui/variants.helper`, never from
   `tailwind-variants`: its shared tailwind-merge config registers every token name of `@app/tokens`
-  (`themeNames`). Plain tailwind-merge keeps both of two token paddings (`p-sm p-lg`), reads a token
+  (`THEME_NAMES`). Plain tailwind-merge keeps both of two token paddings (`p-sm p-lg`), reads a token
   font size (`text-title`) as a colour and drops it, and drops a token shadow beside a shadow
   colour.
 - On web, a block with variants types its props with its own unions, never the kit's

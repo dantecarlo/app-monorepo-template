@@ -9,6 +9,7 @@ export const SCAFFOLD_SKILLS = [
   'component',
   'feature',
   'lib',
+  'mock',
   'modify',
   'screen',
   'service',

@@ -261,7 +261,7 @@ function formatDate(iso: string): string { ... }
 export function ItemCard({ label }: IItemCard) { ... }
 
 // ✅
-const formatDate = (iso: string): string => { ... }
+const formatDate = ({ iso }: IFormatDate): string => { ... }
 export const ItemCard = ({ label }: IItemCard) => { ... }
 ```
 
@@ -279,8 +279,11 @@ const useItems = (limit: number, search: string) => { ... }
 const useItems = ({ limit, search }: IUseItems) => { ... }
 ```
 
-Exceptions: React event handlers, array callbacks (`map`, `filter`),
-third-party library callbacks (a wrapper's `onSuccess`, MSW handlers).
+A positional parameter stays only where another API dictates it: the callback of an array, promise
+or event method, a JSX attribute, a function typed by or handed to a package's export (an MSW
+handler), a type predicate or a setter, or an export a framework reads from its route file. The
+whole list is in [§5](../../../docs/code-standards.md#5-single-object-parameters). A callback of our
+own wrapper is ours: `onSuccess: ({ params, result }) => …`.
 
 ---
 
@@ -292,7 +295,7 @@ wrong and right for each kind of finding.
 
 | Write                                                                | Rule                                      | Recipe |
 | -------------------------------------------------------------------- | ----------------------------------------- | ------ |
-| A `const` bound once, an array method for a loop, `runSequentially` for awaits in sequence | `local/no-let`, `local/no-loop` | [§1.1](../../../docs/code-standards.md#11-es6-over-es5) |
+| A `const` bound once, an array method for a loop, a `reduce` that awaits the step before it for awaits in sequence (`runSequentially` in tests and tooling) | `local/no-let`, `local/no-loop` | [§1.1](../../../docs/code-standards.md#11-es6-over-es5) |
 | Every type in `*.type.ts`, every fixed value in `*.constant.ts`      | `local/type-placement`, `local/constant-placement` | [§3.1](../../../docs/code-standards.md#31-type-placement) |
 | `ALL_CAPS` for a fixed value, camelCase for one made at run time     | `local/constant-case`                     | [§4](../../../docs/code-standards.md#4-typescript-naming-conventions) |
 | One destructured object, even for one parameter                      | `local/single-object-params`              | [§5](../../../docs/code-standards.md#5-single-object-parameters) |
