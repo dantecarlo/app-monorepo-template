@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-19 at `798df9fa`
+> **Verified against the code:** 2026-12-19 at `8e405e5f`
 
 ## Purpose
 
@@ -564,7 +564,7 @@ its holder ended, and the run takes the lock over, treating only that lock's byt
 younger than the bound is held without a listing. Whether a holder runs is injected
 (`holderRunning`), as `fs`, `now` and `token` are.
 
-**Evidence:** `scripts/agent-harness/reaper/lock.constant.mjs:1-25`, `scripts/agent-harness/reaper/lock.mjs:42-207`, `scripts/agent-harness/reaper/reap.mjs:279-308`, `scripts/agent-harness/reaper/reap.mjs:316-392`, `packages/tooling/src/remove-path.mjs:22-28`
+**Evidence:** `scripts/agent-harness/reaper/lock.constant.mjs:1-22`, `scripts/agent-harness/reaper/lock.mjs:50-215`, `scripts/agent-harness/reaper/reap.mjs:279-308`, `scripts/agent-harness/reaper/reap.mjs:316-392`, `packages/tooling/src/remove-path.mjs:22-28`
 
 #### Scenario: the lock is held
 
