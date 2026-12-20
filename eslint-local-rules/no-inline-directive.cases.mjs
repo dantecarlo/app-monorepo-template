@@ -58,10 +58,31 @@ export const registerNoInlineDirectiveCases = () =>
           '// @ts-nocheck',
           'const unchecked = 1',
           '/* v8 ignore next */',
-          'const uncovered = 1'
+          'const uncovered = 1',
+          '/* node:coverage disable */',
+          'const unmeasured = 1',
+          '/* node:coverage ignore next 2 */',
+          'const alsoUnmeasured = 1'
         ].join('\n'),
-        count: 7,
+        count: 9,
         name: 'a TypeScript, formatter or coverage directive is refused'
+      }),
+      refused({
+        code: [
+          '/* vendor types are wrong',
+          '   @ts-ignore */',
+          "const label: number = 'a'",
+          '/**',
+          ' * Vendor types are wrong.',
+          ' * @ts-expect-error */',
+          "const size: number = 'b'",
+          '/* vendor types are wrong\r\n** @ts-ignore: until v2 */',
+          "const width: number = 'c'",
+          '// @ts-ignored, and TypeScript obeys it all the same',
+          "const height: number = 'd'"
+        ].join('\n'),
+        count: 4,
+        name: 'a directive on the last line of a block comment is refused, as TypeScript obeys it'
       })
     ],
     valid: [
@@ -71,6 +92,11 @@ export const registerNoInlineDirectiveCases = () =>
           '/** Reads a @ts-expect-error directive written in prose. */',
           '// global state lives in the store',
           '/** eslint-disable is refused here too */',
+          '/* The gate refuses this line,',
+          '   @ts-ignore',
+          '   which TypeScript reads only at the end. */',
+          '/* Vendor types are wrong,',
+          '   so no @ts-ignore is written here. */',
           'const total = 1'
         ].join('\n'),
         name: 'a comment that only names a directive passes'
