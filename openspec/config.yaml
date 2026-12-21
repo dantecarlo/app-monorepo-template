@@ -49,11 +49,13 @@ testing:
     note: 'No coverage thresholds; scripts/verify-tests.mjs enforces a sibling test per unit.'
   linter:
     available: true
-    command: 'pnpm lint (turbo run lint)'
+    command: 'pnpm lint'
+    note: 'turbo run lint, over every workspace'
     tool: 'ESLint 9 flat config + local rules + perfectionist + sort-keys + jsx-a11y'
   typechecker:
     available: true
-    command: 'pnpm typecheck (turbo run typecheck)'
+    command: 'pnpm typecheck'
+    note: 'turbo run typecheck, over every workspace'
     tool: 'TypeScript 6'
   formatter:
     available: true

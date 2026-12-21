@@ -7,7 +7,9 @@
 // hook refuses an agent's own command; this refuses the same force written
 // down in a file. A registered exception of AGENTS.md passes only in the files
 // its glob names. A sweep that has nothing to read fails: a git that fails or
-// lists nothing, and a --path no reader takes.
+// lists nothing, and a --path no reader takes. Every tracked file is of a kind
+// a reader takes or of one NOT_READ lists with its reason; a file of neither
+// fails, so a language added later is classified the day it lands.
 //
 // Run: pnpm verify:no-force, or pnpm verify:no-force --path <file> for one
 // file.
@@ -28,7 +30,7 @@ import {
   REGISTERED_EXCEPTIONS,
   REPO_ROOT
 } from './verify-no-force.constant.mjs'
-import { isSwept, sweepFile } from './verify-no-force.detect.mjs'
+import { isSwept, kindOf, sweepFile } from './verify-no-force.detect.mjs'
 
 // `**` crosses folders, `*` stays inside one.
 const globToRegExp = ({ glob }) =>
@@ -56,23 +58,29 @@ const isRegistered = ({ finding, path }) =>
 export const gate = defineGate({
   claims:
     'no tracked file forces or skips a check: no shell script, git hook, ' +
-    'PowerShell script, CI workflow step, JSON config command, shell fence ' +
+    'PowerShell script, CI workflow step, JSON config command, command of ' +
+    'the SDD config, shell fence ' +
     'of a doc, or JavaScript and TypeScript process call passes a force or ' +
     'skip option the no-force hook refuses, no workflow continues on error, ' +
     'no call gets `force: true`, no test is skipped or left todo, and no ' +
     'comment holds an inline lint, TypeScript, formatter or coverage ' +
     'directive; a command the hook cannot read and a JSON file that does ' +
-    'not parse fail; the registered exceptions of AGENTS.md pass in their ' +
-    'own files only.',
+    'not parse fail; a file of a kind the sweep neither reads nor lists ' +
+    'as not read, with its reason, fails; the registered exceptions of ' +
+    'AGENTS.md pass in their own files only.',
   id: 'verify-no-force',
   notCovered:
     'a command a file builds at run time from values it does not write in ' +
     'the call, which is read word for word with those values as plain ' +
     'words; an options object built apart from the call it reaches; a ' +
     'test skipped at run time through its context (`t.skip()`); a ' +
-    'force in a file no reader takes (YAML other than the workflows, TOML, ' +
-    'SQL); and, as the hook, a force only the first of which a command ' +
-    'reports until it is fixed.',
+    'force in a file of a kind listed as not read that could still hold ' +
+    'one: a TOML or YAML file it lists by path, SQL that starts a ' +
+    'program, a script in an SVG or an HTML page, and a `HUSKY=0` ' +
+    'written in an `.env.example`; a line of the SDD config its YAML ' +
+    'reader cannot read; whether a reason of that list is true, which ' +
+    'review reads; and, as the hook, a force only the first of which a ' +
+    'command reports until it is fixed.',
   run: ({ files }) =>
     files.flatMap(({ path, text }) =>
       sweepFile({ path, text })
@@ -81,9 +89,9 @@ export const gate = defineGate({
     )
 })
 
-// The tracked files of `root` a reader takes: { paths }, or { problem } when
-// git fails or lists none. A sweep over nothing finds nothing, which is no
-// pass.
+// The tracked files of `root`, every kind: { paths }, or { problem } when git
+// fails, lists none, or lists none a reader takes. A sweep over nothing finds
+// nothing, which is no pass.
 export const trackedPaths = ({ root }) => {
   const { error, status, stderr, stdout } = spawnSync(
     'git',
@@ -100,20 +108,21 @@ export const trackedPaths = ({ root }) => {
   }
   const paths = stdout.split('\0').filter((path) => path !== '')
   if (paths.length === 0) return { problem: 'git ls-files lists no file' }
-  const swept = paths.filter((path) => isSwept({ path }))
-  return swept.length === 0
-    ? { problem: `no reader takes any of the ${paths.length} tracked files` }
-    : { paths: swept }
+  return paths.some((path) => isSwept({ path }))
+    ? { paths }
+    : { problem: `no reader takes any of the ${paths.length} tracked files` }
 }
 
 // The one file `--path` names: { paths }, or { problem } when it names none,
-// or one no reader takes.
+// or one of a kind the sweep lists as not read. A file of no kind is swept,
+// and fails with the gate's own finding.
 const givenPath = ({ value }) => {
   if (value === undefined) return { problem: `${PATH_FLAG} names no file` }
   const path = value.replaceAll('\\', '/')
-  return isSwept({ path })
-    ? { paths: [path] }
-    : { problem: `no reader takes ${path}` }
+  const { kind, read, why } = kindOf({ path })
+  return kind !== undefined && read === undefined
+    ? { problem: `the sweep does not read ${path}: ${why}` }
+    : { paths: [path] }
 }
 
 // Only when run: the companion imports the gate, and an exit at module scope
@@ -129,9 +138,12 @@ const main = () => {
     process.exitCode = 1
     return
   }
+  // A file no reader takes is never opened: it may be binary, or not there.
   const files = paths.map((path) => ({
     path,
-    text: readFileSync(isAbsolute(path) ? path : join(REPO_ROOT, path), 'utf8')
+    text: isSwept({ path })
+      ? readFileSync(isAbsolute(path) ? path : join(REPO_ROOT, path), 'utf8')
+      : ''
   }))
   reportGate({
     context: { files },

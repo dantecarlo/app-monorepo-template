@@ -45,6 +45,7 @@ export const FILE_KIND = Object.freeze({
   JSON: /\.json$/u,
   MARKDOWN: /\.md$/u,
   POWERSHELL: /\.ps1$/u,
+  SDD_CONFIG: /^openspec\/config\.yaml$/u,
   SHELL: /\.(?:sh|bash)$/u,
   WORKFLOW: /^\.github\/workflows\/[^/]+\.ya?ml$/u
 })
@@ -65,6 +66,9 @@ export const PROCESS_CALLS = new Set([
   'spawn',
   'spawnSync'
 ])
+
+// A key of the SDD config whose value is a command an agent runs.
+export const SDD_COMMAND_KEY = /^(?:command|\w+_command)$/u
 
 // A word of an argument list that is not a literal, or a doc's placeholder:
 // read as a plain word.
@@ -105,10 +109,88 @@ export const SWEEP_FIX = Object.freeze({
   JSON: 'repair the file: no command it holds is read until it parses',
   SKIPPED_TEST:
     'run the test: a case that differs by system asserts what each one does, and one that tests nothing is deleted',
+  UNCLASSIFIED:
+    'classify its kind, once for every project: for a language that can hold a command, write its reader with its test and add it to `readers` in scripts/verify-no-force.detect.mjs; for a kind that can hold none, add it to `NOT_READ` in scripts/verify-no-force.constant.mjs, by the narrowest pattern that is true, with the reason',
   UNREADABLE:
     'write it as a concrete command the reader parses, or tag an example that is no command as `text`',
   WORKFLOW: 'remove the key and fix the step that fails'
 })
+
+// The kinds of tracked file the sweep does not read, each by the narrowest
+// pattern that is true and with the reason it holds no command the sweep
+// owes a look. Every tracked file is of a kind a reader takes or of one of
+// these: a file of neither fails the sweep, so a new kind is classified the
+// day it lands. YAML and TOML can hold a command (a compose file, another
+// CI's pipeline, a task runner's config), so neither is listed by its
+// extension: each such file is listed by its path, and a new one fails until
+// it is classified. The gate's notCovered names what a listed kind may still
+// hold.
+export const NOT_READ = Object.freeze([
+  {
+    kind: /\.(?:avif|gif|ico|jpe?g|otf|png|ttf|webp|woff2?)$/u,
+    why: 'an image or a font: binary data, which nothing runs'
+  },
+  {
+    kind: /\.svg$/u,
+    why: 'an image a browser draws: a script in it runs in the browser, never in a shell'
+  },
+  {
+    kind: /\.css$/u,
+    why: 'a style sheet a browser applies, which starts nothing'
+  },
+  {
+    kind: /(?:^|\/)(?:LICENSE|[\w.]+-OFL\.txt)$/u,
+    why: 'the text of a licence'
+  },
+  {
+    kind: /(?:^|\/)\.gitkeep$/u,
+    why: 'an empty file that keeps its folder in git'
+  },
+  {
+    kind: /(?:^|\/)\.gitignore$|^\.prettierignore$/u,
+    why: 'a list of paths a tool leaves alone'
+  },
+  {
+    kind: /^\.gitattributes$/u,
+    why: 'the attributes of paths: a filter or a diff driver it names runs from the git config, which no tracked file holds'
+  },
+  {
+    kind: /^\.nvmrc$/u,
+    why: 'the version of Node the repository runs on'
+  },
+  {
+    kind: /(?:^|\/)\.env\.example$/u,
+    why: 'variables for a project to fill in, which nothing runs'
+  },
+  {
+    kind: /^pnpm-lock\.yaml$/u,
+    why: 'the versions pnpm resolved, written by pnpm; a script lives in a package.json, which the sweep reads'
+  },
+  {
+    kind: /^pnpm-workspace\.yaml$/u,
+    why: "pnpm's workspace settings, its package globs and the dependencies allowed to build; a script lives in a package.json, which the sweep reads"
+  },
+  {
+    kind: /^\.codex\/(?:config|agents\/[\w-]+)\.toml$/u,
+    why: 'a Codex projection of .agents/, which agent-harness:projection-check holds equal to its source; the sweep reads the source'
+  },
+  {
+    kind: /^packages\/supabase\/supabase\/config\.toml$/u,
+    why: "the settings of the Supabase CLI's local stack: ports, auth and storage, none of which starts a program"
+  },
+  {
+    kind: /\.sql$/u,
+    why: 'SQL a database runs, which starts no program unless a statement asks it to (COPY … PROGRAM), and none does today'
+  },
+  {
+    kind: /^docs\/diagrams\/[\w-]+\.html$/u,
+    why: 'a diagram `docs:diagrams` renders from the .json beside it, which the sweep reads'
+  },
+  {
+    kind: /^\.claude\/skills\/archify\/assets\/[\w-]+\.html$/u,
+    why: "the vendored archify's page template, which a browser renders"
+  }
+])
 
 // The registered exceptions of the LAW, each only in the files its glob names.
 export const REGISTERED_EXCEPTIONS = Object.freeze([

@@ -29,10 +29,12 @@ import {
   FORCE_KEY,
   HUSKY_OFF,
   LANGUAGE,
+  NOT_READ,
   PLACEHOLDER,
   PROCESS_CALLS,
   SKIP_MEMBERS,
   SKIP_OPTIONS,
+  SDD_COMMAND_KEY,
   SKIPPED_TEST_NAMES,
   SWEEP_FIX,
   TEST_FUNCTIONS,
@@ -138,6 +140,19 @@ const workflowFindings = ({ text }) => {
   )
   return [...skips, ...runs]
 }
+
+// The commands an agent runs from the SDD config: the value of every key
+// named `command` or ending in `_command`, read with the workflows' reader.
+const sddConfigFindings = ({ text }) =>
+  workflowNodes({ node: readWorkflow({ text }).root })
+    .filter(({ key }) => key !== null && SDD_COMMAND_KEY.test(key))
+    .flatMap((node) =>
+      commandFindings({
+        command: valueOf({ node }),
+        language: LANGUAGE.BASH,
+        line: node.line
+      })
+    )
 
 // Every command a JSON config holds: the `scripts` of a package.json, and
 // each object's `command` with its `args`.
@@ -460,6 +475,7 @@ const readers = [
   { kind: FILE_KIND.SHELL, read: ({ text }) => commandFindings({ command: text, language: LANGUAGE.BASH, line: 1 }) },
   { kind: FILE_KIND.POWERSHELL, read: ({ text }) => commandFindings({ command: text, language: LANGUAGE.POWERSHELL, line: 1 }) },
   { kind: FILE_KIND.JSON, read: jsonFindings },
+  { kind: FILE_KIND.SDD_CONFIG, read: sddConfigFindings },
   { kind: FILE_KIND.MARKDOWN, read: markdownFindings },
   { kind: FILE_KIND.CODE, read: codeFindings }
 ]
@@ -467,9 +483,33 @@ const readers = [
 export const isSwept = ({ path }) => readers.some(({ kind }) => kind.test(path))
 
 /**
+ * The kind of a tracked file: `{ kind, read }` of the reader that takes it,
+ * `{ kind, why }` of the entry of NOT_READ that lists it, or `{}` for a file
+ * of neither.
+ */
+export const kindOf = ({ path }) => {
+  const reader = readers.find(({ kind }) => kind.test(path))
+  if (reader !== undefined) return { kind: reader.kind, read: reader.read }
+  const listed = NOT_READ.find(({ kind }) => kind.test(path))
+  return listed === undefined ? {} : { kind: listed.kind, why: listed.why }
+}
+
+/**
  * Every force or skip a tracked file holds, as `{ detail, fix, line, option?,
  * program? }`, `fix` being what to do instead; `path` is relative to the
- * repository root, with `/`.
+ * repository root, with `/`. A file of a kind the sweep neither reads nor
+ * lists as not read is a finding of its own.
  */
-export const sweepFile = ({ path, text }) =>
-  readers.find(({ kind }) => kind.test(path))?.read({ path, text }) ?? []
+export const sweepFile = ({ path, text }) => {
+  const { kind, read } = kindOf({ path })
+  if (read !== undefined) return read({ path, text })
+  return kind === undefined
+    ? [
+        {
+          detail: 'a file of a kind the sweep neither reads nor lists as not read',
+          fix: SWEEP_FIX.UNCLASSIFIED,
+          line: 1
+        }
+      ]
+    : []
+}

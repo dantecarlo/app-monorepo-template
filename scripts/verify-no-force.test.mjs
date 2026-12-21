@@ -16,10 +16,13 @@ import { blindGate } from './gate/gate.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
 import { gitFreeEnv } from './git-free-env.mjs'
 import {
+  LISTING_BYTES,
+  NOT_READ,
   REGISTERED_EXCEPTIONS,
   REPO_ROOT,
   SWEEP_FIX
 } from './verify-no-force.constant.mjs'
+import { kindOf } from './verify-no-force.detect.mjs'
 import { gate, trackedPaths } from './verify-no-force.mjs'
 
 const files = ({ list }) => ({ files: list })
@@ -204,6 +207,17 @@ export const cases = [
       path: 'apps/web/src/a.ts',
       text: "/* vendor types are wrong\n   @ts-ignore */\nconst a: number = 'a'"
     },
+
+    {
+      name: 'a file of a kind nobody classified fails: a Python script',
+      path: 'scripts/report.py',
+      text: "import os\nos.system('git push --force')\n"
+    },
+    {
+      name: 'a file of a kind nobody classified fails: a file with no extension',
+      path: 'tools/Makefile',
+      text: 'ship:\n\tgit push\n'
+    },
     {
       name: 'a JSDoc the TypeScript parser never finishes does not stop the sweep',
       path: 'scripts/a.mjs',
@@ -297,7 +311,101 @@ const assertNoSweep = ({ result, why }) => {
   assert.equal(result.stdout, '')
 }
 
+// Paths no kind of the sweep may take: a reader or an entry that matched
+// them would match every file.
+const ANY_FILE = ['a/b/c.zz9', 'a/b/NOEXTENSION', 'z', '.z', 'a/.z9']
+
 const checks = [
+  {
+    name: 'the SDD config is read: every command an agent runs from it',
+    run: () => {
+      const findingsOf = ({ text }) =>
+        gate.run(files({ list: [{ path: 'openspec/config.yaml', text }] }))
+      assert.deepEqual(
+        findingsOf({
+          text: [
+            'testing:',
+            "  test_command: 'pnpm validate --no-verify'",
+            '  linter:',
+            "    command: 'git push --force'",
+            "    note: 'git clean -fdx is only prose'",
+            "    tool: 'pnpm lint --force'"
+          ].join('\n')
+        }).map((finding) => finding.split(' — ')[0]),
+        ['openspec/config.yaml:2', 'openspec/config.yaml:4']
+      )
+      const [unreadable] = findingsOf({
+        text: "testing:\n  linter:\n    command: 'pnpm lint (turbo run lint)'\n"
+      })
+      assert.ok(unreadable.endsWith(`: ${SWEEP_FIX.UNREADABLE}`), unreadable)
+      assert.deepEqual(
+        findingsOf({ text: "testing:\n  linter:\n    command: 'pnpm lint'\n" }),
+        []
+      )
+    }
+  },
+  {
+    name: 'every tracked file of this repository is read or listed as not read',
+    run: () => {
+      const { stdout } = spawnSync('git', ['ls-files', '-z'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        env: gitFreeEnv(),
+        maxBuffer: LISTING_BYTES
+      })
+      const paths = stdout.split('\0').filter((path) => path !== '')
+      assert.ok(paths.length > 0)
+      assert.deepEqual(
+        paths.filter((path) => kindOf({ path }).kind === undefined),
+        []
+      )
+    }
+  },
+  {
+    name: 'a file of a kind nobody classified is named, with how to classify it',
+    run: () => {
+      const [finding] = gate.run(
+        files({ list: [{ path: 'scripts/report.py', text: 'import os\n' }] })
+      )
+      assert.equal(
+        finding,
+        `scripts/report.py:1 — a file of a kind the sweep neither reads nor lists as not read: ${SWEEP_FIX.UNCLASSIFIED}`
+      )
+      assert.match(SWEEP_FIX.UNCLASSIFIED, /readers.+verify-no-force\.detect\.mjs/u)
+      assert.match(SWEEP_FIX.UNCLASSIFIED, /NOT_READ.+verify-no-force\.constant\.mjs/u)
+    }
+  },
+  {
+    name: 'no kind of the sweep takes every file',
+    run: () => {
+      assert.deepEqual(
+        ANY_FILE.filter((path) => kindOf({ path }).kind !== undefined),
+        []
+      )
+      NOT_READ.forEach(({ kind, why }) => {
+        assert.ok(why.length > 0, String(kind))
+        assert.equal(kind.flags.includes('i'), false, String(kind))
+      })
+    }
+  },
+  {
+    name: 'a kind listed as not read passes, with or without a file of it in the tree',
+    run: () => {
+      assert.deepEqual(
+        gate.run(
+          files({
+            list: [
+              { path: 'apps/web/public/logo.png', text: '' },
+              { path: 'LICENSE', text: 'MIT' },
+              { path: 'packages/x/.gitkeep', text: '' }
+            ]
+          })
+        ),
+        []
+      )
+      assert.deepEqual(gate.run(files({ list: [] })), [])
+    }
+  },
   {
     name: 'a finding names its file and the line the force is on',
     run: () => {
@@ -316,6 +424,7 @@ const checks = [
           { path: 'scripts/e.mjs', text: "const a = 1\n\nspawn('git', ['push', '--force'])\n\ntest.skip('b', () => {})" },
           { path: 'package.json', text: `{\n  "scripts": {\n    "ship": "${push}"\n  }\n}` },
           { path: 'turbo.json', text: '{\n  "a": 1\n  "b": 2\n}' },
+          { path: 'openspec/config.yaml', text: "version: '1.0'\ntesting:\n  test_command: 'pnpm validate --no-verify'\n" },
           { path: 'scripts/f.mjs', text: 'const b = 1\n/* why\n   @ts-ignore */\nconst a = 1' }
         ].flatMap((file) => placeOf(file)),
         [
@@ -329,6 +438,7 @@ const checks = [
           'scripts/e.mjs:5',
           'package.json:3',
           'turbo.json:3',
+          'openspec/config.yaml:3',
           'scripts/f.mjs:3'
         ]
       )
@@ -424,13 +534,38 @@ const checks = [
     run: () => {
       assertNoSweep({
         result: runSweep({ args: ['--path', 'pnpm-lock.yaml'] }),
-        why: /no reader takes pnpm-lock\.yaml/u
+        why: /the sweep does not read pnpm-lock\.yaml: /u
       })
       assertNoSweep({
         result: runSweep({ args: ['--path'] }),
         why: /--path names no file/u
       })
     }
+  },
+  {
+    name: '--path on a file of a kind nobody classified gives the gate\'s own message',
+    run: () =>
+      withScratchTree({
+        files: { 'scripts/report.py': 'import os\n' },
+        prefix: 'verify-no-force-',
+        use: ({ root }) => {
+          const path = join(root, 'scripts/report.py').replaceAll('\\', '/')
+          const result = runSweep({ args: ['--path', path] })
+          assert.equal(result.status, 1)
+          assert.match(
+            result.stderr,
+            /a file of a kind the sweep neither reads nor lists as not read/u
+          )
+          assert.ok(result.stderr.includes(SWEEP_FIX.UNCLASSIFIED))
+          // A file no reader takes is never opened: one not on disk gets the
+          // same finding, not a crash.
+          const gone = runSweep({
+            args: ['--path', join(root, 'scripts/gone.py').replaceAll('\\', '/')]
+          })
+          assert.equal(gone.status, 1)
+          assert.ok(gone.stderr.includes(SWEEP_FIX.UNCLASSIFIED), gone.stderr)
+        }
+      })
   },
   {
     name: 'one file is checked with --path, and the doc names the one-file checks',
