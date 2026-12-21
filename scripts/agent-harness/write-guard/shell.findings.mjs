@@ -29,8 +29,7 @@ import {
 import { ACTOR_KIND } from './policy.mjs'
 import { UNKNOWN } from './scan.mjs'
 import { FINDING_KIND, inSurface, judgeTarget, LEVEL } from './target.mjs'
-
-const RANK = { [LEVEL.ask]: 2, [LEVEL.deny]: 3, [LEVEL.opaque]: 1 }
+import { PARENT, RANK, SCRATCH_KINDS, SEPARATOR } from './shell.constant.mjs'
 
 /**
  * The strongest finding `judge` returns over `items`: the first deny, at
@@ -39,26 +38,31 @@ const RANK = { [LEVEL.ask]: 2, [LEVEL.deny]: 3, [LEVEL.opaque]: 1 }
  * rule path reads the words of each, not only the first's.
  */
 export const strongestOf = ({ items, judge }) => {
-  let best
-  const opaques = []
-  for (const item of items) {
-    const found = judge(item)
-    if (found === undefined || found === null || found === false) continue
-    if (found.level === LEVEL.deny) return found
+  const read = { best: undefined, deny: undefined, opaques: [] }
+  // A deny ends the reading: no item after it is judged.
+  Array.from(items).some((item) => {
+    const found = judge({ item })
+    if (found === undefined || found === null || found === false) return false
+    if (found.level === LEVEL.deny) {
+      read.deny = found
+      return true
+    }
     if (found.level === LEVEL.opaque) {
-      opaques.push(...(found.opaques ?? [found]))
+      read.opaques.push(...(found.opaques ?? [found]))
     }
-    if (best === undefined || RANK[found.level] > RANK[best.level]) {
-      best = found
+    if (read.best === undefined || RANK[found.level] > RANK[read.best.level]) {
+      read.best = found
     }
-  }
-  return best?.level === LEVEL.opaque && opaques.length > 1
-    ? { ...best, opaques }
-    : best
+    return false
+  })
+  if (read.deny !== undefined) return read.deny
+  return read.best?.level === LEVEL.opaque && read.opaques.length > 1
+    ? { ...read.best, opaques: read.opaques }
+    : read.best
 }
 
 export const firstOfChecks = ({ checks }) =>
-  strongestOf({ items: checks, judge: (check) => check() })
+  strongestOf({ items: checks, judge: ({ item: check }) => check() })
 
 export const isReadOnly = ({ state }) =>
   state.actor.kind === ACTOR_KIND.readOnly
@@ -90,10 +94,6 @@ const literalFinding = ({ contained, state, target, via }) => {
     ? undefined
     : { ...found, shape: `${via} ${target.raw}`.trim() }
 }
-
-const SEPARATOR = '/'
-const PARENT = '..'
-const SCRATCH_KINDS = [TARGET_KIND.scratch, TARGET_KIND.sink]
 
 // A glob the guard cannot expand, judged by its literal folder and by the
 // rule it could name.
@@ -172,7 +172,7 @@ export const targetFinding = ({ contained, state, target, via }) => {
     ? literalFinding({ contained, state, target, via })
     : strongestOf({
         items: matches,
-        judge: (match) =>
+        judge: ({ item: match }) =>
           literalFinding({
             contained,
             state,

@@ -4,7 +4,7 @@
 // that must NOT fire. The rule names are asserted beside the counts, so a
 // detector that swapped two rules would not pass.
 //
-// CASES are exported, so scripts/validate.test.mjs re-runs them against the
+// cases are exported, so scripts/validate.test.mjs re-runs them against the
 // blinded gate, where they must fail.
 // ---------------------------------------------------------------------------
 
@@ -28,63 +28,63 @@ const PAIRED = ['index.ts', 'payments.service.ts', 'Payments.adapter.ts']
 
 const domainContext =
   ({ domain = 'Payments', files }) =>
-  () => ({
+  ({
     domains: [{ domain, files, relDomain: SHARED_DOMAIN }],
     screenServiceFolders: []
   })
 
 const foldersContext =
   ({ folders }) =>
-  () => ({ domains: [], screenServiceFolders: folders })
+  ({ domains: [], screenServiceFolders: folders })
 
 const rulesOf = ({ findings }) => findings.map(({ rule }) => rule)
 
-export const CASES = [
+export const cases = [
   {
-    context: domainContext({ files: PAIRED }),
+    context: () => domainContext({ files: PAIRED }),
     expected: 0,
     name: 'a domain with its barrel, service and adapter passes'
   },
   {
-    context: domainContext({ files: ['index.ts', 'payments.service.ts'] }),
+    context: () => domainContext({ files: ['index.ts', 'payments.service.ts'] }),
     expected: 1,
     name: 'a service with no adapter fails'
   },
   {
-    context: domainContext({ files: ['index.ts', 'Payments.adapter.ts'] }),
+    context: () => domainContext({ files: ['index.ts', 'Payments.adapter.ts'] }),
     expected: 2,
     name: 'an adapter with no service fails, and so does its serviceless domain'
   },
   {
-    context: domainContext({
+    context: () => domainContext({
       files: ['payments.service.ts', 'Payments.adapter.ts']
     }),
     expected: 1,
     name: 'a domain with no barrel fails'
   },
   {
-    context: domainContext({ domain: 'payments', files: PAIRED }),
+    context: () => domainContext({ domain: 'payments', files: PAIRED }),
     expected: 1,
     name: 'a domain folder that is not PascalCase fails'
   },
   {
-    context: foldersContext({ folders: [SCREEN_SERVICES] }),
+    context: () => foldersContext({ folders: [SCREEN_SERVICES] }),
     expected: 1,
     name: 'fails a services folder under a screen'
   },
   {
-    context: foldersContext({ folders: [NESTED_SCREEN_SERVICES] }),
+    context: () => foldersContext({ folders: [NESTED_SCREEN_SERVICES] }),
     expected: 1,
     name: 'fails a services folder nested anywhere under a screen'
   },
   {
-    context: foldersContext({ folders: [] }),
+    context: () => foldersContext({ folders: [] }),
     expected: 0,
     name: 'passes screens that hold no services folder'
   }
 ]
 
-const CHECKS = [
+const checks = [
   {
     name: 'finds every services folder under the screens of an app',
     run: () => {
@@ -106,8 +106,8 @@ const CHECKS = [
       assert.deepEqual(
         servicesUnderScreensOf({
           appDir,
-          isDirectory: (path) => directories.has(path),
-          list: (path) => tree.get(path) ?? []
+          isDirectory: ({ path }) => directories.has(path),
+          list: ({ path }) => tree.get(path) ?? []
         }),
         [
           join(screens, 'Reports', 'components', 'Chart', 'services'),
@@ -143,4 +143,4 @@ const CHECKS = [
   }
 ]
 
-registerCases({ cases: CASES, checks: CHECKS, gate, meta: import.meta })
+registerCases({ cases, checks: checks, gate, meta: import.meta })

@@ -1,6 +1,6 @@
 # harness/mcp — living spec
 
-> **Governs:** `.agents/contracts/mcp-servers.json`, `scripts/mcp-docs.detect.mjs`, `scripts/update-mcp-docs.mjs`, `scripts/verify-mcp-docs.mjs`, `scripts/mcp/launch.mjs`, `scripts/mcp/measure.mjs`, `scripts/mcp/shared.mjs`
+> **Governs:** `.agents/contracts/mcp-servers.json`, `scripts/mcp-docs.detect.mjs`, `scripts/mcp-docs.constant.mjs`, `scripts/update-mcp-docs.mjs`, `scripts/update-mcp-docs.constant.mjs`, `scripts/verify-mcp-docs.mjs`, `scripts/verify-mcp-docs.constant.mjs`, `scripts/mcp/launch.mjs`, `scripts/mcp/launch.constant.mjs`, `scripts/mcp/measure.mjs`, `scripts/mcp/measure.constant.mjs`, `scripts/mcp/shared.mjs`, `scripts/mcp/shared.constant.mjs`
 > **ID prefix:** `MCP`
 > **Derived from:** `docs/mcp.md`
 
@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-04 at `b6e777af`
+> **Verified against the code:** 2026-12-19 at `4aeab003`
 
 ## Purpose
 
@@ -41,9 +41,9 @@ a directory), the server's own arguments as `serverArgs` when it takes any (a li
 strings), the command `node`, never `npx`, with args exactly `scripts/mcp/launch.mjs <name>`, and
 the repository docs that describe it, each of which exists.
 
-**Evidence:** `.agents/contracts/mcp-servers.json:2`, `scripts/mcp-docs.detect.mjs:16-22`,
-`scripts/mcp-docs.detect.mjs:148-197`, `scripts/mcp-docs.detect.mjs:199-221`,
-`scripts/mcp-docs.detect.mjs:225-266`, `scripts/verify-mcp-docs.mjs:67-75`
+**Evidence:** `.agents/contracts/mcp-servers.json:2`, `scripts/mcp-docs.constant.mjs:5-13`,
+`scripts/mcp-docs.constant.mjs:89`, `scripts/mcp-docs.detect.mjs:127-172`, `scripts/mcp-docs.detect.mjs:174-200`,
+`scripts/mcp-docs.detect.mjs:204-245`, `scripts/verify-mcp-docs.mjs:61-69`
 
 #### Scenario: an entry runs npx
 
@@ -155,9 +155,9 @@ command runs through `npx`, through `node node_modules/<package>/…` or through
 `node scripts/mcp/launch.mjs <catalog name>`, which runs that catalog server's package, and a
 server whose command is none of them as `not on npm`, with no version and no registry request.
 
-**Evidence:** `scripts/mcp-docs.detect.mjs:108-129`, `scripts/mcp-docs.detect.mjs:272-307`,
-`scripts/mcp-docs.detect.mjs:315-367`, `scripts/update-mcp-docs.mjs:283-302`,
-`scripts/update-mcp-docs.mjs:415-419`
+**Evidence:** `scripts/mcp-docs.detect.mjs:85-108`, `scripts/mcp-docs.detect.mjs:251-286`,
+`scripts/mcp-docs.detect.mjs:294-346`, `scripts/update-mcp-docs.mjs:263-282`,
+`scripts/update-mcp-docs.mjs:401-405`
 
 #### Scenario: a project adds a server of its own
 
@@ -199,10 +199,10 @@ line `"<package>": "<version>"`, the command a client runs (`node scripts/mcp/la
 for a catalog server) and its latest release, and print each catalog doc of a server whose pinned
 version changed, or that is new in the block, as `review: <path>`, never rewriting that doc.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:163-201`, `scripts/update-mcp-docs.mjs:283-302`,
-`scripts/update-mcp-docs.mjs:345-362`, `scripts/update-mcp-docs.mjs:444`, `scripts/update-mcp-docs.mjs:471`,
-`scripts/mcp-docs.detect.mjs:431-446`, `scripts/mcp-docs.detect.mjs:549-561`,
-`scripts/mcp-docs.detect.mjs:599-600`
+**Evidence:** `scripts/update-mcp-docs.mjs:143-181`, `scripts/update-mcp-docs.mjs:263-282`,
+`scripts/update-mcp-docs.mjs:325-344`, `scripts/update-mcp-docs.mjs:430`, `scripts/update-mcp-docs.mjs:459`,
+`scripts/mcp-docs.detect.mjs:410-428`, `scripts/mcp-docs.detect.mjs:532-544`,
+`scripts/mcp-docs.detect.mjs:582-583`
 
 #### Scenario: one pin changed
 
@@ -219,8 +219,8 @@ version changed, or that is new in the block, as `review: <path>`, never rewriti
 `pnpm mcp:docs` SHALL leave `docs/mcp.md` unwritten when every server's pinned version, command,
 latest version, package and capability match the block, whatever the date of the run.
 
-**Evidence:** `scripts/mcp-docs.detect.mjs:565-567`, `scripts/mcp-docs.detect.mjs:601`,
-`scripts/update-mcp-docs.mjs:444-456`
+**Evidence:** `scripts/mcp-docs.detect.mjs:548-550`, `scripts/mcp-docs.detect.mjs:584`,
+`scripts/update-mcp-docs.mjs:430-443`
 
 #### Scenario: a second run on a later day
 
@@ -234,8 +234,8 @@ latest version, package and capability match the block, whatever the date of the
 `pnpm mcp:docs` SHALL exit non-zero and leave `docs/mcp.md` byte-identical when a registry
 request fails or the doc has no generated block, naming the server or the missing marker.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:395-405`, `scripts/update-mcp-docs.mjs:407-413`,
-`scripts/update-mcp-docs.mjs:437-441`
+**Evidence:** `scripts/update-mcp-docs.mjs:381-391`, `scripts/update-mcp-docs.mjs:393-399`,
+`scripts/update-mcp-docs.mjs:423-427`
 
 #### Scenario: the registry fails for one server
 
@@ -263,9 +263,9 @@ launcher gives it no catalog name first; and when an argument after the name is 
 string after the name passes: the launcher appends it after the catalog's `serverArgs`, as
 expo-mcp's `--dev-server-url <url>`.
 
-**Evidence:** `scripts/verify-mcp-docs.mjs:58-63`, `scripts/verify-mcp-docs.mjs:77-105`,
-`scripts/verify-mcp-docs.mjs:156-180`, `scripts/mcp-docs.detect.mjs:272-307`,
-`scripts/mcp-docs.detect.mjs:370-423`
+**Evidence:** `scripts/verify-mcp-docs.constant.mjs:11-16`, `scripts/verify-mcp-docs.mjs:71-99`,
+`scripts/verify-mcp-docs.mjs:150-174`, `scripts/mcp-docs.detect.mjs:251-286`,
+`scripts/mcp-docs.detect.mjs:349-402`
 
 #### Scenario: a server added to the catalog
 
@@ -367,8 +367,8 @@ expo-mcp's `--dev-server-url <url>`.
 a value or a line edited by hand, a digest that does not match the block's lines, or a marker that
 is gone.
 
-**Evidence:** `scripts/verify-mcp-docs.mjs:107-129`, `scripts/mcp-docs.detect.mjs:425-429`,
-`scripts/mcp-docs.detect.mjs:467-474`
+**Evidence:** `scripts/verify-mcp-docs.mjs:101-123`, `scripts/mcp-docs.detect.mjs:404-408`,
+`scripts/mcp-docs.detect.mjs:449-456`
 
 #### Scenario: a version typed by hand
 
@@ -404,8 +404,8 @@ is gone.
 request, never judges whether a pin is the latest release, and passes whatever latest versions
 the block records.
 
-**Evidence:** `scripts/verify-mcp-docs.mjs:38-52`, `scripts/mcp-docs.detect.mjs:70`,
-`scripts/mcp-docs.detect.mjs:521-522`
+**Evidence:** `scripts/verify-mcp-docs.mjs:38-51`, `scripts/mcp-docs.constant.mjs:74`,
+`scripts/mcp-docs.detect.mjs:504-505`
 
 #### Scenario: an old version the updater wrote
 
@@ -443,8 +443,8 @@ run, as `bump:` with the change of `version` and `entry` it plans; report a newe
 major still younger than 1,440 minutes as `waits:` with the time it becomes eligible; report a
 newer major as `major:`, never as a bump; and never write the catalog.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:105-108`, `scripts/update-mcp-docs.mjs:213-257`,
-`scripts/update-mcp-docs.mjs:259-278`
+**Evidence:** `scripts/update-mcp-docs.constant.mjs:42-48`, `scripts/update-mcp-docs.mjs:193-237`,
+`scripts/update-mcp-docs.mjs:239-258`
 
 #### Scenario: a release old enough to pin
 
@@ -488,7 +488,7 @@ that names the server, its area and the list. A word of the list that is neither
 nor `none` SHALL add one stderr line naming the unknown words and the valid ones, the gate
 deciding as it would without it.
 
-**Evidence:** `scripts/mcp/launch.mjs:103-123`, `scripts/mcp/launch.mjs:281-295`
+**Evidence:** `scripts/mcp/launch.mjs:98-118`, `scripts/mcp/launch.mjs:278-294`
 
 #### Scenario: the gate as a function
 
@@ -531,8 +531,8 @@ are the ones the project's `.mcp.json` gives the launcher, and import that file 
 process, never spawning another process for the server: the one child the launcher starts is the
 bounded orphan sweep of MCP-15, which has ended before the import.
 
-**Evidence:** `scripts/mcp/launch.mjs:126-130`, `scripts/mcp/launch.mjs:296-308`,
-`scripts/mcp/launch.mjs:311-317`, `scripts/mcp-docs.detect.mjs:119-120`
+**Evidence:** `scripts/mcp/launch.mjs:121-125`, `scripts/mcp/launch.mjs:295-308`,
+`scripts/mcp/launch.mjs:311-317`, `scripts/mcp-docs.detect.mjs:98-99`
 
 #### Scenario: the fixture entry records what it ran with
 
@@ -565,8 +565,8 @@ bounded orphan sweep of MCP-15, which has ended before the import.
 server of the catalog, naming it and `pnpm verify:mcp-docs`, and when its entry file is not
 installed, naming the server, the missing path and `pnpm install`.
 
-**Evidence:** `scripts/mcp/launch.mjs:72`, `scripts/mcp/launch.mjs:273-280`,
-`scripts/mcp/launch.mjs:296-304`
+**Evidence:** `scripts/mcp/launch.constant.mjs:11`, `scripts/mcp/launch.mjs:269-277`,
+`scripts/mcp/launch.mjs:295-304`
 
 #### Scenario: an unknown name
 
@@ -590,7 +590,7 @@ the block it would render equals the doc's, 2 when a run would rewrite it, and 1
 the update mode exits 1 for; a pin bump the registry makes possible leaves the block current,
 since the updater never writes the catalog.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:83`, `scripts/update-mcp-docs.mjs:444-470`, `scripts/update-mcp-docs.mjs:483-496`
+**Evidence:** `scripts/update-mcp-docs.constant.mjs:16`, `scripts/update-mcp-docs.mjs:430-458`, `scripts/update-mcp-docs.mjs:471-484`
 
 #### Scenario: a block that is current
 
@@ -631,7 +631,7 @@ its pin, its latest release, the latest the block held before and its change, th
 `waits:` and `major:` lines, the paths the run wrote or, under `--check`, would write, the
 `review` paths and the problems; its exit code and what it writes are those of the same run without `--json`.
 
-**Evidence:** `scripts/update-mcp-docs.mjs:365-374`, `scripts/update-mcp-docs.mjs:385-393`
+**Evidence:** `scripts/update-mcp-docs.mjs:347-356`, `scripts/update-mcp-docs.mjs:367-379`
 
 #### Scenario: an update that writes
 
@@ -669,9 +669,9 @@ launcher does not start (an unknown name, an area that holds it, an entry that i
 sweeps nothing, and the launcher loads in a tree with no install: the lock and the bounded
 runner, which import `@app/tooling`, are imported only when a sweep runs.
 
-**Evidence:** `scripts/mcp/launch.mjs:82-101`, `scripts/mcp/launch.mjs:140-227`,
-`scripts/mcp/launch.mjs:229-254`, `scripts/mcp/launch.mjs:268`, `scripts/mcp/launch.mjs:305`,
-`scripts/agent-harness/reaper/session-start.mjs:47`
+**Evidence:** `scripts/mcp/launch.constant.mjs:29-57`, `scripts/mcp/launch.mjs:135-222`,
+`scripts/mcp/launch.mjs:224-250`, `scripts/mcp/launch.mjs:264`, `scripts/mcp/launch.mjs:305`,
+`scripts/agent-harness/reaper/session-start.constant.mjs:27`
 
 #### Scenario: a stale or missing stamp sweeps once
 
@@ -745,9 +745,9 @@ change nothing; and exit 0 with the report, or 1 with one stderr line and no rep
 cannot be read or holds no process. A catalog it cannot read is one stderr line, and launcher
 servers are still counted.
 
-**Evidence:** `scripts/mcp/measure.mjs:42-65`, `scripts/mcp/measure.mjs:74-105`,
-`scripts/mcp/measure.mjs:108-159`, `scripts/mcp/measure.mjs:163-220`, `scripts/mcp/measure.mjs:230-243`,
-`package.json:47`
+**Evidence:** `scripts/mcp/measure.constant.mjs:3-38`, `scripts/mcp/measure.mjs:71-102`,
+`scripts/mcp/measure.mjs:105-156`, `scripts/mcp/measure.mjs:160-217`, `scripts/mcp/measure.mjs:227-240`,
+`package.json:48`
 
 #### Scenario: a launcher server
 
@@ -848,10 +848,10 @@ inside its package; a name listed twice, a name a catalog server already has, an
 catalog server or an earlier shared pin already pins; and a `.mcp.json` server named like a shared pin, since a
 project-scope entry overrides the user-level one of that name.
 
-**Evidence:** `.agents/contracts/mcp-servers.json:61-74`, `scripts/mcp/shared.mjs:63-71`,
-`scripts/mcp/shared.mjs:80-153`, `scripts/mcp/shared.mjs:170-213`, `scripts/mcp-docs.detect.mjs:64-67`,
-`scripts/mcp-docs.detect.mjs:138-156`, `scripts/update-mcp-docs.mjs:119-134`,
-`scripts/verify-mcp-docs.mjs:166-168`
+**Evidence:** `.agents/contracts/mcp-servers.json:61-74`, `scripts/mcp/shared.constant.mjs:37-46`,
+`scripts/mcp/shared.mjs:73-148`, `scripts/mcp/shared.mjs:165-208`, `scripts/mcp-docs.constant.mjs:66-70`,
+`scripts/mcp-docs.detect.mjs:117-132`, `scripts/update-mcp-docs.mjs:99-114`,
+`scripts/verify-mcp-docs.mjs:160-162`
 
 #### Scenario: a shared list the block lists
 
@@ -923,9 +923,9 @@ server's, naming no doc to review. `pnpm verify:mcp-docs` SHALL fail when a shar
 missing from the block, or differs from the catalog in its package, capability, pinned version or
 command.
 
-**Evidence:** `scripts/mcp/shared.mjs:157-166`, `scripts/mcp-docs.detect.mjs:340`,
-`scripts/mcp-docs.detect.mjs:367`, `scripts/update-mcp-docs.mjs:415-419`,
-`scripts/verify-mcp-docs.mjs:169-178`
+**Evidence:** `scripts/mcp/shared.mjs:152-161`, `scripts/mcp-docs.detect.mjs:319`,
+`scripts/mcp-docs.detect.mjs:346`, `scripts/update-mcp-docs.mjs:401-405`,
+`scripts/verify-mcp-docs.mjs:163-172`
 
 #### Scenario: the updater lists a shared pin
 
@@ -966,9 +966,9 @@ catalog with no shared pin SHALL print one line saying so and exit 0; and a vari
 unset, empty or not such an origin SHALL exit 1 with one stderr line naming the variable. In
 every exit 1 it prints no entry.
 
-**Evidence:** `scripts/mcp/shared.mjs:48-62`, `scripts/mcp/shared.mjs:221-246`,
-`scripts/mcp/shared.mjs:248-282`, `scripts/mcp/shared.mjs:284-324`, `scripts/mcp/shared.mjs:334-348`,
-`package.json:48`
+**Evidence:** `scripts/mcp/shared.constant.mjs:13-35`, `scripts/mcp/shared.mjs:216-241`,
+`scripts/mcp/shared.mjs:243-277`, `scripts/mcp/shared.mjs:279-319`, `scripts/mcp/shared.mjs:329-343`,
+`package.json:49`
 
 #### Scenario: the three clients
 

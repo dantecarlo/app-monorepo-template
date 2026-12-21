@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from '@/test/test.helper'
 
 describe('StatusMessage', () => {
   test('renders the heading, the message and the action for each tone', () => {
-    for (const tone of STATUS_MESSAGE_TONE_VARIANTS) {
+    STATUS_MESSAGE_TONE_VARIANTS.forEach((tone) => {
       const onPress = vi.fn()
       const { unmount } = render(
         <StatusMessage
@@ -31,7 +31,7 @@ describe('StatusMessage', () => {
       )
       expect(onPress).toHaveBeenCalledOnce()
       unmount()
-    }
+    })
   })
 
   test('has no accessibility violations', async () => {

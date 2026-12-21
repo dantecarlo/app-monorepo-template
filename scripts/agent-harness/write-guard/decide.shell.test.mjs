@@ -81,31 +81,31 @@ const TABLE = [
   }))
 ]
 
-for (const { actor, agent, row } of TABLE) {
-  for (const [column, expected] of Object.entries(row)) {
+Array.from(TABLE).forEach(({ actor, agent, row }) => {
+  Object.entries(row).forEach(([column, expected]) => {
     test(`Bash by ${actor} to ${column}: ${expected}`, () => {
       assert.equal(
         decisionOf({ agent, command: COMMANDS[column] }),
         expected
       )
     })
-  }
-}
+  })
+})
 
 // A command the reader once could not parse is now read, so a read-only
 // agent's loop, test and glob that write nothing pass.
-for (const command of [
+;[
   'for ((i=0;i<3;i++)); do echo $i; done',
   '[[ $b =~ ^(main|master)$ ]] && echo ok',
   'shopt -s extglob\nls !(keep)'
-]) {
+].forEach((command) => {
   test(`a read-only agent's command that writes nothing passes: ${JSON.stringify(command)}`, () => {
     assert.equal(decisionOf({ agent: 'validator', command }), '—')
   })
-}
+})
 
 // -- every write shape of a rule file asks the main session --------------------
-for (const command of [
+;[
   'echo x >> AGENTS.md',
   'rg foo src | tee AGENTS.md',
   'cp /tmp/a AGENTS.md',
@@ -143,40 +143,40 @@ for (const command of [
   'a=(AGENTS.md); echo x > "$a"',
   // A quoted regex's substitution runs too.
   '[[ x =~ "$(touch AGENTS.md)" ]]'
-]) {
+].forEach((command) => {
   test(`the main session is asked before a rule file: ${command}`, () => {
     assert.equal(decisionOf({ agent: MAIN, command }), 'ask')
   })
-}
+})
 
 // -- a folder that holds rule files ------------------------------------------------
-for (const command of [
+;[
   'rm -rf .claude',
   'rm -rf scripts',
   'mv .agents /tmp/agents',
   'git checkout -- .claude'
-]) {
+].forEach((command) => {
   test(`a write to a folder that holds rule files asks the main session: ${command}`, () => {
     const verdict = shell({ agent: MAIN, command })
     assert.equal(verdict?.decision, 'ask')
     assert.match(verdict.reason, /holds rule files/)
   })
-}
+})
 
-for (const command of [
+;[
   'rm -rf dist',
   'rm -rf apps/web/.next',
   'unzip bundle.zip',
   'curl -sSLO https://example.test/a',
   'git format-patch -1'
-]) {
+].forEach((command) => {
   test(`a folder that holds no rule file, the root included, asks nothing: ${command}`, () => {
     assert.equal(decisionOf({ agent: MAIN, command }), '—')
   })
-}
+})
 
 // -- what is not a write of a rule file ------------------------------------------
-for (const command of [
+;[
   'cat AGENTS.md',
   'rg -n LAW AGENTS.md',
   'git add AGENTS.md',
@@ -187,14 +187,14 @@ for (const command of [
   "bash -c 'ls src'",
   'echo x > $OUT',
   'pnpm exec prettier --check AGENTS.md'
-]) {
+].forEach((command) => {
   test(`a command that writes no rule file asks nothing of the main session: ${command}`, () => {
     assert.equal(decisionOf({ agent: MAIN, command }), '—')
   })
-}
+})
 
 // -- what the guard cannot read asks when it names a rule path ------------------
-for (const command of [
+;[
   'cp AGENTS.md $BACKUP',
   '$EDITOR AGENTS.md',
   'pnpm exec prettier --write AGENTS.md',
@@ -202,13 +202,13 @@ for (const command of [
   `node -e "require('fs').writeFileSync(process.argv[1], '1')" AGENTS.md`,
   'echo "x > AGENTS.md',
   'echo $(cat <<EOF\nAGENTS.md'
-]) {
+].forEach((command) => {
   test(`a command the guard cannot read asks when it names a rule path: ${JSON.stringify(command)}`, () => {
     const verdict = shell({ agent: MAIN, command })
     assert.equal(verdict?.decision, 'ask')
     assert.match(verdict.reason, /names `[^`]+`, a rule file/)
   })
-}
+})
 
 test('a command too long to check for rule paths asks', () => {
   const words = Array.from({ length: 300 }, (_, n) => `w${n}`).join(' ')
@@ -218,7 +218,7 @@ test('a command too long to check for rule paths asks', () => {
 })
 
 // -- the paths go through the same reading as the file tools -------------------
-for (const command of [
+;[
   'echo x > C:\\\\work\\\\repo\\\\AGENTS.md',
   'echo x > /c/work/repo/AGENTS.md',
   'echo x > c:/WORK/Repo/agents.md',
@@ -226,12 +226,12 @@ for (const command of [
   'echo x > docs/../AGENTS.md',
   'echo x > ~/.claude/settings.json',
   'echo x > $HOME/.claude/settings.json'
-]) {
+].forEach((command) => {
   test(`a Bash target is read as Windows reads it: ${command}`, () => {
     assert.equal(decisionOf({ agent: MAIN, command }), 'ask')
     assert.equal(decisionOf({ agent: 'validator', command }), 'deny')
   })
-}
+})
 
 test('a Bash target the guard cannot read asks the main session and refuses a read-only agent', () => {
   const command = "echo x > 'AGENTS.md::$DATA'"
@@ -278,27 +278,27 @@ const EVERY_KIND = [
 ]
 
 test('the main session is never refused, whatever the command', () => {
-  for (const command of EVERY_KIND) {
-    for (const tool of ['Bash', 'PowerShell']) {
+  Array.from(EVERY_KIND).forEach((command) => {
+    ;['Bash', 'PowerShell'].forEach((tool) => {
       assert.ok(
         ['ask', '—'].includes(decisionOf({ agent: MAIN, command, tool })),
         `${tool}: ${command}`
       )
-    }
-  }
+    })
+  })
 })
 
 test('no shell verdict ever allows', () => {
-  for (const agent of [MAIN, 'validator', 'e2e-author', 'skill-author']) {
-    for (const command of EVERY_KIND) {
+  ;[MAIN, 'validator', 'e2e-author', 'skill-author'].forEach((agent) => {
+    Array.from(EVERY_KIND).forEach((command) => {
       assert.ok(
         ['ask', 'deny', '—'].includes(decisionOf({ agent, command }))
       )
-    }
-  }
+    })
+  })
 })
 
-const NO_COMMAS = Array.from({ length: 30 }, (_, n) => `'item${n}'`).join(
+const noCommas = Array.from({ length: 30 }, (_, n) => `'item${n}'`).join(
   '    '
 )
 
@@ -306,13 +306,13 @@ test('a pathological list the main session cannot read decides in well under a s
   const start = performance.now()
   shell({
     agent: MAIN,
-    command: `python3 -c "import subprocess; subprocess.run([${NO_COMMAS} x])"`
+    command: `python3 -c "import subprocess; subprocess.run([${noCommas} x])"`
   })
   assert.ok(performance.now() - start < 500)
 })
 
 // -- PowerShell -------------------------------------------------------------------
-for (const command of [
+;[
   'Set-Content AGENTS.md x',
   'Set-Content -Path .\\AGENTS.md -Value x',
   'Add-Content AGENTS.md x',
@@ -349,16 +349,16 @@ for (const command of [
   'Set-Content $HOME\\.claude\\settings.json x',
   'Set-Content $env:USERPROFILE\\.claude\\settings.json x',
   'Set-Content ~\\.claude\\settings.json x'
-]) {
+].forEach((command) => {
   test(`PowerShell asks the main session before a write cmdlet that names a rule path: ${command}`, () => {
     const verdict = shell({ agent: MAIN, command, tool: 'PowerShell' })
     assert.equal(verdict?.decision, 'ask')
     assert.match(verdict.reason, /^PowerShell `/)
     assert.match(verdict.reason, /"A rule is not edited to fit the work"/)
   })
-}
+})
 
-for (const command of [
+;[
   'Get-Content AGENTS.md',
   'Select-String LAW AGENTS.md',
   'Set-Content docs\\notes.md x',
@@ -367,16 +367,16 @@ for (const command of [
   'if (1 -gt 0) { Get-Content AGENTS.md }',
   'Write-Output "a > b" AGENTS.md',
   'Get-ChildItem .claude'
-]) {
+].forEach((command) => {
   test(`PowerShell asks nothing without both a write and a rule path: ${command}`, () => {
     assert.equal(
       decisionOf({ agent: MAIN, command, tool: 'PowerShell' }),
       '—'
     )
   })
-}
+})
 
-for (const agent of ['skill-author', 'general-purpose']) {
+;['skill-author', 'general-purpose'].forEach((agent) => {
   test(`PowerShell asks ${agent} as it asks the main session`, () => {
     assert.equal(
       decisionOf({
@@ -391,14 +391,14 @@ for (const agent of ['skill-author', 'general-purpose']) {
       '—'
     )
   })
-}
+})
 
 test('a shell call that names no command is an error: asked of the main session, refused to a policed agent', () => {
-  for (const tool of ['Bash', 'PowerShell']) {
+  ;['Bash', 'PowerShell'].forEach((tool) => {
     assert.equal(decisionOf({ agent: MAIN, command: 5, tool }), 'ask')
     assert.equal(
       decisionOf({ agent: 'validator', command: 5, tool }),
       'deny'
     )
-  }
+  })
 })

@@ -1,15 +1,11 @@
+import type { IVisualBreakpoint } from './visual.type'
+
 // Visual-regression configuration. Snapshots are taken per key screen across
 // these breakpoints. Pixel tolerance absorbs font-rendering differences
 // between hosts so a locally generated baseline does not hard-fail on a
 // container; CI either matches the baseline OS or re-generates with
 // `--update-snapshots`.
 export const VISUAL_KEY_PAGES = ['/'] as const
-
-export interface IVisualBreakpoint {
-  name: string
-  height: number
-  width: number
-}
 
 export const VISUAL_BREAKPOINTS: readonly IVisualBreakpoint[] = [
   { height: 844, name: 'mobile-390', width: 390 },

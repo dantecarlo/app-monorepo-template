@@ -1,5 +1,5 @@
 {
-  "$comment": "The layer contract of every app's src/ (decision 32 of docs/INIT_AND_HARNESS_PLAN.md; ADR 0007), the one layer list. Per layer: id; folder, under the app's src/; holds, one line; block, the shape of its blocks when the layer holds blocks (casing PascalCase or kebab-case, entry with {Name} for the block's folder name or null when the barrel is the entry, barrel, and children, the child folders a block may hold, each null for a plain folder or the shape of the blocks it holds); free, true when the layer's tree takes its framework's names (a route, a mock) and nothing below it is judged; suffixes, the file suffixes the layer allows, index.ts being every block's barrel; imports, the layers its files may import through @/, * for every layer; own, how far a file reaches its own layer: any, block (its own block only) or none; review, what no rule reads, for review and G-architecture. rootFiles names the files allowed at the root of src/, with their imports. A layer whose folder sits inside another's (components/ui inside components) is matched first. verify:architecture holds the contract's shape, every folder and file under src/ and the generated blocks of the architecture docs to it; verify:structure reads its block layers from it; local/layer-imports reads the import matrix; the layers generator of scripts/docs-generators writes the tree and the matrix from it. Changing it changes every reader, so it is a rule file the write guard asks about. See docs/architecture/shared.md.",
+  "$comment": "The layer contract of every app's src/ (decision 32 of docs/INIT_AND_HARNESS_PLAN.md; ADR 0007), the one layer list. Per layer: id; folder, under the app's src/; holds, one line; block, the shape of its blocks when the layer holds blocks (casing PascalCase or kebab-case, entry with {Name} for the block's folder name or null when the barrel is the entry, barrel, helper, the one helper a block may hold, with {Name} or {name} for its folder name, or null when it holds as many as it needs, and children, the child folders a block may hold, each null for a plain folder or the shape of the blocks it holds); helper, on the layer of hooks, the one helper of each hook of that folder and of a block's hooks/, with {useName} for the hook; free, true when the layer's tree takes its framework's names (a route, a mock) and nothing below it is judged; suffixes, the file suffixes the layer allows, index.ts being every block's barrel; imports, the layers its files may import through @/, * for every layer; own, how far a file reaches its own layer: any, block (its own block only) or none; review, what no rule reads, for review and G-architecture. rootFiles names the files allowed at the root of src/, with their imports. A layer whose folder sits inside another's (components/ui inside components) is matched first. verify:architecture holds the contract's shape, every folder and file under src/ and the generated blocks of the architecture docs to it; verify:structure reads its block layers from it; local/layer-imports reads the import matrix; the layers generator of scripts/docs-generators writes the tree and the matrix from it. Changing it changes every reader, so it is a rule file the write guard asks about. See docs/architecture/shared.md.",
   "rootFiles": [
     {
       "name": "middleware.ts",
@@ -37,11 +37,13 @@
         "casing": "PascalCase",
         "entry": "{Name}.screen.tsx",
         "barrel": true,
+        "helper": "{Name}.helper.ts",
         "children": {
           "components": {
             "casing": "PascalCase",
             "entry": "{Name}.component.tsx",
             "barrel": true,
+            "helper": "{Name}.helper.ts",
             "children": {}
           },
           "hooks": null,
@@ -80,6 +82,7 @@
         "casing": "PascalCase",
         "entry": "{Name}.provider.tsx",
         "barrel": true,
+        "helper": "{Name}.helper.ts",
         "children": {}
       },
       "suffixes": [
@@ -110,6 +113,7 @@
         "casing": "PascalCase",
         "entry": "{Name}.component.tsx",
         "barrel": true,
+        "helper": "{Name}.helper.ts",
         "children": {}
       },
       "suffixes": [
@@ -141,6 +145,7 @@
         "casing": "PascalCase",
         "entry": "{Name}.component.tsx",
         "barrel": true,
+        "helper": "{Name}.helper.ts",
         "children": {
           "hooks": null,
           "models": null
@@ -166,6 +171,7 @@
         "casing": "PascalCase",
         "entry": "{Name}.component.tsx",
         "barrel": true,
+        "helper": "{Name}.helper.ts",
         "children": {}
       },
       "suffixes": [
@@ -184,6 +190,7 @@
       "id": "hooks",
       "folder": "hooks",
       "holds": "hooks two or more screens share",
+      "helper": "{useName}.helper.ts",
       "suffixes": [".hook.ts", ".type.ts", ".constant.ts", ".helper.ts"],
       "imports": [
         "services",
@@ -204,6 +211,7 @@
         "casing": "PascalCase",
         "entry": null,
         "barrel": true,
+        "helper": "{name}Source.helper.ts",
         "children": {}
       },
       "suffixes": [
@@ -234,6 +242,7 @@
         "casing": "kebab-case",
         "entry": null,
         "barrel": false,
+        "helper": null,
         "children": {}
       },
       "suffixes": [

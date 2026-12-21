@@ -13,10 +13,7 @@
 // packages/core".
 // ---------------------------------------------------------------------------
 
-export interface IHostConsole {
-  error: (...args: readonly unknown[]) => void
-  warn: (...args: readonly unknown[]) => void
-}
+import type { IHostConsole } from '#src/utils/hostConsole.type'
 
 // Ambient and module-scoped: this declaration never reaches global scope.
 declare const console: IHostConsole

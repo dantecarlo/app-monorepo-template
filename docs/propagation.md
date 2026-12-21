@@ -6,7 +6,7 @@
 > **Governs:** `.agents/contracts/downstream-projects.json`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-07 at `cd2219cb`
+> **Verified against the code:** 2026-12-21 at `7666c8ce`
 
 This document describes how to pull improvements from `app-monorepo-template`
 into a downstream project that was bootstrapped from it.
@@ -230,6 +230,131 @@ These categories should be synced proactively:
   workflow; `pnpm agent-harness:generate` writes each runtime's copy from them.
 - **Build scripts** — `verify-tests.mjs`, `verify-maps.mjs`,
   `check-identity.mjs`.
+
+---
+
+## Adopting the hardening rules
+
+The rules that hold every file to one standard, with no exclusion and no
+allowlist (`docs/code-standards.md` §1.1, §3.1, §4, §5, §9, §11 and §20). Take
+them in this order:
+
+1. Copy these together, and give each file its owner in `template.manifest.json`,
+   the new `*.constant.mjs` beside each script included, or
+   `verify:manifest:coverage` fails:
+   - `eslint-local-rules/`, `eslint.config.mjs`, `eslint.rules.mjs` and
+     `scripts/eslint-config.detect.mjs`, which the config imports;
+   - `scripts/verify-no-force.*` and what it imports: the whole folders
+     `scripts/agent-harness/no-force/`, `scripts/agent-harness/write-guard/` and
+     `scripts/gate/`, `scripts/workflow-yaml.*` and `scripts/git-free-env.*`;
+   - `run-sequentially.mjs` and its types of `packages/tooling/src/`, with its
+     entry in the `exports` of `packages/tooling/package.json`;
+   - the root scripts `lint:tooling`, which lints `e2e/` too, `verify:no-force`
+     and `verify:no-force:test`, and their steps in
+     `.agents/contracts/gates.json`.
+2. In `HARDENING_RULES` of `eslint-local-rules/rule-sets.constant.mjs`, keep only
+   the rules the project already passes. Lint one package at a time with the
+   others turned on from the command line, and fix the code it names:
+   `pnpm exec eslint <package> --rule '{"local/no-let":"error"}'`.
+3. Turn a rule on once the whole repository passes it. Each message names the
+   fix and the file it goes to, and links its recipe.
+4. Copy the scaffolding skills last: their golden test needs every rule on.
+
+What changes the moment these files land, before any rule is turned on:
+
+- `noInlineConfig` in `eslint.config.mjs` stops every disable comment of the
+  project at once, whatever rule it names. List them first
+  (`git grep -n eslint-disable`): each finding they hid reports in the same run.
+- `verify:structure` reads a `helper` key from the `block` of every layer of
+  `.agents/contracts/architecture.json` (ARCH-11), and calls a contract without
+  it malformed. Name the helper, or write `null` for any number.
+- A gate's companion exports `cases`, no longer `CASES`.
+- `verify:no-force` fails on every tracked file of a kind it neither reads nor lists as not read,
+  so a file type the template does not have, a Python script, a Makefile, a Terraform file,
+  fails on the first run. Classify each once: a reader with its test, added to `readers` of
+  `scripts/verify-no-force.detect.mjs`, for a language that can hold a command; or an entry of
+  `NOT_READ` in `scripts/verify-no-force.constant.mjs`, with its reason, for a kind that can hold
+  none.
+- A hook of the write guard or the no-force folder whose body cannot load
+  refuses everyone, the main session included (GUARD-03), so copy each folder
+  whole.
+- `.agents/contracts/write-guard.json` gained `scripts/manifest.constant.mjs`,
+  `scripts/manifest-owners.constant.mjs` and
+  `scripts/template-identity.constant.mjs`, the constants of files it already
+  held. Add them with the files.
+
+What changes its name or its shape:
+
+| Before                                             | After                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------ |
+| `local/suffix-contract`                            | `local/constant-placement` and `local/type-placement`, on every file |
+| `local/single-object-params` at `warn`, with lists of allowed names | at `error`, tests and tooling included: the callee, the JSX attribute or a package's type decides |
+| `react/jsx-props-no-spreading`, off in `components/ui` | `local/no-jsx-spread`, `components/ui` included: the same detection, its message naming the fix |
+| `ServiceErrorCodeEnum`, `AnalyticsEventEnum`, `ConsentStatusEnum`, `ObservabilityLevelEnum`, `OriginGuardReasonEnum` of `@app/core` | `SERVICE_ERROR_CODE`, `ANALYTICS_EVENT`, `CONSENT_STATUS`, `OBSERVABILITY_LEVEL`, `ORIGIN_GUARD_REASON`; a real `enum` keeps its name |
+| `scrubPII(value)`                                  | `scrubPII({ input: value })`                                 |
+| `get: (name) => …` of the `IHeaderReader` an app hands the origin guard of `@app/core` | `get: ({ name }) => …`: one left positional finds no header, so an enforcing guard refuses every request |
+| `OBSERVABILITY_PORT_CONTRACT` of `@app/tooling/observability-port-contract` | `observabilityPortContract` |
+| `t('auth.title', { count })`                       | `t({ key: 'auth.title', params: { count } })`                |
+| `useUiStore(selectX)`, `selectX = (s) => s.x`      | `useUiStore({ select: selectX })`, `selectX = ({ state }) => state.x`; `useShallow` takes the same object |
+| `set((state) => …)` and `partialize: (state) => …` of `createAppStore` | `set(patch)`, the state read first with `get()`, and `partialize: ({ state }) => …` |
+| A store action on one value: `setTheme(theme)`, `setSession(session)`, `remove(id)` | `setTheme({ theme })`, `setSession({ session })`, `remove({ id })` |
+| `onCaptureError(error, ctx)` of `createQueryClient` | one object: `{ ctx, error }` on the web, `{ context, error }` on mobile |
+| `hasKey(key)` and `translate(key)` of `resolveErrorMessage`, `t(key)` of a schema factory | `hasKey({ key })`, `translate({ key })`, `t({ key })` |
+| `Button`, `Chip`, `IconButton`, `GlassCard` and `AuthField` of the web's `ui/`, which handed any DOM prop on | only the props each `*.type.ts` names, since nothing is spread: add the one you need there. TypeScript refuses an unnamed prop, but not one with a hyphen: an `aria-*` or `data-*` the type does not name compiles and is dropped with no error |
+| `ITEMS_QUERY_KEYS`                                 | `itemsQueryKeys`: an object that holds functions is behaviour, imported ones included |
+| `plugins: { local: localRules }` in each rule set of `eslint-local-rules/rule-sets.constant.mjs` | `eslint.config.mjs` registers `local` and `vitest` once for every file; a config that takes one rule set alone registers the plugin itself |
+| An `await` inside a loop                           | a `reduce` that awaits the step before it (`docs/code-standards.md` §1.1); in a test, a Vitest config or the root tooling, `runSequentially` of `@app/tooling/run-sequentially` |
+
+<!-- region i18n -->
+
+- `LanguageEnum` and `resources` of `@app/i18n` are `LANGUAGE` and `RESOURCES`.
+
+<!-- endregion i18n -->
+
+<!-- region supabase -->
+
+- `setAll` of the cookie store handed to `createSupabaseServerClient` of
+  `@app/supabase` takes one object, `({ cookies, headers }) => …`, where
+  `headers` are the ones the response must carry so that no cache keeps a
+  session. One still written `(toSet) => …` throws when a session refreshes.
+
+<!-- endregion supabase -->
+
+<!-- region mobile-expo -->
+
+- `build` of `createThemedStyles` and `createThemedValues` takes
+  `({ palette }) => …`, and the mobile app's `setLanguage` and `setTheme` take
+  `{ language }` and `{ theme }`.
+
+<!-- endregion mobile-expo -->
+
+<!-- region cloudflare -->
+
+- `SignedImageUrlRejectionEnum` of `@app/cloudflare` is
+  `SIGNED_IMAGE_URL_REJECTION`.
+
+<!-- endregion cloudflare -->
+
+<!-- region design-tokens -->
+
+- The exports of `@app/tokens` are ALL_CAPS: `COLORS`, `THEMES`, `THEME` (was
+  `ThemeEnum`), `SPACING`, `FONT_SIZE`, `RN_SHADOWS` and the rest.
+
+<!-- endregion design-tokens -->
+
+A file Node loads by itself, such as a framework config, a git hook or a gate,
+imports its new `*.constant.*` sibling by a relative path: no alias resolves
+there.
+
+<!-- region template-maintainer -->
+
+In Certifipago the template's rules take the place of its own: `local/no-let`
+and `local/no-loop` of #1025 keep their names, `local/module-constant-placement`
+becomes `local/constant-placement`, and its `STRICT_ES_AREAS` goes, since the
+rules hold every area. `verify:no-force` replaces the `force-option` scripts of
+#1026 and its `removeIfPresent`.
+
+<!-- endregion template-maintainer -->
 
 ---
 

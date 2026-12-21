@@ -25,9 +25,9 @@ import { runReaper } from './reap.mjs'
 import { loadReaper, SESSION_ARGV, sessionStart } from './session-start.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const CONTRACT = loadContract({ root: resolve(HERE, '..', '..', '..') })
+const contract = loadContract({ root: resolve(HERE, '..', '..', '..') })
 
-const NOW = Date.UTC(2026, 10, 20, 12, 0, 0)
+const now = Date.UTC(2026, 10, 20, 12, 0, 0)
 const HOUR_MS = 3_600_000
 const BYTES_PER_MB = 1_048_576
 const EXIT_OK = 0
@@ -40,7 +40,7 @@ after(() => rmSync(scratch, { recursive: true }))
 
 const cim = ({ command, mb, name = 'node.exe', pid, ppid }) => ({
   CommandLine: command,
-  CreationDate: `/Date(${NOW - HOUR_MS})/`,
+  CreationDate: `/Date(${now - HOUR_MS})/`,
   Name: name,
   ParentProcessId: ppid,
   ProcessId: pid,
@@ -55,6 +55,7 @@ const LISTING = [
 
 const recordingSpawn = () => {
   const calls = []
+  /** @type {import('node:child_process').spawn} */
   const spawn = (command, args) => {
     calls.push({ args, command })
     const child = Object.assign(new EventEmitter(), {
@@ -75,7 +76,12 @@ const recordingSpawn = () => {
 const lines = () => {
   const out = []
   const err = []
-  return { err, out, stderr: (line) => err.push(line), stdout: (line) => out.push(line) }
+  return {
+    err,
+    out,
+    stderr: ({ line }) => err.push(line),
+    stdout: ({ line }) => out.push(line)
+  }
 }
 
 test('the session hook runs the reaper in kill mode, quiet, against the real core', async () => {
@@ -84,7 +90,7 @@ test('the session hook runs the reaper in kill mode, quiet, against the real cor
   const { err, out, stderr, stdout } = lines()
   const code = await sessionStart({
     options: {
-      clock: () => NOW,
+      clock: () => now,
       lockPath: join(scratch, 'session.lock'),
       platform: 'win32',
       selfPid: 100,
@@ -105,7 +111,7 @@ test('a reaper that throws, fails or hangs prints one line to stderr and the hoo
   assert.equal(
     await sessionStart({
       load: async () => ({
-        contract: CONTRACT,
+        contract: contract,
         runReaper: async () => {
           throw new Error('listing exploded')
         }
@@ -123,10 +129,10 @@ test('a reaper that throws, fails or hangs prints one line to stderr and the hoo
   assert.equal(
     await sessionStart({
       load: async () => ({
-        contract: CONTRACT,
+        contract: contract,
         runReaper: async ({ stderr }) => {
-          stderr('reap: could not end pid 10: denied')
-          stderr('reap: could not end pid 12: denied')
+          stderr({ line: 'reap: could not end pid 10: denied' })
+          stderr({ line: 'reap: could not end pid 12: denied' })
           return 1
         }
       }),
@@ -142,7 +148,7 @@ test('a reaper that throws, fails or hangs prints one line to stderr and the hoo
     await sessionStart({
       boundMs: SHORT_BOUND_MS,
       load: async () => ({
-        contract: CONTRACT,
+        contract: contract,
         runReaper: () => new Promise(() => {})
       }),
       stderr: hangs.stderr,
@@ -174,16 +180,16 @@ test("the session hook's default loader reads this checkout's contract and the r
   assert.equal(loaded.runReaper, runReaper)
   assert.deepEqual(
     loaded.contract.families.map(({ id }) => id),
-    CONTRACT.families.map(({ id }) => id)
+    contract.families.map(({ id }) => id)
   )
-  assert.equal(loaded.contract.boundSeconds, CONTRACT.boundSeconds)
+  assert.equal(loaded.contract.boundSeconds, contract.boundSeconds)
 })
 
 test("the session hook prints the MCP check's line first, and a check that throws costs one stderr line", async () => {
   const quietReaper = async () => ({
-    contract: CONTRACT,
+    contract: contract,
     runReaper: async ({ stdout }) => {
-      stdout('reap: ended 0 trees')
+      stdout({ line: 'reap: ended 0 trees' })
       return EXIT_OK
     }
   })
@@ -241,16 +247,16 @@ test(
   "a hung MCP check ends within the hook's budget, and the hook exits 0",
   { timeout: PROCESS_GUARD_MS },
   async () => {
-    let reaped = false
+    const reaper = { ran: false }
     const hung = lines()
     assert.equal(
       await sessionStart({
         boundMs: SHORT_BOUND_MS,
         checkMcp: () => new Promise(() => {}),
         load: async () => ({
-          contract: CONTRACT,
+          contract: contract,
           runReaper: async () => {
-            reaped = true
+            reaper.ran = true
             return EXIT_OK
           }
         }),
@@ -261,7 +267,7 @@ test(
     )
     assert.deepEqual(hung.err, [HUNG_CHECK_LINE])
     assert.deepEqual(hung.out, [])
-    assert.equal(reaped, false, 'the reaper ran past the budget')
+    assert.equal(reaper.ran, false, 'the reaper ran past the budget')
   }
 )
 
@@ -272,7 +278,7 @@ test('a hung MCP check still lets the hook process exit 0 with its one line', ()
     `  boundMs: ${HUNG_BOUND_MS},`,
     '  checkMcp: () => new Promise(() => {}),',
     '  load: async () => ({ contract: { boundSeconds: 1 }, runReaper: async () => 0 }),',
-    "  stderr: (line) => process.stderr.write(line + '\\n'),",
+    "  stderr: ({ line }) => process.stderr.write(line + '\\n'),",
     '  stdout: () => {}',
     '})'
   ].join('\n')
@@ -294,7 +300,7 @@ test('a hung reaper still lets the hook process exit 0 with its one line', () =>
     'process.exitCode = await sessionStart({',
     `  boundMs: ${HUNG_BOUND_MS},`,
     '  load: async () => ({ contract: { boundSeconds: 1 }, runReaper: () => new Promise(() => {}) }),',
-    "  stderr: (line) => process.stderr.write(line + '\\n'),",
+    "  stderr: ({ line }) => process.stderr.write(line + '\\n'),",
     '  stdout: () => {}',
     '})'
   ].join('\n')

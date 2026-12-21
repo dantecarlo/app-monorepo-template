@@ -1,4 +1,4 @@
-import { colors } from '@app/tokens'
+import { COLORS } from '@app/tokens'
 import { describe, expect, test } from 'vitest'
 
 import { AccentGradient } from '@/components/ui/AccentGradient/AccentGradient.component'
@@ -12,14 +12,17 @@ describe('AccentGradient', () => {
       </AccentGradient>
     )
     const gradient = screen.getByLabelText('Template')
-    const colorsOf = (node: unknown) =>
+    const colorsOf = ({ node }: { node: unknown }) =>
       JSON.parse(
         (
           node as { getAttribute: (name: string) => string | null }
         ).getAttribute('data-colors') ?? '[]'
       )
 
-    expect(colorsOf(gradient)).toEqual([colors.accentLight, colors.accent])
+    expect(colorsOf({ node: gradient })).toEqual([
+      COLORS.accentLight,
+      COLORS.accent
+    ])
     expect(
       (screen.getByText('T') as unknown as { parentElement: unknown })
         .parentElement

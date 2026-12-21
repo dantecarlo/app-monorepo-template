@@ -7,19 +7,22 @@
 // a tree is sorted, no line ends in a space and the line ending is LF.
 // ---------------------------------------------------------------------------
 
-const CELL_BREAK = /\s*\r?\n\s*/gu
-const PIPE = /\|/gu
-const ESCAPED_PIPE = String.fromCharCode(92, 124)
-const FRONTMATTER = /^---\r?\n(?<body>[\s\S]*?)\r?\n---(?:\r?\n|$)/u
-const KEY_LINE = /^(?<key>[A-Za-z][\w-]*):(?:\s+(?<value>.*))?$/u
-const BLOCK_SCALAR = /^[>|][+-]?$/u
-const TREE_BRANCH = '├── '
-const TREE_LAST = '└── '
-const TREE_PIPE = '│   '
-const TREE_GAP = '    '
+import {
+  BLOCK_SCALAR,
+  CELL_BREAK,
+  FRONTMATTER,
+  KEY_LINE,
+  PIPE,
+  TREE_BRANCH,
+  TREE_GAP,
+  TREE_LAST,
+  TREE_PIPE
+} from './render.constant.mjs'
+
+const escapedPipe = String.fromCharCode(92, 124)
 
 const cell = (/** @type {string} */ text) =>
-  text.replace(CELL_BREAK, ' ').replace(PIPE, ESCAPED_PIPE).trim()
+  text.replace(CELL_BREAK, ' ').replace(PIPE, escapedPipe).trim()
 
 /**
  * A Markdown table: `header` cells, then one row per entry of `rows`.
@@ -40,24 +43,25 @@ export const renderTable = ({ header, rows }) =>
 export const renderTree = ({ entries }) => {
   /** @type {Map<string, any>} */
   const top = new Map()
-  for (const { note, path } of entries) {
+  entries.forEach(({ note, path }) => {
     const parts = path.split('/').filter((part) => part !== '')
     const isFolder = path.endsWith('/')
-    let level = top
-    parts.forEach((part, index) => {
+    parts.reduce((level, part, index) => {
       const last = index === parts.length - 1
       const name = last && !isFolder ? part : `${part}/`
       if (!level.has(name)) level.set(name, { children: new Map() })
       const node = level.get(name)
       if (last && note !== undefined) node.note = note
-      level = node.children
-    })
-  }
+      return node.children
+    }, top)
+  })
   /** @type {string[]} */
   const out = []
   const draw = (
-    /** @type {Map<string, any>} */ level,
-    /** @type {string} */ prefix
+    /** @type {{ level: Map<string, any>, prefix: string }} */ {
+      level,
+      prefix
+    }
   ) => {
     const names = [...level.keys()].sort()
     names.forEach((name, index) => {
@@ -67,10 +71,13 @@ export const renderTree = ({ entries }) => {
       out.push(
         `${prefix}${lastOne ? TREE_LAST : TREE_BRANCH}${name}${note}`
       )
-      draw(node.children, `${prefix}${lastOne ? TREE_GAP : TREE_PIPE}`)
+      draw({
+        level: node.children,
+        prefix: `${prefix}${lastOne ? TREE_GAP : TREE_PIPE}`
+      })
     })
   }
-  draw(top, '')
+  draw({ level: top, prefix: '' })
   return out.join('\n')
 }
 
@@ -87,26 +94,29 @@ export const readFrontmatter = ({ text }) => {
   if (body === undefined) return {}
   /** @type {Record<string, string>} */
   const values = {}
-  const lines = body.split(/\r?\n/u)
-  for (let index = 0; index < lines.length; index += 1) {
-    const match = lines[index].match(KEY_LINE)
-    if (match?.groups === undefined) continue
+  // The block scalar being read: what joins its lines, and its key.
+  /** @type {{ key: string | null, joiner: string }} */
+  const block = { joiner: ' ', key: null }
+  body.split(/\r?\n/u).forEach((line) => {
+    if (block.key !== null && /^(\s|$)/u.test(line)) {
+      const text = line.trim()
+      const read = values[block.key]
+      if (text !== '') {
+        values[block.key] = read === '' ? text : `${read}${block.joiner}${text}`
+      }
+      return
+    }
+    block.key = null
+    const match = line.match(KEY_LINE)
+    if (match?.groups === undefined) return
     const { key } = match.groups
     const value = (match.groups.value ?? '').trim()
-    if (!BLOCK_SCALAR.test(value)) {
-      values[key] = value.replace(/^(["'])(.*)\1$/u, '$2')
-      continue
-    }
-    /** @type {string[]} */
-    const block = []
-    while (index + 1 < lines.length && /^(\s|$)/u.test(lines[index + 1])) {
-      index += 1
-      block.push(lines[index].trim())
-    }
-    values[key] = block
-      .filter((line) => line !== '')
-      .join(value.startsWith('|') ? '\n' : ' ')
-  }
+    if (BLOCK_SCALAR.test(value)) {
+      block.key = key
+      block.joiner = value.startsWith('|') ? '\n' : ' '
+      values[key] = ''
+    } else values[key] = value.replace(/^(["'])(.*)\1$/u, '$2')
+  })
   return values
 }
 

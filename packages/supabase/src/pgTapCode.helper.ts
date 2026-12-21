@@ -1,18 +1,18 @@
 import {
-  BACKSLASH,
   BLOCK_COMMENT_CLOSE,
   BLOCK_COMMENT_OPEN,
   DOLLAR_QUOTE_TAG,
   DOLLAR_SIGN,
+  ESCAPE_STRING_BODY,
   ESCAPE_STRING_PREFIX,
-  HORIZONTAL_SPACE,
   IDENTIFIER_CHARACTER,
   IDENTIFIER_QUOTE,
   LINE_COMMENT,
   LINE_COMMENT_END,
-  NEWLINE,
   NOT_LINE_BREAK,
   PARAMETER_DIGIT,
+  QUOTED_IDENTIFIER_BODY,
+  STRING_BODY,
   UNCLOSED
 } from '#src/pgTapCode.constant'
 import type { IPgTapCode } from '#src/pgTapCode.type'
@@ -36,90 +36,20 @@ const lineCommentEnd = ({
   return length === -1 ? sql.length : start + length
 }
 
-const blockCommentEnd = ({
-  sql,
-  start
-}: {
-  sql: string
-  start: number
-}): number => {
-  let depth = 0
-  let index = start
-  while (index < sql.length) {
-    const pair = sql.slice(index, index + BLOCK_COMMENT_OPEN.length)
-    if (pair === BLOCK_COMMENT_OPEN) {
-      depth += 1
-      index += pair.length
-    } else if (pair === BLOCK_COMMENT_CLOSE) {
-      depth -= 1
-      index += pair.length
-      if (depth === 0) return index
-    } else {
-      index += 1
-    }
-  }
-  return UNCLOSED
-}
-
-// The offset of the `'` that continues a string closed just before `start`: past spaces,
-// tabs, form feeds, vertical tabs, newlines and `--` comments, with at least one newline,
-// as scan.l's `quotecontinue` reads it; -1 when the string ends there.
-const continuationQuote = ({
-  sql,
-  start
-}: {
-  sql: string
-  start: number
-}): number => {
-  let crossedNewline = false
-  let index = start
-  while (index < sql.length) {
-    const character = sql[index]
-    if (character === SQL_QUOTE) return crossedNewline ? index : -1
-    if (NEWLINE.test(character)) {
-      crossedNewline = true
-      index += 1
-    } else if (HORIZONTAL_SPACE.test(character)) {
-      index += 1
-    } else if (sql.startsWith(LINE_COMMENT, index)) {
-      index = lineCommentEnd({ sql, start: index })
-    } else {
-      return -1
-    }
-  }
-  return -1
-}
-
+// The offset just past the quoted token `body` matches from `start`, its closing quote
+// included, or UNCLOSED when no quote closes it.
 const quotedEnd = ({
-  backslashEscapes,
-  quote,
+  body,
   sql,
   start
 }: {
-  backslashEscapes: boolean
-  quote: string
+  body: RegExp
   sql: string
   start: number
 }): number => {
-  let index = start + quote.length
-  while (index < sql.length) {
-    const character = sql[index]
-    if (backslashEscapes && character === BACKSLASH) {
-      index += 2
-    } else if (character !== quote) {
-      index += 1
-    } else if (sql[index + 1] === quote) {
-      index += 2
-    } else {
-      const continued =
-        quote === SQL_QUOTE
-          ? continuationQuote({ sql, start: index + quote.length })
-          : -1
-      if (continued === -1) return index + quote.length
-      index = continued + quote.length
-    }
-  }
-  return UNCLOSED
+  body.lastIndex = start
+  const closing = start + (body.exec(sql)?.[0].length ?? 0)
+  return sql[closing] === sql[start] ? closing + 1 : UNCLOSED
 }
 
 const dollarQuoteEnd = ({
@@ -136,7 +66,8 @@ const dollarQuoteEnd = ({
 }
 
 // The offset just past the token that is not code starting at `index`: `index` itself
-// when none starts there, and UNCLOSED when one starts and never ends.
+// when none starts there, and UNCLOSED when one starts and never ends. A block comment
+// is not read here: it nests, so toPgTapCode counts it as it walks.
 const nonCodeEnd = ({
   index,
   sql
@@ -147,26 +78,19 @@ const nonCodeEnd = ({
   const character = sql[index]
   const pair = sql.slice(index, index + LINE_COMMENT.length)
   if (pair === LINE_COMMENT) return lineCommentEnd({ sql, start: index })
-  if (pair === BLOCK_COMMENT_OPEN)
-    return blockCommentEnd({ sql, start: index })
   if (character === SQL_QUOTE) {
     const prefix = sql[index - 1] ?? ''
+    const isEscapeString =
+      ESCAPE_STRING_PREFIX.test(prefix) &&
+      !isIdentifierCharacter({ character: sql[index - 2] })
     return quotedEnd({
-      backslashEscapes:
-        ESCAPE_STRING_PREFIX.test(prefix) &&
-        !isIdentifierCharacter({ character: sql[index - 2] }),
-      quote: SQL_QUOTE,
+      body: isEscapeString ? ESCAPE_STRING_BODY : STRING_BODY,
       sql,
       start: index
     })
   }
   if (character === IDENTIFIER_QUOTE) {
-    return quotedEnd({
-      backslashEscapes: false,
-      quote: IDENTIFIER_QUOTE,
-      sql,
-      start: index
-    })
+    return quotedEnd({ body: QUOTED_IDENTIFIER_BODY, sql, start: index })
   }
   if (
     character === SQL_DOLLAR &&
@@ -203,25 +127,51 @@ export const toPgTapCode = ({
 }: {
   sql: string
 }): IPgTapCode | null => {
-  let code = ''
-  let searchable = ''
-  let index = 0
-  while (index < sql.length) {
+  // `commentDepth` counts the block comments open at `next`, which nest.
+  const scan = {
+    code: '',
+    commentDepth: 0,
+    isUnclosed: false,
+    next: 0,
+    searchable: ''
+  }
+  const take = ({ end, isCode }: { end: number; isCode: boolean }) => {
+    const token = sql.slice(scan.next, end)
+    const blank = token.replace(NOT_LINE_BREAK, SQL_BLANK)
+    scan.code += blank
+    scan.searchable += isCode ? token : blank
+    scan.next = end
+  }
+  const readAt = ({ index }: { index: number }) => {
+    const pair = sql.slice(index, index + BLOCK_COMMENT_OPEN.length)
+    if (pair === BLOCK_COMMENT_OPEN || scan.commentDepth > 0) {
+      const isEdge =
+        pair === BLOCK_COMMENT_OPEN || pair === BLOCK_COMMENT_CLOSE
+      if (isEdge) scan.commentDepth += pair === BLOCK_COMMENT_OPEN ? 1 : -1
+      take({ end: index + (isEdge ? pair.length : 1), isCode: false })
+      return
+    }
     const end = nonCodeEnd({ index, sql })
-    if (end === UNCLOSED) return null
     if (end === index) {
-      code += sql[index]
-      searchable += sql[index]
-      index += 1
-    } else {
-      const token = sql.slice(index, end)
-      const blank = token.replace(NOT_LINE_BREAK, SQL_BLANK)
-      const isCode =
-        token.startsWith(IDENTIFIER_QUOTE) || token.startsWith(SQL_DOLLAR)
-      code += blank
-      searchable += isCode ? token : blank
-      index = end
+      scan.code += sql[index]
+      scan.searchable += sql[index]
+      scan.next = index + 1
+      return
+    }
+    if (end === UNCLOSED) scan.isUnclosed = true
+    else {
+      take({
+        end,
+        isCode:
+          sql[index] === IDENTIFIER_QUOTE || sql[index] === SQL_DOLLAR
+      })
     }
   }
+  ;[...Array(sql.length).keys()].some((index) => {
+    if (index >= scan.next) readAt({ index })
+    return scan.isUnclosed
+  })
+  if (scan.isUnclosed || scan.commentDepth > 0) return null
+  const { code, searchable } = scan
   return hasStrayDollar({ code, sql }) ? null : { code, searchable }
 }

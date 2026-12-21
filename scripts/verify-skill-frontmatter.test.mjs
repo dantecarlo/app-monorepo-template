@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { registerCases, runCases } from './gate/cases.mjs'
 import { blindGate } from './gate/gate.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
-import { gate } from './verify-skill-frontmatter.mjs'
+import { gate, parseFrontmatter } from './verify-skill-frontmatter.mjs'
 
 const GATE = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -70,7 +70,7 @@ const skills =
 const one = ({ head, name, vendored }) =>
   skills({ entries: [{ text: skillText({ head, name }) }], vendored })
 
-export const CASES = [
+export const cases = [
   {
     context: one({ head: folded({}) }),
     expected: 0,
@@ -328,7 +328,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -380,7 +380,14 @@ const checks = [
       assert.match(result.stdout, /\d+ skill\(s\) under \.claude\/skills/u)
       assert.match(result.stdout, /NOT covered: /u)
     }
+  },
+  {
+    name: 'a frontmatter of any length is read',
+    run: () => {
+      const lines = Array.from({ length: 20_000 }, (_, at) => `k${at}: v`)
+      assert.equal(Object.keys(parseFrontmatter({ lines })).length, lines.length)
+    }
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

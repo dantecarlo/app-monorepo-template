@@ -40,7 +40,7 @@ const PACKAGE_JSON = join(HERE, '..', 'package.json')
 const GATE_REGISTRY = join(HERE, '..', REGISTRY_FILE)
 // The profile `pnpm validate` runs, and the one that runs every step.
 const [DEFAULT_PROFILE] = PROFILES
-const EVERY_PROFILE = PROFILES.at(-1)
+const everyProfile = PROFILES.at(-1)
 const FAILED = 1
 const PASSED = 0
 // Where a project keeps its layer, which the check reads by default.
@@ -103,7 +103,7 @@ const layerOf = ({ blocks }) => ({
 const identityLayer = ({ identity }) =>
   layerOf({ blocks: [blockOf({ identity })] })
 
-const TASK_SLUG_LAYER = identityLayer({ identity: TASK_SLUG })
+const taskSlugLayer = identityLayer({ identity: TASK_SLUG })
 
 const DEFAULTS = {
   branchTypes: DEFAULT_TYPES,
@@ -113,26 +113,26 @@ const DEFAULTS = {
 
 const pair =
   ({ body, branch, flags, layer }) =>
-  () => ({ body, branch, flags, layer })
+  ({ body, branch, flags, layer })
 
 // A branch and a body the defaults pass, judged under `layer`: every
 // finding is the layer's.
 const underLayer = ({ layer }) =>
-  pair({ body: ISSUE_BODY, branch: ISSUE_BRANCH, layer })
+  () => pair({ body: ISSUE_BODY, branch: ISSUE_BRANCH, layer })
 
-export const CASES = [
+export const cases = [
   {
-    context: pair({ body: ISSUE_BODY, branch: ISSUE_BRANCH }),
+    context: () => pair({ body: ISSUE_BODY, branch: ISSUE_BRANCH }),
     expected: 0,
     name: 'a ticket branch whose pull request body names its issue passes'
   },
   {
-    context: pair({ body: KEYED_BODY, branch: KEYED_BRANCH }),
+    context: () => pair({ body: KEYED_BODY, branch: KEYED_BRANCH }),
     expected: 0,
     name: 'a branch with a keyed id and a body that names the key passes'
   },
   {
-    context: pair({
+    context: () => pair({
       body: 'Refs #123 and depends on #120\n',
       branch: 'tech/123-split-the-query-hooks'
     }),
@@ -140,71 +140,71 @@ export const CASES = [
     name: 'a body that names other tickets beside its own passes'
   },
   {
-    context: pair({ body: ISSUE_BODY, branch: 'feature/add-sign-in' }),
+    context: () => pair({ body: ISSUE_BODY, branch: 'feature/add-sign-in' }),
     expected: 1,
     name: 'a branch with no id is refused'
   },
   {
-    context: pair({ body: ISSUE_BODY, branch: 'feat/123-add-sign-in' }),
+    context: () => pair({ body: ISSUE_BODY, branch: 'feat/123-add-sign-in' }),
     expected: 1,
     name: 'a branch with an unknown type is refused'
   },
   {
-    context: pair({ body: ISSUE_BODY, branch: 'feature/123' }),
+    context: () => pair({ body: ISSUE_BODY, branch: 'feature/123' }),
     expected: 1,
     name: 'a branch missing the slug is refused'
   },
   {
-    context: pair({ body: ISSUE_BODY, branch: 'feature/123-Add_Sign_In' }),
+    context: () => pair({ body: ISSUE_BODY, branch: 'feature/123-Add_Sign_In' }),
     expected: 1,
     name: 'a slug that is not lower-case kebab is refused'
   },
   {
-    context: pair({ body: ISSUE_BODY, branch: '123-add-sign-in' }),
+    context: () => pair({ body: ISSUE_BODY, branch: '123-add-sign-in' }),
     expected: 1,
     name: 'a branch with no type is refused'
   },
   {
-    context: pair({ body: 'Refs #124\n', branch: ISSUE_BRANCH }),
+    context: () => pair({ body: 'Refs #124\n', branch: ISSUE_BRANCH }),
     expected: 1,
     name: 'a body that names another id is refused'
   },
   {
-    context: pair({ body: 'Refs #1234\n', branch: ISSUE_BRANCH }),
+    context: () => pair({ body: 'Refs #1234\n', branch: ISSUE_BRANCH }),
     expected: 1,
     name: 'a body that names a longer id is refused'
   },
   {
-    context: pair({ body: 'Ticket: PROJ-421\n', branch: KEYED_BRANCH }),
+    context: () => pair({ body: 'Ticket: PROJ-421\n', branch: KEYED_BRANCH }),
     expected: 1,
     name: 'a body that names a longer key is refused'
   },
   {
-    context: pair({ body: 'Refs 123\n', branch: ISSUE_BRANCH }),
+    context: () => pair({ body: 'Refs 123\n', branch: ISSUE_BRANCH }),
     expected: 1,
     name: 'a body that names a number without its hash is refused'
   },
   {
-    context: pair({ body: 'Refs #124\n', branch: 'feat/123' }),
+    context: () => pair({ body: 'Refs #124\n', branch: 'feat/123' }),
     expected: 3,
     name: 'every defect of one branch is named on its own'
   },
   {
-    context: pair({
+    context: () => pair({
       body: TASK_SLUG_BODY,
       branch: TASK_SLUG_BRANCH,
-      layer: TASK_SLUG_LAYER
+      layer: taskSlugLayer
     }),
     expected: 0,
     name: 'a TASK-slug branch and body pass under its layer'
   },
   {
-    context: pair({ body: TASK_SLUG_BODY, branch: TASK_SLUG_BRANCH }),
+    context: () => pair({ body: TASK_SLUG_BODY, branch: TASK_SLUG_BRANCH }),
     expected: 2,
     name: 'a TASK-slug branch is refused under the defaults'
   },
   {
-    context: pair({
+    context: () => pair({
       body: ISSUE_BODY,
       branch: 'feature/123',
       layer: identityLayer({ identity: { ...DEFAULTS, slug: 'optional' } })
@@ -213,7 +213,7 @@ export const CASES = [
     name: 'an optional slug that is absent passes'
   },
   {
-    context: pair({
+    context: () => pair({
       body: ISSUE_BODY,
       branch: ISSUE_BRANCH,
       layer: identityLayer({ identity: { ...DEFAULTS, slug: 'optional' } })
@@ -240,7 +240,7 @@ export const CASES = [
     name: "an id the layer's pattern does not match is refused"
   },
   {
-    context: pair({
+    context: () => pair({
       body: 'Ticket: TASK-abc\n',
       branch: 'feat/TASK-abc',
       layer: identityLayer({
@@ -255,16 +255,16 @@ export const CASES = [
     name: 'a required slug missing under a layer is refused'
   },
   {
-    context: pair({
+    context: () => pair({
       body: 'Ticket: TASK-min-app-version\n',
       branch: 'feat/TASK-min-app',
-      layer: TASK_SLUG_LAYER
+      layer: taskSlugLayer
     }),
     expected: 1,
     name: 'a body that names a longer id under the layer is refused'
   },
   {
-    context: pair({ body: ISSUE_BODY, branch: ISSUE_BRANCH, layer: null }),
+    context: () => pair({ body: ISSUE_BODY, branch: ISSUE_BRANCH, layer: null }),
     expected: 0,
     name: 'with no layer file, the defaults apply'
   },
@@ -350,27 +350,27 @@ export const CASES = [
     name: 'a layer that --layer names and that is not there is refused'
   },
   {
-    context: pair({
+    context: () => pair({
       body: 'Ticket: TASK-abc\n',
       branch: 'feature/TASK-abc',
       flags: { types: 'feature' },
-      layer: TASK_SLUG_LAYER
+      layer: taskSlugLayer
     }),
     expected: 0,
     name: 'a flag overrides a single field of the layer'
   },
   {
-    context: pair({
+    context: () => pair({
       body: 'Ticket: TASK-abc\n',
       branch: 'feat/TASK-abc',
       flags: { types: 'feature' },
-      layer: TASK_SLUG_LAYER
+      layer: taskSlugLayer
     }),
     expected: 1,
     name: 'a type the flag replaced is refused'
   },
   {
-    context: pair({
+    context: () => pair({
       body: ISSUE_BODY,
       branch: ISSUE_BRANCH,
       flags: { slug: 'sometimes' }
@@ -401,7 +401,7 @@ const runIn = ({ args, body, branch, files }) =>
     use: ({ root }) => runCheck({ args, body, branch, cwd: root })
   })
 
-const TASK_SLUG_FILES = { [LAYER_PATH]: TASK_SLUG_LAYER.text }
+const TASK_SLUG_FILES = { [LAYER_PATH]: taskSlugLayer.text }
 
 const checks = [
   {
@@ -473,7 +473,7 @@ const checks = [
           body: ISSUE_BODY,
           branch: ISSUE_BRANCH,
           flags: { slug: 'sometimes' }
-        })()
+        })
       )
       assert.equal(finding.kind, FINDING_KIND.identity)
       assert.ok(
@@ -493,7 +493,7 @@ const checks = [
           layer: identityLayer({
             identity: { ...DEFAULTS, idPattern: 'REL-\\d+\\.\\d+' }
           })
-        })()
+        })
       )
       assert.deepEqual(
         findings.map(({ kind }) => kind),
@@ -523,7 +523,7 @@ const checks = [
     name: 'the check reads the layer --layer names',
     run: () =>
       withScratchTree({
-        files: { 'layers/task-slug.md': TASK_SLUG_LAYER.text },
+        files: { 'layers/task-slug.md': taskSlugLayer.text },
         prefix: 'verify-ticket-branch-layer-',
         use: ({ root }) => {
           const layer = join(root, 'layers', 'task-slug.md')
@@ -579,7 +579,7 @@ const checks = [
   {
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
-      const failures = runCases({ cases: CASES, gate: blindGate({ gate }) })
+      const failures = runCases({ cases, gate: blindGate({ gate }) })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
     }
   },
@@ -644,7 +644,7 @@ const checks = [
         'validate does not run pnpm verify:ticket-branch:test'
       )
       assert.ok(
-        !commands({ profile: EVERY_PROFILE }).includes(
+        !commands({ profile: everyProfile }).includes(
           'pnpm verify:ticket-branch'
         ),
         'validate runs pnpm verify:ticket-branch, which fails on every ' +
@@ -658,4 +658,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

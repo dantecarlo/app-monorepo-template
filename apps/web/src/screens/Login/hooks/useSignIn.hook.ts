@@ -29,7 +29,7 @@ export const useSignIn = () => {
     adapter: adaptSignedInUser,
     gcTime: SIGN_IN_GC_TIME_MS,
     key: AUTH_MUTATION_KEYS.signIn,
-    mutation: (credentials: ISignInWithPasswordParams) =>
+    mutation: ({ ...credentials }: ISignInWithPasswordParams) =>
       signInWithPassword(credentials),
     onSuccess: () => {
       router.replace(SIGN_IN_REDIRECT_PATH)

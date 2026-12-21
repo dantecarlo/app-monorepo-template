@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
-import {
-  REDACTED_SEGMENT,
-  sanitizeQueryKey
-} from '@/observability/sanitizeQueryKey.helper'
+import { REDACTED_SEGMENT } from '@/observability/sanitizeQueryKey.constant'
+import { sanitizeQueryKey } from '@/observability/sanitizeQueryKey.helper'
 
 const STRUCTURAL_SEGMENTS: ReadonlySet<string> = new Set([
   'items',

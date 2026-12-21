@@ -56,7 +56,7 @@ test('a record that grants prints what it grants and exits 0', () => {
       ruleFiles: ['eslint.config.mjs', 'eslint-local-rules/**']
     }),
     use: ({ root }) => {
-      for (const args of [[join(root, RECORD)], [RECORD]]) {
+      ;[[join(root, RECORD)], [RECORD]].forEach((args) => {
         const { output, status } = run({ args, cwd: root })
         assert.equal(status, 0, output)
         assert.match(output, /write-guard:approval: GRANTS —/)
@@ -64,7 +64,7 @@ test('a record that grants prints what it grants and exits 0', () => {
           output,
           /eslint\.config\.mjs, eslint-local-rules\/\*\*/
         )
-      }
+      })
     }
   })
 })
@@ -73,7 +73,7 @@ test('a record that grants nothing prints why and exits 1', () => {
   withCheckout({
     record: '{ "change": ',
     use: ({ root }) => {
-      for (const [args, why] of [
+      ;[
         [[RECORD], /not JSON/],
         [[ARCHIVED], /an open change/],
         [[`openspec/changes/${CHANGE}/missing.json`], /an open change/],
@@ -82,23 +82,23 @@ test('a record that grants nothing prints why and exits 1', () => {
           /no such record/
         ],
         [[], /Usage/]
-      ]) {
+      ].forEach(([args, why]) => {
         const { output, status } = run({ args, cwd: root })
         assert.equal(status, 1, output)
         assert.match(output, why, args.join(' '))
         if (args.length > 0) {
           assert.match(output, /write-guard:approval: GRANTS NOTHING —/)
         }
-      }
+      })
     }
   })
 })
 
 test('a record that reaches a file of the guard grants nothing', () => {
-  for (const [entry, reached] of [
+  ;[
     ['.agents/**', /\.agents\/hooks\.json/],
     ['.claude/settings.*', /\.claude\/settings\*\.json/]
-  ]) {
+  ].forEach(([entry, reached]) => {
     withCheckout({
       record: recordText({ change: CHANGE, ruleFiles: [entry] }),
       use: ({ root }) => {
@@ -108,5 +108,5 @@ test('a record that reaches a file of the guard grants nothing', () => {
         assert.match(output, reached)
       }
     })
-  }
+  })
 })

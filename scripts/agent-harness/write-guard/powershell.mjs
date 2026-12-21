@@ -19,180 +19,64 @@
 
 import { namedRule } from './mentions.mjs'
 import { absolutePath } from './paths.mjs'
-import { ACTOR_KIND } from './policy.mjs'
 import { LEVEL } from './target.mjs'
 import { lastSegmentOf } from './writers.folders.mjs'
-
-const CMDLETS = [
-  'Set-Content',
-  'Out-File',
-  'Add-Content',
-  'New-Item',
-  'Copy-Item',
-  'Move-Item',
-  'Remove-Item',
-  'Rename-Item',
-  'Clear-Content',
-  'Tee-Object'
-]
-// Their aliases in Windows PowerShell and PowerShell 7, `md` and `mkdir`
-// (New-Item -ItemType Directory) included.
-const ALIASES = [
-  'sc',
-  'ac',
-  'clc',
-  'ni',
-  'md',
-  'mkdir',
-  'cp',
-  'copy',
-  'cpi',
-  'mv',
-  'move',
-  'mi',
-  'rm',
-  'del',
-  'erase',
-  'rd',
-  'rmdir',
-  'ri',
-  'ren',
-  'rni',
-  'tee'
-]
-
-export const WRITE_CMDLETS = Object.freeze([...CMDLETS, ...ALIASES])
+import {
+  COPIES,
+  FOLDER_SPELLING,
+  MOVES,
+  NULL_TARGET,
+  PARAMETER,
+  PARAMETERS,
+  PARAMETER_ALIASES,
+  POLICED,
+  PREFIX_ORDER,
+  QUOTED,
+  REDIRECT_TOKEN,
+  ROLE,
+  STATEMENT_END,
+  STREAM,
+  TOKEN,
+  TRAILING_SEPARATORS,
+  WRITE_CMDLETS
+} from './powershell.constant.mjs'
+export { WRITE_CMDLETS } from './powershell.constant.mjs'
 
 const escaped = ({ text }) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
 // A cmdlet where a command can start: at the start, after a blank, a `;`,
 // a `|`, a bracket, `&` or `=`, and before a blank, the end or a closer.
-const CMDLET = new RegExp(
+const cmdlet = new RegExp(
   `(?:^|[\\s;|({&=])(?:Microsoft\\.PowerShell\\.(?:Management|Utility)\\\\)?(${WRITE_CMDLETS.map(
     (text) => escaped({ text })
   ).join('|')})(?=$|[\\s;|)}])`,
   'iu'
 )
-const SINGLE = "'"
-const DOUBLE = '"'
-const ESCAPE = '`'
-const STREAM = /^[\d*]$/u
-const NULL_TARGET = /^\s*\$null\b/iu
 
 // The first redirection to a file outside quotes, as written: `>`, `>>`,
 // `2>`, `*>`. A redirect to `$null` discards its stream and writes no file.
+// The command is read in tokens (REDIRECT_TOKEN): a quoted string, an
+// escaped character, an operator `>` or `>>`, or a run of anything else, so
+// a `>` inside quotes or after a backtick is never one.
 const redirectOf = ({ command }) => {
-  let quote = ''
-  for (let i = 0; i < command.length; i += 1) {
-    const c = command[i]
-    if (quote === SINGLE) {
-      if (c === SINGLE) quote = ''
-    } else if (quote === DOUBLE) {
-      if (c === ESCAPE) i += 1
-      else if (c === DOUBLE) quote = ''
-    } else if (c === SINGLE || c === DOUBLE) quote = c
-    else if (c === ESCAPE) i += 1
-    else if (c === '>') {
-      const append = command[i + 1] === '>'
-      const after = i + (append ? 2 : 1)
-      const discards = NULL_TARGET.test(command.slice(after))
-      if (command[after] !== '&' && !discards) {
-        const stream = STREAM.test(command[i - 1] ?? '')
-          ? command[i - 1]
-          : ''
-        return `${stream}>${append ? '>' : ''}`
-      }
-      if (append) i += 1
+  const found = command.matchAll(REDIRECT_TOKEN).find(
+    ({ 0: token, index }) => {
+      if (!token.startsWith('>')) return false
+      const after = index + token.length
+      return command[after] !== '&' && !NULL_TARGET.test(command.slice(after))
     }
-  }
-  return undefined
+  )
+  if (found === undefined) return undefined
+  const before = command[found.index - 1] ?? ''
+  const stream = STREAM.test(before) ? before : ''
+  return `${stream}>${found[0].length === 2 ? '>' : ''}`
 }
 
 /** The write `command` holds, as written, or undefined. */
 export const writeOf = ({ command }) =>
-  CMDLET.exec(command)?.[1] ?? redirectOf({ command })
+  cmdlet.exec(command)?.[1] ?? redirectOf({ command })
 
-const POLICED = [ACTOR_KIND.readOnly, ACTOR_KIND.surface]
-
-// -- a copy or a move, by its destination -----------------------------------
-const COPIES = new Set(['copy', 'copy-item', 'cp', 'cpi'])
-const MOVES = new Set(['mi', 'move', 'move-item', 'mv'])
-const CMDLETS_ANYWHERE = new RegExp(CMDLET.source, 'giu')
-const STATEMENT_END = /[;|\n]/u
-// A token: a run of quoted strings and other non-blank characters.
-const TOKEN = /(?:"[^"]*"|'[^']*'|[^\s'"])+/gu
-const QUOTED = /^(['"])(.*)\1$/su
-const TRAILING_SEPARATORS = /[\\/]+$/u
-const FOLDER_SPELLING = /^\.{1,2}$|[\\/]$/u
-
-// -- the parameters of Copy-Item and Move-Item, as PowerShell binds them ----
-const ROLE = Object.freeze({
-  destination: 'destination',
-  source: 'source',
-  switch: 'switch',
-  valued: 'valued'
-})
-// The cmdlets' own parameters and the common ones, by their full name.
-const PARAMETERS = {
-  confirm: ROLE.switch,
-  container: ROLE.switch,
-  credential: ROLE.valued,
-  debug: ROLE.switch,
-  destination: ROLE.destination,
-  erroraction: ROLE.valued,
-  errorvariable: ROLE.valued,
-  exclude: ROLE.valued,
-  filter: ROLE.valued,
-  force: ROLE.switch,
-  fromsession: ROLE.valued,
-  include: ROLE.valued,
-  informationaction: ROLE.valued,
-  informationvariable: ROLE.valued,
-  literalpath: ROLE.source,
-  outbuffer: ROLE.valued,
-  outvariable: ROLE.valued,
-  passthru: ROLE.switch,
-  path: ROLE.source,
-  pipelinevariable: ROLE.valued,
-  progressaction: ROLE.valued,
-  recurse: ROLE.switch,
-  tosession: ROLE.valued,
-  usetransaction: ROLE.switch,
-  verbose: ROLE.switch,
-  warningaction: ROLE.valued,
-  warningvariable: ROLE.valued,
-  whatif: ROLE.switch
-}
-const PARAMETER_ALIASES = {
-  cf: 'confirm',
-  db: 'debug',
-  ea: 'erroraction',
-  ev: 'errorvariable',
-  infa: 'informationaction',
-  iv: 'informationvariable',
-  lp: 'literalpath',
-  ob: 'outbuffer',
-  ov: 'outvariable',
-  proga: 'progressaction',
-  pspath: 'literalpath',
-  pv: 'pipelinevariable',
-  usetx: 'usetransaction',
-  vb: 'verbose',
-  wa: 'warningaction',
-  wi: 'whatif',
-  wv: 'warningvariable'
-}
-// `-Name`, `-Name:value` or `-Name:` with the value next.
-const PARAMETER = /^-([A-Za-z]+)(?::(.*))?$/su
-// Which role an ambiguous prefix is read as: one that could be
-// -Destination is read as it, and one that could be a source as a source,
-// so an ambiguous spelling is never read as a harmless one.
-const PREFIX_ORDER = [
-  ROLE.destination,
-  ROLE.source,
-  ROLE.valued,
-  ROLE.switch
-]
+const cmdletsAnywhere = new RegExp(cmdlet.source, 'giu')
 
 // The role of the parameter `name` binds to: its full name, an alias, or
 // any prefix, as PowerShell matches them, case aside. An unknown name is
@@ -217,29 +101,30 @@ const unquoted = ({ token }) => token.replace(QUOTED, '$2')
 // token and Destination the next one left.
 const copyOf = ({ text }) => {
   const tokens = text.match(TOKEN) ?? []
-  const positional = []
+  // The positional tokens, and the first value each role is bound to; a
+  // token a parameter takes as its value is skipped.
   const bound = {}
-  for (let at = 0; at < tokens.length; at += 1) {
-    const token = tokens[at]
+  const positional = []
+  const walk = { skip: -1 }
+  tokens.forEach((token, at) => {
+    if (at <= walk.skip) return
     const parameter = PARAMETER.exec(token)
     if (parameter === null) {
       positional.push(token)
-      continue
+      return
     }
     const [, name, attached] = parameter
     const role = roleOf({ name })
     // A switch takes no next token, unless its `:` leaves the value there.
     if (role === ROLE.switch) {
-      if (attached === '') at += 1
-      continue
+      if (attached === '') walk.skip = at + 1
+      return
     }
-    const value = attached || tokens[at + 1]
-    if (!attached) at += 1
-    if (role !== ROLE.valued) bound[role] ??= value
-  }
-  const free = [...positional]
-  const source = bound.source ?? free.shift()
-  return { destination: bound.destination ?? free.shift(), source }
+    if (role !== ROLE.valued) bound[role] ??= attached || tokens[at + 1]
+    if (!attached) walk.skip = at + 1
+  })
+  const source = bound.source ?? positional.shift()
+  return { destination: bound.destination ?? positional.shift(), source }
 }
 
 const isDirectory = ({ cwd, host, text }) => {
@@ -279,7 +164,7 @@ const intoFolder = ({ copy, cwd, host }) => {
  * move into a folder adds the name the file gets there.
  */
 const scannedText = ({ command, cwd, host }) => {
-  const writes = [...command.matchAll(CMDLETS_ANYWHERE)]
+  const writes = [...command.matchAll(cmdletsAnywhere)]
   const copies = writes.flatMap((match) => {
     const cmdlet = match[1].toLowerCase()
     if (!COPIES.has(cmdlet) && !MOVES.has(cmdlet)) return []

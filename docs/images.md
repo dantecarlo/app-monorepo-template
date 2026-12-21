@@ -6,7 +6,7 @@
 > **Governs:** `apps/web/src/lib/image-delivery`
 
 <!-- endregion web-next -->
-> **Verified against the code:** 2026-12-03 at `2f0141bd`
+> **Verified against the code:** 2026-12-19 at `74bde380`
 
 A public image like `/img.png` hit 1M times bills the **origin**. Cloudflare
 cache egress is free. The protection is two layers:
@@ -82,7 +82,7 @@ and the same canonical string. It reads no environment variable and does no
 I/O, so it runs in the edge runtime and in a Worker. It compares the signature
 in constant time and returns a `SignedImageUrlVerificationType`:
 `{ valid: true }`, or `{ valid: false, reason }` with one of
-`SignedImageUrlRejectionEnum`:
+`SIGNED_IMAGE_URL_REJECTION`:
 
 | Reason | When |
 |---|---|

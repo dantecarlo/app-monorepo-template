@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { DataStatusEnum, ScreenFooterVariantEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -6,17 +6,11 @@ import { Button } from '@/components/ui/Button/Button.component'
 import { Text } from '@/components/ui/Text/Text.component'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
 import { SCREEN_TEMPLATE_FLOATING_CLEARANCE } from '@/templates/ScreenTemplate/ScreenTemplate.constant'
+import type { IHostNode } from '@/test/hostNode.type'
 import { renderWithI18n } from '@/test/i18n.helper'
 import { fireEvent, screen } from '@/test/test.helper'
 
-// The mobile tests run without the DOM lib: this is the part of a rendered
-// host element they read.
-interface IHostNode {
-  getAttribute: (name: string) => string | null
-  parentElement: IHostNode | null
-}
-
-const { translation } = resources[LanguageEnum.EN]
+const { translation } = RESOURCES[LANGUAGE.EN]
 const SCROLLED_Y = 120
 
 const headerRootStyle = () =>
@@ -27,7 +21,7 @@ const headerRootStyle = () =>
   )
 
 // The content style of the scroll view that holds a text.
-const contentStyleOf = (text: string) =>
+const contentStyleOf = ({ text }: { text: string }) =>
   JSON.parse(
     (
       screen.getByText(text) as unknown as IHostNode
@@ -37,7 +31,7 @@ const contentStyleOf = (text: string) =>
 describe('ScreenTemplate', () => {
   test('renders the header and the content', () => {
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: (
         <ScreenTemplate.Root>
           <ScreenTemplate.Header backLabel="Back" title="Items" />
@@ -58,7 +52,7 @@ describe('ScreenTemplate', () => {
 
   test('a floating footer leaves room under the content', () => {
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: (
         <>
           <ScreenTemplate.Root>
@@ -83,10 +77,10 @@ describe('ScreenTemplate', () => {
       )
     })
 
-    expect(contentStyleOf('Plain').paddingBottom).not.toBe(
+    expect(contentStyleOf({ text: 'Plain' }).paddingBottom).not.toBe(
       SCREEN_TEMPLATE_FLOATING_CLEARANCE
     )
-    expect(contentStyleOf('Under the nav').paddingBottom).toBe(
+    expect(contentStyleOf({ text: 'Under the nav' }).paddingBottom).toBe(
       SCREEN_TEMPLATE_FLOATING_CLEARANCE
     )
     expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy()
@@ -95,7 +89,7 @@ describe('ScreenTemplate', () => {
   test('a list renders its data state under its header', () => {
     const onRetry = vi.fn()
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: (
         <ScreenTemplate.Root>
           <ScreenTemplate.List
@@ -122,7 +116,7 @@ describe('ScreenTemplate', () => {
 
   test('elevates the header once the content scrolls', () => {
     renderWithI18n({
-      language: LanguageEnum.EN,
+      language: LANGUAGE.EN,
       ui: (
         <ScreenTemplate.Root>
           <ScreenTemplate.Header backLabel="Back" title="Items" />

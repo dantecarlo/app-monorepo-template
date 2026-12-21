@@ -4,7 +4,7 @@ import { axe } from 'vitest-axe'
 import { Text } from '@/components/ui/Text/Text.component'
 import { render, screen } from '@/test/test.helper'
 
-const classesOf = (element: HTMLElement) =>
+const classesOf = ({ element }: { element: HTMLElement }) =>
   element.className.split(' ').sort()
 
 describe('Text', () => {
@@ -17,7 +17,7 @@ describe('Text', () => {
     const text = screen.getByText('Items')
 
     expect(text.tagName).toBe('P')
-    expect(classesOf(text)).toEqual(
+    expect(classesOf({ element: text })).toEqual(
       [
         'font-display',
         'font-semibold',
@@ -42,7 +42,10 @@ describe('Text', () => {
     const text = screen.getByText('12')
 
     expect(text.tagName).toBe('SPAN')
-    expect(classesOf(text)).toEqual(['font-semibold', 'text-success-text'])
+    expect(classesOf({ element: text })).toEqual([
+      'font-semibold',
+      'text-success-text'
+    ])
   })
 
   test('keeps both colours when a tone is set beside a variant', () => {
@@ -52,7 +55,7 @@ describe('Text', () => {
       </Text>
     )
 
-    expect(classesOf(screen.getByText('Paid'))).toEqual(
+    expect(classesOf({ element: screen.getByText('Paid') })).toEqual(
       [
         'font-display',
         'font-semibold',
@@ -66,7 +69,7 @@ describe('Text', () => {
   test('keeps every class of a variant whose size is a token', () => {
     render(<Text variant="amountHero">42</Text>)
 
-    expect(classesOf(screen.getByText('42'))).toEqual(
+    expect(classesOf({ element: screen.getByText('42') })).toEqual(
       [
         'font-display',
         'font-extrabold',

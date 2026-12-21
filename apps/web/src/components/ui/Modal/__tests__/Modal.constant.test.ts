@@ -1,12 +1,12 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import {
-  MODAL_SIZE_VARIANTS,
-  type ModalSizeType
-} from '@/components/ui/Modal/Modal.constant'
+import { MODAL_SIZE_VARIANTS } from '@/components/ui/Modal/Modal.constant'
 import { modalPanelVariants } from '@/components/ui/Modal/Modal.style'
-import type { IModalProps } from '@/components/ui/Modal/Modal.type'
-import type { VariantUnionsType } from '@/components/ui/variants.helper'
+import type {
+  IModalProps,
+  ModalSizeType
+} from '@/components/ui/Modal/Modal.type'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
 
 describe('Modal constants', () => {
   test('its variant unions are the variants of its tv config', () => {

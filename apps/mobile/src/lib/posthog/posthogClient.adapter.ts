@@ -3,16 +3,18 @@ import { PostHog, PostHogPersistedProperty } from 'posthog-react-native'
 import { createConsentStorage } from '@/lib/posthog/consentStorage.adapter'
 import type { IPostHogConsentStorage } from '@/lib/posthog/consentStorage.type'
 import {
-  POSTHOG_CONSENT,
+  POSTHOG_CONSENT_MODE,
   POSTHOG_CONSENT_OPTIONS_BY_MODE,
   POSTHOG_ERROR_TRACKING,
-  POSTHOG_HOST,
-  POSTHOG_KEY,
   POSTHOG_STOP_TIMEOUT_MS,
-  PostHogConsentModeEnum,
-  type PostHogConsentModeType
+  posthogConsent,
+  posthogHost,
+  posthogKey
 } from '@/lib/posthog/posthogClient.constant'
-import type { IPostHogClient } from '@/lib/posthog/posthogClient.type'
+import type {
+  IPostHogClient,
+  PostHogConsentModeType
+} from '@/lib/posthog/posthogClient.type'
 import { resolveConsentMode } from '@/lib/posthog/resolveConsentMode.helper'
 import { removeSdkStorage } from '@/lib/posthog/sdkStorage.adapter'
 
@@ -32,7 +34,7 @@ const createPostHogClient = ({
     // turns it on here on purpose.
     enableSessionReplay: false,
     errorTracking: POSTHOG_ERROR_TRACKING,
-    host: POSTHOG_HOST,
+    host: posthogHost,
     ...POSTHOG_CONSENT_OPTIONS_BY_MODE[consentMode],
     ...(consentStorage && { customStorage: consentStorage })
   })
@@ -41,16 +43,16 @@ const createPostHogClient = ({
  * The consent mode the client starts in, read whenever a key is set: an
  * unknown value throws when this module loads.
  */
-export const posthogConsentMode: PostHogConsentModeType = POSTHOG_KEY
-  ? resolveConsentMode({ value: POSTHOG_CONSENT })
-  : PostHogConsentModeEnum.GRANTED
+export const posthogConsentMode: PostHogConsentModeType = posthogKey
+  ? resolveConsentMode({ value: posthogConsent })
+  : POSTHOG_CONSENT_MODE.GRANTED
 
 /**
  * The storage PostHog persists through in opt-in mode, which writes to the
  * device only after a grant. Undefined in every other mode and without a key.
  */
 export const posthogConsentStorage: IPostHogConsentStorage | undefined =
-  POSTHOG_KEY && posthogConsentMode === PostHogConsentModeEnum.OPT_IN
+  posthogKey && posthogConsentMode === POSTHOG_CONSENT_MODE.OPT_IN
     ? createConsentStorage()
     : undefined
 
@@ -83,11 +85,11 @@ export const getPostHogClient = (): IPostHogClient | undefined =>
  * launch at launch.
  */
 export const startPostHogClient = (): IPostHogClient | undefined => {
-  if (!POSTHOG_KEY) return undefined
+  if (!posthogKey) return undefined
   current.client ??= createPostHogClient({
     consentMode: posthogConsentMode,
     consentStorage: posthogConsentStorage,
-    key: POSTHOG_KEY
+    key: posthogKey
   })
   return current.client
 }
@@ -127,14 +129,14 @@ const startAfterEarlierGrant = async ({
   await startPostHogClient()?.optIn()
 }
 
-if (POSTHOG_KEY && posthogConsentMode !== PostHogConsentModeEnum.OPT_IN) {
+if (posthogKey && posthogConsentMode !== POSTHOG_CONSENT_MODE.OPT_IN) {
   startPostHogClient()
 }
 
 // A project that switched to `opt-in` leaves what `granted` stored on the
 // device, which the SDK, persisting through the consent storage from then
 // on, never reads or removes: every `opt-in` launch removes it.
-if (POSTHOG_KEY && posthogConsentMode === PostHogConsentModeEnum.OPT_IN) {
+if (posthogKey && posthogConsentMode === POSTHOG_CONSENT_MODE.OPT_IN) {
   void removeSdkStorage().catch(ignore)
 }
 

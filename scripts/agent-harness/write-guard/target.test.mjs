@@ -14,7 +14,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { POLICY } from './decide.fixtures.mjs'
-import { HOST } from './decide.shell.fixtures.mjs'
+import { shellHost } from './decide.shell.fixtures.mjs'
 import { ACTOR_KIND } from './policy.mjs'
 import { SAFE, UNKNOWN } from './scan.mjs'
 import { judgeTarget, LEVEL, ruleOf } from './target.mjs'
@@ -43,7 +43,7 @@ const found = ({
     contained,
     cwd,
     holds,
-    host: HOST,
+    host: shellHost,
     placeholders,
     policy: POLICY,
     text,
@@ -51,10 +51,10 @@ const found = ({
   })
 
 test('scratch and a sink are no finding for anyone', () => {
-  for (const actor of Object.keys(ACTORS)) {
+  Object.keys(ACTORS).forEach((actor) => {
     assert.equal(found({ actor, text: '/tmp/a.log' }), undefined)
     assert.equal(found({ actor, text: '/dev/null' }), undefined)
-  }
+  })
 })
 
 test('a rule file is refused to a read-only agent and asked of anyone else', () => {
@@ -62,13 +62,13 @@ test('a rule file is refused to a read-only agent and asked of anyone else', () 
     found({ actor: 'readOnly', text: 'AGENTS.md' }).level,
     LEVEL.deny
   )
-  for (const actor of ['surface', 'main']) {
+  ;['surface', 'main'].forEach((actor) => {
     const { kind, level, rule } = found({ actor, text: 'AGENTS.md' })
     assert.deepEqual(
       [kind, level, rule.glob],
       ['rule', 'ask', 'AGENTS.md']
     )
-  }
+  })
 })
 
 test('a contained write outside the surface is refused, one that is not contained is left alone', () => {

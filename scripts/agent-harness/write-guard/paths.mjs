@@ -47,32 +47,38 @@ import {
 } from 'node:fs'
 import { homedir, hostname, tmpdir } from 'node:os'
 import { join, posix } from 'node:path'
+import {
+  ABSOLUTE,
+  DEADLINE_PROBLEM,
+  DEVICE,
+  DEVICE_UNC,
+  DOT_SEGMENTS,
+  DRIVE,
+  DRIVE_PATH,
+  DRIVE_RELATIVE,
+  DRIVE_ROOT,
+  DRIVE_SHARE,
+  GIT_BASH_DRIVE,
+  LOCAL_HOSTS,
+  MAX_GLOB_SEGMENTS,
+  POSIX_SCRATCH,
+  SCRATCH_VARIABLES,
+  SEPARATOR,
+  SHORT_NAME,
+  SINK,
+  TARGET_KIND,
+  TRAILING_DOTS_AND_SPACES,
+  UNC,
+  UNC_HEAD,
+  WILDCARD,
+  WINDOWS_PLATFORM
+} from './paths.constant.mjs'
+import { repeat } from './scan.mjs'
+export { DEADLINE_PROBLEM, TARGET_KIND } from './paths.constant.mjs'
 
-export const TARGET_KIND = Object.freeze({
-  outside: 'outside',
-  repo: 'repo',
-  scratch: 'scratch',
-  sink: 'sink'
-})
-
-const SINK = /^(?:\/dev\/(?:null|stdout|stderr|tty|fd\/\d+)|nul|con)$/iu
-const GIT_BASH_DRIVE = /^\/([a-zA-Z])(?=\/|$)/u
-const DRIVE = /^([a-zA-Z]):/u
-const DRIVE_PATH = /^[a-zA-Z]:(?:\/|$)/u
-const DRIVE_ROOT = /^[a-z]:\/$/u
-const DRIVE_RELATIVE = /^[a-zA-Z]:(?!\/)/u
-const DEVICE_UNC = /^\/\/[?.]\/unc\//iu
-const DEVICE = /^\/\/[?.]\//u
-const UNC = /^\/\/([^/]+)\/([^/]+)/u
-const DRIVE_SHARE = /^([a-zA-Z])\$$/u
-const SHORT_NAME = /^[^.~]{1,6}~\d{1,6}(?:\.[^.]{1,3})?$/u
-const ABSOLUTE = /^(?:\/|[a-zA-Z]:)/u
-const SEPARATOR = '/'
-const UNC_HEAD = '//'
-const DEVICE_UNC_LENGTH = '//?/UNC/'.length
-const DEVICE_LENGTH = '//?/'.length
-const WINDOWS = process.platform === 'win32'
-const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]']
+const deviceUncLength = '//?/UNC/'.length
+const deviceLength = '//?/'.length
+const onWindows = process.platform === WINDOWS_PLATFORM
 
 const unreadable = ({ text, why }) => {
   throw new Error(`the path ${text} ${why}, which the guard cannot read`)
@@ -96,12 +102,12 @@ const unprefixed = ({ host, text, windows }) => {
   if (DEVICE_UNC.test(text)) {
     return unprefixed({
       host,
-      text: `${UNC_HEAD}${text.slice(DEVICE_UNC_LENGTH)}`,
+      text: `${UNC_HEAD}${text.slice(deviceUncLength)}`,
       windows
     })
   }
   if (DEVICE.test(text)) {
-    const rest = text.slice(DEVICE_LENGTH)
+    const rest = text.slice(deviceLength)
     if (SINK.test(rest) || DRIVE_PATH.test(rest)) return rest
     return unreadable({
       text,
@@ -148,11 +154,6 @@ const assertReadable = ({ text, windows }) => {
   }
 }
 
-// Win32 drops the dots and spaces that end a segment (`AGENTS.md.` opens
-// `AGENTS.md`), so they are dropped here too; `.` and `..` are kept.
-const TRAILING_DOTS_AND_SPACES = /[. ]+$/u
-const DOT_SEGMENTS = ['.', '..']
-
 const win32Segments = ({ path, windows }) =>
   windows
     ? path
@@ -172,7 +173,7 @@ const read = ({ host, text }) => {
   return win32Segments({ path, windows: host.windows })
 }
 
-export const normalizePath = ({ path, windows = WINDOWS }) => {
+export const normalizePath = ({ path, windows = onWindows }) => {
   const normal = posix.normalize(slashed({ text: path, windows }))
   const rooted = /^[a-z]:$/u.test(normal)
     ? `${normal}${SEPARATOR}`
@@ -267,17 +268,21 @@ const canonical = ({ host, path }) => {
     }
   }
   const { head, segments } = split({ path })
-  let existing = real({ of: head })
-  let prefix = head
-  let depth = 0
-  while (existing !== null && depth < segments.length) {
-    const next = joined({ base: prefix, name: segments[depth] })
-    const found = real({ of: next })
-    if (found === null) break
-    existing = found
-    prefix = next
-    depth += 1
-  }
+  // The deepest folder of the path that exists, segment by segment from its
+  // head; the walk stops at the first that does not, and reads no more.
+  const { depth, existing } = segments.reduce(
+    (state, name) => {
+      if (state.stopped || state.existing === null) {
+        return { ...state, stopped: true }
+      }
+      const next = joined({ base: state.prefix, name })
+      const found = real({ of: next })
+      return found === null
+        ? { ...state, stopped: true }
+        : { depth: state.depth + 1, existing: found, prefix: next, stopped: false }
+    },
+    { depth: 0, existing: real({ of: head }), prefix: head, stopped: false }
+  )
   const rest = segments.slice(depth)
   return existing === null
     ? { from: null, path, rest: segments }
@@ -376,11 +381,20 @@ export const classify = ({ cwd, host, text }) => {
     )
   const home = homeOf({ host, path })
   const roots = []
-  let dir = from
-  while (dir !== null && !isScratchRoot({ dir })) {
-    if (host.isCheckout({ dir })) roots.push(dir)
-    dir = parentOf({ path: dir })
-  }
+  // The folders from `from` up to the drive's root or a scratch root, each a
+  // checkout or not; every step moves to a shorter parent, so the walk ends
+  // within the path's length.
+  const climb = { dir: from }
+  repeat({
+    bound: (from?.length ?? 0) + 1,
+    step: () => {
+      if (climb.dir === null || isScratchRoot({ dir: climb.dir })) return false
+      if (host.isCheckout({ dir: climb.dir })) roots.push(climb.dir)
+      climb.dir = parentOf({ path: climb.dir })
+      return true
+    }
+  })
+  const { dir } = climb
   if (dir !== null && host.isCheckout({ dir })) roots.push(dir)
   if (roots.length === 0) {
     return {
@@ -402,9 +416,6 @@ export const classify = ({ cwd, host, text }) => {
     roots: listed
   }
 }
-
-export const DEADLINE_PROBLEM =
-  'the command is too large to judge before the hook deadline'
 
 // Whether `error` is the deadline's, which no caller may swallow: a hook
 // that runs on past its timeout lets the call through.
@@ -438,14 +449,6 @@ export const cachedClassify = ({ cwd, host, text }) => {
     throw error
   }
 }
-
-const SCRATCH_VARIABLES = ['TEMP', 'TMP', 'TMPDIR']
-const POSIX_SCRATCH = '/tmp'
-
-// The most wildcard segments a glob may hold for the live host to expand
-// it; `**` is never expanded, so a glob cannot walk the disk.
-const MAX_GLOB_SEGMENTS = 2
-const WILDCARD = /[*?[]/u
 
 const globOnDisk = ({ cwd, pattern }) => {
   const segments = pattern.replaceAll('\\', SEPARATOR).split(SEPARATOR)
@@ -522,5 +525,5 @@ export const liveHost = ({ environment = process.env, ownRoot } = {}) => ({
     ...SCRATCH_VARIABLES.map((name) => environment[name]),
     POSIX_SCRATCH
   ].filter((root) => typeof root === 'string' && root !== ''),
-  windows: WINDOWS
+  windows: onWindows
 })

@@ -91,11 +91,11 @@ The template provides `scrubPII`, `PII_KEYS`, and `sanitizeQueryKey` from `@app/
 queryKey: ['user', userEmail]
 
 // ✅ An opaque id in the trailing params object; reported as [redacted]
-key: USER_QUERY_KEYS.detail({ id: userId }) // ['user', 'detail', { id }]
+key: userQueryKeys.detail({ id: userId }) // ['user', 'detail', { id }]
 ```
 
 The query client passes a failed key through `sanitizeQueryKey`, which keeps
-only the values of `QueryKeySegmentEnum` in `@/lib/query/queryKeys.constant.ts`
+only the values of `QueryKeySegmentEnum` in `@/lib/query/queryKeys.type.ts`
 and redacts the trailing params object that holds every dynamic value. Flag a
 factory that writes a dynamic value as a bare segment: a value equal to a
 registered word would survive the sanitizer.

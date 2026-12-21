@@ -4,7 +4,7 @@ description: >
   Generate a typed store slice in src/stores/{name}.store.ts through createAppStore of
   src/lib/store, with state interface I{Name}State, named selector functions
   select{Name}{Field}, actions, and an optional persist. Arrow-only selectors,
-  single-object action params where >1 arg. Replaces Context + useReducer for cross-feature
+  single-object params. Replaces Context + useReducer for cross-feature
   state; TanStack Query, behind lib/query, for server/async state.
   USE WHEN: "create store", "new Zustand store", "add global state for [name]",
   "replace context with store", "add [name] slice", "cross-feature state for [name]".
@@ -48,61 +48,82 @@ Is this state shared across 2+ unrelated screens or features?
 
 ## What createAppStore takes and returns
 
-```typescript
+```text
 createAppStore<I{Name}State>({
   initializer: ({ get, set }) => ({ /* state + actions */ }),
-  persist: { name: '{project}-{name}', partialize: (s) => ({ /* kept fields */ }) } // optional
+  persist: { name: '{project}-{name}', partialize: ({ state }) => ({ /* kept fields */ }) } // optional
 })
 ```
 
-- `set` takes some fields, or a function of the state that returns them; `get` reads the state
-  inside an action.
-- The store is a hook: `use{Name}Store(select{Name}{Field})` returns that value and re-renders
-  when it changes. `use{Name}Store.getState()`, `.setState({ … })` and `.getInitialState()`
-  read and change it outside React (tests, other stores).
-- `use{Name}Store.useShallow((s) => ({ a: s.a, b: s.b }))` reads an object of several fields as
-  one reference while each field is unchanged; a plain selector that builds a new object never
-  settles.
+- `set` takes the fields to change; an action that needs the current state reads it with `get`.
+- The store is a hook: `use{Name}Store({ select: select{Name}{Field} })` returns that value and
+  re-renders when it changes. `use{Name}Store.getState()`, `.setState({ … })` and
+  `.getInitialState()` read and change it outside React (tests, other stores).
+- `use{Name}Store.useShallow({ select: ({ state }) => ({ a: state.a, b: state.b }) })` reads an
+  object of several fields as one reference while each field is unchanged; a plain selector that
+  builds a new object never settles.
 - `persist` keeps the fields `partialize` names under `name`: in local storage on the web, on the
   device through `keyValueStorage` of `src/lib/storage/` on mobile.
 
 ---
 
-## Generated File: `src/stores/{name}.store.ts`
+## Generated Files: `src/constants/{name}.type.ts` and `src/stores/{name}.store.ts`
+
+The state interface lives in `src/constants/`, beside the other global types; the store holds its
+selectors and the store itself. Each code block below is one whole file that passes the lint
+rules; its first line is the file's path, and stays out of the file.
 
 ### Simple store
 
 ```typescript
+// apps/{app}/src/constants/{name}.type.ts
+export interface I{Name}State {
+  activeItemId: string | null
+  isOpen: boolean
+  reset: () => void
+  setActiveItemId: ({ id }: { id: string | null }) => void
+  setIsOpen: ({ open }: { open: boolean }) => void
+}
+```
+
+```typescript
+// apps/{app}/src/stores/{name}.store.ts
+import type { I{Name}State } from '@/constants/{name}.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
 
-interface I{Name}State {
-  isOpen: boolean
-  activeItemId: string | null
-
-  setIsOpen: (open: boolean) => void
-  setActiveItemId: (id: string | null) => void
-  reset: () => void
-}
-
 // Named selectors — one per subscribable value
-// Consumers: useStore(select{X}) — subscribe to exactly one value
-export const select{Name}IsOpen = (s: I{Name}State): boolean =>
-  s.isOpen
-export const select{Name}ActiveItemId = (s: I{Name}State): string | null =>
-  s.activeItemId
-export const select{Name}SetIsOpen = (s: I{Name}State) =>
-  s.setIsOpen
-export const select{Name}SetActiveItemId = (s: I{Name}State) =>
-  s.setActiveItemId
+// Consumers: use{Name}Store({ select }) — subscribe to exactly one value
+export const select{Name}IsOpen = ({
+  state
+}: {
+  state: I{Name}State
+}): boolean => state.isOpen
+export const select{Name}ActiveItemId = ({
+  state
+}: {
+  state: I{Name}State
+}): string | null => state.activeItemId
+export const select{Name}SetIsOpen = ({ state }: { state: I{Name}State }) =>
+  state.setIsOpen
+export const select{Name}SetActiveItemId = ({
+  state
+}: {
+  state: I{Name}State
+}) => state.setActiveItemId
 
 export const use{Name}Store = createAppStore<I{Name}State>({
   initializer: ({ set }) => ({
-    isOpen: false,
     activeItemId: null,
-
-    setIsOpen: (open) => set({ isOpen: open }),
-    setActiveItemId: (id) => set({ activeItemId: id }),
-    reset: () => set({ isOpen: false, activeItemId: null })
+    isOpen: false,
+    reset() {
+      set({ activeItemId: null, isOpen: false })
+    },
+    setActiveItemId({ id }) {
+      set({ activeItemId: id })
+    },
+    setIsOpen({ open }) {
+      set({ isOpen: open })
+    }
   })
 })
 ```
@@ -110,37 +131,49 @@ export const use{Name}Store = createAppStore<I{Name}State>({
 ### Stateful store (array items)
 
 ```typescript
-import { createAppStore } from '@/lib/store/createAppStore.helper'
-
-export interface I{Item}Shape {
+// apps/{app}/src/constants/{name}.type.ts
+export interface I{Item} {
   id: string
   label: string
 }
 
-interface I{Name}State {
-  items: I{Item}Shape[]
-  add: ({ item }: { item: I{Item}Shape }) => void
-  remove: ({ id }: { id: string }) => void
+export interface I{Name}State {
+  add: ({ item }: { item: I{Item} }) => void
   clear: () => void
+  items: I{Item}[]
+  remove: ({ id }: { id: string }) => void
 }
+```
 
-export const select{Name}Items = (s: I{Name}State): I{Item}Shape[] =>
-  s.items
-export const select{Name}Add = (s: I{Name}State) => s.add
-export const select{Name}Remove = (s: I{Name}State) => s.remove
-export const select{Name}Clear = (s: I{Name}State) => s.clear
+```typescript
+// apps/{app}/src/stores/{name}.store.ts
+import type { I{Item}, I{Name}State } from '@/constants/{name}.type'
+import { createAppStore } from '@/lib/store/createAppStore.helper'
+
+export const select{Name}Items = ({
+  state
+}: {
+  state: I{Name}State
+}): I{Item}[] => state.items
+export const select{Name}Add = ({ state }: { state: I{Name}State }) =>
+  state.add
+export const select{Name}Remove = ({ state }: { state: I{Name}State }) =>
+  state.remove
+export const select{Name}Clear = ({ state }: { state: I{Name}State }) =>
+  state.clear
 
 export const use{Name}Store = createAppStore<I{Name}State>({
-  initializer: ({ set }) => ({
+  initializer: ({ get, set }) => ({
+    add({ item }) {
+      set({ items: [...get().items, item] })
+    },
+    clear() {
+      set({ items: [] })
+    },
     items: [],
-
-    add: ({ item }) =>
-      set((s) => ({ items: [...s.items, item] })),
-
-    remove: ({ id }) =>
-      set((s) => ({ items: s.items.filter((i) => i.id !== id) })),
-
-    clear: () => set({ items: [] })
+    remove({ id }) {
+      set({ items: get().items.filter((item) => item.id !== id) })
+    }
   })
 })
 ```
@@ -148,19 +181,29 @@ export const use{Name}Store = createAppStore<I{Name}State>({
 ### With `persist`
 
 ```typescript
+// apps/{app}/src/stores/{name}.store.ts
+import type { I{Name}State } from '@/constants/{name}.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
-
-interface I{Name}State { ... }
 
 export const use{Name}Store = createAppStore<I{Name}State>({
   initializer: ({ set }) => ({
-    // state + actions
+    activeItemId: null,
+    isOpen: false,
+    reset() {
+      set({ activeItemId: null, isOpen: false })
+    },
+    setActiveItemId({ id }) {
+      set({ activeItemId: id })
+    },
+    setIsOpen({ open }) {
+      set({ isOpen: open })
+    }
   }),
   persist: {
-    name: '{project}-{name}',        // the storage key, on the web and on the device
-    partialize: (s) => ({            // only persist what must survive reload
-      // selected fields
-    })
+    // the storage key, on the web and on the device
+    name: '{project}-{name}',
+    // only persist what must survive a reload
+    partialize: ({ state }) => ({ isOpen: state.isOpen })
   }
 })
 ```
@@ -169,30 +212,35 @@ export const use{Name}Store = createAppStore<I{Name}State>({
 
 ## Consuming the Store
 
+Subscribe to one value, so the component re-renders only when that value changes:
+
 ```typescript
-// ✅ Subscribe to one value — re-renders only when that value changes
+// apps/{app}/src/screens/{Screen}/hooks/use{Name}Panel.hook.ts
 import {
-  use{Name}Store,
   select{Name}IsOpen,
-  select{Name}SetIsOpen
+  select{Name}SetIsOpen,
+  use{Name}Store
 } from '@/stores/{name}.store'
 
-export const MyComponent = () => {
-  const isOpen = use{Name}Store(select{Name}IsOpen)
-  const setOpen = use{Name}Store(select{Name}SetIsOpen)
-  // ...
+export const use{Name}Panel = () => {
+  const isOpen = use{Name}Store({ select: select{Name}IsOpen })
+  const setIsOpen = use{Name}Store({ select: select{Name}SetIsOpen })
+  const onToggle = () => {
+    setIsOpen({ open: !isOpen })
+  }
+
+  return { isOpen, onToggle }
 }
 ```
 
-```typescript
-// ✅ Several fields as one object — the same object while they are unchanged
-export const useSession = () =>
-  useAuthStore.useShallow((s) => ({ session: s.session, status: s.status }))
-```
+Several fields as one object go through `useShallow`:
 
-```typescript
-// ❌ A new object on every read — the component never settles
-const session = useAuthStore((s) => ({ session: s.session, status: s.status }))
+```text
+// ✅ the same object while its fields are unchanged
+useAuthStore.useShallow({ select: ({ state }) => ({ session: state.session, status: state.status }) })
+
+// ❌ a new object on every read — the component never settles
+useAuthStore({ select: ({ state }) => ({ session: state.session, status: state.status }) })
 ```
 
 ---
@@ -204,7 +252,7 @@ const session = useAuthStore((s) => ({ session: s.session, status: s.status }))
 | File             | `{name}.store.ts` (camelCase)                                     |
 | Test             | `src/stores/__tests__/{name}.store.test.ts`                       |
 | Hook             | `use{Name}Store`                                                  |
-| State interface  | `I{Name}State`                                                    |
+| State interface  | `I{Name}State`, in `src/constants/{name}.type.ts`                 |
 | Selector         | `select{Name}{Field}` (arrow const)                               |
 | Actions          | verbs: `add`, `remove`, `set{Field}`, `reset`, `toggle{Field}`    |
 | Storage key      | `'{project}-{name}'`                                              |
@@ -221,6 +269,6 @@ const session = useAuthStore((s) => ({ session: s.session, status: s.status }))
 | Use `partialize` to persist only necessary fields   | Persist the entire store (includes ephemeral UI state)      |
 | Keep actions in the store — no external mutators    | Mutate state from outside the store                         |
 | Use a store for cross-feature UI + domain state     | Use a store for server/async data (use `useAppQuery`)       |
-| Single-object params when action takes >1 argument  | Positional arguments in actions: `add(item, index)`        |
+| One object for an action's and a selector's params  | Positional arguments: `add(item)`, `(s) => s.items`         |
 | Arrow const for selectors                           | `function` keyword anywhere in the store file               |
 | Reset on logout / route change where appropriate    | Leave stale state across sessions or users                  |

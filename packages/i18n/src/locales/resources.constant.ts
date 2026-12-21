@@ -3,11 +3,11 @@ import es from '#src/locales/es.json'
 import type {
   ILocaleResources,
   SupportedLanguageType
-} from '#src/locales/i18n.constant'
+} from '#src/locales/i18n.type'
 
 // Every supported language has a catalog, and every catalog holds every key
 // of the default one: a catalog that lacks one fails the type check here.
-export const resources = {
+export const RESOURCES = {
   en: { translation: en },
   es: { translation: es }
 } as const satisfies Record<SupportedLanguageType, ILocaleResources>

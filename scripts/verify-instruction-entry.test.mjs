@@ -68,15 +68,13 @@ const filesOf = ({ root }) =>
       )
     )
 
-const walk =
-  ({ overrides } = {}) =>
-  () =>
-    withScratchTree({
-      files: treeOf({ overrides }),
-      prefix: 'instruction-entry-',
-      use: ({ root }) =>
-        collectContext({ listFiles: () => filesOf({ root }), root })
-    })
+const walk = ({ overrides } = {}) =>
+  withScratchTree({
+    files: treeOf({ overrides }),
+    prefix: 'instruction-entry-',
+    use: ({ root }) =>
+      collectContext({ listFiles: () => filesOf({ root }), root })
+  })
 
 const git = ({ args, root }) =>
   execFileSync('git', args, { cwd: root, env: gitFreeEnv() })
@@ -135,79 +133,85 @@ const runGate = ({ overrides }) =>
     }
   })
 
-export const CASES = [
+export const cases = [
   {
-    context: walk(),
+    context: () => walk(),
     expected: 0,
     name: 'a tree with AGENTS.md, README.md and no CLAUDE.md passes'
   },
   {
-    context: walk({ overrides: { 'AGENTS.md': null } }),
+    context: () => walk({ overrides: { 'AGENTS.md': null } }),
     expected: 1,
     name: 'a missing AGENTS.md is caught, not skipped'
   },
   {
-    context: walk({ overrides: { 'README.md': null } }),
+    context: () => walk({ overrides: { 'README.md': null } }),
     expected: 1,
     name: 'a missing README.md is caught, not skipped'
   },
   {
-    context: walk({ overrides: { 'CLAUDE.md': '# CLAUDE\n' } }),
+    context: () => walk({ overrides: { 'CLAUDE.md': '# CLAUDE\n' } }),
     expected: 1,
     name: 'a CLAUDE.md at the root is refused: Claude Code would read it instead of AGENTS.md'
   },
   {
-    context: walk({
-      overrides: { 'CLAUDE.md': '# CLAUDE\n\n@AGENTS.md\n' }
-    }),
+    context: () =>
+      walk({
+        overrides: { 'CLAUDE.md': '# CLAUDE\n\n@AGENTS.md\n' }
+      }),
     expected: 1,
     name: 'a CLAUDE.md that imports AGENTS.md is still refused'
   },
   {
-    context: walk({ overrides: { '.claude/CLAUDE.md': '# CLAUDE\n' } }),
+    context: () =>
+      walk({ overrides: { '.claude/CLAUDE.md': '# CLAUDE\n' } }),
     expected: 1,
     name: 'a .claude/CLAUDE.md is refused'
   },
   {
-    context: walk({ overrides: { 'CLAUDE.local.md': '# Mine\n' } }),
+    context: () => walk({ overrides: { 'CLAUDE.local.md': '# Mine\n' } }),
     expected: 1,
     name: 'a CLAUDE.local.md is refused'
   },
   {
-    context: walk({ overrides: { 'apps/web/CLAUDE.md': '# Web\n' } }),
+    context: () =>
+      walk({ overrides: { 'apps/web/CLAUDE.md': '# Web\n' } }),
     expected: 1,
     name: 'a CLAUDE.md in a subfolder is refused'
   },
   {
-    context: walk({ overrides: { 'docs/claude.md': '# Lower\n' } }),
+    context: () => walk({ overrides: { 'docs/claude.md': '# Lower\n' } }),
     expected: 1,
     name: 'a lower-case claude.md is refused, as a case-insensitive disk finds it'
   },
   {
-    context: walk({
-      overrides: { 'apps/mobile/Claude.Local.MD': '# Mixed\n' }
-    }),
+    context: () =>
+      walk({
+        overrides: { 'apps/mobile/Claude.Local.MD': '# Mixed\n' }
+      }),
     expected: 1,
     name: 'a mixed-case Claude.Local.MD is refused'
   },
   {
-    context: walk({
-      overrides: {
-        'CLAUDE.local.md': '# Mine\n',
-        'CLAUDE.md': '# CLAUDE\n'
-      }
-    }),
+    context: () =>
+      walk({
+        overrides: {
+          'CLAUDE.local.md': '# Mine\n',
+          'CLAUDE.md': '# CLAUDE\n'
+        }
+      }),
     expected: 2,
     name: 'every instruction file that blocks AGENTS.md is named on its own'
   },
   {
-    context: walk({
-      overrides: {
-        'CLAUDE.md.bak': 'old\n',
-        'docs/CLAUDE.md.bak': 'old\n',
-        'docs/only-claude.md': '# Notes\n'
-      }
-    }),
+    context: () =>
+      walk({
+        overrides: {
+          'CLAUDE.md.bak': 'old\n',
+          'docs/CLAUDE.md.bak': 'old\n',
+          'docs/only-claude.md': '# Notes\n'
+        }
+      }),
     expected: 0,
     name: 'a file whose name only contains CLAUDE.md stays silent'
   }
@@ -217,9 +221,7 @@ const checks = [
   {
     name: 'a finding names the file and says why it blocks AGENTS.md',
     run: () => {
-      const [finding] = gate.run(
-        walk({ overrides: { 'CLAUDE.md': '' } })()
-      )
+      const [finding] = gate.run(walk({ overrides: { 'CLAUDE.md': '' } }))
       assert.equal(finding.kind, FINDING_KIND.blocking)
       assert.equal(finding.path, 'CLAUDE.md')
       assert.match(finding.detail, /^CLAUDE\.md is in the repository/u)
@@ -230,7 +232,7 @@ const checks = [
     name: 'a missing root file is named as missing',
     run: () => {
       const [finding] = gate.run(
-        walk({ overrides: { 'AGENTS.md': null } })()
+        walk({ overrides: { 'AGENTS.md': null } })
       )
       assert.equal(finding.kind, FINDING_KIND.missing)
       assert.equal(finding.path, 'AGENTS.md')
@@ -241,7 +243,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -322,4 +324,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

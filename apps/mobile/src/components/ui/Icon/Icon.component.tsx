@@ -9,7 +9,7 @@ import {
 import type { IIconProps } from '@/components/ui/Icon/Icon.type'
 import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
 
-export type { IconNameType } from '@/components/ui/Icon/Icon.constant'
+export type { IconNameType } from '@/components/ui/Icon/Icon.type'
 
 export const Icon = ({
   color,
@@ -21,19 +21,14 @@ export const Icon = ({
   const { colors: palette } = useThemeTokens()
   const path = ICON_PATHS[name]
 
-  const a11yProps =
-    Platform.OS === 'ios' || Platform.OS === 'android'
-      ? decorative
-        ? { accessible: false }
-        : {
-            accessibilityLabel: label,
-            accessibilityRole: 'image' as const,
-            accessible: true
-          }
-      : {}
+  const isNative = Platform.OS === 'ios' || Platform.OS === 'android'
+  const isLabelled = isNative && !decorative
 
   return (
     <Svg
+      accessibilityLabel={isLabelled ? label : undefined}
+      accessibilityRole={isLabelled ? 'image' : undefined}
+      accessible={isNative ? !decorative : undefined}
       fill="none"
       height={size}
       stroke={color ?? palette.text.primary}
@@ -42,7 +37,6 @@ export const Icon = ({
       strokeWidth={STROKE_WIDTH}
       viewBox="0 0 24 24"
       width={size}
-      {...a11yProps}
     >
       <Path d={path} />
     </Svg>

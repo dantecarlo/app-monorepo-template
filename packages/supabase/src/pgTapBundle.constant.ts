@@ -70,3 +70,6 @@ export const MIGRATION_LEDGER = 'supabase_migrations.schema_migrations'
 
 export const SQL_LIST_SEPARATOR = ', '
 export const LINE_BREAK = '\n'
+
+// Joins the files two migrations share a version in, in an error message.
+export const FILE_LIST_SEPARATOR = ' and '

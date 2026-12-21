@@ -33,67 +33,49 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { layerById, readArchitecture } from './architecture.detect.mjs'
+import {
+  APP_RE,
+  COMPONENTS_SOURCE_RE,
+  COMPONENT_WRAPPERS,
+  LAYOUT_NAMES,
+  LAYOUT_PACKAGE,
+  MISSING_DIRECTORY,
+  REACT_ELEMENTS,
+  REACT_PACKAGE,
+  SCREEN_RE,
+  TEMPLATES_LAYER,
+  TEMPLATE_FINDING,
+  TEMPLATE_SOURCES,
+  UI_SOURCE_RE
+} from './screen-templates.constant.mjs'
+export { TEMPLATE_FINDING } from './screen-templates.constant.mjs'
 
-export const TEMPLATE_FINDING = Object.freeze({
-  SCREEN_ELEMENT: 'screenElement',
-  SCREEN_IMPORTS_COMPONENT: 'screenImportsComponent',
-  SCREEN_WITHOUT_COMPONENT: 'screenWithoutComponent',
-  SCREEN_WITHOUT_TEMPLATE: 'screenWithoutTemplate',
-  TEMPLATE_IMPORT: 'templateImport'
-})
-
-// The folder of the templates layer, read from this repository's layer
-// contract; a contract with no templates layer fails the load.
-const TEMPLATES_LAYER = 'templates'
-const TEMPLATES_LAYER_FOLDER = layerById({
+const templatesLayerFolder = layerById({
   contract: readArchitecture({
     root: fileURLToPath(new URL('..', import.meta.url))
   }),
   id: TEMPLATES_LAYER
 })?.folder
-if (!TEMPLATES_LAYER_FOLDER) {
+if (!templatesLayerFolder) {
   throw new Error(
     'screen-templates: .agents/contracts/architecture.json names no templates layer'
   )
 }
-const escapeRegExp = (text) =>
+const escapeRegExp = ({ text }) =>
   text.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')
-const TEMPLATES_PATTERN = escapeRegExp(TEMPLATES_LAYER_FOLDER)
+const templatesPattern = escapeRegExp({ text: templatesLayerFolder })
 
-const TEMPLATES_FOLDER = `src/${TEMPLATES_LAYER_FOLDER}`
-const MISSING_DIRECTORY = 'ENOENT'
-const APP_RE = /^(?<app>apps\/[^/]+)\/src\//u
-const SCREEN_RE =
-  /^(?!.*\/__tests__\/)apps\/[^/]+\/src\/(?<folder>screens(?:\/.+)?)\/[^/]+\.screen\.tsx$/u
-const TEMPLATE_FILE_RE = new RegExp(
-  String.raw`^apps\/[^/]+\/src\/${TEMPLATES_PATTERN}\/(?<template>[^/]+)\/(?!(?:.*\/)?__tests__\/).+\.tsx?$`,
+const templatesFolder = `src/${templatesLayerFolder}`
+const templateFileRe = new RegExp(
+  String.raw`^apps\/[^/]+\/src\/${templatesPattern}\/(?<template>[^/]+)\/(?!(?:.*\/)?__tests__\/).+\.tsx?$`,
   'u'
 )
-const UI_SOURCE_RE = /^@\/components\/ui(?:\/|$)/u
-const COMPONENTS_SOURCE_RE = /^@\/components(?:\/|$)/u
-const TEMPLATES_PREFIX = `@/${TEMPLATES_LAYER_FOLDER}/`
+const templatesPrefix = `@/${templatesLayerFolder}/`
 // Another template, by its barrel only: never one of its files.
-const TEMPLATE_BARREL_RE = new RegExp(
-  String.raw`^@\/${TEMPLATES_PATTERN}\/[^/]+$`,
+const templateBarrelRe = new RegExp(
+  String.raw`^@\/${templatesPattern}\/[^/]+$`,
   'u'
 )
-
-// What a template may import besides ui blocks and its own files.
-const TEMPLATE_SOURCES = new Set([
-  '@/helpers/layout.style',
-  '@app/tokens',
-  '@app/ui-contracts',
-  'react'
-])
-const LAYOUT_PACKAGE = 'react-native'
-const LAYOUT_NAMES = new Set(['Platform', 'StyleSheet', 'View'])
-
-// What a screen may render besides template elements and its own
-// components: React's own wrappers, imported from react.
-const REACT_PACKAGE = 'react'
-const REACT_ELEMENTS = new Set(['Fragment', 'Suspense'])
-// The wrappers a component may be exported through.
-const COMPONENT_WRAPPERS = new Set(['forwardRef', 'memo'])
 
 // ---------------------------------------------------------------------------
 // Whether an app has templates, read from disk
@@ -104,17 +86,17 @@ const COMPONENT_WRAPPERS = new Set(['forwardRef', 'memo'])
 // broken read never passes every screen silently.
 export const createTemplatesReader = ({ root }) => {
   const cache = new Map()
-  return (appDir) => {
-    if (!cache.has(appDir)) {
+  return ({ app }) => {
+    if (!cache.has(app)) {
       try {
-        readdirSync(join(root, appDir, TEMPLATES_FOLDER))
-        cache.set(appDir, true)
+        readdirSync(join(root, app, templatesFolder))
+        cache.set(app, true)
       } catch (error) {
         if (error?.code !== MISSING_DIRECTORY) throw error
-        cache.set(appDir, false)
+        cache.set(app, false)
       }
     }
-    return cache.get(appDir)
+    return cache.get(app)
   }
 }
 
@@ -123,7 +105,7 @@ export const appOf = ({ path }) => APP_RE.exec(path)?.groups?.app ?? null
 export const isScreenFile = ({ path }) => SCREEN_RE.test(path)
 
 export const templateOf = ({ path }) =>
-  TEMPLATE_FILE_RE.exec(path)?.groups?.template ?? null
+  templateFileRe.exec(path)?.groups?.template ?? null
 
 // The alias prefix of a screen's own components: `@/screens/About/components/`
 // for `apps/web/src/screens/About/About.screen.tsx`.
@@ -143,7 +125,7 @@ const importsOf = ({ program }) =>
       statement.source
   )
 
-const isTypeOnly = (statement) =>
+const isTypeOnly = ({ statement }) =>
   statement.importKind === 'type' ||
   statement.exportKind === 'type' ||
   (statement.specifiers?.length > 0 &&
@@ -152,29 +134,30 @@ const isTypeOnly = (statement) =>
         specifier.importKind === 'type' || specifier.exportKind === 'type'
     ))
 
-const importedNameOf = (specifier) =>
+const importedNameOf = ({ specifier }) =>
   specifier.imported.type === 'Identifier'
     ? specifier.imported.name
     : specifier.imported.value
 
-const isAllowedLayoutImport = (statement) =>
+const isAllowedLayoutImport = ({ statement }) =>
   statement.type === 'ImportDeclaration' &&
   statement.specifiers.length > 0 &&
   statement.specifiers.every(
     (specifier) =>
       specifier.type === 'ImportSpecifier' &&
       (specifier.importKind === 'type' ||
-        LAYOUT_NAMES.has(importedNameOf(specifier)))
+        LAYOUT_NAMES.has(importedNameOf({ specifier })))
   )
 
 const isAllowedTemplateImport = ({ statement, template }) => {
   const source = statement.source.value
-  if (isTypeOnly(statement)) return true
+  if (isTypeOnly({ statement })) return true
   if (UI_SOURCE_RE.test(source)) return true
-  if (source.startsWith(`${TEMPLATES_PREFIX}${template}/`)) return true
-  if (TEMPLATE_BARREL_RE.test(source)) return true
+  if (source.startsWith(`${templatesPrefix}${template}/`)) return true
+  if (templateBarrelRe.test(source)) return true
   if (TEMPLATE_SOURCES.has(source)) return true
-  if (source === LAYOUT_PACKAGE) return isAllowedLayoutImport(statement)
+  if (source === LAYOUT_PACKAGE)
+    return isAllowedLayoutImport({ statement })
   return false
 }
 
@@ -194,36 +177,32 @@ export const collectTemplateViolations = ({ program, template }) =>
 // The components a screen file exports
 // ---------------------------------------------------------------------------
 
-const isFunction = (node) =>
+const isFunction = ({ node }) =>
   node?.type === 'ArrowFunctionExpression' ||
   node?.type === 'FunctionExpression' ||
   node?.type === 'FunctionDeclaration'
 
 // The top-level value each local name of the file is bound to: a variable's
 // initializer, or a function declaration itself.
-const topLevelValues = ({ program }) => {
-  const values = new Map()
-  for (const statement of program.body) {
-    const declaration =
-      statement.type === 'ExportNamedDeclaration' ||
-      statement.type === 'ExportDefaultDeclaration'
-        ? statement.declaration
-        : statement
-    if (declaration?.type === 'FunctionDeclaration' && declaration.id) {
-      values.set(declaration.id.name, declaration)
-    }
-    if (declaration?.type === 'VariableDeclaration') {
-      for (const declarator of declaration.declarations) {
-        if (declarator.id.type === 'Identifier' && declarator.init) {
-          values.set(declarator.id.name, declarator.init)
-        }
+const topLevelValues = ({ program }) =>
+  new Map(
+    program.body.flatMap((statement) => {
+      const declaration =
+        statement.type === 'ExportNamedDeclaration' ||
+        statement.type === 'ExportDefaultDeclaration'
+          ? statement.declaration
+          : statement
+      if (declaration?.type === 'FunctionDeclaration' && declaration.id) {
+        return [[declaration.id.name, declaration]]
       }
-    }
-  }
-  return values
-}
+      if (declaration?.type !== 'VariableDeclaration') return []
+      return declaration.declarations
+        .filter(({ id, init }) => id.type === 'Identifier' && init)
+        .map(({ id, init }) => [id.name, init])
+    })
+  )
 
-const calleeNameOf = (callee) => {
+const calleeNameOf = ({ callee }) => {
   if (callee.type === 'Identifier') return callee.name
   if (callee.type === 'MemberExpression' && !callee.computed) {
     return callee.property.name
@@ -234,7 +213,7 @@ const calleeNameOf = (callee) => {
 // The function a value is, through `memo`, `forwardRef` and local names; or
 // null when it is none.
 const componentOf = ({ node, values, seen = new Set() }) => {
-  if (isFunction(node)) return node
+  if (isFunction({ node })) return node
   if (node?.type === 'Identifier') {
     if (seen.has(node.name)) return null
     seen.add(node.name)
@@ -242,7 +221,7 @@ const componentOf = ({ node, values, seen = new Set() }) => {
   }
   if (
     node?.type === 'CallExpression' &&
-    COMPONENT_WRAPPERS.has(calleeNameOf(node.callee))
+    COMPONENT_WRAPPERS.has(calleeNameOf({ callee: node.callee }))
   ) {
     return componentOf({ node: node.arguments[0], seen, values })
   }
@@ -296,7 +275,7 @@ const bindingsOf = ({ accepts, program }) =>
         (statement) =>
           statement.type === 'ImportDeclaration' &&
           statement.importKind !== 'type' &&
-          accepts(String(statement.source.value))
+          accepts({ source: String(statement.source.value) })
       )
       .flatMap((statement) =>
         statement.specifiers
@@ -307,39 +286,37 @@ const bindingsOf = ({ accepts, program }) =>
 
 // The local names of React's own wrappers: `Suspense` imported from react,
 // or the namespace a `React.Suspense` starts with.
-const reactBindingsOf = ({ program }) => {
-  const names = new Set()
-  for (const statement of program.body) {
-    if (
-      statement.type !== 'ImportDeclaration' ||
-      statement.source.value !== REACT_PACKAGE ||
-      statement.importKind === 'type'
-    ) {
-      continue
-    }
-    for (const specifier of statement.specifiers) {
-      if (specifier.type !== 'ImportSpecifier') {
-        names.add(specifier.local.name)
-      } else if (REACT_ELEMENTS.has(importedNameOf(specifier))) {
-        names.add(specifier.local.name)
-      }
-    }
-  }
-  return names
-}
+const reactBindingsOf = ({ program }) =>
+  new Set(
+    program.body
+      .filter(
+        (statement) =>
+          statement.type === 'ImportDeclaration' &&
+          statement.source.value === REACT_PACKAGE &&
+          statement.importKind !== 'type'
+      )
+      .flatMap(({ specifiers }) => specifiers)
+      .filter(
+        (specifier) =>
+          specifier.type !== 'ImportSpecifier' ||
+          REACT_ELEMENTS.has(importedNameOf({ specifier }))
+      )
+      .map(({ local }) => local.name)
+  )
 
 // The identifier a JSX element name starts with: `Root` of `<Root>`,
 // `ScreenTemplate` of `<ScreenTemplate.Root>`.
-const rootNameOf = (name) => {
+const rootNameOf = ({ name }) => {
   if (name.type === 'JSXIdentifier') return name.name
-  if (name.type === 'JSXMemberExpression') return rootNameOf(name.object)
+  if (name.type === 'JSXMemberExpression')
+    return rootNameOf({ name: name.object })
   return null
 }
 
-const nameText = (name) => {
+const nameText = ({ name }) => {
   if (name.type === 'JSXIdentifier') return name.name
   if (name.type === 'JSXMemberExpression') {
-    return `${nameText(name.object)}.${name.property.name}`
+    return `${nameText({ name: name.object })}.${name.property.name}`
   }
   return `${name.namespace.name}:${name.name.name}`
 }
@@ -356,45 +333,40 @@ const isReactElement = ({ name, react }) => {
   )
 }
 
+const childrenOf = ({ node }) =>
+  Object.entries(node)
+    .filter(([key]) => key !== 'parent')
+    .flatMap(([, value]) => value)
+    .filter((value) => typeof value?.type === 'string')
+
+// What each `return` under `node` returns, a nested function's left out.
+const returnsUnder = ({ node }) => {
+  if (isFunction({ node })) return []
+  return node.type === 'ReturnStatement'
+    ? [node.argument]
+    : childrenOf({ node }).flatMap((child) =>
+        returnsUnder({ node: child })
+      )
+}
+
 // Every expression a function returns, its own `return`s only: a nested
 // function's returns are not the component's.
-const returnedOf = (fn) => {
-  if (fn.body.type !== 'BlockStatement') return [fn.body]
-  const returned = []
-  const visit = (node) => {
-    if (!node || typeof node.type !== 'string' || isFunction(node)) return
-    if (node.type === 'ReturnStatement') {
-      returned.push(node.argument)
-      return
-    }
-    for (const [key, value] of Object.entries(node)) {
-      if (key === 'parent') continue
-      if (Array.isArray(value)) value.forEach(visit)
-      else if (value && typeof value.type === 'string') visit(value)
-    }
-  }
-  fn.body.body.forEach(visit)
-  return returned
-}
+const returnedOf = ({ fn }) =>
+  fn.body.type === 'BlockStatement'
+    ? fn.body.body.flatMap((node) => returnsUnder({ node }))
+    : [fn.body]
 
 // Every JSX element under a node, nested functions included: a render prop's
 // elements are the screen's too.
-const elementsUnder = (root) => {
-  const elements = []
-  const visit = (node) => {
-    if (!node || typeof node.type !== 'string') return
-    if (node.type === 'JSXElement') elements.push(node)
-    for (const [key, value] of Object.entries(node)) {
-      if (key === 'parent') continue
-      if (Array.isArray(value)) value.forEach(visit)
-      else if (value && typeof value.type === 'string') visit(value)
-    }
-  }
-  visit(root)
-  return elements
-}
+const elementsUnder = ({ node }) => [
+  ...(node.type === 'JSXElement' ? [node] : []),
+  ...childrenOf({ node }).flatMap((child) =>
+    elementsUnder({ node: child })
+  )
+]
 
-const isNull = (node) => node?.type === 'Literal' && node.value === null
+const isNull = ({ node }) =>
+  node?.type === 'Literal' && node.value === null
 
 // The findings of a screen: its imports of a component that is not a
 // template, a file with no component, each return of a component that is
@@ -421,27 +393,27 @@ export const collectScreenViolations = ({ path, program }) => {
     ]
   }
   const templates = bindingsOf({
-    accepts: (source) => source.startsWith(TEMPLATES_PREFIX),
+    accepts: ({ source }) => source.startsWith(templatesPrefix),
     program
   })
   const ownPrefix = ownComponentsPrefixOf({ path })
   const own = bindingsOf({
-    accepts: (source) => source.startsWith(ownPrefix),
+    accepts: ({ source }) => source.startsWith(ownPrefix),
     program
   })
   const react = reactBindingsOf({ program })
-  const isTemplateElement = (node) =>
+  const isTemplateElement = ({ node }) =>
     node?.type === 'JSXElement' &&
-    templates.has(rootNameOf(node.openingElement.name))
+    templates.has(rootNameOf({ name: node.openingElement.name }))
   const bareReturns = components
-    .flatMap(returnedOf)
-    .filter((node) => !isNull(node) && !isTemplateElement(node))
+    .flatMap((fn) => returnedOf({ fn }))
+    .filter((node) => !isNull({ node }) && !isTemplateElement({ node }))
   const reported = new Set(bareReturns)
   const strayElements = components
-    .flatMap(elementsUnder)
+    .flatMap((node) => elementsUnder({ node }))
     .filter((node) => !reported.has(node))
     .filter(({ openingElement: { name } }) => {
-      const root = rootNameOf(name)
+      const root = rootNameOf({ name })
       if (templates.has(root) || own.has(root)) return false
       return !isReactElement({ name, react })
     })
@@ -455,7 +427,7 @@ export const collectScreenViolations = ({ path, program }) => {
     ...strayElements.map((node) => ({
       kind: TEMPLATE_FINDING.SCREEN_ELEMENT,
       node,
-      source: nameText(node.openingElement.name)
+      source: nameText({ name: node.openingElement.name })
     }))
   ]
 }

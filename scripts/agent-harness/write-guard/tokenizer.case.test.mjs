@@ -24,7 +24,7 @@ const armsOf = ({ source }) => {
   )
 }
 
-for (const [source, arms] of [
+;[
   [
     'case "$1" in a) echo a ;; b|c) echo b ;; *) echo z ;; esac',
     [
@@ -49,11 +49,11 @@ for (const [source, arms] of [
     'case x in a) ls ;& b) ls ;;& esac',
     ['case x', 'case a', 'ls', 'case b', 'ls']
   ]
-]) {
+].forEach(([source, arms]) => {
   test(`a case statement is read arm by arm: ${JSON.stringify(source)}`, () => {
     assert.deepEqual(armsOf({ source }), arms)
   })
-}
+})
 
 test('a case inside a loop is read', () => {
   const script = parse({
@@ -68,15 +68,15 @@ test('a substitution in a pattern is kept for the judge', () => {
   assert.ok(pattern.parts.some((part) => 'sub' in part))
 })
 
-for (const [source, problem] of [
+;[
   ['case x in a) ls', /an unterminated case/],
   ['case x a) ls ;; esac', /a case with no in/],
   ['case x in a ls ;; esac', /a case pattern with no \)/]
-]) {
+].forEach(([source, problem]) => {
   test(`a case it cannot read throws, naming why: ${JSON.stringify(source)}`, () => {
     assert.throws(
       () => parse({ source }),
       (error) => error.unreadable === true && problem.test(error.message)
     )
   })
-}
+})

@@ -40,32 +40,25 @@ import {
 } from './forms.mjs'
 import { innerOf } from './inner.mjs'
 import { readStatements } from './powershell.mjs'
+import {
+  LEAVES,
+  MAX_NESTING,
+  OR,
+  PIPES,
+  SUCCEEDS,
+  SUCCESS,
+  TOO_DEEP,
+  UNKNOWN_PART
+} from './command.constant.mjs'
+export { MAX_NESTING } from './command.constant.mjs'
 
-/** How many levels of commands inside commands the hook reads. */
-export const MAX_NESTING = 16
-
-const TOO_DEEP = {
-  unreadable: `commands nested deeper than ${MAX_NESTING} levels`
-}
-
-// What a part the hook cannot know (a variable, a substitution) reads as,
-// so it never completes an option.
-const UNKNOWN_PART = '\u0000'
-const OR = '||'
-const PIPES = new Set(['|', '|&'])
-const SUCCEEDS = new Set([':', 'true'])
-// The builtins that leave with the status they are given: `exit 0` and
-// `return 0` report success whatever failed before them.
-const LEAVES = new Set(['exit', 'return'])
-const SUCCESS = /^0+$/u
-
-const firstFound = ({ items, read }) => {
-  for (const item of items) {
-    const found = read(item)
-    if (found !== undefined) return found
-  }
-  return undefined
-}
+// The first defined answer `read` gives for the items, in order; no item
+// after it is read.
+const firstFound = ({ items, read }) =>
+  items.reduce(
+    (found, item) => (found === undefined ? read({ item }) : found),
+    undefined
+  )
 
 const textOf = ({ word }) =>
   word.parts
@@ -105,7 +98,7 @@ const wordsForce = ({ depth, language, words }) => {
     forceOf({ language, words: own }) ??
     firstFound({
       items: inner,
-      read: (one) =>
+      read: ({ item: one }) =>
         one.words === undefined
           ? commandForce({
               command: one.text,
@@ -162,14 +155,15 @@ const scriptForce = ({ depth, script }) => {
   if (depth > MAX_NESTING) return TOO_DEEP
   return firstFound({
     items: [...script.entries()],
-    read: ([at, item]) => {
+    read: ({ item: [at, item] }) => {
       const previous = script[at - 1]
       const nested = firstFound({
         items: [
           ...wordsOfItem({ item }).flatMap((word) => scriptsOf({ word })),
           ...(item.type === 'group' ? [item.script] : [])
         ],
-        read: (inner) => scriptForce({ depth: depth + 1, script: inner })
+        read: ({ item: inner }) =>
+          scriptForce({ depth: depth + 1, script: inner })
       })
       if (nested !== undefined || item.type !== 'cmd') return nested
       const texts = ownTexts({ item })
@@ -194,10 +188,11 @@ export const bashForce = ({ command, depth = 0 }) => {
 /** The force or skip the PowerShell `command` passes, or undefined. */
 export const powershellForce = ({ command, depth = 0 }) => {
   const read = readStatements({ command })
+  if (read.unreadable !== undefined) return { unreadable: read.unreadable }
   if (depth + read.depth > MAX_NESTING) return TOO_DEEP
   return firstFound({
     items: [...read.statements.entries()],
-    read: ([at, words]) =>
+    read: ({ item: [at, words] }) =>
       wordsForce({ depth, language: LANGUAGE.powershell, words }) ??
       huskyCallForce({ args: read.statements[at + 1] ?? [], call: words })
   })

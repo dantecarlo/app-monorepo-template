@@ -1,4 +1,4 @@
-import { ThemeEnum } from '@app/tokens'
+import { THEME } from '@app/tokens'
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, test } from 'vitest'
 
@@ -10,7 +10,7 @@ import { act, renderHook } from '@/test/test.helper'
 
 describe('ThemeProvider', () => {
   beforeEach(() => {
-    useThemeStore.setState({ theme: ThemeEnum.DARK })
+    useThemeStore.setState({ theme: THEME.DARK })
   })
 
   test('renders children', () => {
@@ -24,7 +24,7 @@ describe('ThemeProvider', () => {
   })
 
   test('adopts the painted theme attribute into the store on mount', () => {
-    document.documentElement.setAttribute(THEME_ATTRIBUTE, ThemeEnum.LIGHT)
+    document.documentElement.setAttribute(THEME_ATTRIBUTE, THEME.LIGHT)
 
     const { unmount } = render(
       <ThemeProvider>
@@ -32,23 +32,23 @@ describe('ThemeProvider', () => {
       </ThemeProvider>
     )
 
-    expect(useThemeStore.getState().theme).toBe(ThemeEnum.LIGHT)
+    expect(useThemeStore.getState().theme).toBe(THEME.LIGHT)
     unmount()
   })
 
   test('hands its children the theme controller of lib/theme', () => {
-    document.documentElement.setAttribute(THEME_ATTRIBUTE, ThemeEnum.DARK)
+    document.documentElement.setAttribute(THEME_ATTRIBUTE, THEME.DARK)
     const { result } = renderHook(() => useTheme(), {
       wrapper: ThemeProvider
     })
 
     act(() => {
-      result.current.setTheme(ThemeEnum.LIGHT)
+      result.current.setTheme(THEME.LIGHT)
     })
 
     expect(document.documentElement.getAttribute(THEME_ATTRIBUTE)).toBe(
-      ThemeEnum.LIGHT
+      THEME.LIGHT
     )
-    expect(result.current.theme).toBe(ThemeEnum.LIGHT)
+    expect(result.current.theme).toBe(THEME.LIGHT)
   })
 })

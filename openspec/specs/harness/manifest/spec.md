@@ -1,6 +1,6 @@
 # harness/manifest — living spec
 
-> **Governs:** `scripts/manifest-owners.mjs`, `scripts/prune-plan.mjs`
+> **Governs:** `scripts/manifest-owners.mjs`, `scripts/manifest-owners.constant.mjs`, `scripts/prune-plan.mjs`, `scripts/prune-plan.constant.mjs`
 > **ID prefix:** `MANIFEST`
 > **Derived from:** `docs/manifest.md`
 
@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-04 at `4eb1e537`
+> **Verified against the code:** 2026-12-19 at `84d292e0`
 
 ## Purpose
 
@@ -28,7 +28,7 @@ The manifest engine SHALL report every entry of `.agents/contracts/dependencies.
 `owner` is missing or names neither `core` nor a capability `template.manifest.json` declares,
 and a registry with no `packages` array.
 
-**Evidence:** `scripts/manifest-owners.mjs:28-69`
+**Evidence:** `scripts/manifest-owners.mjs:37-78`
 
 #### Scenario: an owner the manifest does not know
 
@@ -46,7 +46,7 @@ capability or several joined by `+`; its lines SHALL stay only while every capab
 condition names is chosen, and the prune of any one of them SHALL drop the region with both
 markers.
 
-**Evidence:** `scripts/manifest-owners.mjs:88-93`, `scripts/manifest-owners.mjs:139-207`, `scripts/manifest-owners.mjs:213-232`
+**Evidence:** `scripts/manifest-owners.constant.mjs:5-12`, `scripts/manifest-owners.mjs:130-199`, `scripts/manifest-owners.mjs:205-224`
 
 #### Scenario: a region of two choices
 
@@ -65,7 +65,7 @@ does not declare, an `endregion` whose condition differs from its `region`, a re
 inside another, a region never closed, and a comment that reads as a marker but breaks its
 grammar.
 
-**Evidence:** `scripts/manifest-owners.mjs:99-100`, `scripts/manifest-owners.mjs:122-134`, `scripts/manifest-owners.mjs:139-207`, `scripts/manifest-owners.mjs:258-279`
+**Evidence:** `scripts/manifest-owners.constant.mjs:19-20`, `scripts/manifest-owners.mjs:113-125`, `scripts/manifest-owners.mjs:130-199`, `scripts/manifest-owners.mjs:250-271`
 
 #### Scenario: a condition out of order
 
@@ -90,7 +90,7 @@ dropped region; dropping the regions of one capability SHALL be that rule with e
 but that one chosen, and a text whose markers are unbalanced or break the grammar SHALL throw
 rather than guess.
 
-**Evidence:** `scripts/manifest-owners.mjs:213-232`, `scripts/manifest-owners.mjs:236-243`, `scripts/manifest-owners.mjs:247-252`
+**Evidence:** `scripts/manifest-owners.mjs:205-224`, `scripts/manifest-owners.mjs:228-235`, `scripts/manifest-owners.mjs:239-244`
 
 #### Scenario: a selection
 
@@ -114,7 +114,7 @@ condition, every entry of the dependency registry and every step of the gate reg
 pruned capability owns, and exit 0; an argument that names neither a preset nor a declared
 capability SHALL exit 1 naming it.
 
-**Evidence:** `scripts/prune-plan.mjs:36-58`, `scripts/prune-plan.mjs:61-94`, `scripts/prune-plan.mjs:101-112`, `scripts/prune-plan.mjs:118-130`
+**Evidence:** `scripts/prune-plan.mjs:37-59`, `scripts/prune-plan.mjs:62-92`, `scripts/prune-plan.mjs:99-110`, `scripts/prune-plan.mjs:116-128`
 
 #### Scenario: the plan of a preset
 

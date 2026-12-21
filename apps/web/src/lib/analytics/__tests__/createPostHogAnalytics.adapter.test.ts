@@ -1,4 +1,4 @@
-import { AnalyticsEventEnum } from '@app/core'
+import { ANALYTICS_EVENT } from '@app/core'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { createPostHogAnalytics } from '@/lib/analytics/createPostHogAnalytics.adapter'
@@ -11,8 +11,12 @@ const state = vi.hoisted(() => ({ isLoaded: true }))
 
 vi.mock('@/lib/posthog/posthogClient.adapter', () => ({
   posthogClient: {
-    run: (call: (loaded: typeof client) => void) => {
-      if (state.isLoaded) call(client)
+    run: ({
+      call
+    }: {
+      call: (params: { client: typeof client }) => void
+    }) => {
+      if (state.isLoaded) call({ client })
     }
   }
 }))
@@ -24,9 +28,9 @@ vi.mock('@app/core', async (importOriginal) => {
   const core = await importOriginal<typeof import('@app/core')>()
   return {
     ...core,
-    scrubPII: <T>(input: T): T => {
+    scrubPII: <T>({ input }: { input: T }): T => {
       scrub.calls.push(input)
-      return core.scrubPII(input)
+      return core.scrubPII({ input })
     }
   }
 })
@@ -45,12 +49,12 @@ test('an event leaves with only the properties its shape allows', () => {
   const properties = { screen: HOME, undeclared: 'leaks' }
 
   createPostHogAnalytics().track({
-    event: AnalyticsEventEnum.SCREEN_VIEWED,
+    event: ANALYTICS_EVENT.SCREEN_VIEWED,
     properties
   })
 
   expect(client.capture).toHaveBeenCalledExactlyOnceWith(
-    AnalyticsEventEnum.SCREEN_VIEWED,
+    ANALYTICS_EVENT.SCREEN_VIEWED,
     { screen: HOME }
   )
 })
@@ -59,14 +63,14 @@ test('the properties that survive the shape pass through scrubPII', () => {
   const properties = { screen: HOME, undeclared: 'leaks' }
 
   createPostHogAnalytics().track({
-    event: AnalyticsEventEnum.SCREEN_VIEWED,
+    event: ANALYTICS_EVENT.SCREEN_VIEWED,
     properties
   })
 
   // scrubPII reads what the shape kept, and PostHog gets what it returns.
   expect(scrub.calls).toEqual([{ screen: HOME }])
   expect(client.capture).toHaveBeenCalledExactlyOnceWith(
-    AnalyticsEventEnum.SCREEN_VIEWED,
+    ANALYTICS_EVENT.SCREEN_VIEWED,
     { screen: HOME }
   )
 })
@@ -76,7 +80,7 @@ test('with PostHog unavailable the event is dropped', () => {
 
   expect(() =>
     createPostHogAnalytics().track({
-      event: AnalyticsEventEnum.SCREEN_VIEWED,
+      event: ANALYTICS_EVENT.SCREEN_VIEWED,
       properties: { screen: HOME }
     })
   ).not.toThrow()

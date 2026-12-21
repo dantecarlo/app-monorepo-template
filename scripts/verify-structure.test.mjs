@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
 // The companion of verify-structure: drives the block contract
-// (harness/architecture ARCH-03) from synthetic trees, the repository's own
+// (harness/architecture ARCH-03, ARCH-11) from synthetic trees, the repository's own
 // apps and a contract whose layers moved, including the cases that must NOT
 // fire.
 //
-// CASES are exported, so scripts/validate.test.mjs re-runs them against the
+// cases are exported, so scripts/validate.test.mjs re-runs them against the
 // blinded gate, where they must fail.
 // ---------------------------------------------------------------------------
 
@@ -21,7 +21,7 @@ import { gate } from './verify-structure.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-const CONTRACT = readArchitecture({ root: REPO_ROOT })
+const layerContract = readArchitecture({ root: REPO_ROOT })
 
 // The entries of an app's src/: every file given, and every folder above it.
 const entriesOf = ({ dirs = [], files }) => {
@@ -39,7 +39,7 @@ const entriesOf = ({ dirs = [], files }) => {
 }
 
 const treeContext =
-  ({ contract = CONTRACT, dirs, files }) =>
+  ({ contract = layerContract, dirs, files }) =>
   () => ({
     apps: [{ app: 'apps/web', entries: entriesOf({ dirs, files }) }],
     contract
@@ -62,22 +62,37 @@ const SOUND_TREE = [
   'templates/AuthTemplate/index.ts'
 ]
 
+// Each kind of block with the one helper it may hold, and a lib folder with
+// two.
+const HELPER_TREE = [
+  ...SOUND_TREE,
+  'components/Toast/Toast.helper.ts',
+  'components/ui/Button/Button.helper.ts',
+  'lib/query/omitUndefined.helper.ts',
+  'lib/query/queryKey.helper.ts',
+  'providers/AuthProvider/AuthProvider.helper.ts',
+  'screens/Login/Login.helper.ts',
+  'screens/Login/components/LoginForm/LoginForm.helper.ts',
+  'services/Items/itemsSource.helper.ts',
+  'templates/AuthTemplate/AuthTemplate.helper.ts'
+]
+
 const without = ({ files, removed }) =>
   files.filter((file) => !removed.includes(file))
 
 // The repository's contract with its templates layer in another folder.
 const MOVED_TEMPLATES = {
-  ...CONTRACT,
-  layers: CONTRACT.layers.map((layer) =>
+  ...layerContract,
+  layers: layerContract.layers.map((layer) =>
     layer.id === 'templates' ? { ...layer, folder: 'layouts' } : layer
   )
 }
 
-export const CASES = [
+export const cases = [
   {
     context: () => ({
       apps: readApps({ root: REPO_ROOT }),
-      contract: CONTRACT
+      contract: layerContract
     }),
     expected: 0,
     name: 'the blocks of this repository have their entries and barrels'
@@ -134,10 +149,69 @@ export const CASES = [
     }),
     expected: 1,
     name: 'the block layers come from the contract'
+  },
+  {
+    context: () => ({
+      apps: readApps({ root: REPO_ROOT }),
+      contract: layerContract
+    }),
+    expected: 0,
+    name: 'the blocks of this repository hold one helper each at most'
+  },
+  {
+    context: treeContext({ files: HELPER_TREE }),
+    expected: 0,
+    name: 'the one helper of each block and any helper of a lib folder pass'
+  },
+  {
+    context: treeContext({
+      files: [
+        ...SOUND_TREE,
+        'components/ui/Card/Card.component.tsx',
+        'components/ui/Card/Card.helper.ts',
+        'components/ui/Card/format.helper.ts',
+        'components/ui/Card/index.ts',
+        'screens/Home/Home.screen.tsx',
+        'screens/Home/index.ts',
+        'screens/Home/layout.helper.ts'
+      ]
+    }),
+    expected: 2,
+    name: 'a block with two helpers or a helper named after something else is refused'
+  },
+  {
+    context: treeContext({
+      files: [
+        ...SOUND_TREE,
+        'hooks/paging.helper.ts',
+        'hooks/useItems.helper.ts',
+        'hooks/useItems.hook.ts',
+        'screens/Login/hooks/form.helper.ts',
+        'screens/Login/hooks/useLogin.helper.ts',
+        'screens/Login/hooks/useLogin.hook.ts'
+      ]
+    }),
+    expected: 2,
+    name: 'a hook is a block whose one helper is named after it'
+  },
+  {
+    context: treeContext({
+      contract: {
+        ...layerContract,
+        layers: layerContract.layers.map((layer) =>
+          layer.id === 'ui'
+            ? { ...layer, block: { ...layer.block, helper: undefined } }
+            : layer
+        )
+      },
+      files: SOUND_TREE
+    }),
+    expected: 1,
+    name: 'a contract whose block names no helper is refused'
   }
 ]
 
-const CHECKS = [
+const checks = [
   {
     name: 'names the block and the entry it expects',
     run: () => {
@@ -160,6 +234,28 @@ const CHECKS = [
     }
   },
   {
+    name: 'names the block and the one helper it may hold',
+    run: () => {
+      const [block, hook] = gate.run(
+        treeContext({
+          files: [
+            ...SOUND_TREE,
+            'hooks/paging.helper.ts',
+            'services/Items/format.helper.ts'
+          ]
+        })()
+      )
+      assert.match(
+        block,
+        /^\[block-helper\] apps\/web\/src\/services\/Items — .*"itemsSource\.helper\.ts", not format\.helper\.ts$/u
+      )
+      assert.match(
+        hook,
+        /^\[block-helper\] apps\/web\/src\/hooks\/paging\.helper\.ts — /u
+      )
+    }
+  },
+  {
     name: 'a lib folder needs no barrel, and a service domain needs one',
     run: () => {
       const rules = gate
@@ -174,4 +270,4 @@ const CHECKS = [
   }
 ]
 
-registerCases({ cases: CASES, checks: CHECKS, gate, meta: import.meta })
+registerCases({ cases, checks: checks, gate, meta: import.meta })

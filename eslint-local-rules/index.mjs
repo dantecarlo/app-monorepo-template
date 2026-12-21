@@ -8,17 +8,12 @@
 //   no-inline-tailwind-classname  (#9)  — warn: ban string-literal className in
 //                                          *.component.tsx / *.screen.tsx;
 //                                          Tailwind classes belong in *.style.ts.
-//   single-object-params          (#16) — warn: functions take ONE object param;
-//                                          allow-lists event handlers, array
-//                                          callbacks, reducers, and documented
-//                                          third-party callbacks.
 //   no-non-ascii-identifier       (#19) — warn: flag non-ASCII identifier names
 //                                          (English-everywhere convention).
 //
-// #9 and #16 are intentionally `warn` (wired in eslint.rules.mjs): both have
-// legitimate exceptions in the template's own example code that cannot be
-// cleanly excluded by a static selector, and the project contract forbids ever
-// leaving the validation gate red. #19 is `warn` by design (medium confidence).
+// #9 is `warn` (wired in eslint.rules.mjs), and #19 by design (medium
+// confidence). The hardening rules of harness/lint-rules live in their own
+// modules (`*.rule.mjs`), single-object-params among them.
 
 import {
   isOriginKey,
@@ -28,8 +23,16 @@ import {
 } from './analytics-property.detect.mjs'
 import { innerHtmlValueOf, isConstantValue } from './inner-html.detect.mjs'
 import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
-import { SRC_ALIAS, toSrcAlias } from './package-src-alias.detect.mjs'
-import { collectTopLevelViolations } from './suffix-contract.detect.mjs'
+import { constantCase } from './constant-case.rule.mjs'
+import { constantPlacement } from './constant-placement.rule.mjs'
+import { noInlineDirective } from './no-inline-directive.rule.mjs'
+import { noJsxSpread } from './no-jsx-spread.rule.mjs'
+import { noLet } from './no-let.rule.mjs'
+import { noLoop } from './no-loop.rule.mjs'
+import { singleObjectParams } from './single-object-params.rule.mjs'
+import { testEachTitle } from './test-each-title.rule.mjs'
+import { typePlacement } from './type-placement.rule.mjs'
+import { toSrcAlias } from './package-src-alias.detect.mjs'
 import { readFileSync } from 'node:fs'
 import {
   collectPositioningViolations,
@@ -41,7 +44,6 @@ import {
   tokenValuesScope
 } from './style-positioning.detect.mjs'
 import { isOutsideUiKit, isUiKitSource } from './ui-kit.detect.mjs'
-import { fileURLToPath } from 'node:url'
 import {
   collectSeamViolations,
   indexRegistry,
@@ -83,116 +85,32 @@ import {
   collectWrappedViolations,
   createUiBlockReader
 } from './wrapped-import.detect.mjs'
+import {
+  ASCII_MAX_CODE_POINT,
+  CORE_OWN_PREFIXES,
+  DERIVATION_METHODS,
+  HANDLER_VAR_RE,
+  LOOK_HOME,
+  NO_SEAM,
+  ON_HANDLER_ATTR_RE,
+  SEAM_ROOT,
+  USE_STATE_NAME,
+  WORKSPACE_ROOT_SCHEMA
+} from './index.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-// Names whose call site means "this callback's positional params are dictated
-// by a third party / language contract", so single-object-params does not apply.
-const ARRAY_CALLBACK_METHODS = new Set([
-  'every',
-  'filter',
-  'find',
-  'findIndex',
-  'findLast',
-  'findLastIndex',
-  'flatMap',
-  'forEach',
-  'map',
-  'reduce',
-  'reduceRight',
-  'some',
-  'sort'
-])
-
-// Documented third-party callback hosts (code-standards Rule 5 exceptions:
-// TanStack queryFn/onError, MSW handlers, RN Pressable style fn, etc.). When a
-// function literal is passed as an argument to a call whose callee name (or
-// member property) is in this set, its positional params are allowed.
-const THIRD_PARTY_CALLBACK_NAMES = new Set([
-  'addEventListener',
-  'createServer',
-  'forEach',
-  'http',
-  'https',
-  'onError',
-  'onSuccess',
-  'queryFn',
-  'removeEventListener',
-  'setInterval',
-  'setTimeout',
-  'subscribe'
-])
-
-// Param names that signal an event-handler / callback contract.
-const EVENT_PARAM_RE = /^(_?e|_?ev|_?evt|_?event|_?args?|_?next|_?prev)$/i
-
-// The last code point of ASCII: a name with a character above it is not
-// ASCII.
-const ASCII_MAX_CODE_POINT = 0x7f
-
-const hasNonAsciiCharacter = (name) =>
+const hasNonAsciiCharacter = ({ name }) =>
   [...name].some(
     (character) => (character.codePointAt(0) ?? 0) > ASCII_MAX_CODE_POINT
   )
 
-const getCalleeName = (node) => {
-  if (!node) return undefined
-  if (node.type === 'Identifier') return node.name
-  if (node.type === 'MemberExpression' && node.property) {
-    return node.property.name
-  }
-  return undefined
-}
-
-// True when this function literal is an argument to a call we allow-list
-// (array callback method OR documented third-party callback host).
-const isAllowedCallbackArgument = (node) => {
-  const parent = node.parent
-  if (!parent || parent.type !== 'CallExpression') return false
-  if (!parent.arguments.includes(node)) return false
-
-  const callee = parent.callee
-  // Array callback: foo.map(fn) / arr.reduce(fn)
-  if (
-    callee.type === 'MemberExpression' &&
-    callee.property &&
-    ARRAY_CALLBACK_METHODS.has(callee.property.name)
-  ) {
-    return true
-  }
-
-  const name = getCalleeName(callee)
-  return name !== undefined && THIRD_PARTY_CALLBACK_NAMES.has(name)
-}
-
-// True when this is a function literal used directly as a JSX attribute value
-// (e.g. onClick={(e, x) => ...}) — DOM/RN event-handler contract.
-const isJsxAttributeCallback = (node) => {
-  const parent = node.parent
-  return (
-    parent !== undefined &&
-    parent.type === 'JSXExpressionContainer' &&
-    parent.parent !== undefined &&
-    parent.parent.type === 'JSXAttribute'
-  )
-}
-
-// True when the FIRST param reads like an event/arg, signalling a handler
-// whose signature is dictated by the caller, not by us.
-const looksLikeEventHandler = (params) => {
-  const first = params[0]
-  return (
-    first !== undefined &&
-    first.type === 'Identifier' &&
-    EVENT_PARAM_RE.test(first.name)
-  )
-}
-
 // ---------------------------------------------------------------------------
 // Rule: no-inline-tailwind-classname (#9)
 // ---------------------------------------------------------------------------
+/** @type {import('eslint').Rule.RuleModule} */
 const noInlineTailwindClassname = {
   meta: {
     docs: {
@@ -207,7 +125,7 @@ const noInlineTailwindClassname = {
     type: 'suggestion'
   },
   create(context) {
-    const report = (node) => context.report({ messageId: 'inline', node })
+    const report = ({ node }) => context.report({ messageId: 'inline', node })
 
     return {
       JSXAttribute(node) {
@@ -217,7 +135,7 @@ const noInlineTailwindClassname = {
 
         // className="literal string"
         if (value.type === 'Literal' && typeof value.value === 'string') {
-          report(value)
+          report({ node: value })
           return
         }
 
@@ -228,14 +146,14 @@ const noInlineTailwindClassname = {
         // interpolation). Templates WITH interpolation usually compose
         // *.style constants, so they are left alone.
         if (expr.type === 'Literal' && typeof expr.value === 'string') {
-          report(expr)
+          report({ node: expr })
           return
         }
         if (
           expr.type === 'TemplateLiteral' &&
           expr.expressions.length === 0
         ) {
-          report(expr)
+          report({ node: expr })
         }
       }
     }
@@ -243,52 +161,9 @@ const noInlineTailwindClassname = {
 }
 
 // ---------------------------------------------------------------------------
-// Rule: single-object-params (#16)
-// ---------------------------------------------------------------------------
-const singleObjectParams = {
-  meta: {
-    docs: {
-      description:
-        'Functions take a single destructured object parameter — no positional argument lists (code-standards Rule 5).'
-    },
-    messages: {
-      positional:
-        'Use a single destructured object parameter instead of {{count}} positional params (code-standards Rule 5). Allowed exceptions: event handlers, array callbacks, reducers, documented third-party callbacks.'
-    },
-    schema: [],
-    type: 'suggestion'
-  },
-  create(context) {
-    const check = (node) => {
-      const params = node.params
-      if (params.length <= 1) return
-
-      // Rest params (...args) are a single variadic contract — allow.
-      if (params.some((p) => p.type === 'RestElement')) return
-
-      // Allow-listed contexts where the signature is dictated externally.
-      if (isJsxAttributeCallback(node)) return
-      if (isAllowedCallbackArgument(node)) return
-      if (looksLikeEventHandler(params)) return
-
-      context.report({
-        data: { count: String(params.length) },
-        messageId: 'positional',
-        node
-      })
-    }
-
-    return {
-      ArrowFunctionExpression: check,
-      FunctionDeclaration: check,
-      FunctionExpression: check
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Rule: no-non-ascii-identifier (#19)
 // ---------------------------------------------------------------------------
+/** @type {import('eslint').Rule.RuleModule} */
 const noNonAsciiIdentifier = {
   meta: {
     docs: {
@@ -305,7 +180,7 @@ const noNonAsciiIdentifier = {
   create(context) {
     return {
       Identifier(node) {
-        if (hasNonAsciiCharacter(node.name)) {
+        if (hasNonAsciiCharacter({ name: node.name })) {
           context.report({
             data: { name: node.name },
             messageId: 'nonAscii',
@@ -343,28 +218,10 @@ const noNonAsciiIdentifier = {
 // override globs); they do not self-filter by filename so the override stays
 // the single source of scope truth (matching the other local rules).
 
-const USE_STATE_NAME = 'useState'
-
-// Array methods that PRODUCE a new shape when their result is captured. .find
-// returns a single element (not a new collection) and is intentionally omitted:
-// `const x = list.find(...)` is a lookup, not a view-model transform.
-const DERIVATION_METHODS = new Set([
-  'filter',
-  'flatMap',
-  'map',
-  'reduce',
-  'sort'
-])
-
-// Handler attribute names look like onPress / onClick / onChange (on + Cap).
-const ON_HANDLER_ATTR_RE = /^on[A-Z]/
-// Handler variable names look like handleSubmit / onSelect.
-const HANDLER_VAR_RE = /^(handle|on)[A-Z]/
-
 // True when a function body (arrow or block) contains control-flow branching,
 // 2+ statements, or an await — i.e. it carries behaviour, not a single
 // pass-through expression.
-const handlerBodyHasLogic = (fn) => {
+const handlerBodyHasLogic = ({ fn }) => {
   const body = fn.body
   // Expression-bodied arrow: onPress={() => doThing()} — single expression,
   // allowed. An immediate await still counts as logic.
@@ -388,7 +245,7 @@ const handlerBodyHasLogic = (fn) => {
 }
 
 // True when a function literal is the value of an on*-handler JSX attribute.
-const isHandlerJsxAttribute = (fn) => {
+const isHandlerJsxAttribute = ({ fn }) => {
   const container = fn.parent
   if (!container || container.type !== 'JSXExpressionContainer')
     return false
@@ -403,7 +260,7 @@ const isHandlerJsxAttribute = (fn) => {
 }
 
 // True when a function literal is assigned to a `const handle*/on*` declarator.
-const isHandlerVariable = (fn) => {
+const isHandlerVariable = ({ fn }) => {
   const declarator = fn.parent
   return (
     declarator !== undefined &&
@@ -418,29 +275,23 @@ const isHandlerVariable = (fn) => {
 // container — i.e. it is rendered inline like {arr.map(...)} rather than
 // captured into a const. Walks past wrapping member/call chains so
 // {arr.filter(...).map(...)} is still recognised as inline.
-const isInlineJsxExpression = (node) => {
-  let current = node
-  while (current.parent !== undefined) {
-    const parent = current.parent
-    if (parent.type === 'JSXExpressionContainer') return true
-    if (
-      parent.type === 'CallExpression' ||
+const isInlineJsxExpression = ({ node }) => {
+  const parent = node.parent
+  if (parent === undefined) return false
+  if (parent.type === 'JSXExpressionContainer') return true
+  return (
+    (parent.type === 'CallExpression' ||
       parent.type === 'MemberExpression' ||
       parent.type === 'ChainExpression' ||
       parent.type === 'LogicalExpression' ||
-      parent.type === 'ConditionalExpression'
-    ) {
-      current = parent
-      continue
-    }
-    return false
-  }
-  return false
+      parent.type === 'ConditionalExpression') &&
+    isInlineJsxExpression({ node: parent })
+  )
 }
 
 // Extract the trailing array-method name from a (possibly chained) call
 // expression: arr.filter(...).map(...) → 'map'.
-const derivationMethodOf = (node) => {
+const derivationMethodOf = ({ node }) => {
   if (node.type !== 'CallExpression') return undefined
   const callee = node.callee
   if (
@@ -453,6 +304,7 @@ const derivationMethodOf = (node) => {
   return DERIVATION_METHODS.has(name) ? name : undefined
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const logicInView = {
   meta: {
     docs: {
@@ -476,13 +328,13 @@ const logicInView = {
     return {
       'Program:exit'() {
         if (useStateNodes.length >= 2) {
-          for (const node of useStateNodes) {
+          useStateNodes.forEach((node) =>
             context.report({
               data: { count: String(useStateNodes.length) },
               messageId: 'multiState',
               node
             })
-          }
+          )
         }
       },
       CallExpression(node) {
@@ -494,17 +346,17 @@ const logicInView = {
         }
       },
       'ArrowFunctionExpression, FunctionExpression'(node) {
-        if (!isHandlerJsxAttribute(node) && !isHandlerVariable(node))
+        if (!isHandlerJsxAttribute({ fn: node }) && !isHandlerVariable({ fn: node }))
           return
-        if (handlerBodyHasLogic(node)) {
+        if (handlerBodyHasLogic({ fn: node })) {
           context.report({ messageId: 'handler', node })
         }
       },
       VariableDeclarator(node) {
         if (node.init === null || node.init === undefined) return
-        const method = derivationMethodOf(node.init)
+        const method = derivationMethodOf({ node: node.init })
         if (method === undefined) return
-        if (isInlineJsxExpression(node.init)) return
+        if (isInlineJsxExpression({ node: node.init })) return
         context.report({
           data: { method },
           messageId: 'derivation',
@@ -515,6 +367,7 @@ const logicInView = {
   }
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const singleUseState = {
   meta: {
     docs: {
@@ -567,13 +420,12 @@ const singleUseState = {
 // OUTSIDE core.
 // ---------------------------------------------------------------------------
 
-const CORE_OWN_PREFIXES = [SRC_ALIAS, './', '../']
-
 const literalSource = ({ node }) =>
   node.source?.type === 'Literal' && typeof node.source.value === 'string'
     ? node.source
     : null
 
+/** @type {import('eslint').Rule.RuleModule} */
 const coreImportBoundary = {
   create(context) {
     const check = (node) => {
@@ -623,6 +475,7 @@ const coreImportBoundary = {
 // files in eslint.config.mjs.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const packageSrcAlias = {
   create(context) {
     const filename = context.filename ?? context.getFilename()
@@ -632,14 +485,14 @@ const packageSrcAlias = {
       const verdict = toSrcAlias({ filename, source: literal.value })
       if (!verdict) return
       const quote = literal.raw[0]
+      /** @type {import('eslint').Rule.ReportFixer} */
+      const fix = (fixer) =>
+        fixer.replaceText(literal, `${quote}${verdict.alias}${quote}`)
       context.report({
         data: { source: literal.value },
         messageId: 'useSrcAlias',
         node: literal,
-        ...(verdict.alias && {
-          fix: (fixer) =>
-            fixer.replaceText(literal, `${quote}${verdict.alias}${quote}`)
-        })
+        ...(verdict.alias && { fix })
       })
     }
 
@@ -673,21 +526,22 @@ const packageSrcAlias = {
 // broader grep tell in §1.2 stays a review aid.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noJustifyingComment = {
   create(context) {
     const source = context.sourceCode ?? context.getSourceCode()
 
     return {
       Program() {
-        for (const comment of source.getAllComments()) {
-          const hit = findJustifyingPhrase(comment.value)
-          if (!hit) continue
+        source.getAllComments().forEach((comment) => {
+          const hit = findJustifyingPhrase({ text: comment.value })
+          if (!hit) return
           context.report({
             data: { phrase: hit.label },
             loc: comment.loc,
             messageId: 'justifyingComment'
           })
-        }
+        })
       }
     }
   },
@@ -706,45 +560,6 @@ const noJustifyingComment = {
 }
 
 // ---------------------------------------------------------------------------
-// Rule: suffix-contract (code-standards §3.1)
-// A *.component.tsx / *.screen.tsx / *.hook.ts declares no top-level type and
-// no top-level SCREAMING_SNAKE const. Those belong to the block's *.type.ts
-// and *.constant.ts. Detection is shared with the test suite so the gate and
-// its fixtures judge a file with the same code.
-// ---------------------------------------------------------------------------
-
-const suffixContract = {
-  create(context) {
-    return {
-      Program(node) {
-        for (const violation of collectTopLevelViolations(node.body)) {
-          context.report({
-            data: { name: violation.name ?? '' },
-            messageId:
-              violation.kind === 'type' ? 'typeInView' : 'constInView',
-            node: violation.node
-          })
-        }
-      }
-    }
-  },
-  meta: {
-    docs: {
-      description:
-        'A view or hook file declares no top-level types and no SCREAMING_SNAKE constants — they belong to the block siblings that own them by suffix (code-standards §3.1).'
-    },
-    messages: {
-      constInView:
-        "Top-level constant '{{name}}' in a view or hook — move it to the block's *.constant.ts (code-standards §3.1).",
-      typeInView:
-        "Top-level type declaration in a view or hook — move it to the block's *.type.ts (code-standards §3.1). There is no single-use exception: that is how a block's contract ends up buried in a .tsx with a dozen importers."
-    },
-    schema: [],
-    type: 'problem'
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Rule: pure-domain-adapter (code-standards Rule 6)
 // A domain adapter under src/services/**/*.adapter.ts maps DTO -> domain shape
 // and nothing else. The transport lives in the sibling *.service.ts, so the
@@ -755,6 +570,7 @@ const suffixContract = {
 // different artifact and out of scope — this rule is wired to services only.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const pureDomainAdapter = {
   create(context) {
     const reportAsync = (node) => {
@@ -828,33 +644,38 @@ const readStyleAllowlist = () => {
   }
 }
 
-const STYLE_ALLOWLIST = readStyleAllowlist()
+const styleAllowlist = readStyleAllowlist()
 
-const styleRule = ({ collect, meta, rule, scopeOf }) => ({
-  create(context) {
-    const scope = scopeOf(context.filename ?? context.getFilename())
-    if (!scope) return {}
-    if (
-      isAllowlisted({ allowlist: STYLE_ALLOWLIST, path: scope.path, rule })
-    ) {
-      return {}
-    }
-    return {
-      Program(program) {
-        for (const { kind, node, ...data } of collect({
-          kind: scope.kind,
-          program
-        })) {
-          context.report({ data, messageId: kind, node })
+const styleRule = ({ collect, meta, rule, scopeOf }) => {
+  /** @type {import('eslint').Rule.RuleModule} */
+  const built = {
+    create(context) {
+      const scope = scopeOf({
+        filename: context.filename ?? context.getFilename()
+      })
+      if (!scope) return {}
+      if (
+        isAllowlisted({
+          allowlist: styleAllowlist,
+          path: scope.path,
+          rule
+        })
+      ) {
+        return {}
+      }
+      return {
+        Program(program) {
+          collect({ kind: scope.kind, program }).forEach(
+            ({ kind, node, ...data }) =>
+              context.report({ data, messageId: kind, node })
+          )
         }
       }
-    }
-  },
-  meta
-})
-
-const LOOK_HOME =
-  "Render the component block that owns this look (components/ui, or a block in the screen's own components/), or add it there as a variant (AGENTS.md § Styling lives in the components)."
+    },
+    meta
+  }
+  return built
+}
 
 const stylePositionsOnly = styleRule({
   collect: collectPositioningViolations,
@@ -908,13 +729,14 @@ const styleTokenValues = styleRule({
 // the file's path, like the two style rules.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const uiKitBoundary = {
   create(context) {
-    if (!isOutsideUiKit(context.filename ?? context.getFilename()))
+    if (!isOutsideUiKit({ filename: context.filename ?? context.getFilename() }))
       return {}
     const check = (node) => {
       const source = literalSource({ node })?.value
-      if (typeof source !== 'string' || !isUiKitSource(source)) return
+      if (typeof source !== 'string' || !isUiKitSource({ source })) return
       context.report({
         data: { source },
         messageId: 'kitOutsideUi',
@@ -953,11 +775,10 @@ const uiKitBoundary = {
 // whichever folder ESLint runs from.
 // ---------------------------------------------------------------------------
 
-const SEAM_ROOT = fileURLToPath(new URL('..', import.meta.url))
-const SEAM_INPUTS = readSeamInputs({ root: SEAM_ROOT })
-const SEAM_INDEX = indexRegistry({ registry: SEAM_INPUTS.registry })
-const NO_SEAM = 'no file yet'
+const seamInputs = readSeamInputs({ root: SEAM_ROOT })
+const seamIndex = indexRegistry({ registry: seamInputs.registry })
 
+/** @type {import('eslint').Rule.RuleModule} */
 const dependencySeam = {
   create(context) {
     const path = toRepoPath({
@@ -967,12 +788,12 @@ const dependencySeam = {
     if (!path || !isInScope({ path })) return {}
     return {
       Program(program) {
-        for (const { entry, kind, node, source } of collectSeamViolations({
-          allowlist: SEAM_INPUTS.allowlist,
-          index: SEAM_INDEX,
+        collectSeamViolations({
+          allowlist: seamInputs.allowlist,
+          index: seamIndex,
           path,
           program
-        })) {
+        }).forEach(({ entry, kind, node, source }) => {
           const seam = Array.isArray(entry?.seam) ? entry.seam : []
           context.report({
             data: {
@@ -984,7 +805,7 @@ const dependencySeam = {
             messageId: kind,
             node
           })
-        }
+        })
       }
     }
   },
@@ -1015,15 +836,16 @@ const dependencySeam = {
 // this plugin's repository, as local/dependency-seam takes it.
 // ---------------------------------------------------------------------------
 
-const UI_BLOCK_READERS = new Map()
+const uiBlockReaders = new Map()
 
 const uiBlocksUnder = ({ root }) => {
-  if (!UI_BLOCK_READERS.has(root)) {
-    UI_BLOCK_READERS.set(root, createUiBlockReader({ root }))
+  if (!uiBlockReaders.has(root)) {
+    uiBlockReaders.set(root, createUiBlockReader({ root }))
   }
-  return UI_BLOCK_READERS.get(root)
+  return uiBlockReaders.get(root)
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const wrappedImport = {
   create(context) {
     const path = toRepoPath({
@@ -1034,24 +856,18 @@ const wrappedImport = {
     const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
     return {
       Program(program) {
-        for (const {
-          kind,
-          name,
-          node,
-          owner,
-          source
-        } of collectWrappedViolations({
+        collectWrappedViolations({
           blocksOf: uiBlocksUnder({ root: workspaceRoot }),
           path,
           program,
-          testInfrastructure: SEAM_INDEX.testInfrastructure
-        })) {
+          testInfrastructure: seamIndex.testInfrastructure
+        }).forEach(({ kind, name, node, owner, source }) =>
           context.report({
             data: { name, owner, source },
             messageId: kind,
             node
           })
-        }
+        )
       }
     }
   },
@@ -1087,18 +903,20 @@ const wrappedImport = {
 // once normalised is refused beside them.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noAnalyticsPiiProperty = {
   create(context) {
     return {
       CallExpression(node) {
-        for (const { key, node: keyNode } of trackPropertyKeys({ node })) {
-          if (!isPiiPropertyKey({ key })) continue
-          context.report({
-            data: { key },
-            messageId: 'piiKey',
-            node: keyNode
-          })
-        }
+        trackPropertyKeys({ node })
+          .filter(({ key }) => isPiiPropertyKey({ key }))
+          .forEach(({ key, node: keyNode }) =>
+            context.report({
+              data: { key },
+              messageId: 'piiKey',
+              node: keyNode
+            })
+          )
       }
     }
   },
@@ -1124,11 +942,12 @@ const noAnalyticsPiiProperty = {
 // properties object passed as a value are not read.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const analyticsPropertyShape = {
   create(context) {
     return {
       CallExpression(node) {
-        for (const { key, node: keyNode } of trackPropertyKeys({ node })) {
+        trackPropertyKeys({ node }).forEach(({ key, node: keyNode }) => {
           if (isOriginKey({ key })) {
             context.report({
               data: { key },
@@ -1142,7 +961,7 @@ const analyticsPropertyShape = {
               node: keyNode
             })
           }
-        }
+        })
       }
     }
   },
@@ -1171,6 +990,7 @@ const analyticsPropertyShape = {
 // createElement among them, and holds no exception list.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noDynamicInnerHtml = {
   create(context) {
     const sourceCode = context.sourceCode ?? context.getSourceCode()
@@ -1207,25 +1027,17 @@ const noDynamicInnerHtml = {
 // the config passes (the repository by default), once per app per lint run.
 // ---------------------------------------------------------------------------
 
-const TEMPLATES_READERS = new Map()
+const templatesReaders = new Map()
 
 const templatesUnder = ({ root }) => {
-  if (!TEMPLATES_READERS.has(root)) {
-    TEMPLATES_READERS.set(root, createTemplatesReader({ root }))
+  if (!templatesReaders.has(root)) {
+    templatesReaders.set(root, createTemplatesReader({ root }))
   }
-  return TEMPLATES_READERS.get(root)
+  return templatesReaders.get(root)
 }
 
-const WORKSPACE_ROOT_SCHEMA = [
-  {
-    additionalProperties: false,
-    properties: { workspaceRoot: { type: 'string' } },
-    type: 'object'
-  }
-]
-
 // The repository path of the linted file, once its app has templates.
-const templatedPathOf = (context) => {
+const templatedPathOf = ({ context }) => {
   const path = toRepoPath({
     filename: context.filename ?? context.getFilename(),
     root: SEAM_ROOT
@@ -1233,21 +1045,20 @@ const templatedPathOf = (context) => {
   const app = path ? appOf({ path }) : null
   if (!app) return null
   const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
-  return templatesUnder({ root: workspaceRoot })(app) ? path : null
+  return templatesUnder({ root: workspaceRoot })({ app }) ? path : null
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const screenImportsTemplates = {
   create(context) {
-    const path = templatedPathOf(context)
+    const path = templatedPathOf({ context })
     if (!path || !isScreenFile({ path })) return {}
     return {
       Program(program) {
-        for (const { kind, node, source } of collectScreenViolations({
-          path,
-          program
-        })) {
-          context.report({ data: { source }, messageId: kind, node })
-        }
+        collectScreenViolations({ path, program }).forEach(
+          ({ kind, node, source }) =>
+            context.report({ data: { source }, messageId: kind, node })
+        )
       }
     }
   },
@@ -1271,19 +1082,18 @@ const screenImportsTemplates = {
   }
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const templateImportsUi = {
   create(context) {
-    const path = templatedPathOf(context)
+    const path = templatedPathOf({ context })
     const template = path ? templateOf({ path }) : null
     if (!template) return {}
     return {
       Program(program) {
-        for (const { kind, node, source } of collectTemplateViolations({
-          program,
-          template
-        })) {
-          context.report({ data: { source }, messageId: kind, node })
-        }
+        collectTemplateViolations({ program, template }).forEach(
+          ({ kind, node, source }) =>
+            context.report({ data: { source }, messageId: kind, node })
+        )
       }
     }
   },
@@ -1310,15 +1120,16 @@ const templateImportsUi = {
 // default), once per app per lint run.
 // ---------------------------------------------------------------------------
 
-const DECLARATION_READERS = new Map()
+const declarationReaders = new Map()
 
 const declarationsUnder = ({ root }) => {
-  if (!DECLARATION_READERS.has(root)) {
-    DECLARATION_READERS.set(root, createDeclarationReader({ root }))
+  if (!declarationReaders.has(root)) {
+    declarationReaders.set(root, createDeclarationReader({ root }))
   }
-  return DECLARATION_READERS.get(root)
+  return declarationReaders.get(root)
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const dataStateContract = {
   create(context) {
     const path = toRepoPath({
@@ -1330,14 +1141,11 @@ const dataStateContract = {
     const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
     return {
       Program(program) {
-        const index = declarationsUnder({ root: workspaceRoot })(app)
-        for (const { kind, name, node } of collectDataStateViolations({
-          index,
-          path,
-          program
-        })) {
-          context.report({ data: { name }, messageId: kind, node })
-        }
+        const index = declarationsUnder({ root: workspaceRoot })({ app })
+        collectDataStateViolations({ index, path, program }).forEach(
+          ({ kind, name, node }) =>
+            context.report({ data: { name }, messageId: kind, node })
+        )
       }
     }
   },
@@ -1366,17 +1174,19 @@ const dataStateContract = {
 // every *.service.ts of the apps by eslint.rules.mjs.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const serviceCallsRunner = {
   create(context) {
-    const report = (messageId) => (node) =>
+    const report = ({ messageId, node }) =>
       context.report({ messageId, node })
     const reportBuiltError = (node) => {
-      if (buildsError({ node }))
-        report(DATA_ACCESS_FINDING.ERROR_IN_SERVICE)(node)
+      if (buildsError({ node })) {
+        report({ messageId: DATA_ACCESS_FINDING.ERROR_IN_SERVICE, node })
+      }
     }
     const reportErrorBranch = (node) => {
       if (branchesOnError({ node })) {
-        report(DATA_ACCESS_FINDING.BRANCH_ON_ERROR)(node)
+        report({ messageId: DATA_ACCESS_FINDING.BRANCH_ON_ERROR, node })
       }
     }
     return {
@@ -1384,8 +1194,10 @@ const serviceCallsRunner = {
       ConditionalExpression: reportErrorBranch,
       IfStatement: reportErrorBranch,
       NewExpression: reportBuiltError,
-      ThrowStatement: report(DATA_ACCESS_FINDING.THROW_IN_SERVICE),
-      TryStatement: report(DATA_ACCESS_FINDING.TRY_IN_SERVICE)
+      ThrowStatement: (node) =>
+        report({ messageId: DATA_ACCESS_FINDING.THROW_IN_SERVICE, node }),
+      TryStatement: (node) =>
+        report({ messageId: DATA_ACCESS_FINDING.TRY_IN_SERVICE, node })
     }
   },
   meta: {
@@ -1417,6 +1229,7 @@ const serviceCallsRunner = {
 // wrapper is a service, which this rule does not read.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const adapterOnlyInWrapper = {
   create(context) {
     const sourceCode = context.sourceCode ?? context.getSourceCode()
@@ -1460,6 +1273,7 @@ const adapterOnlyInWrapper = {
 // id no row has (./data-access.detect.mjs).
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const noEmptyIdFallback = {
   create(context) {
     return {
@@ -1496,6 +1310,7 @@ const noEmptyIdFallback = {
 // local/dependency-seam takes it. It has no allowlist.
 // ---------------------------------------------------------------------------
 
+/** @type {import('eslint').Rule.RuleModule} */
 const seamTypeVendorFree = {
   create(context) {
     const path = toRepoPath({
@@ -1506,7 +1321,7 @@ const seamTypeVendorFree = {
     return {
       Program(program) {
         collectSeamTypeVendorImports({
-          index: SEAM_INDEX,
+          index: seamIndex,
           program
         }).forEach(({ category, node, source }) =>
           context.report({
@@ -1541,15 +1356,16 @@ const seamTypeVendorFree = {
 // by default), once per lint run; a file under __tests__/ is not judged.
 // ---------------------------------------------------------------------------
 
-const ARCHITECTURE_READS = new Map()
+const architectureReads = new Map()
 
 const architectureAt = ({ root }) => {
-  if (!ARCHITECTURE_READS.has(root)) {
-    ARCHITECTURE_READS.set(root, readArchitecture({ root }))
+  if (!architectureReads.has(root)) {
+    architectureReads.set(root, readArchitecture({ root }))
   }
-  return ARCHITECTURE_READS.get(root)
+  return architectureReads.get(root)
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const layerImports = {
   create(context) {
     const path = toRepoPath({
@@ -1560,7 +1376,7 @@ const layerImports = {
     if (!placed || !isJudgedSource({ srcPath: placed.srcPath })) return {}
     const [{ workspaceRoot = SEAM_ROOT } = {}] = context.options
     const contract = architectureAt({ root: workspaceRoot })
-    const judge = (source) => {
+    const judge = ({ source }) => {
       if (source?.type !== 'Literal' || typeof source.value !== 'string') {
         return
       }
@@ -1577,12 +1393,12 @@ const layerImports = {
       })
     }
     return {
-      ExportAllDeclaration: (node) => judge(node.source),
-      ExportNamedDeclaration: (node) => judge(node.source),
-      ImportDeclaration: (node) => judge(node.source),
-      ImportExpression: (node) => judge(node.source),
+      ExportAllDeclaration: (node) => judge({ source: node.source }),
+      ExportNamedDeclaration: (node) => judge({ source: node.source }),
+      ImportDeclaration: (node) => judge({ source: node.source }),
+      ImportExpression: (node) => judge({ source: node.source }),
       TSImportType: (node) =>
-        judge(node.argument?.literal ?? node.argument)
+        judge({ source: node.argument?.literal ?? node.argument })
     }
   },
   meta: {
@@ -1608,6 +1424,8 @@ const plugin = {
   rules: {
     'adapter-only-in-wrapper': adapterOnlyInWrapper,
     'analytics-property-shape': analyticsPropertyShape,
+    'constant-case': constantCase,
+    'constant-placement': constantPlacement,
     'core-import-boundary': coreImportBoundary,
     'data-state-contract': dataStateContract,
     'dependency-seam': dependencySeam,
@@ -1621,6 +1439,10 @@ const plugin = {
     'no-dynamic-inner-html': noDynamicInnerHtml,
     'no-inline-tailwind-classname': noInlineTailwindClassname,
     'no-empty-id-fallback': noEmptyIdFallback,
+    'no-inline-directive': noInlineDirective,
+    'no-jsx-spread': noJsxSpread,
+    'no-let': noLet,
+    'no-loop': noLoop,
     'no-justifying-comment': noJustifyingComment,
     'no-non-ascii-identifier': noNonAsciiIdentifier,
     'package-src-alias': packageSrcAlias,
@@ -1628,8 +1450,9 @@ const plugin = {
     'single-use-state': singleUseState,
     'style-positions-only': stylePositionsOnly,
     'style-token-values': styleTokenValues,
-    'suffix-contract': suffixContract,
     'template-imports-ui': templateImportsUi,
+    'test-each-title': testEachTitle,
+    'type-placement': typePlacement,
     'ui-kit-boundary': uiKitBoundary,
     'wrapped-import': wrappedImport
   }

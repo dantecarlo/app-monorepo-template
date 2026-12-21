@@ -117,10 +117,10 @@ test('a renamed tree whose identity names another project passes', () => {
 // A copy of the template keeps its identity block byte for byte until
 // `pnpm run init` rewrites it: the repository it was cloned from tells it
 // apart, so it cannot pass validate until renamed.
-for (const [name, origin] of [
+;[
   ['cloned from another repository', 'https://github.com/acme/acme-ledger.git'],
   ['with no git checkout', undefined]
-]) {
+].forEach(([name, origin]) => {
   test(`a tree whose identity is the template's, ${name}, fails until pnpm run init renames it`, () => {
     const result = runGuard({
       files: treeOf({ identity: TEMPLATE_IDENTITY, names: TEMPLATE_IDENTITY }),
@@ -130,7 +130,7 @@ for (const [name, origin] of [
     assert.match(result.stderr, /FAIL — 2 template-default identity token/u)
     assert.match(result.stderr, /pnpm run init/u)
   })
-}
+})
 
 test('a tree with no harness config is checked as a derived project', () => {
   const result = runGuard({

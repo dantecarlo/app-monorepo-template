@@ -22,7 +22,10 @@ export const Logo = ({
 }: ILogoProps): JSX.Element => {
   const { t } = useAppTranslator()
   const { hasAsset, onAssetError } = useLogo()
-  const altLabel = t('auth.logo.label', { name: brandLabel })
+  const altLabel = t({
+    key: 'auth.logo.label',
+    params: { name: brandLabel }
+  })
 
   if (hasAsset) {
     return (

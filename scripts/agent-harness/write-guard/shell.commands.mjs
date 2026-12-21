@@ -34,30 +34,23 @@ import {
 import { gitVerdict } from './shell.git.mjs'
 import { isKnownProgram, programVerdict } from './shell.programs.mjs'
 import { FINDING_KIND } from './target.mjs'
-import { CWD } from './writers.folders.mjs'
-import { FILE_WRITERS, SURFACE_WRITERS } from './writers.mjs'
-
-const MAX_WRAPPERS = 8
-
-const WRAPPERS = {
-  builtin: [],
-  busybox: [],
-  caffeinate: [],
-  chronic: [],
-  command: [],
-  env: ['-u', '-C', '--unset', '--chdir'],
-  exec: ['-a'],
-  ionice: ['-c', '-n'],
-  nice: ['-n'],
-  nohup: [],
-  stdbuf: ['-i', '-o', '-e'],
-  sudo: ['-u', '-g'],
-  time: [],
-  timeout: ['-s', '-k', '--signal', '--kill-after'],
-  watch: ['-n', '--interval'],
-  toybox: [],
-  winpty: []
-}
+import { currentFolder } from './writers.folders.mjs'
+import { fileWriters, SURFACE_WRITERS } from './writers.mjs'
+import {
+  BACKSLASHES,
+  BRACES,
+  FD_EXEC,
+  FD_VALUED,
+  FIND_EXEC,
+  FIND_EXEC_ENDS,
+  FIND_NAMES,
+  FIND_PATHS,
+  MAX_WRAPPERS,
+  TRAILING_SLASHES,
+  WILDCARDS,
+  WRAPPERS,
+  XARGS_VALUED
+} from './shell.constant.mjs'
 
 /** The bare name a command is read by: no folder, no extension, lower case. */
 export const commandName = ({ arg }) =>
@@ -74,25 +67,23 @@ export const unwrap = ({ args, depth = 0 }) => {
   if (name === 'command' && ['-v', '-V'].includes(args[1]?.text ?? '')) {
     return []
   }
-  let skip = 0
-  let start = args.length
-  for (const [k, arg] of args.entries()) {
-    if (k <= skip) continue
-    if (valued.includes(arg.text)) skip = k + 1
-    else if (
-      !arg.text.startsWith('-') &&
-      !(name === 'env' && /^\w+=/.test(arg.text))
-    ) {
-      start = k
-      break
-    }
-  }
+  // The first word past the wrapper's own options, a valued option's value
+  // skipped; the wrapper's name, at 0, is never one.
+  const { start } = args.reduce(
+    (walk, arg, k) => {
+      if (walk.done || k <= walk.skip) return walk
+      if (valued.includes(arg.text)) return { ...walk, skip: k + 1 }
+      if (arg.text.startsWith('-') || (name === 'env' && /^\w+=/.test(arg.text))) {
+        return walk
+      }
+      return { ...walk, done: true, start: k }
+    },
+    { done: false, skip: 0, start: args.length }
+  )
   // `timeout 60 cmd`: the duration is timeout's own operand.
   const command = name === 'timeout' ? start + 1 : start
   return unwrap({ args: args.slice(command), depth: depth + 1 })
 }
-
-const BRACES = /\{[^}]*\}/g
 
 // Runs a command with `{}` standing for the files find, fd or xargs feed it;
 // a `{}` alone becomes the placeholder itself, a pattern find's names give.
@@ -115,12 +106,6 @@ const innerCommand = ({ args, placeholder, state }) =>
   })
 
 const below = ({ root }) => ({ ...root, text: `${root.text}/${SAFE}` })
-
-const FIND_NAMES = /^-i?name$/u
-const FIND_PATHS = /^-i?(?:path|wholename)$/u
-const TRAILING_SLASHES = /\/+$/u
-const BACKSLASHES = /\\/gu
-const WILDCARDS = /[*?[]/gu
 
 // A find root as the literal head of a pattern: its own separators read as
 // `/`, and its wildcards escaped, since find reads the root literally.
@@ -164,9 +149,6 @@ const findPatterns = ({ args, roots }) =>
       : []
   })
 
-const FIND_EXEC = /^-(?:exec|execdir|ok|okdir)$/u
-const FIND_EXEC_ENDS = new Set([';', '+'])
-
 /**
  * The commands find's `-exec`, `-execdir`, `-ok` and `-okdir` run, among
  * find's `args` ({ text }): each its words, and `from` and `to`, the
@@ -175,16 +157,19 @@ const FIND_EXEC_ENDS = new Set([';', '+'])
  */
 export const findExecs = ({ args }) => {
   const execs = []
-  for (let from = 0; from < args.length; from += 1) {
-    if (FIND_EXEC.test(args[from].text)) {
-      const end = args.findIndex(
-        (one, at) => at > from && FIND_EXEC_ENDS.has(one.text)
-      )
-      const to = end < 0 ? args.length : end
-      execs.push({ from, inner: args.slice(from + 1, to), to })
-      from = to
-    }
+  // The index of the action whose command is being read, or undefined.
+  const walk = { from: undefined }
+  const end = ({ to }) => {
+    const { from } = walk
+    execs.push({ from, inner: args.slice(from + 1, to), to })
+    walk.from = undefined
   }
+  args.forEach(({ text }, at) => {
+    if (walk.from === undefined) {
+      if (FIND_EXEC.test(text)) walk.from = at
+    } else if (FIND_EXEC_ENDS.has(text)) end({ to: at })
+  })
+  if (walk.from !== undefined) end({ to: args.length })
   return execs
 }
 
@@ -192,7 +177,7 @@ const findVerdict = ({ args, state }) => {
   const firstExpression = args.findIndex(({ text }) => /^[-(!]/.test(text))
   const starts =
     firstExpression < 0 ? args : args.slice(0, firstExpression)
-  const roots = starts.length > 0 ? starts : [CWD]
+  const roots = starts.length > 0 ? starts : [currentFolder]
   const patterns = findPatterns({ args, roots })
   const placeholder = patterns[0] ?? below({ root: roots[0] })
   const contained = isPoliced({ state })
@@ -200,12 +185,13 @@ const findVerdict = ({ args, state }) => {
   const execs = new Map(
     findExecs({ args }).map((exec) => [exec.from, exec])
   )
-  let skip = -1
-  for (const [k, arg] of args.entries()) {
-    if (k <= skip) continue
+  // The last index an action of find took up to its end.
+  const walk = { skip: -1 }
+  Array.from(args.entries()).forEach(([k, arg]) => {
+    if (k <= walk.skip) return
     const exec = execs.get(k)
     if (exec !== undefined) {
-      skip = exec.to
+      walk.skip = exec.to
       checks.push(() =>
         innerCommand({ args: exec.inner, placeholder, state })
       )
@@ -213,7 +199,7 @@ const findVerdict = ({ args, state }) => {
       checks.push(() =>
         strongestOf({
           items: [...roots, ...patterns],
-          judge: (target) =>
+          judge: ({ item: target }) =>
             targetFinding({
               contained,
               state,
@@ -235,40 +221,9 @@ const findVerdict = ({ args, state }) => {
         })
       )
     }
-  }
+  })
   return firstOfChecks({ checks })
 }
-
-const FD_VALUED = [
-  '--base-directory',
-  '--batch-size',
-  '--changed-before',
-  '--changed-within',
-  '--color',
-  '--exact-depth',
-  '--exclude',
-  '--extension',
-  '--ignore-file',
-  '--max-depth',
-  '--max-results',
-  '--min-depth',
-  '--owner',
-  '--path-separator',
-  '--search-path',
-  '--size',
-  '--threads',
-  '--type',
-  '-E',
-  '-S',
-  '-c',
-  '-d',
-  '-e',
-  '-j',
-  '-o',
-  '-t'
-]
-
-const FD_EXEC = new Set(['-x', '--exec', '-X', '--exec-batch'])
 
 /**
  * The command `fd [PATTERN] [PATH...] -x CMD` runs, among fd's `args`
@@ -300,7 +255,7 @@ const fdVerdict = ({ args, state }) => {
       options
     }) ??
     operands[1] ??
-    CWD
+    currentFolder
   const placeholder = below({ root })
   const { inner } = exec
   const named = inner.some(({ text }) => /\{[^}]*\}/.test(text))
@@ -311,33 +266,30 @@ const fdVerdict = ({ args, state }) => {
   })
 }
 
-const XARGS_VALUED =
-  /^-[nPLsdEa]$|^--(?:max-args|max-procs|delimiter|arg-file)$/
-
 /**
  * The command xargs runs, among its `args` ({ text }): `start`, the index
  * where it begins, `inner`, its words, and `replace`, the string `-I`
  * names for each input, when one does.
  */
 export const xargsCommand = ({ args }) => {
-  let skip = -1
-  let start = args.length
-  let replace
-  for (const [k, arg] of args.entries()) {
-    if (k <= skip) continue
-    const text = arg.text
-    if (!text.startsWith('-')) {
-      start = k
-      break
-    }
-    if (text === '-I') {
-      replace = args[k + 1]?.text
-      skip = k + 1
-    } else if (/^-I.|^--replace=/.test(text)) {
-      replace = text.replace(/^-I|^--replace=/, '')
-    } else if (text === '-i' || text === '--replace') replace = '{}'
-    else if (XARGS_VALUED.test(text)) skip = k + 1
-  }
+  // xargs' own options up to the first word that is none, a valued
+  // option's value skipped; the replace string the last `-I` names.
+  const { replace, start } = args.reduce(
+    (walk, arg, k) => {
+      if (walk.done || k <= walk.skip) return walk
+      const { text } = arg
+      if (!text.startsWith('-')) return { ...walk, done: true, start: k }
+      if (text === '-I') {
+        return { ...walk, replace: args[k + 1]?.text, skip: k + 1 }
+      }
+      if (/^-I.|^--replace=/.test(text)) {
+        return { ...walk, replace: text.replace(/^-I|^--replace=/, '') }
+      }
+      if (text === '-i' || text === '--replace') return { ...walk, replace: '{}' }
+      return XARGS_VALUED.test(text) ? { ...walk, skip: k + 1 } : walk
+    },
+    { done: false, replace: undefined, skip: -1, start: args.length }
+  )
   return { inner: args.slice(start), replace, start }
 }
 
@@ -378,7 +330,7 @@ export const judgeArgs = ({ args: wrapped, command, producer, state }) => {
   if (name === 'find') return findVerdict({ args: rest, state })
   if (name === 'fd') return fdVerdict({ args: rest, state })
   if (name === 'git') return gitVerdict({ args: rest, state })
-  const writer = FILE_WRITERS[name]
+  const writer = fileWriters[name]
   const known =
     writer !== undefined || READERS.has(name) || isKnownProgram({ name })
   if (!known) return unknownProgramVerdict({ args, rest, state })
@@ -392,7 +344,7 @@ export const judgeArgs = ({ args: wrapped, command, producer, state }) => {
           ? undefined
           : strongestOf({
               items: writer({ args: rest, state }),
-              judge: (target) =>
+              judge: ({ item: target }) =>
                 targetFinding({ contained, state, target, via: name })
             }),
       () => programVerdict({ args, command, name, producer, rest, state })

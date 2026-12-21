@@ -1,17 +1,19 @@
 import { expect, test } from 'vitest'
 
 import { buildExampleSchema } from '@/validation/buildExampleSchema.schema'
+import type { ExampleFormValuesType } from '@/validation/buildExampleSchema.type'
 import {
   NOTE_MAX_LENGTH,
   QUANTITY_MAX,
   QUANTITY_MIN
 } from '@/validation/validation.constant'
 
-const t = (key: string) => key
+const t = ({ key }: { key: string }) => key
 
 test('valid input parses successfully', () => {
   const { exampleSchema } = buildExampleSchema({ t })
-  const result = exampleSchema.safeParse({ label: 'Item A', quantity: 10 })
+  const values: ExampleFormValuesType = { label: 'Item A', quantity: 10 }
+  const result = exampleSchema.safeParse(values)
   expect(result.success).toBe(true)
 })
 
@@ -66,7 +68,7 @@ test('quantity above maximum fails with i18n key', () => {
 })
 
 test('messages are driven by the t() function', () => {
-  const customT = (key: string) => `TRANSLATED:${key}`
+  const customT = ({ key }: { key: string }) => `TRANSLATED:${key}`
   const { exampleSchema } = buildExampleSchema({ t: customT })
   const result = exampleSchema.safeParse({ label: '', quantity: 10 })
   expect(result.success).toBe(false)

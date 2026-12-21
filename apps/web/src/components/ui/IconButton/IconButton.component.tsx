@@ -7,16 +7,27 @@ import type { IIconButtonProps } from '@/components/ui/IconButton/IconButton.typ
 
 export const IconButton = ({
   accessibilityLabel,
-  className,
+  'aria-controls': ariaControls,
+  'aria-describedby': ariaDescribedBy,
+  'aria-expanded': ariaExpanded,
+  'aria-haspopup': ariaHasPopup,
+  'aria-pressed': ariaPressed,
+  disabled,
   name,
-  variant,
-  ...props
+  onClick,
+  variant
 }: IIconButtonProps): JSX.Element => (
   <button
+    aria-controls={ariaControls}
+    aria-describedby={ariaDescribedBy}
+    aria-expanded={ariaExpanded}
+    aria-haspopup={ariaHasPopup}
     aria-label={accessibilityLabel}
-    className={iconButtonVariants({ class: className, variant })}
+    aria-pressed={ariaPressed}
+    className={iconButtonVariants({ variant })}
+    disabled={disabled}
+    onClick={onClick}
     type="button"
-    {...props}
   >
     <Icon decorative name={name} size={ICON_BUTTON_DEFAULT_ICON_SIZE} />
   </button>

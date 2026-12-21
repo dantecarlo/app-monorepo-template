@@ -14,7 +14,7 @@ import { defineConfig } from 'vitest/config'
 //   server lifecycle.
 // ---------------------------------------------------------------------------
 
-const PACKAGES = path.resolve(__dirname, '../../packages')
+const packages = path.resolve(__dirname, '../../packages')
 
 export default defineConfig({
   // @vitejs/plugin-react provides the automatic JSX runtime for Vitest 4 +
@@ -29,26 +29,26 @@ export default defineConfig({
     alias: [
       {
         find: '@app/core',
-        replacement: path.resolve(PACKAGES, 'core/src')
+        replacement: path.resolve(packages, 'core/src')
       },
       {
         find: '@app/i18n',
-        replacement: path.resolve(PACKAGES, 'i18n/src')
+        replacement: path.resolve(packages, 'i18n/src')
       },
       {
         find: '@app/supabase/server',
         replacement: path.resolve(
-          PACKAGES,
+          packages,
           'supabase/src/server.adapter.ts'
         )
       },
       {
         find: '@app/supabase',
-        replacement: path.resolve(PACKAGES, 'supabase/src')
+        replacement: path.resolve(packages, 'supabase/src')
       },
       {
         find: '@app/tokens',
-        replacement: path.resolve(PACKAGES, 'tokens/src')
+        replacement: path.resolve(packages, 'tokens/src')
       },
       { find: '@', replacement: path.resolve(__dirname, './src') }
     ]

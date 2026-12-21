@@ -1,23 +1,27 @@
 import type {
+  ICreateConsoleObservabilityParams,
+  IScrubErrorParams
+} from '#src/ports/observability/createConsoleObservability.type'
+import type {
   IAddBreadcrumbParams,
   ICaptureErrorParams,
   ICaptureMessageParams,
   IObservabilityPort,
   ISetUserParams
 } from '#src/ports/observability/IObservabilityPort.type'
-import { ObservabilityLevelEnum } from '#src/ports/observability/observabilityLevel.type'
+import { OBSERVABILITY_LEVEL } from '#src/ports/observability/observabilityLevel.constant'
 import { hostConsole } from '#src/utils/hostConsole.helper'
 import { scrubPII } from '#src/utils/scrubPII.helper'
 
-export interface ICreateConsoleObservabilityParams {
-  isEnabled?: boolean
-}
-
-const scrubError = (error: unknown): Record<string, unknown> => {
+const scrubError = ({
+  error
+}: IScrubErrorParams): Record<string, unknown> => {
   if (error instanceof Error) {
-    return scrubPII({ message: error.message, name: error.name })
+    return scrubPII({
+      input: { message: error.message, name: error.name }
+    })
   }
-  return scrubPII({ message: String(error) })
+  return scrubPII({ input: { message: String(error) } })
 }
 
 export const createConsoleObservability = ({
@@ -26,13 +30,13 @@ export const createConsoleObservability = ({
   addBreadcrumb: ({
     category,
     data,
-    level = ObservabilityLevelEnum.INFO,
+    level = OBSERVABILITY_LEVEL.INFO,
     message
   }: IAddBreadcrumbParams): void => {
     if (!isEnabled) return
     const scrubbed = {
       category,
-      data: data ? scrubPII(data) : undefined,
+      data: data ? scrubPII({ input: data }) : undefined,
       level,
       message
     }
@@ -42,26 +46,26 @@ export const createConsoleObservability = ({
   captureError: ({ context, error }: ICaptureErrorParams): void => {
     if (!isEnabled) return
     const scrubbed = {
-      context: context ? scrubPII(context) : undefined,
-      error: scrubError(error)
+      context: context ? scrubPII({ input: context }) : undefined,
+      error: scrubError({ error })
     }
     hostConsole.error('[observability] captureError', scrubbed)
   },
 
   captureMessage: ({
     context,
-    level = ObservabilityLevelEnum.INFO,
+    level = OBSERVABILITY_LEVEL.INFO,
     message
   }: ICaptureMessageParams): void => {
     if (!isEnabled) return
     const scrubbed = {
-      context: context ? scrubPII(context) : undefined,
+      context: context ? scrubPII({ input: context }) : undefined,
       level,
       message
     }
     if (
-      level === ObservabilityLevelEnum.ERROR ||
-      level === ObservabilityLevelEnum.FATAL
+      level === OBSERVABILITY_LEVEL.ERROR ||
+      level === OBSERVABILITY_LEVEL.FATAL
     ) {
       hostConsole.error('[observability] captureMessage', scrubbed)
     } else {
@@ -71,7 +75,7 @@ export const createConsoleObservability = ({
 
   setUser: ({ user }: ISetUserParams): void => {
     if (!isEnabled) return
-    const scrubbed = user ? scrubPII(user) : null
+    const scrubbed = user ? scrubPII({ input: user }) : null
     hostConsole.warn('[observability] setUser', scrubbed)
   }
 })

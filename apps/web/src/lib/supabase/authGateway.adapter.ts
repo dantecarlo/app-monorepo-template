@@ -1,12 +1,12 @@
 import {
   AppError,
   type IAuthGateway,
-  SERVICE_ERROR_MESSAGE_KEY_BY_CODE,
-  ServiceErrorCodeEnum
+  SERVICE_ERROR_CODE,
+  SERVICE_ERROR_MESSAGE_KEY_BY_CODE
 } from '@app/core'
 import { createSupabaseAuthGateway } from '@app/supabase'
 
-import { SignInFailureEnum } from '@/lib/auth/authGateway.constant'
+import { SignInFailureEnum } from '@/lib/auth/authGateway.type'
 import {
   createNoopAuthGateway,
   toSignInFailure
@@ -37,11 +37,9 @@ const nameSignInFailure = ({ error }: { error: unknown }): unknown => {
   if (isSupabaseUnreachable({ error })) {
     return new AppError({
       cause: error,
-      code: ServiceErrorCodeEnum.NETWORK_ERROR,
+      code: SERVICE_ERROR_CODE.NETWORK_ERROR,
       messageKey:
-        SERVICE_ERROR_MESSAGE_KEY_BY_CODE[
-          ServiceErrorCodeEnum.NETWORK_ERROR
-        ]
+        SERVICE_ERROR_MESSAGE_KEY_BY_CODE[SERVICE_ERROR_CODE.NETWORK_ERROR]
     })
   }
   const failure: SignInFailureEnum | undefined =
@@ -57,7 +55,7 @@ const withNamedSignInFailures = ({
   gateway: IAuthGateway
 }): IAuthGateway => ({
   ...gateway,
-  signIn: async (credentials) => {
+  signIn: async ({ ...credentials }) => {
     try {
       return await gateway.signIn(credentials)
     } catch (error) {
@@ -66,11 +64,13 @@ const withNamedSignInFailures = ({
   }
 })
 
-const NOOP_GATEWAY: IAuthGateway = createNoopAuthGateway({
+const noopGateway = createNoopAuthGateway({
   message: SUPABASE_NOT_CONFIGURED_MESSAGE
 })
 
-let browserGateway: IAuthGateway | undefined
+const browserGateway: { current: IAuthGateway | undefined } = {
+  current: undefined
+}
 
 // Read one by one: Next.js inlines each NEXT_PUBLIC_ variable it sees named.
 const hasSupabaseSettings = (): boolean =>
@@ -91,10 +91,10 @@ const hasSupabaseSettings = (): boolean =>
  */
 export const getAuthGateway = (): IAuthGateway => {
   if (typeof window === 'undefined' || !hasSupabaseSettings()) {
-    return NOOP_GATEWAY
+    return noopGateway
   }
-  browserGateway ??= withNamedSignInFailures({
+  browserGateway.current ??= withNamedSignInFailures({
     gateway: createSupabaseAuthGateway({ client: getSupabaseClient() })
   })
-  return browserGateway
+  return browserGateway.current
 }

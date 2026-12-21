@@ -1,7 +1,7 @@
 # Capability manifest — the deterministic init contract
 
-> **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/manifest-owners.mjs`, `scripts/init-project.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest-coverage.mjs`
-> **Verified against the code:** 2026-12-07 at `cd2219cb`
+> **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/manifest.constant.mjs`, `scripts/manifest-owners.mjs`, `scripts/manifest-owners.constant.mjs`, `scripts/init-project.mjs`, `scripts/init-project.constant.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest.constant.mjs`, `scripts/verify-manifest-coverage.mjs`, `scripts/verify-manifest-coverage.constant.mjs`
+> **Verified against the code:** 2026-12-21 at `7666c8ce`
 
 `template.manifest.json` is the single answer to two questions:
 
@@ -153,10 +153,9 @@ capabilities to keep; an argument that is neither fails, naming it. It is the
 plan step of the executor and the answer to what a choice takes.
 
 Code holds a region where a capability adds to a list another owner keeps:
-each app's `src/lib/auth/authGateway.adapter.ts` lists the gateway of every
-backend capability in that capability's region, and serves a no-op gateway
-when none is left. A comment line outside every region keeps the list
-printed as it stands once its last entry goes.
+each app's `src/lib/auth/authGateway.adapter.ts` lists the gateway of every backend capability in
+that capability's region, and serves a no-op gateway when none is left. A comment line outside
+every region keeps the list printed as it stands once its last entry goes.
 
 <!-- region sdd -->
 

@@ -28,30 +28,7 @@ import {
   gitWrite,
   rewritesTree
 } from './writers.git.mjs'
-
-const GIT_VALUED = new Set([
-  '--config-env',
-  '--git-dir',
-  '--namespace',
-  '--work-tree',
-  '-c'
-])
-
-const COMMIT_VALUED = [
-  '--author',
-  '--cleanup',
-  '--date',
-  '--file',
-  '--fixup',
-  '--message',
-  '--squash',
-  '--template',
-  '-C',
-  '-F',
-  '-c',
-  '-m',
-  '-t'
-]
+import { COMMIT_VALUED, GIT_VALUED } from './shell.constant.mjs'
 
 // A surface agent stages and commits only its own files.
 const surfaceGitVerdict = ({ rest, state, sub }) => {
@@ -63,7 +40,7 @@ const surfaceGitVerdict = ({ rest, state, sub }) => {
   })
   const judge =
     ({ via }) =>
-    (target) =>
+    ({ item: target }) =>
       targetFinding({ contained: true, state, target, via })
   if (sub === 'add') {
     const { operands } = splitArgs({ args: rest, valued: ['--chmod'] })
@@ -115,24 +92,27 @@ const treeRewriteVerdict = ({ rest, state, sub }) => {
 }
 
 export const gitVerdict = ({ args, state }) => {
-  let skip = -1
-  let at = args.length
-  let cwd = state.cwd
-  for (const [k, arg] of args.entries()) {
-    if (k <= skip) continue
-    if (!arg.text.startsWith('-')) {
-      at = k
-      break
-    }
-    if (arg.text === '-C' && args[k + 1]) {
-      cwd = changedDirectory({
-        cwd,
-        host: state.host,
-        text: args[k + 1].text
-      })
-      skip = k + 1
-    } else if (GIT_VALUED.has(arg.text)) skip = k + 1
-  }
+  // git's own options up to its subcommand, a valued option's value
+  // skipped; each `-C` moves the folder the rest is read in.
+  const { at, cwd } = args.reduce(
+    (walk, arg, k) => {
+      if (walk.done || k <= walk.skip) return walk
+      if (!arg.text.startsWith('-')) return { ...walk, at: k, done: true }
+      if (arg.text === '-C' && args[k + 1]) {
+        return {
+          ...walk,
+          cwd: changedDirectory({
+            cwd: walk.cwd,
+            host: state.host,
+            text: args[k + 1].text
+          }),
+          skip: k + 1
+        }
+      }
+      return GIT_VALUED.has(arg.text) ? { ...walk, skip: k + 1 } : walk
+    },
+    { at: args.length, cwd: state.cwd, done: false, skip: -1 }
+  )
   const sub = args[at]?.text
   const rest = args.slice(at + 1)
   const scoped = { ...state, cwd }
@@ -154,7 +134,7 @@ export const gitVerdict = ({ args, state }) => {
       () =>
         strongestOf({
           items: gitTreeTargets({ rest, sub }),
-          judge: (target) =>
+          judge: ({ item: target }) =>
             targetFinding({
               contained: false,
               state: scoped,
@@ -165,7 +145,7 @@ export const gitVerdict = ({ args, state }) => {
       () =>
         strongestOf({
           items: gitFileTargets({ rest, sub }),
-          judge: (target) =>
+          judge: ({ item: target }) =>
             targetFinding({
               contained: isReadOnly({ state }),
               state: scoped,

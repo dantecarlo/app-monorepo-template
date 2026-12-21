@@ -15,6 +15,7 @@ import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import sortDestructureKeys from 'eslint-plugin-sort-destructure-keys'
 import sortKeysFix from 'eslint-plugin-sort-keys-fix'
 import perfectionist from 'eslint-plugin-perfectionist'
+import vitest from 'eslint-plugin-vitest'
 import globals from 'globals'
 import { fileURLToPath } from 'node:url'
 import tseslint from 'typescript-eslint'
@@ -30,6 +31,7 @@ import {
   DATA_ACCESS_OVERRIDES,
   DEPENDENCY_SEAM_OVERRIDE,
   DTS_FILE_OVERRIDE,
+  HARDENING_OVERRIDE,
   HOOK_FILE_OVERRIDE,
   LOGIC_IN_HOOK_OVERRIDE,
   NO_DYNAMIC_INNER_HTML_OVERRIDE,
@@ -38,13 +40,11 @@ import {
   PURE_DOMAIN_ADAPTER_OVERRIDE,
   STYLE_FILE_OVERRIDE,
   STYLE_PILLAR_OVERRIDE,
-  SUFFIX_CONTRACT_OVERRIDE,
   TEST_FILE_OVERRIDE,
   TEST_INFRA_OVERRIDE,
   TESTING_LIBRARY_ALLOWED_OVERRIDE,
   TOKENS_SOURCE_OVERRIDE,
   TW4_NAMED_WIDTH_OVERRIDE,
-  UI_COMPONENT_OVERRIDE,
   layerImportsOverride,
   screenTemplatesOverride,
   UI_FOLDER_CASING_RULES,
@@ -91,8 +91,7 @@ const IGNORES = [
   '**/babel.config.js',
   // Supabase generated types — key order is owned by the generator.
   'packages/supabase/src/types.ts',
-  // E2E tests run via dlx — Playwright is not a package dep.
-  'e2e/**',
+  // The config of the end-to-end runner, as the framework configs above.
   'playwright.config.ts',
   // Inputs of the lint-rule tests, which lint them under the path they stand
   // for (eslint-local-rules/eslint-config.cases.mjs).
@@ -246,6 +245,12 @@ export const createConfig = ({
 
   return defineConfig([
     { ignores: IGNORES },
+    // The plugins the shared rule sets name, registered once for every file:
+    // a rule set holds files and rules alone, which are data.
+    { plugins: { local: localRules, vitest } },
+    // No comment changes a rule (harness/lint-rules LINT-02):
+    // local/no-inline-directive reports each one at error.
+    { linterOptions: { noInlineConfig: true } },
     eslint.configs.recommended,
     ...tseslint.configs.recommended,
 
@@ -354,9 +359,7 @@ export const createConfig = ({
     // Cross-package overrides, by suffix or by pattern (order matters —
     // later wins).
     // -----------------------------------------------------------------------
-    UI_COMPONENT_OVERRIDE,
     LOGIC_IN_HOOK_OVERRIDE,
-    SUFFIX_CONTRACT_OVERRIDE,
     PURE_DOMAIN_ADAPTER_OVERRIDE,
     STYLE_PILLAR_OVERRIDE,
     // The async server screens of every Next.js app: after
@@ -375,6 +378,9 @@ export const createConfig = ({
     TESTING_LIBRARY_ALLOWED_OVERRIDE,
     // Every package inside its seam, over apps/* and packages/* by pattern.
     DEPENDENCY_SEAM_OVERRIDE,
+    // The hardening rules (harness/lint-rules), over every app, package and
+    // the root tooling by pattern.
+    HARDENING_OVERRIDE,
     // The data access layers: services, adapters, ids and seam types.
     ...DATA_ACCESS_OVERRIDES,
     // Every name a wrapper owns inside that wrapper, judged by the ui blocks

@@ -2,15 +2,17 @@
 // writers.editors — the writers the donor did not know, each with the files
 // it writes read from its arguments: the line-ending converters, awk in
 // place, the editors (vi, vim, nvim, ex, ed), openssl, iconv, sponge, yq in
-// place, scp, zip, gpg and patch. writers.mjs merges them into FILE_WRITERS.
+// place, scp, zip, gpg and patch. writers.mjs merges them into fileWriters.
 // ---------------------------------------------------------------------------
 
 import { parseOptions } from './expansion.mjs'
-import { CWD, transferTargets } from './writers.folders.mjs'
-
-const VAR_ASSIGNMENT = /^[A-Za-z_]\w*=/u
-const AWK_INPLACE = /^inplace(?:\.awk)?$/u
-const YQ_EVAL = new Set(['e', 'eval', 'ea', 'eval-all'])
+import { currentFolder, transferTargets } from './writers.folders.mjs'
+import {
+  AWK_INPLACE,
+  OPENSSL_OUTPUT,
+  VAR_ASSIGNMENT,
+  YQ_EVAL
+} from './writers.constant.mjs'
 
 const lineEndings = ({ args }) => {
   const parsed = parseOptions({ args, long: ['--convmode'], short: 'c' })
@@ -58,12 +60,6 @@ const editorTargets = ({ args }) => {
     ...parsed.operands.filter(({ text }) => !text.startsWith('+'))
   ]
 }
-
-// openssl reads `-out FILE`, `--out FILE`, `-out=FILE` and `--out=FILE`
-// alike, and its other outputs the same way: `-keyout`, `-certout`,
-// `-reqout`, `-respout`, `-sess_out` and the folder `-outdir`.
-const OPENSSL_OUTPUT =
-  /^--?(?:certout|keyout|out|outdir|reqout|respout|sess_out)(?:=(.*))?$/su
 
 const opensslTargets = ({ args }) =>
   args.flatMap((arg, at) => {
@@ -125,7 +121,7 @@ const patchTargets = ({ args }) => {
   const patched = out
     ? [out]
     : original === undefined
-      ? [dir ?? CWD]
+      ? [dir ?? currentFolder]
       : [
           dir
             ? { ...original, text: `${dir.text}/${original.text}` }
@@ -134,7 +130,7 @@ const patchTargets = ({ args }) => {
   return [...patched, ...reject]
 }
 
-export const EDITOR_WRITERS = {
+export const editorWriters = {
   dos2unix: lineEndings,
   ed: ({ args }) => parseOptions({ args, short: 'p' }).operands,
   ex: editorTargets,

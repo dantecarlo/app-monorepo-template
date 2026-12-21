@@ -23,18 +23,20 @@ import {
   collectImportSites,
   resolveEntry
 } from './dependency-seam.detect.mjs'
+import {
+  ADAPTER_NAME_RE,
+  ADAPTER_OPTION,
+  ERROR_CONSTRUCTORS,
+  ERROR_NAME,
+  FALLBACK_OPERATORS,
+  ID_NAME_RE,
+  SEAM_TYPE_RE,
+  SERVICES_SOURCE_RE,
+  TEST_SEGMENT_RE
+} from './data-access.constant.mjs'
+export { DATA_ACCESS_FINDING } from './data-access.constant.mjs'
 
-export const DATA_ACCESS_FINDING = Object.freeze({
-  ADAPTER_BY_HAND: 'adapterByHand',
-  BRANCH_ON_ERROR: 'branchOnError',
-  EMPTY_ID_FALLBACK: 'emptyIdFallback',
-  ERROR_IN_SERVICE: 'errorInService',
-  THROW_IN_SERVICE: 'throwInService',
-  TRY_IN_SERVICE: 'tryInService',
-  VENDOR_IN_SEAM_TYPE: 'vendorInSeamType'
-})
-
-const childNodes = (node) =>
+const childNodes = ({ node }) =>
   Object.entries(node)
     .filter(
       ([key, value]) =>
@@ -44,10 +46,10 @@ const childNodes = (node) =>
     .filter((child) => typeof child?.type === 'string')
 
 const someNode = ({ node, test }) =>
-  test(node) ||
-  childNodes(node).some((child) => someNode({ node: child, test }))
+  test({ node }) ||
+  childNodes({ node }).some((child) => someNode({ node: child, test }))
 
-const propertyNameOf = (node) =>
+const propertyNameOf = ({ node }) =>
   node.type === 'MemberExpression' &&
   !node.computed &&
   node.property.type === 'Identifier'
@@ -58,12 +60,9 @@ const propertyNameOf = (node) =>
 // service-calls-runner
 // ---------------------------------------------------------------------------
 
-const ERROR_NAME = 'error'
-const ERROR_CONSTRUCTORS = new Set(['AppError', 'Error'])
-
-const namesError = (node) =>
+const namesError = ({ node }) =>
   (node.type === 'Identifier' && node.name === ERROR_NAME) ||
-  propertyNameOf(node) === ERROR_NAME
+  propertyNameOf({ node }) === ERROR_NAME
 
 // An `if` or a `?:` whose test reads an `error` or an answer's `.error`.
 export const branchesOnError = ({ node }) =>
@@ -79,10 +78,6 @@ export const buildsError = ({ node }) =>
 // adapter-only-in-wrapper
 // ---------------------------------------------------------------------------
 
-const SERVICES_SOURCE_RE = /(?:^|\/)services(?:\/|$)/u
-const ADAPTER_NAME_RE = /^adapt[A-Z]/u
-const ADAPTER_OPTION = 'adapter'
-
 // The names a module of a services folder exports as an adapter, among the
 // specifiers of one import declaration.
 export const serviceAdapterSpecifiers = ({ node }) =>
@@ -96,7 +91,7 @@ export const serviceAdapterSpecifiers = ({ node }) =>
       )
     : []
 
-const keyNameOf = (key) =>
+const keyNameOf = ({ key }) =>
   key.type === 'Identifier' ? key.name : String(key.value ?? '')
 
 // A reference that is the value of an `adapter` option: `{ adapter: adaptX }`.
@@ -106,7 +101,7 @@ export const isAdapterOption = ({ identifier }) => {
     parent?.type === 'Property' &&
     parent.value === identifier &&
     !parent.computed &&
-    keyNameOf(parent.key) === ADAPTER_OPTION
+    keyNameOf({ key: parent.key }) === ADAPTER_OPTION
   )
 }
 
@@ -114,16 +109,14 @@ export const isAdapterOption = ({ identifier }) => {
 // no-empty-id-fallback
 // ---------------------------------------------------------------------------
 
-const ID_NAME_RE = /(?:^id|Id|_id)$/u
-const FALLBACK_OPERATORS = new Set(['??', '||'])
-
-const valueNameOf = (node) => {
+const valueNameOf = ({ node }) => {
   if (node.type === 'Identifier') return node.name
-  if (node.type === 'ChainExpression') return valueNameOf(node.expression)
-  return propertyNameOf(node)
+  if (node.type === 'ChainExpression')
+    return valueNameOf({ node: node.expression })
+  return propertyNameOf({ node })
 }
 
-const isEmptyString = (node) =>
+const isEmptyString = ({ node }) =>
   (node.type === 'Literal' && node.value === '') ||
   (node.type === 'TemplateLiteral' &&
     node.expressions.length === 0 &&
@@ -133,16 +126,12 @@ const isEmptyString = (node) =>
 // place of an id that is not known yet.
 export const isEmptyIdFallback = ({ node }) =>
   FALLBACK_OPERATORS.has(node.operator) &&
-  isEmptyString(node.right) &&
-  ID_NAME_RE.test(valueNameOf(node.left) ?? '')
+  isEmptyString({ node: node.right }) &&
+  ID_NAME_RE.test(valueNameOf({ node: node.left }) ?? '')
 
 // ---------------------------------------------------------------------------
 // seam-type-vendor-free
 // ---------------------------------------------------------------------------
-
-const SEAM_TYPE_RE =
-  /^apps\/[^/]+\/src\/lib\/(?:[^/]+\/)*[^/]+\.type\.ts$/u
-const TEST_SEGMENT_RE = /(?:^|\/)(?:__tests__|__mocks__)\//u
 
 // A lib seam's public type: a non-test `apps/*/src/lib/**/*.type.ts`.
 export const isSeamTypePath = ({ path }) =>

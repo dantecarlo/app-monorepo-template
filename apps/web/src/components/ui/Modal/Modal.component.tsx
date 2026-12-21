@@ -40,7 +40,7 @@ export const Modal = ({
         onClick={(e) => e.stopPropagation()}
       >
         <button
-          aria-label={t('components.modal.close')}
+          aria-label={t({ key: 'components.modal.close' })}
           className={MODAL_CLOSE_BTN}
           onClick={onClose}
           type="button"

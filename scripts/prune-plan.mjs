@@ -23,13 +23,14 @@ import {
   listRepositoryFiles,
   prunedFilesOf,
   readRepositoryFile,
-  REPOSITORY_MANIFEST
+  repositoryManifest
 } from './prune-boundary.repository.mjs'
-
-const REGION_WORD = 'region '
-const LINE_BREAK = '\n'
-const INDENT = '  '
-const FAILURE_STATUS = 1
+import {
+  FAILURE_STATUS,
+  INDENT,
+  LINE_BREAK,
+  REGION_WORD
+} from './prune-plan.constant.mjs'
 
 // The capabilities a selection keeps and prunes. One argument that names a
 // preset is that preset; any other list names the capabilities to keep.
@@ -70,12 +71,9 @@ const regionsDropped = ({ path, unchosen }) => {
 
 // What the prune of `unchosen` takes from this repository, in four lists.
 export const planOf = ({ unchosen }) => {
-  const deleted = new Map()
-  for (const capabilityId of unchosen) {
-    for (const path of prunedFilesOf({ capabilityId })) {
-      if (!deleted.has(path)) deleted.set(path, capabilityId)
-    }
-  }
+  const deleted = new Set(
+    unchosen.flatMap((capabilityId) => prunedFilesOf({ capabilityId }))
+  )
   const regions = listRepositoryFiles()
     .filter((path) => !deleted.has(path))
     .flatMap((path) => regionsDropped({ path, unchosen }))
@@ -87,7 +85,7 @@ export const planOf = ({ unchosen }) => {
   ).steps.filter(({ capability }) => unchosen.includes(capability))
   return {
     entries: entries.map(({ name, owner }) => `${name} (${owner})`),
-    files: [...deleted.keys()].sort(),
+    files: [...deleted].sort(),
     regions,
     steps: steps.map(({ capability, id }) => `${id} (${capability})`)
   }
@@ -119,7 +117,7 @@ if (isMain()) {
   try {
     const selection = selectionOf({
       args: process.argv.slice(2),
-      manifest: REPOSITORY_MANIFEST
+      manifest: repositoryManifest
     })
     const plan = planOf({ unchosen: selection.unchosen })
     console.log(renderPlan({ ...selection, plan }))

@@ -1,5 +1,5 @@
 import { AppError, type IAuthSession } from '@app/core'
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import React from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -37,8 +37,8 @@ import { useSignIn } from '@/screens/Login/hooks/useSignIn.hook'
 
 const CREDENTIALS = { email: 'user@example.com', password: 'secret-pass' }
 
-const messages = resources[DEFAULT_LANGUAGE].translation
-const GENERIC_MESSAGE = messages.helper.error.generic
+const MESSAGES = RESOURCES[DEFAULT_LANGUAGE].translation
+const GENERIC_MESSAGE = MESSAGES.helper.error.generic
 
 const SESSION: IAuthSession = {
   accessToken: 'access-token',
@@ -57,7 +57,7 @@ const renderSignIn = () => {
       children: React.createElement(AppI18nProvider, {
         children,
         locale: DEFAULT_LANGUAGE,
-        messages
+        messages: MESSAGES
       })
     })
   const view = renderHook(() => useSignIn(), { wrapper: Wrapper })
@@ -113,10 +113,10 @@ describe('useSignIn', () => {
     expect(toast?.message).not.toContain(CREDENTIALS.email)
     expect(toast?.message).not.toContain(CREDENTIALS.password)
     expect(onCaptureError).toHaveBeenCalledOnce()
-    const [captured, context] = onCaptureError.mock.calls[0] ?? []
+    const [{ ctx, error: captured }] = onCaptureError.mock.calls[0] ?? []
     expect(captured).toBeInstanceOf(AppError)
     expect((captured as AppError).code).toBe('UNKNOWN')
-    expect(context).toEqual({ source: 'mutationCache' })
+    expect(ctx).toEqual({ source: 'mutationCache' })
     expect(mockReplace).not.toHaveBeenCalled()
   })
 

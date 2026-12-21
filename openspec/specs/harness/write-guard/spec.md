@@ -3,7 +3,7 @@
 > **Governs:** `scripts/agent-harness/write-guard`, `.agents/contracts/write-guard.json`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-07 at `d074e0e0`
+> **Verified against the code:** 2026-12-19 at `1fbe7390`
 
 ## Purpose
 
@@ -25,7 +25,7 @@ unlisted agent writes a rule file of `.agents/contracts/write-guard.json`, with 
 names the file, the glob it matches, what that glob guards and the LAW it protects, unless an
 approval covers the file (GUARD-04).
 
-**Evidence:** `scripts/agent-harness/write-guard/target.mjs:172-175`, `scripts/agent-harness/write-guard/reasons.mjs:70-72`, `scripts/agent-harness/write-guard/claude-hook.mjs:74-81`
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:155-158`, `scripts/agent-harness/write-guard/reasons.mjs:56-58`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`
 
 #### Scenario: the main session writes a rule file
 
@@ -39,7 +39,7 @@ approval covers the file (GUARD-04).
 The write guard SHALL refuse every write inside the repository by an agent whose entry in
 `.agents/agent-context.json` says `writes: false`, a rule file or not, whatever an approval lists.
 
-**Evidence:** `scripts/agent-harness/write-guard/target.mjs:162-171`, `scripts/agent-harness/write-guard/decide.mjs:166-171`
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:145-154`, `scripts/agent-harness/write-guard/decide.mjs:150-155`
 
 #### Scenario: a read-only agent writes a rule file
 
@@ -57,10 +57,12 @@ The write guard SHALL refuse every write inside the repository by an agent whose
 
 ### Requirement: GUARD-03 — The guard never allows, and an error lets nothing through
 
-The write guard SHALL print only an ask or a deny, never an allow, and SHALL turn an error into a
-deny for a policed agent and an ask for anyone else.
+The write guard SHALL print only an ask or a deny, never an allow. It SHALL turn an error into a
+deny for a policed agent and an ask for anyone else, an engine that cannot load or throws among
+them, and an error before its payload is read, a hook body that cannot load, into a deny for
+everyone.
 
-**Evidence:** `scripts/agent-harness/write-guard/decide.mjs:62`, `scripts/agent-harness/write-guard/decide.mjs:218-227`, `scripts/agent-harness/write-guard/claude-hook.mjs:74-81`
+**Evidence:** `scripts/agent-harness/write-guard/decide.constant.mjs:46`, `scripts/agent-harness/write-guard/decide.mjs:202-211`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/hook.mjs:51-69`, `scripts/agent-harness/write-guard/claude-hook.mjs:25-45`
 
 #### Scenario: every cell of the decision table
 
@@ -76,13 +78,28 @@ deny for a policed agent and an ask for anyone else.
 - **THEN** the main session is asked and the read-only agent refused
 - **Test:** `scripts/agent-harness/write-guard/decide.test.mjs` › "an unreadable policy asks the main session and refuses a read-only agent"
 
+#### Scenario: an engine that cannot load
+
+- **GIVEN** a checkout whose `decide.mjs` does not parse
+- **WHEN** the main session and the `validator` each write a file
+- **THEN** the main session is asked and the `validator` refused, each with a reason that names
+  the one recovery
+- **Test:** `scripts/agent-harness/write-guard/claude-hook.test.mjs` › "END TO END: an engine that fails to load asks the main session and refuses the validator"
+
+#### Scenario: a hook body that cannot load
+
+- **GIVEN** a checkout whose `hook.mjs`, or a file it loads at its top, throws when it loads
+- **WHEN** the main session and the `validator` each write a file
+- **THEN** both are refused, with a reason that names the error and the one recovery
+- **Test:** `scripts/agent-harness/write-guard/claude-hook.test.mjs` › "END TO END: a hook whose ${module} cannot load refuses every caller, naming the error and the recovery"
+
 ### Requirement: GUARD-04 — An open approval lets a listed rule file be written unasked
 
 The write guard SHALL leave unasked a write, by the main session, a writer or an unlisted agent,
 of a rule file that an approval of an open change of its checkout lists (GUARD-06, GUARD-07), and
 SHALL judge that file as any other path of the repository.
 
-**Evidence:** `scripts/agent-harness/write-guard/target.mjs:99-109`, `scripts/agent-harness/write-guard/target.mjs:172-184`, `scripts/agent-harness/write-guard/approvals.mjs:279-316`
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:82-92`, `scripts/agent-harness/write-guard/target.mjs:155-167`, `scripts/agent-harness/write-guard/approvals.mjs:284-321`
 
 #### Scenario: an exact path
 
@@ -129,7 +146,7 @@ a folder that holds rule files, and, written by a Bash or PowerShell command, an
 itself (`openspec/changes/<change>`, the archive folder apart): created, copied, moved, poured or
 extracted into, or removed whole, since a record inside it is never seen by name.
 
-**Evidence:** `.agents/contracts/write-guard.json:4-8`, `scripts/agent-harness/write-guard/policy.mjs:90-128`, `scripts/agent-harness/write-guard/policy.mjs:216-226`, `scripts/agent-harness/write-guard/globs.mjs:187-215`, `scripts/agent-harness/write-guard/approvals.mjs:87-103`, `scripts/agent-harness/write-guard/approvals.mjs:291-308`, `scripts/agent-harness/write-guard/approvals.mjs:323-331`
+**Evidence:** `.agents/contracts/write-guard.json:4-8`, `scripts/agent-harness/write-guard/policy.constant.mjs:20-52`, `scripts/agent-harness/write-guard/policy.mjs:92-130`, `scripts/agent-harness/write-guard/policy.mjs:184-194`, `scripts/agent-harness/write-guard/globs.mjs:221-249`, `scripts/agent-harness/write-guard/approvals.mjs:87-103`, `scripts/agent-harness/write-guard/approvals.mjs:296-313`, `scripts/agent-harness/write-guard/approvals.mjs:328-336`
 
 #### Scenario: a file of the guard
 
@@ -215,7 +232,7 @@ holds the target, where `<change>` is not `archive` and its `proposal.md` says
 `> **Status:** open`, and a target that is a rule file under several checkouts that hold it SHALL
 be covered only when an approval of each of them lists it.
 
-**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:220-237`, `scripts/agent-harness/write-guard/approvals.mjs:243-261`, `scripts/agent-harness/write-guard/approvals.mjs:302-315`
+**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:225-242`, `scripts/agent-harness/write-guard/approvals.mjs:248-266`, `scripts/agent-harness/write-guard/approvals.mjs:307-320`
 
 #### Scenario: an archived change
 
@@ -255,7 +272,7 @@ is a non-empty list of checkout-relative paths or globs, each with no wildcard i
 segment, no `..`, `~` or backslash, and sharing no path, under any expansion of either glob, with
 a file GUARD-05 names.
 
-**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:105-157`, `scripts/agent-harness/write-guard/approvals.mjs:163-208`
+**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:105-157`, `scripts/agent-harness/write-guard/approvals.mjs:163-213`
 
 #### Scenario: not JSON
 
@@ -305,7 +322,7 @@ a file GUARD-05 names.
 Each approval of a checkout SHALL grant only the files it lists, and a record that grants nothing
 SHALL leave every other approval of the checkout granting.
 
-**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:249-260`, `scripts/agent-harness/write-guard/approvals.mjs:279-282`, `scripts/agent-harness/write-guard/approvals.mjs:309-313`
+**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:254-265`, `scripts/agent-harness/write-guard/approvals.mjs:284-287`, `scripts/agent-harness/write-guard/approvals.mjs:314-318`
 
 #### Scenario: two approvals
 
@@ -328,7 +345,7 @@ bears on it: that no approval can cover the file; or the records of the checkout
 nothing, with why, the open approvals that do not list it, and the record of an open change that
 would cover it, written only on the owner's yes.
 
-**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:339-389`, `scripts/agent-harness/write-guard/reasons.mjs:70-72`, `scripts/agent-harness/write-guard/reasons.mjs:188-189`
+**Evidence:** `scripts/agent-harness/write-guard/approvals.mjs:338-388`, `scripts/agent-harness/write-guard/reasons.mjs:56-58`, `scripts/agent-harness/write-guard/reasons.mjs:174-175`
 
 #### Scenario: no approval in the checkout
 
@@ -364,7 +381,7 @@ would cover it, written only on the owner's yes.
 For a Bash or PowerShell command the guard cannot read, the write guard SHALL ask only when the
 command names a rule path no approval covers.
 
-**Evidence:** `scripts/agent-harness/write-guard/mentions.mjs:51-57`, `scripts/agent-harness/write-guard/reasons.mjs:188-189`
+**Evidence:** `scripts/agent-harness/write-guard/mentions.mjs:51-57`, `scripts/agent-harness/write-guard/reasons.mjs:174-175`
 
 #### Scenario: only listed files named
 
@@ -385,7 +402,7 @@ command names a rule path no approval covers.
 `pnpm write-guard:approval <path>` SHALL print the rule files a record grants and exit 0 when it
 grants, and SHALL print why it grants nothing and exit 1 otherwise.
 
-**Evidence:** `scripts/agent-harness/write-guard/approval-check.mjs:36-70`, `scripts/agent-harness/write-guard/approval-check.mjs:72-92`
+**Evidence:** `scripts/agent-harness/write-guard/approval-check.mjs:31-65`, `scripts/agent-harness/write-guard/approval-check.mjs:67-87`
 
 #### Scenario: a record that grants
 

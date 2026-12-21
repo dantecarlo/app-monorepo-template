@@ -124,15 +124,16 @@ describe('<Component />', () => {
   })
 })
 
-// ✅ Destructure inside each test()
+// ✅ Render and query inside each test()
 test('...', () => {
-  const { getByRole } = component // fresh reference
-  expect(getByRole('button')).toBeVisible()
+  render(<Component />)
+  expect(screen.getByRole('button')).toBeVisible()
 })
 ```
 
-`let component: RenderResult` at describe level is fine. Destructuring
-query results at describe level is not.
+`local/no-let` refuses the `let`, at describe level too. Render in each test, or
+in `beforeEach` when no test reads what `render` returns: `screen` reaches
+whatever is rendered.
 
 ---
 
@@ -182,10 +183,13 @@ describe('<ItemCard />', () => {
 import { axe } from 'vitest-axe'
 
 describe('<ItemCard />', () => {
-  test('renders correctly', () => { expect(component).toMatchSnapshot() })
+  test('renders correctly', () => {
+    const { container } = render(<ItemCard label="Item" />)
+    expect(container).toMatchSnapshot()
+  })
 
   test('has no accessibility violations', async () => {
-    const { container } = component
+    const { container } = render(<ItemCard label="Item" />)
     expect(await axe(container)).toHaveNoViolations()
   })
 

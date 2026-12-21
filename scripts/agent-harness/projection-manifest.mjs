@@ -12,35 +12,15 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { renderAdapterProjection } from './adapters.mjs'
+import { renderClaudeProjection } from './claude-projection.mjs'
+import { renderHooksProjection } from './hooks-projection.mjs'
 import {
-  CLAUDE_AGENTS_DIRECTORY,
-  renderClaudeProjection
-} from './claude-projection.mjs'
-import {
-  CLAUDE_SETTINGS,
-  renderHooksProjection
-} from './hooks-projection.mjs'
-
-// Directories a generator OWNS. Everything inside is compared as a complete
-// tree, so a stray file nobody renders is drift the same way a missing one is.
-// A target whose outputs sit beside files this harness does not own (`.github/`
-// holds workflows too) is scoped to its own subdirectory instead.
-const OWNED_DIRECTORIES = [
-  { directory: CLAUDE_AGENTS_DIRECTORY, extension: '.md' },
-  { directory: '.opencode/agents', extension: '.md' },
-  { directory: '.codex/agents', extension: '.toml' },
-  { directory: '.github/agents', extension: '.md' }
-]
-const SINGLE_FILE_OUTPUTS = [
-  'opencode.json',
-  '.codex/config.toml',
-  CLAUDE_SETTINGS
-]
-
-export const MANIFEST_PATH = '.agents/projection-manifest.json'
-
-const GENERATED_BY = 'scripts/agent-harness/generate.mjs'
-const JSON_INDENT = 2
+  GENERATED_BY,
+  JSON_INDENT,
+  OWNED_DIRECTORIES,
+  SINGLE_FILE_OUTPUTS
+} from './projection-manifest.constant.mjs'
+export { MANIFEST_PATH } from './projection-manifest.constant.mjs'
 
 const sha256 = ({ value }) =>
   createHash('sha256').update(value).digest('hex')

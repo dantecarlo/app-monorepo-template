@@ -11,32 +11,27 @@
 // and complex keys are not resolved: their text is read as written.
 // ---------------------------------------------------------------------------
 
-const NOT_FOUND = -1
-const FIRST_LINE = 1
-const NO_COLUMN = -1
-const LINE_BREAK = /\r?\n/u
-
-// The reader's grammar: a list item, a key (bare or quoted) and its rest, a
-// YAML comment (a `#` that opens the text or follows a space), a quoted
-// scalar, a block scalar indicator and a document marker.
-const INDENT = /^ */u
-const ITEM = /^-(?: +|$)/u
-const KEY =
-  /^(?<key>"[^"]*"|'[^']*'|[^\s"'#?:[\]{},&*!|>%@`][^:#]*?)\s*:(?: +(?<rest>.*)|$)/u
-const COMMENT = /(?:^|\s+)#.*$/u
-const QUOTED = /^(?<quote>["'])(?<inner>.*)\k<quote>$/su
-const BLOCK_SCALAR = /^[|>][-+\d]*$/u
-const DOCUMENT_MARKER = /^(?:---|\.\.\.)\s*$/u
-const OPENERS = new Set(['[', '{'])
-const CLOSERS = new Set([']', '}'])
-const FLOW_MAPPING = /^\{(?<body>.*)\}$/su
-const FLOW_SEQUENCE = /^\[(?<body>.*)\]$/su
-const ENTRY_SEPARATOR = ','
-const PAIR_SEPARATOR = /:\s+|:$/u
-// A quoted scalar or an expression: text whose brackets and commas are not
-// flow syntax. A flow token is one of those, or any one character.
-const OPAQUE = /"[^"]*"|'[^']*'|\$\{\{.*?\}\}/gsu
-const FLOW_TOKEN = /"[^"]*"|'[^']*'|\$\{\{.*?\}\}|[\s\S]/gsu
+import {
+  BLOCK_SCALAR,
+  CLOSERS,
+  COMMENT,
+  DOCUMENT_MARKER,
+  ENTRY_SEPARATOR,
+  FIRST_LINE,
+  FLOW_MAPPING,
+  FLOW_SEQUENCE,
+  FLOW_TOKEN,
+  INDENT,
+  ITEM,
+  KEY,
+  LINE_BREAK,
+  NOT_FOUND,
+  NO_COLUMN,
+  OPAQUE,
+  OPENERS,
+  PAIR_SEPARATOR,
+  QUOTED
+} from './workflow-yaml.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // The reader: a workflow's text as a tree of keys and list items.
@@ -71,15 +66,13 @@ const flowDepthOf = ({ text }) =>
 // it nests another collection. Quotes and expressions are kept whole.
 const flowEntriesOf = ({ body }) => {
   if (body.trim() === '') return []
+  const tokens = [...body.matchAll(FLOW_TOKEN)].map(([token]) => token)
+  if (tokens.some((token) => OPENERS.has(token))) return null
   const entries = ['']
-  for (const [token] of body.matchAll(FLOW_TOKEN)) {
-    if (OPENERS.has(token)) return null
-    if (token === ENTRY_SEPARATOR) {
-      entries.push('')
-    } else {
-      entries[entries.length - FIRST_LINE] += token
-    }
-  }
+  tokens.forEach((token) => {
+    if (token === ENTRY_SEPARATOR) entries.push('')
+    else entries[entries.length - 1] += token
+  })
   return entries.map((entry) => entry.trim())
 }
 
@@ -101,22 +94,24 @@ const isEmptyKey = ({ node }) =>
 // its column or deeper; an item closes those deeper, and a sibling item, but
 // stays under an empty key at its own column (`steps:` then `- run:`).
 const parentFor = ({ column, item, stack }) => {
-  const closes = (top) =>
+  const closes = ({ top }) =>
     item
       ? top.column > column ||
         (top.column === column && !isEmptyKey({ node: top }))
       : top.column >= column
-  while (stack.length > 1 && closes(stack.at(NOT_FOUND))) stack.pop()
-  return stack.at(NOT_FOUND)
+  // The root, the first entry, is never closed.
+  const open = stack.findLastIndex(
+    (top, at) => at === 0 || !closes({ top })
+  )
+  stack.splice(open + 1)
+  return stack[open]
 }
 
 export const readWorkflow = ({ text }) => {
   const root = nodeAt({ column: NO_COLUMN, line: 0 })
   const stack = [root]
   const unread = []
-  let open = null
-  let last = null
-  let flowDepth = 0
+  const scan = { flowDepth: 0, last: null, open: null }
 
   const addKey = ({ column, key, line, rest }) => {
     const node = nodeAt({ column, key: unquote({ text: key }), line })
@@ -125,34 +120,34 @@ export const readWorkflow = ({ text }) => {
     const value = withoutComment({ text: rest ?? '' })
     if (BLOCK_SCALAR.test(value)) {
       node.block = []
-      open = node
+      scan.open = node
     } else if (value !== '') {
       node.rawLines.push({ line, text: rest })
-      flowDepth = flowDepthOf({ text: rest })
+      scan.flowDepth = flowDepthOf({ text: rest })
     }
-    last = node
+    scan.last = node
   }
 
   text.split(LINE_BREAK).forEach((source, index) => {
     const line = index + FIRST_LINE
     const column = source.match(INDENT)[0].length
     const content = source.slice(column)
-    if (open) {
-      if (content.trim() === '' || column > open.column) {
-        open.block.push({ line, text: source })
+    if (scan.open) {
+      if (content.trim() === '' || column > scan.open.column) {
+        scan.open.block.push({ line, text: source })
         return
       }
-      open = null
+      scan.open = null
     }
     if (withoutComment({ text: content }) === '') return
     if (DOCUMENT_MARKER.test(source)) return
     const continues =
-      last !== null &&
-      last.rawLines.length > 0 &&
-      (flowDepth > 0 || column > last.column)
+      scan.last !== null &&
+      scan.last.rawLines.length > 0 &&
+      (scan.flowDepth > 0 || column > scan.last.column)
     if (continues) {
-      last.rawLines.push({ line, text: source })
-      flowDepth += flowDepthOf({ text: source })
+      scan.last.rawLines.push({ line, text: source })
+      scan.flowDepth += flowDepthOf({ text: source })
       return
     }
     const item = content.match(ITEM)
@@ -161,14 +156,14 @@ export const readWorkflow = ({ text }) => {
       node.contentColumn = column + item[0].length
       parentFor({ column, item: true, stack }).children.push(node)
       stack.push(node)
-      last = node
+      scan.last = node
       const rest = content.slice(item[0].length)
       const key = rest.match(KEY)
       if (key) {
         addKey({ column: node.contentColumn, line, ...key.groups })
       } else if (withoutComment({ text: rest }) !== '') {
         node.rawLines.push({ line, text: rest })
-        flowDepth = flowDepthOf({ text: rest })
+        scan.flowDepth = flowDepthOf({ text: rest })
       }
       return
     }

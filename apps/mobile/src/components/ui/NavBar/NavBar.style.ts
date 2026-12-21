@@ -1,11 +1,11 @@
-import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const NAV_BAR_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const navBarStyles = createThemedStyles({
+  build: ({ palette }) => ({
     blur: {
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       bottom: 0,
       left: 0,
       position: 'absolute',
@@ -14,18 +14,18 @@ export const NAV_BAR_STYLES = createThemedStyles({
     },
     item: {
       alignItems: 'center',
-      gap: spacing.xs,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm
+      gap: SPACING.xs,
+      paddingHorizontal: SPACING.md,
+      paddingVertical: SPACING.sm
     },
     label: {
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.caption.size,
-      lineHeight: fontSize.caption.lineHeight
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.caption.size,
+      lineHeight: FONT_SIZE.caption.lineHeight
     },
     overlay: {
       backgroundColor: palette.glass.fill,
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       bottom: 0,
       left: 0,
       position: 'absolute',
@@ -35,12 +35,12 @@ export const NAV_BAR_STYLES = createThemedStyles({
     pill: {
       alignItems: 'center',
       borderColor: palette.glass.stroke,
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       borderWidth: 1,
       flexDirection: 'row',
       overflow: 'hidden',
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs
+      paddingHorizontal: SPACING.sm,
+      paddingVertical: SPACING.xs
     }
   })
 })

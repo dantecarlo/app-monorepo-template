@@ -1,17 +1,18 @@
-import { DEFAULT_THEME, ThemeEnum, type ThemeEnumType } from '@app/tokens'
+import { DEFAULT_THEME, THEME, type ThemeEnumType } from '@app/tokens'
 import { Appearance } from 'react-native'
 
 import { keyValueStorage } from '@/lib/storage'
 import { applyTheme } from '@/lib/theme/colorScheme.adapter'
+import { THEME_STORAGE_KEY } from '@/lib/theme/theme.constant'
+import type {
+  IGetSafeThemeParams,
+  ISetThemeParams
+} from '@/lib/theme/theme.type'
 
-const THEME_STORAGE_KEY = 'app.theme'
-
-export const getSafeTheme = (
-  value: string | null | undefined
-): ThemeEnumType =>
-  value === ThemeEnum.LIGHT || value === ThemeEnum.DARK
-    ? value
-    : DEFAULT_THEME
+export const getSafeTheme = ({
+  value
+}: IGetSafeThemeParams): ThemeEnumType =>
+  value === THEME.LIGHT || value === THEME.DARK ? value : DEFAULT_THEME
 
 /**
  * Persist + apply a theme. Mirrors the i18n setLanguage contract: writes
@@ -19,7 +20,9 @@ export const getSafeTheme = (
  * live color scheme through applyTheme (which also flips useThemeTokens
  * consumers).
  */
-export const setTheme = async (theme: ThemeEnumType): Promise<void> => {
+export const setTheme = async ({
+  theme
+}: ISetThemeParams): Promise<void> => {
   await keyValueStorage.setItem({ key: THEME_STORAGE_KEY, value: theme })
   applyTheme({ theme })
 }
@@ -29,14 +32,14 @@ const resolveInitialTheme = async (): Promise<ThemeEnumType> => {
     const stored = await keyValueStorage.getItem({
       key: THEME_STORAGE_KEY
     })
-    if (stored === ThemeEnum.LIGHT || stored === ThemeEnum.DARK) {
+    if (stored === THEME.LIGHT || stored === THEME.DARK) {
       return stored
     }
   } catch {
     // The device storage is unavailable — fall through to the device
     // appearance.
   }
-  return getSafeTheme(Appearance.getColorScheme())
+  return getSafeTheme({ value: Appearance.getColorScheme() })
 }
 
 // Side-effect init: resolve stored → device appearance → default and apply it

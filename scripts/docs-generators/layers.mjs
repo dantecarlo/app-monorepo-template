@@ -5,7 +5,8 @@
 // alone, .agents/contracts/architecture.json.
 //
 // Two blocks, each written in whichever of its documents holds its markers:
-// `layers/tree`, one line per layer with what it holds, and `layers/matrix`,
+// `layers/tree`, one line per layer with what it holds and the one helper each
+// of its blocks or hooks may hold (ARCH-11), and `layers/matrix`,
 // one row per layer with the layers it may import through `@/` and how far
 // it reaches its own layer. verify:architecture runs the same blocks over
 // these documents, so a doc that differs from the contract fails both it and
@@ -14,42 +15,48 @@
 
 import { readArchitecture } from '../../eslint-local-rules/architecture.detect.mjs'
 import { renderTable, renderTree } from './render.mjs'
+import {
+  CONTRACT_FILE,
+  CONTRACT_TOKEN,
+  EVERY_LAYER,
+  FENCE_CLOSE,
+  FENCE_OPEN,
+  LAYERS_DOCUMENTS,
+  LAYERS_ID,
+  LAYER_MATRIX_BLOCK,
+  LAYER_TREE_BLOCK,
+  MATRIX_HEADER,
+  NONE,
+  OWN_SCOPE,
+  SRC
+} from './layers.constant.mjs'
+export {
+  LAYERS_DOCUMENTS,
+  LAYERS_ID,
+  LAYER_MATRIX_BLOCK,
+  LAYER_TREE_BLOCK
+} from './layers.constant.mjs'
 
-export const LAYERS_ID = 'layers'
-export const LAYER_TREE_BLOCK = `${LAYERS_ID}/tree`
-export const LAYER_MATRIX_BLOCK = `${LAYERS_ID}/matrix`
-export const LAYERS_DOCUMENTS = Object.freeze([
-  'docs/architecture/web.md',
-  'docs/architecture/mobile.md',
-  'docs/architecture/shared.md',
-  '.claude/skills/arch/SKILL.md'
-])
+const ticked = (/** @type {{ text: string }} */ { text }) => `\`${text}\``
 
-const CONTRACT_FILE = '.agents/contracts/architecture.json'
-const SRC = 'src'
-const EVERY_LAYER = '*'
-const NONE = '—'
-const FENCE_OPEN = '```text'
-const FENCE_CLOSE = '```'
-const MATRIX_HEADER = Object.freeze([
-  'Layer',
-  'Folder',
-  'May import through `@/`',
-  'Its own layer'
-])
-// How far a file reaches its own layer, by the contract's `own` value.
-const OWN_SCOPE = Object.freeze({
-  any: 'any file of it',
-  block: 'its own block only',
-  none: 'none'
-})
-
-const ticked = (/** @type {string} */ text) => `\`${text}\``
-
-const importsOf = (/** @type {string[]} */ imports) => {
+const importsOf = (/** @type {{ imports: string[] }} */ { imports }) => {
   if (imports.includes(EVERY_LAYER)) return 'every layer'
   if (imports.length === 0) return NONE
-  return imports.map(ticked).join(', ')
+  return imports.map((text) => ticked({ text })).join(', ')
+}
+
+// What a layer holds, and the one helper of each block or hook in it.
+const noteOf = (
+  /** @type {{ block?: any, helper?: string, holds: string }} */ {
+    block,
+    helper,
+    holds
+  }
+) => {
+  const name = block ? block.helper : helper
+  return name
+    ? `${holds}; one helper per ${block ? 'block' : 'hook'}, ${name.replace(CONTRACT_TOKEN, '<$<token>>')}`
+    : holds
 }
 
 /**
@@ -61,8 +68,8 @@ export const layerBlocks = ({ contract }) => {
   const tree = renderTree({
     entries: [
       { path: `${SRC}/` },
-      ...contract.layers.map(({ folder, holds }) => ({
-        note: holds,
+      ...contract.layers.map(({ block, folder, helper, holds }) => ({
+        note: noteOf({ block, helper, holds }),
         path: `${SRC}/${folder}/`
       }))
     ]
@@ -70,9 +77,9 @@ export const layerBlocks = ({ contract }) => {
   const matrix = renderTable({
     header: [...MATRIX_HEADER],
     rows: contract.layers.map(({ folder, id, imports = [], own }) => [
-      ticked(id),
-      ticked(`${SRC}/${folder}/`),
-      importsOf(imports),
+      ticked({ text: id }),
+      ticked({ text: `${SRC}/${folder}/` }),
+      importsOf({ imports }),
       OWN_SCOPE[/** @type {keyof typeof OWN_SCOPE} */ (own)] ?? own
     ])
   })

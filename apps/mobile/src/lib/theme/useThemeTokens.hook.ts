@@ -1,9 +1,4 @@
-import {
-  DEFAULT_THEME,
-  ThemeEnum,
-  ThemeEnumType,
-  themes
-} from '@app/tokens'
+import { DEFAULT_THEME, THEME, ThemeEnumType, THEMES } from '@app/tokens'
 import { useColorScheme } from 'nativewind'
 
 import type { IUseThemeTokensResult } from '@/lib/theme/useThemeTokens.type'
@@ -17,7 +12,7 @@ import type { IUseThemeTokensResult } from '@/lib/theme/useThemeTokens.type'
 export const useThemeTokens = (): IUseThemeTokensResult => {
   const { colorScheme } = useColorScheme()
   const theme: ThemeEnumType =
-    colorScheme === ThemeEnum.LIGHT ? ThemeEnum.LIGHT : DEFAULT_THEME
+    colorScheme === THEME.LIGHT ? THEME.LIGHT : DEFAULT_THEME
 
-  return { colors: themes[theme], theme }
+  return { colors: THEMES[theme], theme }
 }

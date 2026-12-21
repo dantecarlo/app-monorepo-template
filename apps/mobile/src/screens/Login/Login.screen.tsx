@@ -17,38 +17,42 @@ export const LoginScreen = () => {
 
   return (
     <AuthTemplate
-      brandLabel={t('app.name')}
+      brandLabel={t({ key: 'app.name' })}
       fields={[
         {
           helperText:
-            errors.email === undefined ? undefined : t(errors.email),
+            errors.email === undefined
+              ? undefined
+              : t({ key: errors.email }),
           id: 'email',
           isError: errors.email !== undefined,
           kind: AuthFieldKindEnum.EMAIL,
-          label: t('auth.login.emailLabel'),
+          label: t({ key: 'auth.login.emailLabel' }),
           onChangeValue: onEmailChange,
-          placeholder: t('auth.login.emailPlaceholder'),
+          placeholder: t({ key: 'auth.login.emailPlaceholder' }),
           value: values.email
         },
         {
           helperText:
-            errors.password === undefined ? undefined : t(errors.password),
+            errors.password === undefined
+              ? undefined
+              : t({ key: errors.password }),
           id: 'password',
           isError: errors.password !== undefined,
           kind: AuthFieldKindEnum.PASSWORD,
-          label: t('auth.login.passwordLabel'),
+          label: t({ key: 'auth.login.passwordLabel' }),
           onChangeValue: onPasswordChange,
-          placeholder: t('auth.login.passwordPlaceholder'),
+          placeholder: t({ key: 'auth.login.passwordPlaceholder' }),
           value: values.password
         }
       ]}
-      hidePasswordLabel={t('auth.login.hidePassword')}
+      hidePasswordLabel={t({ key: 'auth.login.hidePassword' })}
       isSubmitting={isSubmitting}
       onSubmit={onSubmit}
-      showPasswordLabel={t('auth.login.showPassword')}
-      submitLabel={t('auth.login.cta')}
-      subtitle={t('auth.login.subtitle')}
-      title={t('auth.login.title')}
+      showPasswordLabel={t({ key: 'auth.login.showPassword' })}
+      submitLabel={t({ key: 'auth.login.cta' })}
+      subtitle={t({ key: 'auth.login.subtitle' })}
+      title={t({ key: 'auth.login.title' })}
     />
   )
 }

@@ -36,6 +36,15 @@ import {
 import { registerLayerImportsCases } from './layer-imports.cases.mjs'
 import localRules from './index.mjs'
 import { registerNoDynamicInnerHtmlCases } from './no-dynamic-inner-html.cases.mjs'
+import { registerNoInlineDirectiveCases } from './no-inline-directive.cases.mjs'
+import { registerNoJsxSpreadCases } from './no-jsx-spread.cases.mjs'
+import { registerNoLetCases } from './no-let.cases.mjs'
+import { registerNoLoopCases } from './no-loop.cases.mjs'
+import { registerConstantRulesCases } from './constant-rules.cases.mjs'
+import { registerHardeningCases } from './hardening.cases.mjs'
+import { registerScaffoldCases } from './scaffolds.cases.mjs'
+import { registerTypeAndTitleCases } from './type-and-title.cases.mjs'
+import { registerSingleObjectParamsCases } from './single-object-params.cases.mjs'
 import { toSrcAlias } from './package-src-alias.detect.mjs'
 import {
   FILE_KIND,
@@ -65,7 +74,7 @@ const { rules } = localRules
 // spelled apart from any import text: the prune check of the supabase
 // capability (packages/tooling/src/prune-boundary.mjs) reads every
 // `from '…'` of the repository, strings included.
-const BACKEND_SDK = ['@supabase', 'supabase-js'].join('/')
+const backendSdk = ['@supabase', 'supabase-js'].join('/')
 
 const invalid = ({ code, errors, name }) => ({
   code,
@@ -88,7 +97,7 @@ ruleTester.run('core-import-boundary', rules['core-import-boundary'], {
       errors: ['vendorInCore']
     }),
     invalid({
-      code: `import { createClient } from '${BACKEND_SDK}'`,
+      code: `import { createClient } from '${backendSdk}'`,
       errors: ['vendorInCore'],
       name: 'a vendor SDK import is refused in core'
     }),
@@ -141,7 +150,7 @@ const EXPECTED_IMPORTS = {
   tokens: SRC_IMPORTS
 }
 
-for (const [name, expected] of Object.entries(EXPECTED_IMPORTS)) {
+Object.entries(EXPECTED_IMPORTS).forEach(([name, expected]) => {
   test(`${name} maps its #src imports into its own src only`, () => {
     const manifest = JSON.parse(
       readFileSync(
@@ -152,12 +161,12 @@ for (const [name, expected] of Object.entries(EXPECTED_IMPORTS)) {
 
     assert.deepEqual(manifest.imports, expected)
   })
-}
+})
 
 // The packages on disk the rule resolves against: each template package with
 // the "imports" map the test above pins, and `shadow`, whose exact, null and
 // conditional entries win over `#src/*` for some specifiers.
-const SRC_ALIAS_FIXTURE = mkdtempSync(join(tmpdir(), 'package-src-alias-'))
+const srcAliasFixture = mkdtempSync(join(tmpdir(), 'package-src-alias-'))
 const FIXTURE_MANIFESTS = {
   ...EXPECTED_IMPORTS,
   shadow: {
@@ -181,7 +190,7 @@ const FIXTURE_SOURCES = {
   tokens: ['a.helper.ts', 'tokens.constant.ts']
 }
 const writeFixture = ({ content = '', path }) => {
-  const file = join(SRC_ALIAS_FIXTURE, path)
+  const file = join(srcAliasFixture, path)
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, content)
 }
@@ -196,12 +205,12 @@ Object.entries(FIXTURE_SOURCES).forEach(([name, files]) =>
     writeFixture({ path: join('packages', name, 'src', file) })
   )
 )
-after(() => rmSync(SRC_ALIAS_FIXTURE, { recursive: true }))
+after(() => rmSync(srcAliasFixture, { recursive: true }))
 
 // Absolute paths as ESLint hands them to the rule; the fix depends on the
 // file's path and the files beside it, never on the folder ESLint runs from.
 const inPackage = ({ name, file }) =>
-  join(SRC_ALIAS_FIXTURE, 'packages', name, 'src', file)
+  join(srcAliasFixture, 'packages', name, 'src', file)
 
 const fixed = ({ code, filename, output }) => ({
   code,
@@ -331,7 +340,7 @@ ruleTester.run('package-src-alias', rules['package-src-alias'], {
       filename: inPackage({ file: 'a.adapter.ts', name: 'supabase' })
     },
     {
-      code: `import { createClient } from '${BACKEND_SDK}'`,
+      code: `import { createClient } from '${backendSdk}'`,
       filename: inPackage({ file: 'a.adapter.ts', name: 'supabase' })
     },
     {
@@ -354,7 +363,7 @@ test('the #src/ resolver judges own paths only, from the file it reads', () => {
   assert.equal(toSrcAlias({ filename: file, source: '@app/core' }), null)
   assert.deepEqual(
     toSrcAlias({
-      filename: join(SRC_ALIAS_FIXTURE, 'apps/web/src/lib/x.helper.ts'),
+      filename: join(srcAliasFixture, 'apps/web/src/lib/x.helper.ts'),
       source: './y.helper'
     }),
     { alias: null }
@@ -404,39 +413,6 @@ test('the #src/ resolver reads each package map once per run', () => {
   const second = toSrcAlias({ filename, source: './a.helper' })
   assert.deepEqual(first, { alias: '#src/a.helper' })
   assert.deepEqual(second, first)
-})
-
-ruleTester.run('suffix-contract', rules['suffix-contract'], {
-  invalid: [
-    invalid({
-      code: 'export interface IButtonProps { label: string }',
-      errors: ['typeInView']
-    }),
-    invalid({
-      code: 'type StateType = "idle" | "busy"',
-      errors: ['typeInView']
-    }),
-    invalid({
-      code: 'export enum ToneEnum { Calm = "calm" }',
-      errors: ['typeInView']
-    }),
-    invalid({
-      code: 'export const MAX_RETRY = 3',
-      errors: ['constInView']
-    }),
-    invalid({
-      code: 'const DEFAULT_LIMIT = 50, _PRIVATE_KEY = "k"',
-      errors: ['constInView', 'constInView']
-    })
-  ],
-  valid: [
-    'export const useItems = () => ({ items: [] })',
-    'export const Button = () => null',
-    'const helperValue = 3',
-    'let MUTABLE_FLAG = false',
-    'const useLocal = () => { const LIMIT = 2; return LIMIT }',
-    'const build = () => { interface ILocal { id: string }; return {} as ILocal }'
-  ]
 })
 
 ruleTester.run('pure-domain-adapter', rules['pure-domain-adapter'], {
@@ -569,7 +545,7 @@ test('a provider file is judged as a view', async () => {
   })
   assert.deepEqual(
     [...new Set(messages.map(({ ruleId }) => ruleId))].sort(),
-    ['local/suffix-contract', 'no-restricted-syntax']
+    ['local/type-placement', 'no-restricted-syntax']
   )
 })
 
@@ -854,7 +830,7 @@ describe('style pillar scope', () => {
         'apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.style.ts',
         'apps/web/src/screens/Login/Login.constant.ts',
         'apps/mobile/src/app/__tests__/index.test.tsx'
-      ].map((path) => positionsOnlyScope(path)?.kind ?? null),
+      ].map((filename) => positionsOnlyScope({ filename })?.kind ?? null),
       [
         FILE_KIND.STYLE,
         FILE_KIND.VIEW,
@@ -879,7 +855,7 @@ describe('style pillar scope', () => {
         'apps/web/src/screens/Login/Login.constant.ts',
         'apps/web/src/test/test.helper.ts',
         'packages/tokens/src/tokens.constant.ts'
-      ].map((path) => tokenValuesScope(path)?.path ?? null),
+      ].map((filename) => tokenValuesScope({ filename })?.path ?? null),
       [
         'apps/web/src/components/ui/Button/Button.style.ts',
         'apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.style.ts',
@@ -897,12 +873,14 @@ describe('style pillar scope', () => {
 
     assert.deepEqual(
       {
-        kitOutsideUi: paths.map((path) => isOutsideUiKit(path)),
+        kitOutsideUi: paths.map((path) =>
+          isOutsideUiKit({ filename: path })
+        ),
         positionsOnly: paths.map(
-          (path) => positionsOnlyScope(path)?.kind ?? null
+          (filename) => positionsOnlyScope({ filename })?.kind ?? null
         ),
         tokenValues: paths.map(
-          (path) => tokenValuesScope(path)?.path ?? null
+          (filename) => tokenValuesScope({ filename })?.path ?? null
         )
       },
       {
@@ -1049,3 +1027,13 @@ registerAnalyticsPropertyCases()
 // Markup from data (code-standards §21): a dangerouslySetInnerHTML built only
 // from literals and constants.
 registerNoDynamicInnerHtmlCases()
+
+registerNoInlineDirectiveCases()
+registerNoLetCases()
+registerNoLoopCases()
+registerConstantRulesCases()
+registerTypeAndTitleCases()
+registerSingleObjectParamsCases()
+registerNoJsxSpreadCases()
+registerHardeningCases()
+registerScaffoldCases()

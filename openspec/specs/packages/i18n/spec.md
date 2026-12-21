@@ -3,13 +3,13 @@
 > **Governs:** `packages/i18n/src`
 > **ID prefix:** `I18N`
 > **Derived from:** `docs/code-standards.md`, `docs/architecture/shared.md`
-> **Verified against the code:** 2026-12-04 at `ff524ef5`
+> **Verified against the code:** 2026-12-19 at `4f5017ed`
 
 ## Purpose
 
 The i18n package owns the shared English and Spanish catalogs and their key parity, the language
 constants (the supported, default and fallback languages and the formatting locale), the
-resources map, APP_NAME and IAppTranslator, the translator type both apps implement with its key
+RESOURCES map, APP_NAME and IAppTranslator, the translator type both apps implement with its key
 type taken from the English catalog. It holds no translation runtime: apps/web implements the
 translator over next-intl and apps/mobile over react-i18next, each in its lib/i18n, and the
 message keys it must carry come from the service-error map of packages/core.
@@ -18,14 +18,14 @@ message keys it must carry come from the service-error map of packages/core.
 
 ### Requirement: I18N-01 — Every catalog holds the same keys
 
-The i18n package SHALL hold, in resources, a catalog for every supported language, and SHALL keep
+The i18n package SHALL hold, in RESOURCES, a catalog for every supported language, and SHALL keep
 every catalog on one identical set of dot-separated leaf keys.
 
-**Evidence:** `packages/i18n/src/locales/__tests__/resources.constant.test.ts:44`, `packages/i18n/src/locales/__tests__/resources.constant.test.ts:58`, `packages/i18n/src/locales/resources.constant.ts:10-13`, `packages/i18n/src/locales/en.json:1`, `packages/i18n/src/locales/es.json:1`
+**Evidence:** `packages/i18n/src/locales/__tests__/resources.constant.test.ts:42`, `packages/i18n/src/locales/__tests__/resources.constant.test.ts:56`, `packages/i18n/src/locales/resources.constant.ts:10-13`, `packages/i18n/src/locales/en.json:1`, `packages/i18n/src/locales/es.json:1`
 
 #### Scenario: a key is added to one catalog only
 
-- **GIVEN** every catalog of resources
+- **GIVEN** every catalog of RESOURCES
 - **WHEN** the leaf key paths of each are compared with those of every other
 - **THEN** no catalog lacks a key another holds, so a key present in one catalog alone fails the suite and names that key
 - **Test:** `packages/i18n/src/locales/__tests__/resources.constant.test.ts` › "every catalog holds every key another catalog has"
@@ -33,15 +33,15 @@ every catalog on one identical set of dot-separated leaf keys.
 #### Scenario: a supported language has no catalog
 
 - **GIVEN** the supported languages
-- **WHEN** resources is read for each
+- **WHEN** RESOURCES is read for each
 - **THEN** each one has a catalog
 - **Test:** `packages/i18n/src/locales/__tests__/resources.constant.test.ts` › "holds a catalog for every supported language"
 
 ### Requirement: I18N-02 — English and Spanish are the supported languages
 
-The i18n package SHALL support exactly two languages, en and es, listed in that order in SUPPORTED_LANGUAGES and named by LanguageEnum.
+The i18n package SHALL support exactly two languages, en and es, listed in that order in SUPPORTED_LANGUAGES and named by LANGUAGE.
 
-**Evidence:** `packages/i18n/src/locales/i18n.constant.ts:3`, `packages/i18n/src/locales/i18n.constant.ts:14`
+**Evidence:** `packages/i18n/src/locales/i18n.constant.ts:1`, `packages/i18n/src/locales/i18n.constant.ts:9`
 
 #### Scenario: an app lists the languages it offers
 
@@ -54,7 +54,7 @@ The i18n package SHALL support exactly two languages, en and es, listed in that 
 
 The i18n package SHALL name English (en) as both the default language and the fallback language.
 
-**Evidence:** `packages/i18n/src/locales/i18n.constant.ts:11`, `packages/i18n/src/locales/i18n.constant.ts:12`
+**Evidence:** `packages/i18n/src/locales/i18n.constant.ts:6`, `packages/i18n/src/locales/i18n.constant.ts:7`
 
 #### Scenario: no language is chosen
 
@@ -67,7 +67,7 @@ The i18n package SHALL name English (en) as both the default language and the fa
 
 The i18n package SHALL name en-US as the formatting locale.
 
-**Evidence:** `packages/i18n/src/locales/i18n.constant.ts:13`
+**Evidence:** `packages/i18n/src/locales/i18n.constant.ts:8`
 
 #### Scenario: an app formats a value
 
@@ -78,16 +78,16 @@ The i18n package SHALL name en-US as the formatting locale.
 
 ### Requirement: I18N-05 — Resources map each language to its catalog
 
-The i18n package SHALL expose a resources map whose en and es entries each hold that language's catalog under a translation key.
+The i18n package SHALL expose RESOURCES, a map whose en and es entries each hold that language's catalog under a translation key.
 
 **Evidence:** `packages/i18n/src/locales/resources.constant.ts:10`, `packages/i18n/src/locales/resources.constant.ts:11`, `packages/i18n/src/locales/resources.constant.ts:12`
 
 #### Scenario: an app loads the messages of a language
 
 - **GIVEN** an i18n adapter in an app
-- **WHEN** it reads the resources entry of a supported language
+- **WHEN** it reads the RESOURCES entry of a supported language
 - **THEN** the translation key holds that language's catalog
-- **Test:** Not covered — no test in this package reads resources; the web request config test reads it only through the app
+- **Test:** Not covered — no test in this package reads RESOURCES; the web request config test reads it only through the app
 
 ### Requirement: I18N-06 — APP_NAME is the English catalog's app name
 
@@ -113,7 +113,7 @@ The i18n package SHALL define, in every catalog, the five keys the service-error
 - **GIVEN** an AppError whose message key comes from the packages/core service-error map
 - **WHEN** an app translates that key
 - **THEN** both catalogs hold a value for it
-- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:755` records that check as not built
+- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:912` records that check as not built
 
 ### Requirement: I18N-08 — Interpolations are single-brace ICU arguments
 
@@ -126,35 +126,35 @@ The i18n package SHALL write every interpolated value as a single-brace ICU argu
 - **GIVEN** a catalog value with an argument
 - **WHEN** an app formats it with that argument
 - **THEN** the argument is written in single braces, in both catalogs
-- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:657` records brace balance as not enforced
+- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:814` records brace balance as not enforced
 
 <!-- region template-maintainer -->
 
 ### Requirement: I18N-09 — The translation key type is the default language's catalog shape
 
 The i18n package SHALL type a locale resource's translation as the shape of the English catalog,
-the catalog of the default language, and SHALL type every entry of resources as a locale
+the catalog of the default language, and SHALL type every entry of RESOURCES as a locale
 resource, so that a catalog lacking a key of the English one fails the type check.
 
-**Evidence:** `packages/i18n/src/locales/i18n.constant.ts:1`, `packages/i18n/src/locales/i18n.constant.ts:24`, `packages/i18n/src/locales/i18n.constant.ts:26-28`, `packages/i18n/src/locales/resources.constant.ts:13`
+**Evidence:** `packages/i18n/src/locales/i18n.type.ts:1`, `packages/i18n/src/locales/i18n.type.ts:14`, `packages/i18n/src/locales/i18n.type.ts:16-18`, `packages/i18n/src/locales/resources.constant.ts:13`
 
 #### Scenario: the English catalog gains a key the Spanish one lacks
 
 - **GIVEN** a key added to the English catalog only
 - **WHEN** the package is type-checked
-- **THEN** the Spanish entry of resources is rejected for lacking it
+- **THEN** the Spanish entry of RESOURCES is rejected for lacking it
 - **Test:** Not covered — a type, checked by `pnpm --filter @app/i18n typecheck`; the verify report of `openspec/changes/archive/2026-11-15-i18n/` records that run against a catalog missing one key
 
 <!-- endregion template-maintainer -->
 
 ### Requirement: I18N-10 — The entry point exposes the language contract
 
-The i18n package SHALL expose from its entry point LanguageEnum, SUPPORTED_LANGUAGES,
-DEFAULT_LANGUAGE, FALLBACK_LANGUAGE, FORMATTING_LOCALE, resources and APP_NAME, and the types
-ILocaleResources, LanguageEnumType, SupportedLanguageType, IAppTranslator, TranslationKeyType and
+The i18n package SHALL expose from its entry point LANGUAGE, SUPPORTED_LANGUAGES,
+DEFAULT_LANGUAGE, FALLBACK_LANGUAGE, FORMATTING_LOCALE, RESOURCES and APP_NAME, and the types
+ILocaleResources, LanguageEnumType, SupportedLanguageType, IAppTranslator, ITranslateParams, TranslationKeyType and
 TranslationValuesType.
 
-**Evidence:** `packages/i18n/src/index.ts:1`, `packages/i18n/src/index.ts:6`, `packages/i18n/src/index.ts:13`, `packages/i18n/src/index.ts:14-18`
+**Evidence:** `packages/i18n/src/index.ts:1-7`, `packages/i18n/src/index.ts:8-12`, `packages/i18n/src/index.ts:13`, `packages/i18n/src/index.ts:14-19`
 
 #### Scenario: an app imports the package
 
@@ -178,7 +178,7 @@ The i18n package SHALL define, in every catalog, one message for each sign-in fa
 app names: auth.error.emailNotConfirmed, auth.error.invalidCredentials,
 auth.error.notConfigured and auth.error.rateLimited.
 
-**Evidence:** `packages/i18n/src/locales/en.json:21-26`, `packages/i18n/src/locales/es.json:21-26`, `apps/web/src/lib/auth/authGateway.constant.ts:14-22`
+**Evidence:** `packages/i18n/src/locales/en.json:21-26`, `packages/i18n/src/locales/es.json:21-26`, `apps/web/src/lib/auth/authGateway.constant.ts:8-16`
 
 #### Scenario: a rejected sign-in reaches the user
 
@@ -192,26 +192,34 @@ auth.error.notConfigured and auth.error.rateLimited.
 ### Requirement: I18N-12 — One translator type for both apps
 
 The i18n package SHALL define IAppTranslator, the translator both apps give their blocks, with no
-translation runtime in it: `t(key, values?)` returns the message of a key in the active language
-with its ICU arguments filled, `has(key)` tells whether the active catalog holds a string and
-narrows it to a key, and `locale` is the active supported language. A key is
-TranslationKeyType, a dot-separated path to a leaf of the English catalog, the catalog of the
-default language, so a path the catalog lacks and a namespace are not keys; the values are
-TranslationValuesType, the arguments by name, each a string or a number.
+translation runtime in it: `t({ key, params })` takes one object, ITranslateParams, and returns
+the message of `key` in the active language with its ICU arguments filled from `params`;
+`has(key)` tells whether the active catalog holds a string and narrows it to a key; and `locale`
+is the active supported language. A key is TranslationKeyType, a dot-separated path to a leaf of
+the English catalog, the catalog of the default language, so a path the catalog lacks and a
+namespace are not keys; `params` is TranslationValuesType, the arguments by name, each a string
+or a number, and may be left out.
 
-**Evidence:** `packages/i18n/src/translator/appTranslator.type.ts:8-18`, `packages/i18n/src/translator/appTranslator.type.ts:21-23`, `packages/i18n/src/translator/appTranslator.type.ts:29-36`, `packages/i18n/src/index.ts:14-18`
+**Evidence:** `packages/i18n/src/translator/appTranslator.type.ts:8-18`, `packages/i18n/src/translator/appTranslator.type.ts:21-23`, `packages/i18n/src/translator/appTranslator.type.ts:35-47`, `packages/i18n/src/index.ts:14-19`
 
 #### Scenario: a leaf of the English catalog
 
 - **GIVEN** a dot-separated path to a leaf of the English catalog, a numeric segment included
-- **WHEN** it is passed to `t` or typed as TranslationKeyType
+- **WHEN** it is passed to `t` as its `key` or typed as TranslationKeyType
 - **THEN** the type check accepts it
 - **Test:** `packages/i18n/src/translator/__tests__/appTranslator.type.test.ts` › "a key is a dot-separated path to a leaf of the English catalog"
+
+#### Scenario: one object
+
+- **GIVEN** IAppTranslator's `t`
+- **WHEN** its parameters are read
+- **THEN** it takes one ITranslateParams, `{ key, params? }`, and no positional argument
+- **Test:** `packages/i18n/src/translator/__tests__/appTranslator.type.test.ts` › "t takes one object, its key and its params"
 
 #### Scenario: a namespace or an unknown path
 
 - **GIVEN** the path of a namespace, which holds messages, and a path the catalog lacks
-- **WHEN** either is passed to `t`
+- **WHEN** either is passed to `t` as its `key`
 - **THEN** the type check refuses it
 - **Test:** `packages/i18n/src/translator/__tests__/appTranslator.type.test.ts` › "a namespace or a path the catalog lacks is not a key"
 
@@ -219,18 +227,18 @@ TranslationValuesType, the arguments by name, each a string or a number.
 
 - **GIVEN** a string, such as the message key of an AppError
 - **WHEN** `has` returns true for it
-- **THEN** the string is a TranslationKeyType inside that branch, and `t` accepts it
+- **THEN** the string is a TranslationKeyType inside that branch, and `t({ key })` accepts it
 - **Test:** `packages/i18n/src/translator/__tests__/appTranslator.type.test.ts` › "has narrows a string to a key"
 
 ## Open questions
 
-- **Q1** — `docs/code-standards.md:637` requires PascalCase namespace segments in catalog keys,
+- **Q1** — `docs/code-standards.md:791` requires PascalCase namespace segments in catalog keys,
   but the catalogs use camelCase ones (`packages/i18n/src/locales/en.json:17`).
 
 <!-- region template-maintainer -->
 
 - **Q2** — Closed on 2026-11-16 by `openspec/changes/archive/2026-11-15-i18n/`: the key type
   comes from the English catalog, the catalog of the default language, and types every entry of
-  resources (I18N-09).
+  RESOURCES (I18N-09).
 
 <!-- endregion template-maintainer -->

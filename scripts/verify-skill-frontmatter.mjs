@@ -32,47 +32,39 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
+import {
+  BLOCK_HEADER,
+  COMMENT_LINE,
+  DESCRIPTION_LIMIT,
+  DOUBLE_QUOTED,
+  FINDING_KIND,
+  FIRST_LINE,
+  FOLDED,
+  FRONTMATTER_FENCE,
+  HERE,
+  INDENT,
+  KEEP,
+  KEY_LINE,
+  LINE_BREAK,
+  LOCK_FILE,
+  MAPPING_INSIDE,
+  NOT_FOUND,
+  PLAIN_FORBIDDEN_START,
+  ROOT_FLAG,
+  SINGLE_QUOTED,
+  SKILLS_ROOT,
+  SKILL_FILE,
+  STRIP,
+  TAB_INDENT,
+  TRAILING_COMMENT,
+  TRIGGERS
+} from './verify-skill-frontmatter.constant.mjs'
+export { FINDING_KIND } from './verify-skill-frontmatter.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const FIRST_LINE = 1
-const FRONTMATTER_FENCE = '---'
-const LINE_BREAK = /\r?\n/u
-const SKILLS_ROOT = '.claude/skills'
-const SKILL_FILE = 'SKILL.md'
-const LOCK_FILE = '.claude/skills-lock.json'
-const DESCRIPTION_LIMIT = 1024
-const TRIGGERS = ['USE WHEN:', 'DO NOT USE:']
-
-const KEY_LINE = /^(?<key>[A-Za-z_][\w-]*):(?:[ \t]+(?<raw>.*))?$/u
-const BLOCK_HEADER = /^(?<style>[|>])(?<chomp>[-+]?)(?:\s+#.*)?$/u
-const COMMENT_LINE = /^\s*#/u
-const TRAILING_COMMENT = /\s+#.*$/u
-const INDENT = /^ */u
-const TAB_INDENT = /^ *\t/u
-const PLAIN_FORBIDDEN_START = /^[[\]{}&*!|>'"%@`,]/u
-const MAPPING_INSIDE = /:(?:\s|$)/u
-const DOUBLE_QUOTED = /^"(?<inner>.*)"$/u
-const SINGLE_QUOTED = /^'(?<inner>.*)'$/u
-const FOLDED = '>'
-const STRIP = '-'
-const KEEP = '+'
-const NESTED = Symbol('nested')
-
-export const FINDING_KIND = Object.freeze({
-  description: 'description',
-  frontmatter: 'frontmatter',
-  length: 'length',
-  lock: 'lock',
-  name: 'name',
-  parse: 'parse',
-  trigger: 'trigger'
-})
+const nested = Symbol('nested')
 
 class FrontmatterError extends Error {
   constructor({ line, reason }) {
@@ -166,18 +158,28 @@ const flowValue = ({ children, line, raw }) => {
   return plain
 }
 
+// For each line, where a value that starts on it ends: the next line that is
+// neither blank nor indented, or the end. Read once, from the last line up.
+const valueEndsOf = ({ lines }) => {
+  const ends = []
+  lines.reduceRight((end, line, at) => {
+    ends[at] = end
+    return isBlank({ line }) || /^\s/u.test(line) ? end : at
+  }, lines.length)
+  return ends
+}
+
 // Reads the lines between the fences into { key: value }, a value being a
 // string, null, or NESTED for an indented mapping or list it does not read.
 export const parseFrontmatter = ({ lines, offset = 0 }) => {
   const fields = {}
-  let index = 0
-  while (index < lines.length) {
-    const line = lines[index]
+  const ends = valueEndsOf({ lines })
+  // The next line to read: a key's value moves it past its own lines.
+  const walk = { next: 0 }
+  lines.forEach((line, index) => {
+    if (index < walk.next) return
     const number = offset + index + FIRST_LINE
-    if (isBlank({ line }) || COMMENT_LINE.test(line)) {
-      index += 1
-      continue
-    }
+    if (isBlank({ line }) || COMMENT_LINE.test(line)) return
     const match = line.match(KEY_LINE)
     if (!match)
       refuse({
@@ -188,19 +190,15 @@ export const parseFrontmatter = ({ lines, offset = 0 }) => {
     if (Object.hasOwn(fields, key))
       refuse({ line: number, reason: `the key ${key} appears twice` })
     const raw = (match.groups.raw ?? '').trim()
-    let end = index + 1
-    while (
-      end < lines.length &&
-      (isBlank({ line: lines[end] }) || /^\s/u.test(lines[end]))
-    ) {
-      if (TAB_INDENT.test(lines[end])) {
+    const end = ends[index]
+    lines.slice(index + 1, end).forEach((child, at) => {
+      if (TAB_INDENT.test(child)) {
         refuse({
-          line: offset + end + FIRST_LINE,
+          line: offset + index + 1 + at + FIRST_LINE,
           reason: 'a tab indents the line'
         })
       }
-      end += 1
-    }
+    })
     const children = lines.slice(index + 1, end)
     const block = raw.match(BLOCK_HEADER)
     if (block) {
@@ -212,13 +210,13 @@ export const parseFrontmatter = ({ lines, offset = 0 }) => {
       })
     } else if (raw === '' || raw.startsWith('#')) {
       fields[key] = children.some((child) => !isBlank({ line: child }))
-        ? NESTED
+        ? nested
         : null
     } else {
       fields[key] = flowValue({ children, line: number, raw })
     }
-    index = end
-  }
+    walk.next = end
+  })
   return fields
 }
 
@@ -296,11 +294,16 @@ const judgeSkill = ({ folder, path, text, vendored }) => {
       })
     ]
   }
-  let fields
-  try {
-    fields = parseFrontmatter({ lines: head, offset: 1 })
-  } catch (error) {
-    if (!(error instanceof FrontmatterError)) throw error
+  const read = (() => {
+    try {
+      return { fields: parseFrontmatter({ lines: head, offset: 1 }) }
+    } catch (error) {
+      if (!(error instanceof FrontmatterError)) throw error
+      return { error }
+    }
+  })()
+  if ('error' in read) {
+    const { error } = read
     return [
       {
         detail: `${path}:${error.line}: its frontmatter does not parse: ${error.message}`,
@@ -309,6 +312,7 @@ const judgeSkill = ({ folder, path, text, vendored }) => {
       }
     ]
   }
+  const { fields } = read
   return [
     ...(fields.name === folder
       ? []

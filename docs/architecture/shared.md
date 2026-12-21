@@ -1,7 +1,7 @@
 # Monorepo architecture — shared foundation (general)
 
 > **Governs:** `.agents/contracts/dependencies.json`, `packages/core/src`, `pnpm-workspace.yaml`, `turbo.json`
-> **Verified against the code:** 2026-12-07 at `8b3c2be3`
+> **Verified against the code:** 2026-12-19 at `74bde380`
 
 > The cross-platform doc. Per-platform detail: [mobile.md](mobile.md) (Expo) and
 > [web.md](web.md) (Next.js). Binding code rules: [../code-standards.md](../code-standards.md).
@@ -155,13 +155,20 @@ runtime, and the type system stops enforcing the contract the package exists to
 hold.
 
 **Declare the dependency narrowly and locally instead.** The pattern lives in
-[`packages/core/src/utils/hostConsole.helper.ts`](../../packages/core/src/utils/hostConsole.helper.ts):
+[`packages/core/src/utils/hostConsole.helper.ts`](../../packages/core/src/utils/hostConsole.helper.ts),
+its interface in `hostConsole.type.ts` beside it:
 
 ```ts
+// hostConsole.type.ts
 export interface IHostConsole {
   error: (...args: readonly unknown[]) => void
   warn: (...args: readonly unknown[]) => void
 }
+```
+
+```ts
+// hostConsole.helper.ts
+import type { IHostConsole } from '#src/utils/hostConsole.type'
 
 // Module-scoped: shadows nothing globally, so it cannot collide with the real
 // console types that apps/web (DOM) and apps/mobile already carry.

@@ -1,4 +1,4 @@
-import { colors } from '@app/tokens'
+import { COLORS } from '@app/tokens'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { ActivityIndicator, View } from 'react-native'
 
@@ -8,7 +8,7 @@ import { SearchBar } from '@/components/ui/SearchBar'
 import { Text } from '@/components/ui/Text'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { ItemCard } from '@/screens/ItemsDashboard/components/ItemCard'
-import { ITEMS_LIST_CARD_STYLES as styles } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.style'
+import { itemsListCardStyles as styles } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.style'
 import type { IItemsListCardProps } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.type'
 
 // The card keeps its title and search box; its data state replaces only the
@@ -26,21 +26,26 @@ export const ItemsListCard = ({
     <GlassCard padding="none" radius="xl">
       <View style={styles.cardHeader}>
         <View style={styles.cardHeaderRow}>
-          <Text variant="title">{t('items.dashboard.listTitle')}</Text>
+          <Text variant="title">
+            {t({ key: 'items.dashboard.listTitle' })}
+          </Text>
           {state.status === DataStatusEnum.ERROR ? null : (
             <Text variant="caption">
               {state.status === DataStatusEnum.LOADING
                 ? '…'
-                : t('items.dashboard.listResults', {
-                    count: items.length
+                : t({
+                    key: 'items.dashboard.listResults',
+                    params: {
+                      count: items.length
+                    }
                   })}
             </Text>
           )}
         </View>
         <SearchBar
-          accessibilityLabel={t('items.dashboard.searchLabel')}
+          accessibilityLabel={t({ key: 'items.dashboard.searchLabel' })}
           onChangeText={onSearchChange}
-          placeholder={t('items.dashboard.searchPlaceholder')}
+          placeholder={t({ key: 'items.dashboard.searchPlaceholder' })}
           value={search}
         />
       </View>
@@ -50,8 +55,8 @@ export const ItemsListCard = ({
           fallbacks={{
             loading: (
               <ActivityIndicator
-                accessibilityLabel={t('common.loading')}
-                color={colors.accent}
+                accessibilityLabel={t({ key: 'common.loading' })}
+                color={COLORS.accent}
                 style={styles.loadingIndicator}
               />
             )

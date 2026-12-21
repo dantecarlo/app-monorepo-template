@@ -25,7 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { holderRuns, takeLock } from './lock.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const LOCK_MODULE = pathToFileURL(join(HERE, 'lock.mjs')).href
+const lockModule = pathToFileURL(join(HERE, 'lock.mjs')).href
 const MS_PER_SECOND = 1000
 const STALLED_SECONDS = 31
 const PAST_AN_HOUR_SECONDS = 3660
@@ -33,15 +33,15 @@ const PAST_AN_HOUR_MS = PAST_AN_HOUR_SECONDS * MS_PER_SECOND
 const GUARD_SUFFIX = '.guard'
 const ESRCH = 'ESRCH'
 const EPERM = 'EPERM'
-const RUNS = () => true
-const ENDED = () => false
+const runs = () => true
+const ended = () => false
 
 const scratch = nodeFs.mkdtempSync(join(tmpdir(), 'reaper-lock-test-'))
 after(() => nodeFs.rmSync(scratch, { recursive: true }))
-let lockCount = 0
+const lockCounter = { count: 0 }
 const freshLockPath = () => {
-  lockCount += 1
-  return join(scratch, `reap-${lockCount}.lock`)
+  lockCounter.count += 1
+  return join(scratch, `reap-${lockCounter.count}.lock`)
 }
 
 const read = ({ path }) =>
@@ -59,70 +59,85 @@ const tokenOf = ({ token }) => () => token
 // The real fs, except that the first statSync of `path` runs `onStat` right
 // after it read the file's age, before the caller acts on it.
 const racingFs = ({ onStat, path }) => {
-  let fired = false
-  return {
+  const race = { fired: false }
+  /** @type {import('node:fs')} */
+  const fs = {
     ...nodeFs,
     statSync: (target, ...rest) => {
       const stats = nodeFs.statSync(target, ...rest)
-      if (target === path && !fired) {
-        fired = true
+      if (target === path && !race.fired) {
+        race.fired = true
         onStat()
       }
       return stats
     }
   }
+  return fs
 }
 
 // The real fs, numbering every call; before call N it runs `steps[N]`.
 const steppedFs = ({ steps }) => {
-  let call = 0
-  const step = (name) => (...args) => {
-    call += 1
-    steps[call]?.()
-    return nodeFs[name](...args)
+  const counter = { call: 0 }
+  const count = () => {
+    counter.call += 1
+    steps[counter.call]?.()
   }
-  return {
+  /** @type {import('node:fs')} */
+  const fs = {
     ...nodeFs,
-    readFileSync: step('readFileSync'),
-    rmSync: step('rmSync'),
-    statSync: step('statSync'),
-    writeFileSync: step('writeFileSync')
+    readFileSync: (...args) => {
+      count()
+      return nodeFs.readFileSync(...args)
+    },
+    rmSync: (...args) => {
+      count()
+      return nodeFs.rmSync(...args)
+    },
+    statSync: (...args) => {
+      count()
+      return nodeFs.statSync(...args)
+    },
+    writeFileSync: (...args) => {
+      count()
+      return nodeFs.writeFileSync(...args)
+    }
   }
+  return fs
 }
 
 test('a lock released and re-created during a takeover is never held twice', () => {
   const path = freshLockPath()
   const owner = takeLock({ path, token: tokenOf({ token: 'token-a' }) })
   assert.notEqual(owner, null)
-  let other = null
+  const taken = { other: null }
   // The owner releases right after this run found its lock, and another
   // run creates a fresh one three calls later.
   const fs = steppedFs({
     steps: {
       2: () => owner.release(),
       5: () => {
-        other = takeLock({ path, token: tokenOf({ token: 'token-c' }) })
+        taken.other = takeLock({ path, token: tokenOf({ token: 'token-c' }) })
       }
     }
   })
   const first = takeLock({ fs, path, token: tokenOf({ token: 'token-b' }) })
-  assert.ok(first === null || other === null, 'two runs hold the lock at once')
+  assert.ok(first === null || taken.other === null, 'two runs hold the lock at once')
   if (first !== null) assert.match(read({ path }), /token-b/u)
-  if (other !== null) assert.match(read({ path }), /token-c/u)
-  const holder = first ?? other
+  if (taken.other !== null) assert.match(read({ path }), /token-c/u)
+  const holder = first ?? taken.other
   holder?.release()
 })
 
 test("two runs that find the same lock's holder ended never both take it", () => {
   const path = freshLockPath()
   writeAged({ path, text: '4242\n' })
-  let second = null
+  const taken = { second: null }
   // The second run takes the lock over right after the first read its
   // holder as ended.
   const fs = racingFs({
     onStat: () => {
-      second = takeLock({
-        holderRunning: ENDED,
+      taken.second = takeLock({
+        holderRunning: ended,
         path,
         token: tokenOf({ token: 'token-b' })
       })
@@ -131,15 +146,15 @@ test("two runs that find the same lock's holder ended never both take it", () =>
   })
   const first = takeLock({
     fs,
-    holderRunning: ENDED,
+    holderRunning: ended,
     path,
     token: tokenOf({ token: 'token-a' })
   })
-  assert.notEqual(second, null, 'the second run takes the lock')
+  assert.notEqual(taken.second, null, 'the second run takes the lock')
   assert.equal(first, null, 'the first run takes nothing')
   assert.match(read({ path }), /token-b/u)
   assert.equal(read({ path: `${path}${GUARD_SUFFIX}` }), null, 'no guard is left behind')
-  second.release()
+  taken.second.release()
   assert.equal(read({ path }), null)
 })
 
@@ -167,13 +182,13 @@ test('a guard left by a reaper that died is removed, and the next run takes the 
   writeAged({ path, text: '4242\n' })
   writeAged({ path: guard, text: '4343\ndead-guard\n' })
   assert.equal(
-    takeLock({ holderRunning: ENDED, path, token: tokenOf({ token: 'token-a' }) }),
+    takeLock({ holderRunning: ended, path, token: tokenOf({ token: 'token-a' }) }),
     null
   )
   assert.equal(read({ path: guard }), null, 'the dead guard is gone')
   assert.equal(read({ path }), '4242\n', 'that run took nothing')
   const next = takeLock({
-    holderRunning: ENDED,
+    holderRunning: ended,
     path,
     token: tokenOf({ token: 'token-b' })
   })
@@ -195,7 +210,7 @@ test('a guard whose holder ended is removed only while it holds what the run rea
     path: guard
   })
   assert.equal(
-    takeLock({ fs, holderRunning: ENDED, path, token: tokenOf({ token: 'token-a' }) }),
+    takeLock({ fs, holderRunning: ended, path, token: tokenOf({ token: 'token-a' }) }),
     null
   )
   assert.equal(read({ path: guard }), '4444\nguard-c\n', "the other run's guard stays")
@@ -206,7 +221,7 @@ test('a lock whose holder still runs is not taken over before an hour, however l
   const path = freshLockPath()
   writeAged({ path, text: 'other\nreaper\n' })
   assert.equal(
-    takeLock({ holderRunning: RUNS, path, token: tokenOf({ token: 'token-b' }) }),
+    takeLock({ holderRunning: runs, path, token: tokenOf({ token: 'token-b' }) }),
     null
   )
   assert.equal(read({ path }), 'other\nreaper\n')
@@ -216,7 +231,7 @@ test('a lock held for over an hour is taken over even when a process holds its p
   const path = freshLockPath()
   writeAged({ path, seconds: PAST_AN_HOUR_SECONDS, text: 'other\nreaper\n' })
   const lock = takeLock({
-    holderRunning: RUNS,
+    holderRunning: runs,
     path,
     token: tokenOf({ token: 'token-a' })
   })
@@ -277,7 +292,7 @@ const holderArgs = ({ path, token }) => [
   '--input-type=module',
   '-e',
   HOLDER,
-  LOCK_MODULE,
+  lockModule,
   path,
   token
 ]
@@ -332,22 +347,26 @@ const EACCES = 'EACCES'
 // The real fs, except that a read of a file holding UNREADABLE_TEXT fails
 // with `code`, as a file whose permissions deny the read answers: EACCES on
 // POSIX, EPERM on Windows. Its age stays readable.
-const deniedFs = ({ code }) => ({
-  ...nodeFs,
-  readFileSync: (path, encoding) => {
-    const text = nodeFs.readFileSync(path, encoding)
-    if (text === UNREADABLE_TEXT) {
-      throw Object.assign(
-        new Error(`${code}: permission denied, open '${path}'`),
-        {
-          code,
-          syscall: 'open'
-        }
-      )
+const deniedFs = ({ code }) => {
+  /** @type {import('node:fs')} */
+  const fs = {
+    ...nodeFs,
+    readFileSync: (path, encoding) => {
+      const text = nodeFs.readFileSync(path, encoding)
+      if (text === UNREADABLE_TEXT) {
+        throw Object.assign(
+          new Error(`${code}: permission denied, open '${path}'`),
+          {
+            code,
+            syscall: 'open'
+          }
+        )
+      }
+      return text
     }
-    return text
   }
-})
+  return fs
+}
 
 test('an unreadable lock reads as held for an hour, and is taken over after', () => {
   ;[EPERM, EACCES].forEach((code) => {
@@ -357,7 +376,7 @@ test('an unreadable lock reads as held for an hour, and is taken over after', ()
     assert.equal(
       takeLock({
         fs,
-        holderRunning: ENDED,
+        holderRunning: ended,
         path: recent,
         token: tokenOf({ token: 'token-a' })
       }),
@@ -378,7 +397,7 @@ test('an unreadable lock reads as held for an hour, and is taken over after', ()
     })
     const lock = takeLock({
       fs,
-      holderRunning: RUNS,
+      holderRunning: runs,
       path: old,
       token: tokenOf({ token: 'token-b' })
     })
@@ -415,7 +434,7 @@ test('an unreadable guard older than an hour is removed, and the next run takes 
   assert.equal(
     takeLock({
       fs,
-      holderRunning: ENDED,
+      holderRunning: ended,
       path,
       token: tokenOf({ token: 'token-a' })
     }),
@@ -425,7 +444,7 @@ test('an unreadable guard older than an hour is removed, and the next run takes 
   assert.equal(read({ path }), '4242\n', 'that run took nothing')
   const next = takeLock({
     fs,
-    holderRunning: ENDED,
+    holderRunning: ended,
     path,
     token: tokenOf({ token: 'token-b' })
   })

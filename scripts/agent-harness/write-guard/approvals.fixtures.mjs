@@ -5,44 +5,16 @@
 // that reads them from a map instead of the disk.
 // ---------------------------------------------------------------------------
 
-import { HOST, POLICY } from './decide.fixtures.mjs'
-
-export const ROOT = 'c:/work/repo'
-export const SIBLING = 'c:/work/sibling'
-// A worktree nested under ROOT, as Claude Code places one.
-export const NESTED = 'c:/work/repo/.claude/worktrees/wt'
-export const CHANGE = '2026-12-05-lint'
-export const OTHER_CHANGE = '2026-12-05-knip'
-
-const LOCKED_GLOBS = ['.claude/settings*.json', '~/.claude/settings.json']
-
-export const LOCKED_POLICY = {
-  ruleFiles: [
-    {
-      approvable: false,
-      glob: '.agents/contracts/write-guard.json',
-      what: "the write guard's policy"
-    },
-    ...POLICY.ruleFiles.map((rule) =>
-      LOCKED_GLOBS.includes(rule.glob)
-        ? { ...rule, approvable: false }
-        : rule
-    ),
-    { glob: 'eslint.config.mjs', what: 'the lint config' },
-    { glob: 'eslint-local-rules/**', what: 'a local lint rule' },
-    { glob: 'knip.json', what: "the dead-code gate's config" },
-    {
-      approvable: false,
-      glob: '.agents/hooks.json',
-      what: 'the hook source of the write guard'
-    },
-    {
-      approvable: false,
-      glob: 'scripts/agent-harness/write-guard/**',
-      what: 'the code of the write guard'
-    }
-  ]
-}
+import { testHost } from './decide.fixtures.mjs'
+import { CHANGE, NESTED, ROOT, SIBLING } from './approvals.constant.mjs'
+export {
+  CHANGE,
+  LOCKED_POLICY,
+  NESTED,
+  OTHER_CHANGE,
+  ROOT,
+  SIBLING
+} from './approvals.constant.mjs'
 
 /** The text of a record of `change`, with `overrides` laid over it. */
 export const recordText = ({
@@ -100,10 +72,10 @@ export const hostWith = ({ files = {}, folders = [] } = {}) => {
     )
   }
   return {
-    ...HOST,
+    ...testHost,
     isCheckout: ({ dir }) =>
       [ROOT, SIBLING, NESTED].includes(lowered({ path: dir })) ||
-      HOST.isCheckout({ dir }),
+      testHost.isCheckout({ dir }),
     isDirectory: isFolder,
     listFolders: ({ path }) => {
       const head = `${lowered({ path })}/`

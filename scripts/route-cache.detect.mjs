@@ -21,92 +21,70 @@
 import { posix } from 'node:path'
 
 import ts from 'typescript'
-
-export const ROUTE_HANDLER_FILE_RE = /^route\.[cm]?[jt]sx?$/
-
-const ROUTES_DIR = 'src/app'
-// A server route of a next app, by its path inside the app: an App Router
-// handler or a Pages Router API file, with or without src/.
-const APP_HANDLER_RE = /^(src\/)?app\/(.*\/)?route\.[cm]?[jt]sx?$/
-const PAGES_API_RE = /^(src\/)?pages\/api\/.*\.[cm]?[jt]sx?$/
-const TEST_PATH_RE =
-  /(^|\/)(__tests__|__mocks__)\/|\.(test|spec)\.[cm]?[jt]sx?$/
-
-const HTTP_METHODS = [
-  'DELETE',
-  'GET',
-  'HEAD',
-  'OPTIONS',
-  'PATCH',
-  'POST',
-  'PUT'
-]
-const REQUEST_STATE_MODULE = 'next/headers'
-const ALIAS_PREFIX = '@/'
-const SOURCE_DIR = 'src'
-const MODULE_SUFFIXES = [
-  '',
-  '.ts',
-  '.tsx',
-  '.mts',
-  '.js',
-  '.jsx',
-  '.mjs',
-  '/index.ts',
-  '/index.tsx',
-  '/index.js'
-]
-const CACHE_HEADER = 'cache-control'
-const NO_STORE = 'no-store'
-const HEADER_WRITERS = ['append', 'set']
-const STATIC = 'force-static'
-const DYNAMIC = 'force-dynamic'
+import {
+  ALIAS_PREFIX,
+  APP_HANDLER_RE,
+  CACHE_HEADER,
+  DYNAMIC,
+  HEADER_WRITERS,
+  HTTP_METHODS,
+  MODULE_SUFFIXES,
+  NO_STORE,
+  PAGES_API_RE,
+  REQUEST_STATE_MODULE,
+  ROUTES_DIR,
+  ROUTE_HANDLER_FILE_RE,
+  SOURCE_DIR,
+  STATIC,
+  TEST_PATH_RE
+} from './route-cache.constant.mjs'
+export { ROUTE_HANDLER_FILE_RE } from './route-cache.constant.mjs'
 
 const parse = ({ path, source }) =>
   ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
 
-const everyNode = (node) => {
+const everyNode = ({ node }) => {
   const children = []
-  node.forEachChild((child) => {
+  ts.forEachChild(node, (child) => {
     children.push(child)
   })
-  return [node, ...children.flatMap(everyNode)]
+  return [node, ...children.flatMap((child) => everyNode({ node: child }))]
 }
 
-const isExported = (statement) =>
+const isExported = ({ statement }) =>
   (ts.getModifiers(statement) ?? []).some(
     ({ kind }) => kind === ts.SyntaxKind.ExportKeyword
   )
 
-const exportedDeclarations = (file) =>
+const exportedDeclarations = ({ file }) =>
   file.statements
     .filter(
       (statement) =>
-        ts.isVariableStatement(statement) && isExported(statement)
+        ts.isVariableStatement(statement) && isExported({ statement })
     )
     .flatMap(({ declarationList }) => [...declarationList.declarations])
 
-const declaredDynamic = (file) => {
-  const declaration = exportedDeclarations(file).find(
+const declaredDynamic = ({ file }) => {
+  const declaration = exportedDeclarations({ file }).find(
     ({ name }) => ts.isIdentifier(name) && name.text === 'dynamic'
   )
   const value = declaration?.initializer
   return value && ts.isStringLiteral(value) ? value.text : null
 }
 
-const textOf = (node) =>
+const textOf = ({ node }) =>
   node && (ts.isStringLiteralLike(node) || ts.isIdentifier(node))
     ? node.text
     : ''
 
 const isNoStorePair = ({ key, value }) =>
-  textOf(key).toLowerCase() === CACHE_HEADER &&
+  textOf({ node: key }).toLowerCase() === CACHE_HEADER &&
   value !== undefined &&
   ts.isStringLiteralLike(value) &&
   value.text.includes(NO_STORE)
 
-const setsNoStore = (file) =>
-  everyNode(file).some((node) => {
+const setsNoStore = ({ file }) =>
+  everyNode({ node: file }).some((node) => {
     if (ts.isPropertyAssignment(node)) {
       return isNoStorePair({ key: node.name, value: node.initializer })
     }
@@ -118,34 +96,38 @@ const setsNoStore = (file) =>
     )
   })
 
-const isFunctionLiteral = (node) =>
+const isFunctionLiteral = ({ node }) =>
   node !== undefined &&
   (ts.isArrowFunction(node) || ts.isFunctionExpression(node))
 
 const parameterRead = ({ method, parameters }) =>
   parameters.length > 0 ? `${method} takes a parameter` : null
 
-const unreadable = (method) =>
+const unreadable = ({ method }) =>
   `${method} is exported in a shape not read here`
 
-const bindingNames = (name) =>
+const bindingNames = ({ name }) =>
   ts.isIdentifier(name)
     ? [name.text]
     : name.elements.flatMap((element) =>
-        ts.isBindingElement(element) ? bindingNames(element.name) : []
+        ts.isBindingElement(element)
+          ? bindingNames({ name: element.name })
+          : []
       )
 
-const methodReadsOf = (statement) => {
+const methodReadsOf = ({ statement }) => {
   if (ts.isExportDeclaration(statement)) {
     if (statement.isTypeOnly) return []
-    if (!statement.exportClause) return [unreadable('every method')]
+    if (!statement.exportClause) {
+      return [unreadable({ method: 'every method' })]
+    }
     return ts.isNamedExports(statement.exportClause)
       ? statement.exportClause.elements
           .filter(({ name }) => HTTP_METHODS.includes(name.text))
-          .map(({ name }) => unreadable(name.text))
+          .map(({ name }) => unreadable({ method: name.text }))
       : []
   }
-  if (!isExported(statement)) return []
+  if (!isExported({ statement })) return []
   if (ts.isFunctionDeclaration(statement)) {
     const method = statement.name?.text
     return HTTP_METHODS.includes(method)
@@ -154,21 +136,21 @@ const methodReadsOf = (statement) => {
   }
   if (!ts.isVariableStatement(statement)) return []
   return statement.declarationList.declarations.flatMap((declaration) =>
-    bindingNames(declaration.name)
+    bindingNames({ name: declaration.name })
       .filter((method) => HTTP_METHODS.includes(method))
       .map((method) =>
         ts.isIdentifier(declaration.name) &&
-        isFunctionLiteral(declaration.initializer)
+        isFunctionLiteral({ node: declaration.initializer })
           ? parameterRead({
               method,
               parameters: declaration.initializer.parameters
             })
-          : unreadable(method)
+          : unreadable({ method })
       )
   )
 }
 
-const isTypeOnlyImport = (node) => {
+const isTypeOnlyImport = ({ node }) => {
   if (ts.isExportDeclaration(node)) return node.isTypeOnly
   const clause = node.importClause
   if (!clause) return false
@@ -183,10 +165,10 @@ const isTypeOnlyImport = (node) => {
   )
 }
 
-const valueSpecifiers = (file) =>
-  everyNode(file).flatMap((node) => {
+const valueSpecifiers = ({ file }) =>
+  everyNode({ node: file }).flatMap((node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-      return node.moduleSpecifier && !isTypeOnlyImport(node)
+      return node.moduleSpecifier && !isTypeOnlyImport({ node })
         ? [node.moduleSpecifier.text]
         : []
     }
@@ -199,20 +181,19 @@ const valueSpecifiers = (file) =>
   })
 
 const resolveInApp = ({ appDir, from, readText, specifier }) => {
-  let base = null
-  if (specifier.startsWith(ALIAS_PREFIX)) {
-    base = posix.join(
-      appDir,
-      SOURCE_DIR,
-      specifier.slice(ALIAS_PREFIX.length)
-    )
-  } else if (specifier.startsWith('.')) {
-    base = posix.join(posix.dirname(from), specifier)
-  }
+  const bases = [
+    specifier.startsWith(ALIAS_PREFIX)
+      ? posix.join(appDir, SOURCE_DIR, specifier.slice(ALIAS_PREFIX.length))
+      : null,
+    specifier.startsWith('.')
+      ? posix.join(posix.dirname(from), specifier)
+      : null
+  ]
+  const base = bases.find((candidate) => candidate !== null) ?? null
   if (base === null) return null
   return (
     MODULE_SUFFIXES.map((suffix) => `${base}${suffix}`).find(
-      (candidate) => readText(candidate) !== null
+      (candidate) => readText({ path: candidate }) !== null
     ) ?? null
   )
 }
@@ -221,38 +202,43 @@ const resolveInApp = ({ appDir, from, readText, specifier }) => {
 // reaches next/headers, or null when it reaches none.
 const requestStateModule = ({ appDir, path, readText }) => {
   const seen = new Set()
-  const visit = (current) => {
+  const visit = ({ current }) => {
     if (seen.has(current)) return null
     seen.add(current)
-    const specifiers = valueSpecifiers(
-      parse({ path: current, source: readText(current) ?? '' })
-    )
+    const specifiers = valueSpecifiers({
+      file: parse({
+        path: current,
+        source: readText({ path: current }) ?? ''
+      })
+    })
     if (specifiers.includes(REQUEST_STATE_MODULE)) return current
-    for (const specifier of specifiers) {
+    // The first module found stops the walk: the rest are not read.
+    return specifiers.reduce((found, specifier) => {
+      if (found !== null) return found
       const next = resolveInApp({
         appDir,
         from: current,
         readText,
         specifier
       })
-      const found = next === null ? null : visit(next)
-      if (found !== null) return found
-    }
-    return null
+      return next === null ? null : visit({ current: next })
+    }, null)
   }
-  return visit(path)
+  return visit({ current: path })
 }
 
 // What is wrong with the cache declaration of the route handler at `path`, in
 // the app at `appDir`, or null when nothing is.
 export const findRouteCacheGap = ({ appDir, path, readText }) => {
-  const source = readText(path)
+  const source = readText({ path })
   if (source === null) return 'Route handler could not be read'
   const file = parse({ path, source })
-  const dynamic = declaredDynamic(file)
+  const dynamic = declaredDynamic({ file })
 
   if (dynamic === STATIC) {
-    const methodRead = file.statements.flatMap(methodReadsOf).find(Boolean)
+    const methodRead = file.statements
+      .flatMap((statement) => methodReadsOf({ statement }))
+      .find(Boolean)
     const through = requestStateModule({ appDir, path, readText })
     const read =
       methodRead ??
@@ -264,7 +250,7 @@ export const findRouteCacheGap = ({ appDir, path, readText }) => {
       : `'${STATIC}' on a route that reads the request: ${read}. ` +
           `Declare dynamic = '${DYNAMIC}'.`
   }
-  if (dynamic === DYNAMIC || setsNoStore(file)) return null
+  if (dynamic === DYNAMIC || setsNoStore({ file })) return null
   return (
     `Route handler declares no cache. Add export const dynamic = ` +
     `'${DYNAMIC}' or set Cache-Control: ${NO_STORE}; '${STATIC}' only on a ` +

@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // writers — the file commands, each with the files it writes read from its
-// arguments: `FILE_WRITERS[name]({ args, state })` returns the expanded
+// arguments: `fileWriters[name]({ args, state })` returns the expanded
 // argument words it writes (`.` for one that writes into the folder it runs
 // in). Every actor's targets come from here: a read-only agent is refused
 // every one outside scratch, and anyone is asked before one that is a rule
@@ -23,17 +23,32 @@ import {
   parseOptions
 } from './expansion.mjs'
 import { SAFE } from './scan.mjs'
-import { EDITOR_WRITERS } from './writers.editors.mjs'
+import { editorWriters } from './writers.editors.mjs'
 import {
   copyTargets,
-  CWD,
+  currentFolder,
   lastSegmentOf,
   transferTargets,
   under
 } from './writers.folders.mjs'
-
-const URL_TAIL = /[?#].*$/su
-const URL_HEAD = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/iu
+import {
+  CURL_LONG,
+  CURL_SHORT,
+  PERL_SWITCH,
+  TAR_CREATE,
+  TAR_CREATE_LONG,
+  TAR_LONG_VALUED,
+  TAR_VALUED,
+  UNZIP_FOLDER,
+  UNZIP_LISTS,
+  UNZIP_PASSWORD,
+  URL_HEAD,
+  URL_TAIL,
+  WGET_INDEX,
+  WGET_LONG,
+  WGET_SHORT
+} from './writers.constant.mjs'
+export { SURFACE_WRITERS } from './writers.constant.mjs'
 
 // The name a download gets: the last segment of the URL's path, or
 // undefined when it has none.
@@ -47,89 +62,64 @@ const urlName = ({ url }) => {
 // cluster holds `i`. `valued` lists the letters that take a value, and
 // `codeLetters` those whose value is the script itself.
 const inPlaceTargets = ({ args, codeLetters, valued }) => {
-  let inPlace = false
-  let code = false
-  let skip = -1
+  const walk = { code: false, inPlace: false, skip: -1 }
+
+
   const operands = []
-  for (const [k, arg] of args.entries()) {
-    if (k <= skip) continue
+  Array.from(args.entries()).forEach(([k, arg]) => {
+    if (k <= walk.skip) return
     const text = arg.text
-    if (/^--in-place(?:=|$)/.test(text)) inPlace = true
+    if (/^--in-place(?:=|$)/.test(text)) walk.inPlace = true
     else if (text === '--expression' || text === '--file') {
-      code = true
-      skip = k + 1
-    } else if (/^--(?:expression|file)=/.test(text)) code = true
+      walk.code = true
+      walk.skip = k + 1
+    } else if (/^--(?:expression|file)=/.test(text)) walk.code = true
     else if (/^-[A-Za-z]/.test(text) && operands.length === 0) {
       const letters = [...text.slice(1)]
       const at = letters.findIndex((letter) =>
         `i${valued}`.includes(letter)
       )
       const letter = letters[at]
-      if (letter === 'i') inPlace = true
+      if (letter === 'i') walk.inPlace = true
       else if (letter !== undefined) {
-        if (codeLetters.includes(letter)) code = true
-        if (at === letters.length - 1) skip = k + 1
+        if (codeLetters.includes(letter)) walk.code = true
+        if (at === letters.length - 1) walk.skip = k + 1
       }
     } else operands.push(arg)
-  }
-  if (!inPlace) return []
-  return code ? operands : operands.slice(1)
+  })
+  if (!walk.inPlace) return []
+  return walk.code ? operands : operands.slice(1)
 }
-
-// One perl switch of a bundle: `-0` and `-l` take digits (`-0777`), `-C`
-// a number; `-i` takes the rest as a backup extension and `-e`, `-M`, `-x`
-// and friends the rest as their value; every other letter stands alone.
-const PERL_SWITCH =
-  /0[xX][0-9a-fA-F]*|0[0-7]*|l[0-7]*|C\d*|[ieEMmIxFdD].*|./gs
 
 // perl reads switches until the first argument that is not one; after a
 // `-e` every operand is a file, without one the first is the script.
 const perlTargets = ({ args }) => {
-  let inPlace = false
-  let code = false
-  let skip = -1
-  let ended = false
+  const walk = { code: false, ended: false, inPlace: false, skip: -1 }
+
+
+
   const operands = []
-  for (const [k, arg] of args.entries()) {
-    if (k <= skip) continue
+  Array.from(args.entries()).forEach(([k, arg]) => {
+    if (k <= walk.skip) return
     const text = arg.text
-    if (ended || text === '-' || !text.startsWith('-')) {
-      ended = true
+    if (walk.ended || text === '-' || !text.startsWith('-')) {
+      walk.ended = true
       operands.push(arg)
-    } else if (text === '--') ended = true
+    } else if (text === '--') walk.ended = true
     else {
       const switches = [...text.slice(1).matchAll(PERL_SWITCH)].map(
         ([one]) => one
       )
-      if (switches.some((one) => one.startsWith('i'))) inPlace = true
-      if (switches.some((one) => /^[eE]/.test(one))) code = true
+      if (switches.some((one) => one.startsWith('i'))) walk.inPlace = true
+      if (switches.some((one) => /^[eE]/.test(one))) walk.code = true
       // A bare `-e` or `-I` takes the next argument as its value.
       if (switches.some((one) => ['e', 'E', 'I'].includes(one)))
-        skip = k + 1
+        walk.skip = k + 1
     }
-  }
-  if (!inPlace) return []
-  return code ? operands : operands.slice(1)
+  })
+  if (!walk.inPlace) return []
+  return walk.code ? operands : operands.slice(1)
 }
-
-const TAR_VALUED = 'bCfFgHIKLNTVX'
-const TAR_LONG_VALUED = [
-  '--directory',
-  '--exclude',
-  '--exclude-from',
-  '--file',
-  '--files-from',
-  '--format',
-  '--group',
-  '--mode',
-  '--mtime',
-  '--newer',
-  '--owner',
-  '--transform',
-  '--use-compress-program'
-]
-const TAR_CREATE = ['c', 'r', 'u']
-const TAR_CREATE_LONG = ['--append', '--create', '--update']
 
 // tar's options, the old bundled form included (`tar xzf a.tgz`, each
 // value letter taking the next argument in order), and its operands: the
@@ -139,15 +129,15 @@ const tarParse = ({ args }) => {
   const bundled = first !== '' && !first.startsWith('-')
   const letters = bundled ? [...first] : []
   const bundledValues = {}
-  let next = 1
+  const bundle = { next: 1 }
   letters
     .filter((letter) => TAR_VALUED.includes(letter))
     .forEach((letter) => {
-      bundledValues[letter] = args[next]
-      next += 1
+      bundledValues[letter] = args[bundle.next]
+      bundle.next += 1
     })
   const parsed = parseOptions({
-    args: bundled ? args.slice(next) : args,
+    args: bundled ? args.slice(bundle.next) : args,
     long: TAR_LONG_VALUED,
     short: TAR_VALUED
   })
@@ -165,7 +155,7 @@ const tarParse = ({ args }) => {
 const tarTargets = ({ args }) => {
   const tar = tarParse({ args })
   if (tar.has({ letters: ['x'], long: ['--extract', '--get'] })) {
-    const dir = tar.valueOf({ letter: 'C', long: '--directory' }) ?? CWD
+    const dir = tar.valueOf({ letter: 'C', long: '--directory' }) ?? currentFolder
     return tar.operands.length === 0
       ? [dir]
       : tar.operands.map((member) => under({ dir, name: member.text }))
@@ -175,36 +165,13 @@ const tarTargets = ({ args }) => {
   return create && file && file.text !== '-' ? [file] : []
 }
 
-const CURL_SHORT = 'oDcbdHXuAeEFKmTwxyYzrCUQtP'
-const CURL_LONG = [
-  '--config',
-  '--connect-timeout',
-  '--cookie',
-  '--cookie-jar',
-  '--data',
-  '--data-binary',
-  '--data-raw',
-  '--dump-header',
-  '--form',
-  '--header',
-  '--max-time',
-  '--output',
-  '--output-dir',
-  '--proxy',
-  '--referer',
-  '--request',
-  '--retry',
-  '--user',
-  '--user-agent'
-]
-
 const curlTargets = ({ args }) => {
   const parsed = parseOptions({ args, long: CURL_LONG, short: CURL_SHORT })
   const outputs = parsed.values({
     long: ['--output', '--dump-header', '--cookie-jar'],
     short: ['o', 'D', 'c']
   })
-  const dir = parsed.value({ long: '--output-dir' }) ?? CWD
+  const dir = parsed.value({ long: '--output-dir' }) ?? currentFolder
   const remote = parsed.has({
     long: ['--remote-name', '--remote-name-all'],
     short: ['O']
@@ -224,27 +191,6 @@ const curlTargets = ({ args }) => {
   return [...outputs, ...named].filter((target) => target.text !== '-')
 }
 
-const WGET_SHORT = 'aABDeiIlOoPQRtTUwX'
-const WGET_LONG = [
-  '--accept',
-  '--append-output',
-  '--base',
-  '--directory-prefix',
-  '--domains',
-  '--execute',
-  '--header',
-  '--input-file',
-  '--level',
-  '--output-document',
-  '--output-file',
-  '--reject',
-  '--timeout',
-  '--tries',
-  '--user-agent',
-  '--wait'
-]
-const WGET_INDEX = 'index.html'
-
 const wgetTargets = ({ args }) => {
   const parsed = parseOptions({ args, long: WGET_LONG, short: WGET_SHORT })
   if (parsed.has({ long: ['--spider'] })) return []
@@ -254,7 +200,7 @@ const wgetTargets = ({ args }) => {
     short: ['o', 'a']
   })
   const dir =
-    parsed.value({ long: '--directory-prefix', short: 'P' }) ?? CWD
+    parsed.value({ long: '--directory-prefix', short: 'P' }) ?? currentFolder
   const body = document
     ? [document]
     : parsed.operands.length === 0
@@ -265,30 +211,28 @@ const wgetTargets = ({ args }) => {
   return [...logs, ...body].filter((target) => target.text !== '-')
 }
 
-const UNZIP_LISTS = /^-[a-zA-Z]*[ltpvZc]/u
-const UNZIP_FOLDER = 'd'
-const UNZIP_PASSWORD = 'P'
-
 // `unzip [-opts] file [members] [-x excluded] [-d folder]`.
 const unzipTargets = ({ args }) => {
   if (args.some(({ text }) => UNZIP_LISTS.test(text))) return []
-  let dir
-  let excluding = false
+  // The folder `-d` names, and the operands outside an `-x` list; a word an
+  // option takes as its value is skipped.
   const operands = []
-  for (let at = 0; at < args.length; at += 1) {
-    const { text } = args[at]
-    if (text === '-x') excluding = true
+  const walk = { dir: undefined, excluding: false, skip: -1 }
+  args.forEach((arg, at) => {
+    if (at <= walk.skip) return
+    const { text } = arg
+    if (text === '-x') walk.excluding = true
     else if (text.startsWith('-') && text.length > 1) {
-      excluding = false
+      walk.excluding = false
       const d = text.indexOf(UNZIP_FOLDER)
       if (d > 0) {
         const rest = text.slice(d + 1)
-        dir = rest === '' ? args[at + 1] : { ...args[at], text: rest }
-        if (rest === '') at += 1
-      } else if (text.endsWith(UNZIP_PASSWORD)) at += 1
-    } else if (!excluding) operands.push(args[at])
-  }
-  const folder = dir ?? CWD
+        walk.dir = rest === '' ? args[at + 1] : { ...arg, text: rest }
+        if (rest === '') walk.skip = at + 1
+      } else if (text.endsWith(UNZIP_PASSWORD)) walk.skip = at + 1
+    } else if (!walk.excluding) operands.push(arg)
+  })
+  const folder = walk.dir ?? currentFolder
   const members = operands.slice(1)
   return members.length === 0
     ? [folder]
@@ -305,7 +249,7 @@ const compressorTargets = ({ args }) =>
     : operandsOf({ args, valued: ['-S', '--suffix'] })
 
 // Every command that names the files it writes.
-export const FILE_WRITERS = {
+export const fileWriters = {
   bunzip2: compressorTargets,
   bzip2: compressorTargets,
   chgrp: ({ args }) => operandsOf({ args }).slice(1),
@@ -377,21 +321,5 @@ export const FILE_WRITERS = {
   unzip: unzipTargets,
   wget: wgetTargets,
   xz: compressorTargets,
-  ...EDITOR_WRITERS
+  ...editorWriters
 }
-
-// The commands a surface agent is held to; the rest is its workflow.
-export const SURFACE_WRITERS = new Set([
-  'cp',
-  'ln',
-  'mkdir',
-  'mv',
-  'perl',
-  'rm',
-  'rmdir',
-  'sd',
-  'sed',
-  'tee',
-  'touch',
-  'unlink'
-])

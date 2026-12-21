@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const store = vi.hoisted(() => ({
@@ -23,15 +23,15 @@ describe('resolveRequestConfig', () => {
   })
 
   test('takes the locale cookie over the routing locale', async () => {
-    store.cookie = LanguageEnum.ES
+    store.cookie = LANGUAGE.ES
 
     expect(
       await resolveRequestConfig({
-        requestLocale: Promise.resolve(LanguageEnum.EN)
+        requestLocale: Promise.resolve(LANGUAGE.EN)
       })
     ).toEqual({
-      locale: LanguageEnum.ES,
-      messages: resources[LanguageEnum.ES].translation,
+      locale: LANGUAGE.ES,
+      messages: RESOURCES[LANGUAGE.ES].translation,
       timeZone: I18N_TIME_ZONE
     })
   })
@@ -40,15 +40,15 @@ describe('resolveRequestConfig', () => {
     expect(
       (
         await resolveRequestConfig({
-          requestLocale: Promise.resolve(LanguageEnum.ES)
+          requestLocale: Promise.resolve(LANGUAGE.ES)
         })
       ).locale
-    ).toBe(LanguageEnum.ES)
+    ).toBe(LANGUAGE.ES)
     expect(
       await resolveRequestConfig({ requestLocale: Promise.resolve('fr') })
     ).toEqual({
       locale: DEFAULT_LANGUAGE,
-      messages: resources[DEFAULT_LANGUAGE].translation,
+      messages: RESOURCES[DEFAULT_LANGUAGE].translation,
       timeZone: I18N_TIME_ZONE
     })
   })

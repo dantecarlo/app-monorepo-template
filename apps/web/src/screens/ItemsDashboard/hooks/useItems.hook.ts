@@ -15,7 +15,7 @@ import type {
   IUseItemsResult
 } from '@/screens/ItemsDashboard/models/Item.type'
 import { adaptItems, getItems } from '@/services/Items'
-import { ITEMS_QUERY_KEYS } from '@/services/Items/items.constant'
+import { itemsQueryKeys } from '@/services/Items/items.constant'
 
 /**
  * Owns all item-list data + derivation for the dashboard screen.
@@ -44,7 +44,7 @@ export const useItems = ({
     refetch
   } = useAppQuery({
     adapter: adaptItems,
-    key: ITEMS_QUERY_KEYS.list({ limit, search }),
+    key: itemsQueryKeys.list({ limit, search }),
     query: () => getItems({ limit, search })
   })
 

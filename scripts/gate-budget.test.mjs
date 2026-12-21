@@ -89,7 +89,7 @@ const context = ({
   listing: { error, processes }
 })
 
-const findingsOf = (input) => gate.run(context(input))
+const findingsOf = ({ ...input }) => gate.run(context(input))
 
 const countOf = ({ processes }) =>
   countGates({ commands: BUDGET.commands, processes }).length
@@ -108,7 +108,7 @@ const runCheck = ({ files }) =>
 const templateBudget = () =>
   JSON.parse(readFileSync(join(ROOT, HARNESS_CONFIG), 'utf8'))[BUDGET_KEY]
 
-export const CASES = [
+export const cases = [
   {
     context: () =>
       context({
@@ -418,10 +418,10 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () =>
       assert.ok(
-        runCases({ cases: CASES, gate: blindGate({ gate }) }).length > 0,
+        runCases({ cases, gate: blindGate({ gate }) }).length > 0,
         'every case passed a blinded gate'
       )
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

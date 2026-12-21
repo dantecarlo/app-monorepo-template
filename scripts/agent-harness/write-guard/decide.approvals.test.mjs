@@ -54,7 +54,7 @@ const verdictOf = ({
     policy: LOCKED_POLICY
   })
 
-const decisionOf = (input) => verdictOf(input)?.decision ?? NOTHING
+const decisionOf = ({ ...input }) => verdictOf(input)?.decision ?? NOTHING
 
 const listing = ({ ruleFiles }) =>
   changeFiles({ record: recordText({ ruleFiles }) })
@@ -141,29 +141,29 @@ test('Given an open approval that lists a rule file, when a read-only agent writ
 
 // -- what no approval covers ----------------------------------------------------
 test('Given an open approval, when the main session writes an approval record, then the guard asks', () => {
-  for (const filePath of [
+  ;[
     `openspec/changes/${CHANGE}/approval.json`,
     'openspec/changes/2026-12-05-other/approval.json',
     `openspec/changes/archive/${CHANGE}/approval.json`
-  ]) {
+  ].forEach((filePath) => {
     assert.equal(decisionOf({ filePath }), 'ask', filePath)
-  }
+  })
 })
 
 test('Given an open approval, when Bash writes an approval record, then the guard asks', () => {
   const record = `openspec/changes/${CHANGE}/approval.json`
-  for (const command of [
+  ;[
     `echo x > ${record}`,
     `cp /tmp/a.json ${record}`,
     `mv /tmp/approval.json openspec/changes/${CHANGE}/`,
     `tee ${record} < /tmp/a.json`
-  ]) {
+  ].forEach((command) => {
     assert.equal(decisionOf({ command }), 'ask', command)
-  }
+  })
 })
 
 test('Given an open approval, when a writer agent writes an approval record, then the guard asks', () => {
-  for (const tool of ['Write', 'Edit']) {
+  ;['Write', 'Edit'].forEach((tool) => {
     assert.equal(
       decisionOf({
         agent: 'sdd-steward',
@@ -173,7 +173,7 @@ test('Given an open approval, when a writer agent writes an approval record, the
       'ask',
       tool
     )
-  }
+  })
   assert.equal(
     decisionOf({
       agent: 'sdd-steward',
@@ -184,7 +184,7 @@ test('Given an open approval, when a writer agent writes an approval record, the
 })
 
 test('Given a change folder built outside the checkout, when Bash copies, moves or pours it among the open changes, then the guard asks', () => {
-  for (const command of [
+  ;[
     'cp -r /tmp/fake openspec/changes/fake',
     'mv /tmp/fake openspec/changes/fake',
     'cp -r /tmp/fake openspec/changes/',
@@ -193,20 +193,20 @@ test('Given a change folder built outside the checkout, when Bash copies, moves 
     `cp -r /tmp/fake/. openspec/changes/${CHANGE}`,
     `rsync -a /tmp/fake/ openspec/changes/${CHANGE}/`,
     `tar -xf /tmp/fake.tar -C openspec/changes/${CHANGE}`
-  ]) {
+  ].forEach((command) => {
     assert.equal(decisionOf({ command }), 'ask', command)
-  }
+  })
 })
 
 test('Given an archived change, when Bash moves or copies it back among the open changes, then the guard asks', () => {
   const files = changeFiles({ folder: `archive/${CHANGE}` })
-  for (const command of [
+  ;[
     `mv openspec/changes/archive/${CHANGE} openspec/changes/${CHANGE}`,
     `git mv openspec/changes/archive/${CHANGE} openspec/changes/${CHANGE}`,
     `cp -r openspec/changes/archive/${CHANGE} openspec/changes/`
-  ]) {
+  ].forEach((command) => {
     assert.equal(decisionOf({ command, files }), 'ask', command)
-  }
+  })
 })
 
 test('a file written inside a change folder, and the archive folder itself, are not asked', () => {

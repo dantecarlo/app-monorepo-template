@@ -8,7 +8,7 @@ import { authGateway as supabaseAuthGateway } from '@/lib/supabase/authGateway.a
 // The gateway of each backend capability the project keeps, each in that
 // capability's region (docs/manifest.md § Regions): its prune drops the
 // entry with its import, and with no entry left the app signs no one in.
-const BACKEND_GATEWAYS: readonly IAuthGateway[] = [
+const backendGateways: readonly IAuthGateway[] = [
   // A backend capability lists its gateway below, in a region of its own.
   // region supabase
   supabaseAuthGateway
@@ -20,4 +20,4 @@ const BACKEND_GATEWAYS: readonly IAuthGateway[] = [
  * layout hands the auth provider: the first backend's, or the no-op one.
  */
 export const authGateway: IAuthGateway =
-  BACKEND_GATEWAYS.at(0) ?? createNoopAuthGateway()
+  backendGateways.at(0) ?? createNoopAuthGateway()

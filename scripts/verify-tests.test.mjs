@@ -90,8 +90,7 @@ const tree = ({ files, manifests = {} }) =>
 
 const walk =
   ({ files, manifests }) =>
-  () =>
-    withScratchTree({
+  withScratchTree({
       files: tree({ files, manifests }),
       prefix: 'verify-tests-',
       use: ({ root }) => collectContext({ root })
@@ -107,54 +106,54 @@ const runGate = ({ files, manifests }) =>
       })
   })
 
-export const CASES = [
+export const cases = [
   {
-    context: walk({ files: [HELPER, HELPER_OWN] }),
+    context: () => walk({ files: [HELPER, HELPER_OWN] }),
     expected: 0,
     name: "a test in its own unit's __tests__/, named after the unit, passes"
   },
   {
-    context: walk({ files: [HELPER, HELPER_BESIDE] }),
+    context: () => walk({ files: [HELPER, HELPER_BESIDE] }),
     expected: 1,
     name: 'a test beside its unit is misplaced'
   },
   {
-    context: walk({ files: [PROVIDER] }),
+    context: () => walk({ files: [PROVIDER] }),
     expected: 1,
     name: 'a provider with no test is reported missing'
   },
   {
-    context: walk({ files: [PROVIDER, PROVIDER_OWN] }),
+    context: () => walk({ files: [PROVIDER, PROVIDER_OWN] }),
     expected: 0,
     name: 'a provider with its test passes'
   },
   {
-    context: walk({ files: [HELPER, HELPER_HIGHER] }),
+    context: () => walk({ files: [HELPER, HELPER_HIGHER] }),
     expected: 2,
     name: 'a test in a higher __tests__/ is misplaced, and its unit has no test'
   },
   {
-    context: walk({ files: [HELPER, HELPER_OWN, HELPER_NO_UNIT] }),
+    context: () => walk({ files: [HELPER, HELPER_OWN, HELPER_NO_UNIT] }),
     expected: 1,
     name: 'a test whose stem names no unit of its folder is misplaced'
   },
   {
-    context: walk({ files: [HELPER, HELPER_OWN, HELPER_NESTED] }),
+    context: () => walk({ files: [HELPER, HELPER_OWN, HELPER_NESTED] }),
     expected: 1,
     name: 'a __tests__/ inside another __tests__/ is refused'
   },
   {
-    context: walk({ files: [SQL_SUITE, SQL_FOLDER_TEST] }),
+    context: () => walk({ files: [SQL_SUITE, SQL_FOLDER_TEST] }),
     expected: 0,
     name: "a test named after its folder, in that folder's __tests__/, tests the folder as a unit"
   },
   {
-    context: walk({ files: [SQL_SUITE, SQL_FOLDER_HIGHER] }),
+    context: () => walk({ files: [SQL_SUITE, SQL_FOLDER_HIGHER] }),
     expected: 1,
     name: 'a test named after a folder, in a higher __tests__/, names no unit'
   },
   {
-    context: walk({
+    context: () => walk({
       files: [
         'packages/core/src/index.ts',
         'packages/core/src/__tests__/index.test.ts',
@@ -166,7 +165,7 @@ export const CASES = [
     name: 'an index file and a web route file count as units'
   },
   {
-    context: walk({
+    context: () => walk({
       files: [
         ROUTE_LAYOUT,
         ROUTE_INDEX,
@@ -182,7 +181,7 @@ export const CASES = [
     name: 'an Expo Router route test is named <route>.route after its route file'
   },
   {
-    context: walk({
+    context: () => walk({
       files: [
         ROUTE_LAYOUT,
         'apps/mobile/src/app/__tests__/_layout.test.tsx'
@@ -192,7 +191,7 @@ export const CASES = [
     name: 'an Expo Router route test named after its file, without .route, is misplaced'
   },
   {
-    context: walk({
+    context: () => walk({
       files: [
         ROUTE_INDEX,
         'apps/mobile/src/app/__tests__/home.route.test.tsx'
@@ -202,7 +201,7 @@ export const CASES = [
     name: 'a route test that names no route file is misplaced'
   },
   {
-    context: walk({
+    context: () => walk({
       files: [
         HELPER,
         HELPER_OWN,
@@ -215,7 +214,7 @@ export const CASES = [
     name: 'shared test infrastructure and __mocks__/ are not judged'
   },
   {
-    context: walk({
+    context: () => walk({
       files: [
         'apps/web/next.config.ts',
         'apps/web/__tests__/next.config.test.ts'
@@ -225,14 +224,14 @@ export const CASES = [
     name: 'a unit outside src is tested from the __tests__/ of its own folder'
   },
   {
-    context: walk({
+    context: () => walk({
       files: ['apps/web/next.config.ts', 'apps/web/next.config.test.ts']
     }),
     expected: 1,
     name: 'a test beside a unit outside src is misplaced'
   },
   {
-    context: walk({
+    context: () => walk({
       files: [
         'packages/tooling/src/process-tree.mjs',
         'packages/tooling/src/process-tree.test.mjs'
@@ -242,7 +241,7 @@ export const CASES = [
     name: 'a .test.mjs beside its unit in a package is misplaced'
   },
   {
-    context: walk({
+    context: () => walk({
       files: [
         HELPER,
         HELPER_OWN,
@@ -254,27 +253,27 @@ export const CASES = [
     name: 'build output and node_modules are not walked'
   },
   {
-    context: walk({ files: [HELPER] }),
+    context: () => walk({ files: [HELPER] }),
     expected: 1,
     name: 'a unit with no test is reported'
   },
   {
-    context: walk({ files: [COMPONENT, COMPONENT_OWN] }),
+    context: () => walk({ files: [COMPONENT, COMPONENT_OWN] }),
     expected: 0,
     name: "a web component is satisfied by its own __tests__/'s test"
   },
   {
-    context: walk({ files: [MOBILE_COMPONENT, MOBILE_HOOK] }),
+    context: () => walk({ files: [MOBILE_COMPONENT, MOBILE_HOOK] }),
     expected: 0,
     name: 'a mobile component and hook stay exempt from the presence check'
   },
   {
-    context: walk({ files: [MOBILE_SERVICE] }),
+    context: () => walk({ files: [MOBILE_SERVICE] }),
     expected: 1,
     name: 'a mobile service still needs a test'
   },
   {
-    context: walk({
+    context: () => walk({
       files: [
         'apps/kiosk/src/components/ui/Chip/Chip.component.tsx',
         'apps/kiosk/src/hooks/useScan.hook.ts'
@@ -290,7 +289,7 @@ export const CASES = [
     name: 'the components and hooks of any app that declares expo stay exempt'
   },
   {
-    context: walk({
+    context: () => walk({
       files: ['packages/core/src/utils/scrubPII.helper.ts']
     }),
     expected: 0,
@@ -298,7 +297,7 @@ export const CASES = [
   }
 ]
 
-const findingsOf = ({ files }) => gate.run(walk({ files })())
+const findingsOf = ({ files }) => gate.run(walk({ files }))
 
 const checks = [
   {
@@ -413,7 +412,7 @@ const checks = [
   {
     name: 'every failing case fails against a blinded gate',
     run: () => {
-      const failing = CASES.filter(({ expected }) => expected > 0)
+      const failing = cases.filter(({ expected }) => expected > 0)
       const failures = runCases({
         cases: failing,
         gate: blindGate({ gate })
@@ -423,4 +422,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

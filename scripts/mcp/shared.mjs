@@ -24,8 +24,7 @@
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -39,40 +38,34 @@ import {
   parseCatalog,
   parseMcpConfig
 } from '../mcp-docs.detect.mjs'
+import {
+  CLAUDE_HEADING,
+  CLAUDE_TYPE,
+  CODEX_HEADING,
+  EXIT_FAILED,
+  EXIT_PRINTED,
+  JSON_INDENT,
+  LABEL,
+  OPENCODE_HEADING,
+  OPENCODE_TYPE,
+  ORIGIN_EXAMPLE,
+  ROOT,
+  ROOT_PATH,
+  SHARED_CAPABILITY,
+  SHARED_FIELDS,
+  SHARED_NAME,
+  SHARED_ORIGIN_VARIABLE,
+  WEB_PROTOCOLS
+} from './shared.constant.mjs'
+export {
+  SHARED_CAPABILITY,
+  SHARED_ORIGIN_VARIABLE
+} from './shared.constant.mjs'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const LABEL = 'mcp-shared'
-const EXIT_PRINTED = 0
-const EXIT_FAILED = 1
-const JSON_INDENT = 2
-const ORIGIN_EXAMPLE = 'http://127.0.0.1:3710'
-const WEB_PROTOCOLS = Object.freeze(['http:', 'https:'])
-const ROOT_PATH = '/'
-// Where each client keeps its user-level MCP servers, and the type of an
-// entry reached over HTTP.
-const CLAUDE_HEADING =
-  'Claude Code: the "mcpServers" object of ~/.claude.json'
-const CLAUDE_TYPE = 'http'
-const CODEX_HEADING = 'Codex: ~/.codex/config.toml'
-const OPENCODE_HEADING =
-  'OpenCode: the "mcp" object of ~/.config/opencode/opencode.json'
-const OPENCODE_TYPE = 'remote'
+const isText = ({ value }) =>
+  typeof value === 'string' && value.trim() !== ''
 
-export const SHARED_CAPABILITY = 'shared'
-export const SHARED_ORIGIN_VARIABLE = 'ATL_MCP_SHARED_ORIGIN'
-const SHARED_FIELDS = Object.freeze([
-  'name',
-  'package',
-  'version',
-  'entry'
-])
-// Lower-case words joined by hyphens: a URL path segment and a TOML bare key
-// as it stands.
-const SHARED_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
-
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
-
-const isObject = (value) =>
+const isObject = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
 // The catalog's parsed value, or null when it is missing or not JSON, which
@@ -96,7 +89,9 @@ const shapeProblem = ({ entry, label }) => {
       `and nothing else (${SHARED_FIELDS.join(', ')}): the origin a client ` +
       `reaches it at is the user-level ${SHARED_ORIGIN_VARIABLE}, never committed`
     )
-  const missing = SHARED_FIELDS.filter((field) => !isText(entry[field]))
+  const missing = SHARED_FIELDS.filter(
+    (field) => !isText({ value: entry[field] })
+  )
   return missing.length > 0
     ? `${label} has no ${missing.join(', ')}`
     : null
@@ -113,7 +108,7 @@ const valueProblem = ({ entry, label }) => {
       'catalog version is one release, such as 1.2.3, never a range, ' +
       '`latest` or a tag'
     )
-  if (!isInsidePackage(entry.entry))
+  if (!isInsidePackage({ entry: entry.entry }))
     return `${label} names the entry ${entry.entry}, which is not a relative path inside its package`
   if (!ENTRY_FILE.test(entry.entry))
     return `${label} names the entry ${entry.entry}, which is not a .js, .mjs or .cjs file`
@@ -122,10 +117,10 @@ const valueProblem = ({ entry, label }) => {
 
 // Why one shared entry is no pin, or null.
 const entryProblem = ({ entry, index }) => {
-  if (!isObject(entry))
+  if (!isObject({ value: entry }))
     return `${MCP_CATALOG_PATH}: shared entry ${index} is not an object`
   const label = `${MCP_CATALOG_PATH}: the shared pin ${
-    isText(entry.name) ? entry.name : `entry ${index}`
+    isText({ value: entry.name }) ? entry.name : `entry ${index}`
   }`
   return shapeProblem({ entry, label }) ?? valueProblem({ entry, label })
 }
@@ -219,7 +214,7 @@ export const parseSharedPins = ({ config = [], servers = [], text }) => {
  * credential typed into it stays off the screen.
  */
 export const originOf = ({ value }) => {
-  if (!isText(value))
+  if (!isText({ value }))
     return {
       problem:
         `${SHARED_ORIGIN_VARIABLE} is not set; set it at user level to the ` +

@@ -8,40 +8,48 @@ import {
   CACHE_CONTROL_HEADER,
   IMAGE_CACHE_CONTROL_VALUE
 } from '@/lib/image-delivery/imageCacheHeaders.constant'
+import type {
+  LoadConfigPluginType,
+  NextConfigPluginType
+} from '@/lib/next-config/nextConfig.type'
 
 const withNextIntl = createNextIntlPlugin(
   './src/lib/i18n/request.config.ts'
 )
 
-const securityHeaders = [
-  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-  { key: 'X-Content-Type-Options', value: 'nosniff' },
-  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+// The header values stay in this file: `verify:security` check 41 reads the
+// required security headers from it.
+const buildHeaders = async () => [
   {
-    key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=()'
+    headers: [
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      {
+        key: 'Permissions-Policy',
+        value: 'camera=(), microphone=(), geolocation=()'
+      },
+      {
+        key: 'Strict-Transport-Security',
+        value: 'max-age=63072000; includeSubDomains; preload'
+      }
+    ],
+    source: '/:path*'
   },
   {
-    key: 'Strict-Transport-Security',
-    value: 'max-age=63072000; includeSubDomains; preload'
+    headers: [
+      { key: CACHE_CONTROL_HEADER, value: IMAGE_CACHE_CONTROL_VALUE }
+    ],
+    source: '/:all*(svg|jpg|jpeg|png|webp|avif|gif|ico)'
   }
 ]
-
-const imageHeaders = [
-  { key: CACHE_CONTROL_HEADER, value: IMAGE_CACHE_CONTROL_VALUE }
-]
-
-const imageSource = '/:all*(svg|jpg|jpeg|png|webp|avif|gif|ico)'
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
   experimental: {
     viewTransition: true
   },
-  headers: async () => [
-    { headers: securityHeaders, source: '/:path*' },
-    { headers: imageHeaders, source: imageSource }
-  ],
+  headers: buildHeaders,
   reactCompiler: true,
   reactStrictMode: true,
   typedRoutes: true
@@ -51,14 +59,6 @@ const nextConfig: NextConfig = {
 // this one, `next-<capability>.config.ts` (Sentry's is next-sentry.config.ts),
 // whose default export takes the config and returns it changed. /init deletes
 // that file with its capability, so this file names none of them.
-const CONFIG_PLUGIN_FILE = /^next-[a-z0-9-]+\.config\.ts$/u
-
-type NextConfigPluginType = (params: { config: NextConfig }) => NextConfig
-
-type LoadConfigPluginType = (params: {
-  path: string
-}) => Promise<NextConfigPluginType>
-
 const importConfigPlugin: LoadConfigPluginType = async ({ path }) => {
   const plugin = (await import(path)) as { default: NextConfigPluginType }
   return plugin.default
@@ -74,8 +74,9 @@ export const applyConfigPlugins = async ({
   dir: string
   load?: LoadConfigPluginType
 }): Promise<NextConfig> => {
+  const configPluginFile = /^next-[a-z0-9-]+\.config\.ts$/u
   const paths = readdirSync(dir)
-    .filter((name) => CONFIG_PLUGIN_FILE.test(name))
+    .filter((name) => configPluginFile.test(name))
     .sort()
     .map((name) => join(dir, name))
   const plugins = await Promise.all(paths.map((path) => load({ path })))

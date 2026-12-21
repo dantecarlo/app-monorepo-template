@@ -25,9 +25,9 @@ import { loadContract } from './contract.mjs'
 import { runReaper } from './reap.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const CONTRACT = loadContract({ root: resolve(HERE, '..', '..', '..') })
+const reaperContract = loadContract({ root: resolve(HERE, '..', '..', '..') })
 
-const NOW = Date.UTC(2026, 10, 20, 12, 0, 0)
+const now = Date.UTC(2026, 10, 20, 12, 0, 0)
 const HOUR_MS = 3_600_000
 const BYTES_PER_MB = 1_048_576
 const SELF = 900
@@ -36,15 +36,15 @@ const EXIT_FAILED = 1
 
 const scratch = mkdtempSync(join(tmpdir(), 'reap-test-'))
 after(() => rmSync(scratch, { recursive: true }))
-let lockCount = 0
+const lockCounter = { count: 0 }
 const freshLockPath = () => {
-  lockCount += 1
-  return join(scratch, `reap-${lockCount}.lock`)
+  lockCounter.count += 1
+  return join(scratch, `reap-${lockCounter.count}.lock`)
 }
 
 const cim = ({ ago = HOUR_MS, command, mb = 10, name = 'node.exe', pid, ppid }) => ({
   CommandLine: command,
-  CreationDate: `/Date(${NOW - ago})/`,
+  CreationDate: `/Date(${now - ago})/`,
   Name: name,
   ParentProcessId: ppid,
   ProcessId: pid,
@@ -69,7 +69,7 @@ const LISTING = [
 // then `relisting` when the kill reads the processes again, and whose
 // taskkill answers `taskkill`, after `onTaskkill` runs.
 const harness = ({
-  contract = CONTRACT,
+  contract = reaperContract,
   listing = LISTING,
   lockPath = freshLockPath(),
   onTaskkill = () => {},
@@ -80,7 +80,8 @@ const harness = ({
   const calls = []
   const out = []
   const err = []
-  const clock = { now: NOW }
+  const clock = { now: now }
+  /** @type {import('node:child_process').spawn} */
   const spawn = (command, args) => {
     calls.push({ args, command })
     const child = Object.assign(new EventEmitter(), {
@@ -114,8 +115,8 @@ const harness = ({
       platform: 'win32',
       selfPid: SELF,
       spawn,
-      stderr: (line) => err.push(line),
-      stdout: (line) => out.push(line)
+      stderr: ({ line }) => err.push(line),
+      stdout: ({ line }) => out.push(line)
     })
   return {
     calls,
@@ -233,7 +234,7 @@ another-reaper
 test('a candidate whose pid names another process by its kill is left, and the rest are ended', async () => {
   // Between the plan and the kill, pid 80 ended and a new process took it.
   const relisting = LISTING.map((row) =>
-    row.ProcessId === 80 ? { ...row, CreationDate: `/Date(${NOW - 5000})/` } : row
+    row.ProcessId === 80 ? { ...row, CreationDate: `/Date(${now - 5000})/` } : row
   )
   const { err, kills, out, run } = harness({ relisting })
   assert.equal(await run({ argv: ['--kill'] }), EXIT_OK)
@@ -256,7 +257,7 @@ test('a tree ended pid by pid leaves a pid that names another process by its kil
     cim({ ago: 3 * HOUR_MS, command: 'C:\\tool.exe', name: 'tool.exe', pid: 13, ppid: 11 })
   ]
   const relisting = listing.map((row) =>
-    row.ProcessId === 12 ? { ...row, CreationDate: `/Date(${NOW - 5000})/` } : row
+    row.ProcessId === 12 ? { ...row, CreationDate: `/Date(${now - 5000})/` } : row
   )
   const { err, kills, out, run } = harness({ listing, relisting })
   assert.equal(await run({ argv: ['--kill'] }), EXIT_OK)
@@ -281,7 +282,7 @@ test('a run with nothing to end says so and exits 0', async () => {
 
 test('a listing that outlasts the bound ends nothing and exits 1', async () => {
   const { err, kills, out, run } = harness({
-    contract: { ...CONTRACT, boundSeconds: 1 },
+    contract: { ...reaperContract, boundSeconds: 1 },
     powershell: { hang: true }
   })
   assert.equal(await run({ argv: ['--kill'] }), EXIT_FAILED)
@@ -334,7 +335,7 @@ test('a listing that fails exits 1, naming the command', async () => {
   assert.deepEqual(kills(), [])
 })
 
-for (const argv of [['--force'], ['--kill', '--dry-run']]) {
+;[['--force'], ['--kill', '--dry-run']].forEach((argv) => {
   test(`the options ${argv.join(' ')} are refused with the usage, and nothing runs`, async () => {
     const { calls, err, run } = harness()
     assert.equal(await run({ argv }), EXIT_FAILED)
@@ -342,7 +343,7 @@ for (const argv of [['--force'], ['--kill', '--dry-run']]) {
     assert.match(err[0], /--dry-run \(the default\), --kill, --json or --quiet/u)
     assert.deepEqual(calls, [])
   })
-}
+})
 
 // A lock this process holds by its pid, written `ageSeconds` ago by the real
 // clock the lock reads, and a listing whose row for that pid started

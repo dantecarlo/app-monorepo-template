@@ -20,7 +20,7 @@ export const OfflineBanner = ({
 
   return (
     <div className={offlineBannerVariants()} role="status">
-      {t('helper.offline.message')}
+      {t({ key: 'helper.offline.message' })}
     </div>
   )
 }

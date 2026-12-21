@@ -2,14 +2,14 @@ import { afterEach, expect, expectTypeOf, test, vi } from 'vitest'
 
 import { createCloudflareImagesDelivery } from '#src/createCloudflareImagesDelivery.adapter'
 import { createR2SignedDelivery } from '#src/createR2SignedDelivery.adapter'
+import { SIGNED_IMAGE_URL_REJECTION } from '#src/signedImageUrl.constant'
 import {
   signImageUrl,
   verifySignedImageUrl
 } from '#src/signedImageUrl.helper'
-import {
-  SignedImageUrlRejectionEnum,
-  type SignedImageUrlRejectionType,
-  type SignedImageUrlVerificationType
+import type {
+  SignedImageUrlRejectionType,
+  SignedImageUrlVerificationType
 } from '#src/signedImageUrl.type'
 
 const SECRET = 'r2-secret'
@@ -17,28 +17,28 @@ const OTHER_SECRET = 'another-secret'
 const PUBLIC_BASE = 'https://assets.test'
 const IMAGE_URL = `${PUBLIC_BASE}/file.png`
 const EXPIRES_IN_SECONDS = 600
-const FIXED_NOW_MS = Date.parse('2026-01-01T00:00:00Z')
-const FIXED_NOW_SECONDS = FIXED_NOW_MS / 1000
-const EXPIRY_SECONDS = FIXED_NOW_SECONDS + EXPIRES_IN_SECONDS
-const LATER_EXPIRY_SECONDS = EXPIRY_SECONDS + 1000
+const fixedNowMs = Date.parse('2026-01-01T00:00:00Z')
+const fixedNowSeconds = fixedNowMs / 1000
+const expirySeconds = fixedNowSeconds + EXPIRES_IN_SECONDS
+const laterExpirySeconds = expirySeconds + 1000
 const VALID = { valid: true }
 const EXPIRED = {
-  reason: SignedImageUrlRejectionEnum.EXPIRED,
+  reason: SIGNED_IMAGE_URL_REJECTION.EXPIRED,
   valid: false
 }
 const MALFORMED = {
-  reason: SignedImageUrlRejectionEnum.MALFORMED,
+  reason: SIGNED_IMAGE_URL_REJECTION.MALFORMED,
   valid: false
 }
 const MISMATCH = {
-  reason: SignedImageUrlRejectionEnum.SIGNATURE_MISMATCH,
+  reason: SIGNED_IMAGE_URL_REJECTION.SIGNATURE_MISMATCH,
   valid: false
 }
 
 const signAtFixedNow = async ({
   url = IMAGE_URL
 }: { url?: string } = {}): Promise<string> => {
-  vi.spyOn(Date, 'now').mockReturnValue(FIXED_NOW_MS)
+  vi.spyOn(Date, 'now').mockReturnValue(fixedNowMs)
   return signImageUrl({
     expiresInSeconds: EXPIRES_IN_SECONDS,
     secret: SECRET,
@@ -50,11 +50,11 @@ const edit = ({
   change,
   url
 }: {
-  change: (params: URLSearchParams) => void
+  change: (params: { params: URLSearchParams }) => void
   url: string
 }): string => {
   const edited = new URL(url)
-  change(edited.searchParams)
+  change({ params: edited.searchParams })
   return edited.toString()
 }
 
@@ -66,7 +66,7 @@ const verifyBeforeExpiry = ({
   url: string
 }) =>
   verifySignedImageUrl({
-    nowInSeconds: FIXED_NOW_SECONDS,
+    nowInSeconds: fixedNowSeconds,
     secret,
     url
   })
@@ -94,7 +94,7 @@ test('signImageUrl keeps the query of the URL and signs it with exp', async () =
 
 test('verifySignedImageUrl accepts a URL signImageUrl signed, before it expires', async () => {
   const url = await signAtFixedNow()
-  const lastValidSecond = EXPIRY_SECONDS - 1
+  const lastValidSecond = expirySeconds - 1
   expect(
     await verifySignedImageUrl({
       nowInSeconds: lastValidSecond,
@@ -113,7 +113,7 @@ test('verifySignedImageUrl accepts a URL that already had a query when it was si
 })
 
 test('verifySignedImageUrl accepts a URL either adapter signed with its secret', async () => {
-  vi.spyOn(Date, 'now').mockReturnValue(FIXED_NOW_MS)
+  vi.spyOn(Date, 'now').mockReturnValue(fixedNowMs)
   const r2Url = await createR2SignedDelivery({
     publicBaseUrl: PUBLIC_BASE,
     signingSecret: SECRET
@@ -138,14 +138,14 @@ test('verifySignedImageUrl rejects a URL whose exp has passed as expired', async
   const url = await signAtFixedNow()
   expect(
     await verifySignedImageUrl({
-      nowInSeconds: EXPIRY_SECONDS,
+      nowInSeconds: expirySeconds,
       secret: SECRET,
       url
     })
   ).toEqual(EXPIRED)
   expect(
     await verifySignedImageUrl({
-      nowInSeconds: EXPIRY_SECONDS + 1,
+      nowInSeconds: expirySeconds + 1,
       secret: SECRET,
       url
     })
@@ -155,7 +155,7 @@ test('verifySignedImageUrl rejects a URL whose exp has passed as expired', async
 test('verifySignedImageUrl rejects a tampered signature as a signature mismatch', async () => {
   const url = await signAtFixedNow()
   const tampered = edit({
-    change: (params) => {
+    change: ({ params }) => {
       const signature = params.get('sig') ?? ''
       const last = signature.endsWith('0') ? '1' : '0'
       params.set('sig', `${signature.slice(0, -1)}${last}`)
@@ -169,11 +169,11 @@ test('verifySignedImageUrl rejects a changed path, an added query, a later exp a
   const url = await signAtFixedNow()
   const otherFile = url.replace('/file.png', '/other.png')
   const addedQuery = edit({
-    change: (params) => params.append('v', '2'),
+    change: ({ params }) => params.append('v', '2'),
     url
   })
   const laterExpiry = edit({
-    change: (params) => params.set('exp', String(LATER_EXPIRY_SECONDS)),
+    change: ({ params }) => params.set('exp', String(laterExpirySeconds)),
     url
   })
   expect(await verifyBeforeExpiry({ url: otherFile })).toEqual(MISMATCH)
@@ -186,9 +186,12 @@ test('verifySignedImageUrl rejects a changed path, an added query, a later exp a
 
 test('verifySignedImageUrl rejects a URL missing its exp or sig as malformed', async () => {
   const url = await signAtFixedNow()
-  const noExpiry = edit({ change: (params) => params.delete('exp'), url })
+  const noExpiry = edit({
+    change: ({ params }) => params.delete('exp'),
+    url
+  })
   const noSignature = edit({
-    change: (params) => params.delete('sig'),
+    change: ({ params }) => params.delete('sig'),
     url
   })
   expect(await verifyBeforeExpiry({ url: noExpiry })).toEqual(MALFORMED)
@@ -199,12 +202,13 @@ test('verifySignedImageUrl rejects a URL missing its exp or sig as malformed', a
 test('verifySignedImageUrl rejects a signature of the wrong length as malformed', async () => {
   const url = await signAtFixedNow()
   const shorter = edit({
-    change: (params) =>
+    change: ({ params }) =>
       params.set('sig', (params.get('sig') ?? '').slice(1)),
     url
   })
   const longer = edit({
-    change: (params) => params.set('sig', `${params.get('sig') ?? ''}a`),
+    change: ({ params }) =>
+      params.set('sig', `${params.get('sig') ?? ''}a`),
     url
   })
   expect(await verifyBeforeExpiry({ url: shorter })).toEqual(MALFORMED)
@@ -215,15 +219,18 @@ test('verifySignedImageUrl rejects a repeated parameter, an exp that is not seco
   const url = await signAtFixedNow()
   const signature = new URL(url).searchParams.get('sig') ?? ''
   const malformed = [
-    edit({ change: (params) => params.append('sig', signature), url }),
+    edit({ change: ({ params }) => params.append('sig', signature), url }),
     edit({
-      change: (params) => params.append('exp', String(EXPIRY_SECONDS)),
+      change: ({ params }) => params.append('exp', String(expirySeconds)),
       url
     }),
-    edit({ change: (params) => params.set('exp', '1767226200.5'), url }),
-    edit({ change: (params) => params.set('exp', '-1'), url }),
     edit({
-      change: (params) => params.set('sig', signature.toUpperCase()),
+      change: ({ params }) => params.set('exp', '1767226200.5'),
+      url
+    }),
+    edit({ change: ({ params }) => params.set('exp', '-1'), url }),
+    edit({
+      change: ({ params }) => params.set('sig', signature.toUpperCase()),
       url
     }),
     'not a url'
@@ -237,7 +244,7 @@ test('verifySignedImageUrl rejects a repeated parameter, an exp that is not seco
 test('verifySignedImageUrl rejects every URL when no secret is configured', async () => {
   const url = await signAtFixedNow()
   expect(await verifyBeforeExpiry({ secret: '', url })).toEqual({
-    reason: SignedImageUrlRejectionEnum.NOT_CONFIGURED,
+    reason: SIGNED_IMAGE_URL_REJECTION.NOT_CONFIGURED,
     valid: false
   })
 })
@@ -259,11 +266,11 @@ test('a verification is either valid with no reason, or rejected with one', () =
 
   const valid: SignedImageUrlVerificationType = { valid: true }
   const rejected: SignedImageUrlVerificationType = {
-    reason: SignedImageUrlRejectionEnum.EXPIRED,
+    reason: SIGNED_IMAGE_URL_REJECTION.EXPIRED,
     valid: false
   }
   const validWithReason = {
-    reason: SignedImageUrlRejectionEnum.EXPIRED,
+    reason: SIGNED_IMAGE_URL_REJECTION.EXPIRED,
     valid: true
   }
   const rejectedWithoutReason = { valid: false }
@@ -275,7 +282,7 @@ test('a verification is either valid with no reason, or rejected with one', () =
   ]).toEqual([
     VALID,
     EXPIRED,
-    { reason: SignedImageUrlRejectionEnum.EXPIRED, valid: true },
+    { reason: SIGNED_IMAGE_URL_REJECTION.EXPIRED, valid: true },
     { valid: false }
   ])
 })

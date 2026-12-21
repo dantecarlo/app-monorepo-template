@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react'
 
 import type { IUiAction } from '#src/action.type'
-import type { StatusTemplateToneEnum } from '#src/templates/statusTemplate.constant'
+
+// A success closes a flow, an info tells and moves on, a wall blocks the
+// app with no way back.
+export enum StatusTemplateToneEnum {
+  INFO = 'info',
+  SUCCESS = 'success',
+  WALL = 'wall'
+}
 
 export interface IStatusTemplateContract {
   illustration?: ReactNode

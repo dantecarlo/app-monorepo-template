@@ -2,7 +2,7 @@
 // The companion of the gate registry (.agents/contracts/gates.json) and of its
 // runner, scripts/validate.mjs.
 //
-// CASES drive the registry gate through `gate.run` over synthetic contexts.
+// cases drive the registry gate through `gate.run` over synthetic contexts.
 // The checks run the runner as a process over scratch trees, a fake `pnpm`
 // first on the PATH, and judge the real registry: it passes its gate, a
 // capability's prune drops the steps it owns and leaves a registry the
@@ -45,10 +45,10 @@ const PACKAGE_FILE = 'package.json'
 const SCRATCH_PREFIX = 'gate-registry-'
 
 // ---------------------------------------------------------------------------
-// CASES — the registry gate over synthetic contexts.
+// cases — the registry gate over synthetic contexts.
 // ---------------------------------------------------------------------------
 
-const step = (fields) => ({
+const step = ({ ...fields }) => ({
   capability: CORE_CAPABILITY,
   cost: 'seconds',
   id: 'verify:a',
@@ -57,7 +57,7 @@ const step = (fields) => ({
   ...fields
 })
 
-const away = (fields) => ({
+const away = ({ ...fields }) => ({
   capability: CORE_CAPABILITY,
   reason: 'a project runs it in its own CI',
   script: 'verify:c',
@@ -80,17 +80,21 @@ const scriptsOf = ({ registry }) =>
       .map((name) => [name, `node ${name}.mjs`])
   )
 
-const judged =
-  ({ registry, scripts = scriptsOf({ registry }) }) =>
-  () => ({ capabilities: ['sdd'], registry, scripts })
+const judged = ({ registry, scripts = scriptsOf({ registry }) }) => ({
+  capabilities: ['sdd'],
+  registry,
+  scripts
+})
 
-const listing = ({ outside, scripts, steps }) =>
-  judged({
-    registry: outside === undefined ? { steps } : { outside, steps },
-    scripts
-  })
+const listing =
+  ({ outside, scripts, steps }) =>
+  () =>
+    judged({
+      registry: outside === undefined ? { steps } : { outside, steps },
+      scripts
+    })
 
-export const CASES = [
+export const cases = [
   {
     context: listing({
       steps: [
@@ -112,7 +116,7 @@ export const CASES = [
     name: 'a registry of known steps passes'
   },
   {
-    context: judged({ registry: {} }),
+    context: () => judged({ registry: {} }),
     expected: 1,
     name: 'a registry with no steps array is refused'
   },
@@ -280,7 +284,7 @@ export const CASES = [
 // logs what it was asked and fails the one script FAKE_FAIL names.
 // ---------------------------------------------------------------------------
 
-const FAKE_PNPM = [
+const fakePnpm = [
   "import { appendFileSync } from 'node:fs'",
   "const asked = process.argv.slice(2).join(' ')",
   "appendFileSync('log.txt', `pnpm ${asked}\\n`)",
@@ -288,7 +292,7 @@ const FAKE_PNPM = [
   'process.exit(asked === failing ? Number(code) : 0)'
 ].join('\n')
 
-const NOTE = [
+const note = [
   "import { appendFileSync } from 'node:fs'",
   "appendFileSync('log.txt', `${process.argv[2]}\\n`)"
 ].join('\n')
@@ -296,7 +300,7 @@ const NOTE = [
 const POSIX_SHIM = '#!/bin/sh\nexec node "$(dirname "$0")/pnpm.mjs" "$@"\n'
 const WINDOWS_SHIM = '@node "%~dp0pnpm.mjs" %*\r\n'
 
-const PATH_KEY =
+const pathKey =
   Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ??
   'PATH'
 
@@ -321,8 +325,8 @@ const scratchFiles = ({ omit = [], overrides = {}, steps }) =>
     Object.entries({
       'bin/pnpm': POSIX_SHIM,
       'bin/pnpm.cmd': WINDOWS_SHIM,
-      'bin/pnpm.mjs': FAKE_PNPM,
-      'note.mjs': NOTE,
+      'bin/pnpm.mjs': fakePnpm,
+      'note.mjs': note,
       [PACKAGE_FILE]: JSON.stringify({ scripts: SCRATCH_SCRIPTS }),
       [REGISTRY_FILE]: JSON.stringify({ steps }),
       [MANIFEST_FILE]: JSON.stringify({ capabilities: [{ id: 'sdd' }] }),
@@ -347,7 +351,7 @@ const runInScratch = ({ args = [], env = {}, omit, overrides, steps }) =>
           env: {
             ...process.env,
             ...env,
-            [PATH_KEY]: `${join(root, 'bin')}${delimiter}${process.env[PATH_KEY]}`
+            [pathKey]: `${join(root, 'bin')}${delimiter}${process.env[pathKey]}`
           }
         }
       )
@@ -420,7 +424,7 @@ const gateIn = async ({ module }) => {
 const COMPANION_SUFFIX = '.test.mjs'
 
 // What blinding one gate module needs: its gate, the one step of those
-// reaching it that carries `blind`, and its companion's exported CASES; or
+// reaching it that carries `blind`, and its companion's exported cases; or
 // the problems that stop it from being blinded at all. A companion registers
 // its tests only as the entry point (registerCases), so importing it here
 // runs none of them.
@@ -449,9 +453,9 @@ const loadBlinding = async ({ module, steps }) => {
       problems: [`${id}: its companion ${companion} does not exist`]
     }
   }
-  const { CASES: cases } = await import(pathToFileURL(companionFile).href)
+  const { cases } = await import(pathToFileURL(companionFile).href)
   if (!Array.isArray(cases)) {
-    return { problems: [`${id}: ${companion} exports no CASES to blind`] }
+    return { problems: [`${id}: ${companion} exports no cases to blind`] }
   }
   return {
     blinded: { cases, companion, gate: found, id, module },
@@ -831,4 +835,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

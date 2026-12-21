@@ -25,7 +25,7 @@ import {
 const words = ({ command }) =>
   command.split(' ').map((text) => literal({ text }))
 
-for (const [command, inner] of [
+;[
   ['timeout 60 rm a', 'rm a'],
   ['timeout -s KILL 60 rm a', 'rm a'],
   ['env FOO=1 -u BAR touch a', 'touch a'],
@@ -33,7 +33,7 @@ for (const [command, inner] of [
   ['nohup stdbuf -o L tee a', 'tee a'],
   ['command -v rm', ''],
   ['rm a', 'rm a']
-]) {
+].forEach(([command, inner]) => {
   test(`a wrapper runs the command after its own options: ${command}`, () => {
     assert.equal(
       unwrap({ args: words({ command }) })
@@ -42,20 +42,20 @@ for (const [command, inner] of [
       inner
     )
   })
-}
+})
 
-for (const [text, name] of [
+;[
   ['/usr/bin/rm', 'rm'],
   ['C:\\Git\\usr\\bin\\TEE.EXE', 'tee'],
   ['node.cmd', 'node'],
   ['Git', 'git']
-]) {
+].forEach(([text, name]) => {
   test(`a command is read by its bare name: ${text}`, () => {
     assert.equal(commandName({ arg: literal({ text }) }), name)
   })
-}
+})
 
-const STATE = {
+const state = {
   actor: { kind: 'main', name: null },
   cwd: 'c:/work/repo',
   host: {
@@ -75,21 +75,21 @@ const judged = ({ command }) =>
     args: words({ command }),
     command: { redirects: [], words: [] },
     producer: undefined,
-    state: STATE
+    state: state
   })
 
-for (const [command, shape] of [
+;[
   ['find . -name AGENTS.md -exec rm {} ;', 'rm {}'],
   ['xargs -I % cp /tmp/a %', 'cp <input>'],
   ['git -C docs checkout -- ../AGENTS.md', 'git checkout ../AGENTS.md'],
   ['timeout 9 tee AGENTS.md', 'tee AGENTS.md']
-]) {
+].forEach(([command, shape]) => {
   test(`a command is read through to what it writes: ${command}`, () => {
     const finding = judged({ command })
     assert.ok(finding !== undefined, command)
     assert.equal(finding.shape, shape)
   })
-}
+})
 
 test('find names the commands its -exec actions run, and where each ends', () => {
   const args = words({ command: '. -exec rm -rf {} + -name x -ok ls ;' })

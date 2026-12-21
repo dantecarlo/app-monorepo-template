@@ -2,13 +2,9 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { ScreenScroll } from '@/components/ui/ScreenScroll/ScreenScroll.component'
 import { Text } from '@/components/ui/Text/Text.component'
+import type { IHostNode } from '@/test/hostNode.type'
 import { REFRESH_CONTROL_LABEL } from '@/test/mocks/react-native.constant'
 import { fireEvent, render, screen } from '@/test/test.helper'
-
-// The host node of the RN mock, read through its parent: the scroll view.
-interface IHostNode {
-  parentElement: IHostNode | null
-}
 
 const CONTENT = 'Scrolled content'
 const SCROLLED_Y = 24

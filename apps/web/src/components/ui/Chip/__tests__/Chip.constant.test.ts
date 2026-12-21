@@ -1,12 +1,12 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import {
-  CHIP_VARIANT_VARIANTS,
-  type ChipVariantType
-} from '@/components/ui/Chip/Chip.constant'
+import { CHIP_VARIANT_VARIANTS } from '@/components/ui/Chip/Chip.constant'
 import { chipVariants } from '@/components/ui/Chip/Chip.style'
-import type { IChipProps } from '@/components/ui/Chip/Chip.type'
-import type { VariantUnionsType } from '@/components/ui/variants.helper'
+import type {
+  ChipVariantType,
+  IChipProps
+} from '@/components/ui/Chip/Chip.type'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
 
 describe('Chip constants', () => {
   test('its variant unions are the variants of its tv config', () => {

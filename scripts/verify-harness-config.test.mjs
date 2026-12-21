@@ -30,7 +30,8 @@ import {
   gate,
   HARNESS_CONFIG,
   HARNESS_CONFIG_SCHEMA,
-  MERGE_POLICY_KEY
+  MERGE_POLICY_KEY,
+  repeatedKeysOf
 } from './verify-harness-config.mjs'
 import { DEFAULT_MERGE_POLICY, MERGE_POLICIES } from './verify-skills.mjs'
 
@@ -42,7 +43,7 @@ const PASSED = 0
 const INDENT = 2
 
 // The schema this repository ships: every case judges against it.
-const SCHEMA = JSON.parse(
+const harnessSchema = JSON.parse(
   readFileSync(join(REPO_ROOT, HARNESS_CONFIG_SCHEMA), 'utf8')
 )
 
@@ -112,26 +113,25 @@ const contextOf =
   ({
     config = HEALTHY,
     configText = textOf({ value: config }),
-    schema = SCHEMA,
+    schema = harnessSchema,
     schemaText = textOf({ value: schema })
   } = {}) =>
-  () => ({
+  ({
     config: { path: HARNESS_CONFIG, text: configText },
     schema: { path: HARNESS_CONFIG_SCHEMA, text: schemaText }
   })
 
 const configWith = ({ edit }) =>
-  contextOf({ config: edited({ edit, value: HEALTHY }) })
+  () => contextOf({ config: edited({ edit, value: HEALTHY }) })
 
 const factsWith = ({ edit }) =>
-  contextOf({ config: edited({ edit, value: EVERY_FACT }) })
+  () => contextOf({ config: edited({ edit, value: EVERY_FACT }) })
 
 // Edited when the case runs, so an edit of a section the schema lacks fails
 // its own case rather than the whole file.
 const schemaWith =
   ({ edit }) =>
-  () =>
-    contextOf({ schema: edited({ edit, value: SCHEMA }) })()
+  contextOf({ schema: edited({ edit, value: harnessSchema }) })
 
 const mergePolicyOf = ({ schema }) =>
   schema.properties.delivery.properties.mergePolicy
@@ -143,7 +143,7 @@ const findingsOf = ({ context }) => gate.run(context())
 const runGate = ({ config }) =>
   withScratchTree({
     files: {
-      [HARNESS_CONFIG_SCHEMA]: textOf({ value: SCHEMA }),
+      [HARNESS_CONFIG_SCHEMA]: textOf({ value: harnessSchema }),
       ...(config === null
         ? {}
         : { [HARNESS_CONFIG]: textOf({ value: config }) })
@@ -155,29 +155,29 @@ const runGate = ({ config }) =>
       })
   })
 
-export const CASES = [
+export const cases = [
   {
-    context: contextOf(),
+    context: () => contextOf(),
     expected: 0,
     name: "the template's harness config passes"
   },
   {
-    context: contextOf({ configText: null }),
+    context: () => contextOf({ configText: null }),
     expected: 1,
     name: 'a missing harness config is caught, not skipped'
   },
   {
-    context: contextOf({ configText: '{ "workflow": ' }),
+    context: () => contextOf({ configText: '{ "workflow": ' }),
     expected: 1,
     name: 'a harness config that does not parse is refused'
   },
   {
-    context: contextOf({ schemaText: null }),
+    context: () => contextOf({ schemaText: null }),
     expected: 1,
     name: 'a missing schema is caught, not skipped'
   },
   {
-    context: contextOf({ schemaText: '{ "type": ' }),
+    context: () => contextOf({ schemaText: '{ "type": ' }),
     expected: 1,
     name: 'a schema that does not parse is refused'
   },
@@ -317,7 +317,7 @@ export const CASES = [
     name: 'no backend, with no database-test mode, passes'
   },
   {
-    context: schemaWith({
+    context: () => schemaWith({
       edit: ({ copy }) => {
         mergePolicyOf({ schema: copy }).pattern = '^m'
       }
@@ -326,7 +326,7 @@ export const CASES = [
     name: 'a schema keyword the gate does not read is refused'
   },
   {
-    context: schemaWith({
+    context: () => schemaWith({
       edit: ({ copy }) => {
         copy.properties.workflow.type = 'boolean'
       }
@@ -335,7 +335,7 @@ export const CASES = [
     name: 'a schema type the gate does not read is refused'
   },
   {
-    context: schemaWith({
+    context: () => schemaWith({
       edit: ({ copy }) => {
         copy.properties.vocabulary.properties.forbiddenInCore.items =
           'text'
@@ -345,7 +345,7 @@ export const CASES = [
     name: 'a schema items that is not a schema is refused'
   },
   {
-    context: schemaWith({
+    context: () => schemaWith({
       edit: ({ copy }) => {
         copy.properties.identity.properties.product.minLength = 1.5
       }
@@ -354,7 +354,7 @@ export const CASES = [
     name: 'a schema minLength that is not a whole number is refused'
   },
   {
-    context: schemaWith({
+    context: () => schemaWith({
       edit: ({ copy }) => {
         copy.properties.workflow.required = 'mode'
       }
@@ -363,7 +363,7 @@ export const CASES = [
     name: 'a schema keyword whose value the gate cannot read is refused'
   },
   {
-    context: schemaWith({
+    context: () => schemaWith({
       edit: ({ copy }) => {
         mergePolicyOf({ schema: copy }).default = 'auto'
       }
@@ -372,7 +372,7 @@ export const CASES = [
     name: 'a schema default its own values refuse is refused'
   },
   {
-    context: contextOf({
+    context: () => contextOf({
       config: edited({
         edit: ({ copy }) => {
           copy.delivery.x = 'low-risk'
@@ -385,30 +385,30 @@ export const CASES = [
             enum: ['manual']
           }
         },
-        value: SCHEMA
+        value: harnessSchema
       })
     }),
     expected: 1,
     name: 'an additionalProperties schema the gate does not apply is refused'
   },
   {
-    context: contextOf({
+    context: () => contextOf({
       config: { ...HEALTHY, x: 'low-risk' },
-      schema: { ...SCHEMA, additionalProperties: { type: 'string' } }
+      schema: { ...harnessSchema, additionalProperties: { type: 'string' } }
     }),
     expected: 1,
     name: 'an additionalProperties type at the root, which the gate does not apply, is refused'
   },
   {
-    context: contextOf({
+    context: () => contextOf({
       config: { ...HEALTHY, x: 1 },
-      schema: { ...SCHEMA, additionalProperties: { const: 1 } }
+      schema: { ...harnessSchema, additionalProperties: { const: 1 } }
     }),
     expected: 1,
     name: 'an additionalProperties const at the root, which the gate does not apply, is refused'
   },
   {
-    context: schemaWith({
+    context: () => schemaWith({
       edit: ({ copy }) => {
         delete copy.properties.delivery.additionalProperties
       }
@@ -417,7 +417,7 @@ export const CASES = [
     name: 'an object the schema leaves open to undeclared keys is refused'
   },
   {
-    context: schemaWith({
+    context: () => schemaWith({
       edit: ({ copy }) => {
         copy.additionalProperties = true
       }
@@ -426,7 +426,7 @@ export const CASES = [
     name: 'an object the schema opens with additionalProperties true is refused'
   },
   {
-    context: contextOf({
+    context: () => contextOf({
       configText: textOf({ value: HEALTHY }).replace(
         '"mergePolicy": "manual"',
         '"mergePolicy": "low-risk",\n    "mergePolicy": "manual"'
@@ -436,7 +436,7 @@ export const CASES = [
     name: 'a merge policy given twice is refused, not read as its last value'
   },
   {
-    context: contextOf({
+    context: () => contextOf({
       configText: textOf({ value: HEALTHY }).replace(
         '"mergePolicy": "manual"',
         '"mergePolicy": "low-risk",\n    "merge\\u0050olicy": "manual"'
@@ -446,7 +446,7 @@ export const CASES = [
     name: 'a key given twice under two spellings of one name is refused'
   },
   {
-    context: contextOf({
+    context: () => contextOf({
       configText: textOf({ value: HEALTHY }).replace(
         '"workflow": {',
         '"workflow": {\n    "mode": "odd"\n  },\n  "workflow": {'
@@ -456,8 +456,8 @@ export const CASES = [
     name: 'a section given twice is refused'
   },
   {
-    context: contextOf({
-      schemaText: textOf({ value: SCHEMA }).replace(
+    context: () => contextOf({
+      schemaText: textOf({ value: harnessSchema }).replace(
         '"mergePolicy": {',
         '"mergePolicy": {\n "enum": ["manual"],'
       )
@@ -476,22 +476,18 @@ export const CASES = [
     name: 'a key given once in each of two objects is no duplicate'
   },
   {
-    context: contextOf({ config: EVERY_FACT }),
+    context: () => contextOf({ config: EVERY_FACT }),
     expected: 0,
     name: "a config holding every block of the project's facts passes"
   },
   {
     context: factsWith({
       edit: ({ copy }) => {
-        for (const block of [
-          'core',
-          'identity',
-          'skills',
-          'stack',
-          'vocabulary'
-        ]) {
-          copy[block].$comment = `The ${block} block.`
-        }
+        ;['core', 'identity', 'skills', 'stack', 'vocabulary'].forEach(
+          (block) => {
+            copy[block].$comment = `The ${block} block.`
+          }
+        )
       }
     }),
     expected: 0,
@@ -729,7 +725,7 @@ const checks = [
     name: 'an additionalProperties schema is named as a value the gate cannot read',
     run: () => {
       const findings = findingsOf({
-        context: schemaWith({
+        context: () => schemaWith({
           edit: ({ copy }) => {
             copy.properties.delivery.additionalProperties = {
               enum: ['manual']
@@ -751,7 +747,7 @@ const checks = [
     name: 'an open object is named with where it sits and what it owes',
     run: () => {
       const findings = findingsOf({
-        context: schemaWith({
+        context: () => schemaWith({
           edit: ({ copy }) => {
             delete copy.properties.delivery.additionalProperties
           }
@@ -771,7 +767,7 @@ const checks = [
     name: 'a duplicate key is named by its path, and the file is judged no further',
     run: () => {
       const findings = findingsOf({
-        context: contextOf({
+        context: () => contextOf({
           configText: textOf({ value: HEALTHY }).replace(
             '"mergePolicy": "manual"',
             '"mergePolicy": "low-risk",\n    "mergePolicy": "auto"'
@@ -792,8 +788,8 @@ const checks = [
     name: 'a duplicate key in the schema is named by its path in the schema',
     run: () => {
       const [finding] = findingsOf({
-        context: contextOf({
-          schemaText: textOf({ value: SCHEMA }).replace(
+        context: () => contextOf({
+          schemaText: textOf({ value: harnessSchema }).replace(
             '"mergePolicy": {',
             '"mergePolicy": {\n "enum": ["manual"],'
           )
@@ -931,7 +927,7 @@ const checks = [
     name: 'a schema items the gate cannot read is named with where it sits',
     run: () => {
       const findings = findingsOf({
-        context: schemaWith({
+        context: () => schemaWith({
           edit: ({ copy }) => {
             copy.properties.vocabulary.properties.forbiddenInCore.items =
               'text'
@@ -952,7 +948,7 @@ const checks = [
     name: 'a schema it cannot read is reported alone, and no setting is judged',
     run: () => {
       const findings = findingsOf({
-        context: contextOf({
+        context: () => contextOf({
           config: edited({
             edit: ({ copy }) => {
               copy.delivery.mergePolicy = 'auto'
@@ -971,7 +967,7 @@ const checks = [
     name: 'a schema keyword it does not read is named with where it sits',
     run: () => {
       const [finding] = findingsOf({
-        context: schemaWith({
+        context: () => schemaWith({
           edit: ({ copy }) => {
             mergePolicyOf({ schema: copy }).pattern = '^m'
           }
@@ -989,7 +985,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -999,7 +995,7 @@ const checks = [
     name: "the schema's merge policies are the ones the ticket skills name, manual the default",
     run: () => {
       const [section, setting] = MERGE_POLICY_KEY.split('.')
-      const policy = SCHEMA.properties[section].properties[setting]
+      const policy = harnessSchema.properties[section].properties[setting]
       assert.deepEqual(policy.enum, MERGE_POLICIES)
       assert.equal(policy.default, DEFAULT_MERGE_POLICY)
     }
@@ -1052,7 +1048,17 @@ const checks = [
         /\.agents\/harness\.config\.json is missing/u
       )
     }
+  },
+  {
+    name: 'a list of any length is read for repeated keys',
+    run: () => {
+      const list = Array.from({ length: 20_000 }, () => 1)
+      assert.deepEqual(
+        repeatedKeysOf({ text: `{"a":${JSON.stringify(list)},"a":1}` }),
+        [['a']]
+      )
+    }
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

@@ -12,7 +12,7 @@ import {
 import { fromAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import { createQueryClient } from '@/lib/query/createQueryClient.helper'
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 import type {
   AppQueryAdapterType,
   IAppQueryParams
@@ -145,16 +145,12 @@ describe('useAppQuery', () => {
   })
 
   test("refuses at compile time an adapter whose input is not the query's output", () => {
-    type RowsAdapterSlotType = NonNullable<
-      IAppQueryParams<typeof ROWS, number>['adapter']
-    >
-
-    expectTypeOf<
-      AppQueryAdapterType<typeof ROWS, number>
-    >().toExtend<RowsAdapterSlotType>()
-    expectTypeOf<
-      AppQueryAdapterType<string, number>
-    >().not.toExtend<RowsAdapterSlotType>()
+    expectTypeOf<AppQueryAdapterType<typeof ROWS, number>>().toExtend<
+      NonNullable<IAppQueryParams<typeof ROWS, number>['adapter']>
+    >()
+    expectTypeOf<AppQueryAdapterType<string, number>>().not.toExtend<
+      NonNullable<IAppQueryParams<typeof ROWS, number>['adapter']>
+    >()
   })
 
   test('queues no toast when the query fails, however many components observe it', async () => {

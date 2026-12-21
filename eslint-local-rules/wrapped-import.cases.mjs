@@ -42,19 +42,19 @@ const { HOOK_OUTSIDE_ROUTING, PRIMITIVE_OUTSIDE_BLOCK, WHOLE_MODULE } =
 // The ui blocks the rule cases are judged by, under the app the cases lint.
 const RULE_CASE_BLOCKS = ['Button', 'Modal', 'StatusBar', 'Text']
 const MOBILE = 'apps/mobile/src'
-const BLOCKS_ROOT = mkdtempSync(join(tmpdir(), 'wrapped-import-blocks-'))
+const blocksRoot = mkdtempSync(join(tmpdir(), 'wrapped-import-blocks-'))
 RULE_CASE_BLOCKS.forEach((block) =>
-  mkdirSync(join(BLOCKS_ROOT, MOBILE, 'components/ui', block), {
+  mkdirSync(join(blocksRoot, MOBILE, 'components/ui', block), {
     recursive: true
   })
 )
-after(() => rmSync(BLOCKS_ROOT, { recursive: true }))
+after(() => rmSync(blocksRoot, { recursive: true }))
 
 const at = ({ code, name, path }) => ({
   code,
   filename: join(REPO_ROOT, path),
   name,
-  options: [{ workspaceRoot: BLOCKS_ROOT }]
+  options: [{ workspaceRoot: blocksRoot }]
 })
 
 const refused = ({ code, kinds, name, path }) => ({
@@ -228,16 +228,20 @@ const registerDetectionCases = () =>
         prefix: 'wrapped-import-',
         use: ({ root }) => {
           const blocksOf = createUiBlockReader({ root })
-          const judge = (path) =>
+          const judge = ({ path }) =>
             collectWrappedViolations({
               blocksOf,
               path,
               program: parse({ code, path })
             }).map(({ kind, name, owner }) => `${kind} ${name} ${owner}`)
-          assert.deepEqual(judge('apps/a/src/screens/X/X.screen.tsx'), [
-            `${PRIMITIVE_OUTSIDE_BLOCK} Switch Switch`
-          ])
-          assert.deepEqual(judge('apps/b/src/screens/X/X.screen.tsx'), [])
+          assert.deepEqual(
+            judge({ path: 'apps/a/src/screens/X/X.screen.tsx' }),
+            [`${PRIMITIVE_OUTSIDE_BLOCK} Switch Switch`]
+          )
+          assert.deepEqual(
+            judge({ path: 'apps/b/src/screens/X/X.screen.tsx' }),
+            []
+          )
         }
       })
     })

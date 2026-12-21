@@ -18,8 +18,8 @@ const AVATAR_FONT_WEIGHT = '700' as const
 // Status → color map (no magic strings in the component)
 // ---------------------------------------------------------------------------
 
-export const STATUS_COLOR = createThemedValues({
-  build: (palette): Record<IItemViewModel['status'], string> => ({
+export const statusColor = createThemedValues({
+  build: ({ palette }): Record<IItemViewModel['status'], string> => ({
     active: palette.success,
     archived: palette.text.tertiary,
     draft: palette.warning
@@ -30,8 +30,8 @@ export const STATUS_COLOR = createThemedValues({
 // Styles
 // ---------------------------------------------------------------------------
 
-export const ITEM_CARD = createThemedStyles({
-  build: (palette) => ({
+export const itemCard = createThemedStyles({
+  build: ({ palette }) => ({
     avatar: {
       alignItems: 'center',
       backgroundColor: palette.accentSurface,

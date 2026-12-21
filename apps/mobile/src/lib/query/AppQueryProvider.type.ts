@@ -7,7 +7,10 @@ import type { AppQueryClientType } from '@/lib/query/appQueryClient.type'
 export type AppQueryNoticeType = Omit<IToast, 'id'>
 
 /** Where a mutation's toasts go: the root binds it to the toast store. */
-export type AppQueryNotifyType = (notice: AppQueryNoticeType) => void
+export type AppQueryNotifyType = ({
+  message,
+  variant
+}: AppQueryNoticeType) => void
 
 export interface IAppQueryProviderProps {
   children: ReactNode

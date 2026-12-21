@@ -4,7 +4,10 @@ import { describe, expect, test, vi } from 'vitest'
 import { renderHook } from '@/test/test.helper'
 
 vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
-  useAppTranslator: () => ({ locale: 'en', t: (key: string) => key })
+  useAppTranslator: () => ({
+    locale: 'en',
+    t: ({ key }: { key: string }) => key
+  })
 }))
 
 import { useAbout } from '@/screens/About/hooks/useAbout.hook'

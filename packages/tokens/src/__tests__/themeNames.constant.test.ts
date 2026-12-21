@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { describe, expect, test } from 'vitest'
 
-import { themeNames } from '@/themeNames.constant'
+import { THEME_NAMES } from '@/themeNames.constant'
 
 // The committed web theme, the file the web app's Tailwind reads.
 const THEME_CSS = join(import.meta.dirname, '..', '..', 'theme.css')
@@ -22,7 +22,7 @@ const UTILITY_NAMESPACES = {
 } as const
 
 // Each namespace theme.css declares that feeds no utility, and why. Its
-// variables are read through var() alone, so themeNames leaves it out and
+// variables are read through var() alone, so THEME_NAMES leaves it out and
 // tailwind-merge has nothing of it to merge.
 const VARIABLE_ONLY_NAMESPACES = {
   duration:
@@ -52,7 +52,7 @@ const declared = () =>
 
 // The longest namespace a variable starts with: font-weight-* would be
 // font-weight, not font.
-const namespaceOf = (variable: string) =>
+const namespaceOf = ({ variable }: { variable: string }) =>
   NAMESPACES.filter((namespace) =>
     variable.startsWith(`${namespace}-`)
   ).sort((left, right) => right.length - left.length)[0]
@@ -60,20 +60,22 @@ const namespaceOf = (variable: string) =>
 describe('theme names', () => {
   test('names every token utility theme.css declares, and nothing it does not', () => {
     const variables = declared()
-    const namesIn = (namespace: string) =>
+    const namesIn = ({ namespace }: { namespace: string }) =>
       variables
-        .filter((variable) => namespaceOf(variable) === namespace)
+        .filter((variable) => namespaceOf({ variable }) === namespace)
         .map((variable) => variable.slice(namespace.length + 1))
         .sort()
 
     expect(variables).not.toHaveLength(0)
     expect(
-      variables.filter((variable) => namespaceOf(variable) === undefined)
+      variables.filter(
+        (variable) => namespaceOf({ variable }) === undefined
+      )
     ).toEqual([])
-    expect(themeNames).toEqual(
+    expect(THEME_NAMES).toEqual(
       Object.fromEntries(
         Object.keys(UTILITY_NAMESPACES)
-          .map((namespace) => [namespace, namesIn(namespace)])
+          .map((namespace) => [namespace, namesIn({ namespace })])
           .filter(([, names]) => names.length > 0)
       )
     )
@@ -86,11 +88,11 @@ describe('theme names', () => {
       ([namespace, reason]) => {
         expect(
           variables.some(
-            (variable) => namespaceOf(variable) === namespace
+            (variable) => namespaceOf({ variable }) === namespace
           ),
           `theme.css declares --${namespace}-*`
         ).toBe(true)
-        expect(themeNames, reason).not.toHaveProperty(namespace)
+        expect(THEME_NAMES, reason).not.toHaveProperty(namespace)
       }
     )
   })

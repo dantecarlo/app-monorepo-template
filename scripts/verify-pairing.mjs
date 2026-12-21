@@ -25,42 +25,33 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, statSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, join, relative, resolve, sep } from 'node:path'
 import { argv } from 'node:process'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-
-const PASCAL_CASE_RE = /^[A-Z][A-Za-z0-9]*$/u
-
-const SERVICES_DIR = 'services'
-
-const IGNORED_DIRS = new Set([
-  '.next',
-  '.turbo',
-  'node_modules',
-  'dist',
-  'coverage'
-])
+import {
+  IGNORED_DIRS,
+  PASCAL_CASE_RE,
+  REPO_ROOT,
+  SERVICES_DIR
+} from './verify-pairing.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-const isDir = (p) => {
+const isDir = ({ path }) => {
   try {
-    return statSync(p).isDirectory()
+    return statSync(path).isDirectory()
   } catch {
     return false
   }
 }
 
-const readDir = (p) => {
+const readDir = ({ path }) => {
   try {
-    return readdirSync(p)
+    return readdirSync(path)
   } catch {
     return []
   }
@@ -78,15 +69,15 @@ const toRepoPath = ({ path }) =>
 // synthetic input; a services folder is reported, not walked into.
 export const servicesUnderScreensOf = ({ appDir, isDirectory, list }) => {
   const walk = ({ dir }) =>
-    list(dir)
+    list({ path: dir })
       .filter((entry) => !IGNORED_DIRS.has(entry))
       .map((entry) => join(dir, entry))
-      .filter((path) => isDirectory(path))
+      .filter((path) => isDirectory({ path }))
       .flatMap((path) =>
         basename(path) === SERVICES_DIR ? [path] : walk({ dir: path })
       )
   const screensDir = join(appDir, 'src', 'screens')
-  return isDirectory(screensDir) ? walk({ dir: screensDir }) : []
+  return isDirectory({ path: screensDir }) ? walk({ dir: screensDir }) : []
 }
 
 // One finding per services folder under a screen.
@@ -108,7 +99,7 @@ export const findServicesUnderScreens = ({ folders }) =>
 // template writes services lowercase (items.service.ts) and adapters
 // PascalCase (Items.adapter.ts), and both name the same domain.
 export const classifyDomain = ({ domain, files, relDomain }) => {
-  const stems = (suffix) =>
+  const stems = ({ suffix }) =>
     files
       .filter((f) => f.endsWith(suffix) && !f.endsWith('.test.ts'))
       .map((f) => ({
@@ -116,8 +107,8 @@ export const classifyDomain = ({ domain, files, relDomain }) => {
         original: f.slice(0, -suffix.length)
       }))
 
-  const serviceEntries = stems('.service.ts')
-  const adapterEntries = stems('.adapter.ts')
+  const serviceEntries = stems({ suffix: '.service.ts' })
+  const adapterEntries = stems({ suffix: '.adapter.ts' })
   const adapterLowerSet = new Set(adapterEntries.map((a) => a.lower))
   const serviceLowerSet = new Set(serviceEntries.map((s) => s.lower))
 
@@ -192,14 +183,15 @@ export const gate = defineGate({
 
 const scanDomains = ({ servicesRoots }) =>
   servicesRoots.flatMap((servicesRoot) =>
-    readDir(servicesRoot)
+    readDir({ path: servicesRoot })
       .map((entry) => ({ domain: entry, full: join(servicesRoot, entry) }))
       .filter(
-        ({ domain, full }) => isDir(full) && !IGNORED_DIRS.has(domain)
+        ({ domain, full }) =>
+          isDir({ path: full }) && !IGNORED_DIRS.has(domain)
       )
       .map(({ domain, full }) => ({
         domain,
-        files: readDir(full),
+        files: readDir({ path: full }),
         relDomain: toRepoPath({ path: full })
       }))
   )
@@ -208,13 +200,13 @@ const scanDomains = ({ servicesRoots }) =>
 // would end the test process on import.
 const main = () => {
   const appsRoot = resolve(REPO_ROOT, 'apps')
-  const appDirs = readDir(appsRoot)
+  const appDirs = readDir({ path: appsRoot })
     .filter((entry) => !IGNORED_DIRS.has(entry))
     .map((entry) => join(appsRoot, entry))
-    .filter((appDir) => isDir(appDir))
+    .filter((path) => isDir({ path }))
   const servicesRoots = appDirs
     .map((appDir) => join(appDir, 'src', SERVICES_DIR))
-    .filter((path) => isDir(path))
+    .filter((path) => isDir({ path }))
 
   if (servicesRoots.length === 0) {
     console.error(

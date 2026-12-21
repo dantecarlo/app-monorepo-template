@@ -3,7 +3,7 @@
 > **Governs:** `packages/ui-contracts/src`
 > **ID prefix:** `UIC`
 > **Derived from:** `docs/decisions/0004-screens-are-templates.md`, `docs/architecture/screen-templates.md`, `docs/maps/global-map.md`
-> **Verified against the code:** 2026-12-03 at `35c5eff9`
+> **Verified against the code:** 2026-12-19 at `6e773b1f`
 
 ## Purpose
 
@@ -22,7 +22,7 @@ catalog generated from them and the rule that holds the data state are harness/s
 message and retry), and a pure `toDataState` that builds it from a query's pending, error and
 fetching flags, whether its data is empty, and the empty and error details a screen hook passes.
 
-**Evidence:** `packages/ui-contracts/src/dataState.constant.ts:3-9`, `packages/ui-contracts/src/dataState.type.ts:7-45`, `packages/ui-contracts/src/toDataState.helper.ts:10-21`
+**Evidence:** `packages/ui-contracts/src/dataState.type.ts:5-11`, `packages/ui-contracts/src/dataState.type.ts:21-59`, `packages/ui-contracts/src/toDataState.helper.ts:10-21`
 
 #### Scenario: a pending query
 
@@ -61,7 +61,7 @@ fetching flags, whether its data is empty, and the empty and error details a scr
 template under `apps/*/src/templates/` SHALL take its props from that contract,
 adding only the props its own platform has.
 
-**Evidence:** `packages/ui-contracts/src/index.ts:1-40`, `packages/ui-contracts/src/templates/screenTemplate.type.ts:1-42`, `scripts/docs-generators/screen-templates.mjs:204-218`
+**Evidence:** `packages/ui-contracts/src/index.ts:1-40`, `packages/ui-contracts/src/templates/screenTemplate.type.ts:1-52`, `scripts/docs-generators/screen-templates.mjs:210-235`
 
 #### Scenario: a template that declares its own props
 

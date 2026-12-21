@@ -36,24 +36,26 @@ const ERROR = 2
 
 const finding = ({ ruleId, severity }) => `${severity} ${ruleId}`
 
-let fixtureLinter = null
+const fixtureLinter = { current: null }
 
 const linter = () => {
-  fixtureLinter ??= new ESLint({
+  fixtureLinter.current ??= new ESLint({
     cwd: REPO_ROOT,
     overrideConfig: createConfig({ workspaceRoot: FIXTURE_ROOT }),
     overrideConfigFile: true
   })
-  return fixtureLinter
+  return fixtureLinter.current
 }
 
 // `[{ messages, path }]`: every message ESLint reports on each fixture
-// path (`apps/<fixture>/…`, the file under __fixtures__/ of that path).
-export const lintFixtureMessages = async ({ paths }) =>
+// path (`apps/<fixture>/…`, the file under __fixtures__/ of that path, or the
+// text `texts` gives for it: a fixture no committed file may hold, such as
+// an inline directive, which verify:no-force refuses in any tracked file).
+export const lintFixtureMessages = async ({ paths, texts = {} }) =>
   Promise.all(
     paths.map(async (path) => {
       const [result] = await linter().lintText(
-        readFileSync(join(FIXTURE_ROOT, path), 'utf8'),
+        texts[path] ?? readFileSync(join(FIXTURE_ROOT, path), 'utf8'),
         { filePath: join(REPO_ROOT, path) }
       )
       return { messages: result.messages, path }
@@ -62,22 +64,22 @@ export const lintFixtureMessages = async ({ paths }) =>
 
 // `{ path: ['<severity> <rule>', …] }`, every message of each file, sorted;
 // a parse error shows as `2 null`.
-const lintFixture = async ({ paths }) =>
+const lintFixture = async ({ paths, texts }) =>
   Object.fromEntries(
-    (await lintFixtureMessages({ paths })).map(({ messages, path }) => [
+    (await lintFixtureMessages({ paths, texts })).map(({ messages, path }) => [
       path,
       messages.map(finding).sort()
     ])
   )
 
-const inFixture = (path) => `apps/fixture/src/${path}`
+const inFixture = ({ path }) => `apps/fixture/src/${path}`
 
 // One case per rule family the fixture app inherits: each file breaks one
 // family, and nothing else reports on it.
 const FAMILY_CASES = [
   {
     expected: {
-      [inFixture('helpers/greeting.helper.ts')]: [
+      [inFixture({ path: 'helpers/greeting.type.ts' })]: [
         `${ERROR} @typescript-eslint/naming-convention`
       ]
     },
@@ -85,7 +87,7 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/Card/Card.component.tsx')]: [
+      [inFixture({ path: 'components/Card/Card.component.tsx' })]: [
         `${ERROR} react/jsx-sort-props`
       ]
     },
@@ -93,10 +95,10 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/ui/statusDot/StatusDot.component.tsx')]: [
+      [inFixture({ path: 'components/ui/statusDot/StatusDot.component.tsx' })]: [
         `${ERROR} check-file/folder-naming-convention`
       ],
-      [inFixture('helpers/format.ts')]: [
+      [inFixture({ path: 'helpers/format.ts' })]: [
         `${ERROR} check-file/filename-naming-convention`
       ]
     },
@@ -104,11 +106,11 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('screens/Home/Home.style.ts')]: [
+      [inFixture({ path: 'screens/Home/Home.style.ts' })]: [
         `${ERROR} local/style-positions-only`,
         `${ERROR} local/style-token-values`
       ],
-      [inFixture('screens/Home/homeVariants.helper.ts')]: [
+      [inFixture({ path: 'screens/Home/homeVariants.helper.ts' })]: [
         `${ERROR} local/dependency-seam`,
         `${ERROR} local/ui-kit-boundary`
       ]
@@ -117,7 +119,7 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/Counter/Counter.component.tsx')]: [
+      [inFixture({ path: 'components/Counter/Counter.component.tsx' })]: [
         `${ERROR} no-restricted-syntax`
       ]
     },
@@ -125,19 +127,112 @@ const FAMILY_CASES = [
   },
   {
     expected: {
-      [inFixture('components/Badge/Badge.component.tsx')]: [
-        `${ERROR} local/suffix-contract`
+      [inFixture({ path: 'components/Badge/Badge.component.tsx' })]: [
+        `${ERROR} local/constant-placement`,
+        `${ERROR} local/type-placement`
       ]
     },
-    name: 'a new app inherits the suffix contract'
+    name: 'a new app inherits the placement rules'
   },
   {
     expected: {
-      [inFixture('components/Note/Note.component.tsx')]: [
+      [inFixture({ path: 'components/Note/Note.component.tsx' })]: [
         `${ERROR} local/no-dynamic-inner-html`
       ]
     },
     name: 'a new app inherits the inner-HTML rule'
+  },
+  {
+    // noInlineConfig turns the directive into a warning of its own (no rule
+    // id), and the rules it names still report. The text is built here: no
+    // tracked file may hold the directive.
+    expected: {
+      [inFixture({ path: 'helpers/silenced.helper.ts' })]: [
+        `${WARNING} null`,
+        `${ERROR} func-style`,
+        `${ERROR} local/no-inline-directive`,
+        `${ERROR} no-restricted-syntax`
+      ]
+    },
+    name: 'an inline directive is refused and silences nothing',
+    texts: {
+      [inFixture({ path: 'helpers/silenced.helper.ts' })]: [
+        ['//', 'eslint-disable-next-line func-style'].join(' '),
+        'export function silenced() {',
+        "  return 'silenced'",
+        '}',
+        ''
+      ].join('\n')
+    }
+  },
+  {
+    expected: {
+      [inFixture({ path: 'components/ui/Panel/Panel.component.tsx' })]: [
+        `${ERROR} local/no-jsx-spread`
+      ]
+    },
+    name: 'a ui block that spreads its props is refused'
+  },
+  {
+    expected: {
+      [inFixture({ path: 'helpers/counter.helper.ts' })]: [
+        `${ERROR} local/no-let`
+      ]
+    },
+    name: 'a new app inherits the hardening rules'
+  },
+  {
+    expected: {
+      'eslint-local-rules/empty.detect.mjs': [`${ERROR} local/no-loop`],
+      'scripts/drain.mjs': [`${ERROR} local/no-loop`],
+      'scripts/legacy.mjs': [`${ERROR} no-var`]
+    },
+    name: 'the root tooling is judged by the hardening rules'
+  },
+  {
+    // The recipe the message of local/no-loop gives an app: no rule of the
+    // whole config reports it, and the tooling package's helper is out of an
+    // app's seam.
+    expected: {
+      [inFixture({ path: 'helpers/loadChained.helper.ts' })]: [],
+      [inFixture({ path: 'helpers/loadRunner.helper.ts' })]: [
+        `${ERROR} local/dependency-seam`
+      ]
+    },
+    name: 'an app awaits in sequence with a reduce, not with the tooling runner',
+    texts: {
+      [inFixture({ path: 'helpers/loadChained.helper.ts' })]: [
+        "import type { ILoadAll } from '@/helpers/loadAll.type'",
+        '',
+        'export const loadAll = ({ items, load }: ILoadAll): Promise<void> =>',
+        '  items.reduce(async (previous, item) => {',
+        '    await previous',
+        '    await load({ item })',
+        '  }, Promise.resolve())',
+        ''
+      ].join('\n'),
+      [inFixture({ path: 'helpers/loadRunner.helper.ts' })]: [
+        "import { runSequentially } from '@app/tooling/run-sequentially'",
+        '',
+        "import type { ILoadAll } from '@/helpers/loadAll.type'",
+        '',
+        'export const loadAll = ({ items, load }: ILoadAll): Promise<void> =>',
+        '  runSequentially({ items, run: load })',
+        ''
+      ].join('\n')
+    }
+  },
+  {
+    expected: {
+      'e2e/pages.e2e.ts': [`${ERROR} local/no-loop`]
+    },
+    name: 'an end-to-end test is judged by the hardening rules',
+    texts: {
+      'e2e/pages.e2e.ts': [
+        "for (const path of ['/', '/about']) console.log(path)",
+        ''
+      ].join('\n')
+    }
   }
 ]
 
@@ -197,10 +292,10 @@ const PACKAGE_CASES = [
 
 const registerFixtureCases = () =>
   [...FAMILY_CASES, ...FRAMEWORK_CASES, ...PACKAGE_CASES].forEach(
-    ({ expected, name }) =>
+    ({ expected, name, texts }) =>
       test(name, async () => {
         assert.deepEqual(
-          await lintFixture({ paths: Object.keys(expected) }),
+          await lintFixture({ paths: Object.keys(expected), texts }),
           expected
         )
       })
@@ -239,7 +334,7 @@ const registerTokensCase = () =>
     )
   })
 
-const manifest = (fields) => JSON.stringify({ private: true, ...fields })
+const manifest = ({ ...fields }) => JSON.stringify({ private: true, ...fields })
 
 const registerDetectionCases = () => {
   test('a framework declared in any dependency field counts, and a folder with no package.json is no app', () => {
@@ -335,7 +430,7 @@ const CONFIG_SOURCES = [
   'eslint-local-rules/justifying-comment.detect.mjs',
   'eslint-local-rules/package-src-alias.detect.mjs',
   'eslint-local-rules/style-positioning.detect.mjs',
-  'eslint-local-rules/suffix-contract.detect.mjs',
+  'eslint-local-rules/type-placement.detect.mjs',
   'eslint-local-rules/ui-kit.detect.mjs'
 ]
 const NAMED_APP_RE = /apps(?:\/|\\\/)(?:\(\?:)?[a-z]/u

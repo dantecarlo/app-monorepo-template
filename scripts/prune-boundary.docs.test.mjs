@@ -29,7 +29,7 @@ import {
   treeOfPaths
 } from './doc-paths.detect.mjs'
 import { runGenerators } from './docs-generate.mjs'
-import { GENERATORS } from './docs-generators/index.mjs'
+import { docGenerators } from './docs-generators/index.mjs'
 import {
   agentsGenerator,
   gateStepsGenerator,
@@ -49,7 +49,7 @@ import {
   prunedFilesOf,
   readRepositoryFile,
   REPO_ROOT,
-  REPOSITORY_MANIFEST
+  repositoryManifest
 } from './prune-boundary.repository.mjs'
 import { readSpecAnchor } from './spec-drift.detect.mjs'
 import { collectSpecFindings } from './specs.detect.mjs'
@@ -62,8 +62,8 @@ const TEMPLATES_FOLDER = 'src/templates/'
 const LIVING_SPEC = /^openspec\/specs\/.+\/spec\.md$/u
 const SKILL_OR_AGENT =
   /^(?:\.claude\/skills\/[^/]+\/SKILL\.md|\.agents\/agents\/[^/]+\.agent\.md)$/u
-const INVENTORIES = [skillsGenerator, agentsGenerator, gateStepsGenerator]
-const GENERATED_DOCUMENTS = GENERATORS.flatMap(
+const inventoryGenerators = [skillsGenerator, agentsGenerator, gateStepsGenerator]
+const generatedDocuments = docGenerators.flatMap(
   ({ documents }) => documents
 )
 const NO_VERIFIED_COMMIT =
@@ -71,8 +71,8 @@ const NO_VERIFIED_COMMIT =
 const NO_ANCHOR =
   'no "Verified against the code" commit or no governed path'
 
-const DECLARED = REPOSITORY_MANIFEST.capabilities.map(({ id }) => id)
-const ALL_FILES = listRepositoryFiles()
+const declared = repositoryManifest.capabilities.map(({ id }) => id)
+const allFiles = listRepositoryFiles()
 
 // ---------------------------------------------------------------------------
 // The selections /init offers
@@ -81,19 +81,19 @@ const ALL_FILES = listRepositoryFiles()
 // The capabilities one selection prunes: those given and, when the manifest
 // declares it, template-maintainer.
 const unchosenWith = ({ ids }) =>
-  DECLARED.includes(ALWAYS_PRUNED)
+  declared.includes(ALWAYS_PRUNED)
     ? [...new Set([...ids, ALWAYS_PRUNED])]
     : ids
 
 const SELECTIONS = [
-  ...DECLARED.filter((id) => id !== ALWAYS_PRUNED).map((id) => ({
+  ...declared.filter((id) => id !== ALWAYS_PRUNED).map((id) => ({
     name: `${id} alone`,
     unchosen: unchosenWith({ ids: [id] })
   })),
-  ...REPOSITORY_MANIFEST.presets.map(({ capabilities, id }) => ({
+  ...repositoryManifest.presets.map(({ capabilities, id }) => ({
     name: `preset ${id}`,
     unchosen: unchosenWith({
-      ids: DECLARED.filter((declared) => !capabilities.includes(declared))
+      ids: declared.filter((declared) => !capabilities.includes(declared))
     })
   }))
 ]
@@ -120,9 +120,10 @@ const afterPrune = ({ unchosen }) => {
   const pruned = new Set(
     unchosen.flatMap((capabilityId) => prunedBy({ capabilityId }))
   )
-  const chosen = DECLARED.filter((id) => !unchosen.includes(id))
-  const kept = ALL_FILES.filter((path) => !pruned.has(path))
-  const read = (path) => selectText({ chosen, text: rawText({ path }) })
+  const chosen = declared.filter((id) => !unchosen.includes(id))
+  const kept = allFiles.filter((path) => !pruned.has(path))
+  const read = ({ path }) =>
+    selectText({ chosen, text: rawText({ path }) })
   return { chosen, kept, read }
 }
 
@@ -189,15 +190,15 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
     JSON.parse(rawText({ path: GATES_FILE }))
   )
   const manifest = {
-    ...REPOSITORY_MANIFEST,
-    capabilities: REPOSITORY_MANIFEST.capabilities.filter(({ id }) =>
+    ...repositoryManifest,
+    capabilities: repositoryManifest.capabilities.filter(({ id }) =>
       chosen.includes(id)
     )
   }
   const apps = APPS.filter((app) =>
     kept.some((path) => path.startsWith(`apps/${app}/${TEMPLATES_FOLDER}`))
   )
-  const generators = GENERATORS.filter(({ documents }) =>
+  const generators = docGenerators.filter(({ documents }) =>
     documents.some((document) => kept.includes(document))
   ).map((generator) =>
     generator.id === SCREEN_TEMPLATES_ID
@@ -205,16 +206,16 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
       : generator
   )
   const files = {
-    [ARCHITECTURE_FILE]: read(ARCHITECTURE_FILE),
+    [ARCHITECTURE_FILE]: read({ path: ARCHITECTURE_FILE }),
     [GATES_FILE]: `${JSON.stringify(registry, null, 2)}\n`,
     [MANIFEST_FILE]: `${JSON.stringify(manifest, null, 2)}\n`,
     ...Object.fromEntries(
       kept
         .filter(
           (path) =>
-            SKILL_OR_AGENT.test(path) || GENERATED_DOCUMENTS.includes(path)
+            SKILL_OR_AGENT.test(path) || generatedDocuments.includes(path)
         )
-        .map((path) => [path, read(path)])
+        .map((path) => [path, read({ path })])
     )
   }
   return withScratchTree({
@@ -224,7 +225,7 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
       const inventories = runGenerators({
         check: true,
         generators: generators.filter(({ id }) =>
-          INVENTORIES.some((inventory) => inventory.id === id)
+          inventoryGenerators.some((inventory) => inventory.id === id)
         ),
         root
       })
@@ -246,7 +247,7 @@ const generatorRun = ({ chosen, kept, read, unchosen }) => {
 // The documents of the screen-templates generator, as the scratch tree
 // holds them after the generators wrote.
 const readCatalog = ({ root }) =>
-  GENERATORS.find(({ id }) => id === SCREEN_TEMPLATES_ID)
+  docGenerators.find(({ id }) => id === SCREEN_TEMPLATES_ID)
     .documents.filter((document) => existsSync(join(root, document)))
     .map((document) => readFileSync(join(root, document), 'utf8'))
     .join('')
@@ -259,13 +260,13 @@ const selectionProblems = ({ unchosen }) => {
   const { chosen, kept, read } = afterPrune({ unchosen })
   const inScope = kept
     .filter((path) => inPathScope({ path }))
-    .map((path) => ({ path, text: read(path) }))
+    .map((path) => ({ path, text: read({ path }) }))
   const specs = kept
     .filter((path) => LIVING_SPEC.test(path))
-    .map((path) => ({ path, text: read(path) }))
+    .map((path) => ({ path, text: read({ path }) }))
   const docs = kept
     .filter((path) => inDocScope({ path }))
-    .map((path) => ({ path, text: read(path) }))
+    .map((path) => ({ path, text: read({ path }) }))
   const { problems } = generatorRun({ chosen, kept, read, unchosen })
   return [
     ...citationFindings({ docs: inScope, kept, read }),

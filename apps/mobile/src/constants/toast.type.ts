@@ -8,3 +8,14 @@ export interface IToast {
   message: string
   variant: ToastVariantType
 }
+
+export interface IRemoveToastParams {
+  id: string
+}
+
+export interface IToastState {
+  add: ({ message, variant }: Omit<IToast, 'id'>) => void
+  clear: () => void
+  remove: ({ id }: IRemoveToastParams) => void
+  toasts: IToast[]
+}

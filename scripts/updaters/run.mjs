@@ -53,8 +53,7 @@
 // ---------------------------------------------------------------------------
 
 import { spawnSync } from 'node:child_process'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -84,33 +83,32 @@ import {
   must,
   StepFailed
 } from './steps.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const DEFAULT_WHERE = 'local'
-const DETACHED = 'HEAD'
-const MAX_BUFFER = 64 * 1024 * 1024
-
-const STATUS_ARGS = Object.freeze([
-  'status',
-  '--porcelain=v1',
-  '-z',
-  '--untracked-files=all'
-])
+import {
+  COUNT,
+  DEFAULT_WHERE,
+  DETACHED,
+  MAX_BUFFER,
+  REPO_ROOT,
+  STATUS_ARGS
+} from './run.constant.mjs'
 
 // Every path of `git status --porcelain=v1 -z`: a rename or a copy names
 // its new path, then its old one.
 export const changedPaths = ({ porcelain }) => {
   const fields = porcelain.split('\0').filter((field) => field !== '')
-  const paths = []
-  for (let index = 0; index < fields.length; index += 1) {
-    const field = fields[index]
-    paths.push(field.slice(3))
-    if (/[RC]/u.test(field.slice(0, 2))) {
-      index += 1
-      paths.push(fields[index])
-    }
-  }
-  return paths
+  return fields.reduce(
+    (walk, field) => {
+      if (walk.renamed) {
+        walk.paths.push(field)
+        walk.renamed = false
+      } else {
+        walk.paths.push(field.slice(3))
+        walk.renamed = /[RC]/u.test(field.slice(0, 2))
+      }
+      return walk
+    },
+    { paths: [], renamed: false }
+  ).paths
 }
 
 const backArgs = ({ original }) =>
@@ -317,6 +315,86 @@ const propose = ({ entry, env, gh, git, policy, session, sh }) => {
   return done
 }
 
+// Opens or updates the pull request of an updater its check found out of
+// date: what the run counts of it, and whether the run stops there.
+const updateOne = ({
+  context,
+  entry,
+  env,
+  gh,
+  git,
+  prepared,
+  print,
+  sh,
+  warn
+}) => {
+  try {
+    prepared.session ??= prepare({ env, gh, git })
+    const done = propose({
+      entry,
+      env,
+      gh,
+      git,
+      policy: context.policy,
+      session: prepared.session,
+      sh
+    })
+    print({ line: `updaters: ${entry.id} ${done}` })
+    return { counts: [COUNT.outdated], stops: false }
+  } catch (error) {
+    if (!(error instanceof StepFailed)) throw error
+    warn({ line: `updaters: ${entry.id}: ${error.message}` })
+    // A conflict leaves the tree on its ref, so the next updater can run.
+    const stops = !(error instanceof MergeConflict)
+    if (stops) {
+      warn({ line: 'updaters: the run stopped there; no other updater ran' })
+    }
+    return { counts: [COUNT.outdated, COUNT.failed], stops }
+  }
+}
+
+// Checks one updater and, when it is out of date, updates it: what the run
+// counts of it, and whether the run stops there.
+const runOne = ({ dryRun, where, ...run }) => {
+  const { entry, env, print, sh, warn } = run
+  if (!entry.runsIn.includes(where)) {
+    print({
+      line: `updaters: ${entry.id} runs in ${entry.runsIn.join(', ')}, not ${where}; skipped`
+    })
+    return { counts: [COUNT.skipped], stops: false }
+  }
+  const check = sh({ command: `${entry.command} --check`, env })
+  if (check.status === EXIT.current) {
+    print({ line: `updaters: ${entry.id} is current` })
+    return { counts: [COUNT.current], stops: false }
+  }
+  if (check.status !== EXIT.outdated) {
+    warn({
+      line:
+        `updaters: ${entry.id} failed its check (\`${entry.command} --check\` exited ` +
+        `${check.status ?? 'without a status'}); no pull request opened`
+    })
+    return { counts: [COUNT.failed], stops: false }
+  }
+  print({ line: `updaters: ${entry.id} is out of date` })
+  if (dryRun) {
+    print({ line: planOf({ entry }) })
+    return { counts: [COUNT.outdated], stops: false }
+  }
+  return updateOne(run)
+}
+
+// What the run counts of every entry, one at a time, until one stops it.
+const runEach = ({ entries, ...run }) => {
+  const counted = []
+  entries.some((entry) => {
+    const { counts, stops } = runOne({ ...run, entry })
+    counted.push(...counts)
+    return stops
+  })
+  return counted
+}
+
 export const runUpdaters = ({
   context,
   dryRun = false,
@@ -324,84 +402,60 @@ export const runUpdaters = ({
   gh,
   git,
   only,
-  print = console.log,
+  print = ({ line }) => console.log(line),
   sh,
-  warn = console.error,
+  warn = ({ line }) => console.error(line),
   where = DEFAULT_WHERE
 }) => {
   if (!PLACES.includes(where)) {
-    warn(`updaters: --where must be one of ${PLACES.join(', ')}, not "${where}"`)
+    warn({
+      line: `updaters: --where must be one of ${PLACES.join(', ')}, not "${where}"`
+    })
     return { code: EXIT.failed }
   }
   const findings = gate.run(context)
   if (findings.length > 0) {
-    warn(
-      `updaters: ${UPDATERS_FILE} has ${findings.length} problem(s), so no updater ran (pnpm verify:updaters):`
-    )
-    findings.forEach(({ detail }) => warn(`  ${detail}`))
+    warn({
+      line: `updaters: ${UPDATERS_FILE} has ${findings.length} problem(s), so no updater ran (pnpm verify:updaters):`
+    })
+    findings.forEach(({ detail }) => warn({ line: `  ${detail}` }))
     return { code: EXIT.failed }
   }
   const { updaters } = context.registry
   if (only !== undefined && !updaters.some(({ id }) => id === only)) {
-    warn(
-      `updaters: no updater of ${UPDATERS_FILE} has the id "${only}"; it holds ` +
+    warn({
+      line:
+        `updaters: no updater of ${UPDATERS_FILE} has the id "${only}"; it holds ` +
         updaters.map(({ id }) => id).join(', ')
-    )
+    })
     return { code: EXIT.failed }
   }
 
-  const tally = { current: 0, failed: 0, outdated: 0, skipped: 0 }
-  let session = null
-  for (const entry of updaters.filter(
-    ({ id }) => only === undefined || id === only
-  )) {
-    if (!entry.runsIn.includes(where)) {
-      tally.skipped += 1
-      print(`updaters: ${entry.id} runs in ${entry.runsIn.join(', ')}, not ${where}; skipped`)
-      continue
-    }
-    const check = sh({ command: `${entry.command} --check`, env })
-    if (check.status === EXIT.current) {
-      tally.current += 1
-      print(`updaters: ${entry.id} is current`)
-      continue
-    }
-    if (check.status !== EXIT.outdated) {
-      tally.failed += 1
-      warn(
-        `updaters: ${entry.id} failed its check (\`${entry.command} --check\` exited ` +
-          `${check.status ?? 'without a status'}); no pull request opened`
-      )
-      continue
-    }
-    tally.outdated += 1
-    print(`updaters: ${entry.id} is out of date`)
-    if (dryRun) {
-      print(planOf({ entry }))
-      continue
-    }
-    try {
-      session ??= prepare({ env, gh, git })
-      print(
-        `updaters: ${entry.id} ${propose({ entry, env, gh, git, policy: context.policy, session, sh })}`
-      )
-    } catch (error) {
-      if (!(error instanceof StepFailed)) throw error
-      tally.failed += 1
-      warn(`updaters: ${entry.id}: ${error.message}`)
-      // A conflict leaves the tree on its ref, so the next updater can run.
-      if (error instanceof MergeConflict) continue
-      warn('updaters: the run stopped there; no other updater ran')
-      break
-    }
+  const counts = runEach({
+    context,
+    dryRun,
+    entries: updaters.filter(({ id }) => only === undefined || id === only),
+    env,
+    gh,
+    git,
+    prepared: { session: null },
+    print,
+    sh,
+    warn,
+    where
+  })
+  const tally = ({ count }) => counts.filter((one) => one === count).length
+  const failed = tally({ count: COUNT.failed })
+  print({
+    line:
+      `updaters: ${tally({ count: COUNT.current })} current, ` +
+      `${tally({ count: COUNT.outdated })} out of date, ${failed} failed, ` +
+      `${tally({ count: COUNT.skipped })} skipped, where ${where}`
+  })
+  if (dryRun) {
+    print({ line: 'updaters: dry run; no git or gh command ran' })
   }
-
-  print(
-    `updaters: ${tally.current} current, ${tally.outdated} out of date, ${tally.failed} failed, ` +
-      `${tally.skipped} skipped, where ${where}`
-  )
-  if (dryRun) print('updaters: dry run; no git or gh command ran')
-  return { code: tally.failed > 0 ? EXIT.failed : EXIT.current }
+  return { code: failed > 0 ? EXIT.failed : EXIT.current }
 }
 
 const readOptions = () =>

@@ -1,7 +1,5 @@
-import type {
-  AppError,
-  IAppErrorParams
-} from '#src/errors/AppError.helper'
+import type { AppError } from '#src/errors/AppError.helper'
+import type { IAppErrorParams } from '#src/errors/AppError.type'
 
 /** The AppError a domain names for a failed query: its code and its catalog key. */
 export type RunQueryErrorDescriptorType = Pick<

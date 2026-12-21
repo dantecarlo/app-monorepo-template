@@ -5,15 +5,15 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { useAuthBootstrap } from '@/providers/AuthProvider/useAuthBootstrap.hook'
 import { useAuthStore } from '@/stores/auth.store'
 
-const mockSession: IAuthSession = {
+const MOCK_SESSION = {
   accessToken: 'tok',
   expiresAt: null,
   userId: 'u1'
 }
 
-const makeGateway = (
-  sessionOverride: IAuthSession | null = mockSession
-): IAuthGateway => ({
+const makeGateway = ({
+  sessionOverride = MOCK_SESSION
+}: { sessionOverride?: IAuthSession | null } = {}): IAuthGateway => ({
   getSession: vi.fn().mockResolvedValue(sessionOverride),
   onAuthStateChange: vi.fn().mockReturnValue({ unsubscribe: vi.fn() }),
   signIn: vi.fn(),
@@ -26,18 +26,18 @@ beforeEach(() => {
 
 describe('useAuthBootstrap', () => {
   test('sets status to authenticated after getSession resolves with a session', async () => {
-    const gateway = makeGateway(mockSession)
+    const gateway = makeGateway({ sessionOverride: MOCK_SESSION })
     const { unmount } = renderHook(() => useAuthBootstrap({ gateway }))
 
     await vi.waitFor(() =>
       expect(useAuthStore.getState().status).toBe('authenticated')
     )
-    expect(useAuthStore.getState().session).toEqual(mockSession)
+    expect(useAuthStore.getState().session).toEqual(MOCK_SESSION)
     unmount()
   })
 
   test('sets status to unauthenticated when getSession resolves with null', async () => {
-    const gateway = makeGateway(null)
+    const gateway = makeGateway({ sessionOverride: null })
     const { unmount } = renderHook(() => useAuthBootstrap({ gateway }))
 
     await vi.waitFor(() =>

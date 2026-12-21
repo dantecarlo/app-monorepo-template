@@ -25,7 +25,8 @@ import { ownersOf, REPO_ROOT } from './prune-boundary.repository.mjs'
 const OWNER = 'template-maintainer'
 const SLUG = 'demo-app'
 const INIT = 'scripts/init-project.mjs'
-const ROOT_SCRIPT = 'scripts/smoke-web-render.mjs'
+const INIT_CONSTANTS = 'scripts/init-project.constant.mjs'
+const ROOT_SCRIPT = 'scripts/smoke-web-render.constant.mjs'
 const ROOT_MANIFEST = 'package.json'
 const SCRATCH_PREFIX = 'init-project-template-'
 
@@ -38,7 +39,7 @@ test('template-maintainer alone claims this suite, so /init removes it', () => {
 test('a root script that names a workspace gets the new name', () => {
   const smoke = withScratchTree({
     files: Object.fromEntries(
-      [INIT, ROOT_MANIFEST, ROOT_SCRIPT].map((file) => [
+      [INIT, INIT_CONSTANTS, ROOT_MANIFEST, ROOT_SCRIPT].map((file) => [
         file,
         read({ file, root: REPO_ROOT })
       ])
