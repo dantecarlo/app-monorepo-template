@@ -240,6 +240,12 @@ The owner approved the three recommendations on 2026-12-05 at 09:01:
   or of one listed as not read with its reason; a file of neither fails, and names how to
   classify it.
 
+- **Q11, a comment of CI.** The comment above the `windows-process-trees` job of
+  `.github/workflows/ci.yml` still said its Windows-only cases skip on POSIX, which no case does
+  since this change. That file is outside this change's `approval.json`. Asked whether this pull
+  request may correct the comment, text only, the owner answered on 2026-12-21 at 18:12
+  (translated from Spanish): "Yes, correct it".
+
 ## Open questions
 
 None.
