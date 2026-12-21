@@ -232,11 +232,17 @@ The owner approved the three recommendations on 2026-12-05 at 09:01:
   2026-12-18 at 23:40 (translated from Spanish): "Yes, I approve it". An engine that crashes
   once the body runs keeps its verdicts.
 
+- **Q10, a file of a kind nobody classified.** The delta of LINT-11 had the sweep read Python
+  files; the repository tracks none and no reader took one, and the sweep dropped every file no
+  reader took in silence. Asked how a language added later would be known and put in, the owner
+  answered on 2026-12-21 at 17:25 (translated from Spanish): "Yes, do it, if some other language
+  can be put in later". Python leaves LINT-11, and every tracked file is of a kind a reader takes
+  or of one listed as not read with its reason; a file of neither fails, and names how to
+  classify it.
+
 ## Open questions
 
-- **Q10.** The delta of LINT-11 has the sweep read Python files. The repository tracks none, and
-  no reader of the sweep takes one. Asked of the owner on 2026-12-21: drop the words, or add the
-  reader.
+None.
 
 ## Rule files
 

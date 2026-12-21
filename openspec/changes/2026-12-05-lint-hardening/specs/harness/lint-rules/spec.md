@@ -548,8 +548,9 @@ the owner allowed:
 `pnpm verify:no-force` SHALL read every file `git ls-files` lists and exit 1 naming each `path:line`
 that does what the LAW "A check is never forced or skipped" forbids. It reads:
 - **Commands:** shell scripts, git hooks, the `run` steps of CI workflows, the `scripts` of
-  every `package.json`, PowerShell and Python files, and the fenced blocks of the Markdown files
-  tagged as a shell. Each is read with the no-force hook's own readers, `bashForce` and
+  every `package.json`, PowerShell scripts, the commands an agent runs from the SDD config
+  `openspec/config.yaml` (every key named `command` or ending in `_command`), and the fenced blocks
+  of the Markdown files tagged as a shell. Each is read with the no-force hook's own readers, `bashForce` and
   `powershellForce` of `scripts/agent-harness/no-force/command.mjs`, so the hook and the sweep
   share one definition.
 - **Workflows:** `continue-on-error`.
@@ -562,10 +563,26 @@ that does what the LAW "A check is never forced or skipped" forbids. It reads:
   (`test.skip.each(rows)`), or by its options.
 - **Directives:** the inline directives of LINT-02, in the files ESLint does not lint.
 
+**Every tracked file is classified.** Each SHALL be of a kind a reader takes, or of a kind that
+`NOT_READ` of `scripts/verify-no-force.constant.mjs` lists with the reason it holds no command the
+sweep owes a look: an image, a font, a licence, an empty `.gitkeep`, a list of ignored paths, a
+generated projection whose source the sweep reads. A file of neither kind SHALL be a finding that
+names its path and says how to classify it: for a language that can hold a command, a reader with
+its test added to the sweep's readers; for a kind that can hold none, an entry with its reason. A
+later language needs that one entry and nothing else. Each kind is the narrowest pattern that is
+true: a file with no extension is listed by its name, and no kind matches every file. YAML and
+TOML other than the files a reader takes can hold a command (a compose file, another CI's
+pipeline, a task runner's config), so neither is listed by its extension: each such file is
+listed by its path, and a new one fails until it is classified. SQL is listed by its extension,
+since it starts no program unless a statement asks it to. The gate's `notCovered` names what a
+listed kind may still hold, a `HUSKY=0` in an `.env.example` among them. A kind with no file in
+the tree fails nothing, so a project that prunes a capability still passes.
+
 It SHALL fail closed: a command it cannot read is a finding naming its fence or line, a JSON file
 that does not parse is one naming the line it breaks at (comments and trailing commas parse, as
 TypeScript reads a config), and a run with nothing to read exits 1 and says why: a git that fails
-or lists no file, and a `--path` that names no file or one no reader takes. It lists its own
+or lists no file, and a `--path` that names no file or a file of a kind listed as not read, with
+that kind's reason. A `--path` on a file of no kind gives the gate's own finding. It lists its own
 repository whatever `GIT_DIR` a git hook hands it. With `--path <file>` it reads that one file, the
 one-file check of LINT-12. It lives under `scripts/` and imports the hook's readers: the hook's folder is a
 locked rule path, and the sweep adds nothing there.
@@ -642,10 +659,41 @@ guard asks before either is edited.
 - **THEN** the finding names the file and the line the force or the skip is on
 - **Test:** `scripts/verify-no-force.test.mjs` › "a finding names its file and the line the force is on"
 
+#### Scenario: the SDD config
+
+- **GIVEN** an SDD config whose `test_command` skips a hook, whose linter's `command` forces a push
+  and whose notes and tools name a force in prose, then one whose command does not parse
+- **WHEN** the sweep reads each
+- **THEN** it names the two commands at their lines and nothing in the prose, and refuses the one
+  it cannot read
+- **Test:** `scripts/verify-no-force.test.mjs` › "the SDD config is read: every command an agent runs from it"
+
+#### Scenario: a file of a kind nobody classified
+
+- **GIVEN** a Python script and a file with no extension, of no kind a reader takes or the list
+  names
+- **WHEN** the sweep runs, over the tree and with `--path`
+- **THEN** it names each and says how to classify it, with the same message both ways, and exits 1
+- **Test:** `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified fails: a Python script"
+- **Test:** `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified fails: a file with no extension"
+- **Test:** `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified is named, with how to classify it"
+- **Test:** `scripts/verify-no-force.test.mjs` › "--path on a file of a kind nobody classified gives the gate's own message"
+
+#### Scenario: the kinds
+
+- **GIVEN** every tracked file of this repository, paths that no kind should take, and a tree that
+  holds only some of the kinds listed as not read
+- **WHEN** each is classified
+- **THEN** every tracked file has a kind, no kind takes the other paths, every listed kind has its
+  reason, and the tree with kinds missing passes
+- **Test:** `scripts/verify-no-force.test.mjs` › "every tracked file of this repository is read or listed as not read"
+- **Test:** `scripts/verify-no-force.test.mjs` › "no kind of the sweep takes every file"
+- **Test:** `scripts/verify-no-force.test.mjs` › "a kind listed as not read passes, with or without a file of it in the tree"
+
 #### Scenario: nothing to read
 
-- **GIVEN** a git that fails, a git that lists no file, `--path` with a file no reader takes, and
-  `--path` with no file
+- **GIVEN** a git that fails, a git that lists no file, `--path` with a file of a kind listed as not
+  read, and `--path` with no file
 - **WHEN** the sweep runs on each
 - **THEN** it exits 1, says why, and prints no pass
 - **Test:** `scripts/verify-no-force.test.mjs` › "a git that fails is no clean sweep"

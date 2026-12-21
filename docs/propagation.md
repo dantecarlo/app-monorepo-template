@@ -269,6 +269,12 @@ What changes the moment these files land, before any rule is turned on:
   `.agents/contracts/architecture.json` (ARCH-11), and calls a contract without
   it malformed. Name the helper, or write `null` for any number.
 - A gate's companion exports `cases`, no longer `CASES`.
+- `verify:no-force` fails on every tracked file of a kind it neither reads nor lists as not read,
+  so a file type the template does not have, a Python script, a Makefile, a Terraform file,
+  fails on the first run. Classify each once: a reader with its test, added to `readers` of
+  `scripts/verify-no-force.detect.mjs`, for a language that can hold a command; or an entry of
+  `NOT_READ` in `scripts/verify-no-force.constant.mjs`, with its reason, for a kind that can hold
+  none.
 - A hook of the write guard or the no-force folder whose body cannot load
   refuses everyone, the main session included (GUARD-03), so copy each folder
   whole.
