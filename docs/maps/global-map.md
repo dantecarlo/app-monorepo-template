@@ -772,7 +772,7 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 
 | Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Desktop preview launcher | `.claude/launch.example.json` | The dev-server entry the Claude desktop app's preview starts; copy it to launch.json beside it, one port per worktree |
+| Desktop preview launcher | `.claude/launch.example.json` | The dev-server entry the Claude desktop app's preview starts for a person; copy it to launch.json beside it, one port per worktree. An agent starts the server from its own shell (`AGENTS.md` § Conventions) |
 | Hook environment helper | `scripts/hook-git-dir.mjs`, `scripts/hook-git-dir.test.mjs` | `withHookGitDir`: runs a suite's flow under a decoy `GIT_DIR` and reports whether the flow wrote to it (`pnpm hook-git-dir:test`) |
 
 <!-- endregion web-next -->

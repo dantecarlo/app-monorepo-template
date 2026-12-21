@@ -59,6 +59,14 @@ The PO, the architect and the Marketing lead are the leads of `ticket-flow` § R
 and archives only its own workers. The Marketing lead and the two leads' workers take the PO's
 and the dev row's defaults; no project has measured them yet.
 
+**Compaction is automatic.** No session is told when to compact, and none asks: it compacts by
+its own window, 400k tokens by default and 1M for a lead. The owner, on 2026-12-21 (translated
+from Spanish): "in general they should be limited to 400k by default, but the large ones to 1M".
+In Claude Code the window is a setting of the machine, in the user's `~/.claude/settings.json`,
+not of the repository: `autoCompactWindow: 400000` is the default, and `/autocompact 1M` in a
+lead's session raises it for that session's model, kept under `modelSettings`. The value belongs
+to the model, so a worker on Sonnet keeps the default.
+
 1. **A session never changes model.** Work that needs another model goes to a new session or a
    subagent on that model: a model switch throws away the session's prompt cache.
 2. **Step up on a checkable signal**, never on feel: the change touches security, auth or
