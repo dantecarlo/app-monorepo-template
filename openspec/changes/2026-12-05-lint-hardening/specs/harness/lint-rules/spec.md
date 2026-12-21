@@ -584,7 +584,9 @@ TypeScript reads a config), and a run with nothing to read exits 1 and says why:
 or lists no file, and a `--path` that names no file or a file of a kind listed as not read, with
 that kind's reason. A `--path` on a file of no kind gives the gate's own finding. It lists its own
 repository whatever `GIT_DIR` a git hook hands it. With `--path <file>` it reads that one file, the
-one-file check of LINT-12. It lives under `scripts/` and imports the hook's readers: the hook's folder is a
+one-file check of LINT-12. A path inside the repository is classified as the path it has there,
+whatever its slashes or drive-letter case, so the absolute path an agent's tools hand it gets the
+same answer as the tree's own run. It lives under `scripts/` and imports the hook's readers: the hook's folder is a
 locked rule path, and the sweep adds nothing there.
 
 The registered exceptions of `AGENTS.md` pass, each only in its own file:
@@ -678,6 +680,7 @@ guard asks before either is edited.
 - **Test:** `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified fails: a file with no extension"
 - **Test:** `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified is named, with how to classify it"
 - **Test:** `scripts/verify-no-force.test.mjs` › "--path on a file of a kind nobody classified gives the gate's own message"
+- **Test:** `scripts/verify-no-force.test.mjs` › "an absolute path inside the repository is classified as the path it has there"
 
 #### Scenario: the kinds
 

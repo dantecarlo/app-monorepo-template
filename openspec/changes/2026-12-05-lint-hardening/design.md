@@ -51,7 +51,6 @@ It needs no second spelling of what is forbidden.
 | `.github/workflows/*.yml` | every `run:` block, through the shell of its `shell:` key or the runner's default; `continue-on-error` read as a key |
 | `package.json` | every value of `scripts` |
 | `openspec/config.yaml` | every value of a key named `command` or ending in `_command`, which an agent runs |
-
 | `*.md` | every fence tagged `sh`, `bash`, `shell`, `console`, `powershell`, `pwsh` or `ps1`; the prompt and output lines of a `console` fence dropped |
 | any other tracked file | none: an entry of `NOT_READ` lists its kind with the reason it holds no command, or the file is a finding that says how to classify it |
 | `*.{js,mjs,cjs,ts,tsx}` | the AST: `force: true` in an object handed to a call; an array or string literal handed to `spawn`, `spawnSync`, `exec`, `execSync`, `execFile`, `execFileSync` or `execa`; an `env` holding `HUSKY: '0'`; a `.skip`, `.todo` or `.fixme` on `test`, `it` or `describe` |

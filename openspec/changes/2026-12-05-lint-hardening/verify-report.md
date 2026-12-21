@@ -1,13 +1,18 @@
 # Verify report: 2026-12-05-lint-hardening
 
-> **Verified:** 2026-12-21 at `75b4f455`
-
-The code is the one of that commit. What follows it adds the LAW of T19 and this report, no code.
+> **Verified:** 2026-12-21 at `9aa6adf1`
 
 ## Scenarios
 
-Every test below ran in the `validate` job of CI on that commit, and each row was matched to its
-passing line in the log of that job: 120 of 120.
+Each row was matched to its passing line in a run's own output: 128 of 128.
+
+- The 117 rows whose test is a `node --test` suite ran at `9aa6adf1`, one suite at a time:
+  `eslint-local-rules/index.test.mjs` (443 tests), `scripts/verify-no-force.test.mjs` (62),
+  `scripts/verify-structure.test.mjs` (14), `scripts/docs-generate.test.mjs` (17),
+  `scripts/validate.test.mjs` (42), `write-guard:test` (1,932) and the tooling package's suite (51).
+- The 11 rows whose test is a Vitest file, of `apps/mobile`, `packages/i18n` and
+  `packages/supabase`, ran in the `validate` job of CI on `75b4f455`. No file of `apps/` or
+  `packages/` changed between that commit and `9aa6adf1`.
 
 | Requirement | Scenario | Test | Result |
 | ----------- | -------- | ---- | ------ |
@@ -103,6 +108,14 @@ passing line in the log of that job: 120 of 120.
 | LINT-11 | a JSON file | `scripts/verify-no-force.test.mjs` › "a JSON config with comments is read" | green |
 | LINT-11 | the registered exceptions | `scripts/verify-no-force.test.mjs` › "the registered exceptions pass only where AGENTS.md registers them" | green |
 | LINT-11 | where a finding is | `scripts/verify-no-force.test.mjs` › "a finding names its file and the line the force is on" | green |
+| LINT-11 | the SDD config | `scripts/verify-no-force.test.mjs` › "the SDD config is read: every command an agent runs from it" | green |
+| LINT-11 | a file of a kind nobody classified | `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified fails: a Python script" | green |
+| LINT-11 | a file of a kind nobody classified | `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified fails: a file with no extension" | green |
+| LINT-11 | a file of a kind nobody classified | `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified is named, with how to classify it" | green |
+| LINT-11 | a file of a kind nobody classified | `scripts/verify-no-force.test.mjs` › "--path on a file of a kind nobody classified gives the gate's own message" | green |
+| LINT-11 | the kinds | `scripts/verify-no-force.test.mjs` › "every tracked file of this repository is read or listed as not read" | green |
+| LINT-11 | the kinds | `scripts/verify-no-force.test.mjs` › "no kind of the sweep takes every file" | green |
+| LINT-11 | the kinds | `scripts/verify-no-force.test.mjs` › "a kind listed as not read passes, with or without a file of it in the tree" | green |
 | LINT-11 | nothing to read | `scripts/verify-no-force.test.mjs` › "a git that fails is no clean sweep" | green |
 | LINT-11 | nothing to read | `scripts/verify-no-force.test.mjs` › "a git that lists no file is no clean sweep" | green |
 | LINT-11 | nothing to read | `scripts/verify-no-force.test.mjs` › "--path with a file no reader takes, or with none, is no clean sweep" | green |
@@ -135,12 +148,13 @@ passing line in the log of that job: 120 of 120.
 ## Gate
 
 - `pnpm validate`: exit 0 in CI on `75b4f455`, 2026-12-20, 90 of 90 steps: 4,598 `node --test`
-  tests, and 336 Vitest files with 1,389 tests, none failing.
-- The nine jobs of that run passed: `validate`, `commitlint`, `e2e`, `mobile-web`, `responsive`,
-  `web-render`, `mobile-export`, `expo-health` and `windows-process-trees`. The result was read on
-  2026-12-20 at 14:11 and again on 2026-12-21.
-- The gate was not run whole on a developer machine. On that commit 68 of its steps were, one at a
-  time: every step after `turbo` but `knip` and `i18n:test`, 1,154 tests, none failing.
+  tests, and 336 Vitest files with 1,389 tests, none failing. The nine jobs of that run passed:
+  `validate`, `commitlint`, `e2e`, `mobile-web`, `responsive`, `web-render`, `mobile-export`,
+  `expo-health` and `windows-process-trees`. The result was read on 2026-12-20 at 14:11 and again
+  on 2026-12-21.
+- What came after `75b4f455` is the LAW of T19, the closed kinds of T33 and the docs. CI runs on the
+  archive once more. Before it, the `node --test` suites the deltas cite ran at `9aa6adf1`, as
+  above; the gate was not run whole on a developer machine.
 
 ## Compared with main
 
@@ -161,7 +175,7 @@ main:
   database.
 - `e2e/visual.e2e.ts`, whose loops became array methods, runs only under the opt-in `visual`
   project, which no CI job selects.
+- The content of the two `.env.example` files was not checked: the sweep lists them as not read,
+  and no tool of this session could open them. A `HUSKY=0` written there is not seen.
 - The LAW "Check the present before acting on a note" has no check, on the owner's word (Q4).
-- LINT-11 says the sweep reads Python files. No reader takes one and the repository tracks none, so
-  no scenario claims it (Q10, open).
-- The archive commit, which does not exist yet: CI runs on it once more.
+- The reasons of the kinds the sweep lists as not read are review's to judge; no gate reads them.

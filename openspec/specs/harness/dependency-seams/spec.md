@@ -476,8 +476,10 @@ pair.
 ### Requirement: SEAM-09 — A new app inherits every shared rule by pattern
 
 The ESLint config SHALL apply every rule set more than one workspace shares by pattern, never by
-naming a workspace. Every block SHALL register the plugins it needs, so an app added under
-`apps/` is judged by every shared rule with no config change. The rule sets and their reach:
+naming a workspace. It SHALL register every plugin a rule set names: `local` and `vitest`, which
+the shared rule sets name, once for every file, and any other in the block that uses it, so an app
+added under `apps/` is judged by every shared rule with no config change. The rule sets and their
+reach:
 - the base rules and the filename suffix rules: every TypeScript file of `apps/*/**` and
   `packages/*/**`;
 - the rules harness/lint-rules states: every JavaScript and TypeScript file of `apps/*/**` and
