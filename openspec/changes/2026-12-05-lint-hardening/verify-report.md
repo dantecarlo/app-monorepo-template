@@ -1,18 +1,18 @@
 # Verify report: 2026-12-05-lint-hardening
 
-> **Verified:** 2026-12-21 at `9aa6adf1`
+> **Verified:** 2026-12-21 at `2fd38e5e`
 
 ## Scenarios
 
-Each row was matched to its passing line in a run's own output: 128 of 128.
+Each row was matched to its passing line in a run's own output: 129 of 129.
 
-- The 117 rows whose test is a `node --test` suite ran at `9aa6adf1`, one suite at a time:
-  `eslint-local-rules/index.test.mjs` (443 tests), `scripts/verify-no-force.test.mjs` (62),
+- The 118 rows whose test is a `node --test` suite ran at `2fd38e5e`, one suite at a time:
+  `eslint-local-rules/index.test.mjs` (443 tests), `scripts/verify-no-force.test.mjs` (63),
   `scripts/verify-structure.test.mjs` (14), `scripts/docs-generate.test.mjs` (17),
   `scripts/validate.test.mjs` (42), `write-guard:test` (1,932) and the tooling package's suite (51).
 - The 11 rows whose test is a Vitest file, of `apps/mobile`, `packages/i18n` and
   `packages/supabase`, ran in the `validate` job of CI on `75b4f455`. No file of `apps/` or
-  `packages/` changed between that commit and `9aa6adf1`.
+  `packages/` changed between that commit and `2fd38e5e`.
 
 | Requirement | Scenario | Test | Result |
 | ----------- | -------- | ---- | ------ |
@@ -113,6 +113,7 @@ Each row was matched to its passing line in a run's own output: 128 of 128.
 | LINT-11 | a file of a kind nobody classified | `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified fails: a file with no extension" | green |
 | LINT-11 | a file of a kind nobody classified | `scripts/verify-no-force.test.mjs` › "a file of a kind nobody classified is named, with how to classify it" | green |
 | LINT-11 | a file of a kind nobody classified | `scripts/verify-no-force.test.mjs` › "--path on a file of a kind nobody classified gives the gate's own message" | green |
+| LINT-11 | a file of a kind nobody classified | `scripts/verify-no-force.test.mjs` › "an absolute path inside the repository is classified as the path it has there" | green |
 | LINT-11 | the kinds | `scripts/verify-no-force.test.mjs` › "every tracked file of this repository is read or listed as not read" | green |
 | LINT-11 | the kinds | `scripts/verify-no-force.test.mjs` › "no kind of the sweep takes every file" | green |
 | LINT-11 | the kinds | `scripts/verify-no-force.test.mjs` › "a kind listed as not read passes, with or without a file of it in the tree" | green |
@@ -153,7 +154,7 @@ Each row was matched to its passing line in a run's own output: 128 of 128.
   `expo-health` and `windows-process-trees`. The result was read on 2026-12-20 at 14:11 and again
   on 2026-12-21.
 - What came after `75b4f455` is the LAW of T19, the closed kinds of T33 and the docs. CI runs on the
-  archive once more. Before it, the `node --test` suites the deltas cite ran at `9aa6adf1`, as
+  archive once more. Before it, the `node --test` suites the deltas cite ran at `2fd38e5e`, as
   above; the gate was not run whole on a developer machine.
 
 ## Compared with main
