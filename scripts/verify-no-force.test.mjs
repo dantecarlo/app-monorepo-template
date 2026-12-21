@@ -543,7 +543,7 @@ const checks = [
     }
   },
   {
-    name: '--path on a file of a kind nobody classified gives the gate\'s own message',
+    name: "--path on a file of a kind nobody classified gives the gate's own message",
     run: () =>
       withScratchTree({
         files: { 'scripts/report.py': 'import os\n' },
