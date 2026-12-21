@@ -960,8 +960,10 @@ Static, binding, checked on every `pnpm validate` run by
 
 <!-- region web-next -->
 
-- **Origin lock** — `apps/web/src/middleware.ts` wires
-  `originGuard.assertTrustedOrigin` and returns 403 on an untrusted request
+- **Origin lock** — `apps/web/src/middleware.ts` answers 403 to a request
+  `originGuard.assertTrustedOrigin` does not trust, before anything else
+  returns, in the shape `scripts/origin-lock.detect.mjs` reads; the status is
+  a number or a constant that holds one, in the file or imported from the app
   _(#40)_.
 - **Security headers versioned in code** — `apps/web/next.config.ts` names
   `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and
@@ -1195,6 +1197,7 @@ This table exists so that difference is visible.
 
 | Rule                        | Method        | Mechanism                                                           |
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
+| §18.1 The middleware holds the origin lock | script + test | `verify:security` #40 (`scripts/origin-lock.detect.mjs`): the exported entry of `apps/web/src/middleware.ts` keeps the guard's answer in a `const`, refuses `!trusted` with a 403 it follows to its number, and returns nothing before; a shape it cannot follow fails; not the matcher, which says which paths reach the middleware, nor what the guard decides, which their unit tests hold |
 | §18.1 Every route handler declares its cache | script + test | `verify:security` #46 (`scripts/route-cache.detect.mjs`): every route handler under `apps/web/src/app` declares `dynamic = 'force-dynamic'`, a `Cache-Control` / `no-store` header, or `dynamic = 'force-static'`; `force-static` is refused where a method takes a parameter, is exported in a shape the check cannot read, or `next/headers` is reached through the value imports inside the app; a server route outside `src/app`, and an app with no route handler, fail; its cases in `verify:security:test`; not request state reached through a workspace package, whether every response of a route carries its `no-store`, a response an intermediary caches despite the headers, or a next app other than `apps/web` |
 
 <!-- endregion web-next -->

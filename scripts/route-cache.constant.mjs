@@ -23,23 +23,6 @@ export const HTTP_METHODS = [
 
 export const REQUEST_STATE_MODULE = 'next/headers'
 
-export const ALIAS_PREFIX = '@/'
-
-export const SOURCE_DIR = 'src'
-
-export const MODULE_SUFFIXES = [
-  '',
-  '.ts',
-  '.tsx',
-  '.mts',
-  '.js',
-  '.jsx',
-  '.mjs',
-  '/index.ts',
-  '/index.tsx',
-  '/index.js'
-]
-
 export const CACHE_HEADER = 'cache-control'
 
 export const NO_STORE = 'no-store'
