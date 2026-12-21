@@ -13,7 +13,6 @@
 
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { removePath } from '@app/tooling/remove-path'
 
@@ -22,10 +21,7 @@ import {
   MANIFEST_PATH,
   renderManifest
 } from './projection-manifest.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..', '..')
-const TEMPORARY_SUFFIX = '.generating'
+import { HERE, REPO_ROOT, TEMPORARY_SUFFIX } from './generate.constant.mjs'
 
 // Rename within the same directory, so a crash mid-write leaves the previous
 // projection intact rather than a truncated agent definition the tool would

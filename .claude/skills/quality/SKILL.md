@@ -122,7 +122,11 @@ const useItems = (limit: number, search: string) => { ... }
 const useItems = ({ limit, search }: IUseItems) => { ... }
 ```
 
-Exceptions: React event handlers, array callbacks, third-party callbacks.
+A positional parameter passes only where another API dictates it: the callback of an array, promise
+or event method, a JSX attribute, a function typed by or handed to a package's export, a type
+predicate or a setter, or an export a framework reads from its route file. A callback of our own
+wrapper, such as `onSuccess`, takes one object. `local/single-object-params` decides; the whole list
+is in `docs/code-standards.md` §5.
 
 ---
 

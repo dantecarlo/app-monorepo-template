@@ -1,14 +1,8 @@
 import { describe, expect, test } from 'vitest'
 
 import { ScreenHeader } from '@/components/ui/ScreenHeader/ScreenHeader.component'
+import type { IHostNode } from '@/test/hostNode.type'
 import { render, screen } from '@/test/test.helper'
-
-// The mobile tests run without the DOM lib: this is the part of a rendered
-// host element they read.
-interface IHostNode {
-  getAttribute: (name: string) => string | null
-  parentElement: IHostNode | null
-}
 
 describe('ScreenHeader', () => {
   test('is exported as a function', () => {

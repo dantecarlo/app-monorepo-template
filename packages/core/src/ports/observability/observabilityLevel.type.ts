@@ -1,10 +1,4 @@
-export const ObservabilityLevelEnum = {
-  DEBUG: 'debug',
-  ERROR: 'error',
-  FATAL: 'fatal',
-  INFO: 'info',
-  WARNING: 'warning'
-} as const
+import type { OBSERVABILITY_LEVEL } from '#src/ports/observability/observabilityLevel.constant'
 
 export type ObservabilityLevelType =
-  (typeof ObservabilityLevelEnum)[keyof typeof ObservabilityLevelEnum]
+  (typeof OBSERVABILITY_LEVEL)[keyof typeof OBSERVABILITY_LEVEL]

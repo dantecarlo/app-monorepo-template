@@ -1,9 +1,9 @@
-import { radius } from '@app/tokens'
+import { RADIUS } from '@app/tokens'
 
 import { createThemedValues } from '@/lib/theme/createThemedStyles.helper'
 
-export const AVATAR_VARIANT_COLORS = createThemedValues({
-  build: (palette) =>
+export const avatarVariantColors = createThemedValues({
+  build: ({ palette }) =>
     ({
       accent: {
         backgroundColor: palette.accentTint,
@@ -20,11 +20,8 @@ export const AVATAR_VARIANT_COLORS = createThemedValues({
     }) as const
 })
 
-export type AvatarVariantType =
-  keyof (typeof AVATAR_VARIANT_COLORS)['dark']
-
 export const AVATAR_BORDER_RADIUS: Record<28 | 36 | 44, number> = {
-  28: radius.full,
-  36: radius.full,
-  44: radius.full
+  28: RADIUS.full,
+  36: RADIUS.full,
+  44: RADIUS.full
 }

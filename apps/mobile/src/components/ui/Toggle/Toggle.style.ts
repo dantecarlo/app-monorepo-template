@@ -1,4 +1,4 @@
-import { colors, radius, rnShadows } from '@app/tokens'
+import { COLORS, RADIUS, RN_SHADOWS } from '@app/tokens'
 
 import {
   KNOB_SIZE,
@@ -7,23 +7,23 @@ import {
 } from '@/components/ui/Toggle/Toggle.constant'
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const TOGGLE_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const toggleStyles = createThemedStyles({
+  build: ({ palette }) => ({
     knob: {
       backgroundColor: palette.knob.off,
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       height: KNOB_SIZE,
       left: 2,
       position: 'absolute',
       top: 2,
       width: KNOB_SIZE,
-      ...rnShadows.card
+      ...RN_SHADOWS.card
     },
     knobOn: {
       backgroundColor: palette.knob.on
     },
     track: {
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       height: TRACK_HEIGHT,
       justifyContent: 'center',
       overflow: 'hidden',
@@ -36,6 +36,6 @@ export const TOGGLE_STYLES = createThemedStyles({
 })
 
 export const GRADIENT_COLORS: [string, string] = [
-  colors.accentLight,
-  colors.accent
+  COLORS.accentLight,
+  COLORS.accent
 ]

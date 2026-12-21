@@ -1,4 +1,4 @@
-import { ThemeEnum, themes } from '@app/tokens'
+import { THEME, THEMES } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 import type {
@@ -16,8 +16,8 @@ import type {
 export const createThemedValues = <T>({
   build
 }: ICreateThemedParams<T>): ThemedType<T> => ({
-  [ThemeEnum.DARK]: build(themes[ThemeEnum.DARK]),
-  [ThemeEnum.LIGHT]: build(themes[ThemeEnum.LIGHT])
+  [THEME.DARK]: build({ palette: THEMES[THEME.DARK] }),
+  [THEME.LIGHT]: build({ palette: THEMES[THEME.LIGHT] })
 })
 
 /** createThemedValues for a StyleSheet: one sheet per theme. */
@@ -25,5 +25,5 @@ export const createThemedStyles = <T extends StyleSheetStylesType>({
   build
 }: ICreateThemedStylesParams<T>): ThemedType<Readonly<T>> =>
   createThemedValues({
-    build: (palette) => StyleSheet.create(build(palette))
+    build: ({ palette }) => StyleSheet.create(build({ palette }))
   })

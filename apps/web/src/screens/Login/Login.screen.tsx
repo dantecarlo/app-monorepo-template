@@ -21,45 +21,51 @@ export const LoginScreen = (): JSX.Element => {
 
   return (
     <AuthTemplate
-      brandLabel={t('app.name')}
+      brandLabel={t({ key: 'app.name' })}
       fields={[
         {
           helperText:
-            errors.email === undefined ? undefined : t(errors.email),
+            errors.email === undefined
+              ? undefined
+              : t({ key: errors.email }),
           id: LOGIN_FIELD_ID.EMAIL,
           isError: errors.email !== undefined,
           kind: AuthFieldKindEnum.EMAIL,
-          label: t('auth.login.emailLabel'),
+          label: t({ key: 'auth.login.emailLabel' }),
           onChangeValue: onEmailChange,
-          placeholder: t('auth.login.emailPlaceholder'),
+          placeholder: t({ key: 'auth.login.emailPlaceholder' }),
           value: values.email
         },
         {
           helperText:
-            errors.password === undefined ? undefined : t(errors.password),
+            errors.password === undefined
+              ? undefined
+              : t({ key: errors.password }),
           id: LOGIN_FIELD_ID.PASSWORD,
           isError: errors.password !== undefined,
           kind: AuthFieldKindEnum.PASSWORD,
-          label: t('auth.login.passwordLabel'),
+          label: t({ key: 'auth.login.passwordLabel' }),
           onChangeValue: onPasswordChange,
-          placeholder: t('auth.login.passwordPlaceholder'),
+          placeholder: t({ key: 'auth.login.passwordPlaceholder' }),
           value: values.password
         }
       ]}
-      hidePasswordLabel={t('auth.login.hidePassword')}
+      hidePasswordLabel={t({ key: 'auth.login.hidePassword' })}
       onSubmit={onSubmit}
-      showPasswordLabel={t('auth.login.showPassword')}
+      showPasswordLabel={t({ key: 'auth.login.showPassword' })}
       social={{
-        dividerLabel: t('auth.login.dividerOr'),
-        label: t('auth.login.googleCta'),
-        loadingLabel: t('auth.login.googleLoading')
+        dividerLabel: t({ key: 'auth.login.dividerOr' }),
+        label: t({ key: 'auth.login.googleCta' }),
+        loadingLabel: t({ key: 'auth.login.googleLoading' })
       }}
       submitDisabled={isSubmitting}
       submitLabel={
-        isSubmitting ? t('auth.login.submitting') : t('auth.login.cta')
+        isSubmitting
+          ? t({ key: 'auth.login.submitting' })
+          : t({ key: 'auth.login.cta' })
       }
-      subtitle={t('auth.login.subtitle')}
-      title={t('auth.login.title')}
+      subtitle={t({ key: 'auth.login.subtitle' })}
+      title={t({ key: 'auth.login.title' })}
     />
   )
 }

@@ -95,16 +95,16 @@ test('every checkout rule glob of the committed policy matches a file git lists'
 })
 
 test('the committed policy guards the user-level Claude Code settings, by their path in the home folder', () => {
-  for (const relative of [
+  ;[
     '.claude/settings.json',
     '.claude/settings.local.json'
-  ]) {
+  ].forEach((relative) => {
     assert.notEqual(homeRuleFor({ policy, relative }), undefined, relative)
     assert.equal(
       ruleFor({ policy, relative: `x/${relative}` })?.glob,
       undefined
     )
-  }
+  })
   assert.equal(
     homeRuleFor({ policy, relative: '.claude/CLAUDE.md' }),
     undefined
@@ -113,18 +113,18 @@ test('the committed policy guards the user-level Claude Code settings, by their 
 })
 
 test('a .git anywhere below a checkout root is a rule path, whatever the policy lists', () => {
-  for (const relative of [
+  ;[
     '.git',
     '.git/config',
     '.agents/.git',
     'a/.GIT/HEAD'
-  ]) {
+  ].forEach((relative) => {
     assert.equal(
       ruleFor({ policy: { ruleFiles: [] }, relative })?.glob,
       GIT_RULE.glob,
       relative
     )
-  }
+  })
   assert.equal(
     ruleFor({ policy, relative: 'docs/.github/x.md' }),
     undefined
@@ -132,7 +132,7 @@ test('a .git anywhere below a checkout root is a rule path, whatever the policy 
   assert.equal(ruleFor({ policy, relative: 'docs/a.git' }), undefined)
 })
 
-for (const relative of [
+;[
   'eslint.config.mjs',
   'eslint.rules.mjs',
   'eslint-local-rules/rules/style-positions-only.mjs',
@@ -159,32 +159,35 @@ for (const relative of [
   'scripts/agent-harness/write-guard/decide.mjs',
   'scripts/agent-harness/no-force/forms.mjs',
   'scripts/manifest.mjs',
+  'scripts/manifest.constant.mjs',
   'scripts/manifest-owners.mjs',
+  'scripts/manifest-owners.constant.mjs',
   'scripts/template-identity.mjs',
+  'scripts/template-identity.constant.mjs',
   '.agents/agents/validator.agent.md',
   '.claude/agents/validator.md',
   '.husky/pre-commit',
   '.github/workflows/ci.yml',
   'openspec/changes/2026-12-05-lint/approval.json',
   'openspec/changes/archive/2026-12-05-lint/approval.json'
-]) {
+].forEach((relative) => {
   test(`the committed policy makes ${relative} a rule file`, () => {
     assert.notEqual(ruleFor({ policy, relative }), undefined)
   })
-}
+})
 
-for (const relative of [
+;[
   'package.json',
   'docs/harness.md',
   'apps/web/src/app/page.tsx',
   'scripts/agent-harness/adapters.mjs',
   'scripts/check-identity.mjs',
   '.codex/agents/validator.toml'
-]) {
+].forEach((relative) => {
   test(`the committed policy leaves ${relative} out`, () => {
     assert.equal(ruleFor({ policy, relative }), undefined)
   })
-}
+})
 
 // A module the hook loads can switch the guard off quietly (a top-level
 // `process.exit(0)` prints nothing), so every one of them is a rule file.
@@ -269,16 +272,16 @@ test('the real policy marks every file of the guard as one no approval covers', 
 })
 
 test('the real policy leaves the rule files of the work approvable', () => {
-  for (const relative of [
+  ;[
     'eslint.config.mjs',
     'eslint-local-rules/rules/style-positions-only.mjs',
     '.agents/contracts/dependencies.json',
     '.claude/skills/sdd/SKILL.md',
     'AGENTS.md',
     'template.manifest.json'
-  ]) {
+  ].forEach((relative) => {
     assert.equal(lockedRuleFor({ policy, relative }), undefined, relative)
-  }
+  })
 })
 
 test('a rule names the glob that matched and what it guards', () => {
@@ -311,7 +314,7 @@ test('assertPolicy accepts an approvable of true or false', () => {
   )
 })
 
-for (const [name, broken] of [
+;[
   ['a policy that is not an object', []],
   ['a policy with no ruleFiles', {}],
   ['a policy with an empty ruleFiles', { ruleFiles: [] }],
@@ -322,14 +325,14 @@ for (const [name, broken] of [
     { ruleFiles: [{ approvable: 'no', glob: 'x', what: 'y' }] }
   ],
   ['an unreadable policy', new Error('does not parse')]
-]) {
+].forEach(([name, broken]) => {
   test(`assertPolicy refuses ${name}`, () => {
     assert.throws(
       () => assertPolicy({ policy: broken }),
       /\.agents\/contracts\/write-guard\.json/
     )
   })
-}
+})
 
 // The policy holds its rule files and nothing that silences the guard.
 test('assertPolicy accepts a policy that names its rule files alone', () => {
@@ -369,7 +372,7 @@ const CONTEXT = {
   }
 }
 
-for (const [label, payload, context, expected] of [
+;[
   [
     'a payload with no agent_type is the main session',
     {},
@@ -424,14 +427,14 @@ for (const [label, payload, context, expected] of [
     new Error('does not parse'),
     'main'
   ]
-]) {
+].forEach(([label, payload, context, expected]) => {
   test(`actorFor: ${label}`, () => {
     assert.equal(
       actorFor({ agentContext: context, payload }).kind,
       expected
     )
   })
-}
+})
 
 test('a surface actor carries its folders, normalised', () => {
   assert.deepEqual(
@@ -459,51 +462,51 @@ const HELD_POLICY = {
   ]
 }
 
-for (const [relative, glob] of [
+;[
   ['.claude', '.claude/skills/**'],
   ['.Claude/', '.claude/skills/**'],
   ['.claude/skills', '.claude/skills/**'],
   ['scripts', 'scripts/verify-*']
-]) {
+].forEach(([relative, glob]) => {
   test(`a folder holds the rule files a glob reads below it: ${relative}`, () => {
     const rule = heldRuleFor({ policy: HELD_POLICY, relative })
     assert.equal(rule?.glob, glob)
     assert.equal(rule.held, true)
   })
-}
+})
 
-for (const relative of [
+;[
   '',
   'apps',
   'apps/web/.next',
   'scripts/gate',
   '.claude/agents'
-]) {
+].forEach((relative) => {
   test(`a folder that holds no rule file, or the root, holds none: "${relative}"`, () => {
     assert.equal(heldRuleFor({ policy: HELD_POLICY, relative }), undefined)
   })
-}
+})
 
 test('an SDD change folder holds an approval record whatever the policy lists, the archive folder and the folders inside a change none', () => {
-  for (const relative of [
+  ;[
     'openspec/changes/2026-12-05-fake',
     'OpenSpec/Changes/x/'
-  ]) {
+  ].forEach((relative) => {
     const rule = heldRuleFor({ policy: HELD_POLICY, relative })
     assert.equal(rule?.glob, CHANGE_FOLDER_RULE.glob, relative)
     assert.equal(rule.held, true)
-  }
-  for (const relative of [
+  })
+  ;[
     'openspec/changes/archive',
     'openspec/changes/x/specs',
     'openspec/changes/archive/x'
-  ]) {
+  ].forEach((relative) => {
     assert.equal(
       heldRuleFor({ policy: HELD_POLICY, relative }),
       undefined,
       relative
     )
-  }
+  })
   assert.equal(
     ruleFor({ policy: HELD_POLICY, relative: 'openspec/changes/x' }),
     undefined

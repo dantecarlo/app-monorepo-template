@@ -1,21 +1,26 @@
-import { create, type StateCreator } from 'zustand'
+import {
+  createStore,
+  type StateCreator,
+  useStore as useVanillaStore
+} from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { useShallow as useShallowSelector } from 'zustand/react/shallow'
 
 import { keyValueStorage } from '@/lib/storage'
 import type {
   IAppStore,
+  IAppStoreSelectParams,
   ICreateAppStoreParams
 } from '@/lib/store/createAppStore.type'
 
 // A persisted store writes through the device's key-value storage port, the
 // one seam of AsyncStorage; zustand reads and writes JSON strings through it.
-// zustand's StateStorage calls setItem with the name and the value as two
-// arguments: they arrive as one list and reach the port as one item.
+// zustand's StateStorage hands setItem the name and the value as two
+// arguments, which reach the port as one item.
 const deviceStorage = createJSONStorage(() => ({
   getItem: (name: string) => keyValueStorage.getItem({ key: name }),
   removeItem: (name: string) => keyValueStorage.removeItem({ key: name }),
-  setItem: (...[name, value]: [name: string, value: string]) =>
+  setItem: (name: string, value: string) =>
     keyValueStorage.setItem({ key: name, value })
 }))
 
@@ -31,29 +36,35 @@ export const createAppStore = <TState>({
 }: ICreateAppStoreParams<TState>): IAppStore<TState> => {
   // zustand calls a state creator with set, get and the store as three
   // arguments: the initializer takes the first two as one object.
-  const stateCreator: StateCreator<TState> = (...[set, get]) =>
+  const stateCreator: StateCreator<TState> = (set, get) =>
     initializer({ get, set })
 
-  const useStore = persistOptions
-    ? create<TState>()(
+  const api = persistOptions
+    ? createStore<TState>()(
         persist(stateCreator, {
           name: persistOptions.name,
-          partialize: persistOptions.partialize,
+          partialize: (state) =>
+            persistOptions.partialize?.({ state }) ?? state,
           storage: deviceStorage
         })
       )
-    : create<TState>()(stateCreator)
+    : createStore<TState>()(stateCreator)
 
-  const useAppStore = <TSelected>(
-    select: (state: TState) => TSelected
-  ): TSelected => useStore(select)
+  const useAppStore = <TSelected>({
+    select
+  }: IAppStoreSelectParams<TState, TSelected>): TSelected =>
+    useVanillaStore(api, (state) => select({ state }))
 
   return Object.assign(useAppStore, {
-    getInitialState: useStore.getInitialState,
-    getState: useStore.getState,
-    setState: useStore.setState,
-    useShallow: <TSelected>(
-      select: (state: TState) => TSelected
-    ): TSelected => useStore(useShallowSelector(select))
+    getInitialState: api.getInitialState,
+    getState: api.getState,
+    setState: api.setState,
+    useShallow: <TSelected>({
+      select
+    }: IAppStoreSelectParams<TState, TSelected>): TSelected =>
+      useVanillaStore(
+        api,
+        useShallowSelector((state: TState) => select({ state }))
+      )
   })
 }

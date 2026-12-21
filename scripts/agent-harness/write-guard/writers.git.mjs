@@ -17,80 +17,30 @@
 // ---------------------------------------------------------------------------
 
 import { optionValue, splitArgs } from './expansion.mjs'
-import { CWD, nameOf, under } from './writers.folders.mjs'
-
-const GIT_READS = new Set([
-  'annotate',
-  'blame',
-  'cat-file',
-  'check-attr',
-  'check-ignore',
-  'check-ref-format',
-  'cherry',
-  'count-objects',
-  'describe',
-  'diff-files',
-  'diff-index',
-  'diff-tree',
-  'difftool',
-  'fetch',
-  'for-each-ref',
-  'fsck',
-  'grep',
-  'hash-object',
-  'help',
-  'log',
-  'ls-files',
-  'ls-remote',
-  'ls-tree',
-  'merge-base',
-  'merge-tree',
-  'name-rev',
-  'range-diff',
-  'rev-list',
-  'rev-parse',
-  'shortlog',
-  'show',
-  'show-branch',
-  'show-ref',
-  'status',
-  'var',
-  'verify-commit',
-  'verify-tag',
-  'version',
-  'whatchanged'
-])
-// These write only the file they are told to, which gitFileTargets judges.
-const GIT_FILE_WRITERS = new Set(['archive', 'diff', 'format-patch'])
-const SUBCOMMAND_READS = {
-  bisect: ['log', 'view', 'visualize'],
-  bundle: ['create', 'verify', 'list-heads'],
-  notes: ['list', 'show'],
-  'sparse-checkout': ['list'],
-  stash: ['list', 'show'],
-  submodule: ['status', 'summary'],
-  worktree: ['list']
-}
-const BRANCH_LISTING =
-  /^(?:-[alrv]+|--(?:list|all|remotes|contains|no-contains|merged|no-merged|points-at|show-current|format|sort|column|verbose)(?:=.*)?)$/
-const BRANCH_WRITING =
-  /^(?:-[dDmMcCfu]|--(?:delete|move|copy|force|set-upstream-to|unset-upstream|edit-description|track)(?:=.*)?)$/
-const TAG_WRITING = /^-[dafsum]$|^--(?:delete|annotate|force|sign|message)/
-const TAG_LISTING = /^-[lnv]|^--(?:list|contains|merged|points-at|verify)/
-const CONFIG_READING =
-  /^--(?:get|list|show-origin|get-all|get-regexp|get-urlmatch|get-color)|^-l$/
-const CONFIG_WRITING =
-  /^--(?:unset|add|replace-all|rename-section|remove-section|edit)|^-e$/
-// The config options whose value is the next argument, so it is not read
-// as a key or a value.
-const CONFIG_VALUED = [
-  '--blob',
-  '--comment',
-  '--default',
-  '--file',
-  '--type',
-  '-f'
-]
+import { currentFolder, nameOf, under } from './writers.folders.mjs'
+import {
+  BRANCH_LISTING,
+  BRANCH_WRITING,
+  CLONE_VALUED,
+  CONFIG_READING,
+  CONFIG_VALUED,
+  CONFIG_WRITING,
+  GIT_FILE_WRITERS,
+  GIT_READS,
+  GIT_SUFFIX,
+  INDEX_ONLY,
+  INIT_VALUED,
+  OUTPUT_WRITERS,
+  SUBCOMMAND_READS,
+  TAG_LISTING,
+  TAG_WRITING,
+  TREE_NEVER_WITH,
+  TREE_ONLY_WITH,
+  TREE_REWRITERS,
+  TREE_VALUED,
+  TREE_WRITERS,
+  WORKTREE_TOO
+} from './writers.constant.mjs'
 
 /**
  * Undefined when the git subcommand `sub` reads; otherwise the subcommand
@@ -147,19 +97,6 @@ export const gitWrite = ({ rest, sub }) => {
   return sub
 }
 
-// The subcommands whose `-o` or `--output` names the one file they write.
-const OUTPUT_WRITERS = new Set([
-  'archive',
-  'diff',
-  'diff-files',
-  'diff-index',
-  'diff-tree',
-  'log',
-  'range-diff',
-  'show',
-  'whatchanged'
-])
-
 // Where `git archive -o`, `git diff --output` and friends write.
 export const gitFileTargets = ({ rest, sub }) => {
   const { operands, options } = splitArgs({
@@ -171,73 +108,19 @@ export const gitFileTargets = ({ rest, sub }) => {
     options
   })
   if (OUTPUT_WRITERS.has(sub)) return output ? [output] : []
-  if (sub === 'format-patch') return [output ?? CWD]
+  if (sub === 'format-patch') return [output ?? currentFolder]
   if (sub === 'bundle' && operands[0]?.text === 'create') {
     return operands.slice(1, 2)
   }
   return []
 }
 
-// The options of the tree writers that take the next argument, so that
-// value is not read as a pathspec.
-const TREE_VALUED = [
-  '-b',
-  '-B',
-  '--orphan',
-  '-s',
-  '--source',
-  '--conflict',
-  '--pathspec-from-file',
-  '-e',
-  '--exclude'
-]
-// The flags that keep a tree writer to the index, so it rewrites no file.
-const INDEX_ONLY = {
-  restore: ['--staged', '-S'],
-  rm: ['--cached']
-}
-const WORKTREE_TOO = ['--worktree', '-W']
-const TREE_WRITERS = new Set(['checkout', 'clean', 'mv', 'restore', 'rm'])
-
-const CLONE_VALUED = [
-  '--branch',
-  '--bundle-uri',
-  '--config',
-  '--depth',
-  '--filter',
-  '--jobs',
-  '--origin',
-  '--ref-format',
-  '--reference',
-  '--reference-if-able',
-  '--separate-git-dir',
-  '--server-option',
-  '--shallow-exclude',
-  '--shallow-since',
-  '--template',
-  '--upload-pack',
-  '-b',
-  '-c',
-  '-j',
-  '-o',
-  '-u'
-]
-const INIT_VALUED = [
-  '--initial-branch',
-  '--object-format',
-  '--ref-format',
-  '--separate-git-dir',
-  '--template',
-  '-b'
-]
-const GIT_SUFFIX = /\.git$/u
-
 // The files and folders the other git writes make: the file merge-file
 // merges into unless it prints, the file config --file writes, the
 // repository init and clone make (clone's folder is named after the
 // repository when none is given), and the worktree add or move makes and
 // remove deletes.
-const MADE = {
+const made = {
   clone: ({ rest }) => {
     const [repo, dir] = splitArgs({
       args: rest,
@@ -245,7 +128,7 @@ const MADE = {
     }).operands
     if (dir !== undefined || repo === undefined) return dir ? [dir] : []
     const name = nameOf({ path: repo }).replace(GIT_SUFFIX, '')
-    return name === '' ? [] : [under({ dir: CWD, name })]
+    return name === '' ? [] : [under({ dir: currentFolder, name })]
   },
   config: ({ rest }) => {
     const { options } = splitArgs({ args: rest, valued: CONFIG_VALUED })
@@ -280,7 +163,7 @@ const MADE = {
  * keeps to the index; and what MADE reads for the other writes.
  */
 export const gitTreeTargets = ({ rest, sub }) => {
-  if (Object.hasOwn(MADE, sub)) return MADE[sub]({ rest })
+  if (Object.hasOwn(made, sub)) return made[sub]({ rest })
   if (!TREE_WRITERS.has(sub)) return []
   const texts = rest.map(({ text }) => text)
   const indexOnly =
@@ -289,34 +172,6 @@ export const gitTreeTargets = ({ rest, sub }) => {
   return indexOnly
     ? []
     : splitArgs({ args: rest, valued: TREE_VALUED }).operands
-}
-
-// The subcommands that rewrite working-tree files, with the flags that keep
-// one to the index or to a dry run.
-const TREE_REWRITERS = new Set([
-  'am',
-  'apply',
-  'checkout',
-  'checkout-index',
-  'cherry-pick',
-  'clean',
-  'merge',
-  'mv',
-  'pull',
-  'read-tree',
-  'rebase',
-  'reset',
-  'restore',
-  'revert',
-  'rm',
-  'sparse-checkout',
-  'stash',
-  'submodule',
-  'switch'
-])
-const TREE_ONLY_WITH = { reset: ['--hard', '--merge', '--keep'] }
-const TREE_NEVER_WITH = {
-  apply: ['--cached', '--check', '--numstat', '--stat', '--summary']
 }
 
 /**

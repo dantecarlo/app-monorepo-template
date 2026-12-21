@@ -1,7 +1,7 @@
 import type {
   SupportedLanguageType,
   TranslationKeysType
-} from '#src/locales/i18n.constant'
+} from '#src/locales/i18n.type'
 
 // Every dot-separated path from the root of a catalog shape to one of its
 // messages: a namespace, which holds messages, is not a path to a message.
@@ -22,6 +22,12 @@ export type TranslationValuesType = Readonly<
   Record<string, number | string>
 >
 
+/** What `t` reads: the message's key, and the values of its ICU arguments. */
+export interface ITranslateParams {
+  key: TranslationKeyType
+  params?: TranslationValuesType
+}
+
 /**
  * The translator both apps give their blocks, whatever runtime each wraps:
  * web's lib/i18n over next-intl, mobile's over react-i18next.
@@ -31,6 +37,11 @@ export interface IAppTranslator {
   has: (key: string) => key is TranslationKeyType
   /** The active language. */
   locale: SupportedLanguageType
-  /** The message of a key in the active language, its arguments filled. */
-  t: (key: TranslationKeyType, values?: TranslationValuesType) => string
+  /**
+   * The message of a key in the active language, its arguments filled. It
+   * takes one object, as every function of the template does (the owner,
+   * 2026-12-13 11:29): `t({ key: 'auth.title' })`,
+   * `t({ key: 'items.count', params: { count } })`.
+   */
+  t: ({ key, params }: ITranslateParams) => string
 }

@@ -4,10 +4,7 @@ import type { IReportBoundaryErrorParams } from '@/lib/observability/reportBound
 // Every error object already reported. A boundary renders its caught error
 // again on every re-render, and React runs a mount effect twice in strict
 // mode, so the set keeps each crash to one report.
-const REPORTED_ERRORS = new WeakSet<object>()
-
-const isObject = (value: unknown): value is object =>
-  typeof value === 'object' && value !== null
+const reportedErrors = new WeakSet<object>()
 
 /**
  * Reports a crash an error boundary caught to the observability port, once
@@ -19,9 +16,9 @@ export const reportBoundaryError = ({
   error,
   observability
 }: IReportBoundaryErrorParams): void => {
-  if (isObject(error)) {
-    if (REPORTED_ERRORS.has(error)) return
-    REPORTED_ERRORS.add(error)
+  if (typeof error === 'object' && error !== null) {
+    if (reportedErrors.has(error)) return
+    reportedErrors.add(error)
   }
   observability.captureError({
     context:

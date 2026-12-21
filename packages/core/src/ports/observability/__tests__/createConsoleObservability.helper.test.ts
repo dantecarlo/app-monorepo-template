@@ -5,19 +5,17 @@ import {
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { createConsoleObservability } from '#src/ports/observability/createConsoleObservability.helper'
-import { ObservabilityLevelEnum } from '#src/ports/observability/observabilityLevel.type'
+import { OBSERVABILITY_LEVEL } from '#src/ports/observability/observabilityLevel.constant'
 import { hostConsole } from '#src/utils/hostConsole.helper'
 
-let errorSpy: ReturnType<typeof vi.spyOn>
-let warnSpy: ReturnType<typeof vi.spyOn>
+const errorSpy = vi.fn()
+const warnSpy = vi.fn()
 
 beforeEach(() => {
-  errorSpy = vi
-    .spyOn(hostConsole, 'error')
-    .mockImplementation(() => undefined)
-  warnSpy = vi
-    .spyOn(hostConsole, 'warn')
-    .mockImplementation(() => undefined)
+  errorSpy.mockClear()
+  warnSpy.mockClear()
+  vi.spyOn(hostConsole, 'error').mockImplementation(errorSpy)
+  vi.spyOn(hostConsole, 'warn').mockImplementation(warnSpy)
 })
 
 afterEach(() => {
@@ -59,7 +57,7 @@ test('captureMessage is suppressed when isEnabled is false', () => {
 test('captureMessage with ERROR level calls console.error', () => {
   const adapter = createConsoleObservability()
   adapter.captureMessage?.({
-    level: ObservabilityLevelEnum.ERROR,
+    level: OBSERVABILITY_LEVEL.ERROR,
     message: 'err'
   })
   expect(errorSpy).toHaveBeenCalledOnce()
@@ -69,7 +67,7 @@ test('captureMessage with ERROR level calls console.error', () => {
 test('captureMessage with INFO level calls console.warn', () => {
   const adapter = createConsoleObservability()
   adapter.captureMessage?.({
-    level: ObservabilityLevelEnum.INFO,
+    level: OBSERVABILITY_LEVEL.INFO,
     message: 'info'
   })
   expect(warnSpy).toHaveBeenCalledOnce()

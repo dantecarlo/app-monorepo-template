@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text/Text.component'
 import { renderWithI18n } from '@/test/i18n.helper'
 import { fireEvent, screen } from '@/test/test.helper'
 
-const english = resources[DEFAULT_LANGUAGE].translation
+const ENGLISH = RESOURCES[DEFAULT_LANGUAGE].translation
 const CONTENT = 'Loaded content'
 const OWN_EMPTY = 'Nothing saved yet'
 
@@ -35,7 +35,7 @@ describe('AsyncBoundary (mobile)', () => {
         </AsyncBoundary>
       )
     })
-    expect(screen.getByLabelText(english.common.loading)).toBeTruthy()
+    expect(screen.getByLabelText(ENGLISH.common.loading)).toBeTruthy()
     loading.unmount()
 
     const empty = renderWithI18n({
@@ -47,7 +47,7 @@ describe('AsyncBoundary (mobile)', () => {
       )
     })
     expect(
-      screen.getByText(english.components.emptyState.title)
+      screen.getByText(ENGLISH.components.emptyState.title)
     ).toBeTruthy()
     empty.unmount()
 
@@ -61,7 +61,7 @@ describe('AsyncBoundary (mobile)', () => {
     })
     fireEvent.click(
       screen.getByRole('button', {
-        name: english.components.errorState.retry
+        name: ENGLISH.components.errorState.retry
       })
     )
 
@@ -84,7 +84,7 @@ describe('AsyncBoundary (mobile)', () => {
 
     expect(screen.getByText(OWN_EMPTY)).toBeTruthy()
     expect(
-      screen.queryByText(english.components.emptyState.title)
+      screen.queryByText(ENGLISH.components.emptyState.title)
     ).toBeNull()
   })
 
@@ -142,13 +142,13 @@ describe('AsyncBoundary (mobile)', () => {
       )
     })
     expect(
-      screen.getByText(english.components.errorState.title)
+      screen.getByText(ENGLISH.components.errorState.title)
     ).toBeTruthy()
     expect(screen.queryByText('Load failed')).toBeNull()
     child.throws = false
     fireEvent.click(
       screen.getByRole('button', {
-        name: english.components.errorState.retry
+        name: ENGLISH.components.errorState.retry
       })
     )
 

@@ -1,4 +1,4 @@
-import { ObservabilityLevelEnum } from '@app/core'
+import { OBSERVABILITY_LEVEL } from '@app/core'
 import {
   type IObservabilityPortHarness,
   runObservabilityPortContract
@@ -70,8 +70,8 @@ const settleClient = async () => {
 }
 
 // The adapter once the SDK has loaded, as the app holds it after its start.
-const loadLoadedAdapter = async (params: { key?: string }) => {
-  const adapter = await loadAdapter(params)
+const loadLoadedAdapter = async ({ key }: { key?: string }) => {
+  const adapter = await loadAdapter({ key })
   await settleClient()
   return adapter
 }
@@ -103,7 +103,7 @@ test('captureMessage sends a log record at the mapped level', async () => {
 
   adapter.captureMessage?.({
     context: { email: EMAIL, step: 'checkout' },
-    level: ObservabilityLevelEnum.WARNING,
+    level: OBSERVABILITY_LEVEL.WARNING,
     message: 'slow response'
   })
 
@@ -128,7 +128,7 @@ test('addBreadcrumb adds an exception step with the scrubbed data', async () => 
     {
       category: 'navigation',
       email: REDACTED,
-      level: ObservabilityLevelEnum.INFO,
+      level: OBSERVABILITY_LEVEL.INFO,
       route: '/items'
     }
   )
@@ -212,7 +212,7 @@ test('hands the calls made while PostHog loads to it in order, scrubbed', async 
   })
   expect(sdk.addExceptionStep).toHaveBeenCalledExactlyOnceWith(
     'opened the items',
-    { email: REDACTED, level: ObservabilityLevelEnum.INFO }
+    { email: REDACTED, level: OBSERVABILITY_LEVEL.INFO }
   )
   expect(sdk.identify).toHaveBeenCalledExactlyOnceWith('u1', {
     email: REDACTED
@@ -270,14 +270,17 @@ test('drops every call in opt-in mode before a grant', async () => {
   DELIVERING_CALLS.forEach((mock) => expect(mock).not.toHaveBeenCalled())
 })
 
-const lastCallOrder = (mock: typeof sdk.identify): number =>
+const lastCallOrder = ({ mock }: { mock: typeof sdk.identify }): number =>
   mock.mock.invocationCallOrder.at(-1) ?? 0
 
 const postHogHarness: IObservabilityPortHarness = {
   create: ({ enabled }) =>
     loadLoadedAdapter({ key: enabled ? KEY : undefined }),
   currentUser: () => {
-    if (lastCallOrder(sdk.identify) <= lastCallOrder(sdk.reset))
+    if (
+      lastCallOrder({ mock: sdk.identify }) <=
+      lastCallOrder({ mock: sdk.reset })
+    )
       return null
     const [id, properties] = sdk.identify.mock.calls.at(-1) ?? []
     return { ...(properties as object), id }

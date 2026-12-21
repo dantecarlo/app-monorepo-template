@@ -23,24 +23,13 @@ import { posix } from 'node:path'
 import { MAX_BRACE_WORDS } from './braces.mjs'
 import { hasGlob } from './globs.mjs'
 import { SAFE, UNKNOWN } from './scan.mjs'
-
-const SCRATCH_VARIABLES = new Set(['TEMP', 'TMP', 'TMPDIR'])
-const SAFE_PARAMETERS = new Set([
-  '!',
-  '#',
-  '$',
-  '?',
-  'BASHPID',
-  'EPOCHREALTIME',
-  'EPOCHSECONDS',
-  'LINENO',
-  'PPID',
-  'RANDOM',
-  'SECONDS',
-  'UID'
-])
-// The device a process substitution hands its command.
-const PROCESS_DEVICE = '/dev/fd/63'
+import {
+  GLOB_SPECIAL,
+  NUL,
+  PROCESS_DEVICE,
+  SAFE_PARAMETERS,
+  SCRATCH_VARIABLES
+} from './expansion.constant.mjs'
 
 export const known = ({ text }) => ({ text, unknown: [] })
 
@@ -59,16 +48,16 @@ const isOption = ({ arg }) => arg.text.startsWith('-') && arg.text !== '-'
 export const splitArgs = ({ args, valued = [] }) => {
   const options = []
   const operands = []
-  let skip = -1
-  let ended = false
-  for (const [k, arg] of args.entries()) {
-    if (k <= skip) continue
-    if (ended) operands.push(arg)
-    else if (arg.text === '--') ended = true
+  // The last index a valued option took, and whether `--` ended the options.
+  const walk = { ended: false, skip: -1 }
+  Array.from(args.entries()).forEach(([k, arg]) => {
+    if (k <= walk.skip) return
+    if (walk.ended) operands.push(arg)
+    else if (arg.text === '--') walk.ended = true
     else if (!isOption({ arg })) operands.push(arg)
     else if (valued.includes(arg.text) && k + 1 < args.length) {
       options.push({ flag: arg.text, value: args[k + 1] })
-      skip = k + 1
+      walk.skip = k + 1
     } else {
       const eq = arg.text.indexOf('=')
       options.push(
@@ -80,7 +69,7 @@ export const splitArgs = ({ args, valued = [] }) => {
           : { flag: arg.text }
       )
     }
-  }
+  })
   return { operands, options }
 }
 
@@ -99,9 +88,10 @@ export const operandsOf = ({ args, valued = [] }) =>
 // in `valued` takes from the rest of the cluster or the next argument.
 export const clusters = ({ args, valued }) => {
   const found = []
-  let skip = -1
-  for (const [k, arg] of args.entries()) {
-    if (k <= skip || !/^-[A-Za-z]/.test(arg.text)) continue
+  // The last index a letter took as its value.
+  const walk = { skip: -1 }
+  Array.from(args.entries()).forEach(([k, arg]) => {
+    if (k <= walk.skip || !/^-[A-Za-z]/.test(arg.text)) return
     const letters = [...arg.text.slice(1)]
     const at = letters.findIndex((letter) => valued.includes(letter))
     letters
@@ -113,9 +103,9 @@ export const clusters = ({ args, valued }) => {
         letter: letters[at],
         value: rest === '' ? args[k + 1] : { ...arg, text: rest }
       })
-      if (rest === '') skip = k + 1
+      if (rest === '') walk.skip = k + 1
     }
-  }
+  })
   return found
 }
 
@@ -132,13 +122,35 @@ export const parseOptions = ({ args, long = [], short = '' }) => {
   const options = []
   const letters = []
   const operands = []
-  let ended = false
-  for (let k = 0; k < args.length; k += 1) {
-    const arg = args[k]
+  // Whether `--` ended the options, and the last index an option took as
+  // its value.
+  const walk = { ended: false, skip: -1 }
+  // A short cluster: each letter up to the first that takes a value, which
+  // takes the rest of the cluster or the next argument; letters after it are
+  // its value.
+  const readCluster = ({ arg, k }) => {
     const { text } = arg
-    if (ended || text === '-' || !text.startsWith('-')) {
+    const characters = text.slice(1).split('')
+    const at = characters.findIndex((letter) => short.includes(letter))
+    characters
+      .slice(0, at < 0 ? undefined : at)
+      .forEach((letter) => letters.push({ letter }))
+    if (at < 0) return
+    const letter = characters[at]
+    const rest = text.slice(at + 2)
+    if (rest !== '') {
+      letters.push({ letter, value: { ...arg, text: rest } })
+    } else if (k + 1 < args.length) {
+      letters.push({ letter, value: args[k + 1] })
+      walk.skip = k + 1
+    } else letters.push({ letter })
+  }
+  Array.from(args.entries()).forEach(([k, arg]) => {
+    if (k <= walk.skip) return
+    const { text } = arg
+    if (walk.ended || text === '-' || !text.startsWith('-')) {
       operands.push(arg)
-    } else if (text === '--') ended = true
+    } else if (text === '--') walk.ended = true
     else if (text.startsWith('--')) {
       const eq = text.indexOf('=')
       if (eq > 0) {
@@ -148,26 +160,10 @@ export const parseOptions = ({ args, long = [], short = '' }) => {
         })
       } else if (long.includes(text) && k + 1 < args.length) {
         options.push({ flag: text, value: args[k + 1] })
-        k += 1
+        walk.skip = k + 1
       } else options.push({ flag: text })
-    } else {
-      for (let c = 1; c < text.length; c += 1) {
-        const letter = text[c]
-        if (!short.includes(letter)) {
-          letters.push({ letter })
-          continue
-        }
-        const rest = text.slice(c + 1)
-        if (rest !== '') {
-          letters.push({ letter, value: { ...arg, text: rest } })
-        } else if (k + 1 < args.length) {
-          letters.push({ letter, value: args[k + 1] })
-          k += 1
-        } else letters.push({ letter })
-        break
-      }
-    }
-  }
+    } else readCluster({ arg, k })
+  })
   const values = ({ long: names, short: chars }) => [
     ...options
       .filter(
@@ -193,7 +189,7 @@ export const parseOptions = ({ args, long = [], short = '' }) => {
     letters,
     operands,
     options,
-    value: (lookup) => values(lookup)[0],
+    value: ({ ...lookup }) => values(lookup)[0],
     values
   }
 }
@@ -236,9 +232,7 @@ const parameterValue = ({ part, state }) => {
   return { text: UNKNOWN, unknown: [`$${part.param}`] }
 }
 
-const GLOB_SPECIAL = /[*?[\\]/gu
 const escapeGlob = ({ text }) => text.replace(GLOB_SPECIAL, '\\$&')
-const NUL = '\u0000'
 const beforeNul = ({ text }) => {
   const at = text.indexOf(NUL)
   return at < 0 ? text : text.slice(0, at)

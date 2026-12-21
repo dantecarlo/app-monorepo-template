@@ -4,7 +4,8 @@
 // and `must`, which turns a failed git or gh call into one.
 // ---------------------------------------------------------------------------
 
-export const EXIT = Object.freeze({ current: 0, failed: 1, outdated: 2 })
+import { EXIT } from './steps.constant.mjs'
+export { EXIT } from './steps.constant.mjs'
 
 /** A step that failed: the run stops there, and the message says where. */
 export class StepFailed extends Error {}

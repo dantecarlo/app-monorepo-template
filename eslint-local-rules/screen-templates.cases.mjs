@@ -44,17 +44,17 @@ const {
 
 const MOBILE = 'apps/mobile/src'
 const WEB = 'apps/web/src'
-const TEMPLATED_ROOT = mkdtempSync(join(tmpdir(), 'screen-templates-'))
-mkdirSync(join(TEMPLATED_ROOT, MOBILE, 'templates'), {
+const templatedRoot = mkdtempSync(join(tmpdir(), 'screen-templates-'))
+mkdirSync(join(templatedRoot, MOBILE, 'templates'), {
   recursive: true
 })
-after(() => rmSync(TEMPLATED_ROOT, { recursive: true }))
+after(() => rmSync(templatedRoot, { recursive: true }))
 
 const at = ({ code, name, path }) => ({
   code,
   filename: join(REPO_ROOT, path),
   name,
-  options: [{ workspaceRoot: TEMPLATED_ROOT }]
+  options: [{ workspaceRoot: templatedRoot }]
 })
 
 const refused = ({ code, kinds, name, path }) => ({

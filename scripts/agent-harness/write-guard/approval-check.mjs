@@ -12,24 +12,19 @@
 //   pnpm write-guard:approval openspec/changes/<change>/approval.json
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 import { APPROVAL_PLACEHOLDER, recordAt } from './approvals.mjs'
 import { liveHost } from './paths.mjs'
 import { assertPolicy, loadGuardFiles } from './policy.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const OWN_ROOT = resolve(HERE, '..', '..', '..')
-const NAME = 'write-guard:approval'
-const USAGE = `Usage: pnpm ${NAME} ${APPROVAL_PLACEHOLDER}`
-const RECORD_PATH =
-  /^(?<root>.+)\/openspec\/changes\/(?<change>[^/]+)\/approval\.json$/iu
-const ARCHIVE_FOLDER = 'archive'
-const NOT_COVERED =
-  'NOT covered: a file a policy entry marks approvable: false, an ' +
-  'approval record, a .git, a user-level file and a folder written whole ' +
-  'still ask, and so does a checkout other than this one.'
+import {
+  ARCHIVE_FOLDER,
+  NAME,
+  NOT_COVERED,
+  OWN_ROOT,
+  RECORD_PATH,
+  USAGE
+} from './approval-check.constant.mjs'
 
 // Where the record sits: its checkout and its change, or why it grants
 // nothing wherever it is.

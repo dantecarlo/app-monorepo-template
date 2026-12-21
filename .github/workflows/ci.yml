@@ -84,10 +84,12 @@ jobs:
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
   # The process-tree, bounded-child and worktree-pruner suites end a real
-  # process tree on Windows, where a killed parent leaves its children
-  # running. Their Windows-only cases skip on POSIX only because this job
-  # runs them on Windows, beside the whole process reaper suite;
-  # scripts/ci-windows.test.mjs fails a Windows-only case no step here runs.
+  # process tree, and Windows ends one its own way: a killed parent leaves
+  # its children running there. No case skips: one that differs by system
+  # runs on each and asserts what that system does, so its Windows half is
+  # proved only here, beside the whole process reaper suite.
+  # scripts/ci-windows.test.mjs fails a test file that branches on Windows
+  # when no step of this job runs it.
   windows-process-trees:
     name: windows-process-trees
     runs-on: windows-latest

@@ -12,7 +12,7 @@ const toSqlFiles = ({
       left.name < right.name ? -1 : Number(left.name > right.name)
     )
 
-export const MIGRATION_FILES = toSqlFiles({
+export const migrationFiles = toSqlFiles({
   files: import.meta.glob('../../supabase/migrations/*.sql', {
     eager: true,
     import: 'default',
@@ -20,7 +20,7 @@ export const MIGRATION_FILES = toSqlFiles({
   })
 })
 
-export const PGTAP_FILES = toSqlFiles({
+export const pgtapFiles = toSqlFiles({
   files: import.meta.glob('../../supabase/tests/*.sql', {
     eager: true,
     import: 'default',

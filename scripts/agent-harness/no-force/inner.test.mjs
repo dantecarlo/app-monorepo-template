@@ -19,7 +19,7 @@ const wordsOf = ({ command }) => command.split(' ')
 
 const encoded = ({ text }) => Buffer.from(text, 'utf16le').toString('base64')
 
-for (const [words, inner, own] of [
+;[
   [['eval', 'rm', '-rf', 'x'], [{ language: LANGUAGE.bash, text: 'rm -rf x' }], ['eval']],
   [
     ['sh', '-c', 'git push -f', 'sh', '--force'],
@@ -82,13 +82,13 @@ for (const [words, inner, own] of [
     [{ language: LANGUAGE.bash, text: 'git push -f' }],
     ['trap', '--', 'INT', 'TERM']
   ]
-]) {
+].forEach(([words, inner, own]) => {
   test(`\`${words.join(' ')}\` runs ${JSON.stringify(inner)}`, () => {
     assert.deepEqual(innerOf({ words }), { inner, own })
   })
-}
+})
 
-for (const command of [
+;[
   'git push -f',
   'bash script.sh --force',
   'pwsh -File build.ps1 -Force',
@@ -100,9 +100,9 @@ for (const command of [
   'trap -p',
   'trap - EXIT',
   'trap -l'
-]) {
+].forEach((command) => {
   test(`\`${command}\` runs no inner command`, () => {
     const words = wordsOf({ command })
     assert.deepEqual(innerOf({ words }), { inner: [], own: words })
   })
-}
+})

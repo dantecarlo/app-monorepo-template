@@ -1,5 +1,5 @@
 import {
-  ConsentStatusEnum,
+  CONSENT_STATUS,
   type ConsentStatusType,
   type IConsentPort
 } from '@app/core'
@@ -28,12 +28,11 @@ export const createPostHogConsent = (): IConsentPort => {
 
   return {
     getStatus: async (): Promise<ConsentStatusType> => {
-      if (!consentStorage) return ConsentStatusEnum.NOT_REQUIRED
-      if (await consentStorage.isGranted())
-        return ConsentStatusEnum.GRANTED
+      if (!consentStorage) return CONSENT_STATUS.NOT_REQUIRED
+      if (await consentStorage.isGranted()) return CONSENT_STATUS.GRANTED
       return choice.isRevoked
-        ? ConsentStatusEnum.DENIED
-        : ConsentStatusEnum.PENDING
+        ? CONSENT_STATUS.DENIED
+        : CONSENT_STATUS.PENDING
     },
 
     grant: async (): Promise<void> => {

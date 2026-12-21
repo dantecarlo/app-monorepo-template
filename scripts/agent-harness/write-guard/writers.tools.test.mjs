@@ -28,7 +28,7 @@ const rest = ({ command }) =>
     .slice(1)
     .map((text) => literal({ text }))
 
-for (const command of [
+;[
   'pnpm verify:maps',
   'pnpm -s verify:tests',
   'pnpm --filter @app/web test',
@@ -46,13 +46,13 @@ for (const command of [
   'pnpm test -- src/a.test.ts',
   'pnpm --version',
   'pnpm'
-]) {
+].forEach((command) => {
   test(`a read-only pnpm form is no write: ${command}`, () => {
     assert.equal(pnpmWrite({ rest: rest({ command }) }), undefined)
   })
-}
+})
 
-for (const [command, why] of [
+;[
   ['pnpm install', /read-only pnpm form/],
   ['pnpm add left-pad', /read-only pnpm form/],
   ['pnpm dlx create-x', /read-only pnpm form/],
@@ -68,29 +68,29 @@ for (const [command, why] of [
   ['pnpm web:test --update-snapshots', /snapshots/],
   ['pnpm exec vitest run -u', /snapshots/],
   ['pnpm exec vitest', /vitest run/]
-]) {
+].forEach(([command, why]) => {
   test(`a writing pnpm form says why: ${command}`, () => {
     assert.match(pnpmWrite({ rest: rest({ command }) }) ?? '', why)
   })
-}
+})
 
-for (const [command, why] of [
+;[
   ['prettier --check .', undefined],
   ['prettier .', 'is not the read-only `prettier --check`'],
   ['eslint --fix .', 'rewrites files'],
   ['tsc --noEmit', undefined],
   ['vitest run', undefined]
-]) {
+].forEach(([command, why]) => {
   test(`a JS tool run directly is judged like its pnpm exec form: ${command}`, () => {
     const [name] = command.split(' ')
     assert.equal(toolWrite({ name, rest: rest({ command }) }), why)
   })
-}
+})
 
 test('the package managers, the JS tools and the codegraph reads are listed', () => {
-  for (const name of ['npm', 'npx', 'yarn', 'bunx', 'pip', 'uv']) {
+  ;['npm', 'npx', 'yarn', 'bunx', 'pip', 'uv'].forEach((name) => {
     assert.ok(PACKAGE_MANAGERS.has(name), name)
-  }
+  })
   assert.ok(!PACKAGE_MANAGERS.has('pnpm'))
   assert.deepEqual([...JS_TOOLS].sort(), [
     'eslint',

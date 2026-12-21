@@ -10,13 +10,13 @@
 
 const NOTES_PATH = 'docs/notes.md'
 const OTHER_PATH = 'docs/other.md'
-const CATALOG_TEXT = [
+const catalogText = [
   '{',
   '  "greeting": "\u00a1Hola!",',
   '  "saved": "Guardado con \u00e9xito"',
   '}'
 ].join('\n')
-const SPANISH_SENTENCE = [
+const spanishSentence = [
   'Esta',
   'prueba',
   'debe',
@@ -28,7 +28,7 @@ const SPANISH_SENTENCE = [
   'en',
   'ingles'
 ].join(' ')
-const ENGLISH_TEXT = [
+const englishText = [
   '# Notes',
   'TODO: delete the cons of this approach, then queue the paragraph.',
   'const para = 1 // one Spanish-looking word alone is not a sentence',
@@ -56,9 +56,7 @@ const CODE_POINT_DIGITS = 4
 
 const file = ({ path = NOTES_PATH, text }) => ({ path, text })
 
-const context =
-  ({ allowlist = [], files }) =>
-  () => ({ allowlist, files })
+const context = ({ allowlist = [], files }) => ({ allowlist, files })
 
 const codePointName = ({ character }) =>
   `U+${character
@@ -68,166 +66,190 @@ const codePointName = ({ character }) =>
     .padStart(CODE_POINT_DIGITS, '0')}`
 
 const characterCase = ({ character }) => ({
-  context: context({
-    files: [file({ text: `Planted ${character} here.` })]
-  }),
+  context: () =>
+    context({
+      files: [file({ text: `Planted ${character} here.` })]
+    }),
   expected: 1,
   name: `the Spanish character ${codePointName({ character })} fires`
 })
 
-export const ENGLISH_CASES = [
+export const englishCases = [
   {
-    context: context({ files: [file({ text: SPANISH_SENTENCE })] }),
+    context: () => context({ files: [file({ text: spanishSentence })] }),
     expected: 1,
     name: 'a planted Spanish sentence without accents fires'
   },
   {
-    context: context({
-      files: [file({ text: 'The release ships the cat\u00e1logo first.' })]
-    }),
+    context: () =>
+      context({
+        files: [
+          file({ text: 'The release ships the cat\u00e1logo first.' })
+        ]
+      }),
     expected: 1,
     name: 'a planted accented word fires'
   },
   {
-    context: context({
-      files: [file({ text: 'Status: \u00c9XITO' })]
-    }),
+    context: () =>
+      context({
+        files: [file({ text: 'Status: \u00c9XITO' })]
+      }),
     expected: 1,
     name: 'an upper-case accented letter fires'
   },
   {
-    context: context({
-      files: [
-        file({ path: 'apps/web/src/i18n/es.json', text: CATALOG_TEXT })
-      ]
-    }),
+    context: () =>
+      context({
+        files: [
+          file({ path: 'apps/web/src/i18n/es.json', text: catalogText })
+        ]
+      }),
     expected: 2,
     name: 'a catalog outside packages/i18n/src/locales/ fires once per line'
   },
   {
-    context: context({ files: [file({ text: ENGLISH_TEXT })] }),
+    context: () => context({ files: [file({ text: englishText })] }),
     expected: 0,
     name: 'English text, code words and Chinese UI text fire nothing'
   },
   {
-    context: context({
-      files: [
-        file({
-          path: 'packages/i18n/src/locales/es.json',
-          text: CATALOG_TEXT
-        })
-      ]
-    }),
+    context: () =>
+      context({
+        files: [
+          file({
+            path: 'packages/i18n/src/locales/es.json',
+            text: catalogText
+          })
+        ]
+      }),
     expected: 0,
     name: 'a file under the translation catalogs fires nothing'
   },
   {
-    context: context({
-      files: [file({ text: `binary\u0000${SPANISH_SENTENCE}` })]
-    }),
+    context: () =>
+      context({
+        files: [file({ text: `binary\u0000${spanishSentence}` })]
+      }),
     expected: 0,
     name: 'a file holding a NUL byte is skipped as binary'
   },
   {
-    context: context({
-      allowlist: [{ path: NOTES_PATH, reason: REASON, text: NAME_LINE }],
-      files: [file({ text: NAME_LINE })]
-    }),
+    context: () =>
+      context({
+        allowlist: [{ path: NOTES_PATH, reason: REASON, text: NAME_LINE }],
+        files: [file({ text: NAME_LINE })]
+      }),
     expected: 0,
     name: 'a line the allowlist names by its text fires nothing'
   },
   {
-    context: context({
-      allowlist: [
-        { path: NOTES_PATH, pattern: '^Author: ', reason: REASON }
-      ],
-      files: [file({ text: `${NAME_LINE}\n  ${NAME_LINE}s` })]
-    }),
+    context: () =>
+      context({
+        allowlist: [
+          { path: NOTES_PATH, pattern: '^Author: ', reason: REASON }
+        ],
+        files: [file({ text: `${NAME_LINE}\n  ${NAME_LINE}s` })]
+      }),
     expected: 0,
     name: 'an allowlist pattern excuses every line it matches'
   },
   {
-    context: context({
-      allowlist: [{ path: NOTES_PATH, reason: REASON, text: NAME_LINE }],
-      files: [file({ text: 'Author: Joseph' })]
-    }),
+    context: () =>
+      context({
+        allowlist: [{ path: NOTES_PATH, reason: REASON, text: NAME_LINE }],
+        files: [file({ text: 'Author: Joseph' })]
+      }),
     expected: 1,
     name: 'a stale allowlist entry fires'
   },
   {
-    context: context({
-      allowlist: [{ path: OTHER_PATH, reason: REASON, text: NAME_LINE }],
-      files: [file({ text: NAME_LINE })]
-    }),
+    context: () =>
+      context({
+        allowlist: [{ path: OTHER_PATH, reason: REASON, text: NAME_LINE }],
+        files: [file({ text: NAME_LINE })]
+      }),
     expected: 2,
     name: 'an entry for another file excuses nothing and is stale'
   },
   {
-    context: context({
-      allowlist: [{ path: NOTES_PATH, text: NAME_LINE }],
-      files: [file({ text: 'English only.' })]
-    }),
+    context: () =>
+      context({
+        allowlist: [{ path: NOTES_PATH, text: NAME_LINE }],
+        files: [file({ text: 'English only.' })]
+      }),
     expected: 1,
     name: 'an allowlist entry without a reason fires'
   },
   {
-    context: context({
-      allowlist: [
-        {
-          path: NOTES_PATH,
-          pattern: '^A',
-          reason: REASON,
-          text: NAME_LINE
-        }
-      ],
-      files: [file({ text: 'English only.' })]
-    }),
+    context: () =>
+      context({
+        allowlist: [
+          {
+            path: NOTES_PATH,
+            pattern: '^A',
+            reason: REASON,
+            text: NAME_LINE
+          }
+        ],
+        files: [file({ text: 'English only.' })]
+      }),
     expected: 1,
     name: 'an allowlist entry with both a text and a pattern fires'
   },
   {
-    context: context({
-      allowlist: [{ path: NOTES_PATH, pattern: '(', reason: REASON }],
-      files: [file({ text: 'English only.' })]
-    }),
+    context: () =>
+      context({
+        allowlist: [{ path: NOTES_PATH, pattern: '(', reason: REASON }],
+        files: [file({ text: 'English only.' })]
+      }),
     expected: 1,
     name: 'an allowlist pattern that is not a regular expression fires'
   },
   {
-    context: context({
-      allowlist: { entries: [] },
-      files: [file({ text: 'English only.' })]
-    }),
+    context: () =>
+      context({
+        allowlist: { entries: [] },
+        files: [file({ text: 'English only.' })]
+      }),
     expected: 1,
     name: 'an allowlist that is not an array fires'
   },
   {
-    context: context({
-      files: [file({ text: `The ${DECOMPOSED_WORD} screen` })]
-    }),
+    context: () =>
+      context({
+        files: [file({ text: `The ${DECOMPOSED_WORD} screen` })]
+      }),
     expected: 1,
     name: 'a decomposed accented word fires once normalised to NFC'
   },
   {
-    context: context({
-      files: [
-        file({ text: `Ship ${LISTED_WORD} and ${OTHER_LISTED_WORD} now` })
-      ]
-    }),
+    context: () =>
+      context({
+        files: [
+          file({
+            text: `Ship ${LISTED_WORD} and ${OTHER_LISTED_WORD} now`
+          })
+        ]
+      }),
     expected: 1,
     name: 'exactly two distinct listed words fire'
   },
   {
-    context: context({
-      files: [file({ text: `Ship ${LISTED_WORD} now` })]
-    }),
+    context: () =>
+      context({
+        files: [file({ text: `Ship ${LISTED_WORD} now` })]
+      }),
     expected: 0,
     name: 'a single listed word fires nothing'
   },
   {
-    context: context({
-      files: [file({ text: `Ship ${LISTED_WORD} and ${LISTED_WORD} now` })]
-    }),
+    context: () =>
+      context({
+        files: [
+          file({ text: `Ship ${LISTED_WORD} and ${LISTED_WORD} now` })
+        ]
+      }),
     expected: 0,
     name: 'one listed word written twice fires nothing'
   },

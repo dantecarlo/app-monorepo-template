@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Locator, test } from '@playwright/test'
 
 import {
   GLASS_BACKGROUND_COLOR,
@@ -20,7 +20,7 @@ test('glass-card computed style matches the locked recipe', async ({
   await page.goto('/')
   await page.waitForLoadState('networkidle')
 
-  const glass = page.locator(GLASS_SELECTOR).first()
+  const glass: Locator = page.locator(GLASS_SELECTOR).first()
   await expect(
     glass,
     'home page must render at least one .glass-card surface'
@@ -56,11 +56,13 @@ test('glass-card computed style matches the locked recipe', async ({
     ).map((link) => link.href)
   )
 
-  let rawCss = ''
-  for (const href of stylesheetHrefs) {
-    const response = await page.request.get(href)
-    rawCss += await response.text()
-  }
+  const stylesheets = await Promise.all(
+    stylesheetHrefs.map(async (href) => {
+      const response = await page.request.get(href)
+      return response.text()
+    })
+  )
+  const rawCss = stylesheets.join('')
 
   expect(
     rawCss,
@@ -82,10 +84,10 @@ test('glass-card computed style matches the locked recipe', async ({
     GLASS_BORDER_COLOR
   )
 
-  for (const layer of GLASS_SHADOW_LAYERS) {
+  GLASS_SHADOW_LAYERS.forEach((layer) =>
     expect(
       computed.boxShadow,
       `box-shadow must contain layer "${layer}"`
     ).toContain(layer)
-  }
+  )
 })

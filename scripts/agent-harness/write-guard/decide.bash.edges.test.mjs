@@ -29,7 +29,7 @@ const allows = ({ agent, command, name }) =>
   })
 
 // -- e2e-author is held to its surface ------------------------------------------
-for (const command of [
+;[
   'echo x > apps/mobile/.maestro/a.yaml',
   'cp /tmp/a.yaml docs/qa/',
   'mkdir -p apps/mobile/.maestro/flows/x',
@@ -41,13 +41,13 @@ for (const command of [
   'curl -s http://localhost:8081/status',
   'maestro test apps/mobile/.maestro/a.yaml > /tmp/run.log 2>&1',
   'npx expo start'
-]) {
+].forEach((command) => {
   allows({
     agent: 'e2e-author',
     command,
     name: `e2e-author keeps its workflow: ${command}`
   })
-}
+})
 allows({
   agent: 'e2e-author',
   command:
@@ -60,7 +60,7 @@ refuses({
     'cd /c/work/elsewhere && cp /tmp/a.yaml apps/mobile/.maestro/a.yaml',
   name: 'a surface-shaped path outside any checkout is not the surface'
 })
-for (const command of [
+;[
   'echo x > apps/web/a.ts',
   'tee apps/web/a.ts < /tmp/a',
   'cp /tmp/a.ts apps/web/a.ts',
@@ -74,13 +74,13 @@ for (const command of [
   'git add -A apps/mobile/.maestro apps/web',
   'git add .',
   'git commit -am "x"'
-]) {
+].forEach((command) => {
   refuses({
     agent: 'e2e-author',
     command,
     name: `e2e-author may not write outside its surface: ${command}`
   })
-}
+})
 test('a surface denial names the agent and its surface', () => {
   const reason =
     shell({ agent: 'e2e-author', command: 'touch src/a.ts' })?.reason ?? ''
@@ -89,19 +89,19 @@ test('a surface denial names the agent and its surface', () => {
 })
 
 // -- fd -x / -X append the path when the command names no {} ----------------
-for (const [agent, command] of [
+;[
   ['validator', "fd -e ts -X sd 'old' 'new'"],
   ['validator', 'fd -e orig -x rm'],
   ['validator', "fd -t f -X perl -pi -e 's/a/b/'"],
   ['e2e-author', 'fd -e orig -x rm'],
   ['e2e-author', "fd -e ts . apps/web -X sd 'old' 'new'"]
-]) {
+].forEach(([agent, command]) => {
   refuses({
     agent,
     command,
     name: `fd appends the found path to a command with no {}: ${agent}: ${command}`
   })
-}
+})
 allows({
   command: 'fd -e log . /tmp/probe -x rm',
   name: 'fd -x with no {} under a scratch root is allowed'
@@ -113,43 +113,43 @@ allows({
 })
 
 // -- pnpm scripts that update snapshots --------------------------------------
-for (const command of [
+;[
   'pnpm --filter web test -u',
   'pnpm test -- -u',
   'pnpm verify:maps --update',
   'pnpm web:test --update-snapshots',
   'pnpm exec vitest run -u'
-]) {
+].forEach((command) => {
   refuses({ command, name: `a snapshot update is refused: ${command}` })
-}
+})
 allows({
   command: 'pnpm test -- src/a.test.ts',
   name: 'pnpm test with a file filter is allowed'
 })
 
 // -- perl's bundled and numeric switches -------------------------------------
-for (const command of [
+;[
   "perl -0777 -pi -e 's/a/b/' apps/x.ts",
   "perl -0pi -e 's/a/b/' apps/x.ts",
   "perl -pi.bak -e 's/a/b/' apps/x.ts",
   "perl -i -pe 's/a/b/' apps/x.ts",
   "perl -lpi -e 's/a/b/' apps/x.ts"
-]) {
+].forEach((command) => {
   refuses({
     command,
     name: `perl in place into the repository: ${command}`
   })
-}
-for (const command of [
+})
+;[
   "perl -0777 -ne 'print' apps/x.ts",
   "perl -0777 -pi -e 's/a/b/' /tmp/x.ts",
   "perl -MJSON -e 'print 1' apps/x.json"
-]) {
+].forEach((command) => {
   allows({ command, name: `perl that reads or edits scratch: ${command}` })
-}
+})
 
 // -- inline code: the path a write call writes, not its first argument --------
-for (const command of [
+;[
   `node -e "require('fs').copyFileSync('/tmp/a', 'apps/a')"`,
   `node -e "require('fs').renameSync('/tmp/a', 'apps/a')"`,
   `node -e "require('fs').renameSync('apps/a', '/tmp/a')"`,
@@ -158,20 +158,20 @@ for (const command of [
   `python3 -c "import os; os.rename('/tmp/a', 'apps/x')"`,
   `python3 -c "from pathlib import Path; Path('apps/x').write_text('/tmp/y')"`,
   `node -e "const n = process.argv[1]; require('fs').writeFileSync('apps/' + n, '1')"`
-]) {
+].forEach((command) => {
   refuses({
     command,
     name: `inline code writing a repository path: ${command}`
   })
-}
-for (const command of [
+})
+;[
   `node -e "require('fs').copyFileSync('apps/a', '/tmp/a')"`,
   `python3 -c "import shutil; shutil.copy('apps/x', '/tmp/x')"`,
   `python3 -c "from pathlib import Path; Path('/tmp/x').write_text('apps/y')"`,
   `node -e "for (const n of ['a', 'b']) require('fs').rmSync('/tmp/probe/' + n, { force: true })"`
-]) {
+].forEach((command) => {
   allows({ command, name: `inline code copying into scratch: ${command}` })
-}
+})
 
 // -- the hook answers, and fast, whatever it is given -------------------------
 const LIST_DEADLINE_MS = 500
@@ -180,20 +180,20 @@ const NAME_LENGTH = 40
 const FAR_PAST_THE_CAP = 3000
 // Items with no commas, wide gaps and a trailing name: the shape that made a
 // backtracking list pattern take seconds per extra item.
-const NO_COMMAS = Array.from({ length: 30 }, (_, n) => `'item${n}'`).join(
+const noCommas = Array.from({ length: 30 }, (_, n) => `'item${n}'`).join(
   '    '
 )
-for (const command of [
-  `python3 -c "import subprocess; subprocess.run([${NO_COMMAS} x])"`,
-  `node -e "require('child_process').execSync([${NO_COMMAS} x])"`
-]) {
+;[
+  `python3 -c "import subprocess; subprocess.run([${noCommas} x])"`,
+  `node -e "require('child_process').execSync([${noCommas} x])"`
+].forEach((command) => {
   test(`a pathological 30-item list decides in well under a second: ${command.slice(0, NAME_LENGTH)}`, () => {
     const start = performance.now()
     shell({ command })
     assert.ok(performance.now() - start < LIST_DEADLINE_MS)
   })
-}
-for (const agent of ['validator', 'e2e-author']) {
+})
+;['validator', 'e2e-author'].forEach((agent) => {
   test(`an internal error denies for ${agent} instead of throwing`, () => {
     const verdict = shell({ agent, command: 'ls', cwd: 5 })
     assert.equal(verdict?.decision, 'deny')
@@ -205,35 +205,35 @@ for (const agent of ['validator', 'e2e-author']) {
     assert.equal(verdict?.decision, 'deny')
     assert.match(verdict?.reason ?? '', /nested/)
   })
-}
+})
 allows({
   command: 'echo $(echo $(echo $(echo x)))',
   name: 'substitutions nested a few deep are read'
 })
 
 // -- case statements ------------------------------------------------------------
-for (const command of [
+;[
   'case "$1" in a) echo a ;; b|c) echo b ;; *) echo z ;; esac',
   'for f in a b; do case $f in (a) echo 1;; esac; done',
   'case x in\n  a)\n    rg a src\n    ;;\nesac'
-]) {
+].forEach((command) => {
   allows({
     command,
     name: `a case statement is read: ${JSON.stringify(command)}`
   })
-}
-for (const command of [
+})
+;[
   'case x in a) touch src/a ;; esac',
   'case $(rm -rf src) in a) echo ;; esac'
-]) {
+].forEach((command) => {
   refuses({
     command,
     name: `a write inside a case statement is judged: ${command}`
   })
-}
+})
 
 // -- substitutions inside case patterns and arithmetic run too ---------------
-for (const [agent, command] of [
+;[
   ['validator', 'case x in $(touch apps/x)) ;; esac'],
   ['validator', 'case x in a|`touch apps/x`) echo a ;; esac'],
   ['e2e-author', 'case x in $(touch apps/web/x)) ;; esac'],
@@ -241,29 +241,29 @@ for (const [agent, command] of [
   ['validator', 'echo "$(( `touch apps/x` ))"'],
   ['validator', 'echo $(( 1 + $(( 2 * $(rm -rf src) )) ))'],
   ['validator', 'echo $(( 1 + $(touch apps/x ))']
-]) {
+].forEach(([agent, command]) => {
   refuses({
     agent,
     command,
     name: `a substitution in a pattern or arithmetic is judged: ${agent}: ${command}`
   })
-}
-for (const command of [
+})
+;[
   'case x in $(echo a)) echo a ;; esac',
   'echo $(( 1 + $(wc -l < src/a.ts) ))',
   'echo $(( $(date +%s) - 5 ))'
-]) {
+].forEach((command) => {
   allows({
     command,
     name: `a read in a pattern or arithmetic is allowed: ${command}`
   })
-}
+})
 
 // -- a line continuation is removed before the command is judged ------------
 // Bash drops a backslash-newline outside single quotes, comments and quoted
 // here-doc bodies before it reads the command, so `tou\<newline>ch` runs
 // touch and `$\<newline>(` opens a substitution.
-for (const command of [
+;[
   'echo $(( 1 + $\\\n(touch apps/x; printf 0) ))',
   'echo "$\\\n(touch apps/x)"',
   'tou\\\nch apps/x',
@@ -274,41 +274,41 @@ for (const command of [
   // Quotes start over inside a substitution, even one inside double quotes.
   'echo "$(echo "\'$\\\n(touch apps/x)")"',
   'echo "`echo "\'$\\\n(touch apps/x)"`"'
-]) {
+].forEach((command) => {
   refuses({
     command,
     name: `a write behind a line continuation is judged: ${JSON.stringify(command)}`
   })
-}
-for (const command of [
+})
+;[
   'rg foo \\\n  apps/web/src',
   "rg -n 'a\\\nb' apps/web/src",
   '# a note \\\nrg foo apps/web/src',
   "cat <<'EOF'\nx \\\nEOF\nrg foo apps/web/src",
   'rg -n "$(echo \'a\\\nb\')" apps/web/src'
-]) {
+].forEach((command) => {
   allows({
     command,
     name: `a read behind a line continuation is allowed: ${JSON.stringify(command)}`
   })
-}
+})
 
-for (const command of [
+;[
   'echo "$\\\n(echo "\'$\\\n(touch apps/x)")"',
   'echo $(\\\n(1 + 2))',
   "echo $\\\n'a'",
   'cat <\\\n<EOF\nx\nEOF'
-]) {
+].forEach((command) => {
   test(`a continuation that splits an opener is refused: ${JSON.stringify(command)}`, () => {
     assert.match(
       shell({ command })?.reason ?? '',
       /line continuation splits/
     )
   })
-}
+})
 
 // -- the PowerShell tool is not parsed ----------------------------------------
-for (const agent of ['validator', 'codegraph-explorer', 'e2e-author']) {
+;['validator', 'codegraph-explorer', 'e2e-author'].forEach((agent) => {
   test(`the PowerShell tool is refused for ${agent}`, () => {
     const verdict = shell({
       agent,
@@ -318,7 +318,7 @@ for (const agent of ['validator', 'codegraph-explorer', 'e2e-author']) {
     assert.equal(verdict?.decision, 'deny')
     assert.match(verdict?.reason ?? '', /PowerShell/)
   })
-}
+})
 test('the PowerShell tool is not policed for a writer with no surface', () => {
   assert.equal(
     shell({
@@ -334,7 +334,7 @@ test('the PowerShell tool is not policed for a writer with no surface', () => {
 test('an unknown command name used as a writer is refused and named', () => {
   assert.match(shell({ command: '$X apps/x' })?.reason ?? '', /\$X/)
 })
-for (const [agent, command] of [
+;[
   ['validator', 'dd if=/tmp/a of=apps/x'],
   ['validator', 'sort -o apps/x /tmp/a'],
   ['validator', 'rg -l x src | xargs -I % cp /tmp/a %'],
@@ -357,14 +357,14 @@ for (const [agent, command] of [
     'git add --pathspec-from-file=/tmp/list apps/mobile/.maestro/a.yaml'
   ],
   ['e2e-author', 'git -C apps/web add a.ts']
-]) {
+].forEach(([agent, command]) => {
   refuses({
     agent,
     command,
     name: `a pinned write shape is refused: ${agent}: ${command}`
   })
-}
-for (const [agent, command] of [
+})
+;[
   ['validator', 'git -C /tmp/tree archive -o out.tar HEAD'],
   ['validator', 'dd if=apps/x of=/tmp/a'],
   ['validator', 'sort -o /tmp/a apps/x'],
@@ -382,10 +382,10 @@ for (const [agent, command] of [
   ['validator', 'git symbolic-ref HEAD'],
   ['validator', 'cd /tmp/dl && curl -sSLO https://example.test/a'],
   ['e2e-author', 'git -C apps/mobile add .maestro/a.yaml']
-]) {
+].forEach(([agent, command]) => {
   allows({
     agent,
     command,
     name: `its read or scratch neighbour is allowed: ${agent}: ${command}`
   })
-}
+})

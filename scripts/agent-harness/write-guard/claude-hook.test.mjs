@@ -58,7 +58,7 @@ test('END TO END: the main session is asked before it writes AGENTS.md', () => {
   })
 })
 
-for (const tool of ['Edit', 'NotebookEdit']) {
+;['Edit', 'NotebookEdit'].forEach((tool) => {
   test(`END TO END: ${tool} of a rule file asks the main session too`, () => {
     withCheckout({
       use: ({ root }) => {
@@ -73,7 +73,7 @@ for (const tool of ['Edit', 'NotebookEdit']) {
       }
     })
   })
-}
+})
 
 test('END TO END: the main session writes a file no rule names, and the hook prints nothing', () => {
   assert.equal(
@@ -134,7 +134,7 @@ test('END TO END: sdd-steward is asked before a rule file and left alone elsewhe
   })
 })
 
-for (const input of ['refs/heads/x 2a35076', '', '42', 'null', '[]']) {
+;['refs/heads/x 2a35076', '', '42', 'null', '[]'].forEach((input) => {
   test(`END TO END: stdin that is not a JSON payload fails closed, naming the recovery: ${JSON.stringify(input)}`, () => {
     const output = spawnHook({ input })
     assert.equal(output?.permissionDecision, 'deny')
@@ -147,7 +147,7 @@ for (const input of ['refs/heads/x 2a35076', '', '42', 'null', '[]']) {
       /"disableAllHooks": true/u
     )
   })
-}
+})
 
 test(`END TO END: ${RETIRED} in the environment no longer silences the hook`, () => {
   withCheckout({
@@ -278,11 +278,13 @@ test('END TO END: an engine that fails to load asks the main session and refuses
   })
 })
 
-for (const module of [
+;[
   `${GUARD_DIRECTORY}/policy.mjs`,
   'scripts/manifest.mjs',
-  'scripts/manifest-owners.mjs'
-]) {
+  'scripts/manifest.constant.mjs',
+  'scripts/manifest-owners.mjs',
+  'scripts/manifest-owners.constant.mjs'
+].forEach((module) => {
   test(`END TO END: a hook whose ${module} cannot load refuses the validator, ${RETIRED} in its environment or not`, () => {
     withScratchTree({
       files: {
@@ -309,7 +311,49 @@ for (const module of [
       }
     })
   })
-}
+})
+
+// The entry loads its body inside its one `try` and imports nothing else: a
+// body, or a file the body loads at its top, that cannot load reaches the
+// entry's own refusal. The entry has read no payload, so it cannot tell a
+// subagent from the main session, and it refuses both.
+;[
+  `${GUARD_DIRECTORY}/hook.mjs`,
+  `${GUARD_DIRECTORY}/hook.constant.mjs`,
+  `${GUARD_DIRECTORY}/hook-io.mjs`,
+  `${GUARD_DIRECTORY}/hook-io.constant.mjs`
+].forEach((module) => {
+  test(`END TO END: a hook whose ${module} cannot load refuses every caller, naming the error and the recovery`, () => {
+    withScratchTree({
+      files: {
+        ...brokenPolicyTree(),
+        [POLICY_FILE]: readFileSync(join(REPO_ROOT, POLICY_FILE), 'utf8'),
+        // Its exports stay, or the import of a missing name fails first.
+        [module]: `${readFileSync(join(REPO_ROOT, module), 'utf8')}\nthrow new Error('cannot load')\n`
+      },
+      prefix: 'write-guard-hook-',
+      use: ({ root }) => {
+        const hook = join(root, GUARD_DIRECTORY, 'claude-hook.mjs')
+        ;[{}, { agent: 'validator' }].forEach((caller) => {
+          const output = spawnHook({
+            hook,
+            input: payloadFor({
+              ...caller,
+              cwd: root,
+              filePath: join(root, 'docs', 'a.md')
+            })
+          })
+          assert.equal(output?.permissionDecision, 'deny')
+          assert.match(output.permissionDecisionReason, /cannot load/)
+          assert.match(
+            output.permissionDecisionReason,
+            /"disableAllHooks": true in the git-ignored \.claude\/settings\.local\.json/
+          )
+        })
+      }
+    })
+  })
+})
 
 // On a Node with no import.meta.main the entry must still run: a hook that
 // runs nothing lets every call through. The copy spells it as that Node

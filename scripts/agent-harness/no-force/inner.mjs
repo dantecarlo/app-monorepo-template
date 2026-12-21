@@ -30,60 +30,30 @@ import {
 } from '../write-guard/shell.commands.mjs'
 import { COMMAND_FLAG, SHELLS } from '../write-guard/shell.programs.mjs'
 import { commandOf, LANGUAGE } from './forms.mjs'
+import {
+  BASE64,
+  COMMAND_PARAMETER,
+  ENCODED_ALIASES,
+  ENCODED_PARAMETER,
+  END_OF_OPTIONS,
+  EVAL,
+  EXPRESSIONS,
+  FD,
+  FILE_PARAMETER,
+  FIND,
+  PARAMETER,
+  POWERSHELLS,
+  POWERSHELL_VALUED,
+  PREFIX_FROM,
+  SPACE,
+  TRAP,
+  TRAP_RESET,
+  UTF16,
+  WINDOWS_POWERSHELL,
+  XARGS
+} from './inner.constant.mjs'
 
-const EVAL = 'eval'
-const FIND = 'find'
-const FD = 'fd'
-const XARGS = 'xargs'
-const TRAP = 'trap'
-const TRAP_RESET = '-'
-const POWERSHELLS = new Set(['powershell', 'pwsh'])
-const WINDOWS_POWERSHELL = 'powershell'
-const EXPRESSIONS = new Set(['iex', 'invoke-expression'])
-const SPACE = ' '
-const END_OF_OPTIONS = '--'
-const COMMAND_PARAMETER = 'command'
-const ENCODED_PARAMETER = 'encodedcommand'
-const FILE_PARAMETER = 'file'
-// The shortest prefix of each parameter PowerShell reads as it: `-c` for
-// -Command, `-en` for -EncodedCommand (`-e` and `-ec` are its aliases),
-// `-f` for -File.
-const PREFIX_FROM = Object.freeze({
-  [COMMAND_PARAMETER]: 1,
-  [ENCODED_PARAMETER]: 2,
-  [FILE_PARAMETER]: 1
-})
-const ENCODED_ALIASES = new Set(['e', 'ec'])
-// The parameters of powershell.exe that take the next word, which a
-// command after them does not start at.
-const POWERSHELL_VALUED = new Set([
-  'config',
-  'configurationname',
-  'custompipename',
-  'ep',
-  'ex',
-  'executionpolicy',
-  'i',
-  'if',
-  'inputformat',
-  'o',
-  'of',
-  'outputformat',
-  'psconsolefile',
-  'settings',
-  'settingsfile',
-  'v',
-  'version',
-  'w',
-  'wd',
-  'windowstyle',
-  'workingdirectory'
-])
-const PARAMETER = /^[-/](?<name>[A-Za-z]+)$/u
-const BASE64 = 'base64'
-const UTF16 = 'utf16le'
-
-const NONE = ({ words }) => ({ inner: [], own: words })
+const none = ({ words }) => ({ inner: [], own: words })
 
 const texted = ({ words }) => words.map((text) => ({ text }))
 
@@ -101,34 +71,55 @@ const decoded = ({ text }) => Buffer.from(text, BASE64).toString(UTF16)
 
 // The command a powershell or pwsh call runs, among its `rest`: the index
 // of the word that ends its own words and the command's text.
-const powershellCommand = ({ name, rest }) => {
-  for (let at = 0; at < rest.length; at += 1) {
-    const parameter = parameterOf({ word: rest[at] })
-    if (isParameter({ name: parameter, parameter: FILE_PARAMETER })) {
-      return undefined
-    }
-    if (isParameter({ name: parameter, parameter: COMMAND_PARAMETER })) {
-      return { end: at + 1, text: rest.slice(at + 1).join(SPACE) }
-    }
-    if (
-      ENCODED_ALIASES.has(parameter) ||
-      isParameter({ name: parameter, parameter: ENCODED_PARAMETER })
-    ) {
-      return rest[at + 1] === undefined
-        ? undefined
-        : { end: at + 1, text: decoded({ text: rest[at + 1] }) }
-    }
-    if (POWERSHELL_VALUED.has(parameter)) {
-      at += 1
-    } else if (parameter === undefined) {
-      // powershell.exe runs its words as a command; pwsh runs a file.
-      return name === WINDOWS_POWERSHELL
-        ? { end: at, text: rest.slice(at).join(SPACE) }
-        : undefined
+// What the word at `at` decides: `{ done, command }` when the walk ends there,
+// `{ skip: true }` when the next word is its value, `{}` to go on.
+const readParameter = ({ at, name, rest }) => {
+  const parameter = parameterOf({ word: rest[at] })
+  if (isParameter({ name: parameter, parameter: FILE_PARAMETER })) {
+    return { command: undefined, done: true }
+  }
+  if (isParameter({ name: parameter, parameter: COMMAND_PARAMETER })) {
+    return {
+      command: { end: at + 1, text: rest.slice(at + 1).join(SPACE) },
+      done: true
     }
   }
-  return undefined
+  if (
+    ENCODED_ALIASES.has(parameter) ||
+    isParameter({ name: parameter, parameter: ENCODED_PARAMETER })
+  ) {
+    return {
+      command:
+        rest[at + 1] === undefined
+          ? undefined
+          : { end: at + 1, text: decoded({ text: rest[at + 1] }) },
+      done: true
+    }
+  }
+  if (POWERSHELL_VALUED.has(parameter)) return { skip: true }
+  if (parameter !== undefined) return {}
+  // powershell.exe runs its words as a command; pwsh runs a file.
+  return {
+    command:
+      name === WINDOWS_POWERSHELL
+        ? { end: at, text: rest.slice(at).join(SPACE) }
+        : undefined,
+    done: true
+  }
 }
+
+const powershellCommand = ({ name, rest }) =>
+  rest.reduce(
+    (state, _word, at) => {
+      if (state.done) return state
+      if (state.skip) return { ...state, skip: false }
+      const read = readParameter({ at, name, rest })
+      return read.done
+        ? { command: read.command, done: true, skip: false }
+        : { ...state, skip: read.skip === true }
+    },
+    { command: undefined, done: false, skip: false }
+  ).command
 
 // The pieces of a wrapper's words: those it keeps, by index in `words`,
 // and the commands it runs.
@@ -140,14 +131,14 @@ const split = ({ inner, keep, words }) => ({
 /** The commands the simple command `words` runs inside it. */
 export const innerOf = ({ words }) => {
   const { at, command } = commandOf({ words })
-  if (command.length === 0) return NONE({ words })
+  if (command.length === 0) return none({ words })
   const name = commandName({ arg: { text: command[0] } })
   const rest = command.slice(1)
   const head = at + 1
   const upTo = ({ end }) => words.slice(0, head + end)
   if (name === EVAL) {
     return rest.length === 0
-      ? NONE({ words })
+      ? none({ words })
       : {
           inner: [{ language: LANGUAGE.bash, text: rest.join(SPACE) }],
           own: upTo({ end: 0 })
@@ -161,7 +152,7 @@ export const innerOf = ({ words }) => {
       ? 1
       : 0
     return rest.length === start
-      ? NONE({ words })
+      ? none({ words })
       : {
           inner: [
             {
@@ -175,7 +166,7 @@ export const innerOf = ({ words }) => {
   if (SHELLS.has(name)) {
     const flag = rest.findIndex((word) => COMMAND_FLAG.test(word))
     return flag < 0 || rest[flag + 1] === undefined
-      ? NONE({ words })
+      ? none({ words })
       : {
           inner: [{ language: LANGUAGE.bash, text: rest[flag + 1] }],
           own: upTo({ end: flag + 1 })
@@ -184,7 +175,7 @@ export const innerOf = ({ words }) => {
   if (POWERSHELLS.has(name)) {
     const found = powershellCommand({ name, rest })
     return found === undefined || found.text === ''
-      ? NONE({ words })
+      ? none({ words })
       : {
           inner: [{ language: LANGUAGE.powershell, text: found.text }],
           own: upTo({ end: found.end })
@@ -198,7 +189,7 @@ export const innerOf = ({ words }) => {
       text === TRAP_RESET ||
       (start === 0 && text.startsWith('-')) ||
       rest.length === start + 1
-      ? NONE({ words })
+      ? none({ words })
       : {
           inner: [{ language: LANGUAGE.bash, text }],
           own: words.filter((_, at) => at !== head + start)
@@ -206,7 +197,7 @@ export const innerOf = ({ words }) => {
   }
   if (name === FIND) {
     const execs = findExecs({ args: texted({ words: rest }) })
-    if (execs.length === 0) return NONE({ words })
+    if (execs.length === 0) return none({ words })
     return split({
       inner: execs.map(({ inner }) => ({ words: untexted({ args: inner }) })),
       keep: ({ at: index }) =>
@@ -219,7 +210,7 @@ export const innerOf = ({ words }) => {
   if (name === FD) {
     const exec = fdCommand({ args: texted({ words: rest }) })
     return exec === undefined
-      ? NONE({ words })
+      ? none({ words })
       : {
           inner: [{ words: untexted({ args: exec.inner }) }],
           own: upTo({ end: exec.at + 1 })
@@ -228,11 +219,11 @@ export const innerOf = ({ words }) => {
   if (name === XARGS) {
     const { inner, start } = xargsCommand({ args: texted({ words: rest }) })
     return inner.length === 0
-      ? NONE({ words })
+      ? none({ words })
       : {
           inner: [{ words: untexted({ args: inner }) }],
           own: upTo({ end: start })
         }
   }
-  return NONE({ words })
+  return none({ words })
 }

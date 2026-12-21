@@ -13,14 +13,11 @@
 //   node scripts/agent-harness/sync.mjs
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 import { checkProjection, trackedFiles } from './check.mjs'
 import { generateProjection } from './generate.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..', '..')
+import { HERE, REPO_ROOT } from './sync.constant.mjs'
 
 export const auditConvergence = ({ check, pass }) => {
   if (check.failures.length === 0) return []

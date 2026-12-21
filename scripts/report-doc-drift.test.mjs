@@ -42,7 +42,7 @@ const docText = ({ governs = '`src/`', sha, title = 'unit' }) =>
     ''
   ].join('\n')
 
-const measurement = (overrides = {}) => ({
+const measurement = ({ ...overrides } = {}) => ({
   changed: [],
   commitKnown: true,
   governed: ['src/'],
@@ -56,7 +56,7 @@ const measurement = (overrides = {}) => ({
 const withRepository = ({ use }) => {
   const root = mkdtempSync(join(tmpdir(), 'report-doc-drift-'))
   try {
-    const run = (args) =>
+    const run = ({ args }) =>
       execFileSync(
         'git',
         [
@@ -72,12 +72,12 @@ const withRepository = ({ use }) => {
       mkdirSync(dirname(join(root, path)), { recursive: true })
       writeFileSync(join(root, path), text)
     }
-    const report = (...args) =>
+    const report = ({ args = [] } = {}) =>
       spawnSync(process.execPath, [REPORT, '--root', root, ...args], {
         encoding: 'utf8',
         env: gitFreeEnv()
       })
-    run(['init', '-q', '-b', 'main'])
+    run({ args: ['init', '-q', '-b', 'main'] })
     return use({ report, root, run, write })
   } finally {
     rmSync(root, { recursive: true })
@@ -91,9 +91,9 @@ const withBase = ({ use }) =>
     use: ({ report, root, run, write }) => {
       write({ path: 'fresh/a.ts', text: 'export const a = 1\n' })
       write({ path: 'changed/a.ts', text: 'export const a = 1\n' })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'base'])
-      const base = run(['rev-parse', 'HEAD'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'base'] })
+      const base = run({ args: ['rev-parse', 'HEAD'] })
       write({
         path: 'docs/fresh.md',
         text: docText({ governs: '`fresh/`', sha: base })
@@ -208,8 +208,8 @@ test('measureDocDrift sees committed, uncommitted and untracked change through g
   withBase({
     use: ({ root, run, write }) => {
       write({ path: 'changed/a.ts', text: 'export const a = 2\n' })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'change changed/a.ts'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'change changed/a.ts'] })
       write({ path: 'fresh/b.ts', text: 'export const b = 1\n' })
       const by = Object.fromEntries(
         measureDocDrift({ root }).map((m) => [m.path, m])
@@ -235,8 +235,8 @@ test('the report lists each doc behind and exits 1', () => {
       assert.equal(clean.status, 0, clean.stdout)
       write({ path: 'changed/a.ts', text: 'export const a = 2\n' })
       write({ path: 'fresh/b.ts', text: 'export const b = 1\n' })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'change both'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'change both'] })
       const result = report()
       assert.equal(result.status, 1, result.stdout)
       const warned = result.stdout
@@ -277,8 +277,8 @@ test('a project with fresh history passes right after init, and fails a real dri
         path: 'docs/unit.md',
         text: docText({ governs: '`core/`', sha: UNKNOWN_SHA })
       })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'template'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'template'] })
       write({
         path: '.agents/harness.config.json',
         text: configWith({ identity: PROJECT })
@@ -290,8 +290,8 @@ test('a project with fresh history passes right after init, and fails a real dri
       const unborn = report()
       assert.equal(unborn.status, 0, unborn.stdout)
       assert.match(unborn.stdout, /not committed yet/u)
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'chore: init acme'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'chore: init acme'] })
       const born = report()
       assert.equal(born.status, 0, born.stdout)
       write({ path: 'core/b.ts', text: 'export const drift = 1\n' })
@@ -311,12 +311,12 @@ const withBranch = ({ use }) =>
   withBase({
     use: ({ report, run, write, ...rest }) => {
       write({ path: 'fresh/b.ts', text: 'export const b = 1\n' })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'main moves fresh/'])
-      run(['checkout', '-q', '-b', 'ticket'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'main moves fresh/'] })
+      run({ args: ['checkout', '-q', '-b', 'ticket'] })
       write({ path: 'changed/a.ts', text: 'export const a = 2\n' })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'ticket moves changed/'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'ticket moves changed/'] })
       return use({ report, run, write, ...rest })
     }
   })
@@ -324,7 +324,7 @@ const withBranch = ({ use }) =>
 test('touched-by lists the docs behind that the diff reaches', () => {
   withBranch({
     use: ({ report }) => {
-      const result = report('--touched-by', 'main')
+      const result = report({ args: ['--touched-by', 'main'] })
       assert.equal(result.status, 1, result.stdout)
       assert.match(result.stdout, /docs\/changed\.md/u)
       assert.doesNotMatch(result.stdout, /docs\/fresh\.md/u)
@@ -339,10 +339,10 @@ test('touched-by leaves out a doc behind that the diff does not reach', () => {
         path: 'docs/changed.md',
         text: docText({
           governs: '`changed/`',
-          sha: run(['rev-parse', 'HEAD'])
+          sha: run({ args: ['rev-parse', 'HEAD'] })
         })
       })
-      const result = report('--touched-by', 'main')
+      const result = report({ args: ['--touched-by', 'main'] })
       assert.equal(result.status, 0, result.stdout)
       assert.doesNotMatch(result.stdout, /WARN/u)
       assert.equal(

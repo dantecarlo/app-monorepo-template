@@ -21,24 +21,23 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { DEPENDENCY_FIELDS } from './dependency-seams.detect.mjs'
-
-// The folders whose children are the workspace's packages.
-export const WORKSPACE_GROUPS = Object.freeze(['apps', 'packages'])
-export const MANIFEST_FILE = 'package.json'
-
-export const APPS_GROUP = 'apps'
-const WORKSPACE_MANIFEST_DEPTH = 3
-
-// The frameworks an app may declare, each with its own block in the config.
-const FRAMEWORK = Object.freeze({
-  EXPO: 'expo',
-  NEXT: 'next',
-  REACT: 'react'
-})
+import {
+  APPS_GROUP,
+  APP_ONLY_FRAMEWORKS,
+  FRAMEWORK,
+  MANIFEST_FILE,
+  WORKSPACE_GROUPS,
+  WORKSPACE_MANIFEST_DEPTH
+} from './eslint-config.constant.mjs'
+export {
+  APPS_GROUP,
+  MANIFEST_FILE,
+  WORKSPACE_GROUPS
+} from './eslint-config.constant.mjs'
 
 // `apps/<app>/package.json` or `packages/<package>/package.json`: the
 // manifest of a workspace package, as a repository-relative path.
-export const isWorkspaceManifest = (path) => {
+export const isWorkspaceManifest = ({ path }) => {
   const parts = path.split('/')
   return (
     parts.length === WORKSPACE_MANIFEST_DEPTH &&
@@ -59,26 +58,29 @@ export const declaredPackages = ({ manifest }) =>
     )
   ].sort()
 
-const isPlainObject = (value) =>
+const isPlainObject = ({ value }) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
 // `{ manifest }` for a package.json that reads as a JSON object, else
 // `{ problem }`, why it does not: the config and the gates read a manifest
 // this one way.
 export const readManifestAt = ({ path, root }) => {
-  let text
-  try {
-    text = readFileSync(join(root, path), 'utf8')
-  } catch (error) {
-    return { problem: `cannot be read: ${error.message}` }
+  const guarded = ({ run, verb }) => {
+    try {
+      return { value: run() }
+    } catch (error) {
+      return { problem: `cannot be ${verb}: ${error.message}` }
+    }
   }
-  let manifest
-  try {
-    manifest = JSON.parse(text)
-  } catch (error) {
-    return { problem: `cannot be parsed: ${error.message}` }
-  }
-  return isPlainObject(manifest)
+  const text = guarded({
+    run: () => readFileSync(join(root, path), 'utf8'),
+    verb: 'read'
+  })
+  if (text.problem) return { problem: text.problem }
+  const parsed = guarded({ run: () => JSON.parse(text.value), verb: 'parsed' })
+  if (parsed.problem) return { problem: parsed.problem }
+  const manifest = parsed.value
+  return isPlainObject({ value: manifest })
     ? { manifest }
     : { problem: 'is not a JSON object' }
 }
@@ -110,10 +112,6 @@ export const listApps = ({ root }) =>
   listWorkspaces({ root })
     .filter(({ group }) => group === APPS_GROUP)
     .map(({ dir }) => dir)
-
-// The frameworks whose block an app alone takes: their file names belong to
-// an app's router. React is every workspace's.
-const APP_ONLY_FRAMEWORKS = new Set([FRAMEWORK.EXPO, FRAMEWORK.NEXT])
 
 // `{ expo, next, react }`: the apps that declare expo, the apps that
 // declare next, and every app and package that declares react, in any

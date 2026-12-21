@@ -2,18 +2,11 @@ import { describe, expect, test } from 'vitest'
 
 import { Toggle } from '@/components/ui/Toggle/Toggle.component'
 import { GRADIENT_COLORS } from '@/components/ui/Toggle/Toggle.style'
+import { host } from '@/test/hostNode.helper'
 import { render, screen } from '@/test/test.helper'
 
-// The mobile tests run without the DOM lib: this is the part of a rendered
-// host element they read.
-interface IHostNode {
-  firstElementChild: IHostNode | null
-  getAttribute: (name: string) => string | null
-}
-
-const trackColorsOf = (node: unknown) =>
-  (node as IHostNode).firstElementChild?.getAttribute('data-colors') ??
-  null
+const trackColorsOf = ({ node }: { node: unknown }) =>
+  host({ node }).firstElementChild?.getAttribute('data-colors') ?? null
 
 describe('Toggle', () => {
   test('is exported as a function', () => {
@@ -38,11 +31,13 @@ describe('Toggle', () => {
 
     expect(
       JSON.parse(
-        trackColorsOf(screen.getByRole('switch', { name: 'On' })) ?? '[]'
+        trackColorsOf({
+          node: screen.getByRole('switch', { name: 'On' })
+        }) ?? '[]'
       )
     ).toEqual(GRADIENT_COLORS)
     expect(
-      trackColorsOf(screen.getByRole('switch', { name: 'Off' }))
+      trackColorsOf({ node: screen.getByRole('switch', { name: 'Off' }) })
     ).toBeNull()
   })
 })

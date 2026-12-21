@@ -32,14 +32,14 @@ const FIELDS = {
 
 // Claude passes the neutral frontmatter through verbatim, so its input is the
 // text rather than the parsed fields.
-const FRONTMATTER = `${Object.entries(FIELDS)
+const frontmatter = `${Object.entries(FIELDS)
   .map(([field, value]) => `${field}: ${value}`)
   .join('\n')}\n`
 
 const RENDERED = {
   claude: renderClaudeAgent({
     body: 'body',
-    frontmatterText: FRONTMATTER
+    frontmatterText: frontmatter
   }),
   codex: renderCodexAgent({ body: 'body', fields: FIELDS, name: 'probe' }),
   copilot: renderCopilotAgent({
@@ -84,7 +84,7 @@ test('a field an adapter claims to support REACHES its output', () => {
 // instead of falling back. Outside Claude the alias renders only through a
 // mapping, and an unmapped one is left out so the agent runs on the model of
 // the session that spawned it.
-const FOREIGN_RENDERERS = {
+const foreignRenderers = {
   codex: ({ models }) =>
     renderCodexAgent({
       body: 'body',
@@ -104,7 +104,7 @@ const FOREIGN_RENDERERS = {
 }
 
 test('every foreign adapter declares the model as mapped, with its reason', () => {
-  Object.keys(FOREIGN_RENDERERS).forEach((adapter) => {
+  Object.keys(foreignRenderers).forEach((adapter) => {
     const reason = EXPRESSIVENESS[adapter].mapped?.model
     assert.ok(
       typeof reason === 'string' && reason.length > 0,
@@ -121,7 +121,7 @@ test('every foreign adapter declares the model as mapped, with its reason', () =
 const EFFORT_KEYS = ['model_reasoning_effort', 'variant']
 
 test('an unmapped Claude alias renders neither a model nor an effort in a foreign target', () => {
-  Object.entries(FOREIGN_RENDERERS).forEach(([adapter, render]) => {
+  Object.entries(foreignRenderers).forEach(([adapter, render]) => {
     const text = render({ models: {} })
 
     ;['model', ...EFFORT_KEYS].forEach((field) => {
@@ -159,7 +159,7 @@ const MAPPED_LINES = {
 }
 
 test('a mapped alias renders the target’s own model id, with its effort where the target has a slot', () => {
-  Object.entries(FOREIGN_RENDERERS).forEach(([adapter, render]) => {
+  Object.entries(foreignRenderers).forEach(([adapter, render]) => {
     const lines = render({
       models: {
         [FIELDS.model]: { effort: 'high', id: 'target-model-id' }

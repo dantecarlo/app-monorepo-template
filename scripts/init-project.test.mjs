@@ -32,6 +32,9 @@ const KEPT_AS_IS = [
   'scripts/init-project.mjs',
   'scripts/init-project.test.mjs',
   'scripts/template-identity.mjs',
+  'scripts/check-identity.constant.mjs',
+  'scripts/init-project.constant.mjs',
+  'scripts/template-identity.constant.mjs',
   'pnpm-lock.yaml'
 ]
 
@@ -48,20 +51,19 @@ const listFiles = () =>
     .split('\0')
     .filter(Boolean)
 
-let copy = ''
-let hookRun = { decoyWritten: true, result: [] }
+const state = { copy: '', hookRun: { decoyWritten: true, result: [] } }
 
 // The copy is taken and renamed under a decoy GIT_DIR, as a git hook would
 // run this suite, so every case below also proves the listing read this
 // repository and not the one a hook exports (decision 33).
 before(() => {
-  hookRun = withHookGitDir({
+  state.hookRun = withHookGitDir({
     use: () => {
-      copy = mkdtempSync(join(tmpdir(), 'init-project-'))
-      process.on('exit', () => rmSync(copy, { recursive: true }))
+      state.copy = mkdtempSync(join(tmpdir(), 'init-project-'))
+      process.on('exit', () => rmSync(state.copy, { recursive: true }))
       const listed = listFiles()
-      for (const file of listed) {
-        const target = join(copy, file)
+      listed.forEach((file) => {
+        const target = join(state.copy, file)
         mkdirSync(dirname(target), { recursive: true })
         try {
           cpSync(join(REPO_ROOT, file), target)
@@ -69,9 +71,9 @@ before(() => {
           // A file deleted in the working tree but not yet in git's index.
           if (error.code !== 'ENOENT') throw error
         }
-      }
+      })
       execFileSync(process.execPath, ['scripts/init-project.mjs', SLUG], {
-        cwd: copy,
+        cwd: state.copy,
         env: gitFreeEnv(),
         stdio: 'ignore'
       })
@@ -81,8 +83,8 @@ before(() => {
 })
 
 test("END TO END: under a hook's GIT_DIR, the copy is listed from this repository and the hook's repository is left alone", () => {
-  assert.equal(hookRun.decoyWritten, false)
-  assert.deepEqual(hookRun.result, listFiles())
+  assert.equal(state.hookRun.decoyWritten, false)
+  assert.deepEqual(state.hookRun.result, listFiles())
 })
 
 const read = ({ root, file }) => readFileSync(join(root, file), 'utf8')
@@ -91,30 +93,30 @@ const read = ({ root, file }) => readFileSync(join(root, file), 'utf8')
 // them: scripts/init-project.template.test.mjs, which /init removes from a
 // derived project.
 test('the root package.json names no template workspace', () => {
-  assert.doesNotMatch(read({ file: 'package.json', root: copy }), /@app\//)
+  assert.doesNotMatch(read({ file: 'package.json', root: state.copy }), /@app\//)
 })
 
 // TEMPLATE_NAME is the template's root name, which this file keeps as it is.
 test('a renamed tree no longer counts as the template', () => {
-  const { name } = JSON.parse(read({ file: 'package.json', root: copy }))
+  const { name } = JSON.parse(read({ file: 'package.json', root: state.copy }))
 
   assert.equal(name, SLUG)
   assert.notEqual(name, TEMPLATE_NAME)
 })
 
-for (const file of KEPT_AS_IS) {
+KEPT_AS_IS.forEach((file) => {
   test(`${file} is left byte for byte`, () => {
     assert.equal(
-      read({ file, root: copy }),
+      read({ file, root: state.copy }),
       read({ file, root: REPO_ROOT })
     )
   })
-}
+})
 
 test('no template identity token is left', () => {
   assert.doesNotThrow(() =>
     execFileSync(process.execPath, ['scripts/check-identity.mjs'], {
-      cwd: copy,
+      cwd: state.copy,
       env: gitFreeEnv(),
       stdio: 'ignore'
     })
@@ -129,7 +131,7 @@ const CARRIAGE_RETURN = '\r'
 
 test('the harness config names the renamed project', () => {
   const { identity } = JSON.parse(
-    read({ file: HARNESS_CONFIG, root: copy })
+    read({ file: HARNESS_CONFIG, root: state.copy })
   )
 
   assert.equal(identity.product, SLUG)
@@ -141,7 +143,7 @@ test('the harness config keeps every other line byte for byte, and its line endi
   const before = read({ file: HARNESS_CONFIG, root: REPO_ROOT }).split(
     LINE_FEED
   )
-  const after = read({ file: HARNESS_CONFIG, root: copy }).split(LINE_FEED)
+  const after = read({ file: HARNESS_CONFIG, root: state.copy }).split(LINE_FEED)
 
   assert.equal(after.length, before.length)
   before.forEach((line, index) => {
@@ -160,7 +162,7 @@ test('the harness config keeps every other line byte for byte, and its line endi
 test('the renamed harness config passes verify:harness-config', () => {
   assert.doesNotThrow(() =>
     execFileSync(process.execPath, ['scripts/verify-harness-config.mjs'], {
-      cwd: copy,
+      cwd: state.copy,
       env: gitFreeEnv(),
       stdio: 'ignore'
     })

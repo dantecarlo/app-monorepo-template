@@ -1,7 +1,7 @@
 # Model selection — which model, effort and lifetime each piece of work gets
 
-> **Governs:** `.agents/agents`, `scripts/agent-harness/adapters.mjs`, `.claude/skills/ticket-flow/SKILL.md`
-> **Verified against the code:** 2026-12-07 at `8b3c2be3`
+> **Governs:** `.agents/agents`, `scripts/agent-harness/adapters.mjs`, `scripts/agent-harness/adapters.constant.mjs`, `.claude/skills/ticket-flow/SKILL.md`
+> **Verified against the code:** 2026-12-19 at `74bde380`
 
 Most of an agent's cost is reading, not writing. In the first derived project, the week of
 2026-11-25 reached 99% of the weekly plan: 61% of the cost was re-reading long contexts (480k
@@ -111,7 +111,7 @@ in its own session.
 
 ## Other runtimes
 
-Codex CLI and OpenCode take the same tiers. `MODEL_MAP` in `scripts/agent-harness/adapters.mjs`
+Codex CLI and OpenCode take the same tiers. `MODEL_MAP` in `scripts/agent-harness/adapters.constant.mjs`
 is the one source: `pnpm agent-harness:generate` renders it into `.codex/agents/*.toml` (`model`,
 `model_reasoning_effort`), and into `.opencode/agents/*.md` and `opencode.json` (`model`,
 `variant`) ([harness.md](harness.md) § 3e). Copilot has no entry, so its agents run on the model

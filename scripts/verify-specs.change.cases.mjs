@@ -5,17 +5,17 @@
 // Used by: verify-specs.test.mjs.
 // ---------------------------------------------------------------------------
 
+import { PROPOSAL } from './verify-specs.constant.mjs'
 import {
   scenario,
   requirement,
-  PROPOSAL,
   change,
   changeWithout,
   delta,
   context
 } from './verify-specs.fixtures.mjs'
 
-export const CHANGE_CASES = [
+export const changeCases = [
   {
     context: () => context({ changes: [change({ name: 'a-change' })] }),
     expected: 1,

@@ -12,27 +12,27 @@ import {
 // gates. Generate or refresh baselines with:
 //   pnpm exec playwright test --project=visual --update-snapshots
 test.describe('visual regression', () => {
-  for (const path of VISUAL_KEY_PAGES) {
-    for (const breakpoint of VISUAL_BREAKPOINTS) {
-      test(`${path} @ ${breakpoint.name}`, async ({ page }) => {
-        await page.setViewportSize({
-          height: breakpoint.height,
-          width: breakpoint.width
-        })
-        await page.goto(path)
-        await page.waitForLoadState('networkidle')
-
-        const slug = path === '/' ? 'home' : path.replace(/\//g, '-')
-
-        await expect(page).toHaveScreenshot(
-          `${slug}-${breakpoint.name}.png`,
-          {
-            fullPage: true,
-            maxDiffPixelRatio: VISUAL_MAX_DIFF_PIXEL_RATIO,
-            threshold: VISUAL_PIXEL_THRESHOLD
-          }
-        )
+  VISUAL_KEY_PAGES.flatMap((path) =>
+    VISUAL_BREAKPOINTS.map((breakpoint) => ({ breakpoint, path }))
+  ).forEach(({ breakpoint, path }) => {
+    test(`${path} @ ${breakpoint.name}`, async ({ page }) => {
+      await page.setViewportSize({
+        height: breakpoint.height,
+        width: breakpoint.width
       })
-    }
-  }
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+
+      const slug = path === '/' ? 'home' : path.replace(/\//g, '-')
+
+      await expect(page).toHaveScreenshot(
+        `${slug}-${breakpoint.name}.png`,
+        {
+          fullPage: true,
+          maxDiffPixelRatio: VISUAL_MAX_DIFF_PIXEL_RATIO,
+          threshold: VISUAL_PIXEL_THRESHOLD
+        }
+      )
+    })
+  })
 })

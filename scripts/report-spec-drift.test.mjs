@@ -45,7 +45,7 @@ const specText = ({ governs = '`src/`', sha }) =>
     ''
   ].join('\n')
 
-const measurement = (overrides = {}) => ({
+const measurement = ({ ...overrides } = {}) => ({
   changed: [],
   commitKnown: true,
   governed: ['src/'],
@@ -169,16 +169,15 @@ const measuredFor = ({ name }) =>
 
 test('measureDrift sees committed, uncommitted and untracked change through git', () => {
   git({ args: ['init', '-q'] })
-  for (const name of ['fresh', 'committed', 'edited', 'untracked']) {
+  const names = ['fresh', 'committed', 'edited', 'untracked']
+  names.forEach((name) => {
     mkdirSync(join(scratch, name), { recursive: true })
     writeFileSync(join(scratch, name, 'a.ts'), 'export const a = 1\n')
-  }
+  })
   git({ args: ['add', '-A'] })
   git({ args: ['commit', '-q', '-m', 'base'] })
   const base = git({ args: ['rev-parse', 'HEAD'] })
-  for (const name of ['fresh', 'committed', 'edited', 'untracked']) {
-    writeSpec({ name, sha: base })
-  }
+  names.forEach((name) => writeSpec({ name, sha: base }))
   writeSpec({ name: 'unknown', sha: UNKNOWN_SHA })
   mkdirSync(join(scratch, 'unknown'), { recursive: true })
   writeFileSync(join(scratch, 'committed', 'a.ts'), 'export const a = 2\n')
@@ -247,7 +246,7 @@ const measureTwoGoverns = ({ change = true } = {}) =>
     },
     prefix: 'report-spec-drift-governs-',
     use: ({ root }) => {
-      const run = (args) =>
+      const run = ({ args }) =>
         execFileSync(
           'git',
           [
@@ -259,10 +258,10 @@ const measureTwoGoverns = ({ change = true } = {}) =>
           ],
           { cwd: root, encoding: 'utf8', env: gitFreeEnv() }
         ).trim()
-      run(['init', '-q'])
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'base'])
-      const base = run(['rev-parse', 'HEAD'])
+      run({ args: ['init', '-q'] })
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'base'] })
+      const base = run({ args: ['rev-parse', 'HEAD'] })
       mkdirSync(join(root, 'openspec', 'specs', 'unit'), {
         recursive: true
       })
@@ -348,7 +347,7 @@ const withRepository = ({ use }) =>
     files: { 'core/a.ts': "import { x } from '@app/core'\n" },
     prefix: 'report-spec-drift-derived-',
     use: ({ root }) => {
-      const run = (args) =>
+      const run = ({ args }) =>
         execFileSync(
           'git',
           [
@@ -369,7 +368,7 @@ const withRepository = ({ use }) =>
           encoding: 'utf8',
           env: gitFreeEnv()
         })
-      run(['init', '-q'])
+      run({ args: ['init', '-q'] })
       return use({ report, root, run, write })
     }
   })
@@ -394,9 +393,9 @@ const templateCommit = ({ run, sha, write }) => {
     text: configWith({ identity: TEMPLATE })
   })
   write({ path: SPEC, text: specText({ governs: '`core/`', sha }) })
-  run(['add', '-A'])
-  run(['commit', '-q', '-m', 'template'])
-  return run(['rev-parse', 'HEAD'])
+  run({ args: ['add', '-A'] })
+  run({ args: ['commit', '-q', '-m', 'template'] })
+  return run({ args: ['rev-parse', 'HEAD'] })
 }
 
 test('a project with fresh history passes right after init, and fails a real drift after its birth commit', () => {
@@ -408,9 +407,9 @@ test('a project with fresh history passes right after init, and fails a real dri
       assert.equal(unborn.status, 0, unborn.stdout)
       assert.match(unborn.stdout, /not committed yet/u)
 
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'chore: init acme'])
-      const birth = run(['rev-parse', '--short', 'HEAD'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'chore: init acme'] })
+      const birth = run({ args: ['rev-parse', '--short', 'HEAD'] })
       const born = report()
       assert.equal(born.status, 0, born.stdout)
       assert.match(born.stdout, new RegExp(`born at ${birth}`, 'u'))
@@ -430,15 +429,15 @@ test("a project that keeps the template's history passes right after init, and i
   withRepository({
     use: ({ report, run, write }) => {
       write({ path: 'core/a.ts', text: "import { x } from '@app/core'\n" })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'template code'])
-      const verified = run(['rev-parse', 'HEAD'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'template code'] })
+      const verified = run({ args: ['rev-parse', 'HEAD'] })
       templateCommit({ run, sha: verified, write })
       initialize({ write })
       assert.equal(report().status, 0)
 
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'chore: init acme'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'chore: init acme'] })
       assert.equal(report().status, 0)
 
       write({ path: 'core/b.ts', text: 'export const b = 1\n' })
@@ -452,13 +451,13 @@ test('a spec a project syncs after its birth is measured from its own commit', (
     use: ({ report, run, write }) => {
       templateCommit({ run, sha: UNKNOWN_SHA, write })
       initialize({ write })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'chore: init acme'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'chore: init acme'] })
       write({ path: 'core/a.ts', text: 'export const a = 2\n' })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'feat: change core'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'feat: change core'] })
       assert.equal(report().status, 1)
-      const synced = run(['rev-parse', 'HEAD'])
+      const synced = run({ args: ['rev-parse', 'HEAD'] })
       write({ path: SPEC, text: specText({ governs: '`core/`', sha: synced }) })
       assert.equal(report().status, 0)
     }
@@ -485,11 +484,11 @@ test('a shallow clone of a project cannot show its birth, and fails', () => {
     use: ({ root, run, write }) => {
       templateCommit({ run, sha: UNKNOWN_SHA, write })
       initialize({ write })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'chore: init acme'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'chore: init acme'] })
       write({ path: 'core/b.ts', text: 'export const b = 1\n' })
-      run(['add', '-A'])
-      run(['commit', '-q', '-m', 'feat: b'])
+      run({ args: ['add', '-A'] })
+      run({ args: ['commit', '-q', '-m', 'feat: b'] })
       const clone = join(root, 'shallow')
       execFileSync(
         'git',

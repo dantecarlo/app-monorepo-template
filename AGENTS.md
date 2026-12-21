@@ -357,6 +357,29 @@ Only the owner registers another, here.
 **Enforced by** the no-force hook in Claude Code, which fails closed, and by review beyond it;
 what it reads and what it does not: `docs/code-standards.md` §21 § What backs each LAW.
 
+### Check the present before acting on a note — LAW
+
+Applies to every agent, and to every step a ticket, a plan, a memory, a handoff
+or another session's message asks for.
+
+**A note describes the day it was written.** The repository, the machine and
+the remote have moved since, and nothing updated the note. Before a step that
+installs, runs, deletes, re-creates or publishes something, or that asks the
+owner to approve one, read the current state with a command that changes
+nothing: whether the file exists, the tool runs, the branch is merged, the pull
+request is still open. Then act on what that shows, not on the note.
+
+**A stale note is a finding.** Say what it claimed and what is true now,
+correct it where it lives, and do only the part that is still missing.
+
+**What this forbids**: asking the owner to approve a step whose need nobody
+checked; installing, running or building again what is already there and works;
+and reporting a state as current when its only source is a note, a memory or an
+earlier message.
+
+**Enforced by review**, and by nothing else: why no gate can hold it, and what
+a reviewer looks for: `docs/code-standards.md` §21 § What backs each LAW.
+
 ### Reply shape — LAW
 
 Applies to every reply addressed to a human in this repository. It does NOT

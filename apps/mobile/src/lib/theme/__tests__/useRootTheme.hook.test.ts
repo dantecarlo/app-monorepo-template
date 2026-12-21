@@ -1,4 +1,4 @@
-import { themes, themeVars } from '@app/tokens'
+import { THEME_VARS, THEMES } from '@app/tokens'
 import { colorScheme } from 'nativewind'
 import { afterEach, describe, expect, test } from 'vitest'
 
@@ -17,13 +17,13 @@ describe('useRootTheme', () => {
 
     expect(result.current.statusBarStyle).toBe('dark')
     expect(result.current.contentBackgroundColor).toBe(
-      themes.light.bg.base
+      THEMES.light.bg.base
     )
     expect(result.current.contentStyle).toEqual({
-      backgroundColor: themes.light.bg.base
+      backgroundColor: THEMES.light.bg.base
     })
-    expect(flattenStyle(result.current.themeStyle)).toEqual({
-      ...themeVars.light,
+    expect(flattenStyle({ style: result.current.themeStyle })).toEqual({
+      ...THEME_VARS.light,
       flex: 1
     })
   })
@@ -32,9 +32,9 @@ describe('useRootTheme', () => {
     const { result } = renderHook(() => useRootTheme())
 
     expect(result.current.statusBarStyle).toBe('light')
-    expect(result.current.contentBackgroundColor).toBe(themes.dark.bg.base)
-    expect(flattenStyle(result.current.themeStyle)).toEqual({
-      ...themeVars.dark,
+    expect(result.current.contentBackgroundColor).toBe(THEMES.dark.bg.base)
+    expect(flattenStyle({ style: result.current.themeStyle })).toEqual({
+      ...THEME_VARS.dark,
       flex: 1
     })
   })

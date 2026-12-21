@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 
 import { Text } from '@/components/ui/Text'
-import { INFO_TEMPLATE_STYLES as styles } from '@/templates/InfoTemplate/InfoTemplate.style'
+import { infoTemplateStyles as styles } from '@/templates/InfoTemplate/InfoTemplate.style'
 import type { IInfoTemplateSectionProps } from '@/templates/InfoTemplate/InfoTemplate.type'
 import { InfoTemplateSectionBody } from '@/templates/InfoTemplate/InfoTemplateSectionBody.component'
 

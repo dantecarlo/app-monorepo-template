@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-04 at `4eb1e537`
+> **Verified against the code:** 2026-12-21 at `d9dca861`
 
 ## Purpose
 
@@ -32,7 +32,7 @@ The tooling package SHALL expose six entry points, `@app/tooling/observability-p
 `@app/tooling/vitest-package-base` and `@app/tooling/vitest-sequence`, each pairing its plain ESM
 module with its type declarations.
 
-**Evidence:** `packages/tooling/package.json:7`, `packages/tooling/package.json:19`
+**Evidence:** `packages/tooling/package.json:7`, `packages/tooling/package.json:23`
 
 #### Scenario: a workspace imports the package base by name
 
@@ -62,8 +62,8 @@ module with its type declarations.
 The tooling package SHALL derive the shuffle seed from the first 12 hex digits of the sha that
 `git rev-parse HEAD` prints, read as an integer.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:41`,
-`packages/tooling/src/vitest-sequence.mjs:69-74`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:38`,
+`packages/tooling/src/vitest-sequence.mjs:66-71`
 
 #### Scenario: a sha1 or a sha256 commit
 
@@ -78,8 +78,8 @@ The tooling package SHALL refuse a commit value that is not 40 to 64 lowercase h
 an error that names `VITEST_SEQUENCE_SEED`, so a checkout with no commit fails to load the config
 unless the override is set.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:30-40`,
-`packages/tooling/src/vitest-sequence.mjs:75-77`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:29-39`, `packages/tooling/src/vitest-sequence.constant.mjs:10`,
+`packages/tooling/src/vitest-sequence.mjs:72-74`
 
 #### Scenario: a value that is not a sha
 
@@ -101,7 +101,7 @@ unless the override is set.
 The tooling package SHALL take the seed from `VITEST_SEQUENCE_SEED` when it holds a value that is
 not blank, and from the commit when it is unset or blank.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:44-58`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:41-55`
 
 #### Scenario: the override is unset or blank
 
@@ -122,7 +122,7 @@ not blank, and from the commit when it is unset or blank.
 The tooling package SHALL refuse an override that is not a safe integer, with an error that says
 it is not an integer.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:50-56`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:47-53`
 
 #### Scenario: letters or a fraction
 
@@ -136,7 +136,7 @@ it is not an integer.
 The tooling package SHALL return from `testSequence` the Vitest `sequence` block
 `{ seed, shuffle: true }`, with the seed it resolved.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:82-97`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:79-94`
 
 #### Scenario: the override seed is in force
 
@@ -151,8 +151,8 @@ The tooling package SHALL print, once and before `testSequence` returns, a notic
 workspace from its `package.json`, the seed, its source and the command
 `VITEST_SEQUENCE_SEED=<seed> pnpm --filter <workspace> test` that replays the order.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:60-67`,
-`packages/tooling/src/vitest-sequence.mjs:88-94`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:57-64`,
+`packages/tooling/src/vitest-sequence.mjs:85-91`
 
 #### Scenario: the notice text
 
@@ -234,7 +234,7 @@ template runs Vitest 4.
 The tooling package SHALL export `TREE_SPAWN_OPTIONS` frozen, with `detached` true on POSIX and
 false on Windows, so a child spawned with it leads its own process group on POSIX.
 
-**Evidence:** `packages/tooling/src/process-tree.mjs:22`
+**Evidence:** `packages/tooling/src/process-tree.constant.mjs:12-14`
 
 #### Scenario: the options on the running platform
 
@@ -252,7 +252,7 @@ on Windows by `taskkill /pid <pid> /T /F` whatever the signal, stopped after 5 s
 the call waits for it), and say in its declaration and its JSDoc that on POSIX the descendants
 are reached only for a child spawned with `TREE_SPAWN_OPTIONS`.
 
-**Evidence:** `packages/tooling/src/process-tree.mjs:47-78`, `packages/tooling/src/process-tree.mjs:19`,
+**Evidence:** `packages/tooling/src/process-tree.mjs:48-84`, `packages/tooling/src/process-tree.constant.mjs:9`,
 `packages/tooling/src/process-tree.d.mts:6-9`, `packages/tooling/src/process-tree.mjs:36-39`
 
 #### Scenario: a child that started a process
@@ -291,7 +291,7 @@ The tooling package SHALL, on Windows, run taskkill to completion before `signal
 returns when `wait` is set, and start it in the background and return true at once when it is
 not.
 
-**Evidence:** `packages/tooling/src/process-tree.mjs:49-66`
+**Evidence:** `packages/tooling/src/process-tree.mjs:56-72`
 
 #### Scenario: with wait
 
@@ -314,8 +314,8 @@ The tooling package SHALL return false from `signalProcessTree` only when the tr
 signalled and the child is still running, and true for a child that never started or has already
 ended.
 
-**Evidence:** `packages/tooling/src/process-tree.mjs:48`,
-`packages/tooling/src/process-tree.mjs:67-70`, `packages/tooling/src/process-tree.mjs:72-77`
+**Evidence:** `packages/tooling/src/process-tree.mjs:54`,
+`packages/tooling/src/process-tree.mjs:73-76`, `packages/tooling/src/process-tree.mjs:78-83`
 
 #### Scenario: a tree that already ended
 
@@ -346,7 +346,7 @@ builds: every method is safe while the provider is disabled, the PII of every co
 and user is scrubbed before it reaches the provider while the rest of the payload arrives, the id
 of a user is kept, and `setUser(null)` clears the user.
 
-**Evidence:** `packages/tooling/src/observability-port-contract.mjs:58-93`, `packages/tooling/src/observability-port-contract.mjs:95-204`, `packages/tooling/src/observability-port-contract.mjs:207-211`
+**Evidence:** `packages/tooling/src/observability-port-contract.mjs:59-94`, `packages/tooling/src/observability-port-contract.mjs:97-205`, `packages/tooling/src/observability-port-contract.mjs:208-212`
 
 #### Scenario: an adapter that keeps the contract
 
@@ -403,7 +403,7 @@ The tooling package SHALL list, for one capability of the manifest, every tracke
 keeps that imports a file the prune deletes or a dependency it removes, and every Expo plugin
 entry the prune leaves that names a removed dependency.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:317-398`
+**Evidence:** `packages/tooling/src/prune-boundary.mjs:302-383`
 
 #### Scenario: an import of a pruned file
 
@@ -463,7 +463,7 @@ declaring it; and list every kept entry whose package no kept `package.json` dec
 `apps/` or `packages/`, and every dependency a kept `package.json` still declares that no kept
 entry names.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:223-308`, `.agents/contracts/dependencies.json:4-9`
+**Evidence:** `packages/tooling/src/prune-boundary.mjs:208-293`, `.agents/contracts/dependencies.json:4-9`
 
 #### Scenario: an entry the capability owns
 
@@ -565,7 +565,7 @@ The tooling package SHALL list every kept living spec under `openspec/specs/` th
 backticks, a file the prune deletes: a scenario's test, an evidence `path:line` or a governed
 path.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:74`, `packages/tooling/src/prune-boundary.mjs:172-183`
+**Evidence:** `packages/tooling/src/prune-boundary.constant.mjs:56`, `packages/tooling/src/prune-boundary.mjs:157-168`
 
 #### Scenario: a test the prune deletes
 
@@ -621,7 +621,7 @@ The tooling package SHALL list every kept source file that names a file the prun
 quoted relative path outside an import, and every key of a kept `.env.example` that a file the
 prune deletes reads through `process.env` and no kept file reads.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:124-170`
+**Evidence:** `packages/tooling/src/prune-boundary.mjs:109-155`
 
 #### Scenario: a relative path string
 
@@ -644,7 +644,7 @@ The tooling package SHALL judge every kept file without the lines of every regio
 names the pruned capability, alone or with others, read with the region rule of the manifest
 engine (harness/manifest), and keep the regions whose condition names only capabilities that stay.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:347-358`, `scripts/manifest-owners.mjs:213-232`, `scripts/manifest-owners.mjs:247-252`
+**Evidence:** `packages/tooling/src/prune-boundary.mjs:332-343`, `scripts/manifest-owners.mjs:205-224`, `scripts/manifest-owners.mjs:239-244`
 
 #### Scenario: a leak inside a region
 
@@ -700,7 +700,7 @@ everything under it, at `path` through `fs.rmSync(path, { recursive: true })` wi
 returns when `rmSync` fails with `ENOENT`, and rethrows every other failure as it was raised,
 including one that carries no code. `fs` defaults to `node:fs` and is injected by tests.
 
-**Evidence:** `packages/tooling/src/remove-path.mjs:20`, `packages/tooling/src/remove-path.mjs:21-27`, `packages/tooling/src/remove-path.d.mts:6-11`, `packages/tooling/package.json:14-17`
+**Evidence:** `packages/tooling/src/remove-path.mjs:19`, `packages/tooling/src/remove-path.mjs:20-26`, `packages/tooling/src/remove-path.d.mts:6-11`, `packages/tooling/package.json:14-17`
 
 #### Scenario: a path that is already gone
 
@@ -741,7 +741,7 @@ that `packageDir` itself resolves, and returns the compiler's messages for each 
 the snippets are; a snippet that compiles has none. A test asserts that a call does not compile by
 the messages of a snippet that holds it, never by a suppression comment in its own source.
 
-**Evidence:** `packages/tooling/src/type-errors.mjs:48`
+**Evidence:** `packages/tooling/src/type-errors.mjs:42`
 
 #### Scenario: a snippet that compiles
 
@@ -777,3 +777,36 @@ the messages of a snippet that holds it, never by a suppression comment in its o
 - **WHEN** `typeErrorsOf` compiles a snippet that compiles
 - **THEN** its messages are empty
 - **Test:** `packages/tooling/src/__tests__/type-errors.test.mjs` › "a package path with relative steps names the same package"
+
+### Requirement: TOOLING-23 — A sequential await runs through one runner
+
+The tooling package SHALL export `runSequentially` from `@app/tooling/run-sequentially`, with its
+types beside it. It takes one object `{ items, run }`. It awaits `run({ item, index })` for each
+item in order, starting the next only after the previous one settles. It resolves to the results
+in item order, and rejects with the first failure, starting no item after it. It serves the places
+the package's seam names, the tests and the Vitest configs, and the root tooling; app and package
+code chains its awaits in a `reduce` (harness/lint-rules, LINT-05).
+
+**Evidence:** `packages/tooling/src/run-sequentially.mjs:11-21`, `packages/tooling/package.json:19-22`, `.agents/contracts/dependencies.json:346-353`
+
+#### Scenario: in order, one at a time
+
+- **GIVEN** three items whose `run` resolves after a delay that shrinks with the index
+- **WHEN** `runSequentially` runs them
+- **THEN** each `run` starts after the previous one resolved, and the results come back in item
+  order
+- **Test:** `packages/tooling/src/__tests__/run-sequentially.test.mjs` › "items run one at a time, in order, and resolve in item order"
+
+#### Scenario: a failure
+
+- **GIVEN** three items whose second `run` rejects
+- **WHEN** `runSequentially` runs them
+- **THEN** it rejects with that error, and the third `run` never starts
+- **Test:** `packages/tooling/src/__tests__/run-sequentially.test.mjs` › "the first failure rejects and starts no later item"
+
+#### Scenario: nothing to run
+
+- **GIVEN** an empty list of items
+- **WHEN** `runSequentially` runs
+- **THEN** it resolves to an empty list and never calls `run`
+- **Test:** `packages/tooling/src/__tests__/run-sequentially.test.mjs` › "no items resolve to no results"

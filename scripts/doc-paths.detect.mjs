@@ -12,18 +12,16 @@
 // or a range the file must have.
 // ---------------------------------------------------------------------------
 
-const DOCS_ROOT = 'docs/'
-// A repository path, with an optional `:line` or `:from-to`.
-const CITATION =
-  /^(?<path>[\w.@-][\w.@/-]*?)(?::(?<from>\d+)(?:-(?<to>\d+))?)?$/u
-const BACKTICKED = /`(?<token>[^`\n]+)`/gu
-const FENCE = /^\s*(?:`{3,}|~{3,})/u
-const SKILL_FILE = /^\.claude\/skills\/[^/]+\/SKILL\.md$/u
-const SPEC_FILE = /^openspec\/specs\/.+\/spec\.md$/u
-// What is history or a snapshot, and is never read: an audit, an ADR, an
-// archived change.
-const OUTSIDE = Object.freeze(['docs/audits/', 'docs/decisions/'])
-const ROOT_DOCS = Object.freeze(['AGENTS.md', 'README.md'])
+import {
+  BACKTICKED,
+  CITATION,
+  DOCS_ROOT,
+  FENCE,
+  OUTSIDE,
+  ROOT_DOCS,
+  SKILL_FILE,
+  SPEC_FILE
+} from './doc-paths.constant.mjs'
 
 // Whether a repository-relative path (forward slashes) is read by the check:
 // the Markdown under docs/ beyond its audits and ADRs, AGENTS.md, README.md,
@@ -39,13 +37,13 @@ export const inPathScope = ({ path }) =>
 // The repository paths a Markdown text cites in backticks, outside fenced
 // blocks, with the line of the text each sits on.
 export const readCitations = ({ roots, text }) => {
-  let fenced = false
+  const state = { fenced: false }
   return text.split(/\r?\n/u).flatMap((content, index) => {
     if (FENCE.test(content)) {
-      fenced = !fenced
+      state.fenced = !state.fenced
       return []
     }
-    if (fenced) return []
+    if (state.fenced) return []
     return [...content.matchAll(BACKTICKED)].flatMap(({ groups }) => {
       const token = groups.token.trim()
       if (/[<>*{}$\s]/u.test(token)) return []
@@ -73,8 +71,9 @@ const countLines = ({ text }) => {
 
 // One finding per citation that names a path the tree lacks, a line the file
 // does not have or a range that runs backwards. `tree` is
-// `{ directories: Set, files: { has, get }, roots: Set }`, its paths
-// repository-relative with forward slashes and no trailing slash.
+// `{ childrenOf, directories: Set, files: Set, read, roots: Set }`, its
+// paths repository-relative with forward slashes and no trailing slash;
+// `childrenOf` takes `{ directory }` and `read` takes `{ path }`.
 export const docPathFindings = ({ docs, tree }) =>
   docs.flatMap(({ path, text }) => {
     const base = SKILL_FILE.test(path)
@@ -83,7 +82,7 @@ export const docPathFindings = ({ docs, tree }) =>
     const roots =
       base === null
         ? tree.roots
-        : new Set([...tree.roots, ...tree.childrenOf(base)])
+        : new Set([...tree.roots, ...tree.childrenOf({ directory: base })])
     return readCitations({ roots, text }).flatMap((citation) => {
       const cited = citation.path.replace(/\/$/u, '')
       const bare =
@@ -91,7 +90,7 @@ export const docPathFindings = ({ docs, tree }) =>
           (candidate) =>
             tree.files.has(candidate) || tree.directories.has(candidate)
         ) ?? cited
-      const finding = (detail) => [
+      const finding = ({ detail }) => [
         {
           detail: `${path}:${citation.line}: ${detail}`,
           line: citation.line,
@@ -100,28 +99,30 @@ export const docPathFindings = ({ docs, tree }) =>
       ]
       const isFile = tree.files.has(bare)
       if (!isFile && !tree.directories.has(bare)) {
-        return finding(`\`${citation.token}\` does not exist`)
+        return finding({ detail: `\`${citation.token}\` does not exist` })
       }
       if (citation.from === undefined) return []
       if (!isFile) {
-        return finding(`\`${citation.token}\` cites a line of a folder`)
+        return finding({
+          detail: `\`${citation.token}\` cites a line of a folder`
+        })
       }
       const last = citation.to ?? citation.from
       if (citation.to !== undefined && citation.to < citation.from) {
-        return finding(
-          `\`${citation.token}\` is a range that ends before it starts`
-        )
+        return finding({
+          detail: `\`${citation.token}\` is a range that ends before it starts`
+        })
       }
       if (citation.from < 1) {
-        return finding(
-          `\`${citation.token}\` cites a line before the first`
-        )
+        return finding({
+          detail: `\`${citation.token}\` cites a line before the first`
+        })
       }
-      const total = countLines({ text: tree.files.get(bare) })
+      const total = countLines({ text: tree.read({ path: bare }) })
       return last > total
-        ? finding(
-            `\`${citation.token}\` cites past the end: the file has ${total} line(s)`
-          )
+        ? finding({
+            detail: `\`${citation.token}\` cites past the end: the file has ${total} line(s)`
+          })
         : []
     })
   })
@@ -133,7 +134,7 @@ export const treeOfPaths = ({ paths, read }) => {
   const files = new Set(paths)
   const children = new Map()
   const directories = new Set()
-  for (const path of paths) {
+  paths.forEach((path) => {
     const parts = path.split('/')
     parts.forEach((part, index) => {
       const parent = parts.slice(0, index).join('/')
@@ -143,11 +144,12 @@ export const treeOfPaths = ({ paths, read }) => {
         directories.add(parts.slice(0, index + 1).join('/'))
       }
     })
-  }
+  })
   return {
-    childrenOf: (directory) => [...(children.get(directory) ?? [])],
+    childrenOf: ({ directory }) => [...(children.get(directory) ?? [])],
     directories,
-    files: { get: read, has: (path) => files.has(path) },
+    files,
+    read,
     roots: new Set(children.get('') ?? [])
   }
 }

@@ -5,12 +5,24 @@ import {
 
 import { toBackendClient } from '#src/backendClient.adapter'
 import type { BackendClientType } from '#src/backendClient.type'
+import type {
+  ICreateSupabaseServerClientParams,
+  IServerCookieStore
+} from '#src/server.type'
 import type { Database } from '#src/types'
 
-interface ICreateSupabaseServerClientArgs {
-  anonKey: string
-  cookies: CookieMethodsServer
-  url: string
+// The SDK's cookie methods over the project's cookie store: the SDK hands
+// setAll a list, the store takes it as one object.
+const toSdkCookies = ({
+  cookies
+}: {
+  cookies: IServerCookieStore
+}): CookieMethodsServer => {
+  const sdkCookies: CookieMethodsServer = {
+    getAll: () => cookies.getAll(),
+    setAll: (toSet, headers) => cookies.setAll({ cookies: toSet, headers })
+  }
+  return sdkCookies
 }
 
 /**
@@ -19,7 +31,7 @@ interface ICreateSupabaseServerClientArgs {
  *
  * Uses @supabase/ssr so the user's session cookie is propagated to RLS in
  * Server Components and Route Handlers. The caller owns the cookie store and
- * passes it in via the single `cookies` adapter — this keeps the factory
+ * passes it in as the project's IServerCookieStore — this keeps the factory
  * framework-agnostic (Next.js supplies `next/headers` cookies, but any SSR
  * runtime can plug in its own getAll/setAll implementation).
  *
@@ -33,7 +45,7 @@ interface ICreateSupabaseServerClientArgs {
  *     anonKey,
  *     cookies: {
  *       getAll: () => cookieStore.getAll(),
- *       setAll: (toSet) =>
+ *       setAll: ({ cookies: toSet }) =>
  *         toSet.forEach(({ name, options, value }) =>
  *           cookieStore.set(name, value, options)
  *         )
@@ -45,7 +57,9 @@ export const createSupabaseServerClient = ({
   anonKey,
   cookies,
   url
-}: ICreateSupabaseServerClientArgs): BackendClientType =>
+}: ICreateSupabaseServerClientParams): BackendClientType =>
   toBackendClient({
-    client: createSsrServerClient<Database>(url, anonKey, { cookies })
+    client: createSsrServerClient<Database>(url, anonKey, {
+      cookies: toSdkCookies({ cookies })
+    })
   })

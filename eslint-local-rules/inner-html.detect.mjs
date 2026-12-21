@@ -26,39 +26,28 @@
 // legitimate use passes on its own shape.
 // ---------------------------------------------------------------------------
 
-const INNER_HTML = 'dangerouslySetInnerHTML'
-const ALL_CAPS = /^[A-Z][A-Z\d]*(?:_[A-Z\d]+)*$/u
-const ENUM_NAME = /^[A-Z][A-Za-z\d]*Enum$/u
-const JOIN = 'join'
-const STRINGIFY = 'stringify'
-const JSON_GLOBAL = 'JSON'
-const CONST_KIND = 'const'
-const DELETE = 'delete'
-
-const TYPE_WRAPPERS = new Set([
-  'ChainExpression',
-  'TSAsExpression',
-  'TSNonNullExpression',
-  'TSSatisfiesExpression',
-  'TSTypeAssertion'
-])
-const CONTAINERS = new Set(['ArrayExpression', 'ObjectExpression'])
-const PAIRS = new Set(['BinaryExpression', 'LogicalExpression'])
-
-const DEFINITION = {
-  enum: 'TSEnumName',
-  import: 'ImportBinding',
-  type: 'Type',
-  variable: 'Variable'
-}
-const NAMESPACE_IMPORT = 'ImportNamespaceSpecifier'
+import {
+  ALL_CAPS,
+  CONST_KIND,
+  CONTAINERS,
+  DEFINITION,
+  DELETE,
+  ENUM_NAME,
+  INNER_HTML,
+  JOIN,
+  JSON_GLOBAL,
+  NAMESPACE_IMPORT,
+  PAIRS,
+  STRINGIFY,
+  TYPE_WRAPPERS
+} from './inner-html.constant.mjs'
 
 // The expression under any cast, satisfies, non-null assertion or optional
 // chain.
-const unwrap = (node) =>
-  TYPE_WRAPPERS.has(node.type) ? unwrap(node.expression) : node
+const unwrap = ({ node }) =>
+  TYPE_WRAPPERS.has(node.type) ? unwrap({ node: node.expression }) : node
 
-const isAsConst = (node) =>
+const isAsConst = ({ node }) =>
   node.type === 'TSAsExpression' &&
   node.typeAnnotation.type === 'TSTypeReference' &&
   node.typeAnnotation.typeName.type === 'Identifier' &&
@@ -67,15 +56,11 @@ const isAsConst = (node) =>
 // The variable a name resolves to, from the innermost scope out; null for a
 // name no scope declares.
 const variableOf = ({ node, sourceCode }) => {
-  for (
-    let scope = sourceCode.getScope(node);
-    scope !== null;
-    scope = scope.upper
-  ) {
-    const found = scope.set.get(node.name)
-    if (found) return found
-  }
-  return null
+  const lookup = ({ scope }) =>
+    scope === null
+      ? null
+      : (scope.set.get(node.name) ?? lookup({ scope: scope.upper }))
+  return lookup({ scope: sourceCode.getScope(node) })
 }
 
 // The one value definition of a variable, or null when it has none or
@@ -112,23 +97,23 @@ const isConstantName = ({ judge, variable }) => {
   const { id, init } = definition.node
   if (definition.parent.kind !== CONST_KIND) return false
   if (id.type !== 'Identifier' || !init) return false
-  if (CONTAINERS.has(unwrap(init).type) && !isAsConst(init)) return false
+  if (CONTAINERS.has(unwrap({ node: init }).type) && !isAsConst({ node: init })) return false
   return judge({ node: init, variable })
 }
 
 const isConstantMember = ({ each, node, sourceCode }) => {
   const key = node.computed
-    ? each(node.property)
+    ? each({ part: node.property })
     : node.property.type === 'Identifier'
   if (!key) return false
-  const object = unwrap(node.object)
+  const object = unwrap({ node: node.object })
   const variable =
     object.type === 'Identifier' ? variableOf({ node: object, sourceCode }) : null
   if (variable && isEnum({ variable })) return true
   if (variable && isNamespace({ variable })) {
     return !node.computed && ALL_CAPS.test(node.property.name)
   }
-  return each(node.object)
+  return each({ part: node.object })
 }
 
 const isJsonGlobal = ({ node, sourceCode }) =>
@@ -137,47 +122,50 @@ const isJsonGlobal = ({ node, sourceCode }) =>
   (variableOf({ node, sourceCode })?.defs.length ?? 0) === 0
 
 const isConstantCall = ({ each, node, sourceCode }) => {
-  const callee = unwrap(node.callee)
+  const callee = unwrap({ node: node.callee })
   if (node.optional || callee.type !== 'MemberExpression') return false
   if (callee.computed || callee.property.type !== 'Identifier') return false
   const constantArguments = node.arguments.every(
-    (argument) => argument.type !== 'SpreadElement' && each(argument)
+    (argument) => argument.type !== 'SpreadElement' && each({ part: argument })
   )
   if (!constantArguments) return false
-  if (callee.property.name === JOIN) return each(callee.object)
+  if (callee.property.name === JOIN) return each({ part: callee.object })
   return (
     callee.property.name === STRINGIFY &&
-    isJsonGlobal({ node: unwrap(callee.object), sourceCode })
+    isJsonGlobal({ node: unwrap({ node: callee.object }), sourceCode })
   )
 }
 
 const isConstantProperty = ({ each, property }) =>
   property.type === 'SpreadElement'
-    ? each(property.argument)
+    ? each({ part: property.argument })
     : property.kind === 'init' &&
       !property.method &&
-      (!property.computed || each(property.key)) &&
-      each(property.value)
+      (!property.computed || each({ part: property.key })) &&
+      each({ part: property.value })
 
 // Whether `node` is built only from literals and constants. `seen` holds the
 // variables already being judged, so a cycle of names is no constant.
 export const isConstantValue = ({ node, seen = new Set(), sourceCode }) => {
-  const each = (part) => isConstantValue({ node: part, seen, sourceCode })
-  const value = unwrap(node)
+  const each = ({ part }) =>
+    isConstantValue({ node: part, seen, sourceCode })
+  const value = unwrap({ node })
   if (value.type === 'Literal') return true
-  if (value.type === 'TemplateLiteral') return value.expressions.every(each)
-  if (PAIRS.has(value.type)) return each(value.left) && each(value.right)
+  if (value.type === 'TemplateLiteral') {
+    return value.expressions.every((part) => each({ part }))
+  }
+  if (PAIRS.has(value.type)) return each({ part: value.left }) && each({ part: value.right })
   if (value.type === 'ConditionalExpression') {
-    return each(value.consequent) && each(value.alternate)
+    return each({ part: value.consequent }) && each({ part: value.alternate })
   }
   if (value.type === 'UnaryExpression') {
-    return value.operator !== DELETE && each(value.argument)
+    return value.operator !== DELETE && each({ part: value.argument })
   }
   if (value.type === 'ArrayExpression') {
     return value.elements.every(
       (element) =>
         element === null ||
-        each(element.type === 'SpreadElement' ? element.argument : element)
+        each({ part: element.type === 'SpreadElement' ? element.argument : element })
     )
   }
   if (value.type === 'ObjectExpression') {

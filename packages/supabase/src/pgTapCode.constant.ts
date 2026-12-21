@@ -6,15 +6,28 @@
 // digit, and a `$` right after an identifier character belongs to the identifier.
 export const LINE_COMMENT = '--'
 export const LINE_COMMENT_END = /[\r\n]/
-// A string continues past whitespace that holds a newline, `--` comments included before
-// and after it, into the next `'`, in the same mode (scan.l `quotecontinue`).
-export const NEWLINE = /^[\r\n]$/
-export const HORIZONTAL_SPACE = /^[ \t\f\v]$/
 export const BLOCK_COMMENT_OPEN = '/*'
 export const BLOCK_COMMENT_CLOSE = '*/'
 export const IDENTIFIER_QUOTE = '"'
 export const ESCAPE_STRING_PREFIX = /^[Ee]$/
-export const BACKSLASH = '\\'
+// A string continues past whitespace that holds a newline, `--` comments included before
+// and after it, into the next `'`, in the same mode (scan.l `quotecontinue`): from the
+// `'` that closes one part to the `'` that opens the next. A comment is read whole, up to
+// its line break, so one text matches in one way and a failed match costs its length.
+const CONTINUATION =
+  /'(?:[ \t\f\v]|--[^\r\n]*(?=[\r\n]))*[\r\n](?:[ \t\f\v\r\n]|--[^\r\n]*(?=[\r\n]))*'/
+// A quoted token from its opening quote up to, and without, the quote that closes it: one
+// sticky match whatever the token holds, so its length costs no stack. When no quote
+// stands where the match ends, the token never closes.
+export const QUOTED_IDENTIFIER_BODY = /"[^"]*(?:""[^"]*)*/y
+export const STRING_BODY = new RegExp(
+  `'[^']*(?:(?:''|${CONTINUATION.source})[^']*)*`,
+  'y'
+)
+export const ESCAPE_STRING_BODY = new RegExp(
+  `'[^'\\\\]*(?:(?:''|\\\\[\\s\\S]?|${CONTINUATION.source})[^'\\\\]*)*`,
+  'y'
+)
 export const IDENTIFIER_CHARACTER = /^(?:[A-Za-z0-9_$]|\P{ASCII})$/u
 export const DOLLAR_QUOTE_TAG =
   /^\$(?:(?:[A-Za-z_]|\P{ASCII})(?:[A-Za-z0-9_]|\P{ASCII})*)?\$/u

@@ -35,14 +35,14 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { GENERATORS } from './docs-generators/index.mjs'
-
-const CHECK_FLAG = '--check'
-const CRLF = '\r\n'
-const LF = '\n'
-const BLOCK_RE =
-  /^<!-- generated:(?<id>[\w./-]+) -->\n(?<body>[\s\S]*?)^<!-- \/generated:\k<id> -->$/gmu
-const REGENERATE_HINT = 'run `pnpm docs:generate` and commit the result'
+import { docGenerators } from './docs-generators/index.mjs'
+import {
+  BLOCK_RE,
+  CHECK_FLAG,
+  CRLF,
+  LF,
+  REGENERATE_HINT
+} from './docs-generate.constant.mjs'
 
 // The text a block holds between its markers: the generated text with a
 // blank line on each side, so the markers stay their own Markdown blocks.
@@ -102,7 +102,7 @@ export const runGenerators = ({ check, generators, root }) =>
         prefix: generator.id
       })
       const present = blocksOf({ markdown: markdown.replaceAll(CRLF, LF) })
-      for (const id of present.keys()) marked.add(id)
+      present.forEach((_, id) => marked.add(id))
       if (!check && applied.stale.length > 0) {
         writeFileSync(path, applied.markdown)
       }
@@ -140,11 +140,10 @@ const isMain = () =>
 if (isMain()) {
   const check = process.argv.includes(CHECK_FLAG)
   const root = resolve(import.meta.dirname, '..')
-  const problems = runGenerators({ check, generators: GENERATORS, root })
-  for (const problem of problems)
-    console.error(`docs:generate: ${problem}`)
+  const problems = runGenerators({ check, generators: docGenerators, root })
+  problems.forEach((problem) => console.error(`docs:generate: ${problem}`))
   if (problems.length > 0) process.exit(1)
   console.log(
-    `docs:generate: ${GENERATORS.length} generator(s), every block ${check ? 'current' : 'written'}`
+    `docs:generate: ${docGenerators.length} generator(s), every block ${check ? 'current' : 'written'}`
   )
 }

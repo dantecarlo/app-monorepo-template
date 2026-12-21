@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
-> **Governs:** `scripts/validate.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-07 at `af9ea6af`
+> **Governs:** `scripts/validate.mjs`, `scripts/validate.constant.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
+> **Verified against the code:** 2026-12-21 at `baf2ffcc`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -54,8 +54,8 @@ what it would remove and move, touching nothing. It starts with `git fetch
 --prune origin`, stopped after 30 s or the seconds
 `PRUNE_WORKTREES_FETCH_SECONDS` names, rounded up to whole milliseconds
 (any value that is not a positive number fails the run before it touches
-anything); a fetch stopped there is ended with every process it started
-(`taskkill /T /F` on Windows, section 3g), skips the prune and the fast-forward, prints one line that says so, under
+anything); a fetch stopped there is ended with every process it started on
+Windows (`taskkill /T /F`, section 3g) and alone on POSIX, skips the prune and the fast-forward, prints one line that says so, under
 `--quiet` too, and exits 0, so a stalled remote holds a merge or a pull for
 that long at most. After the fetch it removes a linked worktree only when
 its branch's upstream is gone, its HEAD is in the default branch (the one
@@ -165,7 +165,7 @@ will always be a constant increment of everything, and if we leave it locked
 it could be a security error in the future; I prefer to prevent that over
 something getting misconfigured by the dependencies, which in the end we can
 fix". It runs through `runBounded` and
-is stopped with its whole tree after 120 s or the seconds
+is stopped, with its whole tree on Windows, after 120 s or the seconds
 `PRUNE_WORKTREES_INSTALL_SECONDS` names, read as the fetch's bound is read
 but only when an install is due: a value that is not a positive number then
 skips the install with the failure line below, and a fast-forward that
@@ -323,7 +323,7 @@ cannot read; the `sdd` prune drops its six steps and keeps the rest in order;
 every capability's prune, with the scripts it unsets, leaves a registry the
 pruned `package.json` runs and no step running a file it removes; and every
 gate the run reaches is blinded by exactly one step, whose companion's exported
-`CASES` fail against `blindGate`, run as a git hook would run them.
+`cases` fail against `blindGate`, run as a git hook would run them.
 
 > **Pending merge.** The harness-config branch (unit 4.1b) adds
 > `verify:harness-config` to the old chain. It gets its registry entry when the
@@ -357,6 +357,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `verify:dependency-seams:test` | preflight | standard | seconds |
 | `verify:dependency-seams` | preflight | standard | seconds |
 | `turbo` | workspace | standard | minutes |
+| `lint:tooling` | workspace | standard | seconds |
 | `verify:tests:test` | repository | standard | seconds |
 | `verify:tests` | repository | standard | instant |
 | `tests:into-blocks:test` | repository | standard | seconds |
@@ -367,6 +368,8 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `ci-windows:test` | repository | standard | seconds |
 | `verify:instruction-entry:test` | repository | standard | seconds |
 | `verify:instruction-entry` | repository | standard | instant |
+| `verify:no-force:test` | repository | standard | seconds |
+| `verify:no-force` | repository | standard | seconds |
 | `verify:unicode-safety:test` | repository | standard | seconds |
 | `verify:unicode-safety` | repository | standard | seconds |
 | `verify:ci-blocking:test` | repository | standard | seconds |
@@ -526,7 +529,7 @@ the pre-commit hook on staged files.
 | `verify:tests`        | Every unit has a test, in the `__tests__/` of its own folder and named after it; the components and hooks of an app that declares `expo` are exempt |
 | `verify:maps`         | The global map resolves and covers every domain and screen of every app, and no stray magic literals; `--root <dir>` runs it over another tree |
 | `verify:pairing`      | A service has its adapter and vice versa, in a PascalCase domain of `src/services/` with its barrel; no folder under `src/screens/` is named `services` |
-| `verify:structure`    | Every block has its entry, its barrel and its casing, the block layers read from the layer contract |
+| `verify:structure`    | Every block has its entry, its barrel and its casing, and at most one helper, named after it or after its hook; all read from the layer contract |
 | `verify:architecture` | The layer contract is sound, every folder and file under each app's `src/` is one its layer allows, and the layer blocks of the architecture docs equal the contract |
 
 <!-- endregion sdd -->
@@ -543,7 +546,7 @@ the pre-commit hook on staged files.
 
 | Gate                  | Proves                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------- |
-| `verify:theme-sync`   | Every generated token output (the web `theme.css`, the NativeWind preset, the mobile `themeVars`, the `themeNames` the shared `tv` registers) equals its regeneration from `tokens.constant.ts`; `verify:theme-sync:test` plants a hand edit in each and an un-regenerated source change |
+| `verify:theme-sync`   | Every generated token output (the web `theme.css`, the NativeWind preset, the mobile `THEME_VARS`, the `THEME_NAMES` the shared `tv` registers) equals its regeneration from `tokens.constant.ts`; `verify:theme-sync:test` plants a hand edit in each and an un-regenerated source change |
 | `verify:mcp-docs`     | The generated block of `docs/mcp.md` is what `pnpm mcp:docs` wrote and lists every server, package and capability of `.agents/contracts/mcp-servers.json` plus `.mcp.json`, with each server's exact pin and its launcher command `node scripts/mcp/launch.mjs <name>`; offline, and it refuses `npx`, a missing or inexact version, a missing area or one other than `web` or `mobile`, an entry that is not a `.js`, `.mjs` or `.cjs` file, server args that are not a list of words, catalog args other than the launcher with the entry's own name, and a `.mcp.json` server named like a catalog server, or running the launcher, that does not run it with one catalog name first or gives it an argument after the name that is not a string. It holds the catalog's `shared` pins the same way, each a block row of the capability `shared` with the command a proxy runs it with, and refuses a shared pin with any field beyond `name`, `package`, `version` and `entry` (no URL, host or port: the origin is the user-level `ATL_MCP_SHARED_ORIGIN`), one that takes a catalog server's name or package or another pin's name, and a `.mcp.json` server named like one. `verify:mcp-docs:test` plants each drift; `mcp:docs:test` drives the updater with an injected registry; `mcp:launch:test` runs the launcher as a process: the area gate, an unknown word of `ATL_MCP_AREA` named on stderr, the pinned entry imported in the launcher's own process with its argv, the catalog's server args then the ones after the name, and exit 1 for an unknown name or an entry that is not installed; the orphan sweep before the import, against a stand-in for the reaper's command (once per stale stamp, one launcher at a time, a lock taken over, silent on stdout, none for a server it does not start); and, in the same step, `pnpm mcp:measure`'s grouping and report over injected process tables, and `pnpm mcp:shared`'s user-level entries for Claude Code, Codex and OpenCode, its refusals and that it writes nothing |
 | `verify:updaters`    | Every entry of `.agents/contracts/updaters.json` declares exactly its eight keys, a kebab-case id no other entry has, `pnpm <script>` commands of root scripts, a `runsIn` of `ci` and `local`, and `proposal: true` when its `writes` holds a rule file by the write guard's own `ruleFor`, or a wildcard (3i). `verify:updaters:test` plants each refusal under the real policy and under synthetic ones; `updaters:run:test` drives the runner against fake `git`, `gh` and shell |
 | `verify:ticket-branch:test` | `scripts/verify-ticket-branch.test.mjs` drives the branch check (below, 3d) with a valid ticket branch and pull request body and each refusal, under the default ticket identity and under example layers (a TASK-slug one among them), with each malformed block and flag, and as a process over a scratch working directory |
@@ -580,7 +583,8 @@ the pre-commit hook on staged files.
 | `verify:skill-neutrality` | No file under `.claude/skills/` (a `SKILL.md`, a template, a reference or a script, a vendored skill included) names a downstream project: a name `.agents/contracts/downstream-projects.json` declares for one, matched as a whole word in any letter case, so a product name also catches the package scope, slug and bundle id built from it, and a name inside a longer word does not. A downstream project's core-purity gate refuses a first-party skill that names a product, so a template skill that names one is refused on sync. The list names donor products, so it is `template-maintainer` material and never ships: a derived project finds it absent and the gate forbids nothing, saying so in its denominator, while the template, run in the checkout whose `.agents/harness.config.json` identity is the template's own (`scripts/template-identity.mjs`), fails anywhere else; a list that does not parse, declares no project, or gives a project no name fails too. A new downstream project is one entry of that list. `verify:skill-neutrality:test` plants each refusal with synthetic names and runs the gate over a scratch tree |
 | `git-free-env:test`, `hook-git-dir:test` | `gitFreeEnv()` drops every `GIT_*` variable, in any case, from the environment a script hands to git or to a child; `withHookGitDir` runs a flow with `GIT_DIR` and `GIT_INDEX_FILE` naming a decoy repository, as a git hook exports them, reports whether anything under the decoy changed, and puts both variables back and removes the decoy however the flow ends. Every suite that spawns git runs one end-to-end case under it and asserts the decoy is left alone; `init-project:test` takes its whole copy under it |
 | `worktrees:prune:test` | `scripts/prune-worktrees.test.mjs` drives the pruner (Layer 2) over a scratch origin, its clone and one linked worktree per case, `--dry-run` first: the merged clean worktree goes and its branch with it; every reason to keep one is seen kept and printed, an ignored file nothing rebuilds, an env file, a file under `.atl/`, a note beside the two skill-registry files in `.atl/`, a lock, an edit hidden by `--skip-worktree` or `--assume-unchanged` and a file that differs only in its line endings among them; a branch whose tip moved after it was judged stays; an `.atl/` that holds only those two files goes with its worktree; an ignored file nothing rebuilds, written after the decision, keeps the worktree at the check just before its removal, and a worktree still clean there goes with its branch; a dry run removes and moves nothing, states the real run's decisions and ends with what is not covered; the main checkout is fast-forwarded to `origin/HEAD`'s branch, whatever its name, and is left, with the reason, over any tracked local change, staged, line-ending-only or in a file the fast-forward does not touch, and over git's refusal, named by its first line that is not a hint and the files it lists; a dry run says it would leave a main checkout that diverged, and one with an untracked file the fast-forward would overwrite, with git's refusal, and touches neither, while a file whose timestamp alone changed and an `index.lock` already in the main checkout leave its "would fast-forward" as it was; the worktree the command runs in survives the `post-merge` that fast-forward fires; an unset `origin/HEAD` exits 1 naming `git remote set-head origin --auto`; a step that fails after a removal exits 1 and still reports the removal, never "nothing was removed"; a fetch from a remote that never answers is stopped at `PRUNE_WORKTREES_FETCH_SECONDS`, and the run says so, removes and moves nothing and exits 0, where the same repositories with a remote that answers are pruned and moved; on Windows a fetch stopped at its bound ends the ssh command git started; the bound is 30 s, a value that is not a positive number throws, naming it, and one that is no whole number of milliseconds is rounded up; through a recording `pnpm` first on the path, a fast-forward that changes `pnpm-lock.yaml` runs `pnpm install` once in the main checkout, an install that rewrites the lockfile adds its one line, under `--quiet` too, an install that exits 1 and one stopped at `PRUNE_WORKTREES_INSTALL_SECONDS` each print the command to run and exit 0, a dry run installs nothing and says it would, `--quiet` drops the line of an install that succeeded, a fast-forward that leaves the lockfile installs nothing and prints exactly the lines it printed before, and the install's bound is 120 s; and the real `.husky/post-merge`, run by `git hook run`, prunes and exits 0 even when the pruner fails; a worktree git unregistered before its removal failed counts as removed and its leftover is tried four times, 250, 500 and 750 ms apart; each removal is announced first; the kept worktrees are listed by age; a second real prune finds the lock and removes nothing; and an orphan folder is judged (every reason that keeps one named, the default branch, a write deep inside and a file nothing writes again among them), finished only by `--finish-orphans` and then by every run once the marker exists, after the fast-forward, never outside the worktree root; a folder a removal left is recorded, and a later finishing run finishes it by its record, drops a record whose folder is gone and finishes nothing from a damaged record file |
-| `ci-windows:test` | `scripts/ci-windows.test.mjs` finds every tracked test file whose `skip:` tests `process.platform !== 'win32'` or `!IS_WINDOWS`, and fails when no step of CI's `windows-process-trees` job runs it, by a `node --test` that names it or a `pnpm` script whose `node --test` does: a case that skips on POSIX is a skipped check unless Windows runs it |
+| `ci-windows:test` | `scripts/ci-windows.test.mjs` finds every tracked test file that compares `process.platform` with `win32`, and fails when no step of CI's `windows-process-trees` job runs it, by a `node --test` that names it or a `pnpm` script whose `node --test` does: no case skips, so one that differs by system asserts what each system does, and its Windows half is proved only where Windows runs it |
+| `verify:no-force` | No tracked file forces or skips a check (the LAW of `AGENTS.md`): the commands of shell scripts, git hooks, PowerShell scripts, CI `run` steps, JSON configs and the shell fences of the docs, read with the no-force hook's own readers; a `continue-on-error`; an `\|\| true`; and, in JavaScript and TypeScript, a `force: true` handed to a call, a forcing option or `HUSKY: '0'` handed to a process call, a skipped or `todo` test, `skipIf` and `runIf` included, and an inline directive ESLint does not lint. A command in a template or a concatenation is read with a plain word for each expression. A command it cannot read, a JSON file that does not parse, and a file of a kind it neither reads nor lists as not read, with the reason, are findings. A registered exception passes only in the files its glob names. A sweep with nothing to read fails: a git that fails or lists no file, and a `--path` no reader takes. `pnpm verify:no-force --path <file>` reads one file, and `verify:no-force:test` plants each refusal |
 | `verify:router-coverage` | Every "Load skill" cell of the Router tables of `AGENTS.md` (its `## Router` section) names, in backticks, a skill with a `.claude/skills/<name>/SKILL.md`, and every skill, read as `verify:skill-frontmatter` reads them, has a row; every "Validated by" cell is `review` or cites, in backticks, only scripts the root `package.json` defines, the text outside the backticks (`lint` (jsx-a11y)) explaining them; a Router table missing either column, a Router with no table and an `AGENTS.md` with no Router fail too. An `/init` prune that drops a skill leaves its row dead and fails this gate until Stage 6 removes the row. `verify:router-coverage:test` plants each refusal and runs the gate over a scratch tree |
 | `codex-budget:test`   | The generated `.codex/config.toml` sets `project_doc_max_bytes` above every table header, and `AGENTS.md`, counted with CRLF endings, fits it: Codex drops what is past the budget |
 | `check:identity`      | The template's default identity is gone; the template passes as itself, read from its `.agents/harness.config.json` identity and its `origin` remote (`scripts/template-identity.mjs`), with no variable, so a copy not renamed yet fails |
@@ -700,7 +704,7 @@ runtime:
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | `.agents/contracts/write-guard.json`   | The policy: the rule-file globs, each with what it guards and, with `"approvable": false`, that no approval covers it |
 | `.agents/agent-context.json`           | `writes` and `surface` of each agent (3e)                                    |
-| `scripts/agent-harness/write-guard/`   | The engine: `paths.mjs`, `policy.mjs`, `target.mjs` (one path, by actor), `decide.mjs`, `reasons.mjs` and `approvals.mjs` (the approval records of open SDD changes); the Bash reader, ported from Certifipago (`scan`, `continuations`, `tokenizer`, `tokenizer.case`, `expansion`), with `braces` and `globs`; the writers (`writers`, `writers.editors`, `writers.folders`, `writers.git`, `writers.tools`, `inline-code`, `readers`); the Bash judge (`shell`, `shell.commands`, `shell.git`, `shell.programs`, `shell.findings`, `mentions`); `powershell.mjs`; the Claude Code adapter, `claude-hook.mjs`; and `approval-check.mjs`, the one-file check behind `pnpm write-guard:approval`. Each has its test |
+| `scripts/agent-harness/write-guard/`   | The engine: `paths.mjs`, `policy.mjs`, `target.mjs` (one path, by actor), `decide.mjs`, `reasons.mjs` and `approvals.mjs` (the approval records of open SDD changes); the Bash reader, ported from Certifipago (`scan`, `continuations`, `tokenizer`, `tokenizer.case`, `expansion`), with `braces` and `globs`; the writers (`writers`, `writers.editors`, `writers.folders`, `writers.git`, `writers.tools`, `inline-code`, `readers`); the Bash judge (`shell`, `shell.commands`, `shell.git`, `shell.programs`, `shell.findings`, `mentions`); `powershell.mjs`; the Claude Code adapter, whose entry, `claude-hook.mjs`, imports nothing at its top, loads its body, `hook.mjs`, inside one `try` and refuses the call itself when that does not load; `hook-io.mjs`, which reads the payload and prints the verdict for both agent hooks' bodies; and `approval-check.mjs`, the one-file check behind `pnpm write-guard:approval`. Each has its test, and its constants in a `<name>.constant.mjs` beside it |
 | `.agents/hooks.json`                   | The neutral hook source: name, event, matcher (`Bash\|PowerShell\|Edit\|Write\|NotebookEdit`), script, timeout |
 | `.claude/settings.json`                | Generated from it by `pnpm agent-harness:generate` (3e); never edited by hand |
 
@@ -712,12 +716,15 @@ quietly: `.claude/settings*.json`, `.agents/agent-context.json`,
 `.agents/hooks.json`, the agent sources and projections (`.agents/agents/**`,
 `.claude/agents/**`: renaming the validator would drop its policing), the
 guard's code and the modules it loads (`scripts/manifest.mjs`, whose glob
-reader it uses, and `scripts/manifest-owners.mjs`), `.husky/**`,
+reader it uses, and `scripts/manifest-owners.mjs`, each with its constants:
+`scripts/manifest.constant.mjs` and `scripts/manifest-owners.constant.mjs`),
+`.husky/**`,
 `.github/workflows/**`, and the user-level `~/.claude/settings.json` and
 `~/.claude/settings.local.json`, where `disableAllHooks` switches every hook
 off; `.agents/harness.config.json`, whose `delivery.mergePolicy: low-risk` lets
-an agent merge without asking (3h); and `scripts/template-identity.mjs`, which
-reads whether a checkout is the template and so decides which checks run.
+an agent merge without asking (3h); and `scripts/template-identity.mjs` with
+its constants, `scripts/template-identity.constant.mjs`, which read whether a
+checkout is the template and so decide which checks run.
 `package.json` is not one. A glob reads as
 the manifest's do, with letter
 case ignored, against the path relative to EVERY checkout that holds the file,
@@ -907,6 +914,16 @@ that it is a guard error, refused to a policed agent and asked of anyone
 else, since a hook that runs past its 10 s timeout lets the call through. On
 the verifier's probes the hook judges 4,000 writes in about 2 s.
 
+Every reader costs in proportion to the command's length, whatever shape it
+repeats: `cost.test.mjs` counts what one command and one twice as long cost,
+over the shapes of `cost.constant.mjs`, and fails a reader that costs more than
+2.05 times as much. The count adds the calls of the hooks' own functions, the
+text every expression and string method reads, and the elements every array
+method, spread or `Array.from` takes (`cost.fixtures.mjs` says what it cannot
+see, which the suite refuses in the source). A quadratic reader of each kind is
+planted and fails. It counts and never times, so it says the same on every
+machine.
+
 The PowerShell tool is not parsed. A read-only or surface agent is refused it
 and told to use Bash. Anyone else is asked when the command holds a write and
 names a rule path. A write is `Set-Content`, `Out-File`, `Add-Content`,
@@ -1027,7 +1044,7 @@ priority 1 on 2026-11-20.
 | `.agents/contracts/process-reaper.json`          | The families it may end, the processes it spares, the 60 s grace and the 8 s bound; a rule file |
 | `scripts/agent-harness/reaper/plan.mjs`          | The pure core: from the process list, as data, each process's entry and the trees to end and keep, each with its reason |
 | `scripts/agent-harness/reaper/platform.mjs`      | The adapter: it lists with `Get-CimInstance Win32_Process` on Windows and `ps -eo pid=,ppid=,lstart=,rss=,args=` under `LC_ALL=C` and `TZ=UTC` on POSIX: each absolute `lstart` is a UTC time, the same in every listing and never repeated when a clock falls back, and gives a process its age, its order against its parent and its identity. It ends a tree with `taskkill /PID <pid> /T /F`, or SIGTERM, then after 2 s a second listing and SIGKILL only to each pid still listed with the start time the plan read, none when that listing fails, returns no process or the bound has run out |
-| `scripts/agent-harness/reaper/bounded-child.mjs` | `runBounded`: a child with a time bound, ended with its whole tree at the bound; the worktree pruner's fetch runs through it |
+| `scripts/agent-harness/reaper/bounded-child.mjs` | `runBounded`: a child with a time bound, ended at the bound with its whole tree on Windows and alone on POSIX; the worktree pruner's fetch runs through it |
 | `scripts/agent-harness/reaper/lock.mjs`          | The lock that keeps one killing reaper at a time |
 | `scripts/agent-harness/reaper/reap.mjs`          | The command, `pnpm reap` and `pnpm reap:kill` |
 | `scripts/agent-harness/reaper/session-start.mjs` | The Claude Code `SessionStart` hook |
@@ -1368,10 +1385,12 @@ backs the LAW "A check is never forced or skipped" (`AGENTS.md`), which the owne
 | `scripts/agent-harness/no-force/forms.mjs`      | The pure core: the force or skip one simple command passes, from its words |
 | `scripts/agent-harness/no-force/inner.mjs`      | The command a wrapper runs inside one (`eval`, `sh -c`, `pwsh -Command`, `find -exec`, `xargs`), with the write guard's own readers of a shell's `-c`, find, fd and xargs |
 | `scripts/agent-harness/no-force/bash.mjs`       | Reads a Bash command with the write guard's own continuations and tokenizer (3f): the whole command, or the longest prefix of its whole lines that parses |
-| `scripts/agent-harness/no-force/powershell.mjs` | A small reader of PowerShell's statements and words, and how deeply they nest, since the write guard parses none |
+| `scripts/agent-harness/no-force/powershell.mjs` | A small reader of PowerShell's statements and words, and how deeply they nest, since the write guard parses none; a command that costs more than 2,000,000 characters to read, nested strings read again among them, is unreadable, so it is refused |
+| `scripts/agent-harness/no-force/cost.test.mjs`  | The same cost count as the write guard's (3f), over the same shapes, with the force at their end still refused, and the budget above held on a command nested 20,000 deep |
 | `scripts/agent-harness/no-force/command.mjs`    | The judge: every simple command either reader finds, `\|\| true`, and each wrapper's command in its own language, to 16 levels deep |
 | `scripts/agent-harness/no-force/decide.mjs`     | The verdict on a PreToolUse payload: a deny whose reason names the LAW, or nothing |
-| `scripts/agent-harness/no-force/claude-hook.mjs` | The Claude Code adapter: a payload on stdin, a `permissionDecision` on stdout |
+| `scripts/agent-harness/no-force/hook.mjs`       | The body of the Claude Code adapter: a payload on stdin, a `permissionDecision` on stdout, read and printed by the write guard's `hook-io.mjs`; an engine that fails is refused here |
+| `scripts/agent-harness/no-force/claude-hook.mjs` | Its entry, which imports nothing at its top: it loads the body inside one `try`, and refuses the call itself when the body does not load |
 | `.agents/hooks.json`                            | Its entry, `no-force`, matcher `Bash\|PowerShell`, timeout 5 s; `.claude/settings.json` is generated from it (3e) |
 
 **What it refuses.** A long form on any tool, case-insensitive, with one dash or two:
@@ -1464,7 +1483,7 @@ the code. `rm -f`, `rm -rf` and `rmSync`'s `force: true` are inside the LAW, sin
 widened it to skipping: a path that may be missing goes through `removePath`
 (`packages/tooling/src/remove-path.mjs`), where only a path already gone counts as success.
 
-**Not covered:** a force or skip in code, config, CI or docs, which review reads; what a script
+**Not covered:** a force or skip in code, config, CI or docs, which `verify:no-force` reads; what a script
 a shell runs from a file does (`bash x.sh`, `pwsh -File x.ps1`), though the options passed to it
 are read; a short `-f` outside git, `rm` and taskkill; a git letter outside the table
 (`rebase -f`, `submodule -f`, `worktree add -B`); a `+refspec` push; `cmd /c`, `watch`, `ssh`,
@@ -1483,10 +1502,10 @@ variable set, on a checkout of the whole history (`fetch-depth: 0`), since
 `report:spec-drift` measures each spec from a commit a shallow clone does not
 hold. CI runs no check that a developer cannot run locally. Every job
 blocks: none carries `continue-on-error` (the LAW "A check is never forced or
-skipped"). `windows-process-trees` runs the Windows-only cases of the
-process-tree, bounded-child and worktree-pruner suites, and the whole reaper
-suite, on `windows-latest`; those cases skip on POSIX only because that job
-runs them, and `ci-windows:test` fails a Windows-only case no step of it runs.
+skipped"). `windows-process-trees` runs the process-tree, worktree-pruner and
+whole reaper suites on `windows-latest`: their cases that end a real process
+tree expect something else there than on POSIX, and `ci-windows:test` fails a
+test file with such a case that no step of the job runs.
 
 On a pull request, the `commitlint` job lints the commits of the pull request,
 from its base SHA to its head SHA, with `commitlint.config.js`, on a checkout
@@ -1529,12 +1548,19 @@ was being broken with nothing to notice.
 | `local/adapter-only-in-wrapper`      | hooks and views                | §14 — a service adapter is only a wrapper's `adapter` option |
 | `local/no-empty-id-fallback`         | `apps/*/src/**`                | §14 — an id not known yet stays undefined, never `''` |
 | `local/seam-type-vendor-free`        | `apps/*/src/lib/**/*.type.ts`  | §23 — a seam's public types import no vendor |
-| `local/suffix-contract`              | views and hooks                | §3.1 — types live in the block's `*.type.ts` |
+| `local/no-let`, `no-var`             | everywhere, the root tooling included | §1.1 — a value is bound once          |
+| `local/no-loop`                      | everywhere, the root tooling included | §1.1 — an array method; awaits in order through a `reduce`, or `runSequentially` in tests and tooling |
+| `local/constant-placement`           | everywhere, the root tooling included | §3.1 — a module constant lives in a `*.constant.*` file |
+| `local/constant-case`                | everywhere, the root tooling included | §4 — `UPPER_CASE` for a fixed value, camelCase for behaviour |
+| `local/type-placement`               | every TypeScript file          | §3.1 — a type lives in a `*.type.ts`         |
+| `local/test-each-title`              | everywhere, the root tooling included | §9 — a `test.each` title names its row |
+| `local/no-inline-directive`          | everywhere, the root tooling included | §20 — no comment silences a check     |
+| `local/no-jsx-spread`                | every file the React rules reach | §11 — an element names every prop it takes |
 | `local/no-justifying-comment`        | everywhere                     | §1.2 — comments say what the code does       |
 | `local/logic-in-view`                | views                          | §14a — logic lives in hooks                  |
 | `local/single-use-state`             | views                          | §14a                                         |
 | `local/no-inline-tailwind-classname` | views                          | Classes live in `*.style.ts`                 |
-| `local/single-object-params`         | everywhere                     | Rule 5                                       |
+| `local/single-object-params`         | everywhere, the root tooling included | Rule 5 — one object, its fields by name |
 | `local/no-non-ascii-identifier`      | everywhere                     | §15 — English everywhere                     |
 | `local/style-positions-only`         | every app, outside the component blocks | §22 — a screen or section only positions |
 | `local/style-token-values`           | every style file and view of every app | §22 — every value is a token        |
@@ -1588,7 +1614,7 @@ which is worse than not having it.
 7. **Register it in `.agents/contracts/gates.json`**, never in a command
    chain: a step at its place in its stage, with the capability whose prune
    removes it, its profile and its cost, and `blind: "exported-cases"` on the
-   one step that runs a `defineGate` gate, whose companion exports `CASES`
+   one step that runs a `defineGate` gate, whose companion exports `cases`
    and registers its tests only as the entry point (`registerCases`).
    `pnpm validate --list` shows where it runs.
 8. **Document it** — this file, its §21 row in `docs/code-standards.md`, and

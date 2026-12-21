@@ -6,7 +6,7 @@
 > **Governs:** `packages/tokens/src`, `packages/tokens/scripts`
 
 <!-- endregion design-tokens -->
-> **Verified against the code:** 2026-12-07 at `8b3c2be3`
+> **Verified against the code:** 2026-12-19 at `35accf90`
 
 > Same **fractal screen-centric** philosophy as [mobile.md](mobile.md); the difference is the
 > **routing layer** (Next App Router + RSC instead of Expo Router) and the **UI stack**
@@ -30,17 +30,17 @@ while it differs. What each layer may import: the matrix of [shared.md § 2](sha
 ```text
 └── src/
     ├── app/  # routes only; each renders one screen (Next App Router, Expo Router)
-    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router
-    │   └── ui/  # the look and the kit: presentational blocks
+    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router; one helper per block, <Name>.helper.ts
+    │   └── ui/  # the look and the kit: presentational blocks; one helper per block, <Name>.helper.ts
     ├── constants/  # constants two or more screens share; created with the first one
     ├── helpers/  # pure helpers and layout.style.ts
-    ├── hooks/  # hooks two or more screens share
+    ├── hooks/  # hooks two or more screens share; one helper per hook, <useName>.helper.ts
     ├── lib/  # one wrapper per vendor or framework concern; its vendor provider stays here
-    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary
-    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only
-    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006)
+    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary; one helper per block, <Name>.helper.ts
+    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only; one helper per block, <Name>.helper.ts
+    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006); one helper per block, <name>Source.helper.ts
     ├── stores/  # app state slices, each through createAppStore
-    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004)
+    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004); one helper per block, <Name>.helper.ts
     ├── test/  # setup, test helpers, MSW and native-module mocks
     └── validation/  # zod schemas two or more screens share
 ```
@@ -64,7 +64,7 @@ What this app keeps in them:
   declares, filled from the theme store.
 - **`components/`**: the containers, such as `Toast`, which reads the toast store and renders
   `ui/Toast`; **`components/ui/`**: the presentational blocks, and `variants.helper.ts`, the one
-  `tv` the blocks build with.
+  `tv` the blocks build with, its types in `variants.type.ts`.
 - **`templates/`**: `ScreenTemplate`, `AuthTemplate`, `InfoTemplate` and `StatusTemplate`, each on
   its contract of `@app/ui-contracts` ([screen-templates.md](screen-templates.md)).
 - **`services/`**: `Items`, with its summary, and `Auth`, sign-in through `IAuthGateway`.
@@ -74,12 +74,13 @@ What this app keeps in them:
   API over TanStack Query), routing (`useAppRouter`, the one `next/navigation` import), store
   (`createAppStore`, the one zustand import), supabase and theme.
 - **`stores/`**: auth, theme, toast and ui; **`helpers/`**: `layout.style.ts`, positioning only;
-  **`validation/`**: the shared zod schemas; **`constants/`**: `toast.type.ts`, the toast the store
-  queues, a mutation raises and `ui/Toast` draws; **`test/`**: the setup, the test helper and the
+  **`validation/`**: the shared zod schemas; **`constants/`**: the state types of the auth, theme, toast
+  and ui stores, the toast the store queues, a mutation raises and `ui/Toast` draws among them, and
+  how long a toast stays (`toast.constant.ts`); **`test/`**: the setup, the test helper and the
   MSW mocks.
 
 A constant one screen uses lives in `screens/<S>/<S>.constant.ts`; one two or more screens use
-lives in `src/constants/`, created with the first shared constant, as on mobile
+lives in `src/constants/`, as on mobile
 ([mobile.md § 3](mobile.md)).
 
 <!-- region sentry -->
@@ -159,11 +160,11 @@ an unreachable Supabase as the network error.
   and `refresh()`, with an `href` the typed routes check; only `useAppRouter.hook.ts` imports
   `next/navigation`, and a test mocks `@/lib/routing` through `createRoutingDouble` of
   `src/test/routing.helper.ts`. A function under `'use cache'`, such as `getItemsSummary`, sets
-  its life profile (`CacheLifeEnum`) and tags through `applyCachePolicy({ life, tags })` of
+  its life profile (`CACHE_LIFE`) and tags through `applyCachePolicy({ life, tags })` of
   `src/lib/cache/`, the one file that imports `next/cache`; its test mocks `@/lib/cache`.
 - **Query keys**: each domain builds its keys with `toQueryKey` of
   `src/lib/query/queryKey.helper.ts`, from the `QueryKeySegmentEnum` words of
-  `src/lib/query/queryKeys.constant.ts`, and puts their dynamic values in one trailing params
+  `src/lib/query/queryKeys.type.ts`, and puts their dynamic values in one trailing params
   object (`['items', 'list', { limit, search }]`), which the error report always redacts. A key holds
   every value its query reads, so two items lists of different limits never share a cache entry.
 - **Route segments**: organize by logical area (e.g. `/dashboard`, `/profile`, `/settings`) with
@@ -208,7 +209,7 @@ an unreachable Supabase as the network error.
   `ui/` imports a UI kit or `tailwind-variants`. `local/style-positions-only`,
   `local/style-token-values` and `local/ui-kit-boundary` hold it. Every block builds its variants
   with the shared `tv` of `components/ui/variants.helper.ts`, which registers every token name
-  with tailwind-merge from the generated `themeNames` of `@app/tokens`: of two token classes of
+  with tailwind-merge from the generated `THEME_NAMES` of `@app/tokens`: of two token classes of
   one utility only the last stays (`p-sm p-lg` is `p-lg`), a token size (`text-button`) is never
   read as a colour, and a token shadow stays beside a shadow colour. A block's props name no kit
   type: its variants are unions its `*.constant.ts` declares, held to its `tv` config by

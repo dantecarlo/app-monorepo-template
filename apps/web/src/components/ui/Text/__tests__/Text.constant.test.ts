@@ -3,14 +3,16 @@ import { describe, expect, expectTypeOf, test } from 'vitest'
 import {
   TEXT_TONE_VARIANTS,
   TEXT_VARIANT_VARIANTS,
-  TEXT_WEIGHT_VARIANTS,
-  type TextToneType,
-  type TextVariantType,
-  type TextWeightType
+  TEXT_WEIGHT_VARIANTS
 } from '@/components/ui/Text/Text.constant'
 import { textVariants } from '@/components/ui/Text/Text.style'
-import type { ITextProps } from '@/components/ui/Text/Text.type'
-import type { VariantUnionsType } from '@/components/ui/variants.helper'
+import type {
+  ITextProps,
+  TextToneType,
+  TextVariantType,
+  TextWeightType
+} from '@/components/ui/Text/Text.type'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
 
 describe('Text constants', () => {
   test('its variant unions are the variants of its tv config', () => {

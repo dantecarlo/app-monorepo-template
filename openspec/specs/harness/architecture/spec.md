@@ -1,9 +1,9 @@
 # harness/architecture — living spec
 
-> **Governs:** `.agents/contracts/architecture.json`, `eslint-local-rules/architecture.detect.mjs`, `eslint-local-rules/layer-imports.cases.mjs`, `scripts/verify-architecture.mjs`, `scripts/verify-architecture.test.mjs`, `scripts/verify-structure.mjs`, `scripts/verify-structure.test.mjs`, `scripts/docs-generators`
+> **Governs:** `.agents/contracts/architecture.json`, `eslint-local-rules/architecture.detect.mjs`, `eslint-local-rules/architecture.constant.mjs`, `eslint-local-rules/layer-imports.cases.mjs`, `scripts/verify-architecture.mjs`, `scripts/verify-architecture.constant.mjs`, `scripts/verify-architecture.test.mjs`, `scripts/verify-structure.mjs`, `scripts/verify-structure.constant.mjs`, `scripts/verify-structure.test.mjs`, `scripts/docs-generators`
 > **ID prefix:** `ARCH`
 > **Derived from:** `docs/decisions/0007-layer-contract.md`, `docs/architecture/shared.md`, `docs/code-standards.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-07 at `2c5990a7`
+> **Verified against the code:** 2026-12-21 at `d9dca861`
 
 ## Purpose
 
@@ -26,7 +26,7 @@ import, how far it may import its own layer, and what no rule reads, for review;
 `verify:architecture` SHALL refuse a contract that names a layer twice, names an import target that
 is no layer, or whose layers import each other in a cycle.
 
-**Evidence:** `.agents/contracts/architecture.json:1-12`, `eslint-local-rules/architecture.detect.mjs:64-72`, `eslint-local-rules/architecture.detect.mjs:162-184`, `scripts/verify-architecture.mjs:89-101`
+**Evidence:** `.agents/contracts/architecture.json:1-12`, `eslint-local-rules/architecture.detect.mjs:52-60`, `eslint-local-rules/architecture.detect.mjs:173-197`, `scripts/verify-architecture.mjs:87-99`
 
 #### Scenario: the contract of this repository
 
@@ -58,7 +58,7 @@ layer allows, nor a `__tests__/` folder, and a source file whose suffix its laye
 such as a `*.service.ts` under `src/screens/`; the folders and files under `src/app/` and
 `src/test/` are free, since a route or a mock takes its framework's file name.
 
-**Evidence:** `eslint-local-rules/architecture.detect.mjs:271-344`, `scripts/verify-architecture.mjs:89-101`
+**Evidence:** `eslint-local-rules/architecture.detect.mjs:277-348`, `scripts/verify-architecture.mjs:87-99`
 
 #### Scenario: the apps of this repository
 
@@ -103,7 +103,7 @@ container and a screen's own component; `<Name>.provider.tsx` for a provider) an
 its block folders, keeping no list of its own, and SHALL refuse a block without its entry or its
 `index.ts` barrel, and a block folder whose name breaks its layer's casing.
 
-**Evidence:** `eslint-local-rules/architecture.detect.mjs:354-395`, `scripts/verify-structure.mjs:85-97`
+**Evidence:** `eslint-local-rules/architecture.detect.mjs:358-399`, `scripts/verify-structure.mjs:156-174`
 
 #### Scenario: the apps of this repository
 
@@ -141,7 +141,7 @@ specifier of a source file under `src/` (a static import, a re-export, a side-ef
 `import()` and a type-only import alike) that resolves to a layer the importing file's layer does
 not list in the contract, and a file under `__tests__/` SHALL not be judged.
 
-**Evidence:** `eslint-local-rules/architecture.detect.mjs:459-507`, `eslint-local-rules/index.mjs:1553-1604`, `eslint.rules.mjs:812-816`, `eslint.config.mjs:390`
+**Evidence:** `eslint-local-rules/architecture.detect.mjs:452-500`, `eslint-local-rules/index.mjs:1369-1420`, `eslint.rules.mjs:91-95`, `eslint.config.mjs:396`
 
 #### Scenario: a ui block that reads a store
 
@@ -184,7 +184,7 @@ not list in the contract, and a file under `__tests__/` SHALL not be judged.
 scope is its block (a screen, a service domain, a provider) into another block of that layer, and
 an import between two files of a layer whose own-layer scope is none (the stores).
 
-**Evidence:** `eslint-local-rules/architecture.detect.mjs:36-41`, `eslint-local-rules/architecture.detect.mjs:481-507`
+**Evidence:** `eslint-local-rules/architecture.constant.mjs:21-25`, `eslint-local-rules/architecture.detect.mjs:474-500`
 
 #### Scenario: a screen that reaches another screen
 
@@ -210,11 +210,11 @@ an import between two files of a layer whose own-layer scope is none (the stores
 ### Requirement: ARCH-06 — A provider's entry is a view
 
 The harness SHALL accept `<Name>.provider.tsx` as a fractal suffix and judge it as a view, as it
-judges a `*.component.tsx`: `local/suffix-contract`, `local/logic-in-view`, the fetch and
+judges a `*.component.tsx`: `local/constant-placement`, `local/type-placement`, `local/logic-in-view`, the fetch and
 async-view bans, and `verify:tests`, which looks for its test at
 `__tests__/<Name>.provider.test.tsx`.
 
-**Evidence:** `eslint.rules.mjs:307`, `eslint.rules.mjs:486`, `eslint.rules.mjs:602`, `eslint.rules.mjs:645`, `eslint.rules.mjs:717`, `scripts/verify-tests.mjs:88-92`
+**Evidence:** `eslint-local-rules/rule-sets.constant.mjs:274`, `eslint-local-rules/rule-sets.constant.mjs:717`, `eslint-local-rules/rule-sets.constant.mjs:491`, `eslint-local-rules/rule-sets.constant.mjs:581-593`, `eslint-local-rules/rule-sets.constant.mjs:622`, `scripts/verify-tests.constant.mjs:45-49`
 
 #### Scenario: the suffix
 
@@ -247,7 +247,7 @@ per layer with the layers it may import and its own-layer scope, between its mar
 and `verify:architecture`, which runs that generator over the architecture docs, each fail while
 one of them differs from the contract.
 
-**Evidence:** `scripts/docs-generators/layers.mjs:60-83`, `scripts/docs-generators/index.mjs:20-26`, `scripts/verify-architecture.mjs:44-73`
+**Evidence:** `scripts/docs-generators/layers.mjs:67-90`, `scripts/docs-generators/index.mjs:20-26`, `scripts/verify-architecture.mjs:42-71`
 
 #### Scenario: the blocks of this repository
 
@@ -319,7 +319,7 @@ holds domain knowledge a container should add, and whether a provider holds only
 by the `core` capability, and `local/layer-imports` inside `pnpm lint`, so a folder outside the
 contract, a block without its entry and an import against the matrix each stop the gate.
 
-**Evidence:** `.agents/contracts/gates.json:458-486`, `package.json:99-100`, `package.json:111-112`, `eslint.config.mjs:390`
+**Evidence:** `.agents/contracts/gates.json:480-508`, `package.json:102-103`, `package.json:114-115`, `eslint.config.mjs:396`
 
 #### Scenario: the registry of this repository
 
@@ -327,3 +327,62 @@ contract, a block without its entry and an import against the matrix each stop t
 - **WHEN** the registry gate runs
 - **THEN** it passes: every verify and test script is a step or listed outside
 - **Test:** `scripts/validate.test.mjs` › "the registry of this repository passes its gate"
+
+### Requirement: ARCH-11 — A block holds at most one helper, named after it, a hook included
+
+The layer contract `.agents/contracts/architecture.json` SHALL name, in the `block` of every layer
+with blocks except `lib`, the one helper a block may hold:
+- `{Name}.helper.ts` for a screen, a screen's own component, a provider, a container, a template
+  and a ui block;
+- `{name}Source.helper.ts` for a service domain, the name the `service` skill emits (the owner,
+  2026-12-05 09:01).
+
+A library seam under `lib` holds as many modules as its library needs.
+
+In the `hooks` layer and in a block's `hooks/` folder, a hook `<useName>.hook.ts` SHALL be a block
+of one file: its one helper is `<useName>.helper.ts`, beside it.
+
+`verify:structure` SHALL read the rule from the contract and refuse:
+- a block that holds two helpers;
+- a helper named after anything but its block or its hook;
+- a helper in a `hooks` folder that no hook beside it is named after.
+
+A block whose shape in the contract names no helper, nor null for any number, SHALL make the
+contract malformed, so no layer falls out of the rule in silence.
+
+The `layers` generator SHALL print the helper of each block layer, and of the hooks layer, in the
+`src/` tree it writes into the architecture doc of each app and the `arch` skill, so each lists the
+helper a block may hold.
+
+**Evidence:** `.agents/contracts/architecture.json:40`, `.agents/contracts/architecture.json:193`, `.agents/contracts/architecture.json:214`, `.agents/contracts/architecture.json:245`, `eslint-local-rules/architecture.detect.mjs:86-100`, `scripts/verify-structure.mjs:50-112`, `scripts/docs-generators/layers.mjs:48-60`
+
+#### Scenario: the apps of this repository
+
+- **GIVEN** the apps of this repository
+- **WHEN** `verify:structure` runs
+- **THEN** it reports no helper and exits 0
+- **Test:** `scripts/verify-structure.test.mjs` › "the blocks of this repository hold one helper each at most"
+
+#### Scenario: two helpers, or a helper named after something else
+
+- **GIVEN** a ui block `Card/` holding `Card.helper.ts` and `format.helper.ts`, and a screen block
+  `Home/` holding `layout.helper.ts`
+- **WHEN** `verify:structure` runs
+- **THEN** it names both blocks and the helper each should hold, and exits 1
+- **Test:** `scripts/verify-structure.test.mjs` › "a block with two helpers or a helper named after something else is refused"
+
+#### Scenario: a hook block
+
+- **GIVEN** a `hooks/` folder with `useItems.hook.ts`, `useItems.helper.ts` and `paging.helper.ts`
+- **WHEN** `verify:structure` runs
+- **THEN** it passes `useItems.helper.ts` and names `paging.helper.ts`, which no hook beside it is
+  named after
+- **Test:** `scripts/verify-structure.test.mjs` › "a hook is a block whose one helper is named after it"
+
+#### Scenario: the doc
+
+- **GIVEN** the contract with the helper rule
+- **WHEN** the `layers` generator writes the `src/` tree
+- **THEN** every block layer it judges lists `<Name>.helper.ts`, and the hooks layer lists
+  `<useName>.helper.ts`
+- **Test:** `scripts/docs-generate.test.mjs` › "the src tree lists the one helper of every block layer"

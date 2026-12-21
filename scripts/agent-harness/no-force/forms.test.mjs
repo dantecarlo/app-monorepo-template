@@ -17,7 +17,7 @@ import { forceOf } from './forms.mjs'
 const wordsOf = ({ command }) => command.split(' ')
 const found = ({ command }) => forceOf({ words: wordsOf({ command }) })
 
-for (const [command, option, program] of [
+;[
   ['git push --force', '--force', 'git push'],
   ['git push --force-with-lease', '--force-with-lease', 'git push'],
   [
@@ -40,25 +40,25 @@ for (const [command, option, program] of [
     'chromium'
   ],
   ['tool --force=true', '--force=true', 'tool']
-]) {
+].forEach(([command, option, program]) => {
   test(`the long form in \`${command}\` is a force option`, () => {
     assert.deepEqual(found({ command }), { option, program })
   })
-}
+})
 
-for (const [command, option] of [
+;[
   ['taskkill /F /PID 4', '/F'],
   ['taskkill /pid 4 /f', '/f'],
   ['taskkill //F //PID 4', '//F'],
   ['taskkill.exe -f /IM node.exe', '-f'],
   ['C:/Windows/System32/TASKKILL.EXE /T /F /PID 4', '/F']
-]) {
+].forEach(([command, option]) => {
   test(`\`${command}\` is taskkill's force option`, () => {
     assert.deepEqual(found({ command }), { option, program: 'taskkill' })
   })
-}
+})
 
-for (const [subcommand, letters] of [
+;[
   ['add', 'f'],
   ['clean', 'f'],
   ['fetch', 'f'],
@@ -70,8 +70,8 @@ for (const [subcommand, letters] of [
   ['branch', 'fDMC'],
   ['checkout', 'fB'],
   ['switch', 'fC']
-]) {
-  for (const letter of letters) {
+].forEach(([subcommand, letters]) => {
+  Array.from(letters).forEach((letter) => {
     test(`\`git ${subcommand} -${letter}\` is a force option`, () => {
       assert.deepEqual(
         found({ command: `git ${subcommand} -${letter}` }),
@@ -81,10 +81,10 @@ for (const [subcommand, letters] of [
         }
       )
     })
-  }
-}
+  })
+})
 
-for (const [command, option, program] of [
+;[
   ['git clean -xfd', '-xfd', 'git clean'],
   ['git rm -rf dist', '-rf', 'git rm'],
   ['git push -uf origin main', '-uf', 'git push'],
@@ -95,24 +95,24 @@ for (const [command, option, program] of [
   ['git -c core.pager=cat branch -D old', '-D', 'git branch'],
   ['git --git-dir=.git --no-pager tag -f v1', '-f', 'git tag'],
   ['/usr/bin/git.exe checkout -B main', '-B', 'git checkout']
-]) {
+].forEach(([command, option, program]) => {
   test(`\`${command}\` is git's force option`, () => {
     assert.deepEqual(found({ command }), { option, program })
   })
-}
+})
 
-for (const [command, program] of [
+;[
   ['sudo git push -f', 'git push'],
   ['env GIT_TRACE=1 git push -f', 'git push'],
   ['timeout 60 git push -f', 'git push'],
   ['nohup npm install --force', 'npm']
-]) {
+].forEach(([command, program]) => {
   test(`\`${command}\` is read through its wrapper`, () => {
     assert.equal(found({ command })?.program, program)
   })
-}
+})
 
-for (const [command, option, program] of [
+;[
   ['rm -f build.log', '-f', 'rm'],
   ['rm -rf dist', '-rf', 'rm'],
   ['rm -Rf dist', '-Rf', 'rm'],
@@ -128,14 +128,14 @@ for (const [command, option, program] of [
   ['export HUSKY=0', 'HUSKY=0', 'export'],
   ['declare -x HUSKY=0', 'HUSKY=0', 'declare'],
   ['HUSKY=0', 'HUSKY=0', 'HUSKY=0']
-]) {
+].forEach(([command, option, program]) => {
   test(`\`${command}\` skips a check`, () => {
     assert.deepEqual(found({ command }), { option, program })
   })
-}
+})
 
 // git reads an unambiguous prefix of a long option as the option itself.
-for (const [command, option, program] of [
+;[
   ['git push --fo', '--fo', 'git push'],
   ['git push --for', '--for', 'git push'],
   ['git push --forc origin main', '--forc', 'git push'],
@@ -144,15 +144,15 @@ for (const [command, option, program] of [
   ['git commit --no-v -m x', '--no-v', 'git commit'],
   ['git commit --no-verif -m x', '--no-verif', 'git commit'],
   ['git push --NO-VERI', '--NO-VERI', 'git push']
-]) {
+].forEach(([command, option, program]) => {
   test(`\`${command}\` abbreviates a refused long option`, () => {
     assert.deepEqual(found({ command }), { option, program })
   })
-}
+})
 
 // A git setting that moves the hooks away: on any subcommand through
 // `-c` or `--config-env`, and every write form of `git config`.
-for (const [command, option, program] of [
+;[
   [
     'git -c core.hooksPath=/dev/null commit -m x',
     '-c core.hooksPath=/dev/null',
@@ -189,13 +189,13 @@ for (const [command, option, program] of [
   ['git config unset core.hooksPath', 'core.hooksPath', 'git config'],
   ['git config --remove-section core', 'core', 'git config'],
   ['git config --rename-section core old', 'core', 'git config']
-]) {
+].forEach(([command, option, program]) => {
   test(`\`${command}\` moves the git hooks away`, () => {
     assert.deepEqual(found({ command }), { option, program })
   })
-}
+})
 
-for (const command of [
+;[
   'git config --get core.hooksPath',
   'git config --get-all core.hooksPath',
   'git config --get-regexp hookspath',
@@ -207,13 +207,13 @@ for (const command of [
   'git config --global core.autocrlf false',
   'git -c core.pager=cat log',
   'git config --remove-section user'
-]) {
+].forEach((command) => {
   test(`\`${command}\` leaves the git hooks where they are`, () => {
     assert.equal(found({ command }), undefined)
   })
-}
+})
 
-for (const command of [
+;[
   'rm build.log',
   'rm -r dist',
   'git commit -m -n',
@@ -274,11 +274,11 @@ for (const command of [
   'git -C ../repo grep --force',
   'tool -- --force',
   'git push origin -- --force'
-]) {
+].forEach((command) => {
   test(`\`${command}\` passes no force option`, () => {
     assert.equal(found({ command }), undefined)
   })
-}
+})
 
 test('an empty command passes no force option', () => {
   assert.equal(forceOf({ words: [] }), undefined)

@@ -3,7 +3,7 @@
 > **Governs:** `packages/tokens/src`, `packages/tokens/scripts`, `packages/tokens/theme.css`, `packages/tokens/tailwind-preset.cjs`
 > **ID prefix:** `TOKENS`
 > **Derived from:** `docs/architecture/shared.md`
-> **Verified against the code:** 2026-12-03 at `35c5eff9`
+> **Verified against the code:** 2026-12-19 at `59068d08`
 
 ## Purpose
 
@@ -20,9 +20,9 @@ runtime.
 
 ### Requirement: TOKENS-01 — Dark and light themes share one key set
 
-The tokens package SHALL define two color themes, dark and light, keyed by ThemeEnum, that expose an identical set of semantic leaf keys.
+The tokens package SHALL define two color themes, dark and light, keyed by THEME, that expose an identical set of semantic leaf keys.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:136`, `packages/tokens/src/tokens.constant.ts:15`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:136`, `packages/tokens/src/tokens.constant.ts:17`
 
 #### Scenario: a consumer switches theme
 
@@ -40,8 +40,8 @@ The tokens package SHALL name the dark theme as the default theme.
 #### Scenario: the default names a defined theme
 
 - **GIVEN** DEFAULT_THEME
-- **WHEN** it is looked up in ThemeEnum and in themes
-- **THEN** it is a ThemeEnum value and themes holds an entry for it
+- **WHEN** it is looked up in THEME and in THEMES
+- **THEN** it is a THEME value and THEMES holds an entry for it
 - **Test:** `packages/tokens/src/__tests__/tokens.constant.test.ts` › "default theme is a member of the theme enum"
 
 #### Scenario: the default is dark
@@ -64,22 +64,22 @@ The tokens package SHALL give the glass surface the fill rgba(24,27,34,0.42) and
 - **THEN** each equals its pinned value
 - **Test:** `packages/tokens/src/__tests__/tokens.constant.test.ts` › "glass recipe values are pinned per theme (drift anchor)"
 
-### Requirement: TOKENS-04 — The flat colors alias is the dark theme
+### Requirement: TOKENS-04 — The flat COLORS alias is the dark theme
 
-The tokens package SHALL export colors as the dark theme object itself.
+The tokens package SHALL export COLORS as the dark theme object itself.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:145`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:143`
 
-#### Scenario: a consumer imports colors
+#### Scenario: a consumer imports COLORS
 
-- **GIVEN** a consumer that imports colors
+- **GIVEN** a consumer that imports COLORS
 - **WHEN** it compares it with themes.dark
 - **THEN** both are the same object
 - **Test:** `packages/tokens/src/__tests__/tokens.constant.test.ts` › "flat colors alias stays bound to the dark theme for back-compat"
 
 ### Requirement: TOKENS-05 — The theme-invariant colours are shared by both themes
 
-The tokens package SHALL define the theme-invariant colours once, as `sharedColors`: accent
+The tokens package SHALL define the theme-invariant colours once, as `SHARED_COLORS`: accent
 #FF6A1A, accentLight #FF8A3D, accentInk #2A1402, accentTint rgba(255,106,26,0.16) and coolGlow
 #5B6CFF, and give both themes those values.
 
@@ -89,14 +89,14 @@ The tokens package SHALL define the theme-invariant colours once, as `sharedColo
 
 - **GIVEN** the dark and the light themes
 - **WHEN** each shared colour is read from both
-- **THEN** both themes give the value `sharedColors` holds
+- **THEN** both themes give the value `SHARED_COLORS` holds
 - **Test:** `packages/tokens/src/__tests__/tokens.constant.test.ts` › "both themes carry the shared colours"
 
 ### Requirement: TOKENS-06 — Spacing is a fixed scale in pixels
 
 The tokens package SHALL define spacing as xs 4, sm 8, md 12, lg 16, xl 20, 2xl 24 and 3xl 32, in pixels.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:151`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:149`
 
 #### Scenario: a spacing step is read
 
@@ -109,7 +109,7 @@ The tokens package SHALL define spacing as xs 4, sm 8, md 12, lg 16, xl 20, 2xl 
 
 The tokens package SHALL define border radii as sm 8, md 14, lg 20, xl 26 and full 9999, in pixels.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:192`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:190`
 
 #### Scenario: a radius is read
 
@@ -122,33 +122,33 @@ The tokens package SHALL define border radii as sm 8, md 14, lg 20, xl 26 and fu
 
 The tokens package SHALL define the font families Inter for body and Montserrat for display, and nine font sizes, each a pixel size with its line height: caption, label, body, button, title, heading, amount, display and amountHero.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:204`, `packages/tokens/src/tokens.constant.ts:222`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:202`, `packages/tokens/src/tokens.constant.ts:220`
 
 #### Scenario: a text style is built
 
 - **GIVEN** the typography tokens
 - **WHEN** a consumer reads a font size
 - **THEN** it gets a size and a line height in pixels
-- **Test:** Not covered — no test reads fontFamily or fontSize
+- **Test:** Not covered — no test reads FONT_FAMILY or FONT_SIZE
 
 ### Requirement: TOKENS-09 — Shadows exist for the web and for React Native
 
 The tokens package SHALL define the shadows accentGlow, card and markerGlow both as CSS box-shadow strings and as React Native shadow style objects, and rimLight, an inset shadow, as a CSS string only.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:253`, `packages/tokens/src/tokens.constant.ts:264`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:251`, `packages/tokens/src/tokens.constant.ts:262`
 
 #### Scenario: a native consumer reads a shadow
 
 - **GIVEN** a React Native style that needs the card shadow
-- **WHEN** it spreads rnShadows.card
+- **WHEN** it spreads RN_SHADOWS.card
 - **THEN** it gets elevation, shadow color, offset, opacity and radius values
-- **Test:** Not covered — no test reads shadows or rnShadows
+- **Test:** Not covered — no test reads SHADOWS or RN_SHADOWS
 
 ### Requirement: TOKENS-10 — The accent gradient runs from light to base accent
 
 The tokens package SHALL define the accent gradient as a vertical CSS linear gradient from #FF8A3D to #FF6A1A.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:302`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:300`
 
 #### Scenario: a button uses the gradient
 
@@ -159,9 +159,9 @@ The tokens package SHALL define the accent gradient as a vertical CSS linear gra
 
 ### Requirement: TOKENS-11 — The entry point exposes every token
 
-The tokens package SHALL expose every token group as a named export from its entry point, and the tokens aggregate of colors, fontFamily, fontSize, gradients, radius, rnShadows, shadows, spacing and themes as its default export.
+The tokens package SHALL expose every token group as a named export from its entry point, and the tokens aggregate, whose keys are colors, fontFamily, fontSize, gradients, radius, rnShadows, shadows, spacing and themes, as its default export.
 
-**Evidence:** `packages/tokens/src/index.ts:2`, `packages/tokens/src/index.ts:3`, `packages/tokens/src/index.ts:4`, `packages/tokens/src/tokens.constant.ts:311`
+**Evidence:** `packages/tokens/src/index.ts:2`, `packages/tokens/src/index.ts:3`, `packages/tokens/src/index.ts:4`, `packages/tokens/src/tokens.constant.ts:309`
 
 #### Scenario: a consumer imports the default export
 
@@ -174,7 +174,7 @@ The tokens package SHALL expose every token group as a named export from its ent
 
 The tokens package SHALL ship the generated Tailwind preset, exported as tailwind-preset.cjs,
 whose theme.extend.colors hold, in the dark theme's shape, each themed colour as a read of its
-`--c-*` variable, under the name `themeVars` and the web theme declare it, and each colour the
+`--c-*` variable, under the name `THEME_VARS` and the web theme declare it, and each colour the
 themes share as its literal value, for an app's Tailwind config to load.
 
 <!-- region web-next -->
@@ -183,7 +183,7 @@ The web app SHALL load no Tailwind JavaScript config: its CSS entry imports the 
 
 <!-- endregion web-next -->
 
-**Evidence:** `packages/tokens/scripts/generate.mjs:331-344`, `packages/tokens/scripts/generate.mjs:351`, `packages/tokens/tailwind-preset.cjs:22`, `packages/tokens/package.json:9`
+**Evidence:** `packages/tokens/scripts/generate.mjs:326-339`, `packages/tokens/scripts/generate.mjs:346`, `packages/tokens/tailwind-preset.cjs:22`, `packages/tokens/package.json:9`
 
 #### Scenario: a themed colour is resolved
 
@@ -224,7 +224,7 @@ layout-width, font family, font size, glyph size and shadow tokens, the numeric 
 pixel or rem lengths, and the web app SHALL take its spacing, radius, layout-width and font-size
 utilities from the generated web theme alone.
 
-**Evidence:** `packages/tokens/scripts/generate.mjs:225`, `packages/tokens/scripts/generate.mjs:234`, `packages/tokens/scripts/generate.mjs:352`, `packages/tokens/scripts/generate.mjs:375`, `packages/tokens/theme.css:119`, `packages/tokens/tailwind-preset.cjs:56`, `packages/tokens/tailwind-preset.cjs:100`
+**Evidence:** `packages/tokens/scripts/generate.mjs:220`, `packages/tokens/scripts/generate.mjs:229`, `packages/tokens/scripts/generate.mjs:347`, `packages/tokens/scripts/generate.mjs:379`, `packages/tokens/theme.css:119`, `packages/tokens/tailwind-preset.cjs:56`, `packages/tokens/tailwind-preset.cjs:100`
 
 #### Scenario: a Tailwind config resolves a spacing utility
 
@@ -247,7 +247,7 @@ rem; the glyph sizes, a font size with no line height, initialsSm 10, initialsMd
 16 and navIcon 22, in pixels; and the insets knobInset 2.5, pillX 11 and pillY 5, in pixels; and
 the generated outputs SHALL carry them as the `max-w-*`, `text-*` and spacing utilities.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:166`, `packages/tokens/src/tokens.constant.ts:177`, `packages/tokens/src/tokens.constant.ts:238`, `packages/tokens/scripts/generate.mjs:226`, `packages/tokens/scripts/generate.mjs:230`, `packages/tokens/scripts/generate.mjs:240`, `packages/tokens/tailwind-preset.cjs:56`, `packages/tokens/tailwind-preset.cjs:68`, `packages/tokens/tailwind-preset.cjs:85`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:164`, `packages/tokens/src/tokens.constant.ts:175`, `packages/tokens/src/tokens.constant.ts:236`, `packages/tokens/scripts/generate.mjs:221`, `packages/tokens/scripts/generate.mjs:225`, `packages/tokens/scripts/generate.mjs:235`, `packages/tokens/tailwind-preset.cjs:56`, `packages/tokens/tailwind-preset.cjs:68`, `packages/tokens/tailwind-preset.cjs:85`
 
 #### Scenario: the preset carries the new scales
 
@@ -262,7 +262,7 @@ The repository SHALL fail `pnpm verify:theme-sync` when a generated token output
 the generator writes from the current source, or is missing, naming the file, its first differing
 line and the command that regenerates it.
 
-**Evidence:** `scripts/verify-theme-sync.mjs:51`, `scripts/verify-theme-sync.mjs:77`, `scripts/verify-theme-sync.mjs:91`, `scripts/verify-theme-sync.mjs:104`, `scripts/verify-theme-sync.test.mjs:96`, `scripts/verify-theme-sync.test.mjs:135`
+**Evidence:** `scripts/verify-theme-sync.mjs:43`, `scripts/verify-theme-sync.mjs:74`, `scripts/verify-theme-sync.mjs:88`, `scripts/verify-theme-sync.mjs:101`, `scripts/verify-theme-sync.test.mjs:97`, `scripts/verify-theme-sync.test.mjs:139`
 
 #### Scenario: a generated file is edited by hand
 
@@ -306,7 +306,7 @@ NativeWind preset `tailwind-preset.cjs`, the mobile theme variables `src/themeVa
 and the theme names `src/themeNames.constant.ts`. Each file SHALL start with a header that names
 the generator and says not to edit it.
 
-**Evidence:** `packages/tokens/scripts/generate.mjs:47`, `packages/tokens/scripts/generate.mjs:54`, `packages/tokens/scripts/generate.mjs:514`, `packages/tokens/scripts/generate.mjs:521`, `packages/tokens/scripts/generate.mjs:529`, `packages/tokens/scripts/generate.mjs:539`, `packages/tokens/package.json:21`
+**Evidence:** `packages/tokens/scripts/generate.constant.mjs:10`, `packages/tokens/scripts/generate.constant.mjs:17`, `packages/tokens/scripts/generate.mjs:508`, `packages/tokens/scripts/generate.mjs:515`, `packages/tokens/scripts/generate.mjs:523`, `packages/tokens/scripts/generate.mjs:533`, `packages/tokens/package.json:21`
 
 #### Scenario: the generator runs
 
@@ -333,7 +333,7 @@ dark value in `:root, [data-theme='dark']` and its light value in `[data-theme='
 spacing, inset, layout-width, radius, font-size and glyph-size scales in `@theme inline` as CSS
 lengths, `<name>` being the kebab case of the token's key path.
 
-**Evidence:** `packages/tokens/scripts/generate.mjs:98`, `packages/tokens/scripts/generate.mjs:254`, `packages/tokens/scripts/generate.mjs:267`, `packages/tokens/scripts/generate.mjs:272`, `packages/tokens/scripts/generate.mjs:281`, `packages/tokens/scripts/generate.mjs:289`, `packages/tokens/theme.css:11`, `packages/tokens/theme.css:40`, `packages/tokens/theme.css:72`, `packages/tokens/theme.css:119`
+**Evidence:** `packages/tokens/scripts/generate.mjs:93`, `packages/tokens/scripts/generate.mjs:249`, `packages/tokens/scripts/generate.mjs:262`, `packages/tokens/scripts/generate.mjs:267`, `packages/tokens/scripts/generate.mjs:276`, `packages/tokens/scripts/generate.mjs:284`, `packages/tokens/theme.css:11`, `packages/tokens/theme.css:40`, `packages/tokens/theme.css:72`, `packages/tokens/theme.css:119`
 
 #### Scenario: a themed colour is read in each theme
 
@@ -360,21 +360,21 @@ lengths, `<name>` being the kebab case of the token's key path.
 
 ### Requirement: TOKENS-18 — The mobile theme variables carry each themed colour per theme
 
-The tokens package SHALL export `themeVars`, the `--c-<name>` value of every themed colour for
+The tokens package SHALL export `THEME_VARS`, the `--c-<name>` value of every themed colour for
 each theme, the shape NativeWind's `vars()` takes, and no shared colour.
 
-**Evidence:** `packages/tokens/scripts/generate.mjs:404`, `packages/tokens/src/themeVars.constant.ts:13`, `packages/tokens/src/index.ts:2`
+**Evidence:** `packages/tokens/scripts/generate.mjs:408`, `packages/tokens/src/themeVars.constant.ts:13`, `packages/tokens/src/index.ts:2`
 
 #### Scenario: a theme's variables are read
 
-- **GIVEN** themeVars
+- **GIVEN** THEME_VARS
 - **WHEN** the variables of each theme are read
 - **THEN** each themed colour of that theme is its `--c-<name>` value
 - **Test:** `packages/tokens/src/__tests__/themeVars.constant.test.ts` › "maps every themed colour of each theme to its --c- variable"
 
 #### Scenario: a shared colour is looked up
 
-- **GIVEN** themeVars
+- **GIVEN** THEME_VARS
 - **WHEN** a shared colour's variable is looked up
 - **THEN** neither theme carries it
 - **Test:** `packages/tokens/src/__tests__/themeVars.constant.test.ts` › "carries no shared colour"
@@ -387,7 +387,7 @@ and linear; the web theme SHALL write each font family as `var(<loader variable>
 <fallback>` and the motion as `--duration-shimmer` and `--ease-shimmer`, and the preset each font
 family as `[<family>, <fallback>]`.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:210`, `packages/tokens/src/tokens.constant.ts:216`, `packages/tokens/src/tokens.constant.ts:293`, `packages/tokens/scripts/generate.mjs:152`, `packages/tokens/scripts/generate.mjs:202`, `packages/tokens/scripts/generate.mjs:206`, `packages/tokens/scripts/generate.mjs:360`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:208`, `packages/tokens/src/tokens.constant.ts:214`, `packages/tokens/src/tokens.constant.ts:291`, `packages/tokens/scripts/generate.mjs:147`, `packages/tokens/scripts/generate.mjs:197`, `packages/tokens/scripts/generate.mjs:201`, `packages/tokens/scripts/generate.mjs:359`
 
 #### Scenario: the web theme reads the font stacks and the motion
 
@@ -406,30 +406,30 @@ family as `[<family>, <fallback>]`.
 
 ### Requirement: TOKENS-20 — The theme names list every token utility of the web theme
 
-The tokens package SHALL export `themeNames`, which the generator writes into
+The tokens package SHALL export `THEME_NAMES`, which the generator writes into
 `src/themeNames.constant.ts` from the declarations it writes into the web theme. For each Tailwind
 namespace whose variables make a utility (color, container, ease, font, radius, shadow, spacing and
-text), `themeNames` SHALL hold the sorted names of the web theme's tokens in that namespace, as
+text), `THEME_NAMES` SHALL hold the sorted names of the web theme's tokens in that namespace, as
 plain data. A namespace whose variables make no utility SHALL be left out by a named rule. Today
 that is `duration`: Tailwind 4 builds `duration-*` from `--transition-duration-*`, so
 `--duration-shimmer` is read only through `var()`.
 
-**Evidence:** `packages/tokens/scripts/generate.mjs:177`, `packages/tokens/scripts/generate.mjs:444`, `packages/tokens/scripts/generate.mjs:447`, `packages/tokens/scripts/generate.mjs:488`, `packages/tokens/src/themeNames.constant.ts:13`, `packages/tokens/src/index.ts:1`, `packages/tokens/src/__tests__/themeNames.constant.test.ts:27`
+**Evidence:** `packages/tokens/scripts/generate.mjs:172`, `packages/tokens/scripts/generate.constant.mjs:29`, `packages/tokens/scripts/generate.mjs:444`, `packages/tokens/scripts/generate.mjs:482`, `packages/tokens/src/themeNames.constant.ts:13`, `packages/tokens/src/index.ts:1`, `packages/tokens/src/__tests__/themeNames.constant.test.ts:27`
 
 #### Scenario: the names are tied to the web theme
 
-- **GIVEN** the committed `theme.css` and `themeNames`
+- **GIVEN** the committed `theme.css` and `THEME_NAMES`
 - **WHEN** every variable of its `@theme` and `@theme inline` blocks is mapped to the utility its
   namespace feeds
-- **THEN** every name of a utility namespace is in `themeNames` under that namespace,
-  `themeNames` names nothing the CSS does not declare, and every namespace the CSS declares is
+- **THEN** every name of a utility namespace is in `THEME_NAMES` under that namespace,
+  `THEME_NAMES` names nothing the CSS does not declare, and every namespace the CSS declares is
   either mapped to a utility or excluded by a named rule
 - **Test:** `packages/tokens/src/__tests__/themeNames.constant.test.ts` › "names every token utility theme.css declares, and nothing it does not"
 
 #### Scenario: a namespace makes no utility
 
 - **GIVEN** the web theme, which declares `--duration-shimmer`
-- **WHEN** `themeNames` is read
+- **WHEN** `THEME_NAMES` is read
 - **THEN** it holds no `duration` namespace
 - **Test:** `packages/tokens/src/__tests__/themeNames.constant.test.ts` › "leaves out a namespace whose variables make no utility, by its rule"
 
@@ -438,7 +438,7 @@ that is `duration`: Tailwind 4 builds `duration-*` from `--transition-duration-*
 #### Scenario: a listed name makes a utility
 
 - **GIVEN** the web app's Tailwind and the generated web theme
-- **WHEN** one utility of every name in `themeNames` is compiled, and `duration-shimmer`
+- **WHEN** one utility of every name in `THEME_NAMES` is compiled, and `duration-shimmer`
 - **THEN** each listed name produces a rule and `duration-shimmer` produces none
 - **Test:** `apps/web/src/components/ui/__tests__/variants.helper.test.ts` › "lists only theme names the web's Tailwind turns into a utility"
 

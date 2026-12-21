@@ -174,7 +174,7 @@ test('a checkout with no hook source renders no settings', () => {
   })
 })
 
-for (const [name, hooks] of [
+;[
   ['an unknown key', [{ ...HOOK, runtime: 'claude' }]],
   ['a missing script', [{ ...HOOK, script: undefined }]],
   ['a script outside scripts/', [{ ...HOOK, script: '../x.mjs' }]],
@@ -191,7 +191,7 @@ for (const [name, hooks] of [
     [{ ...HOOK, timeout: 0 }]
   ],
   ['an empty list', []]
-]) {
+].forEach(([name, hooks]) => {
   test(`a hook source with ${name} is refused, naming the file`, () => {
     inScratch({
       files: { [HOOKS_SOURCE]: sourceText({ hooks }) },
@@ -203,23 +203,23 @@ for (const [name, hooks] of [
       }
     })
   })
-}
+})
 
 test('a PreToolUse hook with no matcher is refused as missing it, in the words it always used', () => {
-  for (const [hook, message] of [
+  ;[
     [{ ...HOOK, matcher: undefined }, `${HOOKS_SOURCE} hooks[0]: missing matcher`],
     [
       { ...HOOK, matcher: undefined, name: undefined },
       `${HOOKS_SOURCE} hooks[0]: missing matcher, name`
     ]
-  ]) {
+  ].forEach(([hook, message]) =>
     inScratch({
       files: { [HOOKS_SOURCE]: sourceText({ hooks: [hook] }) },
       use: ({ root }) => {
         assert.throws(() => readHookSource({ root }), { message })
       }
     })
-  }
+  )
 })
 
 test('a SessionStart hook may leave its matcher out, and nothing else', () => {

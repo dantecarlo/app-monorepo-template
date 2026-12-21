@@ -3,7 +3,7 @@ import { Animated, Pressable } from 'react-native'
 import { Gradient } from '@/components/ui/Gradient/Gradient.component'
 import {
   GRADIENT_COLORS,
-  TOGGLE_STYLES
+  toggleStyles
 } from '@/components/ui/Toggle/Toggle.style'
 import type { IToggleProps } from '@/components/ui/Toggle/Toggle.type'
 import { useToggleKnob } from '@/components/ui/Toggle/useToggleKnob.hook'
@@ -15,9 +15,9 @@ export const Toggle = ({
   onValueChange,
   value
 }: IToggleProps) => {
-  const styles = useThemedStyles({ styles: TOGGLE_STYLES })
+  const styles = useThemedStyles({ styles: toggleStyles })
 
-  const { translateX } = useToggleKnob(value)
+  const { translateX } = useToggleKnob({ value })
 
   return (
     <Pressable

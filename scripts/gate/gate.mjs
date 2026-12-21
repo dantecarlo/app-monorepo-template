@@ -9,7 +9,7 @@
 // blinded copy to prove they assert something (`blindGate`).
 // ---------------------------------------------------------------------------
 
-const REQUIRED_TEXT = ['claims', 'id', 'notCovered']
+import { REQUIRED_TEXT } from './gate.constant.mjs'
 
 export class GateDefinitionError extends Error {}
 

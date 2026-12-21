@@ -1,4 +1,4 @@
-import { fontFamily } from '@app/tokens'
+import { FONT_FAMILY } from '@app/tokens'
 import { View } from 'react-native'
 
 import {
@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/Avatar/Avatar.constant'
 import {
   AVATAR_BORDER_RADIUS,
-  AVATAR_VARIANT_COLORS
+  avatarVariantColors
 } from '@/components/ui/Avatar/Avatar.style'
 import type { IAvatarProps } from '@/components/ui/Avatar/Avatar.type'
 import { Text } from '@/components/ui/Text/Text.component'
@@ -18,7 +18,7 @@ export const Avatar = ({
   size = AVATAR_DEFAULT_SIZE,
   variant = 'neutral'
 }: IAvatarProps) => {
-  const variantColors = useThemedStyles({ styles: AVATAR_VARIANT_COLORS })
+  const variantColors = useThemedStyles({ styles: avatarVariantColors })
 
   const { backgroundColor, textColor } = variantColors[variant]
   const fontSize = AVATAR_FONT_SIZES[size]
@@ -39,7 +39,7 @@ export const Avatar = ({
       <Text
         style={{
           color: textColor,
-          fontFamily: fontFamily.body,
+          fontFamily: FONT_FAMILY.body,
           fontSize,
           fontWeight: '600'
         }}

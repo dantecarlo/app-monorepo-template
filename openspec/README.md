@@ -66,6 +66,7 @@ requirements in several specs, each linking to its neighbour by ID.
 | [harness/manifest](specs/harness/manifest/spec.md) | `MANIFEST` |
 | [harness/write-guard](specs/harness/write-guard/spec.md) | `GUARD` |
 | [harness/architecture](specs/harness/architecture/spec.md) | `ARCH` |
+| [harness/lint-rules](specs/harness/lint-rules/spec.md) | `LINT` |
 
 Each spec's header is the one place that states what it governs, in its `Governs` lines (§ 2.2);
 this table names the spec and its prefix only, so the two cannot drift apart.

@@ -36,33 +36,30 @@
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 import { entryOf } from '../agent-harness/reaper/plan.mjs'
 import { listProcesses } from '../agent-harness/reaper/platform.mjs'
 import { MCP_CATALOG_PATH, parseCatalog } from '../mcp-docs.detect.mjs'
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const LABEL = 'mcp-measure'
-const WINDOWS = 'win32'
-const LISTERS = Object.freeze({
-  posix: 'POSIX (ps)',
-  windows: 'Windows (Get-CimInstance Win32_Process)'
-})
-const LISTING_BOUND_MS = 20_000
-const EXIT_REPORTED = 0
-const EXIT_UNREADABLE = 1
-const BYTES_PER_KIB = 1024
-const BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB
-const MB_DECIMALS = 1
-export const SESSION_NAMES = Object.freeze(['claude', 'codex', 'opencode'])
-const LAUNCHER_SCRIPT = /(?:^|\/)scripts\/mcp\/launch\.mjs$/iu
-const NODE_EXE = /(?:^|\/)node(?:js)?(?:\.exe)?$/iu
-const EXE_SUFFIX = /\.exe$/iu
-const ELECTRON_TYPE = /(?:^|\s)--type=/u
-const LAUNCH_PREFIX = 'launch:'
-const DIRECT_PREFIX = 'direct:'
+import {
+  BYTES_PER_MIB,
+  DIRECT_PREFIX,
+  ELECTRON_TYPE,
+  EXE_SUFFIX,
+  EXIT_REPORTED,
+  EXIT_UNREADABLE,
+  LABEL,
+  LAUNCHER_SCRIPT,
+  LAUNCH_PREFIX,
+  LISTERS,
+  LISTING_BOUND_MS,
+  MB_DECIMALS,
+  NODE_EXE,
+  ROOT,
+  SESSION_NAMES,
+  WINDOWS
+} from './measure.constant.mjs'
+export { SESSION_NAMES } from './measure.constant.mjs'
 
 const wordsOf = ({ text }) =>
   text.split(/\s+/u).filter((word) => word !== '')

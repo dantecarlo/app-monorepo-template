@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 
+import { readArchitecture } from '../eslint-local-rules/architecture.detect.mjs'
 import { applyBlocks, blocksOf, runGenerators } from './docs-generate.mjs'
 import {
   agentsGenerator,
@@ -28,6 +29,7 @@ import {
 import {
   LAYER_MATRIX_BLOCK,
   LAYER_TREE_BLOCK,
+  layerBlocks,
   layersGenerator
 } from './docs-generators/layers.mjs'
 import {
@@ -49,9 +51,9 @@ const REPO_ROOT = resolve(import.meta.dirname, '..')
 const PRESETS = 'screen-templates'
 const PRESET_TEMPLATES = ['InfoTemplate', 'StatusTemplate']
 
-let repository = { blocks: new Map(), findings: [] }
+const repository = { blocks: new Map(), findings: [] }
 before(() => {
-  repository = generateScreenTemplates({ root: REPO_ROOT })
+  Object.assign(repository, generateScreenTemplates({ root: REPO_ROOT }))
 })
 
 const readDocument = () =>
@@ -81,12 +83,12 @@ test('the screen-templates generator reads only the apps it is given', () => {
   })
   assert.deepEqual(findings, [])
   assert.deepEqual([...blocks.keys()], [...repository.blocks.keys()])
-  for (const text of blocks.values()) {
+  blocks.forEach((text) => {
     const [header] = text.split('\n')
     assert.match(header, /Props \(the contract\)/u)
     assert.match(header, /Only on web/u)
     assert.doesNotMatch(header, /mobile/u)
-  }
+  })
 })
 
 test('writes only between the markers', () => {
@@ -160,14 +162,14 @@ test('a table whose markers are gone is skipped', () => {
 // A workspace of one app and a contracts package
 // ---------------------------------------------------------------------------
 
-const FIXTURE_ROOT = mkdtempSync(join(tmpdir(), 'docs-generate-'))
-after(() => rmSync(FIXTURE_ROOT, { recursive: true }))
+const fixtureRoot = mkdtempSync(join(tmpdir(), 'docs-generate-'))
+after(() => rmSync(fixtureRoot, { recursive: true }))
 
 const TEMPLATES = 'apps/web/src/templates'
 const CONTRACT = 'packages/ui-contracts/src/index.ts'
 
 const writeFixture = ({ path, text }) => {
-  const file = join(FIXTURE_ROOT, path)
+  const file = join(fixtureRoot, path)
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, text)
 }
@@ -215,12 +217,13 @@ const FIXTURE = {
 }
 
 before(() => {
-  for (const [path, text] of Object.entries(FIXTURE))
+  Object.entries(FIXTURE).forEach(([path, text]) =>
     writeFixture({ path, text })
+  )
   runGenerators({
     check: false,
     generators: [screenTemplatesGenerator],
-    root: FIXTURE_ROOT
+    root: fixtureRoot
   })
 })
 
@@ -228,7 +231,7 @@ const checkFixture = () =>
   runGenerators({
     check: true,
     generators: [screenTemplatesGenerator],
-    root: FIXTURE_ROOT
+    root: fixtureRoot
   })
 
 test('a template whose type file does not take its contract is named', () => {
@@ -389,13 +392,13 @@ test('the tree and table renderers are deterministic', () => {
 // The inventories: the skills, the agents and the gate steps (DOCDRIFT-06)
 // ---------------------------------------------------------------------------
 
-const INVENTORIES = [skillsGenerator, agentsGenerator, gateStepsGenerator]
+const inventoryGenerators = [skillsGenerator, agentsGenerator, gateStepsGenerator]
 
 test('the skill, agent and gate step lists match their sources', () => {
   assert.deepEqual(
     runGenerators({
       check: true,
-      generators: INVENTORIES,
+      generators: inventoryGenerators,
       root: REPO_ROOT
     }),
     []
@@ -403,11 +406,11 @@ test('the skill, agent and gate step lists match their sources', () => {
 })
 
 test('a skill missing from the generated skills list is named stale', () => {
-  const skill = (name) =>
+  const skill = ({ name }) =>
     `---\nname: ${name}\ndescription: Does ${name}. USE WHEN: x. DO NOT USE: y.\n---\n`
   withScratchTree({
     files: {
-      '.claude/skills/one/SKILL.md': skill('one'),
+      '.claude/skills/one/SKILL.md': skill({ name: 'one' }),
       'docs/maps/global-map.md':
         '<!-- generated:skills/core -->\nold\n<!-- /generated:skills/core -->\n'
     },
@@ -424,7 +427,7 @@ test('a skill missing from the generated skills list is named stale', () => {
       mkdirSync(join(root, '.claude/skills/three'), { recursive: true })
       writeFileSync(
         join(root, '.claude/skills/three/SKILL.md'),
-        skill('three')
+        skill({ name: 'three' })
       )
       assert.deepEqual(runGenerators({ check: true, generators, root }), [
         'docs/maps/global-map.md: the block skills/core is stale: run `pnpm docs:generate` and commit the result'
@@ -434,15 +437,15 @@ test('a skill missing from the generated skills list is named stale', () => {
 })
 
 test('the inventories write one block per owner of their entries', () => {
-  const skill = (name) =>
+  const skill = ({ name }) =>
     `---\nname: ${name}\ndescription: Does ${name}. USE WHEN: x. DO NOT USE: y.\n---\n`
-  const marked = (id) =>
+  const marked = ({ id }) =>
     `<!-- generated:${id} -->\nold\n<!-- /generated:${id} -->\n`
   withScratchTree({
     files: {
-      '.claude/skills/one/SKILL.md': skill('one'),
-      '.claude/skills/two/SKILL.md': skill('two'),
-      'docs/maps/global-map.md': `${marked('skills/core')}\n${marked('skills/extra')}`,
+      '.claude/skills/one/SKILL.md': skill({ name: 'one' }),
+      '.claude/skills/two/SKILL.md': skill({ name: 'two' }),
+      'docs/maps/global-map.md': `${marked({ id: 'skills/core' })}\n${marked({ id: 'skills/extra' })}`,
       'template.manifest.json': JSON.stringify({
         capabilities: [{ claims: ['.claude/skills/two/**'], id: 'extra' }],
         core: ['.claude/skills/one/**']
@@ -482,6 +485,11 @@ test('the frontmatter reader and the summary rule', () => {
     name: 'sdd'
   })
   assert.deepEqual(readFrontmatter({ text: '# no frontmatter' }), {})
+  const keys = Array.from({ length: 20_000 }, (_, at) => `k${at}: v`)
+  assert.equal(
+    Object.keys(readFrontmatter({ text: `---\n${keys.join('\n')}\n---\n` })).length,
+    keys.length
+  )
   assert.equal(
     firstSentence({ text: 'One thing. Another.' }),
     'One thing.'
@@ -505,6 +513,27 @@ test('the layer tree and the import matrix match the contract', () => {
   )
 })
 
+test('the src tree lists the one helper of every block layer', () => {
+  const contract = readArchitecture({ root: REPO_ROOT })
+  const lines = layerBlocks({ contract }).get(LAYER_TREE_BLOCK).split('\n')
+  const noteFor = ({ folder }) =>
+    lines.find((line) =>
+      line.includes(`── ${folder.split('/').at(-1)}/  #`)
+    )
+  contract.layers
+    .filter(({ block }) => Boolean(block?.helper))
+    .forEach(({ folder, id }) => {
+      assert.match(
+        noteFor({ folder }),
+        id === 'services'
+          ? /<name>Source\.helper\.ts$/u
+          : /<Name>\.helper\.ts$/u
+      )
+    })
+  assert.match(noteFor({ folder: 'hooks' }), /<useName>\.helper\.ts$/u)
+  assert.doesNotMatch(noteFor({ folder: 'lib' }), /helper/u)
+})
+
 test('a layer added to the contract leaves the layer tree stale', () => {
   const layer = ({ id, imports = [], own = 'any' }) => ({
     folder: id,
@@ -516,7 +545,7 @@ test('a layer added to the contract leaves the layer tree stale', () => {
   })
   const contractOf = ({ layers }) =>
     JSON.stringify({ layers, rootFiles: [] })
-  const marked = (id) =>
+  const marked = ({ id }) =>
     `<!-- generated:${id} -->\nold\n<!-- /generated:${id} -->\n`
   const stale = ({ document, id }) =>
     `${document}: the block ${id} is stale: run \`pnpm docs:generate\` and commit the result`
@@ -526,8 +555,8 @@ test('a layer added to the contract leaves the layer tree stale', () => {
   withScratchTree({
     files: {
       [contractFile]: contractOf({ layers: [layer({ id: 'helpers' })] }),
-      [shared]: marked(LAYER_MATRIX_BLOCK),
-      [web]: marked(LAYER_TREE_BLOCK)
+      [shared]: marked({ id: LAYER_MATRIX_BLOCK }),
+      [web]: marked({ id: LAYER_TREE_BLOCK })
     },
     prefix: 'docs-generate-layers-',
     use: ({ root }) => {

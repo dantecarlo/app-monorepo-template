@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native'
 
-import { LIST_ROW_STYLES } from '@/components/ui/ListRow/ListRow.style'
+import { listRowStyles } from '@/components/ui/ListRow/ListRow.style'
 import type { IListRowProps } from '@/components/ui/ListRow/ListRow.type'
 import { Text } from '@/components/ui/Text/Text.component'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
@@ -14,7 +14,7 @@ export const ListRow = ({
   title,
   trailing
 }: IListRowProps) => {
-  const styles = useThemedStyles({ styles: LIST_ROW_STYLES })
+  const styles = useThemedStyles({ styles: listRowStyles })
 
   const containerStyle = [
     styles.container,

@@ -1,7 +1,7 @@
 import { AppError } from '@app/core'
 import { describe, expect, test } from 'vitest'
 
-import { SignInFailureEnum } from '@/lib/auth/authGateway.constant'
+import { SignInFailureEnum } from '@/lib/auth/authGateway.type'
 import {
   createNoopAuthGateway,
   toSignInFailure

@@ -21,7 +21,7 @@
 > **Governs:** `apps/web/src/lib/observability`
 
 <!-- endregion web-next -->
-> **Verified against the code:** 2026-12-03 at `2f0141bd`
+> **Verified against the code:** 2026-12-19 at `74bde380`
 
 This document describes the observability seam shipped with this template. The
 default provider is **PostHog**, wired behind a provider-agnostic port in both
@@ -39,7 +39,7 @@ dependencies. The port exposes:
 - `captureError({ error, context? })` — captures an exception with optional
   structured context.
 - `captureMessage?({ message, level?, context? })` — captures a diagnostic
-  message at a given severity level (`ObservabilityLevelEnum`).
+  message at a given severity level (`OBSERVABILITY_LEVEL`).
 - `setUser?({ user })` — associates the current user (or `null` to clear) with
   subsequent events.
 - `addBreadcrumb?({ message, category?, level?, data? })` — records a
@@ -425,7 +425,7 @@ wants to remember a refusal keeps it in its banner.
 #### The consent API
 
 `IConsentPort` (packages/core) has three async calls: `grant()`, `revoke()` and
-`getStatus()`, which returns a `ConsentStatusEnum` value: `granted`, `denied`,
+`getStatus()`, which returns a `CONSENT_STATUS` value: `granted`, `denied`,
 `pending` or `not-required`. Each app binds it to PostHog in
 `apps/{web,mobile}/src/lib/observability/consent.adapter.ts`, the consent
 composition root, and its observability barrel exports it as `consent`. Only
@@ -454,12 +454,12 @@ overlap a web load, the later one decides.
 LAWs), and it calls only this API, never PostHog:
 
 ```ts
-import { ConsentStatusEnum } from '@app/core'
+import { CONSENT_STATUS } from '@app/core'
 
 import { consent } from '@/lib/observability'
 
 // Show the banner only while the user has not chosen.
-const isAsking = (await consent.getStatus()) === ConsentStatusEnum.PENDING
+const isAsking = (await consent.getStatus()) === CONSENT_STATUS.PENDING
 // Accept: consent.grant(). Decline, or withdraw later: consent.revoke().
 ```
 
@@ -685,8 +685,8 @@ repository keeps every file below; copy them from it rather than retyping.
      const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN
 
      Sentry.init({
-       beforeBreadcrumb: (breadcrumb) => scrubPII(breadcrumb),
-       beforeSend: (event) => scrubPII(event),
+       beforeBreadcrumb: (breadcrumb) => scrubPII({ input: breadcrumb }),
+       beforeSend: (event) => scrubPII({ input: event }),
        dsn,
        enabled: !!dsn,
        environment: process.env.NEXT_PUBLIC_APP_ENV ?? 'development'
@@ -717,13 +717,14 @@ repository keeps every file below; copy them from it rather than retyping.
      // One of the files the `@sentry/nextjs` entry of
      // .agents/contracts/dependencies.json names as its seam, so
      // local/dependency-seam lets it import the SDK.
+     //
+     // next.config.ts imports it at run time, so Node, not the bundler,
+     // resolves its imports: it imports packages only, never the `@/` alias.
      import { withSentryConfig } from '@sentry/nextjs'
      import type { NextConfig } from 'next'
 
-     const VERCEL_PRODUCTION_ENVIRONMENT = 'production'
-
      const uploadsSourceMaps = (): boolean =>
-       process.env.VERCEL_ENV === VERCEL_PRODUCTION_ENVIRONMENT &&
+       process.env.VERCEL_ENV === 'production' &&
        Boolean(process.env.SENTRY_AUTH_TOKEN)
 
      const withSentry = ({ config }: { config: NextConfig }): NextConfig =>

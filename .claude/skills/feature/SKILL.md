@@ -54,27 +54,33 @@ src/services/<Domain>/           # the one service layer, never under a screen
     ├── <domain>.service.test.ts
     └── <Domain>.adapter.test.ts
 
-src/lib/query/queryKeys.constant.ts
+src/lib/query/queryKeys.type.ts
 └── # add the domain's segment to QueryKeySegmentEnum
 
 src/screens/<Name>/
 ├── <Name>.screen.tsx            # container — composes components, owns layout
-├── <Name>.style.ts              # screen positioning only (local/style-positions-only)
 ├── index.ts                     # barrel
 ├── __tests__/<Name>.screen.test.tsx
 ├── hooks/
-│   ├── use<Name>.hook.ts        # useAppQuery wrapper
+│   ├── use<Name>.hook.ts        # useAppQuery and useAppMutation wrapper
+│   ├── use<Name>.type.ts        # its params
+│   ├── use<Name>.constant.ts    # its empty list
 │   └── __tests__/use<Name>.hook.test.ts
+├── models/<Name>.type.ts        # the screen's props
 └── components/                  # optional — private screen components
     └── <Name>Row/
         ├── <Name>Row.component.tsx
         ├── <Name>Row.style.ts
+        ├── <Name>Row.type.ts
         ├── index.ts
         └── __tests__/<Name>Row.component.test.tsx
 
 src/app/{route}/page.tsx         # Next.js App Router entry (web)
-app/(tabs)/{route}.tsx           # Expo Router entry (mobile)
+src/app/{route}.tsx              # Expo Router entry (mobile)
 ```
+
+Each code block below is one whole file that passes the lint rules; its first line is the file's
+path, and stays out of the file.
 
 ---
 
@@ -84,27 +90,36 @@ Place in `<domain>.type.ts` of the service folder (domain-scoped) or
 `@app/core` ports (if the type is used cross-app):
 
 ```typescript
+// apps/{app}/src/services/{Domain}/{domain}.type.ts
 // Raw DTO — wire format (snake_case matching API contract)
 export interface I{Domain}Dto {
-  id: string
-  created_at: string
   context_id: string
+  created_at: string
+  id: string
   // ... all API fields
 }
 
 // Domain model — UI-ready, computed fields, camelCase
 export interface I{Domain}ViewModel {
-  id: string
+  contextId: string
   createdAt: Date
   createdAtDisplay: string
-  contextId: string
+  id: string
   // ...
 }
 
-// Optional aggregate for dashboard cards
-export interface I{Domain}Summary {
-  totalCount: number
-  // ...
+// Service params
+export interface IGet{Domain}ListParams {
+  contextId: string
+}
+
+export interface ICreate{Domain}Payload {
+  contextId: string
+}
+
+// Query key params
+export interface I{Domain}ListKeyParams {
+  contextId: string | undefined
 }
 ```
 
@@ -117,10 +132,12 @@ the domain's query keys, built with `toQueryKey`: segments of `QueryKeySegmentEn
 trailing params object holding every dynamic value.
 
 ```typescript
+// apps/{app}/src/services/{Domain}/{domain}.constant.ts
 import type { RunQueryErrorDescriptorType } from '@app/core'
 
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
+import type { I{Domain}ListKeyParams } from '@/services/{Domain}/{domain}.type'
 
 export const {DOMAIN}_FETCH_ERROR = {
   code: '{DOMAIN}_FETCH_FAILED',
@@ -129,22 +146,17 @@ export const {DOMAIN}_FETCH_ERROR = {
 
 export const {DOMAIN}_MUTATION_KEYS = {
   create: toQueryKey({
-    segments: [
-      QueryKeySegmentEnum.{FEATURE_NAME},
-      QueryKeySegmentEnum.CREATE
-    ]
+    segments: [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.CREATE]
   })
 }
 
-export const {DOMAIN}_QUERY_KEYS = {
+// It holds functions, so it is behaviour and takes a camelCase name (§ 4)
+export const {domain}QueryKeys = {
   all: toQueryKey({ segments: [QueryKeySegmentEnum.{FEATURE_NAME}] }),
-  list: ({ contextId }: { contextId: string | undefined }) =>
+  list: ({ contextId }: I{Domain}ListKeyParams) =>
     toQueryKey({
       params: { contextId },
-      segments: [
-        QueryKeySegmentEnum.{FEATURE_NAME},
-        QueryKeySegmentEnum.LIST
-      ]
+      segments: [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.LIST]
     })
 }
 ```
@@ -158,19 +170,23 @@ from `@app/core` and never throws, catches, builds an error or branches on `erro
 (`local/service-calls-runner`):
 
 ```typescript
+// apps/{app}/src/services/{Domain}/{domain}.service.ts
 import { runQuery } from '@app/core'
 
 import { {DOMAIN}_FETCH_ERROR } from '@/services/{Domain}/{domain}.constant'
 import type {
-  I{Domain}Dto,
-  IGet{Domain}ListParams
+  IGet{Domain}ListParams,
+  I{Domain}Dto
 } from '@/services/{Domain}/{domain}.type'
 import { request{Domain}List } from '@/services/{Domain}/{domain}Source.helper'
 
-export const get{Domain}List = (
-  params: IGet{Domain}ListParams
-): Promise<I{Domain}Dto[]> =>
-  runQuery({ error: {DOMAIN}_FETCH_ERROR, query: () => request{Domain}List(params) })
+export const get{Domain}List = ({
+  ...params
+}: IGet{Domain}ListParams): Promise<I{Domain}Dto[]> =>
+  runQuery({
+    error: {DOMAIN}_FETCH_ERROR,
+    query: () => request{Domain}List(params)
+  })
 ```
 
 A port that resolves or rejects uses `runCall({ call: () => … })` instead. Each runner takes a
@@ -182,13 +198,14 @@ function that starts the work, never its promise, so a throw before it answers i
 ## Step 4 — Adapter (`<Domain>.adapter.ts`)
 
 ```typescript
+// apps/{app}/src/services/{Domain}/{Domain}.adapter.ts
 import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
 import type {
   I{Domain}Dto,
   I{Domain}ViewModel
 } from '@/services/{Domain}/{domain}.type'
 
-const formatDate = (iso: string): string =>
+const formatDate = ({ iso }: { iso: string }): string =>
   new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
     new Date(iso)
   )
@@ -196,10 +213,10 @@ const formatDate = (iso: string): string =>
 export const adapt{Domain} = ({
   dto
 }: IAppQueryAdapterParams<I{Domain}Dto>): I{Domain}ViewModel => ({
-  id: dto.id,
   contextId: dto.context_id,
   createdAt: new Date(dto.created_at),
-  createdAtDisplay: formatDate(dto.created_at)
+  createdAtDisplay: formatDate({ iso: dto.created_at }),
+  id: dto.id
 })
 
 export const adapt{Domain}s = ({
@@ -216,6 +233,7 @@ Nothing calls an adapter by hand: the hook hands it as the wrapper's `adapter` o
 ## Step 5 — Barrel (`index.ts`)
 
 ```typescript
+// apps/{app}/src/services/{Domain}/index.ts
 export {
   adapt{Domain},
   adapt{Domain}s
@@ -235,11 +253,30 @@ in `src/services/<Domain>/` and is imported as `@/services/<Domain>`; `verify:pa
 ## Step 6 — Hook (`src/screens/<Name>/hooks/use<Name>.hook.ts`)
 
 ```typescript
+// apps/{app}/src/screens/{Name}/hooks/use{Name}.type.ts
+export interface IUse{Name} {
+  contextId: string | undefined
+}
+```
+
+```typescript
+// apps/{app}/src/screens/{Name}/hooks/use{Name}.constant.ts
+import type { I{Domain}ViewModel } from '@/services/{Domain}/{domain}.type'
+
+export const EMPTY_ITEMS: I{Domain}ViewModel[] = []
+```
+
+```typescript
+// apps/{app}/src/screens/{Name}/hooks/use{Name}.hook.ts
 'use client' // web only
+
+import { toDataState } from '@app/ui-contracts'
 
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook' // the same in both apps
 import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 import { useAppQuery } from '@/lib/query/useAppQuery.hook'
+import { EMPTY_ITEMS } from '@/screens/{Name}/hooks/use{Name}.constant'
+import type { IUse{Name} } from '@/screens/{Name}/hooks/use{Name}.type'
 import {
   adapt{Domain},
   adapt{Domain}s,
@@ -248,15 +285,21 @@ import {
 } from '@/services/{Domain}'
 import {
   {DOMAIN}_MUTATION_KEYS,
-  {DOMAIN}_QUERY_KEYS
+  {domain}QueryKeys
 } from '@/services/{Domain}/{domain}.constant'
-
-import type { IUse{Name} } from '@/screens/{Name}/hooks/use{Name}.type' // its params type (code-standards § 3.1)
+import type { ICreate{Domain}Payload } from '@/services/{Domain}/{domain}.type'
 
 export const use{Name} = ({ contextId }: IUse{Name}) => {
-  const query = useAppQuery({
+  const { t } = useAppTranslator()
+  const {
+    data: items = EMPTY_ITEMS,
+    isError,
+    isFetching,
+    isLoading,
+    refetch
+  } = useAppQuery({
     adapter: adapt{Domain}s,
-    key: {DOMAIN}_QUERY_KEYS.list({ contextId }),
+    key: {domain}QueryKeys.list({ contextId }),
     // Held until the context is known: never an id faked as ''
     query:
       contextId === undefined
@@ -264,18 +307,31 @@ export const use{Name} = ({ contextId }: IUse{Name}) => {
         : () => get{Domain}List({ contextId })
   })
 
-  const { t } = useAppTranslator()
-  const mutation = useAppMutation({
+  const { isPending, mutate } = useAppMutation({
     adapter: adapt{Domain},
-    invalidates: [{DOMAIN}_QUERY_KEYS.all],
+    invalidates: [{domain}QueryKeys.all],
     key: {DOMAIN}_MUTATION_KEYS.create,
-    mutation: (payload: ICreate{Domain}Payload) => create{Domain}(payload),
+    mutation: ({ ...payload }: ICreate{Domain}Payload) =>
+      create{Domain}(payload),
     // A failure's toast is its AppError's messageKey (code-standards § 19), and
     // every user-facing string is a catalog message, never a literal (§ 15).
-    successMessage: t('{featureName}.created')
+    successMessage: t({ key: '{featureName}.created' })
   })
 
-  return { mutation, query }
+  const onRetry = () => {
+    void refetch()
+  }
+
+  return {
+    isCreating: isPending,
+    items,
+    onCreate: mutate,
+    state: toDataState({
+      error: { onRetry },
+      isEmpty: items.length === 0,
+      query: { isError, isFetching, isLoading }
+    })
+  }
 }
 ```
 
@@ -290,9 +346,9 @@ succeeds, so a hook never reaches the query client. An option left out keeps the
 default. A control that waits on a keyed mutation reads `useIsAppMutating({ key })`. Each
 hook returns the same result object while none of its fields changed.
 
-A failed query queues no toast (`docs/code-standards.md` § 19): the screen reads
-`isError` and renders `ErrorState`, or wraps the block in `AsyncBoundary`, with the
-query's `refetch` as its retry. Only a mutation's failure is a toast.
+A failed query queues no toast (`docs/code-standards.md` § 19): the hook hands the query's
+`refetch` to `toDataState` as the error's retry, and the block that draws the items renders the
+`state` (`local/data-state-contract`). Only a mutation's failure is a toast.
 
 ---
 
@@ -301,34 +357,39 @@ query's `refetch` as its retry. Only a mutation's failure is a toast.
 ### `{Name}Row.style.ts`
 
 ```typescript
+// apps/web/src/screens/{Name}/components/{Name}Row/{Name}Row.style.ts
 export const {NAME}_ROW = {
   CONTAINER: 'flex items-center gap-3 py-3',
-  TITLE: 'font-body text-body font-medium text-text-primary',
-  META: 'font-body text-caption text-text-tertiary'
+  META: 'font-body text-caption text-text-tertiary',
+  TITLE: 'font-body text-body font-medium text-text-primary'
 } as const
 ```
 
-A screen-local block owns its look, and its values are tokens (`local/style-token-values`); the
-screen's own `<Name>.style.ts` only positions (`AGENTS.md` § Styling lives in the components).
-Reach for `ui/Text` before writing a text recipe a second screen will want.
+A screen-local block owns its look, and its values are tokens (`local/style-token-values`); a
+screen's own `<Name>.style.ts`, when it has one, only positions (`AGENTS.md` § Styling lives in
+the components). Reach for `ui/Text` before writing a text recipe a second screen will want.
 
-### `{Name}Row.component.tsx`
+### `{Name}Row.type.ts`
 
 ```typescript
+// apps/{app}/src/screens/{Name}/components/{Name}Row/{Name}Row.type.ts
 import type { I{Domain}ViewModel } from '@/services/{Domain}/{domain}.type'
-import { {NAME}_ROW } from './{Name}Row.style'
 
 export interface I{Name}Row {
   item: I{Domain}ViewModel
   onPress?: () => void
 }
+```
+
+### `{Name}Row.component.tsx`
+
+```tsx
+// apps/web/src/screens/{Name}/components/{Name}Row/{Name}Row.component.tsx
+import { {NAME}_ROW } from '@/screens/{Name}/components/{Name}Row/{Name}Row.style'
+import type { I{Name}Row } from '@/screens/{Name}/components/{Name}Row/{Name}Row.type'
 
 export const {Name}Row = ({ item, onPress }: I{Name}Row) => (
-  <button
-    className={NAME}_ROW.CONTAINER}
-    onClick={onPress}
-    type="button"
-  >
+  <button className={{NAME}_ROW.CONTAINER} onClick={onPress} type="button">
     <span className={{NAME}_ROW.TITLE}>{item.id}</span>
     <span className={{NAME}_ROW.META}>{item.createdAtDisplay}</span>
   </button>
@@ -339,34 +400,44 @@ export const {Name}Row = ({ item, onPress }: I{Name}Row) => (
 
 ## Step 8 — Screen (`src/screens/<Name>/<Name>.screen.tsx`)
 
+The `screen` skill, Step 0, picks the template; a screen that is one list renders
+`ScreenTemplate.List`, which draws the data state under its header:
+
 ```typescript
-'use client' // web only
-
-import { {Name}Row } from './components/{Name}Row'
-import { use{Name} } from './hooks/use{Name}.hook'
-import { {NAME}_SCREEN } from './{Name}.style'
-
-export interface I{Name}Screen {
+// apps/{app}/src/screens/{Name}/models/{Name}.type.ts
+export interface I{Name}ScreenProps {
   /** From the route or the session; absent until it is known. */
   contextId?: string
 }
+```
 
-export const {Name}Screen = ({ contextId }: I{Name}Screen) => {
-  const { query } = use{Name}({ contextId })
-  const { data, isError, isLoading } = query
+```tsx
+// apps/{app}/src/screens/{Name}/{Name}.screen.tsx
+'use client' // web only
 
-  if (isLoading) return <LoadingState />
-  if (isError) return <ErrorState message="Could not load {domain} data." />
-  if (!data?.length) return <EmptyState />
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+import { {Name}Row } from '@/screens/{Name}/components/{Name}Row'
+import { use{Name} } from '@/screens/{Name}/hooks/use{Name}.hook'
+import type { I{Name}ScreenProps } from '@/screens/{Name}/models/{Name}.type'
+import * as ScreenTemplate from '@/templates/ScreenTemplate'
+
+export const {Name}Screen = ({ contextId }: I{Name}ScreenProps) => {
+  const { t } = useAppTranslator()
+  const { items, state } = use{Name}({ contextId })
 
   return (
-    <main className={{NAME}_SCREEN.CONTAINER}>
-      <section aria-label="{Domain} list" className={{NAME}_SCREEN.LIST}>
-        {data.map((item) => (
-          <{Name}Row item={item} key={item.id} />
-        ))}
-      </section>
-    </main>
+    <ScreenTemplate.Root>
+      <ScreenTemplate.Header
+        backLabel={t({ key: 'common.back' })}
+        title={t({ key: '{featureName}.title' })}
+      />
+      <ScreenTemplate.List
+        items={items}
+        keyOf={({ id }) => id}
+        renderItem={(item) => <{Name}Row item={item} />}
+        state={state}
+      />
+    </ScreenTemplate.Root>
   )
 }
 ```
@@ -377,7 +448,8 @@ export const {Name}Screen = ({ contextId }: I{Name}Screen) => {
 
 **Next.js** (`src/app/{route}/page.tsx`):
 
-```typescript
+```tsx
+// apps/web/src/app/{route}/page.tsx
 import { {Name}Screen } from '@/screens/{Name}'
 
 const {Name}Page = () => <{Name}Screen />
@@ -385,9 +457,11 @@ const {Name}Page = () => <{Name}Screen />
 export default {Name}Page
 ```
 
-**Expo Router** (`app/(tabs)/{route}.tsx`):
+**Expo Router** (`src/app/{route}.tsx`, inside a group folder such as `(tabs)/` when the route
+belongs to one):
 
-```typescript
+```tsx
+// apps/mobile/src/app/{route}.tsx
 import { {Name}Screen } from '@/screens/{Name}'
 
 const {Name}Route = () => <{Name}Screen />

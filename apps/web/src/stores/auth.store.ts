@@ -1,23 +1,18 @@
 import type { IAuthSession } from '@app/core'
 
+import type { AuthStatusType, IAuthState } from '@/constants/auth.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
 
-export type AuthStatusType =
-  | 'authenticated'
-  | 'loading'
-  | 'unauthenticated'
-
-interface IAuthState {
-  reset: () => void
-  session: IAuthSession | null
-  setSession: (session: IAuthSession | null) => void
-  setStatus: (status: AuthStatusType) => void
-  status: AuthStatusType
-}
-
-export const selectSession = (s: IAuthState): IAuthSession | null =>
-  s.session
-export const selectAuthStatus = (s: IAuthState): AuthStatusType => s.status
+export const selectSession = ({
+  state
+}: {
+  state: IAuthState
+}): IAuthSession | null => state.session
+export const selectAuthStatus = ({
+  state
+}: {
+  state: IAuthState
+}): AuthStatusType => state.status
 
 export const useAuthStore = createAppStore<IAuthState>({
   initializer: ({ set }) => ({
@@ -25,10 +20,10 @@ export const useAuthStore = createAppStore<IAuthState>({
       set({ session: null, status: 'unauthenticated' })
     },
     session: null,
-    setSession(session) {
+    setSession({ session }) {
       set({ session })
     },
-    setStatus(status) {
+    setStatus({ status }) {
       set({ status })
     },
     status: 'loading'
@@ -38,7 +33,9 @@ export const useAuthStore = createAppStore<IAuthState>({
 // useShallow keeps the same object while the session and the status are
 // unchanged: a selector that builds a new object on every read never settles.
 export const useSession = () =>
-  useAuthStore.useShallow((s) => ({
-    session: s.session,
-    status: s.status
-  }))
+  useAuthStore.useShallow({
+    select: ({ state }) => ({
+      session: state.session,
+      status: state.status
+    })
+  })

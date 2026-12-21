@@ -20,7 +20,7 @@ import { test } from 'node:test'
 import { bashScript, PARSE_BUDGET } from './bash.mjs'
 import { bashForce } from './command.mjs'
 
-for (const [command, option, program] of [
+;[
   ['git push "--force"', '--force', 'git push'],
   ["git push '-f' origin main", '-f', 'git push'],
   ['git status && git push -f', '-f', 'git push'],
@@ -131,13 +131,13 @@ for (const [command, option, program] of [
   // A failure swallowed by an exit that reports success.
   ['pnpm lint || exit 0', '|| exit 0', 'pnpm'],
   ['npm test || return 0', '|| return 0', 'npm']
-]) {
+].forEach(([command, option, program]) => {
   test(`\`${command}\` passes a force option`, () => {
     assert.deepEqual(bashForce({ command }), { option, program })
   })
-}
+})
 
-for (const command of [
+;[
   'git commit -m "never use --force here"',
   "git commit -m 'git push -f is refused'",
   'git commit -m "$(cat <<\'EOF\'\nfix: no --force\nEOF\n)"',
@@ -195,11 +195,11 @@ for (const command of [
   'a=(\n  one # the first\n  two\n); echo "${a[1]}"',
   '[[ $x == @("a)"|b) ]] && echo y',
   '[[ $l =~ "\\"" ]] && echo ok'
-]) {
+].forEach((command) => {
   test(`\`${command}\` passes no force option`, () => {
     assert.equal(bashForce({ command }), undefined)
   })
-}
+})
 
 // The raw words of each simple command of a script, as one string each.
 const commandsOf = ({ script }) =>
@@ -216,27 +216,27 @@ test('past a line bash cannot parse, the script is the longest prefix of whole l
 })
 
 // The reader errors bash raises on a lone line too, so nothing on it runs.
-for (const command of ['a "x', 'git push --force `x', 'git push -f )']) {
+;['a "x', 'git push --force `x', 'git push -f )'].forEach((command) => {
   test(`one line bash refuses too leaves no script: ${command}`, () => {
     assert.deepEqual(bashScript({ command }), { script: [] })
   })
-}
+})
 
 // Every other reader error is one bash may not raise: unreadable, which the
 // hook refuses. Bash runs a here-doc that never ends, to the end of input.
-for (const [command, problem] of [
+;[
   ['git push --force <<EOF', /an unterminated here-doc/u],
   ['ls apps/(group)/x.tsx', /an unexpected parenthesis/u],
   ['echo $(ls', /an unterminated \$\( or \(/u],
   ['rm -rf dist\ncase x in a', /a case/u],
   ['echo >', /with no target/u]
-]) {
+].forEach(([command, problem]) => {
   test(`a reader error bash may not raise is unreadable: ${JSON.stringify(command)}`, () => {
     const read = bashScript({ command })
     assert.equal(read.script, undefined)
     assert.match(read.unreadable ?? '', problem)
   })
-}
+})
 
 test("nesting past the tokenizer's cap is unreadable", () => {
   const read = bashScript({
@@ -291,9 +291,9 @@ test("husky's own prepare script is no agent command: pnpm runs it, and it spawn
     readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')
   )
   assert.equal(scripts.prepare, 'husky')
-  for (const command of ['pnpm install', 'pnpm run prepare', scripts.prepare]) {
+  ;['pnpm install', 'pnpm run prepare', scripts.prepare].forEach((command) => {
     assert.equal(bashForce({ command }), undefined, command)
-  }
+  })
   assert.deepEqual(
     bashForce({ command: 'git config core.hooksPath .husky/_' }),
     { option: 'core.hooksPath', program: 'git config' }

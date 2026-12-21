@@ -22,8 +22,7 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import tseslint from 'typescript-eslint'
@@ -38,14 +37,16 @@ import {
 } from '../eslint-local-rules/style-positioning.detect.mjs'
 import { listApps } from './eslint-config.detect.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
+import {
+  FINDING_KIND,
+  REPO_ROOT,
+  SKIPPED_DIRS,
+  SOURCE_FOLDER
+} from './verify-allowlist-freshness.constant.mjs'
+export { FINDING_KIND } from './verify-allowlist-freshness.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-
-const SOURCE_FOLDER = 'src'
-const SKIPPED_DIRS = new Set(['node_modules', '.expo', '.next'])
-
-export const RULES = Object.freeze({
+// What each styling rule reads and reports, by its name.
+const styleRules = Object.freeze({
   [STYLE_RULE.POSITIONS_ONLY]: {
     collect: collectPositioningViolations,
     scopeOf: positionsOnlyScope
@@ -54,13 +55,6 @@ export const RULES = Object.freeze({
     collect: collectTokenValueViolations,
     scopeOf: tokenValuesScope
   }
-})
-
-export const FINDING_KIND = Object.freeze({
-  duplicate: 'duplicate',
-  malformed: 'malformed',
-  stale: 'stale',
-  unlisted: 'unlisted'
 })
 
 // The app sources both rules read: the TypeScript files under the src/ of
@@ -101,13 +95,14 @@ const parse = ({ path, root }) =>
 // One row per file and rule that breaks it: `{ count, path, rule }`.
 const collectViolations = ({ paths, root }) =>
   paths.flatMap((path) => {
-    const rules = Object.entries(RULES).filter(([, { scopeOf }]) =>
-      scopeOf(path)
+    const rules = Object.entries(styleRules).filter(([, { scopeOf }]) =>
+      scopeOf({ filename: path })
     )
     if (rules.length === 0) return []
     const program = parse({ path, root })
     return rules.flatMap(([rule, { collect, scopeOf }]) => {
-      const count = collect({ kind: scopeOf(path).kind, program }).length
+      const { kind } = scopeOf({ filename: path })
+      const count = collect({ kind, program }).length
       return count > 0 ? [{ count, path, rule }] : []
     })
   })
@@ -131,16 +126,16 @@ export const collectContext = ({ root }) => {
   }
 }
 
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
+const isText = ({ value }) => typeof value === 'string' && value.trim() !== ''
 
-const entryProblem = (entry) => {
+const entryProblem = ({ entry }) => {
   if (entry === null || typeof entry !== 'object')
     return 'is not an object'
-  if (!isText(entry.path)) return 'has no path'
-  if (!Object.hasOwn(RULES, entry.rule)) {
-    return `names the rule ${JSON.stringify(entry.rule)}, which is neither ${Object.keys(RULES).join(' nor ')}`
+  if (!isText({ value: entry.path })) return 'has no path'
+  if (!Object.hasOwn(styleRules, entry.rule)) {
+    return `names the rule ${JSON.stringify(entry.rule)}, which is neither ${Object.keys(styleRules).join(' nor ')}`
   }
-  if (!isText(entry.reason)) {
+  if (!isText({ value: entry.reason })) {
     return 'has no reason: an entry says why its value cannot move'
   }
   return null
@@ -159,7 +154,7 @@ const findingsOfList = ({ entries }) => {
   }
   const seen = new Set()
   return entries.flatMap((entry, index) => {
-    const problem = entryProblem(entry)
+    const problem = entryProblem({ entry })
     if (problem) {
       return [
         {
@@ -196,7 +191,7 @@ export const gate = defineGate({
   run: ({ entries, violations }) => {
     const listProblems = findingsOfList({ entries })
     if (!Array.isArray(entries)) return listProblems
-    const valid = entries.filter((entry) => entryProblem(entry) === null)
+    const valid = entries.filter((entry) => entryProblem({ entry }) === null)
     const listed = new Set(valid.map(keyOf))
     const violating = new Set(violations.map(keyOf))
     return [

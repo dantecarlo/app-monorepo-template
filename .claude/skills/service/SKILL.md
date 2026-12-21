@@ -73,13 +73,24 @@ src/services/
 
 ---
 
+Each code block below is one whole file that passes the lint rules; its first line is the file's
+path, and stays out of the file.
+
 ## Step 1 — Constants: the error descriptor and the query keys (`<domain>.constant.ts`)
 
 ```typescript
+// apps/{app}/src/services/{Domain}/{domain}.constant.ts
 import type { RunQueryErrorDescriptorType } from '@app/core'
 
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
+import type {
+  I{Domain}DetailKeyParams,
+  I{Domain}Dto,
+  I{Domain}ListKeyParams
+} from '@/services/{Domain}/{domain}.type'
+
+export const {DOMAIN}_API_URL = 'http://localhost:3000/api/{domain}'
 
 // The AppError a failed read becomes, and its catalog message.
 export const {DOMAIN}_FETCH_ERROR = {
@@ -87,40 +98,27 @@ export const {DOMAIN}_FETCH_ERROR = {
   messageKey: '{featureName}.error.fetch'
 } as const satisfies RunQueryErrorDescriptorType
 
-export interface I{Domain}ListKeyParams {
-  contextId: string
-}
-
-export interface I{Domain}DetailKeyParams {
-  id: string
-}
+// The data of a failed request's answer.
+export const NO_{DOMAIN}S: I{Domain}Dto[] = []
 
 export const {DOMAIN}_MUTATION_KEYS = {
   create: toQueryKey({
-    segments: [
-      QueryKeySegmentEnum.{FEATURE_NAME},
-      QueryKeySegmentEnum.CREATE
-    ]
+    segments: [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.CREATE]
   })
 }
 
-export const {DOMAIN}_QUERY_KEYS = {
+// It holds functions, so it is behaviour and takes a camelCase name (§ 4)
+export const {domain}QueryKeys = {
   all: toQueryKey({ segments: [QueryKeySegmentEnum.{FEATURE_NAME}] }),
   detail: ({ id }: I{Domain}DetailKeyParams) =>
     toQueryKey({
       params: { id },
-      segments: [
-        QueryKeySegmentEnum.{FEATURE_NAME},
-        QueryKeySegmentEnum.DETAIL
-      ]
+      segments: [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.DETAIL]
     }),
   list: ({ contextId }: I{Domain}ListKeyParams) =>
     toQueryKey({
       params: { contextId },
-      segments: [
-        QueryKeySegmentEnum.{FEATURE_NAME},
-        QueryKeySegmentEnum.LIST
-      ]
+      segments: [QueryKeySegmentEnum.{FEATURE_NAME}, QueryKeySegmentEnum.LIST]
     })
 }
 ```
@@ -129,7 +127,7 @@ The `messageKey` must exist in every i18n catalog (a failure reaches the user as
 message, `docs/code-standards.md` § 19).
 
 A domain owns its keys here, never in a central registry. Add the domain's segment as a member
-of `QueryKeySegmentEnum` in `src/lib/query/queryKeys.constant.ts`, the registry of the words a
+of `QueryKeySegmentEnum` in `src/lib/query/queryKeys.type.ts`, the registry of the words a
 key is built from. When a query fails, the query client reports its key through
 `sanitizeQueryKey` from `@app/core`, which keeps only the values of that enum: an id, a search
 text or a hand-written segment missing from the enum shows up as `[redacted]`. Never pass a live
@@ -145,24 +143,39 @@ them all.
 ## Step 2 — Types (`<domain>.type.ts`)
 
 ```typescript
+// apps/{app}/src/services/{Domain}/{domain}.type.ts
 // Raw DTO — shape as it arrives from the API / DB (snake_case matching wire format)
 export interface I{Domain}Dto {
-  id: string
   created_at: string
+  id: string
   // ... exact API fields
 }
 
 // Domain model — UI-ready, computed, formatted (camelCase)
 export interface I{Domain}ViewModel {
-  id: string
   createdAt: Date
   createdAtDisplay: string
+  id: string
   // ...
 }
 
+// Service params
 export interface IGet{Domain}ListParams {
   contextId: string
   limit?: number
+}
+
+export interface ICreate{Domain}Payload {
+  contextId: string
+}
+
+// Query key params
+export interface I{Domain}DetailKeyParams {
+  id: string
+}
+
+export interface I{Domain}ListKeyParams {
+  contextId: string | undefined
 }
 ```
 
@@ -185,15 +198,19 @@ With the `supabase` capability, that adapter lives in `packages/supabase`.
 <!-- endregion supabase -->
 
 ```typescript
+// apps/{app}/src/services/{Domain}/{domain}Source.helper.ts
 import type { IQueryAnswer } from '@app/core'
 
-import { {DOMAIN}_API_URL, NO_{DOMAIN}S } from '@/services/{Domain}/{domain}.constant'
+import {
+  {DOMAIN}_API_URL,
+  NO_{DOMAIN}S
+} from '@/services/{Domain}/{domain}.constant'
 import type {
-  I{Domain}Dto,
-  IGet{Domain}ListParams
+  IGet{Domain}ListParams,
+  I{Domain}Dto
 } from '@/services/{Domain}/{domain}.type'
 
-/** The {resource} endpoint's answer: its data, or the status of a response that is not OK. */
+/** The endpoint's answer: its data, or the status of a response that is not OK. */
 export const request{Domain}List = async ({
   contextId
 }: IGet{Domain}ListParams): Promise<IQueryAnswer<I{Domain}Dto[]>> => {
@@ -208,25 +225,41 @@ export const request{Domain}List = async ({
 The service is one runner call, from `@app/core`:
 
 ```typescript
-import { runCall, runQuery } from '@app/core'
+// apps/{app}/src/services/{Domain}/{domain}.service.ts
+import { runQuery } from '@app/core'
 
 import { {DOMAIN}_FETCH_ERROR } from '@/services/{Domain}/{domain}.constant'
 import type {
-  I{Domain}Dto,
-  IGet{Domain}ListParams
+  IGet{Domain}ListParams,
+  I{Domain}Dto
 } from '@/services/{Domain}/{domain}.type'
 import { request{Domain}List } from '@/services/{Domain}/{domain}Source.helper'
 
 // A source that answers { data, error }: runQuery
-export const get{Domain}List = (
-  params: IGet{Domain}ListParams
-): Promise<I{Domain}Dto[]> =>
-  runQuery({ error: {DOMAIN}_FETCH_ERROR, query: () => request{Domain}List(params) })
+export const get{Domain}List = ({
+  ...params
+}: IGet{Domain}ListParams): Promise<I{Domain}Dto[]> =>
+  runQuery({
+    error: {DOMAIN}_FETCH_ERROR,
+    query: () => request{Domain}List(params)
+  })
+```
 
-// A port that resolves or rejects: runCall
-export const signInWithPassword = (
-  credentials: ISignInWithPasswordParams
-): Promise<IAuthSession> =>
+A port that resolves or rejects goes through `runCall` instead, as the auth service does:
+
+```typescript
+// apps/{app}/src/services/Auth/auth.service.ts
+import {
+  type IAuthSession,
+  type ISignInWithPasswordParams,
+  runCall
+} from '@app/core'
+
+import { getAuthGateway } from '@/lib/auth/authGateway.adapter'
+
+export const signInWithPassword = ({
+  ...credentials
+}: ISignInWithPasswordParams): Promise<IAuthSession> =>
   runCall({ call: () => getAuthGateway().signIn(credentials) })
 ```
 
@@ -246,6 +279,7 @@ Rules:
 ## Step 4 — Adapter (`<Domain>.adapter.ts`)
 
 ```typescript
+// apps/{app}/src/services/{Domain}/{Domain}.adapter.ts
 import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
 import type {
   I{Domain}Dto,
@@ -253,15 +287,17 @@ import type {
 } from '@/services/{Domain}/{domain}.type'
 
 // Private helpers — pure, locale-aware formatting
-const formatDate = (iso: string): string =>
-  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(new Date(iso))
+const formatDate = ({ iso }: { iso: string }): string =>
+  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
+    new Date(iso)
+  )
 
 export const adapt{Domain} = ({
   dto
 }: IAppQueryAdapterParams<I{Domain}Dto>): I{Domain}ViewModel => ({
-  id: dto.id,
   createdAt: new Date(dto.created_at),
-  createdAtDisplay: formatDate(dto.created_at)
+  createdAtDisplay: formatDate({ iso: dto.created_at }),
+  id: dto.id
   // map every field
 })
 
@@ -284,7 +320,11 @@ Rules:
 ## Step 5 — Barrel (`index.ts`)
 
 ```typescript
-export { adapt{Domain}, adapt{Domain}s } from '@/services/{Domain}/{Domain}.adapter'
+// apps/{app}/src/services/{Domain}/index.ts
+export {
+  adapt{Domain},
+  adapt{Domain}s
+} from '@/services/{Domain}/{Domain}.adapter'
 export { get{Domain}List } from '@/services/{Domain}/{domain}.service'
 ```
 
@@ -299,38 +339,49 @@ constants, types, or test utilities from the barrel: a hook imports the keys fro
 ## Step 6 — Query Hook (`use{Domain}List.hook.ts` — in screen hooks/ or shared hooks/)
 
 ```typescript
+// apps/{app}/src/screens/{Screen}/hooks/use{Domain}List.hook.ts
+'use client' // web only
+
+import { useAppQuery } from '@/lib/query/useAppQuery.hook'
+import type { IUse{Domain}List } from '@/screens/{Screen}/hooks/use{Domain}List.type' // its params type (code-standards § 3.1)
+import { adapt{Domain}s, get{Domain}List } from '@/services/{Domain}'
+import { {domain}QueryKeys } from '@/services/{Domain}/{domain}.constant'
+
+// Query (read)
+export const use{Domain}List = ({ contextId }: IUse{Domain}List) =>
+  useAppQuery({
+    adapter: adapt{Domain}s,
+    key: {domain}QueryKeys.list({ contextId }),
+    query: () => get{Domain}List({ contextId })
+  })
+```
+
+```typescript
+// apps/{app}/src/screens/{Screen}/hooks/useCreate{Domain}.hook.ts
 'use client' // web only
 
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook' // the same in both apps
 import { useAppMutation } from '@/lib/query/useAppMutation.hook'
-import { useAppQuery } from '@/lib/query/useAppQuery.hook'
-import { adapt{Domain}, adapt{Domain}s, create{Domain}, get{Domain}List }
-  from '@/services/{Domain}'
+import { adapt{Domain}, create{Domain} } from '@/services/{Domain}'
 import {
   {DOMAIN}_MUTATION_KEYS,
-  {DOMAIN}_QUERY_KEYS
+  {domain}QueryKeys
 } from '@/services/{Domain}/{domain}.constant'
-import type { IUse{Domain}List } from '@/screens/{Screen}/hooks/use{Domain}List.type'
-
-// Query (read); its params type lives in use{Domain}List.type.ts (code-standards § 3.1)
-export const use{Domain}List = ({ contextId }: IUse{Domain}List) =>
-  useAppQuery({
-    adapter: adapt{Domain}s,
-    key: {DOMAIN}_QUERY_KEYS.list({ contextId }),
-    query: () => get{Domain}List({ contextId })
-  })
+import type { ICreate{Domain}Payload } from '@/services/{Domain}/{domain}.type'
 
 // Mutation (write)
 export const useCreate{Domain} = () => {
   const { t } = useAppTranslator()
+
   return useAppMutation({
     adapter: adapt{Domain},
-    invalidates: [{DOMAIN}_QUERY_KEYS.all],
+    invalidates: [{domain}QueryKeys.all],
     key: {DOMAIN}_MUTATION_KEYS.create,
-    mutation: (payload: ICreate{Domain}Payload) => create{Domain}(payload),
+    mutation: ({ ...payload }: ICreate{Domain}Payload) =>
+      create{Domain}(payload),
     // A failure's toast is its AppError's messageKey (code-standards § 19), and
     // every user-facing string is a catalog message, never a literal (§ 15).
-    successMessage: t('{featureName}.created')
+    successMessage: t({ key: '{featureName}.created' })
   })
 }
 ```
@@ -375,4 +426,4 @@ A test of a hook or a screen that runs queries renders it inside `createQueryWra
 | Access Supabase only via port/adapter         | Import Supabase SDK directly in features   |
 | Export service + adapter only from barrel     | Export constants or tests from the barrel  |
 | Write key segments from `QueryKeySegmentEnum` | Wrap a live key in `sanitizeQueryKey`      |
-| Set a `'use cache'` service's life and tags with `applyCachePolicy({ life: CacheLifeEnum.MINUTES, tags })` of `@/lib/cache` (web), and mock `@/lib/cache` in its test | Call `cacheLife` or `cacheTag` of `next/cache` |
+| Set a `'use cache'` service's life and tags with `applyCachePolicy({ life: CACHE_LIFE.MINUTES, tags })` of `@/lib/cache` (web), and mock `@/lib/cache` in its test | Call `cacheLife` or `cacheTag` of `next/cache` |

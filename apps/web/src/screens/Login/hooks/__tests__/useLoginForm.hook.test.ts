@@ -10,7 +10,7 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   useAppTranslator: () => ({
     has: () => false,
     locale: 'en',
-    t: (key: string) => key
+    t: ({ key }: { key: string }) => key
   })
 }))
 
@@ -27,19 +27,21 @@ import { createQueryWrapper } from '@/test/query.helper'
 import { act, renderHook, waitFor } from '@/test/test.helper'
 
 const VALID_EMAIL = 'user@example.com'
-const VALID_PASSWORD = 'a'.repeat(LOGIN_MIN_PASSWORD_LENGTH)
+const validPassword = 'a'.repeat(LOGIN_MIN_PASSWORD_LENGTH)
 
 const renderForm = () =>
   renderHook(() => useLoginForm(), { wrapper: createQueryWrapper() })
 
-const fillValid = (result: {
-  current: ReturnType<typeof useLoginForm>
+const fillValid = ({
+  result
+}: {
+  result: { current: ReturnType<typeof useLoginForm> }
 }) => {
   act(() => {
     result.current.onEmailChange(VALID_EMAIL)
   })
   act(() => {
-    result.current.onPasswordChange(VALID_PASSWORD)
+    result.current.onPasswordChange(validPassword)
   })
 }
 
@@ -71,6 +73,22 @@ describe('useLoginForm', () => {
     expect(result.current.values.password).toBe('secret-pass')
   })
 
+  // A password manager fills both fields before the form renders again.
+  test('keeps both fields when both change before a render', () => {
+    const { result } = renderForm()
+    const { onEmailChange, onPasswordChange } = result.current
+
+    act(() => {
+      onEmailChange(VALID_EMAIL)
+      onPasswordChange(validPassword)
+    })
+
+    expect(result.current.values).toEqual({
+      email: VALID_EMAIL,
+      password: validPassword
+    })
+  })
+
   test('reports field error keys for an invalid submit', () => {
     const { result } = renderForm()
 
@@ -85,7 +103,7 @@ describe('useLoginForm', () => {
 
   test('sends the values to the sign-in on a valid submit and clears errors', async () => {
     const { result } = renderForm()
-    fillValid(result)
+    fillValid({ result })
 
     act(() => {
       result.current.onSubmit()
@@ -96,7 +114,7 @@ describe('useLoginForm', () => {
     expect(mockSignIn).toHaveBeenCalledOnce()
     expect(mockSignIn).toHaveBeenCalledWith({
       email: VALID_EMAIL,
-      password: VALID_PASSWORD
+      password: validPassword
     })
   })
 

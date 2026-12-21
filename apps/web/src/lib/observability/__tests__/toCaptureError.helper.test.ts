@@ -10,7 +10,7 @@ test('forwards error and context to captureError', () => {
   const error = new Error('test')
   const ctx = { queryKey: ['items'], source: 'queryCache' }
 
-  handler(error, ctx)
+  handler({ ctx, error })
 
   expect(captureError).toHaveBeenCalledOnce()
   expect(captureError).toHaveBeenCalledWith({ context: ctx, error })
@@ -21,7 +21,10 @@ test('works with only source in context (no queryKey)', () => {
   const obs: IObservabilityPort = { captureError }
   const handler = toCaptureError({ observability: obs })
 
-  handler(new Error('mutation'), { source: 'mutationCache' })
+  handler({
+    ctx: { source: 'mutationCache' },
+    error: new Error('mutation')
+  })
 
   expect(captureError).toHaveBeenCalledWith({
     context: { source: 'mutationCache' },

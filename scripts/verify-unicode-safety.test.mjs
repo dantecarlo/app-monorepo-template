@@ -64,7 +64,7 @@ const BYTE_ORDER_MARK = 0xfeff
 const NUL = '\u0000'
 
 // A family emoji, built from three people and the joiners between them.
-const FAMILY = ['\u{1F468}', '\u{1F469}', '\u{1F467}'].join(
+const family = ['\u{1F468}', '\u{1F469}', '\u{1F467}'].join(
   String.fromCodePoint(JOINER)
 )
 
@@ -81,13 +81,13 @@ const lineWith = ({ codePoint }) =>
 
 const filesOf =
   ({ files }) =>
-  () => ({
+  ({
     files: Object.entries(files).map(([path, text]) => ({ path, text }))
   })
 
-export const CASES = [
+export const cases = [
   {
-    context: filesOf({
+    context: () => filesOf({
       files: {
         [DOC]: '# Notes\n\nAccented letters stay: caf\u{E9}, \u{FC}ber.\n',
         'docs/cjk.md': '\u{6F22}\u{5B57} and \u{1F600}, with no joiner.\n'
@@ -97,50 +97,50 @@ export const CASES = [
     name: 'text that holds only visible characters passes'
   },
   ...REFUSED.map((codePoint) => ({
-    context: filesOf({ files: { [DOC]: lineWith({ codePoint }) } }),
+    context: () => filesOf({ files: { [DOC]: lineWith({ codePoint }) } }),
     expected: 1,
     name: `a line that holds ${nameOf({ codePoint })} is refused`
   })),
   ...OUTSIDE.map((codePoint) => ({
-    context: filesOf({ files: { [DOC]: lineWith({ codePoint }) } }),
+    context: () => filesOf({ files: { [DOC]: lineWith({ codePoint }) } }),
     expected: 0,
     name: `a line that holds ${nameOf({ codePoint })}, outside every refused range, passes`
   })),
   {
-    context: filesOf({ files: { [CATALOG]: `{ "family": "${FAMILY}" }\n` } }),
+    context: () => filesOf({ files: { [CATALOG]: `{ "family": "${family}" }\n` } }),
     expected: 0,
     name: 'the emoji joiner inside a translation catalog passes'
   },
   {
-    context: filesOf({
-      files: { [NESTED_CATALOG]: `{ "family": "${FAMILY}" }\n` }
+    context: () => filesOf({
+      files: { [NESTED_CATALOG]: `{ "family": "${family}" }\n` }
     }),
     expected: 0,
     name: 'the emoji joiner in a folder under the translation catalogs passes'
   },
   {
-    context: filesOf({
+    context: () => filesOf({
       files: { [CATALOG]: lineWith({ codePoint: ZERO_WIDTH_SPACE }) }
     }),
     expected: 1,
     name: 'a zero-width space inside a translation catalog is refused'
   },
   {
-    context: filesOf({
-      files: { [I18N_SOURCE]: `export const FAMILY = '${FAMILY}'\n` }
+    context: () => filesOf({
+      files: { [I18N_SOURCE]: `export const FAMILY = '${family}'\n` }
     }),
     expected: 2,
     name: 'the emoji joiner in the i18n package outside its catalogs is refused'
   },
   {
-    context: filesOf({
-      files: { [OTHER_LOCALES]: `{ "family": "${FAMILY}" }\n` }
+    context: () => filesOf({
+      files: { [OTHER_LOCALES]: `{ "family": "${family}" }\n` }
     }),
     expected: 2,
     name: 'the emoji joiner in a locales folder of another package is refused'
   },
   {
-    context: filesOf({
+    context: () => filesOf({
       files: {
         [DOC]: [
           lineWith({ codePoint: ZERO_WIDTH_SPACE }),
@@ -205,7 +205,7 @@ const checks = [
         '# Notes',
         `a\u{1F600}b${charOf({ codePoint: RIGHT_TO_LEFT_OVERRIDE })}c`
       ].join('\r\n')
-      const [finding] = gate.run(filesOf({ files: { [DOC]: text } })())
+      const [finding] = gate.run(filesOf({ files: { [DOC]: text } }))
       assert.match(finding.detail, /^docs\/notes\.md:2:4: U\+202E\b/u)
     }
   },
@@ -213,7 +213,7 @@ const checks = [
     name: 'a tag character is named by its full code point',
     run: () => {
       const [finding] = gate.run(
-        filesOf({ files: { [DOC]: lineWith({ codePoint: 0xe0041 }) } })()
+        filesOf({ files: { [DOC]: lineWith({ codePoint: 0xe0041 }) } })
       )
       assert.match(finding.detail, /^docs\/notes\.md:1:14: U\+E0041\b/u)
     }
@@ -221,7 +221,7 @@ const checks = [
   {
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
-      const failures = runCases({ cases: CASES, gate: blindGate({ gate }) })
+      const failures = runCases({ cases, gate: blindGate({ gate }) })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
     }
   },
@@ -328,4 +328,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

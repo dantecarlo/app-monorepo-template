@@ -31,7 +31,7 @@ const queryClient = createQueryClient({
 const RootLayout = () => {
   const { contentStyle, statusBarStyle, themeStyle } = useRootTheme()
   const { isReady } = useAppBootstrap()
-  const addToast = useToastStore(selectAddToast)
+  const addToast = useToastStore({ select: selectAddToast })
 
   if (!isReady) {
     return null

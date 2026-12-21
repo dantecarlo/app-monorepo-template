@@ -1,19 +1,14 @@
+import type {
+  IFindMigrationOrderViolationsParams,
+  IMigrationCode
+} from '#src/findMigrationOrderViolations.type'
 import {
   PUBLIC_OBJECT_CREATE_PATTERN,
   PUBLIC_OBJECT_REFERENCE_PATTERN,
   PUBLIC_SCHEMA_PREFIX
 } from '#src/migrationOrder.constant'
 import { toSqlCode } from '#src/sqlCode.helper'
-import type { IMigrationOrderViolation, ISqlFile } from '#src/sqlFile.type'
-
-interface IFindMigrationOrderViolationsParams {
-  migrations: ISqlFile[]
-}
-
-interface IMigrationCode {
-  code: string
-  name: string
-}
+import type { IMigrationOrderViolation } from '#src/sqlFile.type'
 
 const namesMatching = ({
   code,

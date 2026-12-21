@@ -1,8 +1,11 @@
-import type { HTMLAttributes } from 'react'
+import type { ReactNode } from 'react'
 
-import type { ChipVariantType } from '@/components/ui/Chip/Chip.constant'
+import type { CHIP_VARIANT_VARIANTS } from '@/components/ui/Chip/Chip.constant'
 
-export interface IChipProps extends HTMLAttributes<HTMLSpanElement> {
+export type ChipVariantType = (typeof CHIP_VARIANT_VARIANTS)[number]
+
+export interface IChipProps {
+  children?: ReactNode
   variant?: ChipVariantType
   /** Renders a 7px status dot before the label (use with variant="success") */
   withDot?: boolean

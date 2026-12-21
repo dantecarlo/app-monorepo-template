@@ -21,7 +21,7 @@ import {
   targetFinding
 } from './shell.findings.mjs'
 
-const HOST = {
+const host = {
   isCheckout: ({ dir }) => dir.toLowerCase() === 'c:/work/repo',
   ownRoot: 'C:\\work\\repo',
   scratchRoots: ['/tmp'],
@@ -30,7 +30,7 @@ const HOST = {
 
 test('strongestOf returns the first deny at once, else the first ask, else the first opaque', () => {
   const judged = []
-  const judge = (level) => {
+  const judge = ({ item: level }) => {
     judged.push(level)
     return level === undefined ? undefined : { level }
   }
@@ -41,7 +41,7 @@ test('strongestOf returns the first deny at once, else the first ask, else the f
   assert.deepEqual(judged, ['opaque', 'ask', 'deny'])
   const ask = strongestOf({
     items: [undefined, 'opaque', 'ask', 'ask'],
-    judge: (level) =>
+    judge: ({ item: level }) =>
       level === undefined ? undefined : { level, at: judged.length }
   })
   assert.equal(ask.level, 'ask')
@@ -58,28 +58,28 @@ test('an opaque result carries every opaque finding it stands for, nested ones i
   const third = { level: 'opaque', shape: 'npx prettier' }
   const inner = strongestOf({
     items: [second, third],
-    judge: (one) => one
+    judge: ({ item: one }) => one
   })
-  const outer = strongestOf({ items: [first, inner], judge: (one) => one })
+  const outer = strongestOf({ items: [first, inner], judge: ({ item: one }) => one })
   assert.equal(outer.shape, 'frob')
   assert.deepEqual(outer.opaques, [first, second, third])
   assert.equal(
-    strongestOf({ items: [first], judge: (one) => one }).opaques,
+    strongestOf({ items: [first], judge: ({ item: one }) => one }).opaques,
     undefined
   )
 })
 
 test('who is policed, and the level of what the guard does not read', () => {
-  for (const [kind, policed, level] of [
+  ;[
     [ACTOR_KIND.readOnly, true, 'deny'],
     [ACTOR_KIND.surface, true, 'opaque'],
     [ACTOR_KIND.writer, false, 'opaque'],
     [ACTOR_KIND.main, false, 'opaque']
-  ]) {
+  ].forEach(([kind, policed, level]) => {
     const state = { actor: { kind } }
     assert.equal(isPoliced({ state }), policed, kind)
     assert.equal(opaqueLevel({ state }), level, kind)
-  }
+  })
 })
 
 test('a target finding carries the shape the reason quotes', () => {
@@ -88,7 +88,7 @@ test('a target finding carries the shape the reason quotes', () => {
     state: {
       actor: { kind: ACTOR_KIND.main, name: null },
       cwd: 'c:/work/repo',
-      host: HOST,
+      host: host,
       policy: {
         ruleFiles: [{ glob: 'AGENTS.md', what: 'the LAWs' }]
       }
@@ -99,15 +99,15 @@ test('a target finding carries the shape the reason quotes', () => {
   assert.deepEqual([finding.level, finding.shape], ['ask', '> AGENTS.md'])
 })
 
-for (const [cwd, text, folder] of [
+;[
   ['c:/work/repo', 'docs', 'c:/work/repo/docs'],
   ['c:/work/repo', '/tmp', '/tmp'],
   [null, '/tmp', '/tmp'],
   [null, 'docs', null],
   ['c:/work/repo', `${UNKNOWN}/a`, null],
   ['c:/work/repo', 'a::$DATA', null]
-]) {
+].forEach(([cwd, text, folder]) => {
   test(`a cd moves to the folder it names, or to one the guard cannot tell: ${cwd} ${JSON.stringify(text)}`, () => {
-    assert.equal(changedDirectory({ cwd, host: HOST, text }), folder)
+    assert.equal(changedDirectory({ cwd, host: host, text }), folder)
   })
-}
+})

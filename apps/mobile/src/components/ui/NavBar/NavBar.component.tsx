@@ -1,4 +1,4 @@
-import { ThemeEnum } from '@app/tokens'
+import { THEME } from '@app/tokens'
 import { BlurView } from 'expo-blur'
 import { Pressable, View } from 'react-native'
 
@@ -8,7 +8,7 @@ import {
   NAV_BAR_ICON_SIZE,
   NAV_BAR_PRESSED_OPACITY
 } from '@/components/ui/NavBar/NavBar.constant'
-import { NAV_BAR_STYLES } from '@/components/ui/NavBar/NavBar.style'
+import { navBarStyles } from '@/components/ui/NavBar/NavBar.style'
 import type { INavBarProps } from '@/components/ui/NavBar/NavBar.type'
 import { Text } from '@/components/ui/Text/Text.component'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
@@ -25,7 +25,7 @@ export const NavBar = ({
   onItemPress
 }: INavBarProps) => {
   const { colors: palette, theme } = useThemeTokens()
-  const styles = useThemedStyles({ styles: NAV_BAR_STYLES })
+  const styles = useThemedStyles({ styles: navBarStyles })
 
   return (
     <View accessibilityLabel={ariaLabel} accessibilityRole="tablist">
@@ -33,7 +33,7 @@ export const NavBar = ({
         <BlurView
           intensity={NAV_BAR_BLUR_INTENSITY}
           style={styles.blur}
-          tint={theme === ThemeEnum.LIGHT ? 'light' : 'dark'}
+          tint={theme === THEME.LIGHT ? 'light' : 'dark'}
         />
         <View style={styles.overlay} />
         {items.map(({ icon, id, label }) => {

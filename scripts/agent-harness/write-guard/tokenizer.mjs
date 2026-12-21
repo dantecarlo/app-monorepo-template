@@ -27,30 +27,37 @@ import {
   unreadable
 } from './scan.mjs'
 import { CASE_START, createCaseReader } from './tokenizer.case.mjs'
-
-export const KEYWORDS = new Set([
-  '!',
-  '{',
-  '}',
-  'coproc',
-  'do',
-  'done',
-  'elif',
-  'else',
-  'esac',
-  'fi',
-  'if',
-  'then',
-  'time',
-  'until',
-  'while'
-])
-
-const FUNCTION = 'function'
-const COPROC = 'coproc'
-const GROUP_OPEN = '{'
-const TIME = 'time'
-const TIME_POSIX = '-p'
+import {
+  ARITHMETIC_COMMAND,
+  ARITHMETIC_OPEN,
+  ARRAY_ASSIGNMENT,
+  ARRAY_BLANKS,
+  BLANKS,
+  BRACED,
+  CONDITION_CLOSE,
+  CONDITION_OPEN,
+  CONDITION_OPERATORS,
+  CONDITION_SINGLES,
+  COPROC,
+  DUP_TARGET,
+  EXTGLOB_OPENER,
+  FOR,
+  FUNCTION,
+  GROUP_OPEN,
+  KEYWORD_REACH,
+  KEYWORDS,
+  MAX_NESTING,
+  PLAIN_DOUBLE,
+  PLAIN_WORD,
+  QUOTED_TOKEN,
+  REDIRECT,
+  REGEX_MATCH,
+  SUBSTITUTION_OPEN,
+  TIME,
+  TIME_POSIX,
+  WORD_END
+} from './tokenizer.constant.mjs'
+export { KEYWORDS } from './tokenizer.constant.mjs'
 
 /**
  * Where a simple command's own words start: past the keywords before it,
@@ -59,20 +66,37 @@ const TIME_POSIX = '-p'
  * command is read as the command.
  */
 export const commandStart = ({ words }) => {
-  let at = 0
-  while (at < words.length) {
-    const raw = words[at].raw
-    if (raw === FUNCTION) {
-      at += 2
-    } else if (raw === COPROC && words[at + 2]?.raw === GROUP_OPEN) {
-      at += 2
-    } else if (KEYWORDS.has(raw)) {
-      at += raw === TIME && words[at + 1]?.raw === TIME_POSIX ? 2 : 1
-    } else {
-      return at
+  const { at, found } = keywordWalk({ from: 0, words })
+  return found ? at : words.length
+}
+
+// The walk over the keywords of `words` from `from`: `at`, the first word
+// past them, `found`, whether there is one yet, and `settled`, the furthest
+// place a word still to come cannot change, where a later walk goes on.
+const keywordWalk = ({ from, words }) => {
+  // Each step moves past one word or two.
+  const walk = { at: from, found: false, settled: from }
+  repeat({
+    bound: words.length,
+    step: () => {
+      if (walk.at >= words.length) return false
+      // A keyword looks two words ahead at most (`coproc NAME {`).
+      if (walk.at + KEYWORD_REACH < words.length) walk.settled = walk.at
+      const raw = words[walk.at].raw
+      if (raw === FUNCTION) {
+        walk.at += 2
+      } else if (raw === COPROC && words[walk.at + 2]?.raw === GROUP_OPEN) {
+        walk.at += 2
+      } else if (KEYWORDS.has(raw)) {
+        walk.at += raw === TIME && words[walk.at + 1]?.raw === TIME_POSIX ? 2 : 1
+      } else {
+        walk.found = true
+        return false
+      }
+      return true
     }
-  }
-  return words.length
+  })
+  return walk
 }
 
 // The words before `(` that make it a function's `name()`: one name, or
@@ -80,16 +104,6 @@ export const commandStart = ({ words }) => {
 const isFunctionName = ({ words }) =>
   words.length === 1 ||
   (words.length === 2 && words[0].raw === FUNCTION)
-
-const ARITHMETIC_COMMAND = '(('
-const FOR = 'for'
-const CONDITION_OPEN = '[['
-const CONDITION_CLOSE = ']]'
-const REGEX_MATCH = '=~'
-const CONDITION_OPERATORS = new Set(['&&', '||'])
-const CONDITION_SINGLES = new Set(['(', ')', '<', '>'])
-// The text before `(` that opens an extended glob: `!( @( *( +( ?(`.
-const EXTGLOB_OPENER = /[!@*+?]$/u
 
 // Whether `((` after `words` starts an arithmetic command: where a command
 // starts (past its keywords), or after `for`.
@@ -100,10 +114,20 @@ const startsArithmetic = ({ words }) => {
   )
 }
 
-// Whether the command `words` begin is inside a `[[ … ]]` not yet closed.
-const inCondition = ({ words }) =>
-  words[commandStart({ words })]?.raw === CONDITION_OPEN &&
-  !words.some((word) => word.raw === CONDITION_CLOSE)
+// Reads, before each word a command takes, whether its `words` so far are
+// inside a `[[ … ]]` not yet closed. It is asked after every word, and reads
+// only the newest one and the keywords a word could still change, so a long
+// condition is not read again at each of its words.
+const conditionReader = ({ words }) => {
+  const seen = { closed: false, from: 0 }
+  return () => {
+    seen.closed = seen.closed || words.at(-1)?.raw === CONDITION_CLOSE
+    if (seen.closed) return false
+    const { at, found, settled } = keywordWalk({ from: seen.from, words })
+    seen.from = settled
+    return found && words[at].raw === CONDITION_OPEN
+  }
+}
 
 // An operator of a condition, kept as a word of its own.
 const operatorWord = ({ text }) => ({
@@ -111,32 +135,20 @@ const operatorWord = ({ text }) => ({
   raw: text
 })
 
-const WORD_END = /[\s;&|<>()]/
-// The name and `=` (or `+=`) before the `(` of an array assignment.
-const ARRAY_ASSIGNMENT = /^[A-Za-z_]\w*\+?=$/
-// What separates the elements of an array: blanks and newlines.
-const ARRAY_BLANKS = /(?:\s|\\\n)*/y
-const BLANKS = /(?:[ \t\r]|\\\n)*/y
-const PLAIN_WORD = /[^\s;&|<>()\\'"$`]+/y
-const PLAIN_DOUBLE = /[^"\\$`]+/y
-const BACKTICK_BODY = /((?:[^`\\]|\\[\s\S])*)`/y
-const REDIRECT = /(\d*)(&>>|&>|>>|>\||>&|<<<|<<-|<<|<>|<&|>|<)/y
-const DUP_TARGET = /(?:\d+|-)(?=[\s;&|)]|$)/y
-const ARITHMETIC_OPEN = '$(('
-const MAX_NESTING = 32
-const BRACED =
-  /^([A-Za-z_]\w*|\d+|[@*#?$!-])(?:(:?[-=+?]|%%?|##?|\/\/?|\^\^?|,,?|:)([\s\S]*))?$/
+const backtickBody = /((?:[^`\\]|\\[\s\S])*)`/y
+// A double-quoted body up to its closing quote, a backslash escaping one.
+const doubleBody = /(?:\\[\s\S]|[^"\\])*/y
 
 export const createParser = ({ depth = 0, source }) => {
   const s = source
   const pending = []
-  let i = 0
-  let level = depth
+  // The parser's place in `s`, and how deep it is nested.
+  const cursor = { at: 0, level: depth }
 
   const sticky = ({ pattern }) => {
-    pattern.lastIndex = i
+    pattern.lastIndex = cursor.at
     const match = pattern.exec(s)
-    if (match) i = pattern.lastIndex
+    if (match) cursor.at = pattern.lastIndex
     return match
   }
 
@@ -145,49 +157,49 @@ export const createParser = ({ depth = 0, source }) => {
   }
 
   const skipComment = () => {
-    const newline = s.indexOf('\n', i)
-    i = newline < 0 ? s.length : newline
+    const newline = s.indexOf('\n', cursor.at)
+    cursor.at = newline < 0 ? s.length : newline
   }
 
   const atComment = () =>
-    s[i] === '#' && (i === 0 || /[\s;&|()]/.test(s[i - 1]))
+    s[cursor.at] === '#' && (cursor.at === 0 || /[\s;&|()]/.test(s[cursor.at - 1]))
 
   const readHeredocs = () => {
-    for (const doc of pending.splice(0)) {
+    Array.from(pending.splice(0)).forEach((doc) => {
       const lines = []
-      let closed = false
+      const body = { closed: false }
       repeat({
         bound: s.length,
         step: () => {
-          if (i >= s.length) return false
-          const newline = s.indexOf('\n', i)
+          if (cursor.at >= s.length) return false
+          const newline = s.indexOf('\n', cursor.at)
           const end = newline < 0 ? s.length : newline
-          const line = s.slice(i, end).replace(/\r$/, '')
-          i = end + 1
-          closed =
+          const line = s.slice(cursor.at, end).replace(/\r$/, '')
+          cursor.at = end + 1
+          body.closed =
             (doc.strip ? line.replace(/^\t+/, '') : line) === doc.delimiter
-          if (!closed) lines.push(line)
-          return !closed
+          if (!body.closed) lines.push(line)
+          return !body.closed
         }
       })
-      if (!closed) unreadable({ problem: 'an unterminated here-doc' })
+      if (!body.closed) unreadable({ problem: 'an unterminated here-doc' })
       doc.heredoc.body = lines.join('\n')
-    }
+    })
   }
 
   const parseBacktick = () => {
-    BACKTICK_BODY.lastIndex = i + 1
-    const match = BACKTICK_BODY.exec(s)
+    backtickBody.lastIndex = cursor.at + 1
+    const match = backtickBody.exec(s)
     if (!match) {
       return unreadable({
         bashRefuses: true,
         problem: 'an unterminated backtick'
       })
     }
-    i = BACKTICK_BODY.lastIndex
+    cursor.at = backtickBody.lastIndex
     const inner = match[1].replace(/\\([`\\$])/g, '$1')
     return {
-      sub: createParser({ depth: level, source: inner }).parseAll()
+      sub: createParser({ depth: cursor.level, source: inner }).parseAll()
     }
   }
 
@@ -197,48 +209,48 @@ export const createParser = ({ depth = 0, source }) => {
   // `closed`, the cursor is past the `))`.
   const scanArithmetic = ({ from }) => {
     const subs = []
-    let nested = 0
-    let j = from
-    let closed = false
+    const walk = { at: from, closed: false, nested: 0 }
+
+
     repeat({
       bound: s.length,
       step: () => {
-        if (j >= s.length) return false
-        if (s[j] === '$' && s[j + 1] === '(') {
-          i = j
-          if (s.startsWith(ARITHMETIC_OPEN, j)) {
+        if (walk.at >= s.length) return false
+        if (s[walk.at] === '$' && s[walk.at + 1] === '(') {
+          cursor.at = walk.at
+          if (s.startsWith(ARITHMETIC_OPEN, walk.at)) {
             subs.push(...parseArithmetic().subs)
           } else {
-            i += 2
+            cursor.at += 2
             subs.push(parseList({ closer: ')' }))
           }
-          j = i
+          walk.at = cursor.at
           return true
         }
-        if (s[j] === '`') {
-          i = j
+        if (s[walk.at] === '`') {
+          cursor.at = walk.at
           subs.push(parseBacktick().sub)
-          j = i
+          walk.at = cursor.at
           return true
         }
-        if (s[j] === ')' && nested === 0) {
-          closed = s[j + 1] === ')'
+        if (s[walk.at] === ')' && walk.nested === 0) {
+          walk.closed = s[walk.at + 1] === ')'
           return false
         }
-        if (s[j] === '(') nested += 1
-        if (s[j] === ')') nested -= 1
-        j += 1
+        if (s[walk.at] === '(') walk.nested += 1
+        if (s[walk.at] === ')') walk.nested -= 1
+        walk.at += 1
         return true
       }
     })
-    if (closed) i = j + 2
-    return { closed, subs }
+    if (walk.closed) cursor.at = walk.at + 2
+    return { closed: walk.closed, subs }
   }
 
   // `$(( ... ))` evaluates to a number; its substitutions still run.
   const parseArithmetic = () => {
     const { closed, subs } = scanArithmetic({
-      from: i + ARITHMETIC_OPEN.length
+      from: cursor.at + ARITHMETIC_OPEN.length
     })
     if (!closed) unreadable({ problem: 'an unterminated $((' })
     return { safe: true, subs }
@@ -248,26 +260,28 @@ export const createParser = ({ depth = 0, source }) => {
   // read as a group of the substitutions it runs. A `((` that closes no
   // `))` is two subshells, as bash reads `((cd a); ls)`, and undefined.
   const parseArithmeticCommand = ({ redirects }) => {
-    const start = i
-    let found
-    try {
-      found = scanArithmetic({ from: i + ARITHMETIC_COMMAND.length })
-    } catch (error) {
-      if (!error?.unreadable) throw error
-      found = { closed: false }
+    const start = cursor.at
+    const scanned = () => {
+      try {
+        return scanArithmetic({ from: cursor.at + ARITHMETIC_COMMAND.length })
+      } catch (error) {
+        if (!error?.unreadable) throw error
+        return { closed: false }
+      }
     }
+    const found = scanned()
     if (!found.closed) {
-      i = start
+      cursor.at = start
       return undefined
     }
     return { op: '', redirects, script: found.subs.flat(), type: 'group' }
   }
 
   const parseBraced = () => {
-    const end = s.indexOf('}', i + 2)
+    const end = s.indexOf('}', cursor.at + 2)
     if (end < 0) unreadable({ problem: 'an unterminated ${' })
-    const inner = s.slice(i + 2, end)
-    i = end + 1
+    const inner = s.slice(cursor.at + 2, end)
+    cursor.at = end + 1
     const match = BRACED.exec(inner)
     return match
       ? { alt: match[3] ?? '', op: match[2] ?? '', param: match[1] }
@@ -275,16 +289,16 @@ export const createParser = ({ depth = 0, source }) => {
   }
 
   const parseDollar = ({ parts, quoted }) => {
-    const next = s[i + 1]
-    if (s.startsWith(ARITHMETIC_OPEN, i)) {
+    const next = s[cursor.at + 1]
+    if (s.startsWith(ARITHMETIC_OPEN, cursor.at)) {
       parts.push(parseArithmetic())
     } else if (next === '(') {
-      i += 2
+      cursor.at += 2
       parts.push({ sub: parseList({ closer: ')' }) })
     } else if (next === '{') {
       parts.push(parseBraced())
     } else if (next === "'" && !quoted) {
-      ANSI_BODY.lastIndex = i + 2
+      ANSI_BODY.lastIndex = cursor.at + 2
       const match = ANSI_BODY.exec(s)
       if (!match) {
         unreadable({ bashRefuses: true, problem: 'an unterminated quote' })
@@ -293,43 +307,43 @@ export const createParser = ({ depth = 0, source }) => {
         lit: decodeAnsi({ text: match?.[1] ?? '' }),
         quoted: true
       })
-      i = ANSI_BODY.lastIndex
+      cursor.at = ANSI_BODY.lastIndex
     } else {
-      const name = /^(?:[A-Za-z_]\w*|[\d@*#?$!-])/.exec(s.slice(i + 1))
+      const name = /^(?:[A-Za-z_]\w*|[\d@*#?$!-])/.exec(s.slice(cursor.at + 1))
       if (name) {
         parts.push({ alt: '', op: '', param: name[0] })
-        i += 1 + name[0].length
+        cursor.at += 1 + name[0].length
       } else {
         parts.push({ lit: '$', quoted })
-        i += 1
+        cursor.at += 1
       }
     }
   }
 
   // Inside double quotes, or a whole here-doc body when `toEnd` is set.
   const parseDouble = ({ parts, toEnd }) => {
-    let text = ''
-    let closed = toEnd
+    const span = { closed: toEnd, text: '' }
+
     const flush = () => {
-      parts.push({ lit: text, quoted: true })
-      text = ''
+      parts.push({ lit: span.text, quoted: true })
+      span.text = ''
     }
     repeat({
       bound: s.length,
       step: () => {
-        if (i >= s.length) return false
-        const c = s[i]
+        if (cursor.at >= s.length) return false
+        const c = s[cursor.at]
         if (c === '"' && !toEnd) {
-          i += 1
-          closed = true
+          cursor.at += 1
+          span.closed = true
           return false
         }
         if (c === '\\') {
-          const next = s[i + 1] ?? ''
-          text += '$`"\\\n'.includes(next)
+          const next = s[cursor.at + 1] ?? ''
+          span.text += '$`"\\\n'.includes(next)
             ? next.replace('\n', '')
             : c + next
-          i += 2
+          cursor.at += 2
         } else if (c === '$') {
           flush()
           parseDollar({ parts, quoted: true })
@@ -337,12 +351,12 @@ export const createParser = ({ depth = 0, source }) => {
           flush()
           parts.push(parseBacktick())
         } else {
-          text += sticky({ pattern: PLAIN_DOUBLE })?.[0] ?? ''
+          span.text += sticky({ pattern: PLAIN_DOUBLE })?.[0] ?? ''
         }
         return true
       }
     })
-    if (!closed) {
+    if (!span.closed) {
       unreadable({ bashRefuses: true, problem: 'an unterminated quote' })
     }
     flush()
@@ -352,58 +366,57 @@ export const createParser = ({ depth = 0, source }) => {
   // double quotes; -1 when it never does.
   const closingQuote = ({ from, quote }) => {
     if (quote === "'") return s.indexOf("'", from)
-    let at = from
-    while (at < s.length && s[at] !== '"') at += s[at] === '\\' ? 2 : 1
-    return at < s.length ? at : -1
+    doubleBody.lastIndex = from
+    doubleBody.exec(s)
+    const at = doubleBody.lastIndex
+    return s[at] === '"' ? at : -1
   }
 
   // Whether the double-quoted text from `from` to `to` holds a command
-  // substitution, `$(` or a backtick, that bash would run.
-  const substitutes = ({ from, to }) => {
-    let at = from
-    while (at < to) {
-      if (s[at] === '`' || (s[at] === '$' && s[at + 1] === '(')) return true
-      at += s[at] === '\\' ? 2 : 1
-    }
-    return false
-  }
+  // substitution, `$(` or a backtick, that bash would run. Only that text is
+  // read: a token of what follows could be as long as the command.
+  const substitutes = ({ from, to }) =>
+    s
+      .slice(from, to)
+      .matchAll(QUOTED_TOKEN)
+      .some(({ 0: token }) => token === '`' || token === SUBSTITUTION_OPEN)
 
   // The `(…)` of an extended glob at the cursor, nested ones included.
   const extglobGroup = () => {
-    const start = i
-    let depth = 0
+    const start = cursor.at
+    const glob = { depth: 0 }
     repeat({
       bound: s.length,
       step: () => {
-        if (i >= s.length) return false
-        const c = s[i]
-        if (c === '`' || (c === '$' && s[i + 1] === '(')) {
+        if (cursor.at >= s.length) return false
+        const c = s[cursor.at]
+        if (c === '`' || (c === '$' && s[cursor.at + 1] === '(')) {
           unreadable({ problem: 'a substitution inside an extended glob' })
         }
         if (c === '\\') {
-          i += 2
+          cursor.at += 2
           return true
         }
         if (c === "'" || c === '"') {
           // A quoted `)` or `|` is text of the pattern, not its syntax.
-          const end = closingQuote({ from: i + 1, quote: c })
+          const end = closingQuote({ from: cursor.at + 1, quote: c })
           if (end < 0) {
             unreadable({ problem: 'an unterminated quote in an extended glob' })
           }
-          if (c === '"' && substitutes({ from: i + 1, to: end })) {
+          if (c === '"' && substitutes({ from: cursor.at + 1, to: end })) {
             unreadable({ problem: 'a substitution inside an extended glob' })
           }
-          i = end + 1
+          cursor.at = end + 1
           return true
         }
-        if (c === '(') depth += 1
-        if (c === ')') depth -= 1
-        i += 1
-        return depth > 0
+        if (c === '(') glob.depth += 1
+        if (c === ')') glob.depth -= 1
+        cursor.at += 1
+        return glob.depth > 0
       }
     })
-    if (depth > 0) unreadable({ problem: 'an unterminated extended glob' })
-    return s.slice(start, i)
+    if (glob.depth > 0) unreadable({ problem: 'an unterminated extended glob' })
+    return s.slice(start, cursor.at)
   }
 
   // The elements of an array assignment, from past its `(` to past the `)`
@@ -418,19 +431,19 @@ export const createParser = ({ depth = 0, source }) => {
       bound: s.length,
       step: () => {
         sticky({ pattern: ARRAY_BLANKS })
-        if (i >= s.length) unreadable({ problem: 'an unterminated array' })
-        if (s[i] === ')') {
-          i += 1
+        if (cursor.at >= s.length) unreadable({ problem: 'an unterminated array' })
+        if (s[cursor.at] === ')') {
+          cursor.at += 1
           return false
         }
         if (atComment()) {
           skipComment()
           return true
         }
-        const before = i
+        const before = cursor.at
         const word = parseWord()
-        if (i === before) {
-          unreadable({ problem: `an unexpected ${s[i]} in an array` })
+        if (cursor.at === before) {
+          unreadable({ problem: `an unexpected ${s[cursor.at]} in an array` })
         }
         subs.push(
           ...word.parts.flatMap((part) =>
@@ -444,46 +457,46 @@ export const createParser = ({ depth = 0, source }) => {
   }
 
   const parseWord = () => {
-    const start = i
+    const start = cursor.at
     const parts = []
-    let text = ''
+    const span = { text: '' }
     const flush = () => {
-      if (text !== '') parts.push({ lit: text, quoted: false })
-      text = ''
+      if (span.text !== '') parts.push({ lit: span.text, quoted: false })
+      span.text = ''
     }
     repeat({
       bound: s.length,
       step: () => {
-        if (i >= s.length) return false
-        const c = s[i]
-        if (c === '(' && EXTGLOB_OPENER.test(text)) {
+        if (cursor.at >= s.length) return false
+        const c = s[cursor.at]
+        if (c === '(' && EXTGLOB_OPENER.test(span.text)) {
           // An extended glob, `!(a|b)`: kept in its word as a literal.
-          text += extglobGroup()
-        } else if (c === '(' && ARRAY_ASSIGNMENT.test(text)) {
+          span.text += extglobGroup()
+        } else if (c === '(' && ARRAY_ASSIGNMENT.test(span.text)) {
           // An array assignment, `a=(1 "$(x)")`: its elements are words.
           flush()
-          i += 1
+          cursor.at += 1
           parts.push(arrayElements())
         } else if (WORD_END.test(c)) {
           return false
         } else if (c === '\\') {
           // An escaped character is quoted: `\*` is no glob, `\~` no home.
-          if (s[i + 1] !== '\n' && s[i + 1] !== undefined) {
+          if (s[cursor.at + 1] !== '\n' && s[cursor.at + 1] !== undefined) {
             flush()
-            parts.push({ lit: s[i + 1], quoted: true })
+            parts.push({ lit: s[cursor.at + 1], quoted: true })
           }
-          i += 2
+          cursor.at += 2
         } else if (c === "'") {
-          const end = s.indexOf("'", i + 1)
+          const end = s.indexOf("'", cursor.at + 1)
           if (end < 0) {
             unreadable({ bashRefuses: true, problem: 'an unterminated quote' })
           }
           flush()
-          parts.push({ lit: s.slice(i + 1, end), quoted: true })
-          i = end + 1
+          parts.push({ lit: s.slice(cursor.at + 1, end), quoted: true })
+          cursor.at = end + 1
         } else if (c === '"') {
           flush()
-          i += 1
+          cursor.at += 1
           parseDouble({ parts, toEnd: false })
         } else if (c === '$') {
           flush()
@@ -492,27 +505,27 @@ export const createParser = ({ depth = 0, source }) => {
           flush()
           parts.push(parseBacktick())
         } else {
-          text += sticky({ pattern: PLAIN_WORD })?.[0] ?? ''
+          span.text += sticky({ pattern: PLAIN_WORD })?.[0] ?? ''
         }
         return true
       }
     })
     flush()
-    return { parts, raw: s.slice(start, i) }
+    return { parts, raw: s.slice(start, cursor.at) }
   }
 
   const processSubstitution = () => {
-    if (!((s[i] === '<' || s[i] === '>') && s[i + 1] === '(')) {
+    if (!((s[cursor.at] === '<' || s[cursor.at] === '>') && s[cursor.at + 1] === '(')) {
       return undefined
     }
-    const start = i
-    i += 2
+    const start = cursor.at
+    cursor.at += 2
     const sub = parseList({ closer: ')' })
-    return { parts: [{ process: true, sub }], raw: s.slice(start, i) }
+    return { parts: [{ process: true, sub }], raw: s.slice(start, cursor.at) }
   }
 
   const parseRedirect = () => {
-    if ((s[i] === '<' || s[i] === '>') && s[i + 1] === '(')
+    if ((s[cursor.at] === '<' || s[cursor.at] === '>') && s[cursor.at + 1] === '(')
       return undefined
     const match = sticky({ pattern: REDIRECT })
     if (!match) return undefined
@@ -542,48 +555,48 @@ export const createParser = ({ depth = 0, source }) => {
   // own, and so is a blank inside its parentheses. Quotes are read as in a
   // word; a substitution inside it is not, and is unreadable.
   const parseRegex = () => {
-    const start = i
-    let depth = 0
+    const start = cursor.at
+    const nesting = { depth: 0 }
     repeat({
       bound: s.length,
       step: () => {
-        if (i >= s.length) return false
-        const c = s[i]
-        if (depth === 0 && (/\s/u.test(c) || c === ')' || c === ';')) {
+        if (cursor.at >= s.length) return false
+        const c = s[cursor.at]
+        if (nesting.depth === 0 && (/\s/u.test(c) || c === ')' || c === ';')) {
           return false
         }
-        if (c === '`' || (c === '$' && s[i + 1] === '(')) {
+        if (c === '`' || (c === '$' && s[cursor.at + 1] === '(')) {
           unreadable({ problem: 'a substitution inside a regex' })
         }
         if (c === '\\') {
-          i += 2
+          cursor.at += 2
         } else if (c === "'" || c === '"') {
-          const end = closingQuote({ from: i + 1, quote: c })
+          const end = closingQuote({ from: cursor.at + 1, quote: c })
           if (end < 0) {
             unreadable({ bashRefuses: true, problem: 'an unterminated quote' })
           }
-          if (c === '"' && substitutes({ from: i + 1, to: end })) {
+          if (c === '"' && substitutes({ from: cursor.at + 1, to: end })) {
             unreadable({ problem: 'a substitution inside a regex' })
           }
-          i = end + 1
+          cursor.at = end + 1
         } else {
-          if (c === '(') depth += 1
-          if (c === ')') depth -= 1
-          i += 1
+          if (c === '(') nesting.depth += 1
+          if (c === ')') nesting.depth -= 1
+          cursor.at += 1
         }
         return true
       }
     })
-    if (depth > 0) unreadable({ problem: 'an unterminated regex' })
-    const raw = s.slice(start, i)
+    if (nesting.depth > 0) unreadable({ problem: 'an unterminated regex' })
+    const raw = s.slice(start, cursor.at)
     return { parts: [{ lit: raw, quoted: true }], raw }
   }
 
   const parseParenthesis = ({ redirects, words }) => {
-    if (isFunctionName({ words }) && s[i + 1] === ')') {
+    if (isFunctionName({ words }) && s[cursor.at + 1] === ')') {
       // `name()` or `function name()`: a function definition; its body
       // follows as commands.
-      i += 2
+      cursor.at += 2
       return { op: '', redirects, type: 'cmd', words: [] }
     }
     // A subshell may follow `do`, `then` or `!`; anything else is not shell
@@ -594,7 +607,7 @@ export const createParser = ({ depth = 0, source }) => {
     ) {
       unreadable({ problem: 'an unexpected parenthesis' })
     }
-    i += 1
+    cursor.at += 1
     return {
       op: '',
       redirects,
@@ -606,50 +619,51 @@ export const createParser = ({ depth = 0, source }) => {
   const parseCommand = () => {
     const words = []
     const redirects = []
-    let group
+    const command = { group: undefined }
+    const inCondition = conditionReader({ words })
     repeat({
       bound: s.length,
       step: () => {
         skipBlanks()
-        if (i >= s.length) return false
-        const c = s[i]
-        const before = i
-        const condition = inCondition({ words })
+        if (cursor.at >= s.length) return false
+        const c = s[cursor.at]
+        const before = cursor.at
+        const condition = inCondition()
         if (atComment()) skipComment()
-        else if (condition && CONDITION_OPERATORS.has(s.slice(i, i + 2))) {
-          words.push(operatorWord({ text: s.slice(i, i + 2) }))
-          i += 2
+        else if (condition && CONDITION_OPERATORS.has(s.slice(cursor.at, cursor.at + 2))) {
+          words.push(operatorWord({ text: s.slice(cursor.at, cursor.at + 2) }))
+          cursor.at += 2
         } else if (condition && words.at(-1)?.raw === REGEX_MATCH) {
           words.push(parseRegex())
         } else if (condition && CONDITION_SINGLES.has(c)) {
           words.push(operatorWord({ text: c }))
-          i += 1
-        } else if ('\n;|)'.includes(c) || (c === '&' && s[i + 1] !== '>')) {
+          cursor.at += 1
+        } else if ('\n;|)'.includes(c) || (c === '&' && s[cursor.at + 1] !== '>')) {
           return false
         } else if (
           c === '(' &&
-          s[i + 1] === '(' &&
+          s[cursor.at + 1] === '(' &&
           redirects.length === 0 &&
           startsArithmetic({ words })
         ) {
-          group = parseArithmeticCommand({ redirects })
-          if (group === undefined) {
-            group = parseParenthesis({ redirects, words })
+          command.group = parseArithmeticCommand({ redirects })
+          if (command.group === undefined) {
+            command.group = parseParenthesis({ redirects, words })
           }
           return false
         } else if (c === '(') {
-          group = parseParenthesis({ redirects, words })
+          command.group = parseParenthesis({ redirects, words })
           return false
         } else {
           const redirect = parseRedirect()
           if (redirect) redirects.push(redirect)
           else words.push(processSubstitution() ?? parseWord())
         }
-        if (i === before) unreadable({ problem: `an unexpected ${c}` })
+        if (cursor.at === before) unreadable({ problem: `an unexpected ${c}` })
         return true
       }
     })
-    return group ?? { op: '', redirects, type: 'cmd', words }
+    return command.group ?? { op: '', redirects, type: 'cmd', words }
   }
 
   // `closer` is '' at the top, ')' inside `$(` or `(`, and 'case' inside an
@@ -657,9 +671,9 @@ export const createParser = ({ depth = 0, source }) => {
   // reader).
   const parseList = ({ closer }) => {
     const items = []
-    let closed = false
-    level += 1
-    if (level > MAX_NESTING) {
+    const list = { closed: false }
+    cursor.level += 1
+    if (cursor.level > MAX_NESTING) {
       unreadable({
         deep: true,
         problem: `substitutions or groups nested deeper than ${MAX_NESTING}`
@@ -673,46 +687,46 @@ export const createParser = ({ depth = 0, source }) => {
       bound: s.length,
       step: () => {
         skipBlanks()
-        if (i >= s.length) return false
-        const c = s[i]
-        const two = s.slice(i, i + 2)
+        if (cursor.at >= s.length) return false
+        const c = s[cursor.at]
+        const two = s.slice(cursor.at, cursor.at + 2)
         if (c === ')') {
           if (closer !== ')') {
             unreadable({ bashRefuses: true, problem: 'an unbalanced )' })
           }
-          i += 1
-          closed = true
+          cursor.at += 1
+          list.closed = true
           return false
         }
         if (closer === 'case' && cases.atArmEnd()) {
-          closed = true
+          list.closed = true
           return false
         }
         if (c === '\n') {
-          i += 1
+          cursor.at += 1
           follow({ op: ';' })
           readHeredocs()
         } else if (atComment()) skipComment()
         else if (c === ';') {
-          i += two === ';;' ? 2 : 1
+          cursor.at += two === ';;' ? 2 : 1
           follow({ op: ';' })
         } else if (two === '&&' || two === '||' || two === '|&') {
-          i += 2
+          cursor.at += 2
           follow({ op: two })
-        } else if (c === '|' || (c === '&' && s[i + 1] !== '>')) {
-          i += 1
+        } else if (c === '|' || (c === '&' && s[cursor.at + 1] !== '>')) {
+          cursor.at += 1
           follow({ op: c })
         } else if (sticky({ pattern: CASE_START })) {
           items.push(cases.parseCase())
         } else {
-          const before = i
+          const before = cursor.at
           items.push(parseCommand())
-          if (i === before) unreadable({ problem: `an unexpected ${c}` })
+          if (cursor.at === before) unreadable({ problem: `an unexpected ${c}` })
         }
         return true
       }
     })
-    if (closer && !closed) {
+    if (closer && !list.closed) {
       unreadable({
         problem:
           closer === 'case'
@@ -720,21 +734,15 @@ export const createParser = ({ depth = 0, source }) => {
             : 'an unterminated $( or ('
       })
     }
-    level -= 1
+    cursor.level -= 1
     return items
   }
 
-  // What the case reader sees of this parser: the cursor and the readers
-  // it shares.
+  // What the case reader sees of this parser: the cursor itself, so a move
+  // of either is the other's, with the readers it shares set on it.
   const cases = createCaseReader({
-    cursor: {
+    cursor: Object.assign(cursor, {
       atComment,
-      get at() {
-        return i
-      },
-      set at(value) {
-        i = value
-      },
       parseList,
       parseWord,
       readHeredocs,
@@ -742,7 +750,7 @@ export const createParser = ({ depth = 0, source }) => {
       skipComment,
       source: s,
       sticky
-    }
+    })
   })
 
   const parseAll = () => {

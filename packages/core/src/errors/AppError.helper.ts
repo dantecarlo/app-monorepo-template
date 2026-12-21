@@ -1,8 +1,4 @@
-export interface IAppErrorParams {
-  cause?: unknown
-  code: string
-  messageKey?: string
-}
+import type { IAppErrorParams } from '#src/errors/AppError.type'
 
 export class AppError extends Error {
   readonly code: string

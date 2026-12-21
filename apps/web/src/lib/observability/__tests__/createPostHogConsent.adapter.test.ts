@@ -1,3 +1,4 @@
+import { runSequentially } from '@app/tooling/run-sequentially'
 import { afterEach, expect, test, vi } from 'vitest'
 
 // The SDK is replaced at its module, afresh for each registry: loadSdk
@@ -28,8 +29,11 @@ const CONSENT_CALLS = [
 const FLAGS_PAUSED = { advanced_disable_flags: true }
 const FLAGS_RESUMED = { advanced_disable_flags: false }
 
-const orderOf = (mock: { mock: { invocationCallOrder: number[] } }) =>
-  mock.mock.invocationCallOrder
+const orderOf = ({
+  mock
+}: {
+  mock: { mock: { invocationCallOrder: number[] } }
+}) => mock.mock.invocationCallOrder
 
 // The client reads the environment when its module loads, so each adapter
 // comes from a fresh module registry under its own environment, with the
@@ -146,8 +150,8 @@ test('a revoke pauses the flags before the reset, so it requests none', async ()
   await adapter.revoke()
 
   expect(sdk.set_config).toHaveBeenCalledExactlyOnceWith(FLAGS_PAUSED)
-  expect(orderOf(sdk.set_config)[0]).toBeLessThan(
-    orderOf(sdk.reset)[0] ?? 0
+  expect(orderOf({ mock: sdk.set_config })[0]).toBeLessThan(
+    orderOf({ mock: sdk.reset })[0] ?? 0
   )
   expect(sdk.reloadFeatureFlags).not.toHaveBeenCalled()
 })
@@ -218,11 +222,11 @@ test('a grant after a revoke resumes the flags and reloads them once', async () 
   expect(sdk.set_config).toHaveBeenLastCalledWith(FLAGS_RESUMED)
   expect(sdk.set_config).toHaveBeenCalledTimes(2)
   expect(sdk.reloadFeatureFlags).toHaveBeenCalledOnce()
-  expect(orderOf(sdk.opt_in_capturing)[1]).toBeLessThan(
-    orderOf(sdk.set_config)[1] ?? 0
+  expect(orderOf({ mock: sdk.opt_in_capturing })[1]).toBeLessThan(
+    orderOf({ mock: sdk.set_config })[1] ?? 0
   )
-  expect(orderOf(sdk.set_config)[1]).toBeLessThan(
-    orderOf(sdk.reloadFeatureFlags)[0] ?? 0
+  expect(orderOf({ mock: sdk.set_config })[1]).toBeLessThan(
+    orderOf({ mock: sdk.reloadFeatureFlags })[0] ?? 0
   )
 })
 
@@ -240,12 +244,15 @@ test('keeps a grant made while a revoke waits for the load', async () => {
 })
 
 test('changes nothing and reads not-required outside opt-in mode', async () => {
-  for (const consent of ['granted', 'memory']) {
-    const { adapter } = await loadConsent({ consent, key: KEY })
+  await runSequentially({
+    items: ['granted', 'memory'],
+    run: async ({ item: consent }) => {
+      const { adapter } = await loadConsent({ consent, key: KEY })
 
-    expect(await exercise({ adapter })).toBe('not-required')
-    CONSENT_CALLS.forEach((mock) => expect(mock).not.toHaveBeenCalled())
-  }
+      expect(await exercise({ adapter })).toBe('not-required')
+      CONSENT_CALLS.forEach((mock) => expect(mock).not.toHaveBeenCalled())
+    }
+  })
 })
 
 test('changes nothing and reads not-required without a key', async () => {

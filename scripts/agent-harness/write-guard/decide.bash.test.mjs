@@ -36,7 +36,7 @@ const allows = ({ agent, command, name }) =>
   })
 
 // -- write shapes: refused into the repository, allowed into scratch ---------
-for (const [shape, intoRepo, intoScratch] of [
+;[
   ['>', 'echo x > notes.log', 'echo x > /tmp/notes.log'],
   ['>>', 'echo x >> notes.log', `echo x >> ${GIT_BASH_SCRATCH}/n.log`],
   [
@@ -97,7 +97,7 @@ for (const [shape, intoRepo, intoScratch] of [
     'git archive -o tree.tar HEAD',
     'git archive -o /tmp/tree.tar HEAD'
   ]
-]) {
+].forEach(([shape, intoRepo, intoScratch]) => {
   refuses({
     command: intoRepo,
     name: `${shape} into the repository is refused for a read-only agent`
@@ -106,24 +106,24 @@ for (const [shape, intoRepo, intoScratch] of [
     command: intoScratch,
     name: `${shape} into a scratch root is allowed for a read-only agent`
   })
-}
+})
 
 // -- redirections that write no file -----------------------------------------
-for (const command of [
+;[
   'pnpm verify:maps 2>&1 | tail -5',
   'rg foo src > /dev/null',
   'rg foo src 2>/dev/null',
   'rg foo src > NUL',
   'echo warning >&2'
-]) {
+].forEach((command) => {
   allows({
     command,
     name: `a redirection that writes no file is allowed: ${command}`
   })
-}
+})
 
 // -- reads the validator runs every day ---------------------------------------
-for (const command of [
+;[
   'cd C:/work/repo && rg -n "useAppQuery" src | head -20',
   'git diff origin/master...HEAD -- src | wc -l',
   'git log --oneline -5 && git status --short',
@@ -153,12 +153,12 @@ for (const command of [
   'node -e "console.log(require(\'./package.json\').version)"',
   'timeout 60 pnpm verify:maps',
   'cut -d: -f1 list.txt | sort | uniq -c'
-]) {
+].forEach((command) => {
   allows({ command, name: `a read is allowed: ${command}` })
-}
+})
 
 // -- git: what changes the tree, index, history or branches ------------------
-for (const command of [
+;[
   'git add .',
   'git commit -m "x"',
   'git push',
@@ -189,15 +189,15 @@ for (const command of [
   'git update-ref refs/heads/x HEAD',
   'git gc',
   'git -C ../other add .'
-]) {
+].forEach((command) => {
   refuses({
     command,
     name: `a git write is refused for a read-only agent: ${command}`
   })
-}
+})
 
 // -- package managers and codegraph -------------------------------------------
-for (const command of [
+;[
   'npx prettier --check .',
   'npm install',
   'yarn',
@@ -211,29 +211,29 @@ for (const command of [
   'pnpm exec tsc',
   'codegraph init',
   'codegraph index'
-]) {
+].forEach((command) => {
   refuses({
     command,
     name: `a writing tool form is refused for a read-only agent: ${command}`
   })
-}
+})
 
 // -- shells inside the shell: the inner text is not read ----------------------
-for (const command of [
+;[
   "bash -c 'ls'",
   'sh -c ls',
   'eval "ls"',
   'cmd /c dir',
   'powershell -Command Get-ChildItem',
   'pwsh -c Get-ChildItem'
-]) {
+].forEach((command) => {
   test(`an inner shell is refused and told to run directly: ${command}`, () => {
     assert.match(shell({ command })?.reason ?? '', /directly/)
   })
-}
+})
 
 // -- inline code --------------------------------------------------------------
-for (const command of [
+;[
   `node -e "require('fs').writeFileSync('out.json', '1')"`,
   `node -p "require('fs').mkdirSync('src/x')"`,
   `node -e "require('child_process').execSync('git add .')"`,
@@ -244,13 +244,13 @@ for (const command of [
   "node - <<'EOF'\nrequire('fs').writeFileSync('x.json', '1')\nEOF",
   "python3 - <<'EOF'\nopen('o.txt', 'w').write('1')\nEOF",
   "bash <<'EOF'\nls\nEOF"
-]) {
+].forEach((command) => {
   refuses({
     command,
     name: `inline code that writes outside scratch is refused: ${command}`
   })
-}
-for (const command of [
+})
+;[
   `node -e "console.log(require('child_process').execSync('git diff --stat', { encoding: 'utf8' }))"`,
   `node -e "require('child_process').execFileSync('git', ['log', '-1'])"`,
   `python3 -c "import subprocess; subprocess.run(['git', 'status'])"`,
@@ -260,12 +260,12 @@ for (const command of [
   `python -c "print(1)"`,
   "node - <<'EOF'\nconsole.log(JSON.parse('{}'))\nEOF",
   "node --input-type=module - <<'EOF'\nconst m = /x/.exec('x'); console.log(m)\nEOF"
-]) {
+].forEach((command) => {
   allows({
     command,
     name: `inline code that writes nothing outside scratch is allowed: ${command}`
   })
-}
+})
 
 // -- here-doc bodies are data unless they feed an interpreter ----------------
 allows({
@@ -283,7 +283,7 @@ refuses({
 })
 
 // -- variables: Bash calls share no shell state -------------------------------
-for (const command of [
+;[
   'S=/tmp/v1; mkdir -p $S && echo x > $S/log',
   'S=$(mktemp -d); pnpm verify:maps > "$S/maps.log" 2>&1',
   'S=$(mktemp -d) && cd $S && echo x > log',
@@ -295,25 +295,25 @@ for (const command of [
   // past the drive names an NTFS stream, which the template refuses to read
   // (the case below); lint and test are read forms with no colon.
   'S=$(mktemp -d); for t in lint test; do ( pnpm "$t" > "$S/$t.log" 2>&1 ) & done'
-]) {
+].forEach((command) => {
   allows({
     command,
     name: `a write through a scratch variable set in the command is allowed: ${command}`
   })
-}
-for (const command of [
+})
+;[
   'S=src; echo x > $S/log',
   'S=/tmp/x/../../work; echo x > $S/a',
   'cd src && echo x > log',
   'for f in a b; do touch $f; done',
   'for g in verify:maps build; do pnpm $g; done',
   'S=$(mktemp -d); echo x > $(git rev-parse --show-toplevel)/out.log'
-]) {
+].forEach((command) => {
   refuses({
     command,
     name: `a write that resolves into the repository is refused: ${command}`
   })
-}
+})
 test('a scratch log named after a pnpm script with a colon is an NTFS stream, refused to a read-only agent', () => {
   const verdict = shell({
     command:
@@ -329,7 +329,7 @@ test('a write through a variable the command never sets names the shape to use',
 })
 
 // -- nested commands are judged by the same rules ------------------------------
-for (const command of [
+;[
   'echo $(rm -rf src)',
   'echo `touch a`',
   'rg x src | xargs rm',
@@ -338,30 +338,30 @@ for (const command of [
   'timeout 60 rm a',
   'env FOO=1 touch a',
   '(cd /tmp && touch x) && touch y'
-]) {
+].forEach((command) => {
   refuses({ command, name: `a nested write is refused: ${command}` })
-}
-for (const command of [
+})
+;[
   'S=$(mktemp -d); find $S -name "*.log" -delete',
   'fd -e ts . src | xargs -I{} cp {} /tmp/copies/',
   'echo $(git rev-parse HEAD)'
-]) {
+].forEach((command) => {
   allows({
     command,
     name: `a nested read or scratch write is allowed: ${command}`
   })
-}
+})
 
 // -- what cannot be read is refused for a read-only agent ---------------------
-for (const command of [
+;[
   'echo "unterminated',
   'cat <<EOF\nno end',
   'echo $(ls'
-]) {
+].forEach((command) => {
   test(`an unreadable command is refused: ${JSON.stringify(command)}`, () => {
     assert.match(shell({ command })?.reason ?? '', /cannot be read/)
   })
-}
+})
 
 // -- a repository under a scratch root is still the repository ---------------
 test('a write into a repository that lives under a scratch root is refused', () => {

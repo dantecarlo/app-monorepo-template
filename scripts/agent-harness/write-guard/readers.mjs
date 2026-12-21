@@ -24,104 +24,8 @@ import {
 import { ACTOR_KIND } from './policy.mjs'
 import { UNKNOWN } from './scan.mjs'
 import { FINDING_KIND, LEVEL, ruleOf } from './target.mjs'
-
-export const READERS = new Set([
-  ':',
-  '[',
-  '[[',
-  'alias',
-  'basename',
-  'bat',
-  'cat',
-  'cksum',
-  'cmp',
-  'column',
-  'comm',
-  'cut',
-  'cygpath',
-  'date',
-  'df',
-  'diff',
-  'dir',
-  'dirname',
-  'du',
-  'echo',
-  'egrep',
-  'exit',
-  'expand',
-  'false',
-  'fgrep',
-  'file',
-  'fmt',
-  'fold',
-  'getconf',
-  'grep',
-  'hash',
-  'head',
-  'help',
-  'hexdump',
-  'hostname',
-  'id',
-  'jobs',
-  'join',
-  'jq',
-  'kill',
-  'less',
-  'locale',
-  'ls',
-  'man',
-  'md5sum',
-  'more',
-  'nl',
-  'nproc',
-  'od',
-  'paste',
-  'ping',
-  'printenv',
-  'printf',
-  'ps',
-  'pwd',
-  'readlink',
-  'realpath',
-  'return',
-  'rev',
-  'rg',
-  'sdiff',
-  'seq',
-  'set',
-  'sha1sum',
-  'sha256sum',
-  'sha512sum',
-  'shasum',
-  'shift',
-  'sleep',
-  'sort',
-  'stat',
-  'strings',
-  'tac',
-  'tail',
-  'test',
-  'tr',
-  'trap',
-  'tree',
-  'true',
-  'type',
-  'uname',
-  'unexpand',
-  'uniq',
-  'unset',
-  'uptime',
-  'wait',
-  'wc',
-  'where',
-  'whereis',
-  'which',
-  'whoami',
-  'yes'
-])
-
-const SEPARATORS = /[\\/]/u
-const LONG_VALUE = /^--[^=]+=(.*)$/su
+import { ATTACHED, LONG_VALUE, SEPARATORS } from './readers.constant.mjs'
+export { READERS } from './readers.constant.mjs'
 
 /**
  * The words of an argument list that may name a path: every operand, and
@@ -133,9 +37,6 @@ export const pathWordsOf = ({ args }) =>
     if (value) return [{ ...arg, text: value[1] }]
     return arg.text.startsWith('-') ? [] : [arg]
   })
-
-// `-oFILE`: a short option with its value attached.
-const ATTACHED = /^-[A-Za-z](.+)$/su
 
 // The values attached to short options (`-oAGENTS.md`) that are rule
 // paths. Only a rule path counts, so `-Wall` and `-O2` stay options.

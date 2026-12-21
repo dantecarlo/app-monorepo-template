@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { ENGLISH_CASES } from './english.cases.mjs'
+import { englishCases } from './english.cases.mjs'
 import { findSpanishLines, SPANISH_WORDS } from './english.detect.mjs'
 import { registerCases, runCases } from './gate/cases.mjs'
 import { blindGate } from './gate/gate.mjs'
@@ -25,7 +25,7 @@ import { withScratchTree } from './gate/scratch.mjs'
 import { gitFreeEnv } from './git-free-env.mjs'
 import { gate } from './verify-english.mjs'
 
-export const CASES = ENGLISH_CASES
+export const cases = englishCases
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const PASSED = 0
@@ -92,7 +92,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -110,4 +110,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

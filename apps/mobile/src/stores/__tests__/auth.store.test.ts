@@ -7,7 +7,7 @@ import {
   useAuthStore
 } from '@/stores/auth.store'
 
-const mockSession: IAuthSession = {
+const MOCK_SESSION: IAuthSession = {
   accessToken: 'token-abc',
   expiresAt: null,
   userId: 'user-1'
@@ -25,21 +25,25 @@ describe('auth.store (mobile)', () => {
   })
 
   test('setSession updates the session slice', () => {
-    useAuthStore.getState().setSession(mockSession)
-    expect(selectSession(useAuthStore.getState())).toEqual(mockSession)
+    useAuthStore.getState().setSession({ session: MOCK_SESSION })
+    expect(selectSession({ state: useAuthStore.getState() })).toEqual(
+      MOCK_SESSION
+    )
   })
 
   test('setStatus transitions to authenticated', () => {
-    useAuthStore.getState().setStatus('authenticated')
-    expect(selectAuthStatus(useAuthStore.getState())).toBe('authenticated')
+    useAuthStore.getState().setStatus({ status: 'authenticated' })
+    expect(selectAuthStatus({ state: useAuthStore.getState() })).toBe(
+      'authenticated'
+    )
   })
 
   test('reset clears session and sets unauthenticated', () => {
-    useAuthStore.getState().setSession(mockSession)
-    useAuthStore.getState().setStatus('authenticated')
+    useAuthStore.getState().setSession({ session: MOCK_SESSION })
+    useAuthStore.getState().setStatus({ status: 'authenticated' })
     useAuthStore.getState().reset()
-    expect(selectSession(useAuthStore.getState())).toBeNull()
-    expect(selectAuthStatus(useAuthStore.getState())).toBe(
+    expect(selectSession({ state: useAuthStore.getState() })).toBeNull()
+    expect(selectAuthStatus({ state: useAuthStore.getState() })).toBe(
       'unauthenticated'
     )
   })

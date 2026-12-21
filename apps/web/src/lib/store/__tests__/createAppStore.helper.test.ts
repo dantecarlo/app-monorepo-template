@@ -4,38 +4,39 @@ import { createAppStore } from '@/lib/store/createAppStore.helper'
 import type { IAppStorePersistOptions } from '@/lib/store/createAppStore.type'
 import { act, renderHook } from '@/test/test.helper'
 
-interface ICounterState {
-  count: number
-  double: () => void
-  increment: () => void
-  label: string
-  step: number
-}
-
 const INITIAL_LABEL = 'start'
 const CHANGED_LABEL = 'changed'
 const PERSIST_NAME = 'test-counter'
 
-// The fields a persisted counter keeps across a reload: the count only.
-const KEEP_COUNT: IAppStorePersistOptions<ICounterState> = {
-  name: PERSIST_NAME,
-  partialize: (s) => ({ count: s.count })
+// The shape of the state of the counter store the tests build.
+const counterState = {
+  count: 0,
+  double: (): void => undefined,
+  increment: (): void => undefined,
+  label: INITIAL_LABEL,
+  step: 1
 }
 
-const createCounterStore = (
-  persist?: IAppStorePersistOptions<ICounterState>
-) =>
-  createAppStore<ICounterState>({
+// The fields a persisted counter keeps across a reload: the count only.
+const keepCount: IAppStorePersistOptions<typeof counterState> = {
+  name: PERSIST_NAME,
+  partialize: ({ state }) => ({ count: state.count })
+}
+
+const createCounterStore = ({
+  persist
+}: {
+  persist?: IAppStorePersistOptions<typeof counterState>
+} = {}) =>
+  createAppStore<typeof counterState>({
     initializer: ({ get, set }) => ({
-      count: 0,
+      ...counterState,
       double() {
         set({ count: get().count * 2 })
       },
       increment() {
-        set((s) => ({ count: s.count + 1 }))
-      },
-      label: INITIAL_LABEL,
-      step: 1
+        set({ count: get().count + 1 })
+      }
     }),
     persist
   })
@@ -47,7 +48,9 @@ afterEach(() => {
 describe('createAppStore', () => {
   test("re-renders a selector's reader when its value changes", () => {
     const useCounter = createCounterStore()
-    const { result } = renderHook(() => useCounter((s) => s.count))
+    const { result } = renderHook(() =>
+      useCounter({ select: ({ state }) => state.count })
+    )
 
     expect(result.current).toBe(0)
 
@@ -59,7 +62,9 @@ describe('createAppStore', () => {
   test('keeps the same object for a shallow selection while its fields are unchanged', () => {
     const useCounter = createCounterStore()
     const { rerender, result } = renderHook(() =>
-      useCounter.useShallow((s) => ({ count: s.count, label: s.label }))
+      useCounter.useShallow({
+        select: ({ state }) => ({ count: state.count, label: state.label })
+      })
     )
     const first = result.current
 
@@ -85,7 +90,7 @@ describe('createAppStore', () => {
   })
 
   test('keeps the fields partialize names in local storage, and starts from them', () => {
-    const useSaved = createCounterStore(KEEP_COUNT)
+    const useSaved = createCounterStore({ persist: keepCount })
 
     act(() => {
       useSaved.getState().increment()
@@ -96,7 +101,7 @@ describe('createAppStore', () => {
       JSON.parse(localStorage.getItem(PERSIST_NAME) ?? 'null')
     ).toEqual(expect.objectContaining({ state: { count: 1 } }))
 
-    const useReloaded = createCounterStore(KEEP_COUNT)
+    const useReloaded = createCounterStore({ persist: keepCount })
 
     expect(useReloaded.getState().count).toBe(1)
     expect(useReloaded.getState().label).toBe(INITIAL_LABEL)

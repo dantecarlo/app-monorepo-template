@@ -105,12 +105,13 @@ on `ScreenTemplate`.
 Before writing real code, write a comment sketch of the target component
 as a composition of extracted wrappers + local parts:
 
-```tsx
+```text
 // ItemCard = <Card shell> + <Avatar (ui/Avatar)> + <Title (local)>
 //           + <MetaLine (local)> + <ActionButton (ui/Button)> + <StatusBadge (ui/Chip)>
 ```
 
-Only proceed to Step 1 after this sketch is written.
+Only proceed to Step 1 after this sketch is written. Each code block below is one whole file that
+passes the lint rules; its first line is the file's path, and stays out of the file.
 
 ---
 
@@ -142,18 +143,17 @@ Part identified
 ## Step 1 — Types (`{Name}.type.ts`)
 
 ```typescript
+// apps/{app}/src/{path}/{Name}.type.ts
 export interface I{Name} {
-  // Required props first
-  label: string
-  // Optional props after
   disabled?: boolean
+  label: string
   onPress?: () => void
 }
 ```
 
 Rules:
 - Interface name = `I{Name}` (I-prefix, Rule 4)
-- Required before optional
+- Props in alphabetical order, required and optional together (`perfectionist/sort-interfaces`)
 - Callback types are explicit: `(value: string) => void`
 - Never `any` — use specific types or `unknown`
 
@@ -162,11 +162,12 @@ Rules:
 ## Step 2 — Styles Constant (`{Name}.style.ts`)
 
 ```typescript
-export const {NAME_UPPER} = {
+// apps/{app}/src/{path}/{Name}.style.ts
+export const {NAME} = {
   CONTAINER: 'flex items-center gap-2',
-  LABEL: 'font-body text-label font-medium text-text-secondary',
+  DISABLED: 'opacity-50 cursor-not-allowed',
   ICON: 'size-4 shrink-0',
-  DISABLED: 'opacity-50 cursor-not-allowed'
+  LABEL: 'font-body text-label font-medium text-text-secondary'
 } as const
 ```
 
@@ -181,7 +182,7 @@ look; a screen, a route entry and a container only position. This block is where
 
 <!-- region design-tokens -->
 
-- Every value is a token (`text-text-primary`, `max-w-content`, `px-pill-x`; `colors.accent` in a
+- Every value is a token (`text-text-primary`, `max-w-content`, `px-pill-x`; `COLORS.accent` in a
   React Native StyleSheet) or a step of Tailwind's scale (`px-2.75`). No raw colour, no palette
   colour (`bg-white/…`), no arbitrary value (`[…]`): `local/style-token-values` fails them. A value
   no token carries is added to `packages/tokens/src/tokens.constant.ts` first, then
@@ -193,16 +194,16 @@ look; a screen, a route entry and a container only position. This block is where
 
 - On web, every `ui/` style file imports `tv` from `@/components/ui/variants.helper`, never from
   `tailwind-variants`: its shared tailwind-merge config registers every token name of `@app/tokens`
-  (`themeNames`). Plain tailwind-merge keeps both of two token paddings (`p-sm p-lg`), reads a token
+  (`THEME_NAMES`). Plain tailwind-merge keeps both of two token paddings (`p-sm p-lg`), reads a token
   font size (`text-title`) as a colour and drops it, and drops a token shadow beside a shadow
   colour.
 - On web, a block with variants types its props with its own unions, never the kit's
-  `VariantProps`: its `{Name}.constant.ts` declares one tuple of option names per variant and the
-  union it derives, as the mobile constants do, and the props take the unions. Its
+  `VariantProps`: its `{Name}.constant.ts` declares one tuple of option names per variant, its
+  `{Name}.type.ts` derives each union from its tuple, and the props take the unions. Its
   `__tests__/{Name}.constant.test.ts` holds them to the `tv` config through `VariantUnionsType` of
-  `@/components/ui/variants.helper`, so typecheck fails when a union and its config disagree (the
-  snippet below). Only `variants.helper.ts` imports `tailwind-variants`, type-only imports included
-  (`local/dependency-seam`).
+  `@/components/ui/variants.type`, so typecheck fails when a union and its config disagree (the
+  three files of `ui/Button` below). Only `variants.helper.ts` imports
+  `tailwind-variants`, type-only imports included (`local/dependency-seam`).
 - Only a `ui/` block imports a UI kit or its helpers (`tailwind-variants`, Radix,
   `class-variance-authority`, `expo-linear-gradient`, …): `local/ui-kit-boundary`. A screen-local
   block that needs one renders the `ui/` wrapper, or a wrapper is added to `ui/`.
@@ -223,7 +224,7 @@ look; a screen, a route entry and a container only position. This block is where
   limit. `View`, `ScrollView`, `Pressable`, `TextInput` and every primitive no block is named
   after are imported from `react-native` directly.
 
-```tsx
+```text
 // WRONG — a mobile block draws react-native's Text itself
 import { Pressable, Text } from 'react-native'
 
@@ -236,22 +237,46 @@ import { Text } from '@/components/ui/Text/Text.component'
 ```
 
 ```typescript
-// Button.constant.ts — one tuple per variant, in the order of the tv config's keys
+// apps/web/src/components/ui/Button/Button.constant.ts
+// One tuple per variant, in the order of the tv config's keys
 export const BUTTON_SIZE_VARIANTS = ['lg', 'md', 'sm'] as const
+```
+
+```typescript
+// apps/web/src/components/ui/Button/Button.type.ts
+import type { ReactNode } from 'react'
+
+import type { BUTTON_SIZE_VARIANTS } from '@/components/ui/Button/Button.constant'
+
 export type ButtonSizeType = (typeof BUTTON_SIZE_VARIANTS)[number]
 
-// Button.type.ts — the props name the unions, no kit type
-export interface IButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+// The props name the union, and no type of the kit
+export interface IButtonProps {
+  children?: ReactNode
   size?: ButtonSizeType
 }
+```
 
-// __tests__/Button.constant.test.ts — fails typecheck or the run when they drift
-expectTypeOf<VariantUnionsType<typeof buttonVariants>>().toEqualTypeOf<{
-  fullWidth: boolean
-  size: ButtonSizeType
-  variant: ButtonVariantType
-}>()
-expect(BUTTON_SIZE_VARIANTS).toEqual(Object.keys(buttonVariants.variants.size))
+```typescript
+// apps/web/src/components/ui/Button/__tests__/Button.constant.test.ts
+import { describe, expect, expectTypeOf, test } from 'vitest'
+
+import { BUTTON_SIZE_VARIANTS } from '@/components/ui/Button/Button.constant'
+import { buttonVariants } from '@/components/ui/Button/Button.style'
+import type { ButtonSizeType } from '@/components/ui/Button/Button.type'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
+
+describe('Button constants', () => {
+  // Typecheck or the run fails when the union and the config drift
+  test('its variant union is the variant of its tv config', () => {
+    expectTypeOf<
+      VariantUnionsType<typeof buttonVariants>
+    >().toEqualTypeOf<{ size: ButtonSizeType }>()
+    expect(BUTTON_SIZE_VARIANTS).toEqual(
+      Object.keys(buttonVariants.variants.size)
+    )
+  })
+})
 ```
 
 ---
@@ -259,8 +284,7 @@ expect(BUTTON_SIZE_VARIANTS).toEqual(Object.keys(buttonVariants.variants.size))
 ## Step 3 — Hook (`use{Name}.hook.ts`) — only if logic needed
 
 ```typescript
-import type { I{Name} } from '@/{path}/I{Name}.type'
-
+// apps/{app}/src/{path}/use{Name}.type.ts
 export interface IUse{Name} {
   onPress?: () => void
 }
@@ -269,41 +293,55 @@ export interface IUse{Name}Return {
   handlePress: () => void
   isActive: boolean
 }
+```
+
+```typescript
+// apps/{app}/src/{path}/use{Name}.hook.ts
+import { useState } from 'react'
+
+import type {
+  IUse{Name},
+  IUse{Name}Return
+} from '@/{path}/use{Name}.type'
 
 export const use{Name} = ({ onPress }: IUse{Name}): IUse{Name}Return => {
+  const [isActive, setIsActive] = useState(false)
   const handlePress = () => {
+    setIsActive(true)
     onPress?.()
   }
-  return { handlePress, isActive: false }
+
+  return { handlePress, isActive }
 }
 ```
 
-Skip this file entirely if the component has no interaction logic.
+Skip both files if the component has no interaction logic.
 
 ---
 
 ## Step 4 — Component (`{Name}.component.tsx`)
 
-```typescript
+```tsx
+// apps/web/src/{path}/{Name}.component.tsx
+import { {NAME} } from '@/{path}/{Name}.style'
 import type { I{Name} } from '@/{path}/{Name}.type'
-import { {NAME_UPPER} } from '@/{path}/{Name}.style'
-// import { use{Name} } from '@/{path}/use{Name}.hook'
 
-export const {Name} = ({ label, disabled = false, onPress }: I{Name}) => {
-  // const { handlePress } = use{Name}({ onPress })
-
-  return (
-    <button
-      className={`${NAME_UPPER.CONTAINER} ${disabled ? NAME_UPPER.DISABLED : ''}`}
-      disabled={disabled}
-      onClick={onPress}
-      type="button"
-    >
-      <span className={NAME_UPPER.LABEL}>{label}</span>
-    </button>
-  )
-}
+export const {Name} = ({ disabled = false, label, onPress }: I{Name}) => (
+  <button
+    className={[
+      {NAME}.CONTAINER,
+      ...(disabled ? [{NAME}.DISABLED] : [])
+    ].join(' ')}
+    disabled={disabled}
+    onClick={onPress}
+    type="button"
+  >
+    <span className={{NAME}.LABEL}>{label}</span>
+  </button>
+)
 ```
+
+A component with a hook calls it first: `const { handlePress } = use{Name}({ onPress })`.
 
 Rules:
 - Arrow const, named export — no `export default`, no `function` keyword
@@ -318,6 +356,7 @@ Rules:
 ## Step 5 — Barrel (`index.ts`)
 
 ```typescript
+// apps/{app}/src/{path}/index.ts
 export { {Name} } from './{Name}.component'
 export type { I{Name} } from './{Name}.type'
 ```
@@ -350,5 +389,5 @@ export type { I{Name} } from './{Name}.type'
 | Recreating `Avatar`, `Button`, `Chip` from scratch      | Import from `@/components/ui/`              |
 | A hex, a palette colour or `[…]` in a style             | The token (`bg-neutral-tint`, `max-w-narrow`) |
 | A UI kit imported outside `components/ui`               | Wrap it in a `ui/` block and render that    |
-| `VariantProps<typeof {name}Variants>` in a block's props | The block's own unions in `{Name}.constant.ts` |
+| `VariantProps<typeof {name}Variants>` in a block's props | The block's own unions in `{Name}.type.ts`, from the tuples of `{Name}.constant.ts` |
 | `next/image`, `expo-linear-gradient` or `expo-status-bar` in a block | Render `ui/Image`, `ui/Gradient` or `ui/StatusBar` |

@@ -1,9 +1,9 @@
 # harness/analytics — living spec
 
-> **Governs:** `docs/analytics.md`, `.claude/skills/product-analytics/SKILL.md`, `eslint-local-rules/analytics-property.detect.mjs`, `scripts/analytics-standard.test.mjs`
+> **Governs:** `docs/analytics.md`, `.claude/skills/product-analytics/SKILL.md`, `eslint-local-rules/analytics-property.detect.mjs`, `eslint-local-rules/analytics-property.constant.mjs`, `scripts/analytics-standard.test.mjs`
 > **ID prefix:** `ANLY`
 > **Derived from:** `docs/analytics.md`, `docs/decisions/0003-product-analytics-port.md`
-> **Verified against the code:** 2026-12-04 at `6b78584b`
+> **Verified against the code:** 2026-12-19 at `f0409370`
 
 ## Purpose
 
@@ -62,7 +62,7 @@ is in `PII_KEYS` of `packages/core`, normalised as `scrubPII` normalises it, or 
 It SHALL read the list from its source file when it loads, never from a copy, and a list it
 cannot read SHALL fail the rule's load rather than pass every key.
 
-**Evidence:** `eslint-local-rules/analytics-property.detect.mjs:76`, `eslint-local-rules/analytics-property.detect.mjs:85`, `eslint.rules.mjs:758`
+**Evidence:** `eslint-local-rules/analytics-property.detect.mjs:61`, `eslint-local-rules/analytics-property.detect.mjs:72`, `eslint-local-rules/rule-sets.constant.mjs:667`
 
 #### Scenario: a personal-data key
 
@@ -92,7 +92,7 @@ is not snake_case, or is one of the origin keys `surface`, `environment`, `distr
 `is_internal`, which each client registers once. A spread, a computed key and a properties object
 passed as a value are not read; the core shapes and `pickTrackedProperties` hold those.
 
-**Evidence:** `eslint-local-rules/analytics-property.detect.mjs:94`, `eslint-local-rules/analytics-property.detect.mjs:96`, `eslint.rules.mjs:757`
+**Evidence:** `eslint-local-rules/analytics-property.detect.mjs:81`, `eslint-local-rules/analytics-property.detect.mjs:83`, `eslint-local-rules/rule-sets.constant.mjs:666`
 
 #### Scenario: a key that is not snake_case
 

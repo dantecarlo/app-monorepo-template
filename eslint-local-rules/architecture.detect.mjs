@@ -13,51 +13,39 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, sep } from 'node:path'
+import {
+  ALIAS_PREFIX,
+  ANY_LAYER,
+  APPS_DIR,
+  APP_SRC_RE,
+  ARCHITECTURE_CONTRACT_FILE,
+  BARREL_FILE,
+  CASING_PATTERN,
+  HELPER_SUFFIX,
+  HOOK_SUFFIX,
+  IGNORED_DIRS,
+  LAYER_FINDING,
+  NAME_TOKEN,
+  OWN_SCOPE,
+  SRC_DIR,
+  TESTS_FOLDER,
+  TREE_RULE
+} from './architecture.constant.mjs'
+export {
+  ANY_LAYER,
+  APPS_DIR,
+  ARCHITECTURE_CONTRACT_FILE,
+  BARREL_FILE,
+  CASING,
+  LAYER_FINDING,
+  OWN_SCOPE,
+  SRC_DIR,
+  TESTS_FOLDER,
+  TREE_RULE
+} from './architecture.constant.mjs'
 
-export const ARCHITECTURE_CONTRACT_FILE =
-  '.agents/contracts/architecture.json'
-
-export const APPS_DIR = 'apps'
-export const SRC_DIR = 'src'
-
-// Folders no source tree holds: build output and installed packages.
-const IGNORED_DIRS = new Set([
-  '.expo',
-  '.next',
-  '.turbo',
-  'coverage',
-  'dist',
-  'node_modules'
-])
-
-// Every layer the import list `*` stands for.
-export const ANY_LAYER = '*'
-
-export const OWN_SCOPE = Object.freeze({
-  ANY: 'any',
-  BLOCK: 'block',
-  NONE: 'none'
-})
-
-export const CASING = Object.freeze({
-  KEBAB: 'kebab-case',
-  PASCAL: 'PascalCase'
-})
-
-const CASING_PATTERN = Object.freeze({
-  [CASING.KEBAB]: /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u,
-  [CASING.PASCAL]: /^[A-Z][A-Za-z0-9]*$/u
-})
-
-// The barrel every block may hold.
-export const BARREL_FILE = 'index.ts'
-
-// The folder every unit may keep its tests in.
-export const TESTS_FOLDER = '__tests__'
-
-const NAME_TOKEN = '{Name}'
-
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
+const isText = ({ value }) =>
+  typeof value === 'string' && value.trim() !== ''
 
 // The contract at `root`, or null when it cannot be read: every reader then
 // fails closed, and verify:architecture names the unreadable file.
@@ -76,32 +64,60 @@ export const matchesCasing = ({ casing, name }) =>
 
 // The entry file a block of `shape` named `name` must hold, or null.
 export const entryOf = ({ name, shape }) =>
-  isText(shape?.entry) ? shape.entry.replace(NAME_TOKEN, name) : null
+  isText({ value: shape?.entry })
+    ? shape.entry.replace(NAME_TOKEN, name)
+    : null
 
 // ---------------------------------------------------------------------------
 // The contract's shape
 // ---------------------------------------------------------------------------
 
-const OWN_SCOPES = new Set(Object.values(OWN_SCOPE))
+const ownScopes = new Set(Object.values(OWN_SCOPE))
+
+// The shape of a layer's blocks and of every block nested in them.
+const shapesOf = ({ shape }) => [
+  shape,
+  ...Object.values(shape.children ?? {})
+    .filter(Boolean)
+    .flatMap((child) => shapesOf({ shape: child }))
+]
+
+// A block names its one helper, or null for any number; a layer of hooks, each hook's.
+const helperKeyFindings = ({ layer, where }) => {
+  if (layer.block) {
+    return shapesOf({ shape: layer.block }).every(
+      ({ helper }) => helper === null || isText({ value: helper })
+    )
+      ? []
+      : [`${where} has a block with no helper, nor null for any number`]
+  }
+  const holdsHooks = [HOOK_SUFFIX, HELPER_SUFFIX].every((suffix) =>
+    layer.suffixes?.includes(suffix)
+  )
+  return holdsHooks && !isText({ value: layer.helper })
+    ? [`${where} has hooks and names no helper`]
+    : []
+}
 
 const layerShapeFindings = ({ index, layer }) => {
-  const where = `layer ${index + 1}${isText(layer?.id) ? ` (${layer.id})` : ''}`
+  const where = `layer ${index + 1}${isText({ value: layer?.id }) ? ` (${layer.id})` : ''}`
   if (layer === null || typeof layer !== 'object') {
     return [`${where} is not an object`]
   }
   return [
     ...['id', 'folder', 'holds', 'review'].flatMap((field) =>
-      isText(layer[field]) ? [] : [`${where} has no ${field}`]
+      isText({ value: layer[field] }) ? [] : [`${where} has no ${field}`]
     ),
     ...(Array.isArray(layer.imports)
       ? []
       : [`${where} has no imports list`]),
-    ...(OWN_SCOPES.has(layer.own)
+    ...(ownScopes.has(layer.own)
       ? []
       : [`${where} has an own scope that is not any, block or none`]),
     ...(layer.own === OWN_SCOPE.BLOCK && !layer.block
       ? [`${where} reaches only its own block but holds no blocks`]
       : []),
+    ...helperKeyFindings({ layer, where }),
     ...(layer.free || Array.isArray(layer.suffixes)
       ? []
       : [`${where} has no suffixes list`])
@@ -112,7 +128,7 @@ const duplicateFindings = ({ field, layers }) => {
   const seen = new Set()
   return layers.flatMap((layer) => {
     const value = layer?.[field]
-    if (!isText(value)) return []
+    if (!isText({ value })) return []
     if (seen.has(value)) return [`the ${field} ${value} is named twice`]
     seen.add(value)
     return []
@@ -143,19 +159,14 @@ const cycleOf = ({ layers }) => {
   const visit = ({ id, path }) => {
     if (path.includes(id)) return [...path.slice(path.indexOf(id)), id]
     if (done.has(id) || !edges.has(id)) return null
-    const next = [...path, id]
-    for (const target of edges.get(id)) {
-      const cycle = visit({ id: target, path: next })
-      if (cycle) return cycle
-    }
-    done.add(id)
-    return null
+    const cycle = firstFrom({ ids: edges.get(id), path: [...path, id] })
+    if (cycle === null) done.add(id)
+    return cycle
   }
-  for (const id of edges.keys()) {
-    const cycle = visit({ id, path: [] })
-    if (cycle) return cycle
-  }
-  return null
+  // The first cycle one of `ids` leads to; the ids after it are not visited.
+  const firstFrom = ({ ids, path }) =>
+    ids.reduce((found, id) => found ?? visit({ id, path }), null)
+  return firstFrom({ ids: [...edges.keys()], path: [] })
 }
 
 // Every way the contract is malformed, as one line each; none when it holds.
@@ -170,7 +181,9 @@ export const contractFindings = ({ contract }) => {
   const shape = layers.flatMap((layer, index) =>
     layerShapeFindings({ index, layer })
   )
-  const ids = new Set(layers.map((layer) => layer?.id).filter(isText))
+  const ids = new Set(
+    layers.map((layer) => layer?.id).filter((value) => isText({ value }))
+  )
   const cycle = shape.length === 0 ? cycleOf({ layers }) : null
   return [
     ...shape,
@@ -202,14 +215,14 @@ const byDepth = ({ contract }) =>
 // layer holds blocks, and `rest` the segments below the layer's folder.
 export const layerOf = ({ contract, srcPath }) => {
   const segments = segmentsOf({ path: srcPath })
-  for (const layer of byDepth({ contract })) {
-    const folder = segmentsOf({ path: layer.folder })
-    const inside = folder.every((part, index) => segments[index] === part)
-    if (!inside) continue
-    const rest = segments.slice(folder.length)
-    return { block: layer.block ? (rest[0] ?? null) : null, layer, rest }
-  }
-  return null
+  const layer = byDepth({ contract }).find(({ folder }) =>
+    segmentsOf({ path: folder }).every(
+      (part, index) => segments[index] === part
+    )
+  )
+  if (layer === undefined) return null
+  const rest = segments.slice(segmentsOf({ path: layer.folder }).length)
+  return { block: layer.block ? (rest[0] ?? null) : null, layer, rest }
 }
 
 export const layerById = ({ contract, id }) =>
@@ -218,13 +231,6 @@ export const layerById = ({ contract, id }) =>
 // ---------------------------------------------------------------------------
 // The tree of an app's src/
 // ---------------------------------------------------------------------------
-
-export const TREE_RULE = Object.freeze({
-  CHILD: 'child-folder-not-allowed',
-  FILE: 'file-outside-contract',
-  FOLDER: 'folder-outside-contract',
-  SUFFIX: 'suffix-not-allowed'
-})
 
 const isUnderTests = ({ segments }) => segments.includes(TESTS_FOLDER)
 
@@ -326,21 +332,19 @@ const fileFinding = ({ contract, srcPath }) => {
 // forward slashes; nothing below a refused folder is judged again.
 export const treeFindings = ({ contract, entries }) => {
   const refused = []
-  const findings = []
-  const sorted = [...entries].sort((left, right) =>
-    left.path.localeCompare(right.path)
-  )
-  for (const { kind, path } of sorted) {
-    if (refused.some((folder) => path.startsWith(`${folder}/`))) continue
-    const finding =
-      kind === 'dir'
-        ? folderFinding({ contract, srcPath: path })
-        : fileFinding({ contract, srcPath: path })
-    if (!finding) continue
-    if (kind === 'dir') refused.push(path)
-    findings.push({ ...finding, path })
-  }
-  return findings
+  return [...entries]
+    .sort((left, right) => left.path.localeCompare(right.path))
+    .flatMap(({ kind, path }) => {
+      if (refused.some((folder) => path.startsWith(`${folder}/`)))
+        return []
+      const finding =
+        kind === 'dir'
+          ? folderFinding({ contract, srcPath: path })
+          : fileFinding({ contract, srcPath: path })
+      if (!finding) return []
+      if (kind === 'dir') refused.push(path)
+      return [{ ...finding, path }]
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -398,7 +402,7 @@ export const blocksOf = ({ contract, entries }) => {
 // Reading the apps of a repository
 // ---------------------------------------------------------------------------
 
-const isDir = (path) => {
+const isDir = ({ path }) => {
   try {
     return statSync(path).isDirectory()
   } catch {
@@ -416,7 +420,7 @@ export const walkTree = ({ base, dir = base }) =>
         .slice(base.length + 1)
         .split(sep)
         .join('/')
-      return isDir(full)
+      return isDir({ path: full })
         ? [{ kind: 'dir', path }, ...walkTree({ base, dir: full })]
         : [{ kind: 'file', path }]
     })
@@ -424,7 +428,7 @@ export const walkTree = ({ base, dir = base }) =>
 // Every app under apps/ that has a src/, with the entries of that src/.
 export const readApps = ({ root }) =>
   readdirSync(join(root, APPS_DIR))
-    .filter((name) => isDir(join(root, APPS_DIR, name, SRC_DIR)))
+    .filter((name) => isDir({ path: join(root, APPS_DIR, name, SRC_DIR) }))
     .map((name) => ({
       app: `${APPS_DIR}/${name}`,
       entries: walkTree({ base: join(root, APPS_DIR, name, SRC_DIR) })
@@ -433,17 +437,6 @@ export const readApps = ({ root }) =>
 // ---------------------------------------------------------------------------
 // The import matrix (local/layer-imports)
 // ---------------------------------------------------------------------------
-
-export const LAYER_FINDING = Object.freeze({
-  LAYER: 'layerImport',
-  OWN: 'ownLayerImport',
-  UNKNOWN: 'unknownLayerImport'
-})
-
-const ALIAS_PREFIX = '@/'
-
-// `{ app, srcPath }` of a repository path under an app's src/, or null.
-const APP_SRC_RE = /^(?<app>apps\/[^/]+)\/src\/(?<srcPath>.+)$/u
 
 export const appSrcOf = ({ path }) => {
   const groups = APP_SRC_RE.exec(path)?.groups

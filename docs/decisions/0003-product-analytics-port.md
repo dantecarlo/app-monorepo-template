@@ -31,7 +31,7 @@ the client its observability adapter already starts (`src/lib/posthog/`), so an 
 error share one session, one identity and one consent decision. With no client (no key, or no
 consent), the adapter drops the event.
 
-**The vocabulary is closed in `packages/core`.** `AnalyticsEventEnum` lists every event name and
+**The vocabulary is closed in `packages/core`.** `ANALYTICS_EVENT` lists every event name and
 `ANALYTICS_EVENT_PROPERTIES` declares one closed shape per event; the type of `track` derives
 from both, so a name outside the list, a missing property or an extra key does not compile, and
 `pickTrackedProperties` drops at run time whatever the shape does not declare. The adapter runs

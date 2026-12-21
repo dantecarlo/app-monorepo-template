@@ -1,8 +1,6 @@
 import type { IAuthGateway } from '@app/core'
 
-/** Why the no-op gateway rejects a sign-in: the cause a report carries. */
-const AUTH_NOT_CONFIGURED_MESSAGE =
-  'Auth is not configured: the project keeps no backend'
+import { AUTH_NOT_CONFIGURED_MESSAGE } from '@/lib/auth/noopAuthGateway.constant'
 
 /**
  * The gateway of a project that keeps no backend, or whose backend has no

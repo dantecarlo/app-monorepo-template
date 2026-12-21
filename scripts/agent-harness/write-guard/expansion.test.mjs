@@ -43,7 +43,7 @@ const wordOf = ({ text }) =>
 const expanded = ({ state = stateFor(), text }) =>
   expand({ state, word: wordOf({ text }) })
 
-for (const [text, value] of [
+;[
   ['notes.log', 'notes.log'],
   ['"a b"/c', 'a b/c'],
   ['$TEMP/a.log', `${SCRATCH}/a.log`],
@@ -67,27 +67,27 @@ for (const [text, value] of [
   ['$(echo a b)', 'a b'],
   ['$(date +%s)', SAFE],
   ['$(ls; ls)', SAFE]
-]) {
+].forEach(([text, value]) => {
   test(`a word expands as a path needs it: ${text}`, () => {
     const found = expanded({ text })
     assert.equal(found.text, value)
     assert.deepEqual(found.unknown, [])
   })
-}
+})
 
-for (const [text, names] of [
+;[
   ['$X/log', ['$X']],
   ['${X:-$Y}', ['${X}']],
   ['${X#a}', ['${X#…}']],
   // A braced form the tokenizer cannot read is named by its placeholder.
   ['${!a}', [`\${${UNKNOWN}?…}`]]
-]) {
+].forEach(([text, names]) => {
   test(`a word that depends on an unset variable is unknown: ${text}`, () => {
     const found = expanded({ text })
     assert.ok(found.text.includes(UNKNOWN))
     assert.deepEqual(found.unknown, names)
   })
-}
+})
 
 test('a variable set earlier in the command expands to its value', () => {
   const vars = new Map([['S', known({ text: '/tmp/v1' })]])
@@ -156,22 +156,22 @@ test('clusters reads each letter of a short-option bundle and the value one take
 })
 
 // -- globs, NUL bytes and brace overflow ---------------------------------------
-for (const [text, pattern] of [
+;[
   ['*.md', '*.md'],
   ['scripts/*.mjs', 'scripts/*.mjs'],
   ['AGENT?.md', 'AGENT?.md'],
   ['"a b"/*.md', 'a b/*.md']
-]) {
+].forEach(([text, pattern]) => {
   test(`an unquoted wildcard makes a word a glob: ${text}`, () => {
     assert.equal(expanded({ text }).glob?.pattern, pattern)
   })
-}
+})
 
-for (const text of ["'*.md'", '"*.md"', 'a\\*', 'plain.md']) {
+;["'*.md'", '"*.md"', 'a\\*', 'plain.md'].forEach((text) => {
   test(`a quoted or escaped wildcard, or none, makes no glob: ${text}`, () => {
     assert.equal(expanded({ text }).glob, undefined)
   })
-}
+})
 
 test('a quoted wildcard beside an unquoted one is escaped in the pattern', () => {
   assert.equal(expanded({ text: '"*"*' }).glob.pattern, '\\**')
@@ -200,14 +200,14 @@ test('a brace expansion past its bound is unknown, by what it is', () => {
 })
 
 // -- options, clustered and long ------------------------------------------------
-for (const [texts, value, operands] of [
+;[
   [['-qO', 'out.json', 'url'], 'out.json', ['url']],
   [['-qOout.json', 'url'], 'out.json', ['url']],
   [['-fsSLo', 'out.json', 'url'], 'out.json', ['url']],
   [['--output', 'out.json', 'url'], 'out.json', ['url']],
   [['--output=out.json', 'url'], 'out.json', ['url']],
   [['-q', 'url', '--', '-x'], undefined, ['url', '-x']]
-]) {
+].forEach(([texts, value, operands]) => {
   test(`parseOptions reads a value from a cluster or a long option: ${texts.join(' ')}`, () => {
     const parsed = parseOptions({
       args: args({ texts }),
@@ -223,7 +223,7 @@ for (const [texts, value, operands] of [
       operands
     )
   })
-}
+})
 
 test('parseOptions says which flags a call holds', () => {
   const parsed = parseOptions({

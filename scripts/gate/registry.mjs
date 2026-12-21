@@ -16,7 +16,7 @@
 //               every profile, strict only under strict
 //   cost        instant, seconds or minutes: what one run takes, declared
 //   blind       on the one step that blinds a gate: exported-cases, its
-//               companion exports CASES, which scripts/validate.test.mjs
+//               companion exports cases, which scripts/validate.test.mjs
 //               re-runs against `blindGate`; they must then fail
 //
 // Every root script named `verify:*` or `*:test` is a step, or an entry of
@@ -31,40 +31,43 @@
 // Pure: the runner reads the files and hands their contents in.
 // ---------------------------------------------------------------------------
 
-export const REGISTRY_FILE = '.agents/contracts/gates.json'
-export const CORE_CAPABILITY = 'core'
+import {
+  BLIND,
+  CORE_CAPABILITY,
+  COSTS,
+  GATE_SCRIPT,
+  KNOWN_KEYS,
+  NODE_MODULE,
+  OUTSIDE_KEYS,
+  PROFILES,
+  REGISTRY_FILE,
+  STAGES
+} from './registry.constant.mjs'
+export {
+  BLIND,
+  CORE_CAPABILITY,
+  COSTS,
+  GATE_SCRIPT,
+  PROFILES,
+  REGISTRY_FILE,
+  STAGES
+} from './registry.constant.mjs'
 
-// In run order: a step's stage is never earlier than the stage above it.
-export const STAGES = Object.freeze([
-  'preflight',
-  'workspace',
-  'repository'
-])
+const blinds = Object.values(BLIND)
 
-// From the lightest: a profile runs every step whose profile is at or
-// before its own.
-export const PROFILES = Object.freeze(['standard', 'strict'])
+const isText = ({ value }) =>
+  typeof value === 'string' && value.trim() !== ''
 
-export const COSTS = Object.freeze(['instant', 'seconds', 'minutes'])
-
-export const BLIND = Object.freeze({ exported: 'exported-cases' })
-
-const BLINDS = Object.values(BLIND)
-const REQUIRED_KEYS = ['capability', 'cost', 'id', 'profile', 'stage']
-const KNOWN_KEYS = new Set([...REQUIRED_KEYS, 'blind', 'command'])
-
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
-
-const isObject = (value) =>
+const isObject = ({ value }) =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const quoted = (value) => JSON.stringify(value)
+const quoted = ({ value }) => JSON.stringify(value)
 
 const oneOf = ({ field, known, name, value }) =>
   known.includes(value)
     ? []
     : [
-        `${name}: ${field} ${quoted(value)} is not one of ${known.join(', ')}`
+        `${name}: ${field} ${quoted({ value })} is not one of ${known.join(', ')}`
       ]
 
 // The findings of one step, judged alone. `name` is how a finding names it.
@@ -74,13 +77,13 @@ const stepProblems = ({ capabilities, entry, name, scripts }) => {
   return [
     ...unknown.map(
       (key) =>
-        `${name}: key ${quoted(key)} is not one the registry knows (${[...KNOWN_KEYS].sort().join(', ')})`
+        `${name}: key ${quoted({ value: key })} is not one the registry knows (${[...KNOWN_KEYS].sort().join(', ')})`
     ),
-    ...(isText(entry.id)
+    ...(isText({ value: entry.id })
       ? []
       : [`${name}: id must be a non-empty string`]),
     ...command
-      .filter((value) => !isText(value))
+      .filter((value) => !isText({ value }))
       .map(() => `${name}: command must be a non-empty string`),
     ...oneOf({
       field: 'capability',
@@ -103,15 +106,15 @@ const stepProblems = ({ capabilities, entry, name, scripts }) => {
       ? []
       : oneOf({
           field: 'blind',
-          known: BLINDS,
+          known: blinds,
           name,
           value: entry.blind
         })),
     ...(command.length === 0 &&
-    isText(entry.id) &&
+    isText({ value: entry.id }) &&
     !Object.hasOwn(scripts, entry.id)
       ? [
-          `${name}: the root package.json defines no script ${quoted(entry.id)}, so pnpm ${entry.id} cannot run; a prune that unsets a script must take its step too`
+          `${name}: the root package.json defines no script ${quoted({ value: entry.id })}, so pnpm ${entry.id} cannot run; a prune that unsets a script must take its step too`
         ]
       : [])
   ]
@@ -120,7 +123,7 @@ const stepProblems = ({ capabilities, entry, name, scripts }) => {
 // The findings across steps: one id per step, and stages in run order.
 const orderProblems = ({ steps }) => {
   const seen = new Set()
-  let stage = 0
+  const latest = { stage: 0 }
   return steps.flatMap((entry) => {
     const problems = []
     if (seen.has(entry.id)) {
@@ -131,22 +134,16 @@ const orderProblems = ({ steps }) => {
     }
     seen.add(entry.id)
     const rank = STAGES.indexOf(entry.stage)
-    if (rank >= 0 && rank < stage) {
+    if (rank >= 0 && rank < latest.stage) {
       problems.push({
-        detail: `${entry.id}: its stage ${entry.stage} runs before ${STAGES[stage]}, the stage of a step above it; move it up to its stage`,
+        detail: `${entry.id}: its stage ${entry.stage} runs before ${STAGES[latest.stage]}, the stage of a step above it; move it up to its stage`,
         id: entry.id
       })
     }
-    stage = Math.max(stage, rank)
+    latest.stage = Math.max(latest.stage, rank)
     return problems
   })
 }
-
-// A root script that judges the repository or runs a suite: the registry
-// runs it as a step or lists it in `outside` with the reason it does not.
-export const GATE_SCRIPT = /^verify:|:test$/u
-
-const OUTSIDE_KEYS = new Set(['capability', 'reason', 'script'])
 
 // The findings of the `outside` list: each entry names a script the root
 // package.json defines and no step runs, the owner whose prune removes the
@@ -162,7 +159,7 @@ const outsideProblems = ({ capabilities, outside, scripts, stepIds }) => {
     ]
   }
   return outside.flatMap((entry, index) => {
-    if (!isObject(entry)) {
+    if (!isObject({ value: entry })) {
       return [
         {
           detail: `outside entry ${index + 1} is not an object`,
@@ -170,26 +167,27 @@ const outsideProblems = ({ capabilities, outside, scripts, stepIds }) => {
         }
       ]
     }
-    const name = isText(entry.script)
+    const name = isText({ value: entry.script })
       ? entry.script
       : `outside entry ${index + 1}`
-    const known = isText(entry.script)
+    const known = isText({ value: entry.script })
     const doubled =
       known &&
       outside
         .slice(0, index)
         .some(
-          (earlier) => isObject(earlier) && earlier.script === entry.script
+          (earlier) =>
+            isObject({ value: earlier }) && earlier.script === entry.script
         )
     return [
       ...Object.keys(entry)
         .filter((key) => !OUTSIDE_KEYS.has(key))
         .map(
           (key) =>
-            `${name}: key ${quoted(key)} is not one an outside entry knows (${[...OUTSIDE_KEYS].sort().join(', ')})`
+            `${name}: key ${quoted({ value: key })} is not one an outside entry knows (${[...OUTSIDE_KEYS].sort().join(', ')})`
         ),
       ...(known ? [] : [`${name}: script must be a non-empty string`]),
-      ...(isText(entry.reason)
+      ...(isText({ value: entry.reason })
         ? []
         : [
             `${name}: reason must say why pnpm validate does not run the script`
@@ -218,7 +216,7 @@ const outsideProblems = ({ capabilities, outside, scripts, stepIds }) => {
 const coverageProblems = ({ outside, scripts, stepIds }) => {
   const listed = new Set(
     (Array.isArray(outside) ? outside : [])
-      .filter(isObject)
+      .filter((value) => isObject({ value }))
       .map(({ script }) => script)
   )
   return Object.keys(scripts)
@@ -234,7 +232,7 @@ const coverageProblems = ({ outside, scripts, stepIds }) => {
 // are the ids template.manifest.json declares, `scripts` the scripts of the
 // root package.json.
 export const analyzeRegistry = ({ capabilities, registry, scripts }) => {
-  if (!isObject(registry) || !Array.isArray(registry.steps)) {
+  if (!isObject({ value: registry }) || !Array.isArray(registry.steps)) {
     return [
       {
         detail: `${REGISTRY_FILE} holds no "steps" array, so the gate would run nothing`,
@@ -251,25 +249,27 @@ export const analyzeRegistry = ({ capabilities, registry, scripts }) => {
     ]
   }
 
-  const shaped = registry.steps.filter(isObject)
+  const shaped = registry.steps.filter((value) => isObject({ value }))
   const misshapen = registry.steps
     .map((entry, index) => ({ entry, index }))
-    .filter(({ entry }) => !isObject(entry))
+    .filter(({ entry }) => !isObject({ value: entry }))
     .map(({ index }) => ({
       detail: `step ${index + 1} is not an object`,
       id: `step ${index + 1}`
     }))
 
   const single = registry.steps.flatMap((entry, index) => {
-    if (!isObject(entry)) return []
-    const name = isText(entry.id) ? entry.id : `step ${index + 1}`
+    if (!isObject({ value: entry })) return []
+    const name = isText({ value: entry.id })
+      ? entry.id
+      : `step ${index + 1}`
     return stepProblems({ capabilities, entry, name, scripts }).map(
       (detail) => ({ detail, id: name })
     )
   })
 
   const across = orderProblems({
-    steps: shaped.filter(({ id }) => isText(id))
+    steps: shaped.filter(({ id }) => isText({ value: id }))
   })
 
   const stepIds = new Set(
@@ -316,12 +316,6 @@ export const planRun = ({ profile, registry }) => {
     .filter((entry) => PROFILES.indexOf(entry.profile) <= rank)
     .map((entry) => ({ ...entry, command: stepCommand({ step: entry }) }))
 }
-
-// `node <file>.mjs [args]` reaches <file>.mjs; `node --test <file>.test.mjs`
-// reaches <file>.mjs, the module its one companion judges. A glob, several
-// files or another program reach no module.
-const NODE_MODULE =
-  /^node (?:(?<test>--test) )?(?<file>[\w@./-]+?)(?:\.test)?\.mjs(?:\s+(?<rest>.*))?$/u
 
 export const gateModuleOf = ({ script }) => {
   const groups = NODE_MODULE.exec(script.trim())?.groups

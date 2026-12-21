@@ -14,30 +14,30 @@ beforeEach(() => {
 
 describe('ui.store', () => {
   test('starts with home tab and closed drawer', () => {
-    expect(selectActiveTab(useUiStore.getState())).toBe('home')
-    expect(selectDrawerOpen(useUiStore.getState())).toBe(false)
+    expect(selectActiveTab({ state: useUiStore.getState() })).toBe('home')
+    expect(selectDrawerOpen({ state: useUiStore.getState() })).toBe(false)
   })
 
   test('setActiveTab changes the active tab', () => {
-    selectSetActiveTab(useUiStore.getState())('items')
-    expect(selectActiveTab(useUiStore.getState())).toBe('items')
+    selectSetActiveTab({ state: useUiStore.getState() })({ tab: 'items' })
+    expect(selectActiveTab({ state: useUiStore.getState() })).toBe('items')
   })
 
   test('openDrawer sets drawerOpen to true', () => {
     useUiStore.getState().openDrawer()
-    expect(selectDrawerOpen(useUiStore.getState())).toBe(true)
+    expect(selectDrawerOpen({ state: useUiStore.getState() })).toBe(true)
   })
 
   test('closeDrawer sets drawerOpen to false', () => {
     useUiStore.getState().openDrawer()
     useUiStore.getState().closeDrawer()
-    expect(selectDrawerOpen(useUiStore.getState())).toBe(false)
+    expect(selectDrawerOpen({ state: useUiStore.getState() })).toBe(false)
   })
 
   test('toggleDrawer flips the drawer state', () => {
-    selectToggleDrawer(useUiStore.getState())()
-    expect(selectDrawerOpen(useUiStore.getState())).toBe(true)
-    selectToggleDrawer(useUiStore.getState())()
-    expect(selectDrawerOpen(useUiStore.getState())).toBe(false)
+    selectToggleDrawer({ state: useUiStore.getState() })()
+    expect(selectDrawerOpen({ state: useUiStore.getState() })).toBe(true)
+    selectToggleDrawer({ state: useUiStore.getState() })()
+    expect(selectDrawerOpen({ state: useUiStore.getState() })).toBe(false)
   })
 })

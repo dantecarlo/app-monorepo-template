@@ -5,28 +5,23 @@ import type {
 } from '@app/core'
 
 import {
+  MISSING_SECRET_PRODUCTION_ERROR,
+  PRODUCTION_ENV,
   TURNSTILE_REMOTE_IP_FIELD,
   TURNSTILE_RESPONSE_FIELD,
   TURNSTILE_SECRET_FIELD,
   TURNSTILE_SITEVERIFY_URL
 } from '#src/cloudflare.constant'
+import type {
+  ICreateTurnstileBotProtectionParams,
+  ISiteverifyResponse
+} from '#src/createTurnstileBotProtection.type'
 
-const PRODUCTION_ENV = 'production'
-
-const MISSING_SECRET_PRODUCTION_ERROR = 'turnstile-secret-not-configured'
-
-interface ISiteverifyResponse {
-  challenge_ts?: string
-  'error-codes'?: string[]
-  hostname?: string
-  success: boolean
-}
-
-export interface ICreateTurnstileBotProtectionParams {
-  secretKey?: string
-}
-
-const toResult = (dto: ISiteverifyResponse): IBotVerificationResult => ({
+const toResult = ({
+  dto
+}: {
+  dto: ISiteverifyResponse
+}): IBotVerificationResult => ({
   challengeTs: dto.challenge_ts,
   errorCodes: dto['error-codes'],
   hostname: dto.hostname,
@@ -65,6 +60,6 @@ export const createTurnstileBotProtection = ({
       method: 'POST'
     })
     const dto = (await response.json()) as ISiteverifyResponse
-    return toResult(dto)
+    return toResult({ dto })
   }
 })

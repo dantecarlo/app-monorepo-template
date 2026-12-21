@@ -15,11 +15,20 @@ import {
 // AppError a failure becomes, and returns the raw DTOs for an adapter.
 
 /** The items whose title, description or category holds the search, up to the limit. */
-export const getItems = (params: IGetItemsParams): Promise<IItemDto[]> =>
-  runQuery({ error: ITEMS_FETCH_ERROR, query: () => answerItems(params) })
+export const getItems = ({
+  limit,
+  search
+}: IGetItemsParams): Promise<IItemDto[]> =>
+  runQuery({
+    error: ITEMS_FETCH_ERROR,
+    query: () => answerItems({ limit, search })
+  })
 
 /** The item of an id, or null when no item has it. */
-export const getItem = (
-  params: IGetItemParams
-): Promise<IItemDto | null> =>
-  runQuery({ error: ITEMS_FETCH_ERROR, query: () => answerItem(params) })
+export const getItem = ({
+  itemId
+}: IGetItemParams): Promise<IItemDto | null> =>
+  runQuery({
+    error: ITEMS_FETCH_ERROR,
+    query: () => answerItem({ itemId })
+  })

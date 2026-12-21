@@ -21,7 +21,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { GENERAL_PLAN_CHECKS } from '../.claude/skills/general-plan/validate-general-plan.test.mjs'
+import { generalPlanChecks } from '../.claude/skills/general-plan/validate-general-plan.test.mjs'
 import { registerCases, runCases } from './gate/cases.mjs'
 import { blindGate } from './gate/gate.mjs'
 import { withScratchTree } from './gate/scratch.mjs'
@@ -254,7 +254,7 @@ const fileText = ({ file }) =>
 
 // The seven skills, every one of them whole: SKILL.md and each file its
 // contract names, keyed by their path under .claude/skills/.
-const HEALTHY = Object.fromEntries(
+const healthy = Object.fromEntries(
   SKILL_CONTRACTS.flatMap((contract) => [
     [`${contract.folder}/${SKILL_FILE}`, skillText({ contract })],
     ...(contract.files ?? []).map((file) => [
@@ -266,7 +266,7 @@ const HEALTHY = Object.fromEntries(
 
 const treeOf = ({ edits = {} }) =>
   Object.fromEntries(
-    Object.entries(HEALTHY)
+    Object.entries(healthy)
       .map(([path, text]) => [
         path,
         path in edits ? edits[path]({ text }) : text
@@ -336,9 +336,9 @@ const withoutPolicy =
   ({ text }) =>
     text.replaceAll(`\`${policy}\``, 'nothing')
 
-const SKILL = ({ folder }) => `${folder}/${SKILL_FILE}`
+const skill = ({ folder }) => `${folder}/${SKILL_FILE}`
 
-export const CASES = [
+export const cases = [
   {
     context: skills(),
     expected: 0,
@@ -360,7 +360,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: without({
+        [skill({ folder: CONTRACT })]: without({
           line: `| ${DROPPED_STATE} |`
         })
       }
@@ -371,7 +371,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: withoutSection({
+        [skill({ folder: CONTRACT })]: withoutSection({
           heading: '## Board operations'
         })
       }
@@ -382,7 +382,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: 'It names process-intake.',
           to: 'It names nothing.'
         })
@@ -424,7 +424,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: without({ line: '| set version |' })
+        [skill({ folder: CONTRACT })]: without({ line: '| set version |' })
       }
     }),
     expected: 1,
@@ -433,7 +433,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: without({ line: '| CI/CD |' })
+        [skill({ folder: CONTRACT })]: without({ line: '| CI/CD |' })
       }
     }),
     expected: 1,
@@ -449,7 +449,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'dev-ticket' })]: replace({
+        [skill({ folder: 'dev-ticket' })]: replace({
           from: READ_FIRST,
           to: 'Build the ticket.'
         })
@@ -461,7 +461,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: append({
+        [skill({ folder: 'qa-ticket' })]: append({
           lines: tableOf({ header: STATES_TABLE_HEADER, keys: [] })
         })
       }
@@ -472,7 +472,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'po-ticket' })]: append({
+        [skill({ folder: 'po-ticket' })]: append({
           lines: tableOf({ header: OPERATIONS_TABLE_HEADER, keys: [] })
         })
       }
@@ -483,7 +483,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: 'name: refine-ticket',
           to: 'name: refine'
         })
@@ -495,7 +495,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'po-ticket' })]: without({
+        [skill({ folder: 'po-ticket' })]: without({
           line: '  DO NOT USE:'
         })
       }
@@ -506,7 +506,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: withoutSection({
+        [skill({ folder: 'qa-ticket' })]: withoutSection({
           heading: '## CONTRACT'
         })
       }
@@ -517,7 +517,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: INTAKE })]: replace({
+        [skill({ folder: INTAKE })]: replace({
           from: /^---\n[\s\S]*?\n---\n/u,
           to: ''
         })
@@ -528,7 +528,7 @@ export const CASES = [
   },
   {
     context: skills({
-      edits: { [SKILL({ folder: 'dev-ticket' })]: () => null }
+      edits: { [skill({ folder: 'dev-ticket' })]: () => null }
     }),
     expected: 1,
     name: 'a missing ticket skill is caught, not skipped'
@@ -576,7 +576,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'release-ticket' })]: withoutSection({
+        [skill({ folder: 'release-ticket' })]: withoutSection({
           heading: '## Branching'
         })
       }
@@ -587,7 +587,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'release-ticket' })]: replace({
+        [skill({ folder: 'release-ticket' })]: replace({
           from: 'It names tags only.',
           to: 'It names nothing.'
         })
@@ -599,7 +599,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: withoutSection({
+        [skill({ folder: 'refine-ticket' })]: withoutSection({
           heading: '## Group a release'
         })
       }
@@ -611,7 +611,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: withoutPolicy({ policy: LOW_RISK })
+        [skill({ folder: CONTRACT })]: withoutPolicy({ policy: LOW_RISK })
       }
     }),
     expected: 2,
@@ -620,7 +620,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: withoutPolicy({
+        [skill({ folder: 'refine-ticket' })]: withoutPolicy({
           policy: MANUAL
         })
       }
@@ -631,7 +631,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: withoutPolicy({
+        [skill({ folder: 'refine-ticket' })]: withoutPolicy({
           policy: LOW_RISK
         })
       }
@@ -642,7 +642,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: FAIL_CLOSED_NAMED,
           to: NAMES_NOTHING
         })
@@ -654,7 +654,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: DEFAULT_BRANCH_COPY_NAMED,
           to: NAMES_NOTHING
         })
@@ -666,7 +666,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: FAIL_CLOSED_NAMED,
           to: NAMES_NOTHING
         })
@@ -678,7 +678,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: DEFAULT_BRANCH_COPY_NAMED,
           to: NAMES_NOTHING
         })
@@ -690,7 +690,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: withoutSection({
+        [skill({ folder: 'refine-ticket' })]: withoutSection({
           heading: MERGE_QUEUE
         })
       }
@@ -701,7 +701,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: withoutSection({
+        [skill({ folder: 'qa-ticket' })]: withoutSection({
           heading: QA_HANDOFF_STEP
         })
       }
@@ -712,7 +712,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: replace({
+        [skill({ folder: 'qa-ticket' })]: replace({
           from: READY_TO_MERGE_NAMED,
           to: NAMES_NOTHING
         })
@@ -724,7 +724,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'dev-ticket' })]: replace({
+        [skill({ folder: 'dev-ticket' })]: replace({
           from: DOC_DRIFT_NAMED,
           to: NAMES_NOTHING
         })
@@ -736,7 +736,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: replace({
+        [skill({ folder: 'qa-ticket' })]: replace({
           from: DOC_DRIFT_NAMED,
           to: NAMES_NOTHING
         })
@@ -748,7 +748,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: INTAKE })]: replace({
+        [skill({ folder: INTAKE })]: replace({
           from: LOW_RISK_NAMED,
           to: NAMES_NOTHING
         })
@@ -760,7 +760,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: CONFIG_NAMED,
           to: NAMES_NOTHING
         })
@@ -772,7 +772,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: RELAY_RULE_NAMED,
           to: NAMES_NOTHING
         })
@@ -784,7 +784,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'release-ticket' })]: replace({
+        [skill({ folder: 'release-ticket' })]: replace({
           from: RELAY_REFERENCE_NAMED,
           to: NAMES_NOTHING
         })
@@ -796,7 +796,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: RELAY_ELSEWHERE_NAMED,
           to: NAMES_NOTHING
         })
@@ -808,7 +808,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: CONFIG_NAMED,
           to: NAMES_NOTHING
         })
@@ -820,7 +820,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: INTAKE })]: replace({
+        [skill({ folder: INTAKE })]: replace({
           from: CONFIG_NAMED,
           to: NAMES_NOTHING
         })
@@ -832,7 +832,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: INTAKE })]: withoutSection({
+        [skill({ folder: INTAKE })]: withoutSection({
           heading: INTAKE_MAPPING_STEP
         })
       }
@@ -854,7 +854,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: INTAKE })]: replace({
+        [skill({ folder: INTAKE })]: replace({
           from: GATE_BUDGET_NAMED,
           to: NAMES_NOTHING
         })
@@ -946,7 +946,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: BRANCH_TYPES_NAMED,
           to: NAMES_NOTHING
         })
@@ -958,7 +958,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: BLOCK_NAMED,
           to: NAMES_NOTHING
         })
@@ -970,7 +970,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: INTAKE })]: replace({
+        [skill({ folder: INTAKE })]: replace({
           from: BLOCK_NAMED,
           to: NAMES_NOTHING
         })
@@ -982,7 +982,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: replace({
+        [skill({ folder: 'qa-ticket' })]: replace({
           from: DETACH_NAMED,
           to: NAMES_NOTHING
         })
@@ -994,7 +994,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: withoutSection({
+        [skill({ folder: 'qa-ticket' })]: withoutSection({
           heading: QA_CHECKOUT_STEP
         })
       }
@@ -1005,7 +1005,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: replace({
+        [skill({ folder: 'qa-ticket' })]: replace({
           from: PUSH_NAMED,
           to: NAMES_NOTHING
         })
@@ -1017,7 +1017,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: replace({
+        [skill({ folder: 'qa-ticket' })]: replace({
           from: COMMENT_RULE_NAMED,
           to: NAMES_NOTHING
         })
@@ -1029,7 +1029,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: withoutSection({
+        [skill({ folder: 'qa-ticket' })]: withoutSection({
           heading: QA_DECIDE_STEP
         })
       }
@@ -1040,7 +1040,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: replace({
+        [skill({ folder: 'qa-ticket' })]: replace({
           from: HOTFIX_NAMED,
           to: NAMES_NOTHING
         })
@@ -1052,7 +1052,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: HOTFIX_NAMED,
           to: NAMES_NOTHING
         })
@@ -1064,7 +1064,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: HOTFIX_NAMED,
           to: NAMES_NOTHING
         })
@@ -1076,7 +1076,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'release-ticket' })]: replace({
+        [skill({ folder: 'release-ticket' })]: replace({
           from: HOTFIX_LEFT_NAMED,
           to: NAMES_NOTHING
         })
@@ -1088,7 +1088,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: SOURCE_NAMED,
           to: NAMES_NOTHING
         })
@@ -1112,7 +1112,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: withoutSection({
+        [skill({ folder: 'refine-ticket' })]: withoutSection({
           heading: RECORD_STEP
         })
       }
@@ -1123,7 +1123,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: CATALOG_NAMED,
           to: NAMES_NOTHING
         })
@@ -1135,7 +1135,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: ONE_PULL_REQUEST_NAMED,
           to: NAMES_NOTHING
         })
@@ -1147,7 +1147,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: CATALOG_CURRENT_NAMED,
           to: NAMES_NOTHING
         })
@@ -1159,7 +1159,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: DROPPED_TABLE_NAMED,
           to: NAMES_NOTHING
         })
@@ -1171,7 +1171,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: without({ line: DROPPED_ROW })
+        [skill({ folder: CONTRACT })]: without({ line: DROPPED_ROW })
       }
     }),
     expected: 1,
@@ -1189,7 +1189,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: withoutSection({
+        [skill({ folder: CONTRACT })]: withoutSection({
           heading: DROPPED_HEADING
         })
       }
@@ -1200,7 +1200,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: SUPERSEDED_NAMED,
           to: NAMES_NOTHING
         })
@@ -1212,7 +1212,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: DROPPED_NAMED,
           to: NAMES_NOTHING
         })
@@ -1224,7 +1224,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'po-ticket' })]: withoutSection({
+        [skill({ folder: 'po-ticket' })]: withoutSection({
           heading: PO_DROP_STEP
         })
       }
@@ -1235,7 +1235,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'po-ticket' })]: replace({
+        [skill({ folder: 'po-ticket' })]: replace({
           from: DROPPED_NAMED,
           to: NAMES_NOTHING
         })
@@ -1247,7 +1247,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: withoutSection({
+        [skill({ folder: 'refine-ticket' })]: withoutSection({
           heading: DROP_STEP
         })
       }
@@ -1258,7 +1258,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: DROPPED_NAMED,
           to: NAMES_NOTHING
         })
@@ -1270,7 +1270,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'dev-ticket' })]: replace({
+        [skill({ folder: 'dev-ticket' })]: replace({
           from: DROPPED_NAMED,
           to: NAMES_NOTHING
         })
@@ -1282,7 +1282,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: replace({
+        [skill({ folder: 'qa-ticket' })]: replace({
           from: DROPPED_NAMED,
           to: NAMES_NOTHING
         })
@@ -1294,7 +1294,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: replace({
+        [skill({ folder: 'refine-ticket' })]: replace({
           from: CONFLICT_BACK_NAMED,
           to: NAMES_NOTHING
         })
@@ -1306,7 +1306,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: BRING_CURRENT_NAMED,
           to: NAMES_NOTHING
         })
@@ -1318,7 +1318,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: CURRENT_NAMED,
           to: NAMES_NOTHING
         })
@@ -1330,7 +1330,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'dev-ticket' })]: withoutSection({
+        [skill({ folder: 'dev-ticket' })]: withoutSection({
           heading: BRING_IT_CURRENT
         })
       }
@@ -1341,7 +1341,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'dev-ticket' })]: replace({
+        [skill({ folder: 'dev-ticket' })]: replace({
           from: CURRENT_NAMED,
           to: NAMES_NOTHING
         })
@@ -1353,7 +1353,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: 'Every message costs a full re-read.',
           to: 'Messages are free.'
         })
@@ -1365,7 +1365,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: 'docs/model-selection.md',
           to: 'the project layer'
         })
@@ -1377,7 +1377,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'qa-ticket' })]: append({
+        [skill({ folder: 'qa-ticket' })]: append({
           lines: ['moves:', `  - ${BACK_FROM_READY}`]
         })
       }
@@ -1388,7 +1388,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: NO_LEAD_ARCHIVES_NAMED,
           to: NAMES_NOTHING
         })
@@ -1400,7 +1400,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: LEADS_NAMED,
           to: NAMES_NOTHING
         })
@@ -1412,7 +1412,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: EVERY_LEAD_TOLD_NAMED,
           to: NAMES_NOTHING
         })
@@ -1424,7 +1424,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'release-ticket' })]: withoutLine({
+        [skill({ folder: 'release-ticket' })]: withoutLine({
           heading: RELEASE_WORD_STEP,
           line: ASKS_NOTHING_NAMED
         })
@@ -1436,7 +1436,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'release-ticket' })]: withoutLine({
+        [skill({ folder: 'release-ticket' })]: withoutLine({
           heading: TARGETS_STEP,
           line: ASKS_NOTHING_NAMED
         })
@@ -1448,7 +1448,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: without({ line: MARKETING_ROW })
+        [skill({ folder: CONTRACT })]: without({ line: MARKETING_ROW })
       }
     }),
     expected: 1,
@@ -1457,7 +1457,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: QA_QUEUE_NAMED,
           to: NAMES_NOTHING
         })
@@ -1469,7 +1469,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: REQUEST_NAMED,
           to: NAMES_NOTHING
         })
@@ -1481,7 +1481,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: OWNER_CONTACT_NAMED,
           to: NAMES_NOTHING
         })
@@ -1493,7 +1493,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: CONTRACT })]: replace({
+        [skill({ folder: CONTRACT })]: replace({
           from: GATE_FREE_NAMED,
           to: NAMES_NOTHING
         })
@@ -1505,7 +1505,7 @@ export const CASES = [
   {
     context: skills({
       edits: {
-        [SKILL({ folder: 'refine-ticket' })]: withoutSection({
+        [skill({ folder: 'refine-ticket' })]: withoutSection({
           heading: TURNS_HEADING
         })
       }
@@ -1539,7 +1539,7 @@ const checks = [
       const [finding] = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: CONTRACT })]: without({
+            [skill({ folder: CONTRACT })]: without({
               line: `| ${DROPPED_STATE} |`
             })
           }
@@ -1559,7 +1559,7 @@ const checks = [
       const [finding] = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: 'refine-ticket' })]: replace({
+            [skill({ folder: 'refine-ticket' })]: replace({
               from: 'name: refine-ticket',
               to: 'name: refine'
             })
@@ -1577,7 +1577,7 @@ const checks = [
       const findings = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: CONTRACT })]: withoutPolicy({
+            [skill({ folder: CONTRACT })]: withoutPolicy({
               policy: LOW_RISK
             })
           }
@@ -1683,7 +1683,7 @@ const checks = [
       const findings = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: 'qa-ticket' })]: replace({
+            [skill({ folder: 'qa-ticket' })]: replace({
               from: DETACH_NAMED,
               to: NAMES_NOTHING
             })
@@ -1716,7 +1716,7 @@ const checks = [
       const findings = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: 'qa-ticket' })]: append({
+            [skill({ folder: 'qa-ticket' })]: append({
               lines: ['moves:', `  - ${DONE_MOVE}`]
             })
           }
@@ -1744,7 +1744,7 @@ const checks = [
       const findings = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: 'po-ticket' })]: append({
+            [skill({ folder: 'po-ticket' })]: append({
               lines: [EDITS, '  - docs/GENERAL_PLAN.md']
             })
           }
@@ -1772,7 +1772,7 @@ const checks = [
       const findings = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: 'refine-ticket' })]: replace({
+            [skill({ folder: 'refine-ticket' })]: replace({
               from: CATALOG_BOARD_CHECK_NAMED,
               to: NAMES_NOTHING
             })
@@ -1805,7 +1805,7 @@ const checks = [
       const findings = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: 'refine-ticket' })]: replace({
+            [skill({ folder: 'refine-ticket' })]: replace({
               from: BRING_CURRENT_NAMED,
               to: NAMES_NOTHING
             })
@@ -1838,7 +1838,7 @@ const checks = [
       const findings = gate.run(
         skills({
           edits: {
-            [SKILL({ folder: 'qa-ticket' })]: append({
+            [skill({ folder: 'qa-ticket' })]: append({
               lines: [
                 `- **\`${BRING_CURRENT}\`** — bring it current again.`
               ]
@@ -1866,7 +1866,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -1876,7 +1876,7 @@ const checks = [
     name: 'the check run over a tree that lacks a ticket skill exits 1 and names it',
     run: () => {
       const result = runCheck({
-        edits: { [SKILL({ folder: 'dev-ticket' })]: () => null }
+        edits: { [skill({ folder: 'dev-ticket' })]: () => null }
       })
       assert.equal(result.status, FAILED, result.stdout)
       assert.match(result.stderr, /verify-skills: 1 problem/u)
@@ -1909,8 +1909,8 @@ const checks = [
 ]
 
 registerCases({
-  cases: CASES,
-  checks: [...checks, ...GENERAL_PLAN_CHECKS],
+  cases,
+  checks: [...checks, ...generalPlanChecks],
   gate,
   meta: import.meta
 })

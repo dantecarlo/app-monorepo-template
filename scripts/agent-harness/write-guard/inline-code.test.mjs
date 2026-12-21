@@ -20,7 +20,7 @@ import { createParser } from './tokenizer.mjs'
 const js = ({ code }) => readCode({ code, language: 'js' })
 const python = ({ code }) => readCode({ code, language: 'python' })
 
-for (const [code, written] of [
+;[
   ["require('fs').writeFileSync('out.json', '1')", ['out.json']],
   ["require('fs').mkdirSync('src/x')", ['src/x']],
   ["require('fs').copyFileSync('/tmp/a', 'apps/a')", ['apps/a']],
@@ -36,13 +36,13 @@ for (const [code, written] of [
   ["fs.openSync('a.log', 'w')", ['a.log']],
   ["fs.openSync('a.log', 'r')", []],
   ["console.log(require('./package.json').version)", []]
-]) {
+].forEach(([code, written]) => {
   test(`js code names the paths it writes: ${code}`, () => {
     assert.deepEqual(js({ code }).written, written)
   })
-}
+})
 
-for (const [code, written] of [
+;[
   ["open('out.txt', 'w').write('1')", ['out.txt']],
   ["import os; os.remove('a.txt')", ['a.txt']],
   ["import shutil; shutil.copy('/tmp/a', 'apps/x')", ['apps/x']],
@@ -53,13 +53,13 @@ for (const [code, written] of [
   ],
   ["p.write_text('x')", [undefined]],
   ['print(1)', []]
-]) {
+].forEach(([code, written]) => {
   test(`python code names the paths it writes: ${code}`, () => {
     assert.deepEqual(python({ code }).written, written)
   })
-}
+})
 
-for (const [code, commands, opaque] of [
+;[
   [
     "require('child_process').execSync('git diff --stat', { encoding: 'utf8' })",
     ['git diff --stat'],
@@ -77,11 +77,11 @@ for (const [code, commands, opaque] of [
   ],
   ["require('child_process')", [], true],
   ['console.log(1)', [], false]
-]) {
+].forEach(([code, commands, opaque]) => {
   test(`js code names the commands it starts: ${code}`, () => {
     assert.deepEqual(js({ code }).spawned, { commands, opaque })
   })
-}
+})
 
 test('python code names the commands it starts', () => {
   assert.deepEqual(
@@ -109,20 +109,20 @@ test('the path-like literals of the code are listed', () => {
   )
 })
 
-const NO_COMMAS = Array.from({ length: 30 }, (_, n) => `'item${n}'`).join(
+const noCommas = Array.from({ length: 30 }, (_, n) => `'item${n}'`).join(
   '    '
 )
 
-for (const [language, code] of [
-  ['python', `import subprocess; subprocess.run([${NO_COMMAS} x])`],
-  ['js', `require('child_process').execSync([${NO_COMMAS} x])`]
-]) {
+;[
+  ['python', `import subprocess; subprocess.run([${noCommas} x])`],
+  ['js', `require('child_process').execSync([${noCommas} x])`]
+].forEach(([language, code]) => {
   test(`a pathological 30-item list is read in well under a second: ${language}`, () => {
     const start = performance.now()
     readCode({ code, language })
     assert.ok(performance.now() - start < 500)
   })
-}
+})
 
 // -- the code an interpreter call runs ------------------------------------------
 const commandOf = ({ source }) => {
@@ -139,7 +139,7 @@ const commandOf = ({ source }) => {
   }
 }
 
-for (const [source, found] of [
+;[
   [
     `node -e "x()"`,
     { code: '"x()"', kind: 'code', language: 'js', shape: 'node -e' }
@@ -170,11 +170,11 @@ for (const [source, found] of [
     { kind: 'code', code: 'a.mjs', language: 'js', shape: 'node - <<EOF' }
   ],
   ['curl -s x | node', { kind: 'pipe', shape: '… | node' }]
-]) {
+].forEach(([source, found]) => {
   test(`an interpreter call hands over its code: ${JSON.stringify(source)}`, () => {
     assert.deepEqual(interpreterCode(commandOf({ source })), found)
   })
-}
+})
 
 test('stdinCode reads a here-doc, a here-string, and a cat or echo before a pipe', () => {
   const read = ({ source }) => {

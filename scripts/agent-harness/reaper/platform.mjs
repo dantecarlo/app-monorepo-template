@@ -23,51 +23,19 @@
 import { basename } from 'node:path'
 
 import { runBounded } from './bounded-child.mjs'
-
-const WINDOWS = 'win32'
-const BYTES_PER_KB = 1024
-const KILL_WAIT_MS = 2000
-// taskkill's exit code when no process has the pid: it already ended.
-const TASKKILL_NOT_FOUND = 128
-const NO_SUCH_PROCESS = 'ESRCH'
-
-const CIM_SCRIPT =
-  '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' +
-  'Get-CimInstance Win32_Process | Select ProcessId,ParentProcessId,Name,' +
-  'CommandLine,CreationDate,WorkingSetSize | ConvertTo-Json -Compress'
-
-// `lstart` is the absolute start time; under the C locale it is always
-// `Wed Nov 25 12:03:39 2026`, and under TZ=UTC it is a UTC time.
-const POSIX_ENV = Object.freeze({ LC_ALL: 'C', TZ: 'UTC' })
-const LISTING = Object.freeze({
-  posix: { args: ['-eo', 'pid=,ppid=,lstart=,rss=,args='], command: 'ps' },
-  windows: {
-    args: ['-NoProfile', '-NonInteractive', '-Command', CIM_SCRIPT],
-    command: 'powershell'
-  }
-})
-
-// PowerShell 5.1 writes a date as "/Date(<ms>)/", PowerShell 7 as ISO text.
-const DOTNET_DATE = /^\/Date\((-?\d+)\)\/$/u
-// pid, ppid, the five words of lstart, rss, then the command line.
-const PS_LINE =
-  /^\s*(\d+)\s+(\d+)\s+(\S+\s+\S+\s+\d+\s+[\d:]+\s+\d+)\s+(\d+)\s+(.*)$/u
-const LSTART =
-  /^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)\s+([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})$/u
-const MONTHS = Object.freeze([
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec'
-])
+import {
+  BYTES_PER_KB,
+  DOTNET_DATE,
+  KILL_WAIT_MS,
+  LISTING,
+  LSTART,
+  MONTHS,
+  NO_SUCH_PROCESS,
+  POSIX_ENV,
+  PS_LINE,
+  TASKKILL_NOT_FOUND,
+  WINDOWS
+} from './platform.constant.mjs'
 
 const startOf = ({ value }) => {
   if (typeof value !== 'string') return null
@@ -156,34 +124,39 @@ const taskkillArgs = ({ candidate }) =>
     ? ['/F', ...candidate.pids.flatMap((pid) => ['/PID', String(pid)])]
     : ['/PID', String(candidate.pid), '/T', '/F']
 
+const endTreeOnWindows = async ({ candidate, spawn, timeoutMs }) => {
+  const run = await runBounded({
+    args: taskkillArgs({ candidate }),
+    command: 'taskkill',
+    spawn,
+    timeoutMs
+  })
+  const ended =
+    !run.timedOut &&
+    !run.error &&
+    (run.code === 0 || run.code === TASKKILL_NOT_FOUND)
+  return ended
+    ? { ended: true, pid: candidate.pid }
+    : {
+        detail: run.timedOut
+          ? 'taskkill outlasted the bound'
+          : run.error?.message ?? failureOf({ command: 'taskkill', run }),
+        ended: false,
+        pid: candidate.pid
+      }
+}
+
+// One tree at a time, and none once the bound has run out.
 const endOnWindows = async ({ candidates, remainingMs, spawn }) => {
-  const results = []
-  for (const candidate of candidates) {
-    const timeoutMs = remainingMs()
-    if (timeoutMs <= 0) break
-    const run = await runBounded({
-      args: taskkillArgs({ candidate }),
-      command: 'taskkill',
-      spawn,
-      timeoutMs
-    })
-    const ended =
-      !run.timedOut &&
-      !run.error &&
-      (run.code === 0 || run.code === TASKKILL_NOT_FOUND)
-    results.push(
-      ended
-        ? { ended: true, pid: candidate.pid }
-        : {
-            detail: run.timedOut
-              ? 'taskkill outlasted the bound'
-              : run.error?.message ?? failureOf({ command: 'taskkill', run }),
-            ended: false,
-            pid: candidate.pid
-          }
-    )
-  }
-  return results
+  const [candidate, ...rest] = candidates
+  if (candidate === undefined) return []
+  const timeoutMs = remainingMs()
+  if (timeoutMs <= 0) return []
+  const result = await endTreeOnWindows({ candidate, spawn, timeoutMs })
+  return [
+    result,
+    ...(await endOnWindows({ candidates: rest, remainingMs, spawn }))
+  ]
 }
 
 // Sends `name` to `pid`: true when it was delivered, false when the
@@ -250,7 +223,7 @@ const endOnPosix = async ({
       attempt({ candidate, name: 'SIGTERM', pid })
     )
   )
-  await sleep(Math.max(0, Math.min(KILL_WAIT_MS, remainingMs())))
+  await sleep({ ms: Math.max(0, Math.min(KILL_WAIT_MS, remainingMs())) })
   const check = await relisted({ platform, remainingMs, spawn })
   candidates.forEach((candidate) => {
     if (check.problem) {
@@ -273,7 +246,7 @@ const endOnPosix = async ({
   )
 }
 
-const defaultSleep = (ms) => new Promise((done) => setTimeout(done, ms))
+const defaultSleep = ({ ms }) => new Promise((done) => setTimeout(done, ms))
 
 /**
  * Ends each candidate tree, in order, while `remainingMs()` is positive;
