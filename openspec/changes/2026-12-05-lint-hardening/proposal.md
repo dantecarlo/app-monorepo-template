@@ -180,6 +180,11 @@ The owner approved the three recommendations on 2026-12-05 at 09:01:
   skill emits (ARCH-11).
 - **Q3.** A golden test lints the TypeScript fences of each scaffolding skill (LINT-13), for the
   eight skills the 07:57 rule names.
+- **Q4.** The LAW "Check the present before acting on a note" has no detector, so four of the
+  five deliverables of 07:57 cannot apply to it: no message, no autofix, no scaffold and no
+  one-file check. It ships its LAW text, its row in §21 and its paragraph under § What backs each
+  LAW, as Certifipago #1003 does. Asked whether it may be held by review only, the owner answered
+  on 2026-12-21 at 09:27 (translated from Spanish): "I approve it".
 - **Q5.** Option C left open an object that mixes data and functions. The owner chose B on
   2026-12-13 at 10:24 (translated from Spanish): "B". An object or array that holds a function
   is behaviour: named in camelCase and left where it is; pure data is an ALL_CAPS constant in a
@@ -229,10 +234,9 @@ The owner approved the three recommendations on 2026-12-05 at 09:01:
 
 ## Open questions
 
-- **Q4.** The LAW "Check the present before acting on a note" has no detector, so four of the
-  five deliverables of 07:57 cannot apply to it: no message, no autofix, no scaffold and no
-  one-file check. It ships its LAW text and its paragraph under § What backs each LAW, as
-  Certifipago #1003 does. Recommended: accept it as review only.
+- **Q10.** The delta of LINT-11 has the sweep read Python files. The repository tracks none, and
+  no reader of the sweep takes one. Asked of the owner on 2026-12-21: drop the words, or add the
+  reader.
 
 ## Rule files
 
