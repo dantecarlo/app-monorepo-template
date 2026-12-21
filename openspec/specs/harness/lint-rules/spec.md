@@ -493,7 +493,7 @@ A workspace package of ours (`@app/*`) dictates nothing, imported or named by a 
 #### Scenario: a signature the language, a framework or a vendor dictates
 
 - **GIVEN** a type predicate, a setter, a `POST` a route file exports, a class a `vi.mock` factory
-  returns and a vendor stand-in under `apps/mobile/src/test/mocks/`
+  returns and a vendor stand-in under the src/test/mocks/ folder of an app
 - **WHEN** the rule runs on each
 - **THEN** it reports nothing
 - **Test:** `eslint-local-rules/single-object-params.cases.mjs` › "a type predicate keeps the parameter it names"
@@ -590,8 +590,13 @@ locked rule path, and the sweep adds nothing there.
 
 The registered exceptions of `AGENTS.md` pass, each only in its own file:
 - `taskkill /T /F` and `taskkill /F /PID` under `scripts/agent-harness/reaper/` and in
-  `packages/tooling/src/process-tree.mjs`;
+  `packages/tooling/src/process-tree.mjs`.
+
+<!-- region diagrams -->
+
 - the archify preview's `force: true` in `.claude/skills/archify/bin/preview.mjs`.
+
+<!-- endregion diagrams -->
 
 The sweep reads them from its constant file, `scripts/verify-no-force.constant.mjs`, which a test
 holds equal to the LAW's text. That file and the detector carry the gate's name, so the write

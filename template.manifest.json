@@ -712,6 +712,7 @@
         "openspec/specs/harness/architecture/spec.md",
         "openspec/specs/harness/dependency-seams/spec.md",
         "openspec/specs/harness/doc-drift/spec.md",
+        "openspec/specs/harness/lint-rules/spec.md",
         "openspec/specs/harness/manifest/spec.md",
         "openspec/specs/harness/mcp/spec.md",
         "openspec/specs/harness/process-reaper/spec.md",

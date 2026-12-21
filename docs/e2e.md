@@ -1,7 +1,7 @@
 # End-to-end testing
 
 > **Governs:** `e2e`, `playwright.config.ts`, `.github/workflows/ci.yml`, `scripts/verify-tests.mjs`, `scripts/verify-tests.constant.mjs`
-> **Verified against the code:** 2026-12-19 at `decc8792`
+> **Verified against the code:** 2026-12-21 at `baf2ffcc`
 
 This template includes a Playwright harness. `@playwright/test` and
 `@axe-core/playwright` are root `devDependencies`; no app package depends on

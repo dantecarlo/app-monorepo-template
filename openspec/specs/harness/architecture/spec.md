@@ -351,14 +351,14 @@ A block whose shape in the contract names no helper, nor null for any number, SH
 contract malformed, so no layer falls out of the rule in silence.
 
 The `layers` generator SHALL print the helper of each block layer, and of the hooks layer, in the
-`src/` tree it writes into `docs/architecture/web.md`, `docs/architecture/mobile.md` and the `arch`
-skill, so each lists the helper a block may hold.
+`src/` tree it writes into the architecture doc of each app and the `arch` skill, so each lists the
+helper a block may hold.
 
 **Evidence:** `.agents/contracts/architecture.json:40`, `.agents/contracts/architecture.json:193`, `.agents/contracts/architecture.json:214`, `.agents/contracts/architecture.json:245`, `eslint-local-rules/architecture.detect.mjs:86-100`, `scripts/verify-structure.mjs:50-112`, `scripts/docs-generators/layers.mjs:48-60`
 
 #### Scenario: the apps of this repository
 
-- **GIVEN** `apps/web` and `apps/mobile`
+- **GIVEN** the apps of this repository
 - **WHEN** `verify:structure` runs
 - **THEN** it reports no helper and exits 0
 - **Test:** `scripts/verify-structure.test.mjs` › "the blocks of this repository hold one helper each at most"
