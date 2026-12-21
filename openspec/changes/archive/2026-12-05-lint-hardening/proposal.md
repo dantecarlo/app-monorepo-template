@@ -1,6 +1,6 @@
 # Proposal: lint hardening, every member a rule at error by pattern
 
-> **Status:** open
+> **Status:** archived — 2026-12-21
 
 ## Why
 

@@ -43,4 +43,4 @@ deliverables of the owner's rule of 2026-12-05 07:57 are T13 to T17, each with i
 - [x] T31 — the review of the documents: the deltas of SUPABASE-02 and I18N-10; a fix for awaits in order that an app can write; the mock skill as the ninth scaffold; the standards say every place a positional parameter stays and what the classifier decides; the adoption notes name every file and surprise; the guard holds the constants of the identity reader · Requirements: LINT-05, LINT-12, LINT-13, TOOLING-23 · Commit: 74b6cec3
 - [x] T32 — the record of the sampled mobile screens holds the text fields, which the stand-in of `TextInput` rendered as nothing before · Requirements: MOBILE-59 · Commit: f62560cb
 - [x] T33 — every tracked file is read or listed as not read with its reason, and a file of neither fails the sweep; the SDD config's commands are read; Python leaves LINT-11 (Q10) · Requirements: LINT-11 · Commit: 73a41423
-- [ ] T22 — the verify report, the gate left to CI, and the archive · Requirements: none · Commit: —
+- [x] T22 — the verify report, the gate left to CI, and the archive · Requirements: none · Commit: d9dca861
