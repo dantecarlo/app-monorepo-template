@@ -543,6 +543,35 @@ const checks = [
     }
   },
   {
+    name: 'an absolute path inside the repository is classified as the path it has there',
+    run: () => {
+      // The spellings an agent's tools hand the one-file check: the
+      // platform's own slashes, forward slashes and a drive letter in either
+      // case.
+      const spellingsOf = ({ relative }) => {
+        const native = join(REPO_ROOT, relative)
+        const forward = native.replaceAll('\\', '/')
+        return [
+          native,
+          forward,
+          forward.replace(/^[A-Z]:/u, (drive) => drive.toLowerCase())
+        ]
+      }
+      ;['.husky/pre-commit', 'openspec/config.yaml'].forEach((relative) =>
+        spellingsOf({ relative }).forEach((path) => {
+          const result = runSweep({ args: ['--path', path] })
+          assert.equal(result.status, 0, `${path}: ${result.stderr}`)
+        })
+      )
+      spellingsOf({ relative: 'pnpm-lock.yaml' }).forEach((path) =>
+        assertNoSweep({
+          result: runSweep({ args: ['--path', path] }),
+          why: /the sweep does not read pnpm-lock\.yaml: the versions pnpm resolved/u
+        })
+      )
+    }
+  },
+  {
     name: "--path on a file of a kind nobody classified gives the gate's own message",
     run: () =>
       withScratchTree({

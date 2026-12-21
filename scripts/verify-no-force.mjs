@@ -17,7 +17,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { isAbsolute, join } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { argv } from 'node:process'
 import { pathToFileURL } from 'node:url'
 
@@ -113,12 +113,24 @@ export const trackedPaths = ({ root }) => {
     : { problem: `no reader takes any of the ${paths.length} tracked files` }
 }
 
+// A path as the sweep classifies it: relative to the repository, with `/`,
+// when it lies inside it, whatever slashes or drive-letter case it was
+// written with; any other path as written, with `/`. The kinds and the
+// registered exceptions are relative, and an agent's tools hand absolute
+// paths.
+const repositoryPath = ({ value }) => {
+  const inside = relative(REPO_ROOT, resolve(value))
+  return inside !== '' && !inside.startsWith('..') && !isAbsolute(inside)
+    ? inside.replaceAll('\\', '/')
+    : value.replaceAll('\\', '/')
+}
+
 // The one file `--path` names: { paths }, or { problem } when it names none,
 // or one of a kind the sweep lists as not read. A file of no kind is swept,
 // and fails with the gate's own finding.
 const givenPath = ({ value }) => {
   if (value === undefined) return { problem: `${PATH_FLAG} names no file` }
-  const path = value.replaceAll('\\', '/')
+  const path = repositoryPath({ value })
   const { kind, read, why } = kindOf({ path })
   return kind !== undefined && read === undefined
     ? { problem: `the sweep does not read ${path}: ${why}` }
