@@ -6,7 +6,7 @@
 > **Governs:** `apps/web/src/lib/origin-guard`, `apps/web/src/lib/cache`, `apps/web/src/lib/bot-protection`, `apps/web/src/middleware.ts`
 
 <!-- endregion web-next -->
-> **Verified against the code:** 2026-12-19 at `74bde380`
+> **Verified against the code:** 2026-12-21 at `9816f932`
 
 Default hosting and edge-security configuration for projects built on this template.
 Every project that ships to production should follow this standard unless a documented
@@ -185,7 +185,8 @@ header comparison — no Cloudflare SDK.
 
 - `apps/web/src/middleware.ts` builds a framework-neutral header reader from
   `request.headers`, calls `originGuard.assertTrustedOrigin({ headers })`, and
-  returns `403` when `trusted === false`.
+  returns `403` when `trusted === false`. `verify:security` check 40 reads that
+  refusal in the code, so the entry keeps its shape.
 
 <!-- endregion web-next -->
 
