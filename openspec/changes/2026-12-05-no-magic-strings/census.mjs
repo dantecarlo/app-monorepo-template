@@ -25,8 +25,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
-import { stdout } from 'node:process'
-import { fileURLToPath } from 'node:url'
+import { argv, stdout } from 'node:process'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 // The folder whose *.constant.* a literal of a file moves to, read from the
@@ -45,12 +45,14 @@ const findRoot = ({ from }) =>
 const ROOT = findRoot({ from: dirname(fileURLToPath(import.meta.url)) })
 const ts = createRequire(join(ROOT, 'package.json'))('typescript')
 
-const { values: OPTIONS } = parseArgs({
-  options: {
-    json: { default: false, type: 'boolean' },
-    kind: { type: 'string' }
-  }
-})
+// The command line, read only when the census runs as a script.
+const readOptions = () =>
+  parseArgs({
+    options: {
+      json: { default: false, type: 'boolean' },
+      kind: { type: 'string' }
+    }
+  }).values
 
 const SOURCE_EXTENSIONS = /\.(ts|tsx|mts|mjs|js|jsx)$/u
 const DECLARATION = /\.d\.ts$/u
@@ -67,7 +69,7 @@ const KINDS = {
   'allowed:constant-file': 'allowed: a *.constant.* file',
   'allowed:module-specifier': 'allowed: an import or export specifier',
   'allowed:style-file': 'allowed: a *.style.* file',
-  'allowed:translation-key': "allowed: a typed key, the first argument of an IAppTranslator's t",
+  'allowed:translation-key': "allowed: a typed key, the key of the one object an IAppTranslator's t takes",
   'allowed:type-file-literal-type': 'allowed: a literal type in a *.type.* file',
   'array-element': "the owner's *.constant.* (a list it names)",
   'call-argument': "the owner's *.constant.*",
@@ -79,6 +81,7 @@ const KINDS = {
   directive: 'framework-forced literal: open question Q5',
   'element-access-key': "the owner's *.constant.*",
   'empty-or-whitespace': 'no word: open question Q6',
+  'enum-member': "an enum member's value, in the type file harness/lint-rules LINT-08 puts the enum: open question Q10",
   'env-var-or-caps-key': "the seam that reads it: its owner's *.constant.*",
   'error-code': "the domain's service block's *.constant.*, or the core package's errors",
   'error-message': "the owner's *.constant.*",
@@ -185,6 +188,15 @@ const isRouteSegmentExport = ({ file, node }) => {
 
 const keyOf = ({ name }) => (name && (ts.isIdentifier(name) || ts.isStringLiteral(name)) ? name.text : null)
 
+// The key of the one object the translator takes, `t({ key: '…' })`
+// (ITranslateParams of packages/i18n, shaped by harness/lint-rules LINT-09).
+const isTranslatorKey = ({ node }) => {
+  const property = node.parent
+  if (!ts.isPropertyAssignment(property) || property.initializer !== node || keyOf({ name: property.name }) !== 'key') return false
+  const call = property.parent.parent
+  return ts.isCallExpression(call) && call.arguments[0] === property.parent && calleeOf({ call }).name === 't'
+}
+
 const classifyCall = ({ node, parent, text }) => {
   const { name, object } = ts.isCallExpression(parent) ? calleeOf({ call: parent }) : { name: parent.expression.getText(), object: null }
   if (ts.isNewExpression(parent)) return /Error$/u.test(name) ? { detail: name, kind: 'error-message' } : { detail: `new ${name}`, kind: 'call-argument' }
@@ -210,9 +222,15 @@ const classify = ({ file, node, text }) => {
     if (name === 'import' || MODULE_CALLS.has(name)) return { kind: 'allowed:module-specifier' }
     if (name === 't') return { kind: 'allowed:translation-key' }
   }
+  if (isTranslatorKey({ node })) return { kind: 'allowed:translation-key' }
   if (CONSTANT_FILE.test(file)) return { kind: 'allowed:constant-file' }
   if (STYLE_FILE.test(file)) return { kind: 'allowed:style-file' }
-  if (isTypePosition({ node })) return TYPE_FILE.test(file) ? { kind: 'allowed:type-file-literal-type' } : { kind: 'type-literal-outside-type-file' }
+  // A quoted member name of an interface or a type literal is a type too.
+  const typeName = ts.isPropertySignature(parent) && parent.name === node
+  if (isTypePosition({ node }) || typeName) return TYPE_FILE.test(file) ? { kind: 'allowed:type-file-literal-type' } : { kind: 'type-literal-outside-type-file' }
+  // An enum is a type that holds values; harness/lint-rules LINT-08 puts it
+  // in the type file, which LIT-05 holds to literal types: question Q10.
+  if (ts.isEnumMember(parent) && parent.initializer === node) return { kind: 'enum-member' }
   if (isDirective({ node })) return { detail: text, kind: 'directive' }
   if (isRouteSegmentExport({ file, node })) return { kind: 'framework-static-export' }
   if (text.trim() === '') return { detail: JSON.stringify(text), kind: 'empty-or-whitespace' }
@@ -261,8 +279,8 @@ const classify = ({ file, node, text }) => {
 
 const templateText = ({ node }) => [node.head.text, ...node.templateSpans.map((span) => span.literal.text)]
 
-const censusOf = ({ file }) => {
-  const source = readFileSync(join(ROOT, file), 'utf8')
+// Every literal of one source text, classified as a file at `file` holds it.
+export const classifySource = ({ file, source }) => {
   const scriptKind = /x$/u.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKind)
   const found = []
@@ -280,17 +298,17 @@ const censusOf = ({ file }) => {
   return found
 }
 
+const censusOf = ({ file }) => classifySource({ file, source: readFileSync(join(ROOT, file), 'utf8') })
+
 const groupBy = ({ items, key }) =>
   items.reduce((groups, item) => groups.set(key(item), [...(groups.get(key(item)) ?? []), item]), new Map())
 
 const ranked = ({ items, key, top }) =>
   [...groupBy({ items, key })].sort((a, b) => b[1].length - a[1].length).slice(0, top)
 
-const files = sourceRoots().flatMap((dir) => walk({ dir, files: [] }))
-const literals = files.flatMap((file) => censusOf({ file }))
 const isAllowed = ({ kind }) => kind.startsWith('allowed:')
 
-const report = () => {
+const report = ({ files, literals }) => {
   const findings = literals.filter((item) => !isAllowed(item))
   const lines = [
     `Census: ${literals.length} string literals in ${files.length} non-test source files; ${findings.length} the rule would refuse.`,
@@ -321,6 +339,14 @@ const report = () => {
   return lines.join('\n')
 }
 
-if (OPTIONS.json) stdout.write(`${JSON.stringify({ files: files.length, literals }, null, 2)}\n`)
-else if (OPTIONS.kind) literals.filter((item) => item.kind === OPTIONS.kind).forEach((item) => stdout.write(`${item.file}:${item.line}\t${item.detail ?? ''}\t${JSON.stringify(item.value)}\n`))
-else stdout.write(`${report()}\n`)
+const run = () => {
+  const OPTIONS = readOptions()
+  const files = sourceRoots().flatMap((dir) => walk({ dir, files: [] }))
+  const literals = files.flatMap((file) => censusOf({ file }))
+  if (OPTIONS.json) stdout.write(`${JSON.stringify({ files: files.length, literals }, null, 2)}\n`)
+  else if (OPTIONS.kind) literals.filter((item) => item.kind === OPTIONS.kind).forEach((item) => stdout.write(`${item.file}:${item.line}\t${item.detail ?? ''}\t${JSON.stringify(item.value)}\n`))
+  else stdout.write(`${report({ files, literals })}\n`)
+}
+
+// Run as a script; imported by its test, it only exports the classifier.
+if (argv[1] && pathToFileURL(argv[1]).href === import.meta.url) run()
