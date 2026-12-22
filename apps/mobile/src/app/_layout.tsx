@@ -21,6 +21,7 @@ import { selectAddToast, useToastStore } from '@/stores/toast.store'
 
 // Expo Router wraps the root layout, and every route below it, in this boundary.
 export { RootErrorBoundary as ErrorBoundary } from '@/providers/RootErrorBoundary'
+import { ROOT_STACK_ANIMATION } from '@/constants/navigation.constant'
 
 holdSplashScreen()
 
@@ -45,7 +46,7 @@ const RootLayout = () => {
             <StatusBar style={statusBarStyle} />
             <Stack
               screenOptions={{
-                animation: 'fade',
+                animation: ROOT_STACK_ANIMATION,
                 contentStyle,
                 headerShown: false
               }}

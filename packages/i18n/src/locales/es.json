@@ -15,6 +15,7 @@
     "title": "Acerca de"
   },
   "app": {
+    "description": "Un punto de partida de producción con Next.js: arquitectura fractal, sistema de diseño de vidrio, TanStack Query y Zustand.",
     "name": "App"
   },
   "auth": {

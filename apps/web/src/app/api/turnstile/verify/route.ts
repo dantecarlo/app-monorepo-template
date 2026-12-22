@@ -1,6 +1,10 @@
+import { EMPTY_TEXT } from '@app/core'
 import { type NextRequest, NextResponse } from 'next/server'
 
-import { BAD_REQUEST_STATUS } from '@/app/api/turnstile/verify/route.constant'
+import {
+  BAD_REQUEST_STATUS,
+  FORWARDED_FOR_HEADER
+} from '@/app/api/turnstile/verify/route.constant'
 import type { IVerifyRequestBody } from '@/app/api/turnstile/verify/route.type'
 import { botProtection } from '@/lib/bot-protection/botProtection.adapter'
 
@@ -21,10 +25,10 @@ export const POST = async (
     )
   }
 
-  const token = body.token ?? ''
+  const token = body.token ?? EMPTY_TEXT
 
   const result = await botProtection.verifyToken({
-    remoteIp: request.headers.get('x-forwarded-for') ?? undefined,
+    remoteIp: request.headers.get(FORWARDED_FOR_HEADER) ?? undefined,
     token
   })
 

@@ -8,6 +8,7 @@ import { SearchBar } from '@/components/ui/SearchBar'
 import { Text } from '@/components/ui/Text'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { ItemCard } from '@/screens/ItemsDashboard/components/ItemCard'
+import { LOADING_COUNT_GLYPH } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.constant'
 import { itemsListCardStyles as styles } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.style'
 import type { IItemsListCardProps } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.type'
 
@@ -32,7 +33,7 @@ export const ItemsListCard = ({
           {state.status === DataStatusEnum.ERROR ? null : (
             <Text variant="caption">
               {state.status === DataStatusEnum.LOADING
-                ? '…'
+                ? LOADING_COUNT_GLYPH
                 : t({
                     key: 'items.dashboard.listResults',
                     params: {

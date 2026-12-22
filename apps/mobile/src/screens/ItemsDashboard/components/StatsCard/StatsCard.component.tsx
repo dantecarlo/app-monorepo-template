@@ -5,6 +5,7 @@ import { GlassCard } from '@/components/ui/GlassCard'
 import { Text } from '@/components/ui/Text'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
+import { STATS_SEPARATOR_GLYPH } from '@/screens/ItemsDashboard/components/StatsCard/StatsCard.constant'
 import { statsCardStyles } from '@/screens/ItemsDashboard/components/StatsCard/StatsCard.style'
 import type { IStatsCardProps } from '@/screens/ItemsDashboard/components/StatsCard/StatsCard.type'
 
@@ -56,7 +57,8 @@ export const StatsCard = ({
             </Text>
           </View>
           <Text variant="caption">
-            · {t({ key: 'items.dashboard.statsUpdated' })}
+            {STATS_SEPARATOR_GLYPH}{' '}
+            {t({ key: 'items.dashboard.statsUpdated' })}
           </Text>
         </View>
       </AsyncBoundary>

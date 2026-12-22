@@ -27,7 +27,7 @@ export const KIND_FIXES = Object.freeze({
   [LITERAL_KIND.DEFAULT_VALUE]: `'{{value}}' is a default written in place: ${MOVE}.`,
   [LITERAL_KIND.ELEMENT_ACCESS_KEY]: `'{{value}}' is a key read in place: ${MOVE}.`,
   [LITERAL_KIND.ENV_VAR_OR_CAPS_KEY]:
-    "'{{value}}' is the name of a setting read in place: name it in the constant file of the seam that reads it, `{{destination}}`, and import it (code-standards §7).",
+    "'{{value}}' is the name of a setting read in place: read a public one (EXPO_PUBLIC_, NEXT_PUBLIC_) with dot access, `process.env.NAME`, which its bundler inlines and a constant key would not; name any other in the constant file of the seam that reads it, `{{destination}}`, and import it (code-standards §7).",
   [LITERAL_KIND.ERROR_CODE]:
     "'{{value}}' is an error code written in place: name it in the domain's constant file, `{{destination}}`, or the core package's errors (code-standards §7).",
   [LITERAL_KIND.ERROR_MESSAGE]: `'{{value}}' is an error message written in place: ${MOVE}.`,

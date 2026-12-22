@@ -15,6 +15,7 @@
     "title": "About"
   },
   "app": {
+    "description": "A production-grade Next.js starter with fractal architecture, glass design system, TanStack Query, and Zustand.",
     "name": "App"
   },
   "auth": {

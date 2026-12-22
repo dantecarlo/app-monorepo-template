@@ -1,13 +1,20 @@
 import '@/app/globals.css'
 
-import { APP_NAME, DEFAULT_LANGUAGE } from '@app/i18n'
+import { APP_NAME, DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import { DEFAULT_THEME } from '@app/tokens'
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { Suspense } from 'react'
 
+import {
+  COLOR_SCHEME,
+  LOCAL_SITE_URL,
+  TITLE_TEMPLATE
+} from '@/app/layout.constant'
 import type { IRootLayoutProps } from '@/app/layout.type'
 import { LocaleProviders } from '@/app/LocaleProviders'
+import { joinClassNames } from '@/helpers/classNames.helper'
+import { LAYOUT } from '@/helpers/layout.style'
 import { NO_FLASH_LOCALE_SCRIPT } from '@/lib/i18n/noFlashLocale.constant'
 import { NO_FLASH_THEME_SCRIPT } from '@/lib/theme/noFlashTheme.constant'
 import { ThemeProvider } from '@/providers/ThemeProvider'
@@ -30,14 +37,13 @@ const inter = localFont({
 })
 
 export const metadata: Metadata = {
-  description:
-    'A production-grade Next.js starter with fractal architecture, glass design system, TanStack Query, and Zustand.',
+  description: RESOURCES[DEFAULT_LANGUAGE].translation.app.description,
   // metadataBase is required for fully-qualified Open Graph / Twitter URLs.
   // Point at the real production URL via an env var in deployed environments.
-  metadataBase: new URL('http://localhost:3000'),
+  metadataBase: new URL(LOCAL_SITE_URL),
   title: {
     default: APP_NAME,
-    template: `%s · ${APP_NAME}`
+    template: TITLE_TEMPLATE
   }
 }
 
@@ -45,7 +51,7 @@ export const metadata: Metadata = {
 // 'dark light' lets the UA render form controls / scrollbars for whichever
 // theme the user resolved to via cookie or prefers-color-scheme.
 export const viewport: Viewport = {
-  colorScheme: 'dark light'
+  colorScheme: COLOR_SCHEME
 }
 
 // ---------------------------------------------------------------------------
@@ -60,7 +66,9 @@ export const viewport: Viewport = {
 // locale. Reading it outside <Suspense> would block every route.
 const RootLayout = ({ children }: IRootLayoutProps) => (
   <html
-    className={`${montserrat.variable} ${inter.variable}`}
+    className={joinClassNames({
+      classNames: [montserrat.variable, inter.variable]
+    })}
     data-theme={DEFAULT_THEME}
     lang={DEFAULT_LANGUAGE}
     suppressHydrationWarning
@@ -77,7 +85,7 @@ const RootLayout = ({ children }: IRootLayoutProps) => (
         dangerouslySetInnerHTML={{ __html: NO_FLASH_LOCALE_SCRIPT }}
       />
     </head>
-    <body className="min-h-screen">
+    <body className={LAYOUT.FULL_HEIGHT}>
       <ThemeProvider>
         <Suspense>
           <LocaleProviders>{children}</LocaleProviders>
