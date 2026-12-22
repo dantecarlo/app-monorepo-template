@@ -6,7 +6,7 @@
 > **Governs:** `.agents/contracts/downstream-projects.json`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-21 at `2d64ce48`
+> **Verified against the code:** 2026-12-21 at `1b691ade`
 
 This document describes how to pull improvements from `app-monorepo-template`
 into a downstream project that was bootstrapped from it.
@@ -279,6 +279,9 @@ What changes the moment these files land, before any rule is turned on:
   `scripts/verify-no-force.detect.mjs`, for a language that can hold a command; or an entry of
   `NOT_READ` in `scripts/verify-no-force.constant.mjs`, with its reason, for a kind that can hold
   none.
+- `verify:no-force` follows a constant to its value, in the file or in another, and reads both
+  sides of a condition, so a force a project keeps out of the call fails at the call that runs it.
+  Its reader is `scripts/app-source.mjs`, which `verify:security` shares: copy the two together.
 - A hook of the write guard or the no-force folder whose body cannot load
   refuses everyone, the main session included (GUARD-03), so copy each folder
   whole.

@@ -19,6 +19,7 @@ import {
   bashForce,
   powershellForce
 } from './agent-harness/no-force/command.mjs'
+import { workspaceOf } from './app-source.mjs'
 import {
   COMMENT_OPENING,
   CONSOLE_PROMPT,
@@ -26,20 +27,14 @@ import {
   FENCE_LANGUAGES,
   FENCE_OPEN,
   FILE_KIND,
-  FORCE_KEY,
-  HUSKY_OFF,
   LANGUAGE,
   NOT_READ,
   PLACEHOLDER,
-  PROCESS_CALLS,
-  SKIP_MEMBERS,
-  SKIP_OPTIONS,
   SDD_COMMAND_KEY,
-  SKIPPED_TEST_NAMES,
   SWEEP_FIX,
-  TEST_FUNCTIONS,
   WORKFLOW_SKIP_KEY
 } from './verify-no-force.constant.mjs'
+import { readCall } from './verify-no-force.calls.mjs'
 import { readWorkflow, scriptsOf, valueOf } from './workflow-yaml.detect.mjs'
 
 const lineAt = ({ index, text }) =>
@@ -220,189 +215,40 @@ const scriptKindOf = ({ path }) =>
       ? ts.ScriptKind.TS
       : ts.ScriptKind.JS
 
-const nameOf = ({ expression }) => {
-  if (ts.isIdentifier(expression)) return expression.text
-  return ts.isPropertyAccessExpression(expression) ? expression.name.text : null
-}
-
-const rootName = ({ expression }) => {
-  if (ts.isIdentifier(expression)) return expression.text
-  if (
-    ts.isPropertyAccessExpression(expression) ||
-    ts.isCallExpression(expression)
-  ) {
-    return rootName({ expression: expression.expression })
-  }
-  return ts.isTaggedTemplateExpression(expression)
-    ? rootName({ expression: expression.tag })
-    : null
-}
-
-const isConcatenation = ({ node }) =>
-  ts.isBinaryExpression(node) &&
-  node.operatorToken.kind === ts.SyntaxKind.PlusToken
-
-// The fixed text of a string as the file writes it: a literal, a template or
-// a concatenation, with a plain word for each expression in it. Null for
-// anything that writes no text of its own, such as a name or a call.
-const writtenText = ({ node }) => {
-  if (node === undefined) return null
-  if (ts.isStringLiteralLike(node) || ts.isNumericLiteral(node)) {
-    return node.text
-  }
-  if (ts.isTemplateExpression(node)) {
-    return [
-      node.head.text,
-      ...node.templateSpans.flatMap(({ expression, literal }) => [
-        writtenText({ node: expression }) ?? DYNAMIC_WORD,
-        literal.text
-      ])
-    ].join('')
-  }
-  if (isConcatenation({ node })) {
-    // Each side is read once: a chain of n terms is n readings.
-    const texts = [node.left, node.right].map((part) =>
-      writtenText({ node: part })
-    )
-    return texts.every((text) => text === null)
-      ? null
-      : texts.map((text) => text ?? DYNAMIC_WORD).join('')
-  }
-  return ts.isParenthesizedExpression(node) || ts.isAsExpression(node)
-    ? writtenText({ node: node.expression })
-    : null
-}
-
-const asWord = ({ node }) => {
-  const text = writtenText({ node })
-  if (text === null) return DYNAMIC_WORD
-  return /^[\w./:=@%+,-]+$/u.test(text) ? text : `'${text.replaceAll("'", '')}'`
-}
-
-const propertyNamed = ({ name, object }) =>
-  object.properties.find(
-    (property) =>
-      ts.isPropertyAssignment(property) &&
-      (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
-      property.name.text === name
+const callFindings = ({ at, call }) => {
+  const [line, lastLine] = [call.getStart(at.file), call.end].map(
+    (position) => at.file.getLineAndCharacterOfPosition(position).line + 1
   )
-
-// The command line a process call runs: a shell string, or a program and its
-// argument list, each part the call does not write read as a plain word.
-const processCommand = ({ call }) => {
-  const [first, second] = call.arguments
-  const program = writtenText({ node: first }) ?? DYNAMIC_WORD
-  return second !== undefined && ts.isArrayLiteralExpression(second)
-    ? [program, ...second.elements.map((node) => asWord({ node }))].join(' ')
-    : program
-}
-
-const huskyOffIn = ({ call }) =>
-  call.arguments
-    .filter((argument) => ts.isObjectLiteralExpression(argument))
-    .map((options) => propertyNamed({ name: 'env', object: options }))
-    .filter((env) => env !== undefined && ts.isObjectLiteralExpression(env.initializer))
-    .some((env) => {
-      const husky = propertyNamed({ name: HUSKY_OFF.key, object: env.initializer })
-      return husky !== undefined && writtenText({ node: husky.initializer }) === HUSKY_OFF.value
-    })
-
-// The chain a call is made through, back to the call before it, as its names:
-// `test`, `skip` and `each` of `test.skip.each(rows)`. A table written as a
-// tagged template is part of the chain, since nothing calls its tag.
-const chainOf = ({ expression }) => {
-  if (ts.isIdentifier(expression)) return [expression.text]
-  if (ts.isPropertyAccessExpression(expression)) {
-    return [
-      ...chainOf({ expression: expression.expression }),
-      expression.name.text
-    ]
-  }
-  return ts.isTaggedTemplateExpression(expression)
-    ? chainOf({ expression: expression.tag })
-    : []
-}
-
-// Whether an options object switches its test off: a `skip` or a `todo` set
-// to anything but false.
-const hasSkipOption = ({ options }) =>
-  options.properties.some(
-    (property) =>
-      (ts.isPropertyAssignment(property) ||
-        ts.isShorthandPropertyAssignment(property)) &&
-      (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
-      SKIP_OPTIONS.has(property.name.text) &&
-      property.initializer?.kind !== ts.SyntaxKind.FalseKeyword
-  )
-
-// The options of a test call: any argument of a bare `test(…)`, and one after
-// the title of a chained call, whose first argument may be a fixture or a
-// table.
-const testOptions = ({ call }) =>
-  call.arguments
-    .slice(ts.isIdentifier(call.expression) ? 0 : 1)
-    .filter((argument) => ts.isObjectLiteralExpression(argument))
-
-// A test is skipped by its own name (`xit`), by a member of the chain its
-// call is made through, at any place in it, or by an option.
-const isSkippedTest = ({ call }) => {
-  const { expression } = call
-  const chain = chainOf({ expression })
-  if (chain.some((name) => SKIPPED_TEST_NAMES.has(name))) return true
-  return (
-    TEST_FUNCTIONS.has(rootName({ expression })) &&
-    (chain.some((name) => SKIP_MEMBERS.has(name)) ||
-      testOptions({ call }).some((options) => hasSkipOption({ options })))
-  )
-}
-
-const callFindings = ({ call, source }) => {
-  const line = source.getLineAndCharacterOfPosition(call.getStart(source)).line + 1
-  const callee = call.expression.getText(source)
-  const forced = (call.arguments ?? [])
-    .filter((argument) => ts.isObjectLiteralExpression(argument))
-    .some((options) => {
-      const force = propertyNamed({ name: FORCE_KEY, object: options })
-      return force !== undefined && force.initializer.kind === ts.SyntaxKind.TrueKeyword
-    })
-  const isCall = ts.isCallExpression(call)
-  const command =
-    isCall && PROCESS_CALLS.has(nameOf({ expression: call.expression }))
-      ? processCommand({ call })
-      : null
+  const callee = call.expression.getText(at.file)
+  const { commands, isForced, isHuskyOff, isSkippedTest } = readCall({
+    at,
+    call
+  })
+  const finding = ({ detail, fix, option }) => ({
+    detail: detail ?? `${callee} ${option}`,
+    fix,
+    line,
+    ...(option === undefined ? {} : { option, program: callee })
+  })
   return [
-    ...(forced
-      ? [
-          {
-            detail: `${callee} force: true`,
-            fix: SWEEP_FIX.FORCE_TRUE,
-            line,
-            option: 'force: true',
-            program: callee
-          }
-        ]
+    ...(isForced
+      ? [finding({ fix: SWEEP_FIX.FORCE_TRUE, option: 'force: true' })]
       : []),
-    ...(command === null
-      ? []
-      : commandFindings({ command, language: LANGUAGE.BASH, line })),
-    ...(command !== null && huskyOffIn({ call })
-      ? [
-          {
-            detail: `${callee} HUSKY=0`,
-            fix: SWEEP_FIX.HUSKY,
-            line,
-            option: 'HUSKY=0',
-            program: callee
-          }
-        ]
+    // A command kept elsewhere may run over more lines than the call has.
+    ...commands
+      .flatMap((command) =>
+        commandFindings({ command, language: LANGUAGE.BASH, line })
+      )
+      .map((found) => ({ ...found, line: Math.min(found.line, lastLine) })),
+    ...(isHuskyOff
+      ? [finding({ fix: SWEEP_FIX.HUSKY, option: 'HUSKY=0' })]
       : []),
-    ...(isCall && isSkippedTest({ call })
+    ...(isSkippedTest
       ? [
-          {
+          finding({
             detail: `a skipped test: ${callee}`,
-            fix: SWEEP_FIX.SKIPPED_TEST,
-            line
-          }
+            fix: SWEEP_FIX.SKIPPED_TEST
+          })
         ]
       : [])
   ]
@@ -449,7 +295,7 @@ const nodesOf = ({ node, source }) => [
 
 // The JSDoc tree is not built: no reader here uses it, and TypeScript 6.0.3
 // never returns from a JSDoc that ends in `@tag-` and its closing mark.
-const codeFindings = ({ path, text }) => {
+const codeFindings = ({ path, readText, text }) => {
   const source = ts.createSourceFile(
     path,
     text,
@@ -461,10 +307,11 @@ const codeFindings = ({ path, text }) => {
     scriptKindOf({ path })
   )
   const nodes = nodesOf({ node: source, source })
+  const at = { appDir: workspaceOf({ path }) ?? '', file: source, readText }
   return [
     ...nodes
       .filter((node) => ts.isCallExpression(node) || ts.isNewExpression(node))
-      .flatMap((call) => callFindings({ call, source })),
+      .flatMap((call) => callFindings({ at, call })),
     ...directiveFindings({ nodes, text })
   ]
 }
@@ -497,12 +344,14 @@ export const kindOf = ({ path }) => {
 /**
  * Every force or skip a tracked file holds, as `{ detail, fix, line, option?,
  * program? }`, `fix` being what to do instead; `path` is relative to the
- * repository root, with `/`. A file of a kind the sweep neither reads nor
- * lists as not read is a finding of its own.
+ * repository root, with `/`. `readText({ path })` answers the text of another
+ * file of the repository, or null: a constant a call takes from one is read
+ * there. A file of a kind the sweep neither reads nor lists as not read is a
+ * finding of its own.
  */
-export const sweepFile = ({ path, text }) => {
+export const sweepFile = ({ path, readText, text }) => {
   const { kind, read } = kindOf({ path })
-  if (read !== undefined) return read({ path, text })
+  if (read !== undefined) return read({ path, readText, text })
   return kind === undefined
     ? [
         {

@@ -16,7 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { argv } from 'node:process'
 import { pathToFileURL } from 'node:url'
@@ -55,6 +55,19 @@ const isRegistered = ({ finding, path }) =>
       globToRegExp({ glob }).test(path)
   )
 
+const textAmong = ({ files }) => {
+  const texts = new Map(files.map(({ path, text }) => [path, text]))
+  return ({ path }) => texts.get(path) ?? null
+}
+
+const isFile = ({ path }) =>
+  statSync(path, { throwIfNoEntry: false })?.isFile() ?? false
+
+const textOnDisk = ({ path }) => {
+  const absolute = join(REPO_ROOT, path)
+  return isFile({ path: absolute }) ? readFileSync(absolute, 'utf8') : null
+}
+
 export const gate = defineGate({
   claims:
     'no tracked file forces or skips a check: no shell script, git hook, ' +
@@ -62,7 +75,8 @@ export const gate = defineGate({
     'the SDD config, shell fence ' +
     'of a doc, or JavaScript and TypeScript process call passes a force or ' +
     'skip option the no-force hook refuses, no workflow continues on error, ' +
-    'no call gets `force: true`, no test is skipped or left todo, and no ' +
+    'no call gets `force: true`, no test is skipped or left todo, each ' +
+    'value read in the call or in the constant it takes it from, and no ' +
     'comment holds an inline lint, TypeScript, formatter or coverage ' +
     'directive; a command the hook cannot read and a JSON file that does ' +
     'not parse fail; a file of a kind the sweep neither reads nor lists ' +
@@ -70,10 +84,12 @@ export const gate = defineGate({
     'AGENTS.md pass in their own files only.',
   id: 'verify-no-force',
   notCovered:
-    'a command a file builds at run time from values it does not write in ' +
-    'the call, which is read word for word with those values as plain ' +
-    'words; an options object built apart from the call it reaches; a ' +
-    'test skipped at run time through its context (`t.skip()`); a ' +
+    'a value only the run knows, which is read as a plain word: a ' +
+    'parameter, a `let`, what a function returns, a member of an enum, and ' +
+    'an array or an object a later line changes; a process started through ' +
+    'another name for its call or by a function of ours that takes the ' +
+    'command; a test skipped at run time through its context ' +
+    '(`t.skip()`); a ' +
     'force in a file of a kind listed as not read that could still hold ' +
     'one: a TOML or YAML file it lists by path, SQL that starts a ' +
     'program, a script in an SVG or an HTML page, and a `HUSKY=0` ' +
@@ -81,9 +97,11 @@ export const gate = defineGate({
     'reader cannot read; whether a reason of that list is true, which ' +
     'review reads; and, as the hook, a force only the first of which a ' +
     'command reports until it is fixed.',
-  run: ({ files }) =>
+  // `readText` answers the text of a file a constant is kept in, or null; the
+  // swept files answer for themselves when none is given.
+  run: ({ files, readText = textAmong({ files }) }) =>
     files.flatMap(({ path, text }) =>
-      sweepFile({ path, text })
+      sweepFile({ path, readText, text })
         .filter((finding) => !isRegistered({ finding, path }))
         .map(({ detail, fix, line }) => `${path}:${line} — ${detail}: ${fix}`)
     )
@@ -158,7 +176,7 @@ const main = () => {
       : ''
   }))
   reportGate({
-    context: { files },
+    context: { files, readText: textOnDisk },
     denominator: `${files.length} tracked file(s)`,
     gate
   })

@@ -215,7 +215,7 @@ function evidenceSidecarPaths(artifactPath, { outDir, command = 'visual-check', 
     namespaceStem.stem,
     capture ? VISUAL_SIDECAR_SUFFIXES : ['.browser-check.json'],
     targetAliasesSourceSpelling ? {
-      force: true,
+      alwaysHash: true,
       hashDomain: `${command}-artifact\0${artifact}\0target-component\0${portableTargetKey}`,
     } : namespaceStem.options,
   );

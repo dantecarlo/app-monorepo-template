@@ -70,8 +70,8 @@ export const PROCESS_CALLS = new Set([
 // A key of the SDD config whose value is a command an agent runs.
 export const SDD_COMMAND_KEY = /^(?:command|\w+_command)$/u
 
-// A word of an argument list that is not a literal, or a doc's placeholder:
-// read as a plain word.
+// A word of an argument list no reader can follow to its text, or a doc's
+// placeholder: read as a plain word.
 export const DYNAMIC_WORD = 'ARG'
 
 export const PLACEHOLDER = /<[A-Za-z][\w./:-]*(?: [\w./:-]+)*>/gu
@@ -96,6 +96,11 @@ export const WORKFLOW_SKIP_KEY = 'continue-on-error'
 export const HUSKY_OFF = Object.freeze({ key: 'HUSKY', value: '0' })
 
 export const FORCE_KEY = 'force'
+
+export const ENV_KEY = 'env'
+
+// A word a shell reads as one, with no quotes round it.
+export const PLAIN_WORD = /^[\w./:=@%+,-]+$/u
 
 // What each finding says to do instead (harness/lint-rules LINT-12).
 export const SWEEP_FIX = Object.freeze({
