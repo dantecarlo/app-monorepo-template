@@ -9,21 +9,21 @@
 // that fails is reported once, and nothing else is judged.
 // ---------------------------------------------------------------------------
 
-import { constantFileFor } from './constant-rules.detect.mjs'
+import { relative } from 'node:path'
+
 import {
   classifyLiteral,
   copyScope,
   literalFileScope,
   textOf
 } from './literal.detect.mjs'
-import { LITERAL_KIND } from './literal.constant.mjs'
+import { destinationOf } from './literal-destination.detect.mjs'
 import { literalsContextFor } from './literals-root.detect.mjs'
 import {
   CONTRACT_MESSAGE_ID,
   KIND_FIXES,
   NO_HAND_OVER
 } from './no-magic-value.constant.mjs'
-import { typeFileFor } from './type-placement.detect.mjs'
 
 // The nodes the hand-over entries of the file's config give their rules
 // (LIT-29), as source ranges.
@@ -35,18 +35,14 @@ const handedRanges = ({ entries, path, program }) =>
 const insideAny = ({ node, ranges }) =>
   ranges.some(([start, end]) => node.range[0] >= start && node.range[1] <= end)
 
-const destinationOf = ({ kind, path }) =>
-  kind === LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE ||
-  kind === LITERAL_KIND.RUNTIME_VALUE_IN_TYPE_FILE
-    ? typeFileFor({ path })
-    : constantFileFor({ path })
+const toPosix = ({ path }) => path.replaceAll('\\', '/')
 
 /** @type {import('eslint').Rule.RuleModule} */
 export const noMagicValue = {
   create(context) {
     const path = context.filename
     const settings = context.settings.literals ?? {}
-    const { contract, findings, layout } = literalsContextFor({
+    const { constantFilesIn, contract, findings, layout, root } = literalsContextFor({
       filename: path,
       settings: context.settings
     })
@@ -84,7 +80,13 @@ export const noMagicValue = {
       if (verdict) {
         context.report({
           data: {
-            destination: destinationOf({ kind: verdict.kind, path }),
+            destination: destinationOf({
+              constantFilesIn,
+              contract,
+              kind: verdict.kind,
+              layout,
+              path: toPosix({ path: relative(root ?? '', path) })
+            }),
             value: String(textOf({ node }) ?? node.value)
           },
           messageId: verdict.kind,

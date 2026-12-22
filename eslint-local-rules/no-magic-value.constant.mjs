@@ -10,7 +10,7 @@ export const CONTRACT_MESSAGE_ID = 'contract'
 // No hand-over entry: every literal stays the family's (LIT-29).
 export const NO_HAND_OVER = Object.freeze([])
 
-const MOVE = 'name it in `{{destination}}` beside this file and import it, or reuse the constant that already holds it (code-standards §7)'
+const MOVE = 'name it in `{{destination}}` and import it, or reuse the constant that already holds it (code-standards §7)'
 
 export const KIND_FIXES = Object.freeze({
   [CONTRACT_MESSAGE_ID]:

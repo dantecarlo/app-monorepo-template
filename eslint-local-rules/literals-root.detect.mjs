@@ -7,10 +7,19 @@
 // local/style-token-values and local/no-ui-literal.
 // ---------------------------------------------------------------------------
 
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { layerById, readArchitecture } from './architecture.detect.mjs'
+import {
+  layerById,
+  layerOf,
+  readArchitecture
+} from './architecture.detect.mjs'
+import {
+  CONSTANT_FILE,
+  CONSTANT_SUFFIX,
+  CONSTANTS_ONLY_SUFFIXES
+} from './literal.constant.mjs'
 import {
   LITERALS_CONTRACT_FILE,
   readLiteralsContract
@@ -42,18 +51,49 @@ const contractAt = ({ root }) => {
 }
 
 // The layer reader of the repository at `root`: the questions the family asks
-// of the layout, answered from its layer contract.
-const layoutAt = ({ root }) => {
+// of the layout (LIT-28), answered from its layer contract.
+export const layoutFor = ({ root }) => {
   const architecture = root === null ? null : readArchitecture({ root })
   return {
-    folderOf: ({ id }) => layerById({ contract: architecture, id })?.folder ?? null
+    // Whether a layer's files may hold a constant file of their own.
+    allowsConstantFile: ({ layer }) =>
+      (layer.suffixes ?? []).includes(CONSTANT_SUFFIX),
+    // The layer that holds constants only, among those `layer` may import.
+    constantsLayerOf: ({ layer }) =>
+      (architecture?.layers ?? []).find(
+        (candidate) =>
+          (layer.imports ?? []).includes(candidate.id) &&
+          !candidate.block &&
+          (candidate.suffixes ?? []).length > 0 &&
+          candidate.suffixes.every((suffix) => CONSTANTS_ONLY_SUFFIXES.has(suffix))
+      ) ?? null,
+    folderOf: ({ id }) => layerById({ contract: architecture, id })?.folder ?? null,
+    // The layer, and the block and child block, a file of an app's src/ sits in.
+    placeOf: ({ srcPath }) => layerOf({ contract: architecture, srcPath })
   }
 }
 
-// `{ contract, findings, layout, root }` for the file at `filename`.
+// The constant files a folder of the repository at `root` already holds.
+export const constantFilesFor =
+  ({ root }) =>
+  ({ folder }) => {
+    const dir = join(root ?? '', folder)
+    return root !== null && existsSync(dir)
+      ? readdirSync(dir).filter((name) => CONSTANT_FILE.test(name))
+      : []
+  }
+
+// `{ constantFilesIn, contract, findings, layout, root }` for the file at
+// `filename`.
 export const literalsContextFor = ({ filename, settings }) => {
   const own = settings?.literals ?? {}
   const root = own.root ?? rootAbove({ dir: dirname(filename) })
   const { contract, findings } = contractAt({ root })
-  return { contract, findings, layout: own.layout ?? layoutAt({ root }), root }
+  return {
+    constantFilesIn: own.constantFilesIn ?? constantFilesFor({ root }),
+    contract,
+    findings,
+    layout: own.layout ?? layoutFor({ root }),
+    root
+  }
 }

@@ -10,16 +10,17 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { readArchitecture } from './architecture.detect.mjs'
 import { LITERAL_KIND } from './literal.constant.mjs'
 import {
   destinationOf,
   ownerFolderOf
 } from './literal-destination.detect.mjs'
 import { readLiteralsContract } from './literals-contract.detect.mjs'
+import { constantFilesFor, layoutFor } from './literals-root.detect.mjs'
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
-const architecture = readArchitecture({ root: REPO_ROOT })
+const layout = layoutFor({ root: REPO_ROOT })
+const constantFilesIn = constantFilesFor({ root: REPO_ROOT })
 const { contract: CONTRACT } = readLiteralsContract({ root: REPO_ROOT })
 
 const OWNERS = [
@@ -40,7 +41,7 @@ export const registerLiteralDestinationCases = () => {
     test('resolves every owner from the layer contract', () => {
       OWNERS.forEach(([path, owner]) =>
         assert.equal(
-          ownerFolderOf({ architecture: architecture, parts: path.split('/') }),
+          ownerFolderOf({ layout, parts: path.split('/') }),
           owner,
           path
         )
@@ -50,21 +51,36 @@ export const registerLiteralDestinationCases = () => {
     test("a store, whose layer holds no constant file, sends its values to the layer of constants", () => {
       assert.equal(
         destinationOf({
-          architecture: architecture,
+          constantFilesIn,
           contract: CONTRACT,
           kind: LITERAL_KIND.OBJECT_VALUE,
+          layout,
           path: 'apps/mobile/src/stores/toast.store.ts'
         }),
         'apps/mobile/src/constants/toast.constant.ts'
       )
     })
 
+    test('a value joins the constant file its owner already holds under the file\'s name', () => {
+      assert.equal(
+        destinationOf({
+          constantFilesIn,
+          contract: CONTRACT,
+          kind: LITERAL_KIND.COMPARISON,
+          layout,
+          path: 'apps/web/src/services/Items/Items.adapter.ts'
+        }),
+        'apps/web/src/services/Items/items.constant.ts'
+      )
+    })
+
     test("a package's value goes to the constant file beside it", () => {
       assert.equal(
         destinationOf({
-          architecture: architecture,
+          constantFilesIn,
           contract: CONTRACT,
           kind: LITERAL_KIND.COMPARISON,
+          layout,
           path: 'packages/supabase/src/mapSupabaseError.adapter.ts'
         }),
         'packages/supabase/src/mapSupabaseError.constant.ts'
@@ -74,9 +90,10 @@ export const registerLiteralDestinationCases = () => {
     test('a kind the literals contract gives a home goes there, under its app', () => {
       assert.equal(
         destinationOf({
-          architecture: architecture,
+          constantFilesIn,
           contract: CONTRACT,
           kind: LITERAL_KIND.ROUTE_PATH,
+          layout,
           path: 'apps/web/src/screens/Login/Login.screen.tsx'
         }),
         'apps/web/src/lib/routing/routes.constant.ts'
@@ -86,9 +103,10 @@ export const registerLiteralDestinationCases = () => {
     test('a literal type goes to the type file beside it', () => {
       assert.equal(
         destinationOf({
-          architecture: architecture,
+          constantFilesIn,
           contract: CONTRACT,
           kind: LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE,
+          layout,
           path: 'apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts'
         }),
         'apps/web/src/screens/ItemsDashboard/hooks/useItems.type.ts'

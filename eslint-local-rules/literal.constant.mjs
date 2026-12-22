@@ -374,6 +374,9 @@ export const SUBSTITUTION = '${…}'
 
 // The segments of an app file's path before its src/ tree: apps/<app>/src.
 export const APP_SOURCE_PARTS = 3
+// A constant file of an app or a package, TypeScript or a plain module.
+export const CONSTANT_FILE = /\.constant\.(?:ts|mjs)$/u
+
 export const CONSTANT_SUFFIX = '.constant.ts'
 // A layer that holds constants only allows these suffixes and no other.
 export const CONSTANTS_ONLY_SUFFIXES = new Set(['.constant.ts', '.type.ts'])

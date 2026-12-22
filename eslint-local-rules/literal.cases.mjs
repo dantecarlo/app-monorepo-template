@@ -49,9 +49,11 @@ const UNKNOWN_KIND_ROOT = join(REPO_ROOT, 'eslint-local-rules', '__fixtures__', 
 const ROUTE_PREFIX_NAME = /_ROUTE_PREFIX$/u
 const ITEMS_ROUTE = '/items'
 
-const refused = ({ code, kinds, name, path, settings }) => ({
+// `data`, when given, is the data of every report: the destination and the
+// value its message names (LIT-22).
+const refused = ({ code, data, kinds, name, path, settings }) => ({
   code,
-  errors: kinds.map((messageId) => ({ messageId })),
+  errors: kinds.map((messageId) => ({ messageId, ...(data && { data }) })),
   filename: join(REPO_ROOT, path),
   name,
   ...(settings && { settings })
@@ -94,7 +96,12 @@ const plantedRouteDetector = ({ program }) =>
 // A planted layer reader (LIT-28) that answers the one question the rule asks
 // of the layout, and throws on any other.
 const plantedLayout = new Proxy(
-  { folderOf: ({ id }) => (id === 'ui' ? 'design/ui' : null) },
+  {
+    allowsConstantFile: () => true,
+    constantsLayerOf: () => null,
+    folderOf: ({ id }) => (id === 'ui' ? 'design/ui' : null),
+    placeOf: () => null
+  },
   {
     get: (reader, question) => {
       const isQuestion = typeof question === 'string' && !(question in Object.prototype)
@@ -313,6 +320,43 @@ export const LITERAL_CASES = {
       kinds: [K.TAGGED_TEMPLATE],
       name: 'refuses the text of a tagged template',
       path: PATH.HELPER
+    }),
+
+    // LIT-22 — every report names where its literal goes, from the contracts.
+    refused({
+      code: "export const isActive = ({ status }) => status === 'active'",
+      data: { destination: 'apps/web/src/services/Items/items.constant.ts', value: 'active' },
+      kinds: [K.COMPARISON],
+      name: 'a magic-value report names the owner the layer contract gives',
+      path: PATH.ADAPTER
+    }),
+    refused({
+      code: "export const isMissing = ({ code }) => code === 'PGRST116'",
+      data: { destination: 'packages/supabase/src/mapSupabaseError.constant.ts', value: 'PGRST116' },
+      kinds: [K.COMPARISON],
+      name: "a package's value goes to the constant file beside it",
+      path: 'packages/supabase/src/mapSupabaseError.adapter.ts'
+    }),
+    refused({
+      code: "export const stop = ({ child }) => child.kill('SIGTERM')",
+      data: { destination: 'packages/tooling/src/process-tree.constant.mjs', value: 'SIGTERM' },
+      kinds: [K.CALL_ARGUMENT],
+      name: "a plain module's value goes to the constant module beside it",
+      path: 'packages/tooling/src/process-tree.mjs'
+    }),
+    refused({
+      code: "export const toItems = ({ router }) => router.push('/items')",
+      data: { destination: 'apps/web/src/lib/routing/routes.constant.ts', value: '/items' },
+      kinds: [K.ROUTE_PATH],
+      name: 'a report names the home the literals contract gives its kind',
+      path: `${WEB}/screens/Login/Login.screen.tsx`
+    }),
+    refused({
+      code: "export const IDLE = { status: 'idle' }",
+      data: { destination: 'apps/web/src/constants/sample.constant.ts', value: 'idle' },
+      kinds: [K.OBJECT_VALUE],
+      name: "a store's value goes to the contract's layer of constants",
+      path: `${WEB}/stores/sample.store.ts`
     }),
     refused({
       code: "export const Eye = ({ open }) => <Icon name={open ? 'eye-off' : 'eye'} />",

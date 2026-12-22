@@ -15,12 +15,9 @@
 // (LINT-06) and `typeFileFor` (LINT-08).
 // ---------------------------------------------------------------------------
 
-import { layerOf } from './architecture.detect.mjs'
 import { constantFileFor } from './constant-rules.detect.mjs'
 import {
   APP_SOURCE_PARTS,
-  CONSTANT_SUFFIX,
-  CONSTANTS_ONLY_SUFFIXES,
   LITERAL_KIND,
   TYPE_KINDS
 } from './literal.constant.mjs'
@@ -30,20 +27,11 @@ const toPosix = ({ path }) => path.replaceAll('\\', '/')
 
 const folderOf = ({ parts }) => parts.slice(0, -1).join('/')
 
-const constantsLayerFor = ({ architecture, layer }) =>
-  (architecture?.layers ?? []).find(
-    (candidate) =>
-      (layer.imports ?? []).includes(candidate.id) &&
-      !candidate.block &&
-      (candidate.suffixes ?? []).length > 0 &&
-      candidate.suffixes.every((suffix) => CONSTANTS_ONLY_SUFFIXES.has(suffix))
-  ) ?? null
-
-// The folder of the owner the layer contract gives the app file `parts`.
-export const ownerFolderOf = ({ architecture, parts }) => {
+// The folder of the owner the layer contract gives the app file `parts`,
+// asked of the layer reader (LIT-28).
+export const ownerFolderOf = ({ layout, parts }) => {
   const scope = parts.slice(0, APP_SOURCE_PARTS).join('/')
-  const placed = layerOf({
-    contract: architecture,
+  const placed = layout.placeOf({
     srcPath: parts.slice(APP_SOURCE_PARTS).join('/')
   })
   if (!placed || placed.layer.free) return folderOf({ parts })
@@ -55,13 +43,23 @@ export const ownerFolderOf = ({ architecture, parts }) => {
       ? `${base}/${block}/${child}/${childBlock}`
       : `${base}/${block}`
   }
-  if ((layer.suffixes ?? []).includes(CONSTANT_SUFFIX)) return folderOf({ parts })
-  const constants = constantsLayerFor({ architecture, layer })
+  if (layout.allowsConstantFile({ layer })) return folderOf({ parts })
+  const constants = layout.constantsLayerOf({ layer })
   return constants ? `${scope}/${constants.folder}` : folderOf({ parts })
 }
 
+// The constant file a value of the file `path` joins in its owner `folder`:
+// the one the folder holds under the file's own name, letter case aside; else
+// the folder's only one; else the one named after the file.
+const constantFileIn = ({ constantFilesIn, folder, path }) => {
+  const named = constantFileFor({ path })
+  const held = constantFilesIn({ folder })
+  const same = held.find((name) => name.toLowerCase() === named.toLowerCase())
+  return same ?? (held.length === 1 ? held[0] : named)
+}
+
 // The file a refused literal of `kind` at the repository path `path` moves to.
-export const destinationOf = ({ architecture, contract, kind, path }) => {
+export const destinationOf = ({ constantFilesIn, contract, kind, layout, path }) => {
   const parts = toPosix({ path }).split('/')
   const isApp = parts[0] === 'apps'
   const home = contract.homes[kind]
@@ -72,5 +70,6 @@ export const destinationOf = ({ architecture, contract, kind, path }) => {
     ? typeFileFor({ path })
     : constantFileFor({ path })
   if (!isApp || TYPE_KINDS.has(kind)) return `${folderOf({ parts })}/${beside}`
-  return `${ownerFolderOf({ architecture, parts })}/${beside}`
+  const owner = ownerFolderOf({ layout, parts })
+  return `${owner}/${constantFileIn({ constantFilesIn, folder: owner, path })}`
 }

@@ -27,7 +27,6 @@ import { parseArgs } from 'node:util'
 import { Linter } from 'eslint'
 import tseslint from 'typescript-eslint'
 
-import { readArchitecture } from '../eslint-local-rules/architecture.detect.mjs'
 import { isTestFile } from '../eslint-local-rules/constant-rules.detect.mjs'
 import localRules from '../eslint-local-rules/index.mjs'
 import { LITERAL_KIND } from '../eslint-local-rules/literal.constant.mjs'
@@ -51,6 +50,7 @@ import {
   UI_LITERAL_MESSAGE_ID,
   WORKSPACE_FOLDERS
 } from './report-literals.constant.mjs'
+import { constantFilesFor, layoutFor } from '../eslint-local-rules/literals-root.detect.mjs'
 
 const toPosix = ({ path }) => path.replaceAll('\\', '/')
 
@@ -142,13 +142,20 @@ export const reportLiterals = ({ root = REPO_ROOT } = {}) => {
   const { contract, findings: contractFindings } = readLiteralsContract({ root })
   const files = sourceFilesOf({ root })
   if (contract === null) return { contractFindings, files: files.length, kinds: [], refused: [], repeats: [] }
-  const architecture = readArchitecture({ root })
+  const layout = layoutFor({ root })
+  const constantFilesIn = constantFilesFor({ root })
   const linter = new Linter({ configType: 'flat', cwd: root })
   const refused = files
     .flatMap((path) => findingsOf({ linter, path, root }))
     .map((item) => ({
       ...item,
-      destination: destinationOf({ architecture, contract, kind: item.kind, path: item.path })
+      destination: destinationOf({
+        constantFilesIn,
+        contract,
+        kind: item.kind,
+        layout,
+        path: item.path
+      })
     }))
   const kinds = [...new Set(refused.map(({ kind }) => kind))].sort().map((kind) => {
     const items = refused.filter((item) => item.kind === kind)

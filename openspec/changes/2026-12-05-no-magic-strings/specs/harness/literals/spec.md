@@ -729,6 +729,7 @@ repository's contracts, never from text the classifier holds:
 - **THEN** the messages name the constant file beside each, `mapSupabaseError.constant.ts` and
   `process-tree.constant.mjs`
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "a package's value goes to the constant file beside it"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a plain module's value goes to the constant module beside it"
 
 #### Scenario: a kind with a home
 
