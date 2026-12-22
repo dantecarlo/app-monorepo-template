@@ -300,6 +300,21 @@ export const LITERAL_CASES = {
       path: PATH.SCREEN_COMPONENT
     }),
     refused({
+      code: [
+        "export const ipOf = ({ request }) => request.headers.get('x-forwarded-for')",
+        "export const tagOf = ({ headers }) => headers.get('x-request-id')"
+      ].join('\n'),
+      kinds: [K.HTTP_HEADER_OR_METHOD, K.HTTP_HEADER_OR_METHOD],
+      name: 'refuses a header name read from a headers object, at the end of a chain too',
+      path: PATH.SEAM_HELPER
+    }),
+    refused({
+      code: 'export const countOf = ({ sql }) => sql`select count(*) from items`',
+      kinds: [K.TAGGED_TEMPLATE],
+      name: 'refuses the text of a tagged template',
+      path: PATH.HELPER
+    }),
+    refused({
       code: "export const Eye = ({ open }) => <Icon name={open ? 'eye-off' : 'eye'} />",
       kinds: [K.CONDITIONAL_OR_CONCAT, K.CONDITIONAL_OR_CONCAT],
       name: 'refuses the values a condition chooses for an attribute no vocabulary closes',

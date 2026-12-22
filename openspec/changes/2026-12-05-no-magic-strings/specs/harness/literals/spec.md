@@ -102,6 +102,20 @@ for that file (LIT-29).
 - **THEN** the first is reported and the second, whose text parts are all empty, is not
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a template literal with text, and passes one made only of substitutions"
 
+#### Scenario: a header name at the end of a chain
+
+- **GIVEN** `request.headers.get('x-forwarded-for')` and `headers.get('x-request-id')` in a lib seam
+- **WHEN** the file is linted
+- **THEN** both are reported as a header name, the object of the call read at the end of its chain
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a header name read from a headers object, at the end of a chain too"
+
+#### Scenario: a tagged template
+
+- **GIVEN** `` sql`select count(*) from items` `` in a helper
+- **WHEN** the file is linted
+- **THEN** its text is reported as a tagged template's: no context of LIT-03 to LIT-12 passes it
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses the text of a tagged template"
+
 #### Scenario: a string in a function's own const
 
 - **GIVEN** `const prefix = 'ph_'` inside a function of a `*.helper.ts`

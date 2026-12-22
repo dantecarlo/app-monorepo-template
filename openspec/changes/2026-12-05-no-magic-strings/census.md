@@ -209,3 +209,59 @@ The largest kinds: concatenations and conditionals 1,242, object values 929, cal
 comparisons 623, array elements 592, blank strings 549, return values 234. Its numbers are not
 measured yet. No number rule runs there today: the core `no-magic-numbers` is in the base rules
 of the apps and packages only, and `pnpm lint:tooling` applies the hardening rules alone.
+
+## The rules failing before they are turned on (T18)
+
+Kept here until the verify report is written at the end of the apply, where it moves: a change
+with a verify report has every test its deltas name checked, and later tasks write some of them.
+
+On 2026-12-21, before T19 wires the family into the config, one literal per refused kind was
+planted at a path of the fixture app (`apps/fixture/`, `apps/fixture-expo/`) or the fixture package
+(`packages/fixture-react/`) under `eslint-local-rules/__fixtures__/`, and linted through the
+config `eslint.config.mjs` builds for that folder, as `eslint-local-rules/eslint-config.cases.mjs`
+lints it, with `local/no-magic-value`, `local/no-ui-literal` and `local/style-token-values` at
+`error`. The planted texts are the first refused case of each kind in
+`eslint-local-rules/literal.cases.mjs`, and seven written for the kinds no case plants alone. Each
+was reported once with its kind, at `error`: 35 of 35.
+
+| Kind | Planted at | Reported |
+| ---- | ---------- | -------- |
+| `array-element` | `apps/fixture/src/lib/routing/sample.helper.ts` | `local/no-magic-value` `array-element`, 1:35, error |
+| `call-argument` | `apps/fixture/src/helpers/sample.helper.ts` | `local/no-magic-value` `call-argument`, 1:58, error |
+| `class-string` | `apps/fixture/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx` | `local/no-magic-value` `class-string`, 1:43, error |
+| `comparison` | `apps/fixture/src/services/Items/Items.adapter.ts` | `local/no-magic-value` `comparison`, 2:18, error |
+| `conditional-or-concat` | `apps/fixture/src/screens/ItemsDashboard/hooks/useItems.hook.ts` | `local/no-magic-value` `conditional-or-concat`, 1:47, error |
+| `copy` | `apps/fixture/src/components/ui/Sample/Sample.component.tsx` | `local/no-ui-literal` `uiLiteral`, 2:22, error |
+| `css-value` | `apps/fixture/src/components/ui/Sample/Sample.component.tsx` | `local/no-magic-value` `css-value`, 1:37, error |
+| `default-value` | `apps/fixture/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx` | `local/no-magic-value` `default-value`, 1:30, error |
+| `element-access-key` | `apps/fixture/src/helpers/codes.helper.ts` | `local/no-magic-value` `element-access-key`, 1:41, error |
+| `env-var-or-caps-key` | `apps/fixture/src/lib/auth/session.helper.ts` | `local/no-magic-value` `env-var-or-caps-key`, 6:27, error |
+| `error-code` | `apps/fixture/src/lib/auth/session.helper.ts` | `local/no-magic-value` `error-code`, 8:18, error |
+| `error-message` | `apps/fixture/src/lib/auth/session.helper.ts` | `local/no-magic-value` `error-message`, 7:29, error |
+| `event-name` | `apps/fixture/src/lib/auth/session.helper.ts` | `local/no-magic-value` `event-name`, 4:20, error |
+| `http-header-or-method` | `apps/fixture/src/lib/auth/ip.helper.ts` | `local/no-magic-value` `http-header-or-method`, 1:58, error |
+| `i18n-key-untyped` | `apps/fixture/src/helpers/sample.helper.ts` | `local/no-magic-value` `i18n-key-untyped`, 2:37, error |
+| `jsx-prop` | `apps/fixture/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx` | `local/no-magic-value` `jsx-prop`, 1:43, error |
+| `jsx-text` | `apps/fixture/src/components/ui/Sample/Sample.component.tsx` | `local/no-magic-value` `jsx-text`, 1:34, error |
+| `local-const` | `apps/fixture/src/helpers/sample.helper.ts` | `local/no-magic-value` `local-const`, 2:18, error |
+| `log-message` | `apps/fixture/src/lib/auth/session.helper.ts` | `local/no-magic-value` `log-message`, 5:16, error |
+| `module-const` | `apps/fixture/src/helpers/limit.helper.ts` | `local/no-magic-value` `module-const`, 1:21, error |
+| `number` | `apps/fixture/src/helpers/sample.helper.ts` | `local/no-magic-value` `number`, 1:38, error |
+| `object-value` | `apps/fixture/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx` | `local/no-magic-value` `object-value`, 2:24, error |
+| `other` | `apps/fixture/src/helpers/failure.helper.ts` | `local/no-magic-value` `other`, 4:17, error |
+| `quoted-key` | `apps/fixture/src/helpers/headers.helper.ts` | `local/no-magic-value` `quoted-key`, 1:45, error |
+| `raw-colour` | `apps/fixture/src/components/ui/Button/Button.constant.ts` | `local/style-token-values` `rawColor`, 1:28, error |
+| `return-value` | `apps/fixture/src/helpers/sample.helper.ts` | `local/no-magic-value` `return-value`, 1:40, error |
+| `route-path` | `apps/fixture/src/lib/auth/session.helper.ts` | `local/no-magic-value` `route-path`, 2:15, error |
+| `runtime-value-in-type-file` | `apps/fixture/src/services/Items/items.type.ts` | `local/no-magic-value` `runtime-value-in-type-file`, 1:42, error |
+| `separator` | `apps/fixture/src/helpers/sample.helper.ts` | `local/no-magic-value` `separator`, 1:35, error |
+| `storage-key` | `apps/fixture/src/lib/auth/session.helper.ts` | `local/no-magic-value` `storage-key`, 3:26, error |
+| `switch-case` | `apps/fixture/src/services/Items/Items.adapter.ts` | `local/no-magic-value` `switch-case`, 4:10, error |
+| `tagged-template` | `apps/fixture/src/helpers/query.helper.ts` | `local/no-magic-value` `tagged-template`, 1:40, error |
+| `type-literal-outside-type-file` | `apps/fixture/src/screens/ItemsDashboard/hooks/useItems.hook.ts` | `local/no-magic-value` `type-literal-outside-type-file`, 1:43, error |
+| `url` | `apps/fixture/src/helpers/client.helper.ts` | `local/no-magic-value` `url`, 2:17, error |
+| `comparison (package)` | `packages/fixture-react/src/components/status.helper.ts` | `local/no-magic-value` `comparison`, 1:49, error |
+
+Two classifier defects surfaced while planting, each fixed test first before this run: a tagged
+template's text was never judged, and a header name read at the end of a chain
+(`request.headers.get(…)`) was reported as a plain call argument.

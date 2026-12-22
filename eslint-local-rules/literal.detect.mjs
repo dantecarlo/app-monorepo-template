@@ -130,11 +130,16 @@ const calleeName = ({ call }) =>
     ? call.callee.property.name
     : call.callee.name
 
-const calleeObject = ({ call }) =>
-  call.callee.type === 'MemberExpression' &&
-  call.callee.object.type === 'Identifier'
-    ? call.callee.object.name
+// The name of the object a call is made on: an identifier, or the last member
+// of a chain, as `headers` of `request.headers.get(…)`.
+const calleeObject = ({ call }) => {
+  if (call.callee.type !== 'MemberExpression') return null
+  const { object } = call.callee
+  if (object.type === 'Identifier') return object.name
+  return object.type === 'MemberExpression' && !object.computed
+    ? object.property.name
     : null
+}
 
 // LIT-03 — the specifier of an import, an export, an import() or a module call.
 const isModuleSpecifier = ({ node, parent }) => {

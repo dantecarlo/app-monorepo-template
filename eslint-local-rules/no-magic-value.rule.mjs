@@ -99,11 +99,7 @@ export const noMagicValue = {
       Literal: (node) => {
         if (typeof node.value === 'string' || typeof node.value === 'number') judge({ node })
       },
-      TemplateLiteral: (node) => {
-        if (node.parent?.type !== 'TaggedTemplateExpression' || node.parent.quasi !== node) {
-          judge({ node })
-        }
-      }
+      TemplateLiteral: (node) => judge({ node })
     }
   },
   meta: {
