@@ -1,5 +1,7 @@
 import {
+  CLOSED_VALUES_KEY,
   CONTROL_ID_TYPE,
+  LIST_ITEMS_KEY,
   STRING_TYPE
 } from '#src/ports/analytics/pickPropertiesByShape.constant'
 import type {
@@ -11,10 +13,10 @@ import type {
 // Whether a value is what a descriptor allows: one of its closed values, a
 // value of its open type, or a list.
 const isAllowedValue = ({ descriptor, value }: IIsAllowedValueParams) => {
-  if ('values' in descriptor) {
+  if (CLOSED_VALUES_KEY in descriptor) {
     return (descriptor.values as readonly unknown[]).includes(value)
   }
-  if ('items' in descriptor) return Array.isArray(value)
+  if (LIST_ITEMS_KEY in descriptor) return Array.isArray(value)
   const { type } = descriptor as { type: string }
   return typeof value === (type === CONTROL_ID_TYPE ? STRING_TYPE : type)
 }
@@ -41,7 +43,7 @@ export const pickPropertiesByShape = ({
       ) {
         return []
       }
-      if (!('items' in descriptor)) return [[key, value]]
+      if (!(LIST_ITEMS_KEY in descriptor)) return [[key, value]]
       const items = descriptor.items as PropertyDescriptorsType
       return [
         [

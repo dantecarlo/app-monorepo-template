@@ -1,3 +1,4 @@
+import { CONSOLE_OBSERVABILITY_LOG } from '#src/ports/observability/createConsoleObservability.constant'
 import type {
   ICreateConsoleObservabilityParams,
   IScrubErrorParams
@@ -40,7 +41,7 @@ export const createConsoleObservability = ({
       level,
       message
     }
-    hostConsole.warn('[observability] addBreadcrumb', scrubbed)
+    hostConsole.warn(CONSOLE_OBSERVABILITY_LOG.ADD_BREADCRUMB, scrubbed)
   },
 
   captureError: ({ context, error }: ICaptureErrorParams): void => {
@@ -49,7 +50,7 @@ export const createConsoleObservability = ({
       context: context ? scrubPII({ input: context }) : undefined,
       error: scrubError({ error })
     }
-    hostConsole.error('[observability] captureError', scrubbed)
+    hostConsole.error(CONSOLE_OBSERVABILITY_LOG.CAPTURE_ERROR, scrubbed)
   },
 
   captureMessage: ({
@@ -67,15 +68,18 @@ export const createConsoleObservability = ({
       level === OBSERVABILITY_LEVEL.ERROR ||
       level === OBSERVABILITY_LEVEL.FATAL
     ) {
-      hostConsole.error('[observability] captureMessage', scrubbed)
+      hostConsole.error(
+        CONSOLE_OBSERVABILITY_LOG.CAPTURE_MESSAGE,
+        scrubbed
+      )
     } else {
-      hostConsole.warn('[observability] captureMessage', scrubbed)
+      hostConsole.warn(CONSOLE_OBSERVABILITY_LOG.CAPTURE_MESSAGE, scrubbed)
     }
   },
 
   setUser: ({ user }: ISetUserParams): void => {
     if (!isEnabled) return
     const scrubbed = user ? scrubPII({ input: user }) : null
-    hostConsole.warn('[observability] setUser', scrubbed)
+    hostConsole.warn(CONSOLE_OBSERVABILITY_LOG.SET_USER, scrubbed)
   }
 })
