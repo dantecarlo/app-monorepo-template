@@ -29,6 +29,11 @@ export const NO_STORE = 'no-store'
 
 export const HEADER_WRITERS = ['append', 'set']
 
+// Where a response takes its headers: the key of its options, and the class.
+export const HEADERS_KEY = 'headers'
+
+export const HEADERS_CLASS = 'Headers'
+
 export const STATIC = 'force-static'
 
 export const DYNAMIC = 'force-dynamic'

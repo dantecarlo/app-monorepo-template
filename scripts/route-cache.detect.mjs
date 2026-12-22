@@ -9,10 +9,12 @@
 // fails as not judged, and an app with no server route at all fails too:
 // the check never passes on nothing.
 //
-// A route handler declares its cache in its own file: `export const dynamic`
-// with the literal 'force-dynamic' or 'force-static', or a Cache-Control value
-// holding `no-store`, written as the value of a `Cache-Control` property or of
-// a `set` / `append` call. 'force-static' is refused on a route that reads the
+// A route handler declares its cache by `export const dynamic` with the literal
+// 'force-dynamic' or 'force-static', which Next.js reads in the file, or by a
+// `Cache-Control` header holding `no-store`: a property of the `headers` it
+// answers with, of a `new Headers(…)`, or of a `set` / `append` call. The
+// header, its value and the whole object may each be a constant, of the file
+// or of another one. 'force-static' is refused on a route that reads the
 // request: an exported method that takes a parameter, a method exported in a
 // shape this file cannot read, or an import of `next/headers`, direct or
 // through the value imports the route reaches inside its own app.
@@ -20,12 +22,19 @@
 
 import ts from 'typescript'
 
-import { everyNode, parseSource, resolveInApp } from './app-source.mjs'
+import {
+  everyNode,
+  parseSource,
+  resolveInApp,
+  valueOf
+} from './app-source.mjs'
 import {
   APP_HANDLER_RE,
   CACHE_HEADER,
   DYNAMIC,
   HEADER_WRITERS,
+  HEADERS_CLASS,
+  HEADERS_KEY,
   HTTP_METHODS,
   NO_STORE,
   PAGES_API_RE,
@@ -58,29 +67,70 @@ const declaredDynamic = ({ file }) => {
   return value && ts.isStringLiteral(value) ? value.text : null
 }
 
-const textOf = ({ node }) =>
-  node && (ts.isStringLiteralLike(node) || ts.isIdentifier(node))
-    ? node.text
-    : ''
+// Whether the route answers with a no-store header. A name, a value and a
+// whole headers object are followed to the constant that holds them, in the
+// file or in another of the app.
+const setsNoStore = ({ appDir, file: route, readText }) => {
+  const follow = ({ file, node }) =>
+    node === undefined ? null : valueOf({ appDir, file, node, readText })
 
-const isNoStorePair = ({ key, value }) =>
-  textOf({ node: key }).toLowerCase() === CACHE_HEADER &&
-  value !== undefined &&
-  ts.isStringLiteralLike(value) &&
-  value.text.includes(NO_STORE)
+  const textOf = ({ file, node }) => {
+    const value = follow({ file, node })
+    return value !== null && ts.isStringLiteralLike(value.node)
+      ? value.node.text
+      : ''
+  }
 
-const setsNoStore = ({ file }) =>
-  everyNode({ node: file }).some((node) => {
-    if (ts.isPropertyAssignment(node)) {
-      return isNoStorePair({ key: node.name, value: node.initializer })
+  // A property is named by itself, or by what stands in its brackets.
+  const nameOf = ({ file, name }) =>
+    ts.isComputedPropertyName(name)
+      ? textOf({ file, node: name.expression })
+      : name.text
+
+  const isNoStore = ({ name, value }) =>
+    name.toLowerCase() === CACHE_HEADER && value.includes(NO_STORE)
+
+  const holdsNoStore = ({ file, node }) => {
+    const object = follow({ file, node })
+    return (
+      object !== null &&
+      ts.isObjectLiteralExpression(object.node) &&
+      object.node.properties.some((property) =>
+        ts.isSpreadAssignment(property)
+          ? holdsNoStore({ file: object.file, node: property.expression })
+          : ts.isPropertyAssignment(property) &&
+            isNoStore({
+              name: nameOf({ file: object.file, name: property.name }),
+              value: textOf({ file: object.file, node: property.initializer })
+            })
+      )
+    )
+  }
+
+  return everyNode({ node: route }).some((node) => {
+    if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
+      return (
+        node.name.text === HEADERS_KEY &&
+        holdsNoStore({ file: route, node: node.initializer ?? node.name })
+      )
+    }
+    if (ts.isNewExpression(node)) {
+      return (
+        node.expression.getText() === HEADERS_CLASS &&
+        holdsNoStore({ file: route, node: node.arguments?.[0] })
+      )
     }
     return (
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
       HEADER_WRITERS.includes(node.expression.name.text) &&
-      isNoStorePair({ key: node.arguments[0], value: node.arguments[1] })
+      isNoStore({
+        name: textOf({ file: route, node: node.arguments[0] }),
+        value: textOf({ file: route, node: node.arguments[1] })
+      })
     )
   })
+}
 
 const isFunctionLiteral = ({ node }) =>
   node !== undefined &&
@@ -218,7 +268,7 @@ export const findRouteCacheGap = ({ appDir, path, readText }) => {
       : `'${STATIC}' on a route that reads the request: ${read}. ` +
           `Declare dynamic = '${DYNAMIC}'.`
   }
-  if (dynamic === DYNAMIC || setsNoStore({ file })) return null
+  if (dynamic === DYNAMIC || setsNoStore({ appDir, file, readText })) return null
   return (
     `Route handler declares no cache. Add export const dynamic = ` +
     `'${DYNAMIC}' or set Cache-Control: ${NO_STORE}; '${STATIC}' only on a ` +
