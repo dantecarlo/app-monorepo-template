@@ -216,6 +216,15 @@ export const LITERAL_CASES = {
       path: PATH.TYPE
     }),
     refused({
+      code: [
+        "export enum ItemAgeUnitEnum { DAYS = 'days', HOURS = 'hours' }",
+        "export const AGE_UNIT = { DAYS: 'days' } as const"
+      ].join('\n'),
+      kinds: [K.RUNTIME_VALUE_IN_TYPE_FILE],
+      name: "passes an enum member's value inside a type file, and no other value",
+      path: PATH.TYPE
+    }),
+    refused({
       code: "export const Mark = () => <svg fill=\"none\" style={{ width: '100%' }} />",
       kinds: [K.CSS_VALUE, K.CSS_VALUE],
       name: 'refuses a CSS value outside a style file',

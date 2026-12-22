@@ -152,6 +152,10 @@ counts less than the census: the platform tokens, the closed ARIA vocabulary and
 now pass, and 43 of its literals are the enum members open question Q10 decides
 (`runtime-value-in-type-file`).
 
+Once the owner decided Q10 (2026-12-21, an enum member's value in a type file passes), the report
+reads **497 refused literals in 131 of 894 source files**, and no `runtime-value-in-type-file`:
+that is the number the area tasks T8 to T17 bring to zero. The table below is the first run.
+
 Literals report: 540 refused literals in 141 of 894 source files.
 
 | Kind | Refused | Files  |

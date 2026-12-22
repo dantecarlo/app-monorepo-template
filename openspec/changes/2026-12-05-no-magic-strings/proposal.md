@@ -55,8 +55,9 @@ The owner approved this proposal:
 
 - **One classifier, four members, one owner per kind** (`design.md` Decision 1, LIT-20):
   - **No magic values.** A new rule, `local/no-magic-value`, refuses a string or a number outside
-    its allowed contexts (LIT-01 to LIT-12). Inside the source globs it replaces the core
-    `no-magic-numbers` (Q7), which stays on the root scripts and the tooling.
+    its allowed contexts (LIT-01 to LIT-12). In the apps and packages it replaces the core
+    `no-magic-numbers` (Q7), which ran nowhere else: no number rule runs on the root tooling,
+    and the follow-up change of § Decided questions brings the family there.
   - **No magic values, visual.** `local/style-token-values` reads every source file but the
     tokens for a raw colour, constant files included (LIT-13).
   - **No literal UI strings.** A new rule, `local/no-ui-literal`, with the semantics of
@@ -147,8 +148,8 @@ changes before apply.
   globs.**
   - *Recommendation:* yes. `local/no-magic-value` reads numbers with the core rule's passes
     (`-1` to `2`, in JSX too, as Certifipago's §7 has them; an array or type index) and refuses
-    object values too. The core rule stays on every file outside `apps/*/src` and
-    `packages/*/src`.
+    object values too. The core rule then runs nowhere: it was in the base rules of the apps and
+    packages alone (§ Decided questions, C3).
   - *Why:* the core rule cannot meet two of the five pieces the owner asked of every rule: its
     message cannot name the file a number moves to, and it cannot suggest an existing constant.
     It also covers Certifipago's `detectObjects: true` (LIT-02, LIT-20).
@@ -170,11 +171,31 @@ changes before apply.
     the validation gate only at zero (code-standards §20).
 
 **Also needs the owner's yes**, as changes to existing checks: the core `no-magic-numbers` and its
-twin leave the source globs (Q7); the dead JSX number selector, `verify:maps` checks (B) and (C)
+twin retire (Q7); the dead JSX number selector, `verify:maps` checks (B) and (C)
 and `local/no-inline-tailwind-classname` retire; `local/style-token-values` widens;
 `.agents/contracts/literals.json` is added; and LINT-06
 of harness/lint-rules changes so `local/constant-placement` leaves a colour or copy constant to
 its content rule (LIT-20).
+
+## Decided questions
+
+The owner decided these on 2026-12-21 at 20:13 (translated from Spanish), relayed by the
+template's main session: "I approve them", for each recommendation below.
+
+- **Q10 — An enum member's value in a type file.** harness/lint-rules LINT-08 puts every `enum`
+  in a `*.type.ts`, where LIT-05 held only literal types, so 43 enum values had no place the
+  family allowed. *Decided:* an enum member's initializer in a type file passes LIT-05, because
+  the enum is what names it; any other value in a type file stays refused.
+- **C2 — The scope.** *Decided:* this change judges the apps and the packages, as approved; the
+  root tooling and `e2e/` get the same rules in a change of their own, proposed right after this
+  one's archive (T43). Its census: 5,478 refused strings in 169 files (scripts 4,546,
+  eslint-local-rules 800, e2e 66, .claude 52, root .mjs 14), and numbers not yet measured. It is
+  not an exemption: the follow-up is named here with its count.
+- **C3 — No number rule on the root tooling.** This proposal said the core `no-magic-numbers`
+  stays on the root scripts and the tooling. It never ran there: it is in the base rules of the
+  apps and packages alone, and `pnpm lint:tooling` applies the hardening rules only. *Decided:*
+  the statement and its scenario are corrected (LIT-20, Q7), and the root tooling's numbers go to
+  the follow-up change of C2.
 
 ## Out of scope
 
@@ -183,9 +204,11 @@ its content rule (LIT-20).
   the helper menu. They are harness/lint-rules. This change leaves each declaration to its
   placement rule there (LIT-20), and follows their rulings as §3.1 and §4 state them when the
   apply runs: a derived type goes where §3.1 puts it, and every fixed value is ALL_CAPS.
-- **The root harness code** (`scripts/`, `eslint-local-rules/`, `.claude/skills/**`). The core
-  `no-magic-numbers` keeps judging it; extending the family to it is a later change with its own
-  census.
+- **The root tooling and `e2e/`** (`scripts/`, `eslint-local-rules/`, the `.mjs` of `.claude/`,
+  the root `.mjs`), which harness/lint-rules LINT-01 judges. They get the same rules, with no
+  exemption, in a change of their own right after this one (§ Decided questions, C2): 5,478
+  refused strings in 169 files (`census.md`), and numbers not measured yet, which no rule judges
+  there today.
 - **Native strings and a video app.** The template has neither; Certifipago keeps its
   `verify:native-strings` for its Kotlin modules and its video exception.
 - **Typed linting.** The rules stay syntactic (`eslint.rules.mjs:111`); the reason is in

@@ -72,7 +72,7 @@ What retires, because a kind gets one owner:
 
 | Retired | Why it can go |
 | ------- | ------------- |
-| Core `no-magic-numbers` and its `@typescript-eslint` twin, inside `apps/*/src` and `packages/*/src` only | There `local/no-magic-value` reads the same numbers, object values included (Certifipago's `detectObjects: true`), and names the file a number moves to, which a core rule cannot (Q7). Outside those globs, the root scripts, the lint rules and the tooling, the core rule stays, as Certifipago runs it on its Node tooling. |
+| Core `no-magic-numbers` and its `@typescript-eslint` twin | They ran in the base rules of the apps and packages alone, where `local/no-magic-value` now reads the same numbers, object values included (Certifipago's `detectObjects: true`), and names the file a number moves to, which a core rule cannot (Q7). No number rule ever ran on the root tooling and `e2e/`; the follow-up change brings the family there (proposal § Decided questions, C2 and C3). |
 | The `no-restricted-syntax` selector of numbers in JSX containers | It matches nothing: its `[value=/^[0-9]+$/]` attribute tests strings only, so `size={28}` passes today. Measured in `census.md`. |
 | `verify:maps` checks (B) and (C) | They scan the same `src` globs and mirrored the core rule because ESLint once ran per workspace. Since code-standards §24 wires every rule by pattern, the lint run covers them. |
 | `local/no-inline-tailwind-classname` | `warn` on views only; `local/no-magic-value` refuses a class string outside a style file everywhere, at `error`. |

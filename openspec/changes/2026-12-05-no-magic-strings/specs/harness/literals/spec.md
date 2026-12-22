@@ -196,7 +196,9 @@ LIT-13, and copy in a file of the contract's `ui` layer by LIT-14.
 
 `local/no-magic-value` SHALL NOT report a string or number literal in a type position of a file
 named `*.type.ts` or `*.type.mts`: a union, a property's type, a `Pick` or `Omit` key, a template
-literal type.
+literal type, a quoted member name. Nor SHALL it report the initializer of an enum member there:
+harness/lint-rules LINT-08 puts every `enum` in a type file, and the enum is what names its value
+(open question Q10, decided). Any other value in a type file stays refused.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -207,6 +209,15 @@ literal type.
 - **WHEN** the file is linted
 - **THEN** nothing is reported
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a literal type inside a type file"
+
+#### Scenario: an enum in a type file
+
+- **GIVEN** `export enum ItemAgeUnitEnum { DAYS = 'days', HOURS = 'hours' }` in a `*.type.ts`, and
+  `export const AGE_UNIT = { DAYS: 'days' } as const` in the same file
+- **WHEN** the file is linted
+- **THEN** the enum's values pass, and the const object's value is reported as a value in a type
+  file
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes an enum member's value inside a type file, and no other value"
 
 ### Requirement: LIT-06 — A value inside a style file passes
 
@@ -587,9 +598,11 @@ it passes by name, a call it does not call a constant, a declaration it leaves) 
 the next row and, at the end, to row 6. Where a placement rule is off, its declarations fall to
 row 6.
 
-Inside `apps/*/src/**` and `packages/*/src/**`, where `local/no-magic-value` runs, the config SHALL
-NOT carry the core `no-magic-numbers` rule or its `@typescript-eslint` twin; outside those globs
-(the root scripts, the lint rules, the tooling) the core rule stays as it is. The config SHALL NOT
+The config SHALL NOT carry the core `no-magic-numbers` rule or its `@typescript-eslint` twin: it
+held them in the base rules of the apps and packages alone, where `local/no-magic-value` now
+judges every number. No number rule runs on the root tooling and `e2e/` today, as none ran there
+before this change (open question C3, decided): the follow-up change that brings the family's
+rules to them judges those numbers too (§ Decided questions of the proposal). The config SHALL NOT
 carry the `no-restricted-syntax` selector of numbers in JSX expression containers or
 `local/no-inline-tailwind-classname`, and `scripts/verify-maps.mjs` SHALL NOT carry checks (B) and
 (C), whose scan is the same `src` globs.
@@ -606,14 +619,14 @@ carry the `no-restricted-syntax` selector of numbers in JSX expression container
   `BRAND` by `local/style-token-values` and `SUBMIT_LABEL` by `local/no-ui-literal` alone
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "every literal is reported by one rule only"
 
-#### Scenario: the core rule kept outside the source globs
+#### Scenario: the numbers of an app and of the root tooling
 
-- **GIVEN** the repository's config, `scripts/sample.mjs` holding `setTimeout(run, 800)`, and an
-  app component holding the same line
+- **GIVEN** the repository's config, an app component and `scripts/sample.mjs`, each holding
+  `setTimeout(run, 800)`
 - **WHEN** each is linted
-- **THEN** the script is reported by `no-magic-numbers`, and the component by
-  `local/no-magic-value` alone
-- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "the core no-magic-numbers stays outside the source globs"
+- **THEN** the component is reported by `local/no-magic-value` alone, and the script by no number
+  rule, the gap the follow-up change closes
+- **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "an app's number is the family's, and the root tooling waits for its own change"
 
 #### Scenario: the retired checks
 

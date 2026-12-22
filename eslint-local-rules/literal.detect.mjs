@@ -457,6 +457,11 @@ export const classifyLiteral = ({
     return refused({ kind: LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE })
   }
   if (parent.type === 'TSEnumMember' && parent.id === node) return null
+  // Q10, decided: harness/lint-rules LINT-08 puts every enum in a type file,
+  // and the enum is what names its value (LIT-05).
+  if (parent.type === 'TSEnumMember' && parent.initializer === stand && isTypeFile({ path })) {
+    return null
+  }
   if (!isNumber && copy.judged && isCopy({ inCopyLayer: copy.inCopyLayer, node })) return null
   // LIT-13: local/style-token-values owns a raw colour, by its own check.
   if (!isNumber && text !== null && isRawColor({ value: text })) return null
