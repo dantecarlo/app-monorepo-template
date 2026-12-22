@@ -263,6 +263,14 @@
       "cost": "seconds"
     },
     {
+      "id": "verify:i18n-keys:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds",
+      "blind": "exported-cases"
+    },
+    {
       "id": "verify:english:test",
       "capability": "english-artifacts",
       "stage": "repository",
@@ -668,6 +676,11 @@
     }
   ],
   "outside": [
+    {
+      "script": "verify:i18n-keys",
+      "capability": "core",
+      "reason": "96 of the 102 catalog keys sit outside the owner hierarchy until the sequel change of no-magic-strings moves them (its open question Q9), so the gate would fail on every run; validate runs its suite, and the sequel adds the gate when it reads zero"
+    },
     {
       "script": "verify:ticket-branch",
       "capability": "core",

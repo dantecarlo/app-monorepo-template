@@ -84,6 +84,8 @@
     "verify:english": "node scripts/verify-english.mjs",
     "verify:english:test": "node --test scripts/verify-english.test.mjs",
     "verify:expo": "cd apps/mobile && npx expo-doctor && npx expo install --check",
+    "verify:i18n-keys": "node scripts/verify-i18n-keys.mjs",
+    "verify:i18n-keys:test": "node --test scripts/verify-i18n-keys.test.mjs",
     "verify:instruction-entry": "node scripts/verify-instruction-entry.mjs",
     "verify:instruction-entry:test": "node --test scripts/verify-instruction-entry.test.mjs",
     "verify:lint-rules:test": "node --test eslint-local-rules/index.test.mjs",
