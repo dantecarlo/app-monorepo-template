@@ -199,6 +199,7 @@
     "scripts/verify-mcp-docs.constant.mjs",
     "scripts/verify-mcp-docs.mjs",
     "scripts/verify-mcp-docs.test.mjs",
+    "scripts/verify-no-force.calls.mjs",
     "scripts/verify-no-force.constant.mjs",
     "scripts/verify-no-force.detect.mjs",
     "scripts/verify-no-force.mjs",

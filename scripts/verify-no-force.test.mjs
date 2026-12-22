@@ -27,6 +27,23 @@ import { gate, trackedPaths } from './verify-no-force.mjs'
 
 const files = ({ list }) => ({ files: list })
 
+const SHIP_PATH = 'scripts/ship.mjs'
+
+const VALUES_PATH = 'scripts/ship.constant.mjs'
+
+// A file that starts a process with values it keeps in a constant, and the
+// other files those values come from.
+const shipping = ({ others = {}, path = SHIP_PATH, text }) =>
+  files({
+    list: [
+      { path, text },
+      ...Object.entries(others).map(([other, source]) => ({
+        path: other,
+        text: source
+      }))
+    ]
+  })
+
 export const cases = [
   {
     context: () => files({
@@ -233,6 +250,166 @@ export const cases = [
     expected: 1,
     name
   })),
+  ...[
+    {
+      text: "const FLAG = '--force'\nspawnSync('git', ['push', FLAG])",
+      why: 'a constant of the file'
+    },
+    {
+      others: { [VALUES_PATH]: "export const FLAG = '--force'\n" },
+      text: "import { FLAG } from './ship.constant.mjs'\nspawnSync('git', ['push', FLAG])",
+      why: 'a constant of another file'
+    },
+    {
+      others: { [VALUES_PATH]: "export const FLAG = '--force'\n" },
+      text: "import * as VALUES from './ship.constant.mjs'\nspawnSync('git', ['push', VALUES.FLAG])",
+      why: 'a constant of a file imported whole'
+    },
+    {
+      others: {
+        'packages/core/src/git/ship.constant.ts': "export const FLAG = '--force'\n"
+      },
+      path: 'packages/core/src/git/ship.helper.ts',
+      text: "import { FLAG } from '#src/git/ship.constant'\nspawnSync('git', ['push', FLAG])",
+      why: 'a constant of its package, through the alias'
+    },
+    {
+      others: {
+        'packages/core/package.json': JSON.stringify({
+          exports: { '.': './src/index.ts' },
+          name: '@app/core'
+        }),
+        'packages/core/src/git.constant.ts': "export const FLAG = '--force'\n",
+        'packages/core/src/index.ts': "export { FLAG as PUSH_FLAG } from '#src/git.constant'\n"
+      },
+      path: 'apps/web/scripts/ship.ts',
+      text: "import { PUSH_FLAG } from '@app/core'\nspawnSync('git', ['push', PUSH_FLAG])",
+      why: 'a constant another package re-exports under another name'
+    },
+    {
+      text: "const ARGS = ['push', '--force']\nspawnSync('git', ARGS)",
+      why: 'the whole list'
+    },
+    {
+      text: "const BASE = ['--force']\nspawnSync('git', ['push', ...BASE, branch])",
+      why: 'a list spread into the arguments'
+    },
+    {
+      text: "const FLAGS = { FORCE: '--force' }\nspawnSync('git', ['push', FLAGS.FORCE])",
+      why: 'a member of an object'
+    },
+    {
+      text: "const FLAGS = Object.freeze({ FORCE: '--force' })\nspawnSync('git', ['push', FLAGS.FORCE])",
+      why: 'a member of a frozen object'
+    },
+    {
+      text: "const PROGRAM = 'git'\nconst FLAG = '-f'\nexecFile(PROGRAM, ['push', FLAG])",
+      why: 'the program and its option'
+    },
+    {
+      text: "const COMMAND = 'git push --force'\nexecSync(COMMAND)",
+      why: 'a shell string'
+    },
+    {
+      text: "const FLAG = '--force'\nexecSync(`git push ${FLAG} ${branch}`)",
+      why: 'a part of a template'
+    },
+    {
+      text: "spawnSync('git', ['push', isSure ? '--force' : '--quiet'])",
+      why: 'one side of a condition'
+    },
+    {
+      text: "spawnSync('git', ['push', ...(isSure ? ['--force'] : [])])",
+      why: 'a list added on a condition'
+    },
+    {
+      text: "spawnSync(isWindows ? 'taskkill' : 'kill', ['/F', pid])",
+      why: 'a program chosen on a condition'
+    },
+    {
+      text: [
+        'export const pull = () => {',
+        "  const args = ['pull']",
+        "  return spawnSync('git', args)",
+        '}',
+        'export const push = () => {',
+        "  const args = ['push', '--force']",
+        "  return spawnSync('git', args)",
+        '}'
+      ].join('\n'),
+      why: 'a name two functions declare'
+    },
+    {
+      text: "const OPTIONS = { force: true, recursive: true }\nrmSync('dist', OPTIONS)",
+      why: 'the options object'
+    },
+    {
+      text: "const BASE = { force: true }\nrmSync('dist', { recursive: true, ...BASE })",
+      why: 'an object spread into the options'
+    },
+    {
+      text: "const ENV = { HUSKY: '0' }\nspawnSync('git', ['commit'], { env: { ...process.env, ...ENV } })",
+      why: 'the environment that switches a hook off'
+    },
+    {
+      text: "const OPTIONS = { skip: true }\ntest('later', OPTIONS, run)",
+      why: 'the options that skip a test'
+    }
+  ].map(({ why, ...planted }) => ({
+    context: () => shipping(planted),
+    expected: 1,
+    name: `a force kept in a constant is refused: ${why}`
+  })),
+  {
+    context: () => shipping({
+      text: [
+        "const FLAG = '--force'",
+        "const ARGS = ['push', '--set-upstream']",
+        "export const push = ({ FLAG, args }) => spawnSync('git', ['push', FLAG, ...args])",
+        "export const ship = () => spawnSync('git', ARGS)",
+        'console.log(FLAG)'
+      ].join('\n')
+    }),
+    expected: 0,
+    name: 'a constant with no force, one no command takes and a parameter of the same name pass'
+  },
+  {
+    context: () => shipping({
+      others: {
+        [VALUES_PATH]: "import { LOOP } from './ship.mjs'\nexport const FLAG = LOOP\nexport * from './ship.mjs'\n"
+      },
+      text: [
+        "import { FLAG } from './ship.constant.mjs'",
+        "export * from './ship.constant.mjs'",
+        'export const LOOP = FLAG',
+        'const SELF = isSure ? SELF : FLAG',
+        "spawnSync('git', ['push', LOOP, SELF])",
+        "rmSync('dist', { force: true })"
+      ].join('\n')
+    }),
+    expected: 1,
+    name: 'constants that name each other end the search, and the rest of the file is read'
+  },
+  {
+    context: () => files({
+      list: [
+        {
+          path: 'packages/tooling/src/process-tree.mjs',
+          text: "import { TREE_ARGS } from './process-tree.constant.mjs'\nexecFile('taskkill', ['/pid', pid, ...TREE_ARGS])"
+        },
+        {
+          path: 'packages/tooling/src/other.mjs',
+          text: "import { TREE_ARGS } from './process-tree.constant.mjs'\nexecFile('taskkill', ['/pid', pid, ...TREE_ARGS])"
+        },
+        {
+          path: 'packages/tooling/src/process-tree.constant.mjs',
+          text: "export const TREE_ARGS = ['/T', '/F']\n"
+        }
+      ]
+    }),
+    expected: 1,
+    name: 'a registered exception passes at its call, wherever its constant is kept'
+  },
   {
     context: () => files({
       list: [
