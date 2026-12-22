@@ -1,6 +1,7 @@
 import { View } from 'react-native'
 
 import { Text } from '@/components/ui/Text'
+import { TEXT_VARIANT } from '@/components/ui/Text/Text.constant'
 import { infoTemplateStyles as styles } from '@/templates/InfoTemplate/InfoTemplate.style'
 import type { IInfoTemplateSectionProps } from '@/templates/InfoTemplate/InfoTemplate.type'
 import { InfoTemplateSectionBody } from '@/templates/InfoTemplate/InfoTemplateSectionBody.component'
@@ -11,7 +12,7 @@ export const InfoTemplateSection = ({
 }: IInfoTemplateSectionProps) => (
   <View style={styles.section}>
     {section.title === undefined ? null : (
-      <Text accessibilityRole="header" variant="label">
+      <Text accessibilityRole="header" variant={TEXT_VARIANT.LABEL}>
         {section.title}
       </Text>
     )}

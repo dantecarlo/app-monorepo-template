@@ -2,6 +2,7 @@ import { ScreenContentVariantEnum } from '@app/ui-contracts'
 import { View } from 'react-native'
 
 import { Button } from '@/components/ui/Button'
+import { BUTTON_VARIANT } from '@/components/ui/Button/Button.constant'
 import { StatusMessage } from '@/components/ui/StatusMessage'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
 import { STATUS_TEMPLATE_MESSAGE_TONE } from '@/templates/StatusTemplate/StatusTemplate.constant'
@@ -33,7 +34,7 @@ export const StatusTemplate = ({
         <Button
           fullWidth
           onPress={primaryAction.onPress}
-          variant="primary"
+          variant={BUTTON_VARIANT.PRIMARY}
         >
           {primaryAction.label}
         </Button>
@@ -41,7 +42,7 @@ export const StatusTemplate = ({
           <Button
             fullWidth
             onPress={secondaryAction.onPress}
-            variant="ghost"
+            variant={BUTTON_VARIANT.GHOST}
           >
             {secondaryAction.label}
           </Button>
