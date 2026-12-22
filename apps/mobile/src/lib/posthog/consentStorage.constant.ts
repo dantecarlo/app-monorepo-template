@@ -6,3 +6,12 @@ export const CONSENT_STORAGE_PREFIX = 'posthog-consent:'
 export const CONSENT_GRANTED_KEY = `${CONSENT_STORAGE_PREFIX}granted`
 
 export const CONSENT_GRANTED_VALUE = 'true'
+
+// The statuses a settled removal reports.
+export const SETTLED_STATUS = {
+  FULFILLED: 'fulfilled',
+  REJECTED: 'rejected'
+} as const satisfies Record<
+  string,
+  PromiseSettledResult<unknown>['status']
+>

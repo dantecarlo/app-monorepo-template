@@ -1,5 +1,6 @@
 import type { IAuthSession } from '@app/core'
 
+import { AUTH_STATUS } from '@/constants/auth.constant'
 import type { AuthStatusType, IAuthState } from '@/constants/auth.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
 
@@ -17,7 +18,7 @@ export const selectAuthStatus = ({
 export const useAuthStore = createAppStore<IAuthState>({
   initializer: ({ set }) => ({
     reset() {
-      set({ session: null, status: 'unauthenticated' })
+      set({ session: null, status: AUTH_STATUS.UNAUTHENTICATED })
     },
     session: null,
     setSession({ session }) {
@@ -26,7 +27,7 @@ export const useAuthStore = createAppStore<IAuthState>({
     setStatus({ status }) {
       set({ status })
     },
-    status: 'loading'
+    status: AUTH_STATUS.LOADING
   })
 })
 

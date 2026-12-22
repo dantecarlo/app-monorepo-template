@@ -104,6 +104,12 @@
     },
     "offline": {
       "message": "No connection"
+    },
+    "validation": {
+      "labelRequired": "Enter a label.",
+      "labelTooLong": "The label is too long.",
+      "quantityMax": "The quantity is too large.",
+      "quantityMin": "The quantity is too small."
     }
   },
   "items": {

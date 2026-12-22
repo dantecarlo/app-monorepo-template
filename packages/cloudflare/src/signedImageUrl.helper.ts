@@ -1,4 +1,4 @@
-import { EMPTY_TEXT } from '@app/core'
+import { EMPTY_TEXT, URL_QUERY_SEPARATOR } from '@app/core'
 
 import { isConstantTimeEqual } from '#src/constantTimeEqual.helper'
 import { hmacHexSignature } from '#src/hmacHexSignature.helper'
@@ -7,8 +7,7 @@ import {
   SECONDS_TO_MILLISECONDS,
   SIGNED_URL_EXPIRY_QUERY_KEY,
   SIGNED_URL_SIGNATURE_QUERY_KEY,
-  UNIX_SECONDS_PATTERN,
-  URL_QUERY_SEPARATOR
+  UNIX_SECONDS_PATTERN
 } from '#src/imageDelivery.constant'
 import { SIGNED_IMAGE_URL_REJECTION } from '#src/signedImageUrl.constant'
 import type {

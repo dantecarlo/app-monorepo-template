@@ -1,7 +1,9 @@
+import { EMPTY_TEXT } from '@app/core'
+
 import {
   COOKIE_SEPARATOR,
   COOKIE_VALUE_SEPARATOR,
-  EXPIRED_COOKIE_ATTRIBUTES,
+  expiredCookie,
   HOST_LABEL_SEPARATOR,
   SDK_CONSENT_PREFIX,
   SDK_PERSISTENCE_KEY_REPLACEMENTS,
@@ -64,13 +66,15 @@ const cookieDomainsOf = ({
 const expireCookies = ({ names }: { names: ISdkNames }): void => {
   const cookieNames = document.cookie
     .split(COOKIE_SEPARATOR)
-    .map((cookie) => cookie.split(COOKIE_VALUE_SEPARATOR)[0]?.trim() ?? '')
+    .map(
+      (cookie) =>
+        cookie.split(COOKIE_VALUE_SEPARATOR)[0]?.trim() ?? EMPTY_TEXT
+    )
     .filter((name) => isSdkName({ name, names }))
   const domains = cookieDomainsOf({ hostname: window.location.hostname })
   cookieNames.forEach((name) =>
     domains.forEach((domain) => {
-      const scope = domain ? `; domain=${domain}` : ''
-      document.cookie = `${name}=; ${EXPIRED_COOKIE_ATTRIBUTES}${scope}`
+      document.cookie = expiredCookie({ domain, name })
     })
   )
 }

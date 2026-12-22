@@ -1,3 +1,4 @@
+import { EMPTY_TEXT } from '@app/core'
 import {
   DEFAULT_LANGUAGE,
   SUPPORTED_LANGUAGES,
@@ -14,7 +15,9 @@ import type {
 export const toSupportedLanguage = ({
   value
 }: IToSupportedLanguageParams): SupportedLanguageType =>
-  (SUPPORTED_LANGUAGES as ReadonlyArray<string>).includes(value ?? '')
+  (SUPPORTED_LANGUAGES as ReadonlyArray<string>).includes(
+    value ?? EMPTY_TEXT
+  )
     ? (value as SupportedLanguageType)
     : DEFAULT_LANGUAGE
 

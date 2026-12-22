@@ -1,5 +1,5 @@
 import {
-  POSTHOG_CONSENT_ENV_NAME,
+  consentModeError,
   POSTHOG_CONSENT_MODE
 } from '@/lib/posthog/posthogClient.constant'
 import type { PostHogConsentModeType } from '@/lib/posthog/posthogClient.type'
@@ -19,7 +19,5 @@ export const resolveConsentMode = ({
   if (!value) return POSTHOG_CONSENT_MODE.GRANTED
   const mode = consentModes.find((known) => known === value)
   if (mode) return mode
-  throw new Error(
-    `${POSTHOG_CONSENT_ENV_NAME} must be one of ${consentModes.join(', ')}; got "${value}".`
-  )
+  throw new Error(consentModeError({ modes: consentModes, value }))
 }

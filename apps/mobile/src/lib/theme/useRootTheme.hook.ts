@@ -1,7 +1,10 @@
-import { THEME, THEME_VARS } from '@app/tokens'
+import { THEME_VARS } from '@app/tokens'
 import { vars } from 'nativewind'
 
-import { ROOT_FRAME_STYLE } from '@/lib/theme/useRootTheme.constant'
+import {
+  ROOT_FRAME_STYLE,
+  STATUS_BAR_STYLE_BY_THEME
+} from '@/lib/theme/useRootTheme.constant'
 import type { IUseRootThemeResult } from '@/lib/theme/useRootTheme.type'
 import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
 
@@ -20,7 +23,7 @@ export const useRootTheme = (): IUseRootThemeResult => {
   return {
     contentBackgroundColor: colors.bg.base,
     contentStyle: { backgroundColor: colors.bg.base },
-    statusBarStyle: theme === THEME.LIGHT ? 'dark' : 'light',
+    statusBarStyle: STATUS_BAR_STYLE_BY_THEME[theme],
     themeStyle: [ROOT_FRAME_STYLE, vars(THEME_VARS[theme])]
   }
 }

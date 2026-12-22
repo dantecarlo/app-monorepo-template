@@ -1,4 +1,5 @@
 import {
+  EMPTY_TEXT,
   type IAddBreadcrumbParams,
   type ICaptureErrorParams,
   type ICaptureMessageParams,
@@ -15,7 +16,7 @@ import { getPostHogClient } from '@/lib/posthog/posthogClient.adapter'
 // whitespace. The SDKs disagree on a blank one: posthog-js refuses it,
 // posthog-react-native sets the person properties on the anonymous id.
 const isIdentifiableId = ({ id }: { id: unknown }): boolean =>
-  typeof id === 'string' && id.trim() !== ''
+  typeof id === 'string' && id.trim() !== EMPTY_TEXT
 
 /**
  * PostHog adapter for IObservabilityPort, the default of the composition

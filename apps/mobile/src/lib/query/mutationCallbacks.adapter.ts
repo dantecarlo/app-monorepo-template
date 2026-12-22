@@ -14,9 +14,10 @@ export const toMutationCallbacks = <TParams, TResult>({
   onMutate,
   onSettled,
   onSuccess
-}: IMutationCallbacks<TParams, TResult>): Pick<
-  MutationOptions<TResult, Error, TParams>,
-  'onError' | 'onMutate' | 'onSettled' | 'onSuccess'
+}: IMutationCallbacks<TParams, TResult>): MutationOptions<
+  TResult,
+  Error,
+  TParams
 > => {
   const callbacks: MutationOptions<TResult, Error, TParams> = {
     onError: (error, params) => onError({ error, params }),
