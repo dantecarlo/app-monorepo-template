@@ -5,6 +5,7 @@ import { Gradient } from '@/components/ui/Gradient/Gradient.component'
 import {
   loadingSkeletonStyles,
   ROUNDED_BY_VARIANT,
+  SKELETON_DEFAULT_WIDTH,
   SKELETON_SECTION_HEIGHT,
   SKELETON_SHIMMER_END,
   SKELETON_SHIMMER_START,
@@ -20,7 +21,7 @@ export const LoadingSkeleton = ({
   height,
   rounded = 'md',
   shape = 'bar',
-  width = '100%'
+  width = SKELETON_DEFAULT_WIDTH
 }: ILoadingSkeletonProps) => {
   const { t } = useAppTranslator()
   const { animatedStyle } = useShimmer()

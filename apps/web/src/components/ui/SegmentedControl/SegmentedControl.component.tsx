@@ -1,6 +1,9 @@
 import type { JSX } from 'react'
 
-import { SEGMENTED_CONTROL } from '@/components/ui/SegmentedControl/SegmentedControl.constant'
+import {
+  SEGMENTED_CONTROL_TRACK,
+  segmentVariants
+} from '@/components/ui/SegmentedControl/SegmentedControl.style'
 import type { ISegmentedControlProps } from '@/components/ui/SegmentedControl/SegmentedControl.type'
 
 export const SegmentedControl = ({
@@ -8,18 +11,13 @@ export const SegmentedControl = ({
   onSegmentPress,
   segments
 }: ISegmentedControlProps): JSX.Element => (
-  <div className={SEGMENTED_CONTROL.TRACK} role="tablist">
+  <div className={SEGMENTED_CONTROL_TRACK} role="tablist">
     {segments.map(({ id, label }) => {
       const isActive = id === activeId
       return (
         <button
           aria-selected={isActive}
-          className={[
-            SEGMENTED_CONTROL.SEGMENT_BASE,
-            isActive
-              ? SEGMENTED_CONTROL.SEGMENT_ACTIVE
-              : SEGMENTED_CONTROL.SEGMENT_INACTIVE
-          ].join(' ')}
+          className={segmentVariants({ active: isActive })}
           key={id}
           onClick={() => onSegmentPress(id)}
           role="tab"

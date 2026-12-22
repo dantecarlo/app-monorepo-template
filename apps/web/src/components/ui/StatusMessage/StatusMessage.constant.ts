@@ -10,4 +10,9 @@ export const STATUS_MESSAGE_TONE_VARIANTS = [
   'wall'
 ] as const
 
+// The size and the stroke of the status illustrations, the empty and the
+// error glyph.
+export const STATUS_ICON_SIZE = 28
+export const STATUS_ICON_STROKE_WIDTH = 1.5
+
 export const STATUS_MESSAGE_ALERT_TONE: StatusMessageToneType = 'error'

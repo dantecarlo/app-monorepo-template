@@ -1,6 +1,7 @@
 import { BlurView } from 'expo-blur'
 import { View } from 'react-native'
 
+import { GLASS_CARD_BLUR_INTENSITY } from '@/components/ui/GlassCard/GlassCard.constant'
 import {
   GLASS_CARD_BORDER_RADIUS,
   GLASS_CARD_PADDING,
@@ -23,7 +24,7 @@ export const GlassCard = ({
   return (
     <View style={[styles.root, { borderColor, borderRadius }, style]}>
       <BlurView
-        intensity={60}
+        intensity={GLASS_CARD_BLUR_INTENSITY}
         style={[styles.blur, { borderRadius }]}
         tint={tint}
       />

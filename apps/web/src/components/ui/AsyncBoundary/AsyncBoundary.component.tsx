@@ -5,7 +5,10 @@ import type { JSX, ReactNode } from 'react'
 import { Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
-import type { IAsyncBoundaryProps } from '@/components/ui/AsyncBoundary/AsyncBoundary.type'
+import type {
+  IAsyncBoundaryProps,
+  IRenderStateParams
+} from '@/components/ui/AsyncBoundary/AsyncBoundary.type'
 import { Button } from '@/components/ui/Button/Button.component'
 import { EmptyState } from '@/components/ui/EmptyState/EmptyState.component'
 import { ErrorState } from '@/components/ui/ErrorState/ErrorState.component'
@@ -21,8 +24,7 @@ const renderState = ({
   children,
   fallbacks,
   state
-}: IAsyncBoundaryProps &
-  Required<Pick<IAsyncBoundaryProps, 'state'>>): ReactNode => {
+}: IRenderStateParams): ReactNode => {
   switch (state.status) {
     case DataStatusEnum.LOADING:
       return fallbacks?.loading ?? projectLoading()

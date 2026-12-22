@@ -1,7 +1,11 @@
 import { Pressable, View } from 'react-native'
 
 import { Text } from '@/components/ui/Text/Text.component'
-import { toastDotColor } from '@/components/ui/Toast/Toast.constant'
+import {
+  TOAST_DISMISS_GLYPH,
+  TOAST_VIEWPORT_POINTER_EVENTS,
+  toastDotColor
+} from '@/components/ui/Toast/Toast.constant'
 import { toastStyles } from '@/components/ui/Toast/Toast.style'
 import type { IToastProps } from '@/components/ui/Toast/Toast.type'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
@@ -19,7 +23,10 @@ export const Toast = ({ onDismiss, toasts }: IToastProps) => {
   }
 
   return (
-    <View pointerEvents="box-none" style={styles.viewport}>
+    <View
+      pointerEvents={TOAST_VIEWPORT_POINTER_EVENTS}
+      style={styles.viewport}
+    >
       {toasts.map((toast) => (
         <View
           accessibilityLabel={toast.message}
@@ -39,7 +46,7 @@ export const Toast = ({ onDismiss, toasts }: IToastProps) => {
             accessibilityRole="button"
             onPress={() => onDismiss({ id: toast.id })}
           >
-            <Text style={styles.dismissGlyph}>×</Text>
+            <Text style={styles.dismissGlyph}>{TOAST_DISMISS_GLYPH}</Text>
           </Pressable>
         </View>
       ))}

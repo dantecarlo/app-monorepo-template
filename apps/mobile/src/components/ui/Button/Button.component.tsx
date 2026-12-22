@@ -1,6 +1,9 @@
 import { ActivityIndicator, Pressable } from 'react-native'
 
-import { PRESS_OPACITY } from '@/components/ui/Button/Button.constant'
+import {
+  BUTTON_SPINNER_COLOR,
+  PRESS_OPACITY
+} from '@/components/ui/Button/Button.constant'
 import {
   BUTTON_BASE_CLASS,
   BUTTON_FULL_WIDTH_CLASS,
@@ -12,6 +15,7 @@ import {
 } from '@/components/ui/Button/Button.style'
 import type { IButtonProps } from '@/components/ui/Button/Button.type'
 import { Text } from '@/components/ui/Text/Text.component'
+import { joinClassNames } from '@/helpers/classNames.helper'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 
 export const Button = ({
@@ -27,20 +31,22 @@ export const Button = ({
   const { t } = useAppTranslator()
   const isDisabled = disabled ?? isLoading
 
-  const containerClass = [
-    BUTTON_BASE_CLASS,
-    BUTTON_SIZE_CLASS[size],
-    BUTTON_VARIANT_CLASS[variant],
-    fullWidth ? BUTTON_FULL_WIDTH_CLASS : ''
-  ]
-    .filter(Boolean)
-    .join(' ')
+  const containerClass = joinClassNames({
+    classNames: [
+      BUTTON_BASE_CLASS,
+      BUTTON_SIZE_CLASS[size],
+      BUTTON_VARIANT_CLASS[variant],
+      fullWidth && BUTTON_FULL_WIDTH_CLASS
+    ]
+  })
 
-  const textClass = [
-    BUTTON_TEXT_BASE_CLASS,
-    BUTTON_TEXT_SIZE_CLASS[size],
-    BUTTON_TEXT_VARIANT_CLASS[variant]
-  ].join(' ')
+  const textClass = joinClassNames({
+    classNames: [
+      BUTTON_TEXT_BASE_CLASS,
+      BUTTON_TEXT_SIZE_CLASS[size],
+      BUTTON_TEXT_VARIANT_CLASS[variant]
+    ]
+  })
 
   return (
     <Pressable
@@ -57,7 +63,7 @@ export const Button = ({
       {isLoading ? (
         <ActivityIndicator
           accessibilityLabel={t({ key: 'common.loading' })}
-          color="currentColor"
+          color={BUTTON_SPINNER_COLOR}
         />
       ) : (
         <Text className={textClass}>{children}</Text>

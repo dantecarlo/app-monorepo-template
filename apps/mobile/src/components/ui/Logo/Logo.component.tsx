@@ -17,7 +17,14 @@ import {
   LOGO_RADIUS,
   LOGO_VIEW_BOX
 } from '@/components/ui/Logo/Logo.constant'
-import { LOGO_GRADIENT_ID } from '@/components/ui/Logo/Logo.constant'
+import {
+  LOGO_GRADIENT_AXIS,
+  LOGO_GRADIENT_END,
+  LOGO_GRADIENT_ID,
+  LOGO_GRADIENT_START,
+  LOGO_MARK_FRAME,
+  LOGO_TILE_FILL
+} from '@/components/ui/Logo/Logo.constant'
 import { logoStyles as styles } from '@/components/ui/Logo/Logo.style'
 import type { ILogoProps } from '@/components/ui/Logo/Logo.type'
 import { useLogo } from '@/components/ui/Logo/useLogo.hook'
@@ -66,23 +73,32 @@ export const Logo = ({
       width={size}
     >
       <Defs>
-        <LinearGradient id={LOGO_GRADIENT_ID} x1="0" x2="0" y1="0" y2="1">
-          <Stop offset="0" stopColor={LOGO_GRADIENT_FROM} />
-          <Stop offset="1" stopColor={LOGO_GRADIENT_TO} />
+        <LinearGradient
+          id={LOGO_GRADIENT_ID}
+          x1={LOGO_GRADIENT_AXIS.x1}
+          x2={LOGO_GRADIENT_AXIS.x2}
+          y1={LOGO_GRADIENT_AXIS.y1}
+          y2={LOGO_GRADIENT_AXIS.y2}
+        >
+          <Stop
+            offset={LOGO_GRADIENT_START}
+            stopColor={LOGO_GRADIENT_FROM}
+          />
+          <Stop offset={LOGO_GRADIENT_END} stopColor={LOGO_GRADIENT_TO} />
         </LinearGradient>
       </Defs>
       <Rect
-        fill={`url(#${LOGO_GRADIENT_ID})`}
+        fill={LOGO_TILE_FILL}
         height={size}
         rx={LOGO_RADIUS}
         width={size}
       />
       <Path
         d={LOGO_MARK_PATH}
-        fill="none"
+        fill={LOGO_MARK_FRAME.FILL}
         stroke={LOGO_MARK_COLOR}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        strokeLinecap={LOGO_MARK_FRAME.LINE_CAP}
+        strokeLinejoin={LOGO_MARK_FRAME.LINE_JOIN}
         strokeWidth={LOGO_MARK_STROKE_WIDTH}
       />
     </Svg>

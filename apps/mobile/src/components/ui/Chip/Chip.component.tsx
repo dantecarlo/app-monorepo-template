@@ -9,21 +9,20 @@ import {
 } from '@/components/ui/Chip/Chip.style'
 import type { IChipProps } from '@/components/ui/Chip/Chip.type'
 import { Text } from '@/components/ui/Text/Text.component'
+import { joinClassNames } from '@/helpers/classNames.helper'
 
 export const Chip = ({
   children,
   variant = 'neutral',
   withDot
 }: IChipProps) => {
-  const containerClass = [
-    CHIP_BASE_CLASS,
-    CHIP_VARIANT_CLASS[variant]
-  ].join(' ')
+  const containerClass = joinClassNames({
+    classNames: [CHIP_BASE_CLASS, CHIP_VARIANT_CLASS[variant]]
+  })
 
-  const textClass = [
-    CHIP_TEXT_BASE_CLASS,
-    CHIP_TEXT_VARIANT_CLASS[variant]
-  ].join(' ')
+  const textClass = joinClassNames({
+    classNames: [CHIP_TEXT_BASE_CLASS, CHIP_TEXT_VARIANT_CLASS[variant]]
+  })
 
   return (
     <View accessible={false} className={containerClass}>

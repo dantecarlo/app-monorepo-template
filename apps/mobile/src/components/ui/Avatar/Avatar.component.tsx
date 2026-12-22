@@ -1,4 +1,3 @@
-import { FONT_FAMILY } from '@app/tokens'
 import { View } from 'react-native'
 
 import {
@@ -7,6 +6,7 @@ import {
 } from '@/components/ui/Avatar/Avatar.constant'
 import {
   AVATAR_BORDER_RADIUS,
+  avatarStyles,
   avatarVariantColors
 } from '@/components/ui/Avatar/Avatar.style'
 import type { IAvatarProps } from '@/components/ui/Avatar/Avatar.type'
@@ -27,22 +27,13 @@ export const Avatar = ({
   return (
     <View
       accessible={false}
-      style={{
-        alignItems: 'center',
-        backgroundColor,
-        borderRadius,
-        height: size,
-        justifyContent: 'center',
-        width: size
-      }}
+      style={[
+        avatarStyles.frame,
+        { backgroundColor, borderRadius, height: size, width: size }
+      ]}
     >
       <Text
-        style={{
-          color: textColor,
-          fontFamily: FONT_FAMILY.body,
-          fontSize,
-          fontWeight: '600'
-        }}
+        style={[avatarStyles.initials, { color: textColor, fontSize }]}
       >
         {initials}
       </Text>

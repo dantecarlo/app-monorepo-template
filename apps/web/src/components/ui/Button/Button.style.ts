@@ -5,6 +5,11 @@ import { tv } from '@/components/ui/variants.helper'
  * Variants: primary | secondary | ghost
  * Sizes: sm | md (default) | lg
  */
+export const BUTTON_SPINNER =
+  'h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent'
+
+export const BUTTON_LOADING_LABEL = 'sr-only'
+
 export const buttonVariants = tv({
   base: [
     'inline-flex items-center justify-center gap-2',

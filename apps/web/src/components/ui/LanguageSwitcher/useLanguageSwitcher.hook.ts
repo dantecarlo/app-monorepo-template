@@ -8,10 +8,7 @@ import {
 import { useCallback } from 'react'
 
 import type { IUseLanguageSwitcherResult } from '@/components/ui/LanguageSwitcher/LanguageSwitcher.type'
-import {
-  LOCALE_COOKIE_MAX_AGE_SECONDS,
-  LOCALE_COOKIE_NAME
-} from '@/lib/i18n/i18n.constant'
+import { localeCookie } from '@/lib/i18n/i18n.constant'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useAppRouter } from '@/lib/routing'
 
@@ -36,7 +33,7 @@ export const useLanguageSwitcher = (): IUseLanguageSwitcherResult => {
 
   const cycleLanguage = useCallback(() => {
     const next = toNextLanguage({ current: locale })
-    document.cookie = `${LOCALE_COOKIE_NAME}=${next};path=/;max-age=${LOCALE_COOKIE_MAX_AGE_SECONDS};samesite=lax`
+    document.cookie = localeCookie({ value: next })
     router.refresh()
   }, [locale, router])
 

@@ -2,12 +2,12 @@
 
 import type { JSX } from 'react'
 
+import { TOAST_DISMISS_GLYPH } from '@/components/ui/Toast/Toast.constant'
 import {
   TOAST_DISMISS_BTN,
-  TOAST_DOT_BASE,
-  TOAST_DOT_CLASS,
   TOAST_MESSAGE,
   TOAST_VIEWPORT,
+  toastDotVariants,
   toastPillVariants
 } from '@/components/ui/Toast/Toast.style'
 import type { IToastProps } from '@/components/ui/Toast/Toast.type'
@@ -24,7 +24,7 @@ export const Toast = ({ onDismiss, toasts }: IToastProps): JSX.Element => {
         <div className={toastPillVariants()} key={toast.id}>
           <span
             aria-hidden="true"
-            className={`${TOAST_DOT_BASE} ${TOAST_DOT_CLASS[toast.variant]}`}
+            className={toastDotVariants({ variant: toast.variant })}
           />
           <p className={TOAST_MESSAGE}>{toast.message}</p>
           <button
@@ -33,7 +33,7 @@ export const Toast = ({ onDismiss, toasts }: IToastProps): JSX.Element => {
             onClick={() => onDismiss({ id: toast.id })}
             type="button"
           >
-            ×
+            {TOAST_DISMISS_GLYPH}
           </button>
         </div>
       ))}
