@@ -5,9 +5,12 @@ import { DataStatusEnum } from '@app/ui-contracts'
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { GlassCard } from '@/components/ui/GlassCard'
+import { GLASS_CARD_PADDING } from '@/components/ui/GlassCard/GlassCard.constant'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
+import { LOADING_SKELETON_ROUNDED } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.constant'
 import { SearchBar } from '@/components/ui/SearchBar'
 import { Text } from '@/components/ui/Text'
+import { TEXT_VARIANT } from '@/components/ui/Text/Text.constant'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { ItemCard } from '@/screens/ItemsDashboard/components/ItemCard'
 import { LOADING_COUNT_GLYPH } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.constant'
@@ -30,10 +33,10 @@ export const ItemsListCard = ({
   const { t } = useAppTranslator()
 
   return (
-    <GlassCard padding="none">
+    <GlassCard padding={GLASS_CARD_PADDING.NONE}>
       <div className={ITEMS_LIST_CARD.TOP}>
         <div className={ITEMS_LIST_CARD.HEADER}>
-          <Text variant="title">
+          <Text variant={TEXT_VARIANT.TITLE}>
             {t({ key: 'items.dashboard.listTitle' })}
           </Text>
           {state.status === DataStatusEnum.ERROR ? null : (
@@ -71,7 +74,7 @@ export const ItemsListCard = ({
                   <div className={ITEMS_LIST_CARD.SKELETON_ROW} key={i}>
                     <LoadingSkeleton
                       height={SKELETON_ROW_SIZE.AVATAR}
-                      rounded="full"
+                      rounded={LOADING_SKELETON_ROUNDED.FULL}
                       width={SKELETON_ROW_SIZE.AVATAR}
                     />
                     <div className={ITEMS_LIST_CARD.SKELETON_LINES}>
