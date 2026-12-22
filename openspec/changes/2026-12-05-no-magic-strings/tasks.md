@@ -28,7 +28,7 @@ path (T21 to T40) lands with the test its requirement's scenario names.
 - [x] T8 — `packages/core` and `packages/ui-contracts`: the log and error strings into the owner's constant files · Requirements: LIT-01, LIT-22 · Commit: dc5fd8e6
 - [x] T9 — `packages/cloudflare` and `packages/supabase`: the header names, SQL text, messages and the HTTP statuses of `mapSupabaseError.adapter.ts` into their constant files · Requirements: LIT-01, LIT-02, LIT-22 · Commit: db95e2dc
 - [ ] T10 — `packages/tooling`: the strings and numbers of its plain modules into sibling `*.constant.mjs`, the entry points unchanged · Requirements: LIT-01, LIT-02, LIT-22 · Commit: —
-- [ ] T11 — `packages/tokens`: the four Google glyph colours and the pressed opacity become named tokens, each with its test; the glyph constants of both apps read them · Requirements: LIT-13 · Commit: —
+- [x] T11 — `packages/tokens`: the four Google glyph colours and the pressed opacity become named tokens, each with its test; the glyph constants of both apps read them · Requirements: LIT-13 · Commit: d5c088f6
 - [ ] T12 — the `ui` layer of the web app: one `as const` object per variant in each block's `*.constant.ts`, its list and union derived from it (`design.md` Decision 2); every default, JSX prop, glyph, SVG path and number into the block's constant or style file · Requirements: LIT-01, LIT-02 · Commit: —
 - [ ] T13 — the `ui` layer of the mobile app: the same as T12, the pressed opacity read from its token · Requirements: LIT-01, LIT-02, LIT-13 · Commit: —
 - [ ] T14 — the `templates`, `providers` and `containers` layers of both apps: their own values into their constant files, the `ui` constants a template passes through re-exported from its barrel · Requirements: LIT-01, LIT-02 · Commit: —
