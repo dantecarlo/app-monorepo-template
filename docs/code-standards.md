@@ -980,13 +980,13 @@ Static, binding, checked on every `pnpm validate` run by
 <!-- region web-next -->
 
 - **Every route handler declares its cache** — every `route.ts` under
-  `apps/web/src/app` exports `dynamic = 'force-dynamic'`, sets a
-  `Cache-Control: no-store` header, or exports `dynamic = 'force-static'`.
-  `force-static` is only for a handler that reads nothing of the request: no
-  method that takes a parameter, no `next/headers` reached through its
-  imports inside the app. A server route outside `src/app` (a root `app/`, a
-  `pages/api`) fails, and so does an app with no route handler; the gate
-  prints how many server routes it judged of how many it found _(#46)_.
+  `apps/web/src/app` exports `dynamic = 'force-dynamic'`, answers with a
+  `Cache-Control: no-store` header, its parts written there or in constants,
+  or exports `dynamic = 'force-static'`, only for a handler that reads nothing
+  of the request: no method that takes a parameter, no `next/headers` reached
+  through its imports inside the app. A server route outside `src/app` (a root
+  `app/`, a `pages/api`) fails, and so does an app with no route handler; the
+  gate prints how many it judged of how many it found _(#46)_.
 
 <!-- endregion web-next -->
 
@@ -1203,7 +1203,7 @@ This table exists so that difference is visible.
 | §18.1 The middleware holds the origin lock | script + test | `verify:security` #40 (`scripts/origin-lock.detect.mjs`): the exported entry of `apps/web/src/middleware.ts` keeps the guard's answer in a `const`, refuses `!trusted` with a 403 it follows to its number, and returns nothing before; a shape it cannot follow fails; not the matcher, which says which paths reach the middleware, nor what the guard decides, which their unit tests hold |
 | §18.1 The next config sets the security headers | script + test | `verify:security` #41 (`scripts/security-headers.detect.mjs`): a rule of `apps/web/next.config.ts` that matches every path, with no `has` or `missing`, sets each of the five headers, and no rule sets one below its minimum; a list or a value it cannot follow counts for nothing; not a header set in the middleware, a route or at the edge, nor what the browser receives, which no test reads |
 | §18.1 Every Sentry client scrubs what it sends | script + test | `verify:security` #42 (`scripts/sentry-scrub.detect.mjs`): every return of `beforeSend` and `beforeBreadcrumb` of every `init` is a call of the core's `scrubPII` or null, in every runtime; not what `scrubPII` removes, which its unit test holds, nor `beforeSendTransaction`, which a client that traces needs |
-| §18.1 Every route handler declares its cache | script + test | `verify:security` #46 (`scripts/route-cache.detect.mjs`): every route handler under `apps/web/src/app` declares `dynamic = 'force-dynamic'`, a `Cache-Control` / `no-store` header, or `dynamic = 'force-static'`; `force-static` is refused where a method takes a parameter, is exported in a shape the check cannot read, or `next/headers` is reached through the value imports inside the app; a server route outside `src/app`, and an app with no route handler, fail; its cases in `verify:security:test`; not request state reached through a workspace package, whether every response of a route carries its `no-store`, a response an intermediary caches despite the headers, or a next app other than `apps/web` |
+| §18.1 Every route handler declares its cache | script + test | `verify:security` #46 (`scripts/route-cache.detect.mjs`): every route handler under `apps/web/src/app` declares `dynamic = 'force-dynamic'`, a `Cache-Control` / `no-store` header on the `headers` it answers with, each part followed to its constant in the file or in another, or `dynamic = 'force-static'`; `force-static` is refused where a method takes a parameter, is exported in a shape the check cannot read, or `next/headers` is reached through the value imports inside the app; a server route outside `src/app`, and an app with no route handler, fail; its cases in `verify:security:test`; not request state reached through a workspace package, whether every response of a route carries its `no-store` or the header is of a request the route makes, a response an intermediary caches despite the headers, or a next app other than `apps/web` |
 
 <!-- endregion web-next -->
 

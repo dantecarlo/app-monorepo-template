@@ -119,6 +119,25 @@ const CLEAN_TREE = {
   'apps/web/src/app/page.tsx': UNCACHED_ROUTE
 }
 
+const CACHE_CONSTANT_PATH = 'apps/web/src/lib/cache/cacheHeaders.constant.ts'
+
+const CACHE_CONSTANTS = `export const CACHE_HEADER = 'Cache-Control'
+export const NO_STORE = 'no-store'
+export const NO_STORE_HEADERS = { [CACHE_HEADER]: NO_STORE } as const
+export const PUBLIC_HEADERS = { 'Cache-Control': 'public, max-age=60' }
+`
+
+// A route that answers with `code`, its headers kept in a constant file.
+const routeReturning = ({ code }) => `import {
+  CACHE_HEADER,
+  MISSING_HEADERS,
+  NO_STORE,
+  NO_STORE_HEADERS,
+  PUBLIC_HEADERS
+} from '@/lib/cache/cacheHeaders.constant'
+export const GET = (request) => ${code}
+`
+
 // The context #46 reads: every file of the app, and its text.
 const contextOf = ({ overrides = {} }) => {
   const tree = Object.fromEntries(
@@ -464,6 +483,60 @@ export const cases = [
     files: { [CALLBACK_ROUTE_PATH]: NO_STORE_IN_COMMENT_ROUTE },
     name: '#46 does not count a no-store written in a comment'
   }),
+  ...[
+    {
+      code: 'Response.json({}, { headers: NO_STORE_HEADERS })',
+      why: 'the headers object'
+    },
+    {
+      code: "Response.json({}, { headers: { ...NO_STORE_HEADERS, 'X-Id': '1' } })",
+      why: 'an object spread into the headers'
+    },
+    {
+      code: 'new Response(null, { headers: new Headers(NO_STORE_HEADERS) })',
+      why: 'the argument of Headers'
+    },
+    {
+      code: 'Response.json({}, { headers: { [CACHE_HEADER]: NO_STORE } })',
+      why: 'the name and the value of a header'
+    },
+    {
+      code: 'withHeader(new Response(), (headers) => headers.set(CACHE_HEADER, NO_STORE))',
+      why: 'the name and the value a call sets'
+    }
+  ].map(({ code, why }) =>
+    routeCase({
+      expected: 0,
+      files: {
+        [CACHE_CONSTANT_PATH]: CACHE_CONSTANTS,
+        [CALLBACK_ROUTE_PATH]: routeReturning({ code })
+      },
+      name: `#46 follows a no-store kept in a constant: ${why}`
+    })
+  ),
+  ...[
+    {
+      code: 'Response.json({}, { headers: PUBLIC_HEADERS })',
+      why: 'headers that let a cache keep the answer'
+    },
+    {
+      code: 'Response.json(NO_STORE_HEADERS)',
+      why: 'a no-store that is no header of the answer'
+    },
+    {
+      code: 'Response.json({}, { headers: MISSING_HEADERS })',
+      why: 'a constant it cannot find'
+    }
+  ].map(({ code, why }) =>
+    routeCase({
+      expected: 1,
+      files: {
+        [CACHE_CONSTANT_PATH]: CACHE_CONSTANTS,
+        [CALLBACK_ROUTE_PATH]: routeReturning({ code })
+      },
+      name: `#46 does not count ${why}`
+    })
+  ),
   routeCase({
     expected: 0,
     files: { [CALLBACK_ROUTE_PATH]: NO_STORE_SET_ROUTE },
