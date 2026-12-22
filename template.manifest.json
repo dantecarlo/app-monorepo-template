@@ -7,6 +7,7 @@
     ".agents/contracts/dependencies.json",
     ".agents/contracts/gates.json",
     ".agents/contracts/harness-config.schema.json",
+    ".agents/contracts/literals.json",
     ".agents/contracts/mcp-servers.json",
     ".agents/contracts/process-reaper.json",
     ".agents/contracts/updaters.json",

@@ -542,7 +542,7 @@ harness/lint-rules' to decide, not this spec's.
 
 - **GIVEN** `audit.record({ event: 'item-archived' })` in a helper, a callee no kind-detection set names
 - **WHEN** the file is linted
-- **THEN** the literal is reported, as kind `other`
+- **THEN** the literal is still reported, under the kind its syntax gives (`object-value`)
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "a literal no kind-detection set names is still refused"
 
 ### Requirement: LIT-19 — Every app and package is judged by pattern
@@ -901,9 +901,26 @@ have.
 #### Scenario: an unknown kind
 
 - **GIVEN** a planted literals contract whose `homes` name the kind `colour-name`
-- **WHEN** the classifier reads it
-- **THEN** every rule of the family reports one finding naming the file and the kind
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "fails closed on a literals contract that names an unknown kind"
+- **WHEN** the one reader reads it
+- **THEN** it returns no contract and one finding naming the file and the kind
+- **Test:** `eslint-local-rules/literals-contract.cases.mjs` › "fails closed on a literals contract that names an unknown kind"
+
+#### Scenario: a contract that lacks a field, holds an unknown one or has a wrong shape
+
+- **GIVEN** planted contracts with no `tokenSource`, with a field `exempt`, and with `homes` an
+  array and `translatorSeam` empty
+- **WHEN** the one reader reads each
+- **THEN** each returns no contract, and one finding per fault naming the file and the field
+- **Test:** `eslint-local-rules/literals-contract.cases.mjs` › "fails closed on a literals contract that lacks a field"
+- **Test:** `eslint-local-rules/literals-contract.cases.mjs` › "fails closed on a field the literals contract does not know"
+- **Test:** `eslint-local-rules/literals-contract.cases.mjs` › "fails closed on a field of the wrong shape"
+
+#### Scenario: a rule over an unreadable contract
+
+- **GIVEN** a planted tree whose literals contract names an unknown kind
+- **WHEN** a rule of the family lints one of its files
+- **THEN** it reports one finding, naming the file and the fault, and judges nothing else
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "a rule over a contract that fails reports the fault and judges nothing else"
 
 #### Scenario: another repository's paths
 
