@@ -13,3 +13,6 @@ export const TSCONFIG = 'tsconfig.json'
 export const PACKAGE_JSON = 'package.json'
 
 export const COMPILER = 'typescript'
+
+// The separator the compiler's paths use on every platform.
+export const PATH_SEPARATOR = '/'

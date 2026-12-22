@@ -11,6 +11,7 @@
 
 import { execFile, execFileSync } from 'node:child_process'
 import {
+  IGNORED_STDIO,
   KILLER_TIMEOUT_MS,
   NO_SIGNAL,
   PERMISSION_DENIED,
@@ -65,7 +66,7 @@ export const signalProcessTree = ({
     }
     try {
       execFileSync(PROCESS_TREE_KILLER, args, {
-        stdio: 'ignore',
+        stdio: IGNORED_STDIO,
         timeout: KILLER_TIMEOUT_MS,
         windowsHide: true
       })

@@ -12,3 +12,6 @@ export const KILLER_TIMEOUT_MS = 5000
 export const TREE_SPAWN_OPTIONS = Object.freeze({
   detached: process.platform !== WINDOWS_PLATFORM
 })
+
+// A tree killer's output is not read.
+export const IGNORED_STDIO = 'ignore'

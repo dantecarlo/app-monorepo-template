@@ -17,22 +17,26 @@ import {
   COMPILER,
   LINE_FEED,
   PACKAGE_JSON,
+  PATH_SEPARATOR,
   SNIPPET_EXTENSION,
   SNIPPET_PREFIX,
   TRAILING_SLASH,
   TSCONFIG
 } from './type-errors.constant.mjs'
+import { EMPTY_TEXT } from './text.constant.mjs'
 
 // The TypeScript the package resolves from its own folder: two packages of
 // one workspace may resolve two versions, and a snippet compiles as its
 // package does.
 const compilerOf = ({ root }) =>
-  createRequire(`${root}/${PACKAGE_JSON}`)(COMPILER)
+  createRequire([root, PACKAGE_JSON].join(PATH_SEPARATOR))(COMPILER)
 
 // The compiler names files by absolute paths with forward slashes on every
 // platform, and a snippet is found by the name the compiler asks for.
 const toCompilerPath = ({ path }) =>
-  resolve(path).replace(BACKSLASH, '/').replace(TRAILING_SLASH, '')
+  resolve(path)
+    .replace(BACKSLASH, PATH_SEPARATOR)
+    .replace(TRAILING_SLASH, EMPTY_TEXT)
 
 /**
  * The compiler's messages for each snippet, keyed as `snippets` is, each one
@@ -43,13 +47,15 @@ export const typeErrorsOf = ({ packageDir, snippets }) => {
   const root = toCompilerPath({ path: packageDir })
   const ts = compilerOf({ root })
   const { config } = ts.readConfigFile(
-    `${root}/${TSCONFIG}`,
+    [root, TSCONFIG].join(PATH_SEPARATOR),
     ts.sys.readFile
   )
   const { options } = ts.parseJsonConfigFileContent(config, ts.sys, root)
   const files = Object.entries(snippets).map(([name, text], index) => ({
     name,
-    path: `${root}/${SNIPPET_PREFIX}${index}${SNIPPET_EXTENSION}`,
+    path: [root, `${SNIPPET_PREFIX}${index}${SNIPPET_EXTENSION}`].join(
+      PATH_SEPARATOR
+    ),
     text
   }))
   const textByPath = new Map(files.map(({ path, text }) => [path, text]))
