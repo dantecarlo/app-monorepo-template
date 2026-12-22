@@ -144,22 +144,6 @@ export const BASE_RULES = {
     { max: 500, skipBlankLines: true, skipComments: true }
   ],
 
-  // magic values — ERROR, with a minimal allowlist. detectObjects:false keeps
-  // object-literal values (incl. RN inline style objects) out of scope;
-  // move standalone magic numbers into *.constant.ts or an enum.
-  'no-magic-numbers': [
-    'error',
-    {
-      detectObjects: false,
-      enforceConst: true,
-      ignoreArrayIndexes: true,
-      ignoreEnums: true,
-      ignoreReadonlyClassProperties: true,
-      ignoreTypeIndexes: true,
-      ignore: MAGIC_NUMBER_ALLOWLIST
-    }
-  ],
-
   // The render seam: @testing-library/react flows through the local
   // test.helper re-export, so render config and providers stay in one place
   // (re-enabled for the helper and *.test.* files by the override below).
@@ -361,21 +345,6 @@ export const NO_ASYNC_VIEW_SELECTORS = [
 ]
 
 // ---------------------------------------------------------------------------
-// JSX literal enforcement — discourages bare numeric/string literals used as
-// logic in component/screen JSX expression containers. Pragmatic scope: only
-// flags literals inside JSXExpressionContainer (e.g. {3}, {'magic'}), not
-// static text children or HTML/RN attributes (which are design, not logic).
-// ---------------------------------------------------------------------------
-export const JSX_LITERAL_SELECTORS = [
-  {
-    message:
-      'No magic number in JSX logic — extract to a *.constant.ts value (code-standards Rule 8).',
-    selector:
-      'JSXExpressionContainer > Literal[value=/^[0-9]+$/]:not([raw=/^["\']/])'
-  }
-]
-
-// ---------------------------------------------------------------------------
 // Tailwind 4 named-width utility collision guard.
 // In Tailwind 4, width/height/size utilities with named sizes (xs, sm, md,
 // lg, xl, 2xl, 3xl) resolve to --spacing token px values instead of the TW3
@@ -431,33 +400,6 @@ export const HOOK_FILE_OVERRIDE = {
   }
 }
 
-// Constant files: magic numbers ARE the point — relax there.
-export const CONSTANT_FILE_OVERRIDE = {
-  files: ['**/*.constant.ts', '**/*.constant.tsx'],
-  rules: {
-    '@typescript-eslint/no-magic-numbers': 'off',
-    'no-magic-numbers': 'off'
-  }
-}
-
-// Style files: Tailwind class strings + RN style numbers are design tokens.
-export const STYLE_FILE_OVERRIDE = {
-  files: ['**/*.style.ts', '**/*.style.tsx'],
-  rules: {
-    '@typescript-eslint/no-magic-numbers': 'off',
-    'no-magic-numbers': 'off'
-  }
-}
-
-// Design-token package: tokens.ts is the source of literal design values.
-export const TOKENS_SOURCE_OVERRIDE = {
-  files: ['packages/tokens/src/**/*.ts'],
-  rules: {
-    '@typescript-eslint/no-magic-numbers': 'off',
-    'no-magic-numbers': 'off'
-  }
-}
-
 // Test files: literals + relative helper imports are allowed.
 export const TEST_FILE_OVERRIDE = {
   files: [
@@ -467,7 +409,6 @@ export const TEST_FILE_OVERRIDE = {
     '**/*.spec.tsx'
   ],
   rules: {
-    'no-magic-numbers': 'off',
     'no-relative-import-paths/no-relative-import-paths': 'off',
     'vitest/consistent-test-it': ['error', { fn: 'test' }]
   }
@@ -481,8 +422,7 @@ export const TEST_FILE_OVERRIDE = {
 export const TEST_INFRA_OVERRIDE = {
   files: ['**/src/test/**/*.{ts,tsx}', '**/__mocks__/**/*.{ts,tsx}'],
   rules: {
-    'check-file/filename-naming-convention': 'off',
-    'no-magic-numbers': 'off'
+    'check-file/filename-naming-convention': 'off'
   }
 }
 
@@ -511,7 +451,6 @@ export const DTS_FILE_OVERRIDE = {
     // Interface augmentations must mirror upstream generic signatures (e.g.
     // Assertion<T>) even when the param is unused locally.
     '@typescript-eslint/no-unused-vars': 'off',
-    'no-magic-numbers': 'off',
     'no-unused-vars': 'off',
     'sort-keys': 'off',
     'sort-keys-fix/sort-keys-fix': 'off'
@@ -733,7 +672,6 @@ export const LOGIC_IN_HOOK_SELECTOR_SET = [
   ...NO_FETCH_SELECTORS,
   ...NO_ASYNC_VIEW_SELECTORS,
   ...LOGIC_IN_HOOK_SELECTORS,
-  ...JSX_LITERAL_SELECTORS,
   ...TW4_WIDTH_SELECTORS
 ]
 
@@ -743,11 +681,6 @@ export const LOGIC_IN_HOOK_OVERRIDE = {
     // 2+ useState / branching handlers / captured .map/.filter/.sort/.reduce
     // derivations are logic, not render — ERROR.
     'local/logic-in-view': 'error',
-    // Inline Tailwind className literals belong in *.style.ts. WARN, not error:
-    // the template's own example components carry pragmatic one-off utility
-    // classes (sr-only, flex-none, animate-spin), so this is guidance rather
-    // than a hard gate — the validation gate must never go red.
-    'local/no-inline-tailwind-classname': 'warn',
     // A single useState may be a trivial toggle (allowed) or business state
     // (belongs in a hook). Not statically distinguishable → WARN guidance.
     'local/single-use-state': 'warn',
@@ -775,8 +708,7 @@ export const RSC_ASYNC_SCREEN_OVERRIDE = {
       ...NO_TESTID_SELECTORS,
       ...NO_FETCH_SELECTORS,
       ...LOGIC_IN_HOOK_SELECTORS,
-      ...JSX_LITERAL_SELECTORS,
-      ...TW4_WIDTH_SELECTORS
+          ...TW4_WIDTH_SELECTORS
     ]
   }
 }

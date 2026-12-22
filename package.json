@@ -93,6 +93,7 @@
     "verify:manifest:coverage": "node scripts/verify-manifest-coverage.mjs",
     "verify:manifest:test": "node --test scripts/manifest.test.mjs",
     "verify:maps": "node scripts/verify-maps.mjs",
+    "verify:maps:test": "node --test scripts/verify-maps.test.mjs",
     "verify:mcp-docs": "node scripts/verify-mcp-docs.mjs",
     "verify:mcp-docs:test": "node --test scripts/verify-mcp-docs.test.mjs",
     "verify:no-force": "node scripts/verify-no-force.mjs",

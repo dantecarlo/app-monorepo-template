@@ -44,6 +44,19 @@ const registerPlacementCases = () =>
           name: 'a module constant outside a constant file is refused'
         },
         {
+          // harness/literals LIT-20 rows 1 and 2: a colour's fix is a token and
+          // copy's a catalog key, so their constants are their content rules'.
+          code: [
+            "const BRAND = '#fff'",
+            "const SUBMIT_LABEL = 'Save'",
+            'const RETRY = 3',
+            'export const values = () => [BRAND, SUBMIT_LABEL, RETRY]'
+          ].join('\n'),
+          errors: [moved({ name: 'RETRY', target: 'Form.constant.ts' })],
+          filename: 'apps/web/src/components/ui/Form/Form.component.tsx',
+          name: 'a colour or copy constant is left to its content rule'
+        },
+        {
           code: 'const DEFAULT_LIMIT = 50, _PRIVATE_KEY = "k"\nexport const read = () => [DEFAULT_LIMIT, _PRIVATE_KEY]',
           errors: [
             moved({ name: 'DEFAULT_LIMIT' }),

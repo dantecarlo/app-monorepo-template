@@ -514,6 +514,9 @@ export const classifyLiteral = ({
   const isNumber = typeof node.value === 'number'
   if (isModuleSpecifier({ node, parent })) return null
   if (parent.type === 'ExpressionStatement' && parent.directive) return null
+  // LIT-20 rows 3 to 5, LIT-29: what a declaration's own rule reports is that
+  // rule's, its literal types included.
+  if (isHandedOver({ node })) return null
   if (isTypePosition({ node, parent })) {
     if (isTypeIndex({ parent }) || isTypeFile({ path })) return null
     return refused({ kind: LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE })
@@ -527,7 +530,6 @@ export const classifyLiteral = ({
   if (!isNumber && copy.judged && isCopy({ inCopyLayer: copy.inCopyLayer, node })) return null
   // LIT-13: local/style-token-values owns a raw colour, by its own check.
   if (!isNumber && text !== null && isRawColor({ value: text })) return null
-  if (isHandedOver({ node })) return null
   if (!isNumber && isTranslatorKey({ node, parent, scope, seam: contract.translatorSeam })) {
     return null
   }

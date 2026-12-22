@@ -27,9 +27,9 @@ import {
 
 // The nodes the hand-over entries of the file's config give their rules
 // (LIT-29), as source ranges.
-const handedRanges = ({ entries, path, program }) =>
+const handedRanges = ({ entries, path, program, settings }) =>
   entries
-    .flatMap(({ detector }) => detector({ path, program }))
+    .flatMap(({ detector }) => detector({ path, program, settings }))
     .map(({ range }) => range)
 
 const insideAny = ({ node, ranges }) =>
@@ -65,7 +65,8 @@ export const noMagicValue = {
     const ranges = handedRanges({
       entries: settings.handOver ?? NO_HAND_OVER,
       path,
-      program
+      program,
+      settings: context.settings
     })
     const judge = ({ node }) => {
       const verdict = classifyLiteral({

@@ -9,7 +9,6 @@ import {
 export {
   ANALYTICS_PROPERTY_OVERRIDE,
   BASE_RULES,
-  CONSTANT_FILE_OVERRIDE,
   DATA_ACCESS_OVERRIDES,
   DEPENDENCY_SEAM_OVERRIDE,
   DTS_FILE_OVERRIDE,
@@ -24,12 +23,10 @@ export {
   PURE_DOMAIN_ADAPTER_OVERRIDE,
   REACT_RULES,
   RSC_ASYNC_SCREEN_OVERRIDE,
-  STYLE_FILE_OVERRIDE,
   STYLE_PILLAR_OVERRIDE,
   TESTING_LIBRARY_ALLOWED_OVERRIDE,
   TEST_FILE_OVERRIDE,
   TEST_INFRA_OVERRIDE,
-  TOKENS_SOURCE_OVERRIDE,
   TW4_NAMED_WIDTH_OVERRIDE,
   UI_FOLDER_CASING_RULES
 } from './eslint-local-rules/rule-sets.constant.mjs'
@@ -44,17 +41,16 @@ export {
 //
 // Rule groups:
 //   BASE_RULES        — arrow-only, I-prefix naming, alias-only imports,
-//                       import/key/prop sorting, prettier, max-lines,
-//                       no-magic-numbers (error).
+//                       import/key/prop sorting, prettier, max-lines. A
+//                       literal is the literal family's (harness/literals):
+//                       local/no-magic-value judges every number.
 //   REACT_RULES       — jsx-a11y + react + react-hooks for React apps + tokens.
 //   FILENAME_RULES    — check-file suffix contract (.component/.screen/...).
 //   LOGIC_IN_HOOK_*   — bans useEffect/useMemo/useCallback outside *.hook.ts.
-//   NO_JSX_LITERAL_*  — discourages magic literals in component/screen JSX.
 //
-// The override config objects (CONSTANT_FILE_OVERRIDE, STYLE_FILE_OVERRIDE,
-// TEST_FILE_OVERRIDE, DTS_FILE_OVERRIDE, CONFIG_FILE_OVERRIDE) relax the
-// strict literal rules where they are impractical (constants, Tailwind class
-// strings, tests, generated declarations, config files). Every fixed rule set
+// The override config objects (TEST_FILE_OVERRIDE, DTS_FILE_OVERRIDE,
+// CONFIG_FILE_OVERRIDE) relax rules where they are impractical (tests,
+// generated declarations, config files). Every fixed rule set
 // and override lives in ./eslint-local-rules/rule-sets.constant.mjs, under
 // the folder the write guard watches; this module re-exports them and builds
 // the overrides that read a workspace root.

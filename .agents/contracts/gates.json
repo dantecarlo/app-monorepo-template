@@ -442,6 +442,13 @@
       "cost": "seconds"
     },
     {
+      "id": "verify:maps:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "check:identity:test",
       "capability": "core",
       "stage": "repository",

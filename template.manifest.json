@@ -203,6 +203,7 @@
     "scripts/verify-manifest.mjs",
     "scripts/verify-maps.constant.mjs",
     "scripts/verify-maps.mjs",
+    "scripts/verify-maps.test.mjs",
     "scripts/verify-mcp-docs.constant.mjs",
     "scripts/verify-mcp-docs.mjs",
     "scripts/verify-mcp-docs.test.mjs",

@@ -240,8 +240,9 @@ and `pnpm verify:agent-context` fails an agent that names none, or names a skill
 `.claude/skills/` does not hold.
 `pnpm verify:tests` checks that every unit has a
 test, in the `__tests__/` of its own folder and named after it, and
-`pnpm verify:maps` checks architecture-map integrity and the magic-literal
-audit. `pnpm verify:instruction-entry` checks that `AGENTS.md` and `README.md`
+`pnpm verify:maps` checks architecture-map integrity: every path the global
+map cites exists, and the map names every domain and screen; its literal
+audits are the literal family's rules now (harness/literals). `pnpm verify:instruction-entry` checks that `AGENTS.md` and `README.md`
 exist and that no path git lists, tracked or not yet added, is a `CLAUDE.md` or
 `CLAUDE.local.md`. `pnpm verify:router-coverage` checks that every Router row
 of AGENTS.md names a skill that ships, that every skill has a row, and that every
@@ -387,6 +388,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `codex-budget:test` | repository | standard | seconds |
 | `analytics-standard:test` | repository | standard | seconds |
 | `verify:maps` | repository | standard | seconds |
+| `verify:maps:test` | repository | standard | seconds |
 | `check:identity:test` | repository | standard | seconds |
 | `check:identity` | repository | standard | instant |
 | `init-project:test` | repository | standard | seconds |
@@ -527,7 +529,7 @@ the pre-commit hook on staged files.
 | Gate                  | Proves                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:tests`        | Every unit has a test, in the `__tests__/` of its own folder and named after it; the components and hooks of an app that declares `expo` are exempt |
-| `verify:maps`         | The global map resolves and covers every domain and screen of every app, and no stray magic literals; `--root <dir>` runs it over another tree |
+| `verify:maps`         | The global map resolves and covers every domain and screen of every app; `--root <dir>` runs it over another tree |
 | `verify:pairing`      | A service has its adapter and vice versa, in a PascalCase domain of `src/services/` with its barrel; no folder under `src/screens/` is named `services` |
 | `verify:structure`    | Every block has its entry, its barrel and its casing, and at most one helper, named after it or after its hook; all read from the layer contract |
 | `verify:architecture` | The layer contract is sound, every folder and file under each app's `src/` is one its layer allows, and the layer blocks of the architecture docs equal the contract |
@@ -1559,11 +1561,12 @@ was being broken with nothing to notice.
 | `local/no-justifying-comment`        | everywhere                     | §1.2 — comments say what the code does       |
 | `local/logic-in-view`                | views                          | §14a — logic lives in hooks                  |
 | `local/single-use-state`             | views                          | §14a                                         |
-| `local/no-inline-tailwind-classname` | views                          | Classes live in `*.style.ts`                 |
+| `local/no-magic-value`               | the source of every app and package | §7 — a value lives where its kind belongs |
+| `local/no-ui-literal`                | the source of every app        | §15.1 — copy comes from the catalogs         |
 | `local/single-object-params`         | everywhere, the root tooling included | Rule 5 — one object, its fields by name |
 | `local/no-non-ascii-identifier`      | everywhere                     | §15 — English everywhere                     |
 | `local/style-positions-only`         | every app, outside the component blocks | §22 — a screen or section only positions |
-| `local/style-token-values`           | every style file and view of every app | §22 — every value is a token        |
+| `local/style-token-values`           | the source of every app and package, the tokens aside | §22 — every value is a token |
 | `local/ui-kit-boundary`              | every app, outside `components/ui` | §22 — only `ui/` imports a UI kit        |
 | `local/dependency-seam`              | `apps/*/**` and `packages/*/**`, by pattern | §23 — every package registered, imported only inside its seam |
 | `local/no-dynamic-inner-html`        | `apps/*/**` and `packages/*/**`, by pattern | §21 — a `dangerouslySetInnerHTML` built only from literals and constants |

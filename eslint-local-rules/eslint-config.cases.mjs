@@ -486,8 +486,9 @@ const registerGateWalkCase = () =>
           encoding: 'utf8'
         })
     })
+    // Its walk shows through check (D): the literal audits are the literal
+    // family's since harness/literals LIT-20.
     assert.equal(result.status, 1, result.stdout)
-    assert.match(result.stderr, /Admin\.screen\.tsx:1 -> 800/u)
     assert.match(
       result.stderr,
       /"apps\/admin\/src\/screens\/Admin" exists on disk but is not referenced/u
@@ -584,6 +585,62 @@ const plantedFindings = async ({ placementFiles, texts }) =>
   )
 
 const registerHandOverCases = () => {
+  test('every literal is reported by one rule only', async () => {
+    const path = 'apps/fixture/src/components/ui/Form/Form.component.tsx'
+    const [{ messages }] = await lintFixtureMessages({
+      paths: [path],
+      texts: {
+        [path]: [
+          'const RETRY = 3',
+          "const BRAND = '#fff'",
+          "const SUBMIT_LABEL = 'Save'",
+          '',
+          'interface IFormProps {',
+          "  tone: 'quiet'",
+          '}',
+          '',
+          'export const Form = ({ tone }: IFormProps) => (',
+          '  <form data-retry={RETRY} data-tone={tone} style={{ color: BRAND }}>',
+          '    <button type="submit">{SUBMIT_LABEL}</button>',
+          '    <Field variant="primary" />',
+          '  </form>',
+          ')',
+          ''
+        ].join('\n')
+      }
+    })
+    // One report per literal or declaration, by the owner LIT-20's table names.
+    const owners = messages
+      .filter(({ ruleId }) => [...FAMILY, PLACEMENT, 'local/type-placement'].includes(ruleId))
+      .map(({ line, ruleId }) => `${line} ${ruleId}`)
+      .sort()
+    assert.deepEqual(owners, [
+      `1 ${PLACEMENT}`,
+      '12 local/no-magic-value',
+      '2 local/style-token-values',
+      '3 local/no-ui-literal',
+      '5 local/type-placement'
+    ])
+  })
+
+  test("an app's number is the family's, and the root tooling waits for its own change", async () => {
+    const app = 'apps/fixture/src/helpers/poll.helper.ts'
+    const script = 'scripts/sample.mjs'
+    const [appRun, scriptRun] = await lintFixtureMessages({
+      paths: [app, script],
+      texts: {
+        [app]: 'export const poll = ({ run }) => setTimeout(run, 800)\n',
+        [script]: 'export const poll = ({ run }) => setTimeout(run, 800)\n'
+      }
+    })
+    const numberRules = ({ messages }) =>
+      messages
+        .map(({ ruleId }) => ruleId)
+        .filter((ruleId) => /magic/u.test(ruleId ?? ''))
+    assert.deepEqual(numberRules(appRun), ['local/no-magic-value'])
+    assert.deepEqual(numberRules(scriptRun), [])
+  })
+
   test('hands a declaration over only where its placement rule is on', async () => {
     const screen = 'apps/fixture/src/screens/Feed/Feed.screen.tsx'
     const helper = 'apps/fixture/src/helpers/prefix.helper.ts'

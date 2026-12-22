@@ -1169,7 +1169,7 @@ This table exists so that difference is visible.
 | §6 One service layer        | script + test | `verify:pairing` (and `:test`): a folder named `services` anywhere under `src/screens/` fails, with no allowlist; not a `*.service.ts` outside any `services` folder, or a service that imports a screen's files, which review reads |
 | §6 A service is one runner call | lint      | `local/service-calls-runner` on `apps/*/src/**/*.service.ts`: a `throw`, a `try`, an `AppError` or `Error` it builds, an `if` or `?:` whose test reads an `error`; not whether the descriptor it names is the right one, or a service outside the apps, which review reads |
 | §6 Adapter purity           | lint          | `local/pure-domain-adapter` on `src/services/**/*.adapter.ts` |
-| §7 No magic values          | lint+script   | `no-magic-numbers` + `verify:maps` literal audit                    |
+| §7 No magic values          | lint          | `local/no-magic-value`, with `local/style-token-values` and `local/no-ui-literal` (harness/literals) |
 | §8 Max 500 lines            | lint          | `max-lines`                                                         |
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |
 | §9 `test.each` titles       | lint          | `local/test-each-title`                                             |
