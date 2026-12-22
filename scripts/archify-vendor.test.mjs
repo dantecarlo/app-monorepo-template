@@ -9,6 +9,8 @@
 //   - the explainer-check-plain-removal patch: explainer/check.mjs removes
 //     its scratch folder without rmSync's force, and both of its hashes are
 //     the lock's;
+//   - the sidecar-stem-always-hash patch: the option that puts a hash in a
+//     sidecar's name is called alwaysHash, and does so;
 //   - every file the lock hashes, read from disk with CRLF normalized to LF,
 //     since the hashes are of the LF git blobs and a Windows checkout may
 //     hold CRLF.
@@ -52,9 +54,15 @@ const TIGHT_LABEL_BOX_WIDTH = 134
 const COMPONENT_ID = 'api'
 const SIGIL_RAIL_CODE = 'architecture/component-label-sigil-rail'
 const CRLF = /\r\n/g
+const ALWAYS_HASH_PATCH = 'sidecar-stem-always-hash'
+const SHORT_STEM = 'diagram'
+const SIDECAR_SUFFIX = '.json'
 
 const { nodeLabelRailReserve, requiredNodeLabelBoxWidth } = await import(
   pathToFileURL(TEXT_FIT).href
+)
+const { boundedSidecarStem } = await import(
+  pathToFileURL(join(SKILL_DIR, 'renderers/shared/sidecar-path.mjs')).href
 )
 
 // The web-app example with one component in a short box: no sublabel, so
@@ -142,6 +150,25 @@ test('every file the lock hashes matches its recorded sha256', () => {
     .map(([path]) => path)
   assert.ok(Object.keys(fileHashes).length > 0)
   assert.deepEqual(drifted, [])
+})
+
+test('the option that always hashes a sidecar name is called that, as the lock records', () => {
+  const { fileHashes, patches } = JSON.parse(readFileSync(LOCK, 'utf8'))
+    .skills.archify
+  const patch = patches.find(({ id }) => id === ALWAYS_HASH_PATCH)
+  assert.ok(patch, `the lock records the patch ${ALWAYS_HASH_PATCH}`)
+  Object.entries(patch.files).forEach(([path, { patched, pinned }]) => {
+    const text = readFileSync(join(SKILL_DIR, path), 'utf8')
+    assert.match(text, /\balwaysHash\b/u, path)
+    assert.doesNotMatch(text, /\bforce\s*[:=]\s*true|\?\.force\b/u, path)
+    assert.equal(patched, fileHashes[path], path)
+    assert.notEqual(pinned, patched, path)
+  })
+  assert.equal(boundedSidecarStem(SHORT_STEM, [SIDECAR_SUFFIX]), SHORT_STEM)
+  assert.match(
+    boundedSidecarStem(SHORT_STEM, [SIDECAR_SUFFIX], { alwaysHash: true }),
+    /^diagram\.~archify-[0-9a-f]{64}$/u
+  )
 })
 
 test('the explainer check removes its scratch folder without rmSync force, as the lock records', () => {

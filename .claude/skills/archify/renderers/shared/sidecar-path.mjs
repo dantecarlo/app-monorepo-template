@@ -7,8 +7,8 @@ export function sidecarStemNeedsBounding(stem, suffixes) {
   return !suffixes.every((suffix) => fits(`${stem}${suffix}`));
 }
 
-export function boundedSidecarStem(stem, suffixes, { force = false, hashDomain } = {}) {
-  if (!force && !sidecarStemNeedsBounding(stem, suffixes)
+export function boundedSidecarStem(stem, suffixes, { alwaysHash = false, hashDomain } = {}) {
+  if (!alwaysHash && !sidecarStemNeedsBounding(stem, suffixes)
     && !SIDECAR_STEM_NAMESPACE.test(stem)) return stem;
   const hashInput = hashDomain ? `${hashDomain}\0${stem}` : stem;
   const marker = `.~archify-${createHash('sha256').update(hashInput).digest('hex')}`;
@@ -29,7 +29,7 @@ export function sidecarStemFromComponent(component) {
   }
   return {
     stem: component,
-    options: { force: true, hashDomain: 'full-component' },
+    options: { alwaysHash: true, hashDomain: 'full-component' },
   };
 }
 

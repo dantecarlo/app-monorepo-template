@@ -14,7 +14,16 @@ import { posix } from 'node:path'
 
 import ts from 'typescript'
 
-import { everyNode, parseSource, resolveInApp } from './app-source.mjs'
+import {
+  declarationsOf,
+  effectiveValue,
+  everyNode,
+  importsOf,
+  isConst,
+  isExported,
+  parseSource,
+  valueOf
+} from './app-source.mjs'
 import {
   FORBIDDEN_STATUS,
   GUARD_CALL,
@@ -25,36 +34,11 @@ import {
   TRUSTED_KEY
 } from './origin-lock.constant.mjs'
 
-const importsOf = ({ file }) =>
-  file.statements.filter(ts.isImportDeclaration).flatMap((statement) => {
-    const bindings = statement.importClause?.namedBindings
-    return bindings !== undefined && ts.isNamedImports(bindings)
-      ? bindings.elements.map(({ name, propertyName }) => ({
-          exported: (propertyName ?? name).text,
-          local: name.text,
-          specifier: statement.moduleSpecifier.text
-        }))
-      : []
-  })
-
 const isGuardCall = ({ node }) =>
   ts.isCallExpression(node) &&
   ts.isPropertyAccessExpression(node.expression) &&
   node.expression.expression.getText() === GUARD_NAME &&
   node.expression.name.text === GUARD_CALL
-
-const declarationsOf = ({ statement }) =>
-  ts.isVariableStatement(statement)
-    ? [...statement.declarationList.declarations]
-    : []
-
-const isConst = ({ statement }) =>
-  Boolean(statement.declarationList.flags & ts.NodeFlags.Const)
-
-const isExported = ({ statement }) =>
-  (ts.getModifiers(statement) ?? []).some(
-    ({ kind }) => kind === ts.SyntaxKind.ExportKeyword
-  )
 
 // What a `const` that keeps the guard's answer is read by afterwards:
 // `const { trusted } = …`, renamed or not, or `const origin = …`, read as
@@ -78,89 +62,6 @@ const trustedNameOf = ({ statement }) => {
   return element?.name.getText() ?? null
 }
 
-const withoutWrapper = ({ node }) =>
-  ts.isAsExpression(node) ||
-  ts.isSatisfiesExpression(node) ||
-  ts.isParenthesizedExpression(node)
-    ? withoutWrapper({ node: node.expression })
-    : node
-
-/**
- * The expression a value stands for, with the file it is written in: a
- * constant of the file, one the app exports from another file, or a member of
- * an object of either. Null for anything it cannot follow, a name the file
- * declares twice included.
- */
-const valueOf = ({ appDir, file, node, readText }) => {
-  const value = withoutWrapper({ node })
-  if (ts.isPropertyAccessExpression(value)) {
-    const owner = valueOf({ appDir, file, node: value.expression, readText })
-    if (owner === null || !ts.isObjectLiteralExpression(owner.node)) return null
-    const members = [...owner.node.properties].filter(
-      ({ name }) => name?.text === value.name.text
-    )
-    const [member] = members
-    return members.length === 1 &&
-      ts.isPropertyAssignment(member) &&
-      !owner.node.properties.some(ts.isSpreadAssignment)
-      ? valueOf({ appDir, file: owner.file, node: member.initializer, readText })
-      : null
-  }
-  if (!ts.isIdentifier(value)) return { file, node: value }
-
-  const declared = everyNode({ node: file }).filter(
-    (candidate) =>
-      ts.isVariableDeclaration(candidate) &&
-      candidate.name.getText() === value.text
-  )
-  if (declared.length > 0) {
-    const [{ initializer, parent }] = declared
-    return declared.length === 1 &&
-      initializer !== undefined &&
-      isConst({ statement: { declarationList: parent } })
-      ? valueOf({ appDir, file, node: initializer, readText })
-      : null
-  }
-
-  const imported = importsOf({ file }).find(({ local }) => local === value.text)
-  const path =
-    imported === undefined
-      ? null
-      : resolveInApp({
-          appDir,
-          from: file.fileName,
-          readText,
-          specifier: imported.specifier
-        })
-  if (path === null) return null
-  const source = parseSource({ path, source: readText({ path }) })
-  const target = source.statements
-    .filter((statement) => isExported({ statement }))
-    .flatMap((statement) => declarationsOf({ statement }))
-    .find(({ name }) => name.getText() === imported.exported)
-  return target?.initializer === undefined
-    ? null
-    : valueOf({ appDir, file: source, node: target.initializer, readText })
-}
-
-// The property that decides the status, or null when none does for sure: a
-// spread or a computed key written after it may replace it.
-const statusOf = ({ init }) => {
-  const properties = [...init.properties]
-  const at = properties.findLastIndex(({ name }) => name?.text === STATUS_KEY)
-  const mayChange = properties
-    .slice(at + 1)
-    .some(
-      (property) =>
-        ts.isSpreadAssignment(property) ||
-        ts.isComputedPropertyName(property.name)
-    )
-  if (at === -1 || mayChange) return null
-  const property = properties[at]
-  if (ts.isShorthandPropertyAssignment(property)) return property.name
-  return ts.isPropertyAssignment(property) ? property.initializer : null
-}
-
 const returnsSomewhere = ({ node }) =>
   everyNode({ node }).some(ts.isReturnStatement)
 
@@ -180,7 +81,7 @@ const refuses = ({ appDir, branch, file, readText }) => {
   ) {
     return false
   }
-  const status = statusOf({ init })
+  const status = effectiveValue({ key: STATUS_KEY, object: init })
   const value =
     status === null ? null : valueOf({ appDir, file, node: status, readText })
   return (

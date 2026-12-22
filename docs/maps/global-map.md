@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-21 at `442e34df`
+> **Verified against the code:** 2026-12-21 at `1b691ade`
 
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
@@ -646,7 +646,7 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Layer contract | `.agents/contracts/architecture.json` | The layers of every app's `src/`: each folder, what it holds, its block shape, its suffixes, the layers it may import and how far it reaches its own, and the review note G-architecture reads (ADR 0007) |
 | Architecture check | `scripts/verify-architecture.mjs`, `scripts/verify-architecture.test.mjs`, `eslint-local-rules/architecture.detect.mjs` | The contract's shape, every folder and file under each app's `src/`, and the layer blocks of the architecture docs, held to the contract (`pnpm verify:architecture`, `:test`) |
 | Layer imports cases | `eslint-local-rules/layer-imports.cases.mjs` | The cases of `local/layer-imports`, which holds every `@/` import to its layer's row of the matrix, the repository's apps included |
-| Static security check   | `scripts/verify-security-static.mjs`, `scripts/verify-security-static.test.mjs`, `scripts/origin-lock.detect.mjs`, `scripts/route-cache.detect.mjs`, `scripts/app-source.mjs` | The static security posture holds; #40 reads the middleware's refusal of an untrusted request, #46 judges every route handler's cache declaration, and both read an app's source through `app-source.mjs` (`pnpm verify:security`, `:test`) |
+| Static security check   | `scripts/verify-security-static.mjs`, `scripts/verify-security-static.test.mjs`, `scripts/verify-security-static.headers.test.mjs`, `scripts/verify-security-static.sentry.test.mjs`, `scripts/origin-lock.detect.mjs`, `scripts/security-headers.detect.mjs`, `scripts/sentry-scrub.detect.mjs`, `scripts/route-cache.detect.mjs`, `scripts/app-source.mjs` | The static security posture holds; #40 reads the middleware's refusal of an untrusted request, #41 the security headers of the next config, #42 the scrub of every Sentry client, #46 judges every route handler's cache declaration, and all four read an app's source through `app-source.mjs` (`pnpm verify:security`, `:test`) |
 | Theme sync check        | `scripts/verify-theme-sync.mjs`, `scripts/verify-theme-sync.test.mjs` | Every generated token output equals its regeneration from the source (`pnpm verify:theme-sync`, `:test`) |
 | MCP docs updater        | `scripts/update-mcp-docs.mjs`, `scripts/update-mcp-docs.test.mjs`, `.agents/contracts/mcp-servers.json` | Refreshes the generated block of `docs/mcp.md` from the npm registry; the only networked command (`pnpm mcp:docs`, `:test`) |
 | MCP docs gate           | `scripts/verify-mcp-docs.mjs`, `scripts/verify-mcp-docs.test.mjs`, `scripts/mcp-docs.detect.mjs` | The block lists the catalog, its shared pins included, plus `.mcp.json`, as the updater wrote it; offline (`pnpm verify:mcp-docs`, `:test`) |
@@ -763,7 +763,7 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Worktree pruner detector | `scripts/prune-worktrees.detect.mjs` | Pure reading of what git printed and every decision and line behind `worktrees:prune` |
 | Worktree pruner tests   | `scripts/prune-worktrees.test.mjs` | Every reason to keep a worktree, the fast-forward and its refusals, the install after one that changes the lockfile, the orphan folders and the leftover record, and the real `post-merge` over scratch repositories (`pnpm worktrees:prune:test`) |
 | Windows CI coverage     | `scripts/ci-windows.test.mjs` | Every test file with a case that differs on Windows is run by a step of CI's `windows-process-trees` job (`pnpm ci-windows:test`) |
-| No-force sweep          | `scripts/verify-no-force.mjs`, `scripts/verify-no-force.detect.mjs` | No tracked file forces or skips a check: scripts, git hooks, CI workflows, JSON configs, the SDD config's commands, shell fences of the docs, and JavaScript and TypeScript source; every other tracked file is of a kind it lists as not read, with the reason, or it fails (`pnpm verify:no-force`, `--path <file>` for one file) |
+| No-force sweep          | `scripts/verify-no-force.mjs`, `scripts/verify-no-force.detect.mjs`, `scripts/verify-no-force.calls.mjs` | No tracked file forces or skips a check: scripts, git hooks, CI workflows, JSON configs, the SDD config's commands, shell fences of the docs, and JavaScript and TypeScript source; every other tracked file is of a kind it lists as not read, with the reason, or it fails (`pnpm verify:no-force`, `--path <file>` for one file) |
 | No-force sweep tests    | `scripts/verify-no-force.test.mjs` | Every force and skip planted in each kind of file, the registered exceptions held to `AGENTS.md`, and one run over this repository (`pnpm verify:no-force:test`) |
 
 <!-- endregion template-maintainer -->

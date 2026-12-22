@@ -100,7 +100,7 @@
     "verify:pairing": "node scripts/verify-pairing.mjs",
     "verify:pairing:test": "node --test scripts/verify-pairing.test.mjs",
     "verify:security": "node scripts/verify-security-static.mjs",
-    "verify:security:test": "node --test scripts/verify-security-static.test.mjs",
+    "verify:security:test": "node --test scripts/verify-security-static.test.mjs scripts/verify-security-static.headers.test.mjs scripts/verify-security-static.sentry.test.mjs",
     "verify:specs": "node scripts/verify-specs.mjs",
     "verify:specs:test": "node --test scripts/verify-specs.test.mjs",
     "verify:structure": "node scripts/verify-structure.mjs",

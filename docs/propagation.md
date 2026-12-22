@@ -6,7 +6,7 @@
 > **Governs:** `.agents/contracts/downstream-projects.json`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-21 at `9816f932`
+> **Verified against the code:** 2026-12-21 at `1b691ade`
 
 This document describes how to pull improvements from `app-monorepo-template`
 into a downstream project that was bootstrapped from it.
@@ -223,9 +223,11 @@ commit.
 These categories should be synced proactively:
 
 - **Security hardening** — new middleware checks, header rules, origin-lock
-  improvements. `verify:security` check 40 reads the code of the middleware, no
-  longer its text, so a project whose middleware refuses in another shape fails on
-  the first run: the finding shows the shape the check reads.
+  improvements. `verify:security` checks 40, 41 and 42 read the code of the
+  middleware, the next config and every Sentry client, no longer their text, so a
+  project that writes one in another shape, leaves out
+  `Strict-Transport-Security`, or scrubs events but not breadcrumbs fails on the
+  first run: the finding shows what the check reads.
 - **ESLint rules** — new or tightened rules keep all projects consistent.
 - **Agent skills and agents** — improvements to `.claude/skills/` and the
   agent sources in `.agents/agents/` benefit every project that uses the same
@@ -277,6 +279,9 @@ What changes the moment these files land, before any rule is turned on:
   `scripts/verify-no-force.detect.mjs`, for a language that can hold a command; or an entry of
   `NOT_READ` in `scripts/verify-no-force.constant.mjs`, with its reason, for a kind that can hold
   none.
+- `verify:no-force` follows a constant to its value, in the file or in another, and reads both
+  sides of a condition, so a force a project keeps out of the call fails at the call that runs it.
+  Its reader is `scripts/app-source.mjs`, which `verify:security` shares: copy the two together.
 - A hook of the write guard or the no-force folder whose body cannot load
   refuses everyone, the main session included (GUARD-03), so copy each folder
   whole.

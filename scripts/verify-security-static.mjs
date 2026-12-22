@@ -17,14 +17,23 @@
 //   for nothing. Not read: the matcher, which says which paths reach the
 //   middleware, nor what the guard itself decides; their unit tests hold both.
 //
-// CHECK 41 — apps/web/next.config.ts declares the minimum required security
-//   headers: X-Frame-Options, X-Content-Type-Options, Referrer-Policy,
-//   Permissions-Policy.
+// CHECK 41 — apps/web/next.config.ts sets every header of
+//   REQUIRED_SECURITY_HEADERS, on every path, to a value that reaches its
+//   minimum, and no rule sets one below it. security-headers.detect.mjs reads
+//   the code: a name in a comment counts for nothing. Not read: a header set
+//   elsewhere (the middleware, a route, the edge), what a list it cannot
+//   follow adds, and whether Next.js is handed the config object that sets
+//   them.
 //
-// CHECK 42 (partial) — while @sentry/nextjs is a web dependency (the optional
-//   `sentry` capability, decision 53), sentry.client.config.ts AND
-//   sentry.server.config.ts wire scrubPII at the beforeSend hook. A project
-//   whose /init dropped Sentry has no Sentry config to check.
+// CHECK 42 (partial) — every Sentry client of apps/ and packages/, found by
+//   its `init` call, returns from beforeSend and beforeBreadcrumb only what
+//   scrubPII returns, or null. sentry-scrub.detect.mjs reads the code. While
+//   @sentry/nextjs is a web dependency (the optional `sentry` capability,
+//   decision 53) its three config files exist, and an app that depends on an
+//   SDK starts a client. A project whose /init dropped Sentry has none to
+//   check. Not read: what scrubPII removes, which its unit test holds,
+//   beforeSendTransaction, which only a client that traces needs, and a
+//   client built with no `init` call or through another name for it.
 //
 // CHECK 46 (partial) — every route handler under apps/web/src/app declares
 //   its cache: `dynamic = 'force-dynamic'`, a `Cache-Control` / `no-store`
@@ -43,7 +52,12 @@ import { resolve } from 'node:path'
 
 import { findOriginLockGaps } from './origin-lock.detect.mjs'
 import { judgeRouteCache } from './route-cache.detect.mjs'
+import { findHeaderGaps } from './security-headers.detect.mjs'
+import { SENTRY_SCOPE } from './sentry-scrub.constant.mjs'
+import { findScrubGaps } from './sentry-scrub.detect.mjs'
 import {
+  APPS_ROOT,
+  CLIENT_SOURCE,
   REPO_ROOT,
   WEB_APP_DIR,
   CHECK_IDS,
@@ -51,7 +65,10 @@ import {
   NEXT_CONFIG_PATH,
   PUBLIC_PREFIXES,
   SENTRY_FILES,
-  SKIPPED_DIRS
+  SENTRY_WEB_PACKAGE,
+  SKIPPED_DIRS,
+  TEST_PATH,
+  WORKSPACE_ROOTS
 } from './verify-security-static.constant.mjs'
 
 // ---------------------------------------------------------------------------
@@ -197,89 +214,92 @@ if (!exists({ path: NEXT_CONFIG_PATH })) {
     file: NEXT_CONFIG_PATH
   })
 } else {
-  const text = readText({ path: NEXT_CONFIG_PATH })
-  const REQUIRED_HEADERS = [
-    'X-Frame-Options',
-    'X-Content-Type-Options',
-    'Referrer-Policy',
-    'Permissions-Policy'
-  ]
-  const missingHeaders = REQUIRED_HEADERS.filter(
-    (header) => !text.includes(header)
+  const headerGaps = findHeaderGaps({
+    appDir: WEB_APP_DIR,
+    path: NEXT_CONFIG_PATH,
+    readText
+  })
+  headerGaps.forEach((detail) =>
+    fail({ check: '41', detail, file: NEXT_CONFIG_PATH })
   )
-  missingHeaders.forEach((header) =>
-    fail({
-      check: '41',
-      detail: `Required security header missing: ${header}`,
-      file: NEXT_CONFIG_PATH
-    })
-  )
-  if (missingHeaders.length === 0) {
+  if (headerGaps.length === 0) {
     pass({
       check: '41',
-      detail: `All ${REQUIRED_HEADERS.length} required security headers present in next.config.ts`
+      detail:
+        'next.config.ts sets every required security header on every path'
     })
   }
 }
 
 // ---------------------------------------------------------------------------
-// CHECK 42 (partial) — scrubPII at Sentry beforeSend
+// CHECK 42 (partial) — every Sentry client scrubs what it sends
 // ---------------------------------------------------------------------------
 
-const webDependencies = (() => {
-  try {
-    const manifest = JSON.parse(
-      readText({ path: 'apps/web/package.json' }) ?? '{}'
-    )
-    return { ...manifest.dependencies, ...manifest.devDependencies }
-  } catch {
-    return {}
-  }
-})()
-const sentryInstalled = '@sentry/nextjs' in webDependencies
+// The Sentry SDKs the workspace at `dir` depends on.
+const sentryPackagesOf = ({ dir }) => {
+  const manifest = JSON.parse(readText({ path: `${dir}/package.json` }) ?? '{}')
+  return Object.keys({
+    ...manifest.dependencies,
+    ...manifest.devDependencies
+  }).filter((name) => name.startsWith(SENTRY_SCOPE))
+}
 
-const checkSentryFile = ({ file }) => {
-  if (!exists({ path: file })) {
+// Every Sentry client a workspace starts, found by its code, with what each
+// lacks to scrub what it sends.
+const sentryClientsOf = ({ dir }) =>
+  walkFiles({ dir, keeps: ({ name }) => CLIENT_SOURCE.test(name) })
+    .filter((file) => !TEST_PATH.test(file))
+    .map((file) => ({
+      file,
+      gaps: findScrubGaps({ appDir: dir, path: file, readText })
+    }))
+    .filter(({ gaps }) => gaps !== null)
+
+const workspaces = WORKSPACE_ROOTS.flatMap((dir) =>
+  (orNull({ read: () => readdirSync(resolve(REPO_ROOT, dir)) }) ?? []).map(
+    (name) => `${dir}/${name}`
+  )
+).map((dir) => ({
+  clients: sentryClientsOf({ dir }),
+  dir,
+  packages: sentryPackagesOf({ dir })
+}))
+const sentryClients = workspaces.flatMap(({ clients }) => clients)
+
+workspaces
+  .filter(
+    ({ clients, dir, packages }) =>
+      dir.startsWith(`${APPS_ROOT}/`) &&
+      packages.length > 0 &&
+      clients.length === 0
+  )
+  .forEach(({ dir, packages }) =>
+    fail({
+      check: '42',
+      detail: `Depends on ${packages.join(', ')} and starts no Sentry client this check can find`,
+      file: dir
+    })
+  )
+if (
+  workspaces.some(({ packages }) => packages.includes(SENTRY_WEB_PACKAGE))
+) {
+  SENTRY_FILES.filter((file) => !exists({ path: file })).forEach((file) =>
     fail({ check: '42', detail: 'Sentry config file not found', file })
-    return
-  }
-  const text = readText({ path: file })
-  const hasScrubPIIImport = /scrubPII/.test(text)
-  const hasBeforeSend = /beforeSend/.test(text)
-  const hasBeforeSendWithScrub = /beforeSend[^}]*scrubPII/.test(text.replace(/\n/g, ' '))
-  if (hasScrubPIIImport && hasBeforeSend && hasBeforeSendWithScrub) {
+  )
+}
+sentryClients.forEach(({ file, gaps }) => {
+  gaps.forEach((detail) => fail({ check: '42', detail, file }))
+  if (gaps.length === 0) {
     pass({
       check: '42',
-      detail: `${file}: scrubPII is wired at beforeSend`
+      detail: `${file}: scrubs every event and breadcrumb it sends`
     })
-  } else {
-    if (!hasScrubPIIImport) {
-      fail({ check: '42', detail: 'scrubPII is not imported', file })
-    }
-    if (!hasBeforeSend) {
-      fail({
-        check: '42',
-        detail: 'beforeSend hook is missing from Sentry.init()',
-        file
-      })
-    }
-    if (hasScrubPIIImport && hasBeforeSend && !hasBeforeSendWithScrub) {
-      fail({
-        check: '42',
-        detail: 'beforeSend does not call scrubPII',
-        file
-      })
-    }
   }
-}
-
-if (sentryInstalled) {
-  SENTRY_FILES.forEach((file) => checkSentryFile({ file }))
-} else {
+})
+if (workspaces.every(({ packages }) => packages.length === 0)) {
   pass({
     check: '42',
-    detail:
-      'Sentry is not installed (@sentry/nextjs is no web dependency): no Sentry config to check'
+    detail: 'Sentry is not installed: no client to check'
   })
 }
 
