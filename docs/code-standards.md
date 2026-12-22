@@ -965,14 +965,17 @@ Static, binding, checked on every `pnpm validate` run by
   returns, in the shape `scripts/origin-lock.detect.mjs` reads; the status is
   a number or a constant that holds one, in the file or imported from the app
   _(#40)_.
-- **Security headers versioned in code** — `apps/web/next.config.ts` names
-  `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and
-  `Permissions-Policy` _(#41)_.
+- **Security headers versioned in code** — `apps/web/next.config.ts` sets
+  `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
+  `Permissions-Policy` and `Strict-Transport-Security` on every path, each to
+  a value that reaches the minimum `scripts/security-headers.constant.mjs`
+  gives it _(#41)_.
 
 <!-- endregion web-next -->
 
-- **Sentry scrubs PII** — while `@sentry/nextjs` is a web dependency, the
-  client and server Sentry configs call `scrubPII` in `beforeSend` _(#42)_.
+- **Sentry scrubs PII** — every Sentry client of an app or a package, found by
+  its `init` call, returns from `beforeSend` and `beforeBreadcrumb` only what
+  `scrubPII` returns, or null _(#42)_.
 
 <!-- region web-next -->
 
@@ -1198,6 +1201,8 @@ This table exists so that difference is visible.
 | Rule                        | Method        | Mechanism                                                           |
 | --------------------------- | ------------- | ------------------------------------------------------------------- |
 | §18.1 The middleware holds the origin lock | script + test | `verify:security` #40 (`scripts/origin-lock.detect.mjs`): the exported entry of `apps/web/src/middleware.ts` keeps the guard's answer in a `const`, refuses `!trusted` with a 403 it follows to its number, and returns nothing before; a shape it cannot follow fails; not the matcher, which says which paths reach the middleware, nor what the guard decides, which their unit tests hold |
+| §18.1 The next config sets the security headers | script + test | `verify:security` #41 (`scripts/security-headers.detect.mjs`): a rule of `apps/web/next.config.ts` that matches every path, with no `has` or `missing`, sets each of the five headers, and no rule sets one below its minimum; a list or a value it cannot follow counts for nothing; not a header set in the middleware, a route or at the edge, nor what the browser receives, which no test reads |
+| §18.1 Every Sentry client scrubs what it sends | script + test | `verify:security` #42 (`scripts/sentry-scrub.detect.mjs`): every return of `beforeSend` and `beforeBreadcrumb` of every `init` is a call of the core's `scrubPII` or null, in every runtime; not what `scrubPII` removes, which its unit test holds, nor `beforeSendTransaction`, which a client that traces needs |
 | §18.1 Every route handler declares its cache | script + test | `verify:security` #46 (`scripts/route-cache.detect.mjs`): every route handler under `apps/web/src/app` declares `dynamic = 'force-dynamic'`, a `Cache-Control` / `no-store` header, or `dynamic = 'force-static'`; `force-static` is refused where a method takes a parameter, is exported in a shape the check cannot read, or `next/headers` is reached through the value imports inside the app; a server route outside `src/app`, and an app with no route handler, fail; its cases in `verify:security:test`; not request state reached through a workspace package, whether every response of a route carries its `no-store`, a response an intermediary caches despite the headers, or a next app other than `apps/web` |
 
 <!-- endregion web-next -->

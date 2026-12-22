@@ -109,8 +109,8 @@ are versioned with the codebase, not only set in the Cloudflare dashboard:
 <!-- endregion web-next -->
 
 ```ts
-// next.config.ts — a function, so the values stay in the file that
-// `verify:security` reads and no fixed value sits outside a constant file
+// next.config.ts — a function, or a constant file it reads: `verify:security`
+// check 41 follows both, and no fixed value sits outside a constant file
 const buildHeaders = async () => [
   {
     headers: [

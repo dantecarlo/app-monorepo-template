@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-21 at `9816f932`
+> **Verified against the code:** 2026-12-21 at `2d64ce48`
 
 ## Purpose
 
@@ -1053,14 +1053,14 @@ The web app SHALL send, on every path, `X-Frame-Options: SAMEORIGIN`,
 `Permissions-Policy` that denies camera, microphone and geolocation, and a two-year
 `Strict-Transport-Security` with subdomains and preload.
 
-**Evidence:** `apps/web/next.config.ts:22-38`, `apps/web/next.config.ts:52`
+**Evidence:** `apps/web/next.config.ts:20-36`, `apps/web/next.config.ts:50`
 
 #### Scenario: a page is served
 
 - **GIVEN** the built app
 - **WHEN** any path is requested
 - **THEN** the response carries the five security headers
-- **Test:** Not covered — no test reads response headers; `scripts/verify-security-static.mjs` only checks that `apps/web/next.config.ts` names four of the header keys.
+- **Test:** Not covered — no test reads response headers; check 41 of `scripts/verify-security-static.mjs` reads in `apps/web/next.config.ts` that the five are set on every path, each to a value that reaches its minimum.
 
 <!-- region cloudflare -->
 
@@ -1070,7 +1070,7 @@ The web app SHALL send a `Cache-Control` header of
 `public, max-age=31536000, immutable, stale-while-revalidate=86400` on every path ending in an
 svg, jpg, jpeg, png, webp, avif, gif or ico extension.
 
-**Evidence:** `apps/web/next.config.ts:39-44`, `apps/web/next.config.ts:52`, `apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts:1-7`
+**Evidence:** `apps/web/next.config.ts:37-42`, `apps/web/next.config.ts:50`, `apps/web/src/lib/image-delivery/imageCacheHeaders.constant.ts:1-7`
 
 #### Scenario: the header value
 
@@ -1800,7 +1800,7 @@ other segment in its encoded form, so a route keeps its shape.
 The web app SHALL build its Next.js config and then apply, in name order, the default export of
 every `next-<capability>.config.ts` beside `next.config.ts`, naming no capability itself.
 
-**Evidence:** `apps/web/next.config.ts:58-92`
+**Evidence:** `apps/web/next.config.ts:56-90`
 
 #### Scenario: a capability file beside the config
 
@@ -2720,7 +2720,7 @@ breadcrumb passed through `scrubPII` before sending.
 - **GIVEN** a DSN is set
 - **WHEN** the SDK sends an event or a breadcrumb holding personal data
 - **THEN** the personal data is redacted
-- **Test:** Not covered — no test loads the Sentry config files; `scripts/verify-security-static.mjs` only checks that the client and server configs name `scrubPII` at `beforeSend`.
+- **Test:** Not covered — no test loads the Sentry config files; check 42 of `scripts/verify-security-static.mjs` reads in the three that `beforeSend` and `beforeBreadcrumb` return only what `scrubPII` returns.
 
 ### Requirement: WEB-83 — The Sentry capability's file wraps the Next config
 
@@ -3362,7 +3362,7 @@ storage.
 <!-- region cloudflare -->
 
 - **Q1** — `docs/infrastructure.md:134-139` recommends an `X-XSS-Protection` and a
-  `Content-Security-Policy`, which `apps/web/next.config.ts:22` does not send, and
+  `Content-Security-Policy`, which `apps/web/next.config.ts:20` does not send, and
   `docs/infrastructure.md:99-100` puts HSTS at Cloudflare, while the app adds
   `Strict-Transport-Security` itself (WEB-34). Are the first two owed, and is the third owed twice?
 - **Q2** — `docs/infrastructure.md:158` names the Cloudflare Images or R2 adapters as the default
