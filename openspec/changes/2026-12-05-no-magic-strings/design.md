@@ -30,9 +30,9 @@ that judges where it lives; once it is in its constant or type file, its literal
 allowed context. For `local/constant-placement` to leave a colour or copy constant to rows 1 and
 2, it asks this classifier: a change to LINT-06, written as a delta of harness/lint-rules once
 #114 archives it (T20). `local/style-token-values` keeps its own visitors for class tokens and
-style values; it asks the classifier only whether a string is a raw colour. The census scripts of
-this change walk the TypeScript AST, with owners read from the same contract
-(`census.owner.mjs`); T6 re-points them at the classifier and records any count that moves.
+style values; it asks the classifier only whether a string is a raw colour. The census of T1
+walked the TypeScript AST; T6 moved what it measured into `scripts/report-literals.mjs`, which
+runs the family's rules and so counts with this one classifier.
 
 **A hand-over follows the rule's wiring and the rule's own detector.** A rule takes a declaration
 or a literal over only in the files where it is on, and only what it reports there (LIT-29):
@@ -203,7 +203,7 @@ should say what to do. Five pieces, each with a test (LIT-22 to LIT-26):
 
 1. **The message names the destination,** resolved from the contracts (LIT-22): the home the
    literals contract gives the kind, else the owner the layer contract gives the file, the same
-   resolution `census.owner.mjs` makes. So a report reads "a route path: add it to
+   resolution `eslint-local-rules/literal-destination.detect.mjs` makes. So a report reads "a route path: add it to
    `lib/routing/routes.constant.ts` of `apps/web`", not "no magic string".
 2. **A fix where it cannot change meaning.** A suggestion, never an autofix, for a value exactly
    one constant of the destination already holds, or a colour exactly one token holds: the rule

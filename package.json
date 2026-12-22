@@ -53,6 +53,8 @@
     "prepare": "husky",
     "report:doc-drift": "node scripts/report-doc-drift.mjs",
     "report:doc-drift:test": "node --test scripts/report-doc-drift.test.mjs",
+    "report:literals": "node scripts/report-literals.mjs",
+    "report:literals:test": "node --test scripts/report-literals.test.mjs",
     "report:spec-drift": "node scripts/report-spec-drift.mjs",
     "report:spec-drift:test": "node --test scripts/report-spec-drift.test.mjs",
     "smoke:e2e": "pnpm --filter @app/web build && pnpm exec playwright install --with-deps chromium && pnpm exec playwright test",

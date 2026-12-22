@@ -1,16 +1,19 @@
 # Census: the literals of the apps and packages, and of the root tooling
 
 > **Measured:** 2026-12-21 at `f7195b85`, `main` at `d70f308d` (#114 merged) merged into this
-> branch, by `node openspec/changes/2026-12-05-no-magic-strings/census.mjs` and
-> `census-family.mjs` (T1). The earlier census, at `e0bcac43`, counted 4,174 literals in 823
+> branch, by the census scripts this folder held then, `census.mjs` and `census-family.mjs`
+> (T1, commit `433168c6`). The earlier census, at `e0bcac43`, counted 4,174 literals in 823
 > files and 864 refused; "What #114 moved" below compares the two.
+>
+> T6 moved what the scripts measure into `scripts/report-literals.mjs` (`pnpm report:literals`),
+> which runs the family's own rules, and deleted them here; this branch's history keeps them. Its
+> first run, below the census tables, is the number every area task now reads.
 
-Scope: every non-test source file under `apps/*/src` and `packages/*/src` (each script's header
-says what counts as a literal and what it skips), and, in its own section, the root tooling and
-`e2e/` that harness/lint-rules LINT-01 reaches. "Top owners" names the folder whose constant file
-each literal moves to, which `census.owner.mjs` resolves from the layer contract,
-`.agents/contracts/architecture.json`. `census.owner.test.mjs` and `census.key.test.mjs` hold the
-two scripts' readings.
+Scope: every non-test source file under `apps/*/src` and `packages/*/src`, and, in its own
+section, the root tooling and `e2e/` that harness/lint-rules LINT-01 reaches. "Top owners" names
+the folder whose constant file each literal moves to, resolved from the layer contract,
+`.agents/contracts/architecture.json`, as `eslint-local-rules/literal-destination.detect.mjs`
+now resolves it.
 
 ## By kind
 
@@ -141,6 +144,44 @@ mock source serves.
 `common.save`, `items.emptyState`, `items.errorState`, `items.title`). The roots a node may take,
 read from the layer contract: `screens`, `providers`, `containers`, `templates`, `ui`,
 `services`, `lib`, then `helper` and `brand`.
+
+## The report's first run (T6)
+
+`pnpm report:literals` at the commit of T6, the rules of the family run over the same tree. It
+counts less than the census: the platform tokens, the closed ARIA vocabulary and the JSX space
+now pass, and 43 of its literals are the enum members open question Q10 decides
+(`runtime-value-in-type-file`).
+
+Literals report: 540 refused literals in 141 of 894 source files.
+
+| Kind | Refused | Files  |
+| ---- | ------- | -----  |
+| array-element | 10 | 3  |
+| call-argument | 10 | 7  |
+| class-string | 14 | 7  |
+| comparison | 10 | 6  |
+| conditional-or-concat | 47 | 19  |
+| css-value | 18 | 11  |
+| default-value | 14 | 10  |
+| element-access-key | 1 | 1  |
+| env-var-or-caps-key | 2 | 1  |
+| error-message | 6 | 5  |
+| event-name | 4 | 2  |
+| i18n-key-untyped | 8 | 2  |
+| jsx-prop | 152 | 44  |
+| jsx-text | 5 | 5  |
+| local-const | 3 | 2  |
+| log-message | 6 | 2  |
+| number | 20 | 8  |
+| object-value | 93 | 25  |
+| other | 4 | 4  |
+| quoted-key | 12 | 4  |
+| raw-colour | 8 | 2  |
+| return-value | 2 | 1  |
+| route-path | 1 | 1  |
+| runtime-value-in-type-file | 43 | 10  |
+| separator | 37 | 27  |
+| type-literal-outside-type-file | 10 | 4  |
 
 ## The root tooling and `e2e/`, which LINT-01 reaches
 

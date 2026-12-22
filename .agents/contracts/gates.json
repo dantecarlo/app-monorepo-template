@@ -242,6 +242,13 @@
       "cost": "seconds"
     },
     {
+      "id": "report:literals:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "report:spec-drift:test",
       "capability": "sdd",
       "stage": "repository",

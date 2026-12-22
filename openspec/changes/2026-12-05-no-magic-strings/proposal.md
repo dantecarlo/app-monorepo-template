@@ -9,13 +9,13 @@ of that is checked. The census in [`census.md`](census.md), re-taken on `main` a
 #108, reads:
 
 - **Strings.** No check reads them, but for colours (`verify:maps` check (C)).
-  [`census.mjs`](census.mjs) counts 4,174 string literals in 823 non-test source files of
+  The T1 census counts 4,174 string literals in 823 non-test source files of
   `apps/*/src` and `packages/*/src`; 864 would be refused. The largest groups: 230 JSX prop
   values (`variant="primary"`), 188 object values, 56 directives, 39 literal types outside a
   `*.type.ts`.
 - **Numbers.** `no-magic-numbers` passes an object value and a `const` initializer, and the
   selector meant to refuse a number in JSX matches nothing (its `[value=/…/]` attribute tests
-  strings only). [`census-family.mjs`](census-family.mjs) counts 32 numbers the family refuses: 17
+  strings only). It counts 32 numbers the family refuses: 17
   in JSX, 12 module-scope constants and 3 object values (`opacity: 0.7`).
 - **Colours.** 8 raw colours sit in constant files, which check (C) exempts: the Google glyph of
   both apps.
