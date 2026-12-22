@@ -23,7 +23,7 @@
 > **Derived from:** `docs/e2e.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-19 at `a39ae08e`
+> **Verified against the code:** 2026-12-21 at `9816f932`
 
 ## Purpose
 
@@ -957,7 +957,7 @@ The web app SHALL answer 403 with an empty body to every request outside `_next/
 `_next/image`, the favicon, `images` and `fonts` when the origin guard reports it untrusted, and
 let it through otherwise.
 
-**Evidence:** `apps/web/src/middleware.ts:8`, `apps/web/src/middleware.ts:14-15`, `apps/web/src/middleware.ts:25-27`, `apps/web/src/lib/origin-guard/originGuard.adapter.ts:4`
+**Evidence:** `apps/web/src/middleware.ts:7`, `apps/web/src/middleware.ts:13-14`, `apps/web/src/middleware.ts:24-26`, `apps/web/src/lib/origin-guard/originGuard.adapter.ts:4`
 
 #### Scenario: the origin secret is right
 

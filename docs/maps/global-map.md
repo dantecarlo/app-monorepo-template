@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/components/ui`, `apps/mobile/src/lib`, `apps/mobile/src/helpers`, `apps/mobile/src/hooks`, `apps/mobile/src/services`, `apps/mobile/src/stores`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-21 at `d9dca861`
+> **Verified against the code:** 2026-12-21 at `442e34df`
 
 > The navigable index of every **shared / global** thing in this monorepo:
 > where it lives, what it's for, and which suffix it carries. Per-screen
@@ -646,7 +646,7 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 | Layer contract | `.agents/contracts/architecture.json` | The layers of every app's `src/`: each folder, what it holds, its block shape, its suffixes, the layers it may import and how far it reaches its own, and the review note G-architecture reads (ADR 0007) |
 | Architecture check | `scripts/verify-architecture.mjs`, `scripts/verify-architecture.test.mjs`, `eslint-local-rules/architecture.detect.mjs` | The contract's shape, every folder and file under each app's `src/`, and the layer blocks of the architecture docs, held to the contract (`pnpm verify:architecture`, `:test`) |
 | Layer imports cases | `eslint-local-rules/layer-imports.cases.mjs` | The cases of `local/layer-imports`, which holds every `@/` import to its layer's row of the matrix, the repository's apps included |
-| Static security check   | `scripts/verify-security-static.mjs`, `scripts/verify-security-static.test.mjs`, `scripts/route-cache.detect.mjs` | The static security posture holds; #46 judges every route handler's cache declaration (`pnpm verify:security`, `:test`) |
+| Static security check   | `scripts/verify-security-static.mjs`, `scripts/verify-security-static.test.mjs`, `scripts/origin-lock.detect.mjs`, `scripts/route-cache.detect.mjs`, `scripts/app-source.mjs` | The static security posture holds; #40 reads the middleware's refusal of an untrusted request, #46 judges every route handler's cache declaration, and both read an app's source through `app-source.mjs` (`pnpm verify:security`, `:test`) |
 | Theme sync check        | `scripts/verify-theme-sync.mjs`, `scripts/verify-theme-sync.test.mjs` | Every generated token output equals its regeneration from the source (`pnpm verify:theme-sync`, `:test`) |
 | MCP docs updater        | `scripts/update-mcp-docs.mjs`, `scripts/update-mcp-docs.test.mjs`, `.agents/contracts/mcp-servers.json` | Refreshes the generated block of `docs/mcp.md` from the npm registry; the only networked command (`pnpm mcp:docs`, `:test`) |
 | MCP docs gate           | `scripts/verify-mcp-docs.mjs`, `scripts/verify-mcp-docs.test.mjs`, `scripts/mcp-docs.detect.mjs` | The block lists the catalog, its shared pins included, plus `.mcp.json`, as the updater wrote it; offline (`pnpm verify:mcp-docs`, `:test`) |
@@ -772,7 +772,7 @@ only — enforced by ESLint and by `node scripts/verify-maps.mjs`.
 
 | Thing                   | Path                                                                                                                                                                                      | What it does                                                                                  |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Desktop preview launcher | `.claude/launch.example.json` | The dev-server entry the Claude desktop app's preview starts; copy it to launch.json beside it, one port per worktree |
+| Desktop preview launcher | `.claude/launch.example.json` | The dev-server entry the Claude desktop app's preview starts for a person; copy it to launch.json beside it, one port per worktree. An agent starts the server from its own shell (`AGENTS.md` § Conventions) |
 | Hook environment helper | `scripts/hook-git-dir.mjs`, `scripts/hook-git-dir.test.mjs` | `withHookGitDir`: runs a suite's flow under a decoy `GIT_DIR` and reports whether the flow wrote to it (`pnpm hook-git-dir:test`) |
 
 <!-- endregion web-next -->

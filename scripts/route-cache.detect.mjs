@@ -18,38 +18,24 @@
 // through the value imports the route reaches inside its own app.
 // ---------------------------------------------------------------------------
 
-import { posix } from 'node:path'
-
 import ts from 'typescript'
+
+import { everyNode, parseSource, resolveInApp } from './app-source.mjs'
 import {
-  ALIAS_PREFIX,
   APP_HANDLER_RE,
   CACHE_HEADER,
   DYNAMIC,
   HEADER_WRITERS,
   HTTP_METHODS,
-  MODULE_SUFFIXES,
   NO_STORE,
   PAGES_API_RE,
   REQUEST_STATE_MODULE,
   ROUTES_DIR,
   ROUTE_HANDLER_FILE_RE,
-  SOURCE_DIR,
   STATIC,
   TEST_PATH_RE
 } from './route-cache.constant.mjs'
 export { ROUTE_HANDLER_FILE_RE } from './route-cache.constant.mjs'
-
-const parse = ({ path, source }) =>
-  ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
-
-const everyNode = ({ node }) => {
-  const children = []
-  ts.forEachChild(node, (child) => {
-    children.push(child)
-  })
-  return [node, ...children.flatMap((child) => everyNode({ node: child }))]
-}
 
 const isExported = ({ statement }) =>
   (ts.getModifiers(statement) ?? []).some(
@@ -180,24 +166,6 @@ const valueSpecifiers = ({ file }) =>
       : []
   })
 
-const resolveInApp = ({ appDir, from, readText, specifier }) => {
-  const bases = [
-    specifier.startsWith(ALIAS_PREFIX)
-      ? posix.join(appDir, SOURCE_DIR, specifier.slice(ALIAS_PREFIX.length))
-      : null,
-    specifier.startsWith('.')
-      ? posix.join(posix.dirname(from), specifier)
-      : null
-  ]
-  const base = bases.find((candidate) => candidate !== null) ?? null
-  if (base === null) return null
-  return (
-    MODULE_SUFFIXES.map((suffix) => `${base}${suffix}`).find(
-      (candidate) => readText({ path: candidate }) !== null
-    ) ?? null
-  )
-}
-
 // The module of the app, the route itself included, through which the route
 // reaches next/headers, or null when it reaches none.
 const requestStateModule = ({ appDir, path, readText }) => {
@@ -206,7 +174,7 @@ const requestStateModule = ({ appDir, path, readText }) => {
     if (seen.has(current)) return null
     seen.add(current)
     const specifiers = valueSpecifiers({
-      file: parse({
+      file: parseSource({
         path: current,
         source: readText({ path: current }) ?? ''
       })
@@ -232,7 +200,7 @@ const requestStateModule = ({ appDir, path, readText }) => {
 export const findRouteCacheGap = ({ appDir, path, readText }) => {
   const source = readText({ path })
   if (source === null) return 'Route handler could not be read'
-  const file = parse({ path, source })
+  const file = parseSource({ path, source })
   const dynamic = declaredDynamic({ file })
 
   if (dynamic === STATIC) {

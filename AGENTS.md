@@ -271,7 +271,9 @@ written, and by review beyond it; what it reads and what it does not:
 ### Every change is architectural — LAW
 
 Applies to every agent that touches this repository, and to every change,
-however small it looks. A one-line fix is still a change to a system.
+however small it looks, a fix and a new build alike. A one-line fix is still a
+change to a system. The owner, on 2026-12-20 (translated from Spanish): "no fix
+or new construction can be local; it has to be architecturally correct".
 
 <!-- region sdd -->
 
@@ -287,7 +289,10 @@ one, so it is reused rather than duplicated (`docs/code-standards.md` §0).
 **Fix the cause, at its altitude.** A change that makes one symptom go away
 while the mechanism behind it stands is not a fix; it is a second defect
 wearing the first one's clothes. Ask what else shares that mechanism, and say
-what the answer was.
+what the answer was. The fix goes where the cause and its owner live, even when
+one file holds all of it, and a new build goes where its owner lives. When that
+does not fit in the change at hand, stop and say what it costs; never patch and
+move on.
 
 **Name the blast radius.** Before editing, state what else reads the thing you
 are changing: other callers, other tests, other agents' branches, the database,
@@ -306,6 +311,25 @@ it touched beyond the diff.
 The cost is real and accepted: this is slower per change. It is the trade the
 enforcement table and the validation gate already make, comprehension bought
 with time.
+
+**Enforced by review.**
+
+### Say it when it is wrong — LAW
+
+Applies to every agent and every reply, to a person or to another session. The
+owner, on 2026-12-20 (translated from Spanish): "if something is not right or
+not correct, tell me; let that stand as a law".
+
+**The problem comes first, before the work.** An agent that sees a mistake, a
+contradiction, a hidden cost or a better way in what it was asked says so in
+plain words, with its evidence and one recommendation. Then the owner decides,
+and the decision is carried out. This is about what was asked: a suggestion for
+other work stays unasked for (§ Conventions, "Concise and not proactive").
+
+**What this forbids**: praising or agreeing with an idea instead of judging it;
+changing a recommendation because the other side leans the other way, with no
+new fact; carrying out something known to be wrong without having said so; and
+burying a problem in a list.
 
 **Enforced by review.**
 
@@ -520,6 +544,13 @@ Every role loads `ticket-flow` first; with no docs/process/ticket-flow.md, run `
   suggestions, option menus or follow-up offers; a memory save only for a durable decision, once
   per finished request; a subagent's report is the answer in the shape its brief asked, without
   narration. Model, effort and lifetime per role: `docs/model-selection.md`.
+- **A development server starts from the agent's own shell** (the owner, 2026-12-20, translated
+  from Spanish: "make a rule that they open it from the terminal"). An agent starts an app's
+  development server in the background, on a free port of its own, and closes it when its run
+  ends. It never starts one through a tool that opens a window for a person to approve, such as
+  the Claude app's preview or its terminal panel: nobody may be there to answer, and the session
+  waits. This is only about how that server starts. Every other permission request stays as it is,
+  and an agent still asks whenever it needs the owner's approval.
 - Conventional commits only. No AI attribution or Co-Authored-By in commits.
 - Domain and application layers must not import framework or vendor SDKs.
 - A package is imported only inside its seam, per `.agents/contracts/dependencies.json` (code-standards §23).
