@@ -28,3 +28,6 @@ export const notAnIntegerError = ({ override }) =>
 // The line each workspace prints before its suite runs.
 export const replayNotice = ({ seed, source, workspace }) =>
   `vitest-sequence: ${workspace} runs shuffled — seed ${seed}, from ${source}. Replay with: ${SEED_ENV_VAR}=${seed} pnpm --filter ${workspace} test — same order within each file; the file order is redrawn every run.`
+
+// The command that prints the checked-out commit's sha.
+export const COMMIT_SHA_COMMAND = 'git rev-parse HEAD'

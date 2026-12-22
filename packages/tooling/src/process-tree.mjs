@@ -12,7 +12,10 @@
 import { execFile, execFileSync } from 'node:child_process'
 import {
   IGNORED_STDIO,
+  KILLER_FORCE_FLAG,
+  KILLER_PID_FLAG,
   KILLER_TIMEOUT_MS,
+  KILLER_TREE_FLAG,
   NO_SIGNAL,
   PERMISSION_DENIED,
   PROCESS_TREE_KILLER,
@@ -54,7 +57,12 @@ export const signalProcessTree = ({
 }) => {
   if (child.pid === undefined) return true
   if (platform === WINDOWS_PLATFORM) {
-    const args = ['/pid', String(child.pid), '/T', '/F']
+    const args = [
+      KILLER_PID_FLAG,
+      String(child.pid),
+      KILLER_TREE_FLAG,
+      KILLER_FORCE_FLAG
+    ]
     if (!wait) {
       execFile(
         PROCESS_TREE_KILLER,

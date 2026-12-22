@@ -22,6 +22,7 @@ import { EMPTY_TEXT } from './text.constant.mjs'
 import {
   COMMIT_SEED_SOURCE,
   COMMIT_SHA,
+  COMMIT_SHA_COMMAND,
   COMMIT_SHA_STDIO,
   HEX_RADIX,
   notACommitShaError,
@@ -62,7 +63,7 @@ export const workspaceName = ({ packageDir }) =>
 
 export const readCommitSha = () => {
   try {
-    return execSync('git rev-parse HEAD', {
+    return execSync(COMMIT_SHA_COMMAND, {
       encoding: TEXT_ENCODING,
       stdio: COMMIT_SHA_STDIO
     }).trim()
