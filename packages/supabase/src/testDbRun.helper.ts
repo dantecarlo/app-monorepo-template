@@ -1,17 +1,15 @@
 import { bundlePgTapFiles } from '#src/pgTapBundle.helper'
 import type { ISqlFile } from '#src/sqlFile.type'
+import { testDbMessage } from '#src/testDbMessage.constant'
 import {
-  ARGUMENT_SEPARATOR,
   DEFAULT_TEST_DB_TARGET,
   EXIT_FAILURE,
   EXIT_SUCCESS,
   LAST_LIST_SEPARATOR,
   LIST_SEPARATOR,
-  SUPABASE_COMMAND,
   SUPABASE_TEST_DB_ARGS,
   TEST_DB_TARGET,
-  TEST_DB_TARGET_FLAG,
-  TEST_DB_TARGET_SETTING
+  TEST_DB_TARGET_FLAG
 } from '#src/testDbRun.constant'
 import type {
   IRunTestDbParams,
@@ -57,13 +55,13 @@ export const runTestDb = ({ dryRun, io }: IRunTestDbParams): number => {
     configured === undefined ? DEFAULT_TEST_DB_TARGET : configured
   if (!isTestDbTarget(target)) {
     io.logError({
-      line: `test:db ran nothing: ${TEST_DB_TARGET_SETTING} is ${JSON.stringify(target)}; it takes ${listTargets()}`
+      line: testDbMessage.unknownTarget({ listed: listTargets(), target })
     })
     return EXIT_FAILURE
   }
   if (target === TEST_DB_TARGET.OFF) {
     io.log({
-      line: `test:db: no database test runs: ${TEST_DB_TARGET_SETTING} is ${target}`
+      line: testDbMessage.noTestRuns({ target })
     })
     return EXIT_SUCCESS
   }
@@ -73,20 +71,20 @@ export const runTestDb = ({ dryRun, io }: IRunTestDbParams): number => {
 
   const dir = io.writeBundle({ files })
   const args = [...SUPABASE_TEST_DB_ARGS, TEST_DB_TARGET_FLAG[target], dir]
-  const command = `${[SUPABASE_COMMAND, ...args].join(ARGUMENT_SEPARATOR)} (target ${target})`
+  const command = testDbMessage.command({ args, target })
   if (dryRun) {
     io.log({
-      line: `test:db: dry run, nothing ran; it would run ${command}, and the bundle stays in ${dir}`
+      line: testDbMessage.dryRun({ command, dir })
     })
     return EXIT_SUCCESS
   }
 
-  io.log({ line: `test:db: ${command}` })
+  io.log({ line: testDbMessage.running({ command }) })
   try {
     const { error, status } = io.runSupabase({ args })
     if (error !== undefined) {
       io.logError({
-        line: `test:db: the Supabase CLI could not start: ${error}`
+        line: testDbMessage.cliCouldNotStart({ error })
       })
       return EXIT_FAILURE
     }

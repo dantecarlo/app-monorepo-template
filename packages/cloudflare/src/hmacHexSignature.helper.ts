@@ -1,6 +1,10 @@
+import { EMPTY_TEXT } from '@app/core'
+
 import {
   HMAC_HASH_ALGORITHM,
+  HMAC_HEX_PAD,
   HMAC_HEX_RADIX,
+  HMAC_KEY_FORMAT,
   HMAC_KEY_USAGE,
   HMAC_SIGN_ALGORITHM
 } from '#src/imageDelivery.constant'
@@ -9,8 +13,8 @@ const textEncoder = new TextEncoder()
 
 const toHex = ({ signature }: { signature: ArrayBuffer }): string =>
   Array.from(new Uint8Array(signature))
-    .map((byte) => byte.toString(HMAC_HEX_RADIX).padStart(2, '0'))
-    .join('')
+    .map((byte) => byte.toString(HMAC_HEX_RADIX).padStart(2, HMAC_HEX_PAD))
+    .join(EMPTY_TEXT)
 
 /**
  * Edge-safe HMAC-SHA256 hex signature.
@@ -29,7 +33,7 @@ export const hmacHexSignature = async ({
   secret: string
 }): Promise<string> => {
   const key = await crypto.subtle.importKey(
-    'raw',
+    HMAC_KEY_FORMAT,
     textEncoder.encode(secret),
     { hash: HMAC_HASH_ALGORITHM, name: HMAC_SIGN_ALGORITHM },
     false,
