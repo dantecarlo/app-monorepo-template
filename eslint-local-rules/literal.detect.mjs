@@ -32,6 +32,7 @@ import {
   ERROR_CONSTRUCTOR,
   EVENT_CALLS,
   FALLBACK_OPERATORS,
+  FONT_LOADER_MODULE,
   HEADER_CALLS,
   HEADER_OBJECTS,
   JSX_SPACE,
@@ -42,6 +43,7 @@ import {
   MODULE_METHODS,
   MODULE_OBJECTS,
   NUMBER_PASSES,
+  OPTION_HOLDERS,
   PLATFORM_VOCABULARY,
   READS_AS_COPY,
   ROLE_ATTRIBUTES,
@@ -49,9 +51,9 @@ import {
   ROUTER_CALLS,
   ROUTER_OBJECT,
   SEPARATOR_TEXT,
-  STYLE_FILE,
   STATIC_FRAMEWORK_EXPORTS,
   STORAGE_CALLS,
+  STYLE_FILE,
   SUBSTITUTION,
   TRANSLATE_FUNCTION,
   TRANSLATION_KEY_PROPERTY,
@@ -67,6 +69,10 @@ import { isRawColor } from './style-positioning.detect.mjs'
 import { isTypeFile } from './type-placement.detect.mjs'
 
 const toPosix = ({ path }) => path.replaceAll('\\', '/')
+
+// Every attribute aria-query lists, whose name a block destructures as a
+// quoted key (LIT-10).
+const ariaAttributes = new Set(aria.keys())
 
 // The aria-* attributes whose value type is a closed vocabulary (LIT-10).
 const closedAriaAttributes = new Set(
@@ -248,6 +254,43 @@ const isStaticFrameworkExport = ({ node, path, program }) => {
     isFrameworkName({ name, path, program })
   )
 }
+
+// LIT-09 — an option of a call of a loader imported from next/font/*, which
+// Next's compiler refuses as anything but a written literal.
+const fontLoaderNames = ({ program }) =>
+  new Set(
+    program.body
+      .filter(
+        (statement) =>
+          statement.type === 'ImportDeclaration' &&
+          FONT_LOADER_MODULE.test(String(statement.source.value))
+      )
+      .flatMap(({ specifiers }) => specifiers.map(({ local }) => local.name))
+  )
+
+const optionCallOf = ({ node }) => {
+  const holder = node.parent
+  if (holder && OPTION_HOLDERS.has(holder.type)) {
+    return holder.type === 'Property' && holder.key === node ? null : optionCallOf({ node: holder })
+  }
+  return holder?.type === 'CallExpression' && holder.arguments.includes(node) ? holder : null
+}
+
+const isFontLoaderOption = ({ node, program }) => {
+  const call = optionCallOf({ node })
+  return (
+    call !== null &&
+    call.callee.type === 'Identifier' &&
+    fontLoaderNames({ program }).has(call.callee.name)
+  )
+}
+
+// LIT-10 — a quoted key naming an attribute aria-query lists.
+const isAriaKey = ({ node, parent, text }) =>
+  parent.type === 'Property' &&
+  parent.key === node &&
+  !parent.computed &&
+  ariaAttributes.has(text)
 
 const isTypeofComparison = ({ parent, stand }) => {
   if (parent.type !== 'BinaryExpression' || !COMPARISON_OPERATORS.has(parent.operator)) {
@@ -489,6 +532,8 @@ export const classifyLiteral = ({
     return null
   }
   if (isStaticFrameworkExport({ node, path, program })) return null
+  if (!isNumber && isFontLoaderOption({ node: stand, program })) return null
+  if (!isNumber && isAriaKey({ node, parent, text })) return null
   if (isTypeFile({ path })) return refused({ kind: LITERAL_KIND.RUNTIME_VALUE_IN_TYPE_FILE })
   if (isNumber) {
     if (NUMBER_PASSES.has(numberOf({ node }))) return null

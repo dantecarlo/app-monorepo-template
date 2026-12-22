@@ -206,6 +206,22 @@ template's main session: "I approve them", for each recommendation below.
   the statement and its scenario are corrected (LIT-20, Q7), and the root tooling's numbers go to
   the follow-up change of C2.
 
+The owner decided the next two, raised at apply, on 2026-12-21 at 23:39 (translated from
+Spanish), relayed by the template's main session: "I approve them".
+
+- **C4 — ARIA attribute names as quoted keys.** A block that forwards ARIA attributes must
+  destructure them as quoted keys (`'aria-controls'`), since `local/no-jsx-spread` refuses
+  `{...aria}`. *Decided:* LIT-10 passes a quoted key that `aria-query` lists as an ARIA attribute;
+  no other quoted key passes.
+- **C5 — The options of a `next/font` loader.** Next's compiler refuses a font loader's options
+  as anything but written literals ("Font loader values must be explicitly written literals.", in
+  Next 16.2.9's compiler). *Decided:* LIT-09 passes the options of a call of a loader, judged by
+  its import from `next/font/*`, not by the callee's name.
+
+A third literal raised at apply, the Turnstile route's `'Cache-Control': 'no-store'`, got no pass:
+check 46 of `verify:security` follows a constant since dantecarlo/app-monorepo-template#123, and
+the header moved to the route's constant file.
+
 ## Out of scope
 
 - **The lint-hardening members** of the same wave: inline disables, JSX spread, strict ES,

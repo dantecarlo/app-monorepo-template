@@ -296,7 +296,10 @@ No rule of the family SHALL apply to a file named `*.test.*` or `*.spec.*`, or t
 comparison with a `typeof` expression, or the initializer of an exported Next.js route segment
 config (`dynamic`, `dynamicParams`, `revalidate`, `fetchCache`, `runtime`, `preferredRegion`,
 `maxDuration`) in a file of the contract's route layer, or of `config` in a root file the
-contract lists (`middleware.ts` in the template, `proxy.ts` where a contract lists it). It SHALL
+contract lists (`middleware.ts` in the template, `proxy.ts` where a contract lists it), or a
+literal inside the options of a call of a loader imported from `next/font/*`, which Next's
+compiler refuses as anything but a written literal: the loader is known by its import, not by
+the callee's name (the owner's answer to C5, proposal § Decided questions). It SHALL
 judge the values of `metadata`, `viewport` and Expo Router's `unstable_settings` as any other:
 harness/lint-rules lets a route file declare them (LINT-06), and none is read statically, so a
 title comes from the catalog and a value from a constant. It follows the recommendation of open
@@ -327,14 +330,26 @@ question Q5.
 - **THEN** the first two pass, and the helper's `config` and the metadata title are reported
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a statically read framework export in its contract file only"
 
+#### Scenario: a font loader's options
+
+- **GIVEN** `localFont({ display: 'swap', src: './fonts/inter.woff2' })` with `localFont` imported
+  from `next/font/local`, and the same call to a `localFont` the file declares itself
+- **WHEN** each file is linted
+- **THEN** the loader's options pass, and the other call's are reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes the options of a call of a next/font loader"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses the options of a call named like a loader that next/font does not export"
+
 ### Requirement: LIT-10 — The closed accessibility vocabulary passes
 
 `local/no-magic-value` SHALL NOT report the literal value of a `role` or `accessibilityRole`
 attribute, or of an `aria-*` attribute whose WAI-ARIA value type, as `aria-query` lists it, is a
 token, a token list, a boolean or a tristate; a branch of a condition and the operand a logical
-expression falls back to are the attribute's value too. A free-text attribute (`aria-label`,
-`aria-valuetext`, `aria-roledescription`, `aria-placeholder`) is copy, judged by LIT-14. It
-follows the recommendation of open question Q1.
+expression falls back to are the attribute's value too. It SHALL NOT report a quoted property key
+that `aria-query` lists as an ARIA attribute, the name a block destructures an attribute it
+forwards under (`{ 'aria-controls': ariaControls }`); any other quoted key it reports. A
+free-text attribute (`aria-label`, `aria-valuetext`, `aria-roledescription`, `aria-placeholder`)
+is copy, judged by LIT-14. It follows the recommendation of open question Q1, and the owner's
+answer to C4 (proposal § Decided questions).
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -353,6 +368,15 @@ follows the recommendation of open question Q1.
 - **THEN** the role and the `aria-live` token pass, and the two icon names are reported
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a role and a token aria attribute a condition chooses"
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses the values a condition chooses for an attribute no vocabulary closes"
+
+#### Scenario: an ARIA attribute name as a quoted key
+
+- **GIVEN** `({ 'aria-controls': ariaControls, 'aria-pressed': ariaPressed })` in a ui block, and
+  `({ 'aria-colour': policy, 'Cache-Control': policy })` in a helper
+- **WHEN** each file is linted
+- **THEN** the block's keys pass, and the helper's two keys are reported as quoted keys
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a quoted key that aria-query lists as an ARIA attribute"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a quoted key aria-query does not list"
 
 ### Requirement: LIT-11 — A token of a closed platform vocabulary passes
 
@@ -699,7 +723,11 @@ repository's contracts, never from text the classifier holds:
   the kind, when it gives one; else the owner the layer contract gives the file: its block's
   folder, a block child's folder, its own folder when its layer allows a constant file, or the
   layer that holds constants only when it does not; a value two or more blocks of one app use goes
-  to that layer too; a literal type goes to the sibling type file;
+  to that layer too; a literal type goes to the sibling type file. In that owner, the file is read
+  from the folder's listing on disk, never by an existence check, which ignores letter case on
+  Windows and not on Linux: the constant file whose name equals `constantFileFor`'s, letter case
+  aside, spelled as on disk; else, only in a block's or a block child's folder, its one constant
+  file; else `constantFileFor`'s name;
 - `local/no-magic-value`, for a file of a package, which no layer contract describes: the constant
   file named after the file, beside it (`<name>.constant.ts`, or `<name>.constant.mjs` beside a
   plain `.mjs` module); a literal type goes to `<name>.type.ts`. Both names come from the functions
@@ -720,6 +748,19 @@ repository's contracts, never from text the classifier holds:
 - **WHEN** the file is linted
 - **THEN** the message names `apps/web/src/services/Items/items.constant.ts`
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "a magic-value report names the owner the layer contract gives"
+
+#### Scenario: the constant file an owner already holds
+
+- **GIVEN** a block holding `items.constant.ts` and `itemsSummary.constant.ts`, a block holding only
+  `toast.constant.ts`, a route entry beside `layout.constant.ts`, and a block holding none
+- **WHEN** a value of `Items.adapter.ts`, of `ToastItem.component.tsx`, of `page.tsx` and of
+  `Toggle.component.tsx` is resolved
+- **THEN** they go to `items.constant.ts`, to `toast.constant.ts`, to `page.constant.ts` and to
+  `Toggle.constant.ts`
+- **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a block with two constant files: the one under the file's name, as spelled on disk"
+- **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a block with one constant file under another name: that one"
+- **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a route entry beside another file's constant file: its own, named after it"
+- **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a block with no constant file: the one named after the file"
 
 #### Scenario: a package's value
 

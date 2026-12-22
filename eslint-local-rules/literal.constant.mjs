@@ -91,6 +91,13 @@ export const JSX_SPACE = ' '
 
 export const ROLE_ATTRIBUTES = new Set(['accessibilityRole', 'role'])
 export const ARIA_PREFIX = 'aria-'
+
+// The modules of Next.js's font loaders, whose call options its compiler reads
+// as written literals only (LIT-09).
+export const FONT_LOADER_MODULE = /^next\/font\//u
+
+// The nodes a literal sits in on its way up to the call it is an option of.
+export const OPTION_HOLDERS = new Set(['ArrayExpression', 'ObjectExpression', 'Property'])
 // The WAI-ARIA value types, as aria-query names them, whose values are a
 // closed vocabulary.
 export const ARIA_CLOSED_TYPES = new Set(['boolean', 'token', 'tokenlist', 'tristate'])

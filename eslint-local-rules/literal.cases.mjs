@@ -321,6 +321,22 @@ export const LITERAL_CASES = {
       name: 'refuses the text of a tagged template',
       path: PATH.HELPER
     }),
+    refused({
+      code: "export const headersOf = ({ policy }) => ({ 'aria-colour': policy, 'Cache-Control': policy })",
+      kinds: [K.QUOTED_KEY, K.QUOTED_KEY],
+      name: 'refuses a quoted key aria-query does not list',
+      path: PATH.HELPER
+    }),
+    refused({
+      code: [
+        'const localFont = ({ display }) => ({ display })',
+        '',
+        "export const inter = localFont({ display: 'swap' })"
+      ].join('\n'),
+      kinds: [K.CSS_VALUE],
+      name: 'refuses the options of a call named like a loader that next/font does not export',
+      path: `${WEB}/app/layout.tsx`
+    }),
 
     // LIT-22 — every report names where its literal goes, from the contracts.
     refused({
@@ -559,6 +575,29 @@ export const LITERAL_CASES = {
       ].join('\n'),
       name: 'passes a role and a token aria attribute a condition chooses',
       path: PATH.UI_COMPONENT
+    }),
+    // LIT-10 — the ARIA attribute names a block destructures, decided 2026-12-21.
+    passed({
+      code: [
+        "export const Trigger = ({ 'aria-controls': ariaControls, 'aria-pressed': ariaPressed }) => (",
+        '  <button aria-controls={ariaControls} aria-pressed={ariaPressed} type="button" />',
+        ')'
+      ].join('\n'),
+      name: 'passes a quoted key that aria-query lists as an ARIA attribute',
+      path: PATH.UI_COMPONENT
+    }),
+
+    // LIT-09 — the options of a next/font loader, decided 2026-12-21.
+    passed({
+      code: [
+        "import localFont from 'next/font/local'",
+        '',
+        "const inter = localFont({ display: 'swap', src: './fonts/inter.woff2', variable: '--font-inter', weight: '400 500' })",
+        '',
+        'export const fontVariables = inter.variable'
+      ].join('\n'),
+      name: 'passes the options of a call of a next/font loader',
+      path: `${WEB}/app/layout.tsx`
     }),
 
     // LIT-11 — a token of a closed platform vocabulary.
