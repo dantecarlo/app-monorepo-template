@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
 import {
-  LOADING_SKELETON_ROUNDED_VARIANTS,
-  LOADING_SKELETON_SHAPE_VARIANTS
+  LOADING_SKELETON_ROUNDED,
+  LOADING_SKELETON_SHAPE
 } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.constant'
 import { loadingSkeletonVariants } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.style'
 import type {
@@ -23,10 +23,10 @@ describe('LoadingSkeleton constants', () => {
     expectTypeOf<ILoadingSkeletonProps['rounded']>().toEqualTypeOf<
       LoadingSkeletonRoundedType | undefined
     >()
-    expect(LOADING_SKELETON_ROUNDED_VARIANTS).toEqual(
+    expect(Object.values(LOADING_SKELETON_ROUNDED)).toEqual(
       Object.keys(loadingSkeletonVariants.variants.rounded)
     )
-    expect(LOADING_SKELETON_SHAPE_VARIANTS).toEqual(
+    expect(Object.values(LOADING_SKELETON_SHAPE)).toEqual(
       Object.keys(loadingSkeletonVariants.variants.shape)
     )
   })

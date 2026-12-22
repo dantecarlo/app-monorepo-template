@@ -9,4 +9,8 @@ export const MODAL_CLOSE_ICON_SIZE = 16
 
 // The option names of the panel's size; the type file derives the props' union
 // from them, and a test holds them to its tv config.
-export const MODAL_SIZE_VARIANTS = ['lg', 'md', 'sm'] as const
+export const MODAL_SIZE = {
+  LG: 'lg',
+  MD: 'md',
+  SM: 'sm'
+} as const

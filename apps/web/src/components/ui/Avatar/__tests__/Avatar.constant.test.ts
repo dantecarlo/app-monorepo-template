@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, test } from 'vitest'
 
 import {
   AVATAR_SIZES,
-  AVATAR_VARIANT_VARIANTS
+  AVATAR_VARIANT
 } from '@/components/ui/Avatar/Avatar.constant'
 import { avatarVariants } from '@/components/ui/Avatar/Avatar.style'
 import type {
@@ -29,7 +29,7 @@ describe('Avatar constants', () => {
     expect(AVATAR_SIZES.map(String)).toEqual(
       Object.keys(avatarVariants.variants.size)
     )
-    expect(AVATAR_VARIANT_VARIANTS).toEqual(
+    expect(Object.values(AVATAR_VARIANT)).toEqual(
       Object.keys(avatarVariants.variants.variant)
     )
   })

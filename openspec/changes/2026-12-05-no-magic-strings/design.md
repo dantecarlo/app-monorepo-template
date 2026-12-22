@@ -118,9 +118,14 @@ the value:
 - **A `ui/` or template block's variant, tone, size or name.** The block's `*.constant.ts`
   declares one `as const` object per variant, its keys ALL_CAPS:
   `export const BUTTON_VARIANT = { GHOST: 'ghost', PRIMARY: 'primary', SECONDARY: 'secondary' } as const`.
-  The list derives from it (`BUTTON_VARIANT_VARIANTS = Object.values(BUTTON_VARIANT)`), so the
-  block's constant test still holds it to its `tv` config. The union goes where
-  code-standards §3.1 places a derived type at apply time. The barrel exports the object, and a
+  The object is the one source: the union derives from it in the type file
+  (`(typeof BUTTON_VARIANT)[keyof typeof BUTTON_VARIANT]`), and the block's constant test, like any
+  loop over the options, reads `Object.values(BUTTON_VARIANT)` where it needs them. The `_VARIANTS`
+  tuples are dropped rather than derived: a list beside the object is a second spelling of the
+  same data, and `local/constant-case` (harness/lint-rules LINT-07) reads a call such as
+  `Object.values(…)` as a run-time value, so a derived list could not keep its ALL_CAPS name
+  without a change to that rule (decided 2026-12-21, as the template's main session relayed it).
+  A numeric list that is no name's values, such as `AVATAR_SIZES`, stays a list. The barrel exports the object, and a
   call site passes `variant={BUTTON_VARIANT.PRIMARY}`. A template re-exports a `ui/` constant it
   passes through, so a screen reads it from the template's barrel (decision 0004).
 - **A value of one screen or one block:** its own `*.constant.ts`.
@@ -140,7 +145,8 @@ the value:
 | Option | For | Against |
 | ------ | --- | ------- |
 | A TypeScript `enum` per variant | Matches §4's `{Name}Enum` | A string enum member is not assignable to its literal type; the `tv` configs and `VariantUnionsType` read literal unions. |
-| **An `as const` object, union and list derived from it** | Literal types survive; one source of truth, as packages/core does | One more export per variant. |
+| **An `as const` object, the union derived from it** | Literal types survive; one source of truth, as packages/core does; no list to keep beside it | A test or a loop reads `Object.values(…)` itself. |
+| The object and a list derived from it (`Object.values`) | The tuples' readers stay as they are | A second spelling of the same data, and LINT-07 refuses the derived list its ALL_CAPS name. |
 | Index the arrays (`BUTTON_VARIANT_VARIANTS[1]`) | No new export | An index says nothing, and LIT-02 refuses it. |
 
 ## Decision 3 — a catalog key lives under the block that owns its text

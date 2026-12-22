@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import { CHIP_VARIANT_VARIANTS } from '@/components/ui/Chip/Chip.constant'
+import { CHIP_VARIANT } from '@/components/ui/Chip/Chip.constant'
 import { chipVariants } from '@/components/ui/Chip/Chip.style'
 import type {
   ChipVariantType,
@@ -16,7 +16,7 @@ describe('Chip constants', () => {
     expectTypeOf<IChipProps['variant']>().toEqualTypeOf<
       ChipVariantType | undefined
     >()
-    expect(CHIP_VARIANT_VARIANTS).toEqual(
+    expect(Object.values(CHIP_VARIANT)).toEqual(
       Object.keys(chipVariants.variants.variant)
     )
   })

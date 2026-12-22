@@ -1,4 +1,5 @@
 export { Modal } from '@/components/ui/Modal/Modal.component'
+export { MODAL_SIZE } from '@/components/ui/Modal/Modal.constant'
 export type { IModalProps } from '@/components/ui/Modal/Modal.type'
 export type { IUseModalDismissParams } from '@/components/ui/Modal/Modal.type'
 export { useModalDismiss } from '@/components/ui/Modal/useModalDismiss.hook'

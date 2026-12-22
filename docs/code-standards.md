@@ -1355,13 +1355,13 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   `View`, `ScrollView`, `Pressable`, `TextInput` and every primitive no block is named after stay
   direct.
 - **A block's public type names no kit type.** Its props are its own: a web block types its
-  variants with unions its `*.constant.ts` declares, one tuple of option names per variant and the
-  union it derives (`BUTTON_SIZE_VARIANTS`, `ButtonSizeType`), as the mobile constants do, never
+  variants with unions its `*.constant.ts` declares, one `as const` object of option names per
+  variant and the union it derives (`BUTTON_SIZE`, `ButtonSizeType`), as the mobile constants do, never
   with the kit's `VariantProps`; the async boundary's fallback takes `IAsyncBoundaryFallbackProps`
   and the status bar `StatusBarStyleType`, which mobile's theme seam `lib/theme` declares beside
   the root theme hook. `VariantUnionsType` of the shared variants helper reads
   the variants a `tv` config takes, and each block's `__tests__/<Block>.constant.test.ts` compares
-  its unions and tuples with it, so typecheck fails when they disagree.
+  its unions and its objects' values with it, so typecheck fails when they disagree.
 - **A different look** is a variant or a prop of a `ui/` block, never a class in the screen.
 
 <!-- region web-next -->
