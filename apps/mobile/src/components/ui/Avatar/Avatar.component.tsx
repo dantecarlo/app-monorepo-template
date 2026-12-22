@@ -2,7 +2,8 @@ import { View } from 'react-native'
 
 import {
   AVATAR_DEFAULT_SIZE,
-  AVATAR_FONT_SIZES
+  AVATAR_FONT_SIZES,
+  AVATAR_VARIANT
 } from '@/components/ui/Avatar/Avatar.constant'
 import {
   AVATAR_BORDER_RADIUS,
@@ -16,7 +17,7 @@ import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 export const Avatar = ({
   initials,
   size = AVATAR_DEFAULT_SIZE,
-  variant = 'neutral'
+  variant = AVATAR_VARIANT.NEUTRAL
 }: IAvatarProps) => {
   const variantColors = useThemedStyles({ styles: avatarVariantColors })
 

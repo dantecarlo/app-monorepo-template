@@ -1,14 +1,10 @@
 import type { ReactNode } from 'react'
 import type { AccessibilityRole, StyleProp, TextStyle } from 'react-native'
 
+import type { TEXT_VARIANT } from '@/components/ui/Text/Text.constant'
+
 export type TextVariantType =
-  | 'amount'
-  | 'amountHero'
-  | 'body'
-  | 'caption'
-  | 'heading'
-  | 'label'
-  | 'title'
+  (typeof TEXT_VARIANT)[keyof typeof TEXT_VARIANT]
 
 export interface ITextProps {
   /** What the text is to assistive technology, such as `header` for a title. */

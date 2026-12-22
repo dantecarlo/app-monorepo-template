@@ -1,7 +1,9 @@
 import { ActivityIndicator, Pressable } from 'react-native'
 
 import {
+  BUTTON_SIZE,
   BUTTON_SPINNER_COLOR,
+  BUTTON_VARIANT,
   PRESS_OPACITY
 } from '@/components/ui/Button/Button.constant'
 import {
@@ -25,8 +27,8 @@ export const Button = ({
   fullWidth = false,
   isLoading = false,
   onPress,
-  size = 'md',
-  variant = 'primary'
+  size = BUTTON_SIZE.MD,
+  variant = BUTTON_VARIANT.PRIMARY
 }: IButtonProps) => {
   const { t } = useAppTranslator()
   const isDisabled = disabled ?? isLoading

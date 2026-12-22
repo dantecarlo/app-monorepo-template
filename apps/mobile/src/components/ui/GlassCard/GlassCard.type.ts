@@ -4,10 +4,10 @@ import type { ColorValue } from 'react-native'
 
 import {
   GLASS_CARD_BORDER_RADIUS,
-  GLASS_CARD_PADDING
+  GLASS_CARD_PADDING_VALUE
 } from '@/components/ui/GlassCard/GlassCard.style'
 
-export type GlassCardPaddingType = keyof typeof GLASS_CARD_PADDING
+export type GlassCardPaddingType = keyof typeof GLASS_CARD_PADDING_VALUE
 
 export type GlassCardRadiusType = keyof typeof GLASS_CARD_BORDER_RADIUS
 

@@ -1,6 +1,9 @@
 import { View } from 'react-native'
 
-import { CHIP_DOT_SIZE_CLASS } from '@/components/ui/Chip/Chip.constant'
+import {
+  CHIP_DOT_SIZE_CLASS,
+  CHIP_VARIANT
+} from '@/components/ui/Chip/Chip.constant'
 import {
   CHIP_BASE_CLASS,
   CHIP_TEXT_BASE_CLASS,
@@ -13,7 +16,7 @@ import { joinClassNames } from '@/helpers/classNames.helper'
 
 export const Chip = ({
   children,
-  variant = 'neutral',
+  variant = CHIP_VARIANT.NEUTRAL,
   withDot
 }: IChipProps) => {
   const containerClass = joinClassNames({
