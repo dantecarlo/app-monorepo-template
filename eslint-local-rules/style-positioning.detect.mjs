@@ -465,10 +465,16 @@ const stringValueOf = ({ node }) => {
     : null
 }
 
-// The raw colours of a source file that is neither a view nor a style file
-// (harness/literals LIT-13): its every string, a template's text included.
-const collectRawColours = ({ program }) =>
+const isInJsxAttribute = ({ node }) =>
+  node.parent ? node.parent.type === 'JSXAttribute' || isInJsxAttribute({ node: node.parent }) : false
+
+// The raw colours of a source file (harness/literals LIT-13): its every
+// string, a template's text included. In a view, a JSX attribute's text is
+// left to the style walk, which judges it by its role: an `href="#add"` is no
+// colour.
+const collectRawColours = ({ program, skipJsxAttributes = false }) =>
   nodesBelow({ node: program })
+    .filter((node) => !(skipJsxAttributes && isInJsxAttribute({ node })))
     .map((node) => ({ node, value: stringValueOf({ node }) }))
     .filter(({ value }) => value !== null && isRawColor({ value }))
     .map(({ node, value }) => ({ kind: 'rawColor', node, value }))
@@ -494,5 +500,13 @@ export const collectTokenValueViolations = ({ kind, program }) => {
     },
     program
   })
-  return violations
+  // LIT-13: a raw colour the file holds outside its styles is refused too,
+  // once: a node its style walk reported is not reported again.
+  const reported = new Set(violations.map(({ node }) => node))
+  return [
+    ...violations,
+    ...collectRawColours({ program, skipJsxAttributes: true }).filter(
+      ({ node }) => !reported.has(node)
+    )
+  ]
 }

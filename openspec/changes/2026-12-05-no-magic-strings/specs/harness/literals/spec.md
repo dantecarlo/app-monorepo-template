@@ -449,6 +449,16 @@ raw colour is this rule's alone (LIT-20).
 - **THEN** the first is reported and the second is not
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a raw colour in any package but the tokens"
 
+#### Scenario: a colour a view holds outside its styles
+
+- **GIVEN** `const ACCENT = '#ff0000'` read by a style in a ui block, and `style={{ color: '#ff0000' }}`
+  in another
+- **WHEN** each file is linted
+- **THEN** each colour is reported once: a view's colour outside its styles is judged too, and a
+  JSX attribute's text, such as an `href="#add"`, is left to the style walk, which reads it by role
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a raw colour a view holds outside its styles, once"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a raw colour in a view style once, not twice"
+
 ### Requirement: LIT-14 — User-facing copy comes from the catalogs
 
 `local/no-ui-literal` SHALL report, at `error`, in every `.tsx` file of an app and in the `.ts`

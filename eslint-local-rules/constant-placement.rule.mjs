@@ -15,20 +15,27 @@ import {
   isTestFile
 } from './constant-rules.detect.mjs'
 
+// The one detector of the rule (harness/literals LIT-29): every module-scope
+// declarator of a constant the rule reports, so a hand-over entry gives the
+// literal family exactly what this rule owns.
+export const placedConstantsOf = ({ path, program }) =>
+  isConstantFile({ path }) || isTestFile({ path })
+    ? []
+    : classifyModule({ program })
+        .constants.filter(({ verdict }) => verdict === VERDICT.CONSTANT)
+        .filter(
+          ({ declarator }) =>
+            !isFrameworkName({ name: declarator.id.name, path, program })
+        )
+        .map(({ declarator }) => declarator)
+
 /** @type {import('eslint').Rule.RuleModule} */
 export const constantPlacement = {
   create(context) {
     const path = context.filename
-    if (isConstantFile({ path }) || isTestFile({ path })) return {}
     return {
       Program: (program) =>
-        classifyModule({ program })
-          .constants.filter(({ verdict }) => verdict === VERDICT.CONSTANT)
-          .filter(
-            ({ declarator }) =>
-              !isFrameworkName({ name: declarator.id.name, path, program })
-          )
-          .forEach(({ declarator }) =>
+        placedConstantsOf({ path, program }).forEach((declarator) =>
             context.report({
               data: {
                 name: declarator.id.name,

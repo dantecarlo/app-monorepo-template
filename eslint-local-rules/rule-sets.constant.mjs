@@ -679,10 +679,34 @@ export const STYLE_PILLAR_OVERRIDE = {
   files: ['apps/*/src/**/*.{ts,tsx}'],
   rules: {
     'local/style-positions-only': 'error',
-    'local/style-token-values': 'error',
     'local/ui-kit-boundary': 'error'
   }
 }
+
+// ---------------------------------------------------------------------------
+// The literal family (harness/literals LIT-19): a value, a raw colour and the
+// copy of every app and package, wired by pattern so an app or a package
+// added later is judged with no change here. Each rule scopes itself: none
+// judges a test, and the token source and a constant file pass their own.
+// ---------------------------------------------------------------------------
+const LITERAL_EXTENSIONS = '{js,jsx,mjs,mts,ts,tsx}'
+
+export const LITERAL_FAMILY_OVERRIDES = [
+  {
+    files: [
+      `apps/*/src/**/*.${LITERAL_EXTENSIONS}`,
+      `packages/*/src/**/*.${LITERAL_EXTENSIONS}`
+    ],
+    rules: {
+      'local/no-magic-value': 'error',
+      'local/style-token-values': 'error'
+    }
+  },
+  {
+    files: [`apps/*/src/**/*.${LITERAL_EXTENSIONS}`],
+    rules: { 'local/no-ui-literal': 'error' }
+  }
+]
 
 export const LOGIC_IN_HOOK_SELECTORS = [
   ...FORBIDDEN_HOOK_CALLEES.map((hook) => ({

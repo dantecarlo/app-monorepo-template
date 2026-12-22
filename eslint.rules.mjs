@@ -1,7 +1,11 @@
 // @ts-check
 
+import { placementHandOver } from './eslint-local-rules/hand-over.detect.mjs'
 import localRules from './eslint-local-rules/index.mjs'
-import { SEAM_EXTENSIONS } from './eslint-local-rules/rule-sets.constant.mjs'
+import {
+  HARDENING_OVERRIDE,
+  SEAM_EXTENSIONS
+} from './eslint-local-rules/rule-sets.constant.mjs'
 export {
   ANALYTICS_PROPERTY_OVERRIDE,
   BASE_RULES,
@@ -14,6 +18,7 @@ export {
   HARDENING_OVERRIDE,
   HARDENING_RULES,
   HOOK_FILE_OVERRIDE,
+  LITERAL_FAMILY_OVERRIDES,
   LOGIC_IN_HOOK_OVERRIDE,
   NO_DYNAMIC_INNER_HTML_OVERRIDE,
   PURE_DOMAIN_ADAPTER_OVERRIDE,
@@ -53,6 +58,14 @@ export {
 // and override lives in ./eslint-local-rules/rule-sets.constant.mjs, under
 // the folder the write guard watches; this module re-exports them and builds
 // the overrides that read a workspace root.
+
+// The hardening rules, with the hand-over entries of the two placement rules
+// they turn on (harness/literals LIT-29): over the same files, each naming the
+// detector its rule exports.
+export const hardeningOverride = () => ({
+  ...HARDENING_OVERRIDE,
+  settings: { literals: { handOver: placementHandOver() } }
+})
 
 export const wrappedImportOverride = ({ workspaceRoot }) => ({
   files: [

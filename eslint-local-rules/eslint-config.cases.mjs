@@ -20,8 +20,12 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 import { ESLint } from 'eslint'
+import tseslint from 'typescript-eslint'
 
 import { createConfig } from '../eslint.config.mjs'
+import { handOverGaps } from './hand-over.detect.mjs'
+import localRules from './index.mjs'
+import { placedConstantsOf } from './constant-placement.rule.mjs'
 import { readFrameworks } from '../scripts/eslint-config.detect.mjs'
 import { withScratchTree } from '../scripts/gate/scratch.mjs'
 
@@ -159,7 +163,7 @@ const FAMILY_CASES = [
       [inFixture({ path: 'helpers/silenced.helper.ts' })]: [
         ['//', 'eslint-disable-next-line func-style'].join(' '),
         'export function silenced() {',
-        "  return 'silenced'",
+        '  return null',
         '}',
         ''
       ].join('\n')
@@ -491,9 +495,142 @@ const registerGateWalkCase = () =>
     assert.doesNotMatch(result.stderr, /notes/iu)
   })
 
+// LIT-19 and LIT-08: the literal family reaches every app and package by
+// pattern, and judges no test.
+const FAMILY = ['local/no-magic-value', 'local/no-ui-literal', 'local/style-token-values']
+const familyFindings = ({ findings }) =>
+  findings.filter((item) => FAMILY.some((rule) => item.endsWith(rule)))
+
+const registerLiteralFamilyCases = () => {
+  test('a new app and a new package inherit the literal rules', async () => {
+    const app = 'apps/fixture/src/components/Inbox/Inbox.component.tsx'
+    const pkg = 'packages/fixture-react/src/components/Swatch.component.tsx'
+    const found = await lintFixture({
+      paths: [app, pkg],
+      texts: {
+        [app]: [
+          "export const ACCENT = '#ff0000'",
+          'export const Inbox = () => <Button variant="primary"><Text>Inbox</Text></Button>'
+        ].join('\n'),
+        [pkg]: [
+          "export const ACCENT = '#ff0000'",
+          'export const Swatch = () => <Button variant="primary" />'
+        ].join('\n')
+      }
+    })
+    assert.deepEqual(
+      [...new Set(familyFindings({ findings: found[app] }))].sort(),
+      [`${ERROR} local/no-magic-value`, `${ERROR} local/no-ui-literal`, `${ERROR} local/style-token-values`]
+    )
+    assert.deepEqual(
+      [...new Set(familyFindings({ findings: found[pkg] }))].sort(),
+      [`${ERROR} local/no-magic-value`, `${ERROR} local/style-token-values`]
+    )
+  })
+
+  test('a test file is not judged by the literal rules', async () => {
+    const path = 'apps/fixture/src/components/Inbox/__tests__/Inbox.component.test.tsx'
+    const found = await lintFixture({
+      paths: [path],
+      texts: {
+        [path]: [
+          "test('shows the inbox', () => {",
+          "  expect(screen.getByText('Inbox')).toHaveStyle({ color: '#ff0000' })",
+          '  expect(fetchItems({ retries: 3 })).toBeDefined()',
+          '})'
+        ].join('\n')
+      }
+    })
+    assert.deepEqual(familyFindings({ findings: found[path] }), [])
+  })
+}
+
+// LIT-29: a planted config, so each case turns the placement rule on exactly
+// where it says, with its hand-over entry over the same files.
+const PLACEMENT = 'local/constant-placement'
+const placementEntry = { detector: placedConstantsOf, rule: PLACEMENT }
+const plantedLinter = ({ placementFiles }) =>
+  new ESLint({
+    cwd: REPO_ROOT,
+    overrideConfig: [
+      {
+        files: ['**/*.{ts,tsx}'],
+        languageOptions: {
+          parser: tseslint.parser,
+          parserOptions: { ecmaFeatures: { jsx: true } }
+        },
+        plugins: { local: localRules },
+        rules: { 'local/no-magic-value': 'error' }
+      },
+      {
+        files: placementFiles,
+        rules: { [PLACEMENT]: 'error' },
+        settings: { literals: { handOver: [placementEntry] } }
+      }
+    ],
+    overrideConfigFile: true
+  })
+
+const plantedFindings = async ({ placementFiles, texts }) =>
+  Object.fromEntries(
+    await Promise.all(
+      Object.entries(texts).map(async ([path, text]) => {
+        const [result] = await plantedLinter({ placementFiles }).lintText(text, {
+          filePath: join(REPO_ROOT, path)
+        })
+        return [path, result.messages.map(finding).sort()]
+      })
+    )
+  )
+
+const registerHandOverCases = () => {
+  test('hands a declaration over only where its placement rule is on', async () => {
+    const screen = 'apps/fixture/src/screens/Feed/Feed.screen.tsx'
+    const helper = 'apps/fixture/src/helpers/prefix.helper.ts'
+    const found = await plantedFindings({
+      placementFiles: ['apps/fixture/src/screens/**'],
+      texts: {
+        [helper]: "const PREFIX = 'ph_'\nexport const prefixed = ({ id }) => PREFIX + id\n",
+        [screen]: "const PREFIX = 'ph_'\nexport const Feed = ({ id }) => <p id={PREFIX + id} />\n"
+      }
+    })
+    assert.deepEqual(found, {
+      [helper]: [`${ERROR} local/no-magic-value`],
+      [screen]: [`${ERROR} ${PLACEMENT}`]
+    })
+  })
+
+  test('a declaration the placement detector exempts falls through to the family', async () => {
+    const route = 'apps/fixture/src/app/items/page.tsx'
+    const helper = 'apps/fixture/src/helpers/value.helper.ts'
+    const found = await plantedFindings({
+      placementFiles: ['apps/fixture/src/**'],
+      texts: {
+        [helper]: "const x = fn({ value: 'a' })\nexport const valueOf = () => x\n",
+        [route]: "export const metadata = { title: 'Items' }\n"
+      }
+    })
+    assert.deepEqual(found, {
+      [helper]: [`${ERROR} local/no-magic-value`],
+      [route]: [`${ERROR} local/no-magic-value`]
+    })
+  })
+
+  test('every block that turns an owner rule on carries its hand-over entry', () => {
+    const planted = [
+      { files: ['src/screens/**'], name: 'screens', rules: { [PLACEMENT]: 'error' }, settings: { literals: { handOver: [placementEntry] } } },
+      { files: ['src/helpers/**'], name: 'helpers', rules: { [PLACEMENT]: 'error' } }
+    ]
+    assert.deepEqual(handOverGaps({ config: planted }), [`helpers: ${PLACEMENT}`])
+    assert.deepEqual(handOverGaps({ config: createConfig({ workspaceRoot: REPO_ROOT }) }), [])
+  })
+}
+
 export const registerEslintConfigCases = () => {
   registerDetectionCases()
   registerFixtureCases()
+  registerLiteralFamilyCases()
+  registerHandOverCases()
   registerTokensCase()
   registerNamingCases()
   registerGateWalkCase()

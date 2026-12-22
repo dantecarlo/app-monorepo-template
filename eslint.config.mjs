@@ -31,8 +31,9 @@ import {
   DATA_ACCESS_OVERRIDES,
   DEPENDENCY_SEAM_OVERRIDE,
   DTS_FILE_OVERRIDE,
-  HARDENING_OVERRIDE,
+  hardeningOverride,
   HOOK_FILE_OVERRIDE,
+  LITERAL_FAMILY_OVERRIDES,
   LOGIC_IN_HOOK_OVERRIDE,
   NO_DYNAMIC_INNER_HTML_OVERRIDE,
   REACT_RULES,
@@ -380,7 +381,7 @@ export const createConfig = ({
     DEPENDENCY_SEAM_OVERRIDE,
     // The hardening rules (harness/lint-rules), over every app, package and
     // the root tooling by pattern.
-    HARDENING_OVERRIDE,
+    hardeningOverride(),
     // The data access layers: services, adapters, ids and seam types.
     ...DATA_ACCESS_OVERRIDES,
     // Every name a wrapper owns inside that wrapper, judged by the ui blocks
@@ -391,6 +392,9 @@ export const createConfig = ({
     // Every dangerouslySetInnerHTML built from literals and constants only,
     // over apps/* and packages/* by pattern.
     NO_DYNAMIC_INNER_HTML_OVERRIDE,
+    // The literal family (harness/literals LIT-19), over the source of every
+    // app and package by pattern.
+    ...LITERAL_FAMILY_OVERRIDES,
     screenTemplatesOverride({ workspaceRoot }),
     // The import matrix of the layer contract, over every app.
     layerImportsOverride({ workspaceRoot }),

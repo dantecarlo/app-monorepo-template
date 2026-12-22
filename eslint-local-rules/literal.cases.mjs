@@ -650,6 +650,21 @@ export const RAW_COLOUR_CASES = {
       kinds: [RAW_COLOR_MESSAGE_ID],
       name: 'refuses a raw colour in any package but the tokens',
       path: 'packages/core/src/utils/scrim.helper.ts'
+    }),
+    refused({
+      code: [
+        "export const ACCENT = '#ff0000'",
+        'export const Swatch = () => <span style={{ color: ACCENT }} />'
+      ].join('\n'),
+      kinds: [RAW_COLOR_MESSAGE_ID],
+      name: 'refuses a raw colour a view holds outside its styles, once',
+      path: PATH.UI_COMPONENT
+    }),
+    refused({
+      code: "export const Dot = () => <span style={{ color: '#ff0000' }} />",
+      kinds: [RAW_COLOR_MESSAGE_ID],
+      name: 'refuses a raw colour in a view style once, not twice',
+      path: PATH.UI_COMPONENT
     })
   ],
   valid: [
