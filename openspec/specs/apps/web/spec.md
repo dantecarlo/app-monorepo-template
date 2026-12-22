@@ -750,7 +750,7 @@ The web app SHALL create the browser Supabase client on first use from `NEXT_PUB
 and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, return that same client afterwards, and throw an error naming
 both variables when either is missing.
 
-**Evidence:** `apps/web/src/lib/supabase/client.adapter.ts:21-44`
+**Evidence:** `apps/web/src/lib/supabase/client.adapter.ts:23-41`, `apps/web/src/lib/supabase/client.constant.ts:2-3`
 
 #### Scenario: the settings are present
 
@@ -1838,7 +1838,7 @@ when it names one, initialising PostHog in `granted` mode with the options it ha
 setting existed. It SHALL throw a configuration error that names the variable and the accepted
 values when, with a key set, the value names anything else, on the server too.
 
-**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:32-41`, `apps/web/src/lib/posthog/resolveConsentMode.helper.ts:11-25`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:49-51`
+**Evidence:** `apps/web/src/lib/posthog/posthogClient.constant.ts:32-41`, `apps/web/src/lib/posthog/resolveConsentMode.helper.ts:11-23`, `apps/web/src/lib/posthog/posthogClient.adapter.ts:49-51`
 
 #### Scenario: no setting
 

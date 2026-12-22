@@ -322,7 +322,7 @@ or not, as its `baseUrl` and the path joined by exactly one slash, or as the pat
 no `baseUrl` is set.
 
 **Evidence:** `packages/core/src/ports/image-delivery/createPublicImageDelivery.helper.ts:15-17`,
-`packages/core/src/ports/image-delivery/createPublicImageDelivery.helper.ts:19-28`
+`packages/core/src/ports/image-delivery/createPublicImageDelivery.helper.ts:10-19`
 
 #### Scenario: no base URL
 
