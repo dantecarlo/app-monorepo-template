@@ -317,7 +317,8 @@ question Q5.
 
 `local/no-magic-value` SHALL NOT report the literal value of a `role` or `accessibilityRole`
 attribute, or of an `aria-*` attribute whose WAI-ARIA value type, as `aria-query` lists it, is a
-token, a token list, a boolean or a tristate. A free-text attribute (`aria-label`,
+token, a token list, a boolean or a tristate; a branch of a condition and the operand a logical
+expression falls back to are the attribute's value too. A free-text attribute (`aria-label`,
 `aria-valuetext`, `aria-roledescription`, `aria-placeholder`) is copy, judged by LIT-14. It
 follows the recommendation of open question Q1.
 
@@ -329,6 +330,15 @@ follows the recommendation of open question Q1.
 - **WHEN** the file is linted
 - **THEN** nothing is reported
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a role and a token aria attribute"
+
+#### Scenario: a token a condition chooses
+
+- **GIVEN** `<div aria-live={isAlert ? 'assertive' : undefined} role={kind ?? 'status'} />` and
+  `<Icon name={open ? 'eye-off' : 'eye'} />`
+- **WHEN** the file is linted
+- **THEN** the role and the `aria-live` token pass, and the two icon names are reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a role and a token aria attribute a condition chooses"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses the values a condition chooses for an attribute no vocabulary closes"
 
 ### Requirement: LIT-11 — A token of a closed platform vocabulary passes
 

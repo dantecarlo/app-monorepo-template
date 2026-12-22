@@ -299,6 +299,12 @@ export const LITERAL_CASES = {
       name: 'refuses a value outside the platform vocabulary under the same name',
       path: PATH.SCREEN_COMPONENT
     }),
+    refused({
+      code: "export const Eye = ({ open }) => <Icon name={open ? 'eye-off' : 'eye'} />",
+      kinds: [K.CONDITIONAL_OR_CONCAT, K.CONDITIONAL_OR_CONCAT],
+      name: 'refuses the values a condition chooses for an attribute no vocabulary closes',
+      path: PATH.UI_COMPONENT
+    }),
 
     // LIT-12 — the empty string is a value like any other (Q6, decided).
     refused({
@@ -484,6 +490,15 @@ export const LITERAL_CASES = {
         ')'
       ].join('\n'),
       name: 'passes a role and a token aria attribute',
+      path: PATH.UI_COMPONENT
+    }),
+    passed({
+      code: [
+        'export const Status = ({ isAlert, kind }) => (',
+        "  <div aria-live={isAlert ? 'assertive' : undefined} role={kind ?? 'status'} />",
+        ')'
+      ].join('\n'),
+      name: 'passes a role and a token aria attribute a condition chooses',
       path: PATH.UI_COMPONENT
     }),
 

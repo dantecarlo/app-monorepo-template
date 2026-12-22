@@ -261,6 +261,16 @@ const attributeOf = ({ parent }) => {
   return holder?.type === 'JSXAttribute' ? holder : null
 }
 
+// The expression a literal is the value of: a branch of a condition, or the
+// operand a logical expression falls back to, gives its value to the whole.
+const valueStandOf = ({ stand }) => {
+  const holder = stand.parent
+  const isBranch =
+    holder?.type === 'ConditionalExpression' && holder.test !== stand
+  const isFallback = holder?.type === 'LogicalExpression' && holder.right === stand
+  return isBranch || isFallback ? valueStandOf({ stand: holder }) : stand
+}
+
 const attributeName = ({ attribute }) =>
   attribute.name.type === 'JSXIdentifier' ? attribute.name.name : null
 
@@ -485,7 +495,8 @@ export const classifyLiteral = ({
   if (text === JSX_SPACE && isJsxChild({ parent })) return null
   if (node.type === 'TemplateLiteral' && templateText({ node }) === '') return null
   if (isTypeofComparison({ parent, stand })) return null
-  const attribute = attributeOf({ parent })
+  // LIT-10, LIT-11: the value of an attribute, a condition's branch included.
+  const attribute = attributeOf({ parent: valueStandOf({ stand }).parent })
   if (attribute && isPlatformToken({ attribute, text })) return null
   if (node.type !== 'JSXText' && isSeparator({ node, text })) {
     return refused({ kind: LITERAL_KIND.SEPARATOR })
