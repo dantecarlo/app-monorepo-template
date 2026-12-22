@@ -538,7 +538,7 @@ the pre-commit hook on staged files.
 
 | Gate                  | Proves                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------- |
-| `verify:security`     | The static security posture holds (`docs/code-standards.md` §18.1); #46 judges every route handler under `apps/web/src/app` and prints how many it judged of the server routes it found. #40 reads the code of the middleware, so a 403 in a comment counts for nothing. `verify:security:test` plants each refusal of #40 and #46 |
+| `verify:security`     | The static security posture holds (`docs/code-standards.md` §18.1); #46 judges every route handler under `apps/web/src/app` and prints how many it judged of the server routes it found. #40, #41 and #42 read the code of the middleware, the next config and every Sentry client, so a word in a comment counts for nothing. `verify:security:test` plants each refusal of #40, #41, #42 and #46 |
 
 <!-- endregion web-next -->
 

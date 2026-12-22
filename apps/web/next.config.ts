@@ -17,8 +17,6 @@ const withNextIntl = createNextIntlPlugin(
   './src/lib/i18n/request.config.ts'
 )
 
-// The header values stay in this file: `verify:security` check 41 reads the
-// required security headers from it.
 const buildHeaders = async () => [
   {
     headers: [
