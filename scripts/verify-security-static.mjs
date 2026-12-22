@@ -11,8 +11,11 @@
 //   Anon keys, DSNs, URLs, site keys, and app env tags are intentionally
 //   public and are not flagged.
 //
-// CHECK 40 — apps/web/src/middleware.ts calls originGuard.assertTrustedOrigin.
-//   This asserts the origin-lock seam is wired (checking header vs CF_ORIGIN_SECRET).
+// CHECK 40 — apps/web/src/middleware.ts answers 403 to a request that
+//   originGuard.assertTrustedOrigin does not trust, before anything else
+//   returns. origin-lock.detect.mjs reads the code: a 403 in a comment counts
+//   for nothing. Not read: the matcher, which says which paths reach the
+//   middleware, nor what the guard itself decides; their unit tests hold both.
 //
 // CHECK 41 — apps/web/next.config.ts declares the minimum required security
 //   headers: X-Frame-Options, X-Content-Type-Options, Referrer-Policy,
@@ -38,6 +41,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import { findOriginLockGaps } from './origin-lock.detect.mjs'
 import { judgeRouteCache } from './route-cache.detect.mjs'
 import {
   REPO_ROOT,
@@ -155,7 +159,7 @@ if (publicSecrets.length === 0) {
 }
 
 // ---------------------------------------------------------------------------
-// CHECK 40 — middleware wires originGuard.assertTrustedOrigin
+// CHECK 40 — the middleware answers 403 to an untrusted request
 // ---------------------------------------------------------------------------
 
 if (!exists({ path: MIDDLEWARE_PATH })) {
@@ -165,38 +169,20 @@ if (!exists({ path: MIDDLEWARE_PATH })) {
     file: MIDDLEWARE_PATH
   })
 } else {
-  const text = readText({ path: MIDDLEWARE_PATH })
-  const hasOriginGuardImport = /originGuard/.test(text)
-  const hasAssertCall = /assertTrustedOrigin/.test(text)
-  const has403Response = /403/.test(text)
-  if (hasOriginGuardImport && hasAssertCall && has403Response) {
+  const originLockGaps = findOriginLockGaps({
+    appDir: WEB_APP_DIR,
+    path: MIDDLEWARE_PATH,
+    readText
+  })
+  originLockGaps.forEach((detail) =>
+    fail({ check: '40', detail, file: MIDDLEWARE_PATH })
+  )
+  if (originLockGaps.length === 0) {
     pass({
       check: '40',
       detail:
-        'middleware.ts wires originGuard.assertTrustedOrigin and returns 403 on failure'
+        'middleware.ts answers 403 to a request originGuard.assertTrustedOrigin does not trust'
     })
-  } else {
-    if (!hasOriginGuardImport) {
-      fail({
-        check: '40',
-        detail: 'Does not import originGuard',
-        file: MIDDLEWARE_PATH
-      })
-    }
-    if (!hasAssertCall) {
-      fail({
-        check: '40',
-        detail: 'Does not call assertTrustedOrigin',
-        file: MIDDLEWARE_PATH
-      })
-    }
-    if (!has403Response) {
-      fail({
-        check: '40',
-        detail: 'Does not return 403 for untrusted requests',
-        file: MIDDLEWARE_PATH
-      })
-    }
   }
 }
 

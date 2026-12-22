@@ -1,10 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
 import { originGuard } from '@/lib/origin-guard/originGuard.adapter'
+import { UNTRUSTED_ORIGIN_STATUS } from '@/lib/origin-guard/originGuard.constant'
 
 export const middleware = (request: NextRequest): NextResponse => {
-  // The status stays in this file: `verify:security` check 40 reads it here.
-  const forbiddenStatus = 403
   const { trusted } = originGuard.assertTrustedOrigin({
     headers: {
       get: ({ name }) => request.headers.get(name)
@@ -12,7 +11,7 @@ export const middleware = (request: NextRequest): NextResponse => {
   })
 
   if (!trusted) {
-    return new NextResponse(null, { status: forbiddenStatus })
+    return new NextResponse(null, { status: UNTRUSTED_ORIGIN_STATUS })
   }
 
   return NextResponse.next()
