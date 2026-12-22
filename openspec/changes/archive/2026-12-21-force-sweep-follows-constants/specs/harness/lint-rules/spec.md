@@ -72,7 +72,7 @@ The sweep reads them from its constant file, `scripts/verify-no-force.constant.m
 holds equal to the LAW's text. That file and the detector carry the gate's name, so the write
 guard asks before either is edited.
 
-**Evidence:** `scripts/verify-no-force.mjs:50-138`, `scripts/verify-no-force.detect.mjs:49-74`, `scripts/verify-no-force.detect.mjs:101-155`, `scripts/verify-no-force.detect.mjs:194-212`, `scripts/verify-no-force.detect.mjs:348-443`, `scripts/verify-no-force.detect.mjs:472-515`, `scripts/verify-no-force.constant.mjs:101-212`, `package.json:94-95`, `.agents/contracts/gates.json:289`, `.agents/contracts/gates.json:296`
+**Evidence:** `scripts/verify-no-force.mjs:50-156`, `scripts/verify-no-force.detect.mjs:44-69`, `scripts/verify-no-force.detect.mjs:96-150`, `scripts/verify-no-force.detect.mjs:189-207`, `scripts/verify-no-force.detect.mjs:218-316`, `scripts/verify-no-force.detect.mjs:319-364`, `scripts/verify-no-force.calls.mjs:46-268`, `scripts/app-source.mjs:67-102`, `scripts/app-source.mjs:145-330`, `scripts/verify-no-force.constant.mjs:106-217`, `package.json:94-95`, `.agents/contracts/gates.json:289`, `.agents/contracts/gates.json:296`
 
 #### Scenario: a CI step, a package script and a shell script
 

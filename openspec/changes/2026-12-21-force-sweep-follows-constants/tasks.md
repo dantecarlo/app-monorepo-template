@@ -1,7 +1,0 @@
-# Tasks: the force sweep follows constants
-
-- [ ] T1 — a name is found in the scope that declares it, and the `#src/` alias of a package resolves, in `scripts/app-source.mjs`, test first · Requirements: LINT-11 · Commit: —
-- [ ] T2 — the sweep follows constants, spreads and conditions in a process call and in an options object, test first; `notCovered` says what stays unread · Requirements: LINT-11 · Commit: —
-- [ ] T3 — the option `force` of the vendored archify named `alwaysHash`, recorded in the lock and pinned by its test · Requirements: LINT-11 · Commit: —
-- [ ] T4 — the row of §21, the gate's row of `docs/harness.md` and the adoption note of `docs/propagation.md` · Requirements: none · Commit: —
-- [ ] T5 — the verify report and the archive · Requirements: none · Commit: —

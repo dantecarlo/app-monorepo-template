@@ -1,6 +1,6 @@
 # Proposal: the force sweep follows constants
 
-> **Status:** open
+> **Status:** archived — 2026-12-21
 
 ## Why
 

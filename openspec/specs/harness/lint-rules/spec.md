@@ -3,7 +3,7 @@
 > **Governs:** `eslint-local-rules/no-inline-directive.rule.mjs`, `eslint-local-rules/no-inline-directive.cases.mjs`, `eslint-local-rules/inline-directive.detect.mjs`, `eslint-local-rules/inline-directive.constant.mjs`, `eslint-local-rules/no-jsx-spread.rule.mjs`, `eslint-local-rules/no-jsx-spread.cases.mjs`, `eslint-local-rules/no-let.rule.mjs`, `eslint-local-rules/no-let.cases.mjs`, `eslint-local-rules/no-loop.rule.mjs`, `eslint-local-rules/no-loop.constant.mjs`, `eslint-local-rules/no-loop.cases.mjs`, `eslint-local-rules/constant-classifier.detect.mjs`, `eslint-local-rules/constant-classifier.constant.mjs`, `eslint-local-rules/constant-rules.detect.mjs`, `eslint-local-rules/constant-rules.constant.mjs`, `eslint-local-rules/constant-rules.cases.mjs`, `eslint-local-rules/constant-placement.rule.mjs`, `eslint-local-rules/constant-case.rule.mjs`, `eslint-local-rules/type-placement.rule.mjs`, `eslint-local-rules/type-placement.detect.mjs`, `eslint-local-rules/type-placement.constant.mjs`, `eslint-local-rules/single-object-params.rule.mjs`, `eslint-local-rules/single-object-params.detect.mjs`, `eslint-local-rules/single-object-params.constant.mjs`, `eslint-local-rules/single-object-params.cases.mjs`, `eslint-local-rules/test-each-title.rule.mjs`, `eslint-local-rules/test-each-title.constant.mjs`, `eslint-local-rules/type-and-title.cases.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/scaffolds.cases.mjs`, `eslint-local-rules/scaffolds.constant.mjs`, `scripts/verify-no-force.mjs`, `scripts/verify-no-force.detect.mjs`, `scripts/verify-no-force.constant.mjs`, `scripts/verify-no-force.test.mjs`
 > **ID prefix:** `LINT`
 > **Derived from:** `docs/code-standards.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-21 at `d9dca861`
+> **Verified against the code:** 2026-12-21 at `1b691ade`
 
 ## Purpose
 
@@ -86,7 +86,7 @@ TypeScript directives.
 
 A comment that names a directive in the middle of its prose is not a directive and passes.
 
-**Evidence:** `eslint.config.mjs:253`, `eslint-local-rules/no-inline-directive.rule.mjs:12-49`, `eslint-local-rules/inline-directive.detect.mjs:12-31`, `eslint-local-rules/inline-directive.constant.mjs:16-52`, `eslint-local-rules/rule-sets.constant.mjs:583`, `scripts/verify-no-force.detect.mjs:424-443`
+**Evidence:** `eslint.config.mjs:253`, `eslint-local-rules/no-inline-directive.rule.mjs:12-49`, `eslint-local-rules/inline-directive.detect.mjs:12-31`, `eslint-local-rules/inline-directive.constant.mjs:16-52`, `eslint-local-rules/rule-sets.constant.mjs:583`, `scripts/verify-no-force.detect.mjs:270-289`
 
 #### Scenario: an ESLint directive
 
@@ -556,11 +556,19 @@ that does what the LAW "A check is never forced or skipped" forbids. It reads:
 - **Shell:** an `|| true` that swallows a failure.
 - **Code:** in JavaScript and TypeScript, a `force: true` property of an object handed to a
   call, a forcing option or `HUSKY: '0'` in an argument list or environment handed to a process
-  call, and a skipped or `todo` test. A command written as a template or a concatenation is read
-  with a plain word for each expression. A test is skipped by its name (`xit`), by `skip`, `todo`,
+  call, and a skipped or `todo` test. A test is skipped by its name (`xit`), by `skip`, `todo`,
   `fixme`, `skipIf` or `runIf` anywhere in the chain it is called through
   (`test.skip.each(rows)`), or by its options.
 - **Directives:** the inline directives of LINT-02, in the files ESLint does not lint.
+
+**A value is read wherever it is kept.** In code, the sweep SHALL follow a name to the constant it
+stands for before it reads a call: one of the file, found in the nearest scope that declares it,
+one another file of the repository exports, through an alias, a package's `exports` or a
+re-export, or a member of an object of either, `Object.freeze` and `as const` included. It reads
+what a spread adds to a list or an object, and both sides of a condition. The finding SHALL stay at
+the call, so a registered exception passes at the file that runs it, wherever its constant is kept.
+A part it cannot follow to its text, such as a parameter or what a function returns, is read as a
+plain word, in a template or a concatenation too, and the gate's `notCovered` names those parts.
 
 **Every tracked file is classified.** Each SHALL be of a kind a reader takes, or of a kind that
 `NOT_READ` of `scripts/verify-no-force.constant.mjs` lists with the reason it holds no command the
@@ -588,7 +596,7 @@ whatever its slashes or drive-letter case, so the absolute path an agent's tools
 same answer as the tree's own run. It lives under `scripts/` and imports the hook's readers: the hook's folder is a
 locked rule path, and the sweep adds nothing there.
 
-The registered exceptions of `AGENTS.md` pass, each only in its own file:
+The registered exceptions of `AGENTS.md` pass, each only in the file whose call it is:
 - `taskkill /T /F` and `taskkill /F /PID` under `scripts/agent-harness/reaper/` and in
   `packages/tooling/src/process-tree.mjs`.
 
@@ -602,7 +610,7 @@ The sweep reads them from its constant file, `scripts/verify-no-force.constant.m
 holds equal to the LAW's text. That file and the detector carry the gate's name, so the write
 guard asks before either is edited.
 
-**Evidence:** `scripts/verify-no-force.mjs:50-138`, `scripts/verify-no-force.detect.mjs:49-74`, `scripts/verify-no-force.detect.mjs:101-155`, `scripts/verify-no-force.detect.mjs:194-212`, `scripts/verify-no-force.detect.mjs:348-443`, `scripts/verify-no-force.detect.mjs:472-515`, `scripts/verify-no-force.constant.mjs:101-212`, `package.json:94-95`, `.agents/contracts/gates.json:289`, `.agents/contracts/gates.json:296`
+**Evidence:** `scripts/verify-no-force.mjs:50-156`, `scripts/verify-no-force.detect.mjs:44-69`, `scripts/verify-no-force.detect.mjs:96-150`, `scripts/verify-no-force.detect.mjs:189-207`, `scripts/verify-no-force.detect.mjs:218-316`, `scripts/verify-no-force.detect.mjs:319-364`, `scripts/verify-no-force.calls.mjs:46-268`, `scripts/app-source.mjs:67-102`, `scripts/app-source.mjs:145-330`, `scripts/verify-no-force.constant.mjs:106-217`, `package.json:94-95`, `.agents/contracts/gates.json:289`, `.agents/contracts/gates.json:296`
 
 #### Scenario: a CI step, a package script and a shell script
 
@@ -639,6 +647,27 @@ guard asks before either is edited.
 - **Test:** `scripts/verify-no-force.test.mjs` › "a skipped test is refused however it is spelled: ${spelling}"
 - **Test:** `scripts/verify-no-force.test.mjs` › "a test switched off by its options is refused: ${why}"
 
+#### Scenario: a force kept in a constant
+
+- **GIVEN** a process call, a call that takes options and a test, each with its force or skip kept
+  in a constant: of the file, of another file, imported whole, through the package alias, under
+  another name from a package; a whole list, a list spread into it, a member of an object, frozen
+  or not; the program with its option, a shell string, a part of a template; one side of a
+  condition; a name two functions declare; and an options object, one spread into it, or an
+  environment
+- **WHEN** the sweep runs on each
+- **THEN** it names each one, at the call
+- **Test:** `scripts/verify-no-force.test.mjs` › "a force kept in a constant is refused: ${why}"
+
+#### Scenario: a constant that forces nothing
+
+- **GIVEN** a constant with no force in a process call, a force no command takes, and a parameter
+  that has the name of a constant with one; and constants that name each other, beside a force
+- **WHEN** the sweep runs on each
+- **THEN** the first file passes, and the second ends its search and names the one force
+- **Test:** `scripts/verify-no-force.test.mjs` › "a constant with no force, one no command takes and a parameter of the same name pass"
+- **Test:** `scripts/verify-no-force.test.mjs` › "constants that name each other end the search, and the rest of the file is read"
+
 #### Scenario: a JSON file
 
 - **GIVEN** a `package.json` that does not parse, and a config whose comments and trailing commas
@@ -656,6 +685,7 @@ guard asks before either is edited.
 - **THEN** it names only the second, and its exception list equals the registered exceptions of
   `AGENTS.md`
 - **Test:** `scripts/verify-no-force.test.mjs` › "the registered exceptions pass only where AGENTS.md registers them"
+- **Test:** `scripts/verify-no-force.test.mjs` › "a registered exception passes at its call, wherever its constant is kept"
 
 #### Scenario: where a finding is
 
@@ -736,7 +766,7 @@ of finding. The `arch` skill SHALL point to every such section.
 before the full gate: `pnpm exec eslint <path>` from the repository root, and
 `pnpm verify:no-force --path <path>` for the sweep (LINT-11).
 
-**Evidence:** `eslint-local-rules/hardening.cases.mjs:87-160`, `docs/code-standards.md:1071-1072`, `.claude/skills/arch/SKILL.md:298-304`
+**Evidence:** `eslint-local-rules/hardening.cases.mjs:87-160`, `docs/code-standards.md:1076-1077`, `.claude/skills/arch/SKILL.md:298-304`
 
 #### Scenario: a message names the fix and where it goes
 
