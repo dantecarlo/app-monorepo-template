@@ -141,6 +141,7 @@ const routeCase = ({ expected, files, name }) => ({
 })
 
 const MIDDLEWARE_PATH = 'apps/web/src/middleware.ts'
+const PROXY_PATH = 'apps/web/src/proxy.ts'
 const STATUS_PATH = 'apps/web/src/lib/origin-guard/originGuard.constant.ts'
 
 const WIRED_MIDDLEWARE = `import { NextResponse } from 'next/server'
@@ -156,18 +157,24 @@ export const middleware = (request) => {
 
 // The wired middleware with each `[from, to]` of `edits` applied, and the
 // other files of the app it may import.
-const originCase = ({ edits = [], expected, files = {}, name }) => ({
+const originCase = ({
+  edits = [],
+  expected,
+  files = {},
+  name,
+  path: entryPath = MIDDLEWARE_PATH
+}) => ({
   context: () => {
     const tree = {
       ...files,
-      [MIDDLEWARE_PATH]: edits.reduce((text, [from, to]) => {
+      [entryPath]: edits.reduce((text, [from, to]) => {
         assert.ok(text.includes(from), `${name}: no ${from}`)
         return text.replace(from, () => to)
       }, WIRED_MIDDLEWARE)
     }
     return {
       appDir: APP_DIR,
-      originLock: MIDDLEWARE_PATH,
+      originLock: entryPath,
       readText: ({ path }) => tree[path] ?? null
     }
   },
@@ -201,7 +208,25 @@ export const cases = [
   originCase({
     edits: [['export const middleware', 'export const proxy']],
     expected: 0,
-    name: 'reads the entry by the name proxy too'
+    name: 'reads the entry of a proxy.ts, which Next.js runs by that name',
+    path: PROXY_PATH
+  }),
+  originCase({
+    edits: [['export const middleware', 'export const proxy']],
+    expected: 1,
+    name: 'fires on a guarded function Next.js does not run from this file'
+  }),
+  originCase({
+    edits: [
+      ['export const middleware', 'export default () => NextResponse.next()\nexport const middleware']
+    ],
+    expected: 0,
+    name: 'reads the named entry, which Next.js runs before a default export'
+  }),
+  originCase({
+    edits: [['const { trusted } =', 'const { trusted = true } =']],
+    expected: 1,
+    name: 'fires on an answer with a default, trusted when the guard says nothing'
   }),
   originCase({
     edits: [

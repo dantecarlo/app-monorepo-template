@@ -10,11 +10,12 @@
 // names the shape it reads.
 // ---------------------------------------------------------------------------
 
+import { posix } from 'node:path'
+
 import ts from 'typescript'
 
 import { everyNode, parseSource, resolveInApp } from './app-source.mjs'
 import {
-  ENTRY_NAMES,
   FORBIDDEN_STATUS,
   GUARD_CALL,
   GUARD_NAME,
@@ -57,7 +58,8 @@ const isExported = ({ statement }) =>
 
 // What a `const` that keeps the guard's answer is read by afterwards:
 // `const { trusted } = …`, renamed or not, or `const origin = …`, read as
-// `origin.trusted`. Null for any other statement.
+// `origin.trusted`. Null for any other statement, and for an answer with a
+// default, which would trust a request the guard says nothing about.
 const trustedNameOf = ({ statement }) => {
   const declaration = declarationsOf({ statement }).find(
     ({ initializer }) =>
@@ -70,7 +72,8 @@ const trustedNameOf = ({ statement }) => {
   const element = [...declaration.name.elements].find(
     (entry) =>
       ts.isBindingElement(entry) &&
-      (entry.propertyName ?? entry.name).getText() === TRUSTED_KEY
+      (entry.propertyName ?? entry.name).getText() === TRUSTED_KEY &&
+      entry.initializer === undefined
   )
   return element?.name.getText() ?? null
 }
@@ -187,11 +190,14 @@ const refuses = ({ appDir, branch, file, readText }) => {
   )
 }
 
+// The statements of the function Next.js runs: the export named after its
+// file, `middleware` in middleware.ts and `proxy` in proxy.ts.
 const entryStatementsOf = ({ file }) => {
+  const entry = posix.parse(file.fileName).name
   const body = file.statements
     .filter((statement) => isExported({ statement }))
     .flatMap((statement) => declarationsOf({ statement }))
-    .find(({ name }) => ENTRY_NAMES.includes(name.getText()))?.initializer?.body
+    .find(({ name }) => name.getText() === entry)?.initializer?.body
   return body !== undefined && ts.isBlock(body) ? [...body.statements] : []
 }
 

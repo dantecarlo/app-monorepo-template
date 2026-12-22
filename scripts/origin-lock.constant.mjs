@@ -8,9 +8,6 @@ export const STATUS_KEY = 'status'
 
 export const FORBIDDEN_STATUS = 403
 
-// The function Next.js runs before a request, by the names it has had.
-export const ENTRY_NAMES = ['middleware', 'proxy']
-
 export const RESPONSE_CLASSES = ['NextResponse', 'Response']
 
 export const ORIGIN_LOCK_GAP = Object.freeze({
