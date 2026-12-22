@@ -24,7 +24,7 @@ const HTTP_METHODS = [
 ]
 
 // Next's route segment config.
-const SEGMENT_CONFIG = [
+export const SEGMENT_CONFIG = [
   'dynamic',
   'dynamicParams',
   'experimental_ppr',

@@ -29,6 +29,8 @@ import { noInlineDirective } from './no-inline-directive.rule.mjs'
 import { noJsxSpread } from './no-jsx-spread.rule.mjs'
 import { noLet } from './no-let.rule.mjs'
 import { noLoop } from './no-loop.rule.mjs'
+import { noMagicValue } from './no-magic-value.rule.mjs'
+import { noUiLiteral } from './no-ui-literal.rule.mjs'
 import { singleObjectParams } from './single-object-params.rule.mjs'
 import { testEachTitle } from './test-each-title.rule.mjs'
 import { typePlacement } from './type-placement.rule.mjs'
@@ -41,7 +43,7 @@ import {
   positionsOnlyScope,
   STYLE_ALLOWLIST_FILE,
   STYLE_RULE,
-  tokenValuesScope
+  tokenValuesWideScope
 } from './style-positioning.detect.mjs'
 import { isOutsideUiKit, isUiKitSource } from './ui-kit.detect.mjs'
 import {
@@ -651,7 +653,8 @@ const styleRule = ({ collect, meta, rule, scopeOf }) => {
   const built = {
     create(context) {
       const scope = scopeOf({
-        filename: context.filename ?? context.getFilename()
+        filename: context.filename ?? context.getFilename(),
+        settings: context.settings
       })
       if (!scope) return {}
       if (
@@ -716,7 +719,7 @@ const styleTokenValues = styleRule({
     type: 'problem'
   },
   rule: STYLE_RULE.TOKEN_VALUES,
-  scopeOf: tokenValuesScope
+  scopeOf: tokenValuesWideScope
 })
 
 // ---------------------------------------------------------------------------
@@ -1438,6 +1441,8 @@ const plugin = {
     'no-analytics-pii-property': noAnalyticsPiiProperty,
     'no-dynamic-inner-html': noDynamicInnerHtml,
     'no-inline-tailwind-classname': noInlineTailwindClassname,
+    'no-magic-value': noMagicValue,
+    'no-ui-literal': noUiLiteral,
     'no-empty-id-fallback': noEmptyIdFallback,
     'no-inline-directive': noInlineDirective,
     'no-jsx-spread': noJsxSpread,

@@ -281,13 +281,20 @@ export const COLOR_ATTRIBUTE_RE = /(^colors?$|Color$|^fill$|^stroke$)/
 
 export const APP_SOURCE_RE = /(?:^|\/)(apps\/[^/]+\/src\/.+)$/
 
+// The source of an app or a package (harness/literals LIT-13).
+export const WORKSPACE_SOURCE_RE = /(?:^|\/)((?:apps|packages)\/[^/]+\/src\/.+)$/u
+
 export const TEST_PATH_RE =
   /(?:^|\/)(?:__tests__|__mocks__)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|^apps\/[^/]+\/src\/test\//
 
 export const COMPONENT_BLOCK_RE =
   /^apps\/[^/]+\/src\/(?:components\/ui\/|screens\/[^/]+\/components\/)/
 
-export const FILE_KIND = Object.freeze({ STYLE: 'style', VIEW: 'view' })
+export const FILE_KIND = Object.freeze({
+  SOURCE: 'source',
+  STYLE: 'style',
+  VIEW: 'view'
+})
 
 // The exemption list both rules read, at the repository root. An entry is
 // `{ path, rule, reason }`: it exempts one file from one rule, and says why

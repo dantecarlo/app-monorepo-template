@@ -42,6 +42,7 @@ import { registerNoLetCases } from './no-let.cases.mjs'
 import { registerNoLoopCases } from './no-loop.cases.mjs'
 import { registerConstantRulesCases } from './constant-rules.cases.mjs'
 import { registerHardeningCases } from './hardening.cases.mjs'
+import { registerLiteralCases } from './literal.cases.mjs'
 import { registerLiteralsContractCases } from './literals-contract.cases.mjs'
 import { registerScaffoldCases } from './scaffolds.cases.mjs'
 import { registerTypeAndTitleCases } from './type-and-title.cases.mjs'
@@ -1039,3 +1040,4 @@ registerNoJsxSpreadCases()
 registerHardeningCases()
 registerScaffoldCases()
 registerLiteralsContractCases()
+registerLiteralCases()
