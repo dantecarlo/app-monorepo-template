@@ -80,16 +80,18 @@ The owner approved this proposal:
   literal and are pinned by a test, and kind-detection sets, which only choose a refused
   literal's kind; no rule takes an option (LIT-18).
 - **The agent's path** (`design.md` Decision 4): every report names its fix (LIT-22); a fix is
-  offered where it cannot change meaning (LIT-23); `pnpm verify:snippets` holds the eight
-  scaffolding skills to the rules (LIT-24) and §7's WRONG and RIGHT recipe of every kind
-  (LIT-25); one file can be checked alone (LIT-26). Each is its own task, per rule.
+  offered where it cannot change meaning (LIT-23); the golden test of the scaffolding skills
+  (LIT-24) and the recipe test (LIT-25) that harness/lint-rules built hold the family's rules too;
+  one file is checked alone with the command LINT-12 documents (LIT-26). Each is its own task,
+  per rule, and none adds a second gate for what #114 already checks.
 - **The classifier first.** It is built and proven before any value moves, and
   `scripts/report-literals.mjs` (`pnpm report:literals`) on it judges every area of the backlog,
-  so one tool decides what moves and what the rules refuse (LIT-21).
+  so one tool decides what moves and what the rules refuse (LIT-21). The census scripts of this
+  folder move into it, and their copies here go.
 - **The values move, area by area**, each to the destination the contracts give: one `as const`
-  object per `ui` variant (`design.md` Decision 2); the six type-file const objects into constant
-  files, their derived types where code-standards §3.1 places them; the Google glyph colours and
-  the pressed opacity into tokens.
+  object per `ui` variant (`design.md` Decision 2), and the Google glyph colours and the pressed
+  opacity into tokens. #114 already moved the six type-file const objects, the module constants
+  and the Items sample data (`census.md` § What #114 moved).
 - **The docs.** `docs/code-standards.md` §7 and §15.1 are rewritten, with their §20 and §21 rows,
   the lint and `verify:maps` lines of `docs/harness.md`, and `docs/maps/global-map.md`.
 
@@ -169,8 +171,8 @@ changes before apply.
 
 **Also needs the owner's yes**, as changes to existing checks: the core `no-magic-numbers` and its
 twin leave the source globs (Q7); the dead JSX number selector, `verify:maps` checks (B) and (C)
-and `local/no-inline-tailwind-classname` retire; `local/style-token-values` widens; `pnpm
-verify:snippets` joins the validation gate; `.agents/contracts/literals.json` is added; and LINT-06
+and `local/no-inline-tailwind-classname` retire; `local/style-token-values` widens;
+`.agents/contracts/literals.json` is added; and LINT-06
 of harness/lint-rules changes so `local/constant-placement` leaves a colour or copy constant to
 its content rule (LIT-20).
 
@@ -202,8 +204,6 @@ with this list, and never before.
 - `scripts/verify-maps.test.mjs`
 - `scripts/verify-i18n-keys.mjs`
 - `scripts/verify-i18n-keys.test.mjs`
-- `scripts/verify-snippets.mjs`
-- `scripts/verify-snippets.test.mjs`
 - `.agents/contracts/gates.json`
 - `.agents/contracts/dependencies.json`
 - `.agents/contracts/literals.json`
@@ -211,6 +211,7 @@ with this list, and never before.
 - `.claude/skills/component/SKILL.md`
 - `.claude/skills/feature/SKILL.md`
 - `.claude/skills/lib/SKILL.md`
+- `.claude/skills/mock/SKILL.md`
 - `.claude/skills/modify/SKILL.md`
 - `.claude/skills/screen/SKILL.md`
 - `.claude/skills/service/SKILL.md`
@@ -220,18 +221,21 @@ with this list, and never before.
 
 ## Sequencing
 
-Nothing is built before the owner approves this proposal. dantecarlo/app-monorepo-template#108
-merged at `e0bcac43`, and this branch carries it. The apply also waits for
-dantecarlo/app-monorepo-template#114, lint-hardening, to merge:
+The owner approved this proposal on 2026-12-13. dantecarlo/app-monorepo-template#108 and
+dantecarlo/app-monorepo-template#114, lint-hardening, have merged into this branch (`main` at
+`d70f308d`):
 
-- CORE-27 and CORE-29 place each derived type where its type-placement ruling puts it;
+- #114 already moved the type files' const objects, which CORE-27 and CORE-29 now state, so this
+  change no longer modifies packages/core;
 - LIT-20 leaves module-scope constants and type declarations to its `local/constant-placement`
   and `local/type-placement`, where they are on;
-- once #114 archives harness/lint-rules, this change gains the delta of LINT-06 that has
+- this change adds the delta of LINT-06, now a living requirement, that has
   `local/constant-placement` leave a colour or copy constant to its content rule (T20).
 
-T1 re-runs both censuses on the merged tree; the classifier and the report are built next, and
-every area moves after them. The sequel change of Q9 follows this one's archive.
+dantecarlo/app-monorepo-template#120 moves the middleware's status into its constant file and
+teaches `verify:security` check 40 to follow it; this branch merges it before T17. T1 re-ran both
+censuses on the merged tree; the classifier and the report are built next, and every area moves
+after them. The sequel change of Q9 follows this one's archive.
 
 ## Amendments
 
@@ -251,10 +255,15 @@ repository forbids a force push:
   LIT-14 reports; a hand-over follows its rule's wiring (LIT-29); the reader's questions are fixed
   (LIT-28); every repository path moves into the literals contract (LIT-27); the copy suggestion
   is dropped (LIT-23); LIT-18 names its two kinds of set.
-- The commit after `65da887b`: the third check. A hand-over takes only what its rule's own
+- `a4e36435`, `482ba504`: the third check. A hand-over takes only what its rule's own
   detector reports, so its exemptions fall through (LIT-20, LIT-29), with a config case for the
   entries; Certifipago's type placement scope is stated; the messages read the token source and
   the translator hook from the literals contract; a package file gets its destination (LIT-22).
+- `433168c6` and the commits after it: the apply's start. T1 re-took the census after #114, and
+  the proposal drops what #114 already did (the packages/core delta, the type files' const
+  objects, the Items sample data) and reuses what it built (the golden test, the recipe test, the
+  one-file check, `constantFileFor` and `typeFileFor`) instead of a second spelling; LIT-07 reads
+  the key of the one object `t` takes.
 
 The merge commits bring `main` in and change nothing of the proposal.
 
@@ -303,7 +312,8 @@ first):
 - **TASK-i18n-keys-mirror-owner:** `scripts/verify-i18n-keys.mjs`, `scripts/i18n-move-key.mjs`
   and the §15.1 hierarchy, with roots read from its contract. Its ADR 0002 amendment and its own
   key moves stay its own.
-- **All four:** `scripts/verify-snippets.mjs`, the §7 recipes and the skills' snippets.
+- **All four:** the family's checks in the golden test and the recipe test of harness/lint-rules,
+  the §7 recipes and the skills' fences.
 - **Certifipago's own steps:** run `pnpm report:literals` for its backlog, move its values area by
   area, and turn each rule on only when its count is 0. There is no allowlist to freeze a backlog
   in (code-standards §20). Its answers to Q1 to Q9 follow the template's.
@@ -313,6 +323,4 @@ The Template → Certifipago parity row in `docs/INIT_AND_HARNESS_PLAN.md` recor
 ## Affected specs
 
 - `openspec/specs/harness/literals/spec.md` (new, prefix `LIT`): added LIT-01 to LIT-29
-- harness/lint-rules (living once #114 archives it): modified LINT-06, its delta added by T20
-- `openspec/specs/packages/core/spec.md`: modified CORE-27, CORE-29 (their value tests follow the
-  constants into `*.constant.test.ts`)
+- `openspec/specs/harness/lint-rules/spec.md`: modified LINT-06, its delta added by T20

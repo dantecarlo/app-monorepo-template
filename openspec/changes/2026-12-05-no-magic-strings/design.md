@@ -47,7 +47,7 @@ or a literal over only in the files where it is on, and only what it reports the
   function. So a hand-over can be neither looser nor stricter than its rule. What the rule
   exempts falls through to the family: Certifipago's placement rule passes `metadata`, `config`,
   `viewport` and `unstable_settings` by name and does not call a call's result a constant, so
-  `{ title: 'Items' }` in `metadata` and `'a'` in `fn('a')` stay the family's; its route rule
+  `{ title: 'Items' }` in `metadata` and `'a'` in `fn({ value: 'a' })` stay the family's; its route rule
   matches with one function over both route sources, the mobile regex and the web set, reads only
   a template literal's first quasi and exempts `*_ROUTE_PREFIX` declarations, and the detector
   its adoption exports wraps those three, so each choice carries over unchanged. A pattern copied into the entry, the option this replaced, would drift from the rule
@@ -83,7 +83,7 @@ How each allowed context is read, with no type information:
 | ------- | --------- |
 | Module specifier (LIT-03) | The parent node: an import or export source, `ImportExpression`, `TSImportType`, `TSModuleDeclaration`; or the first argument of `require`, `vi.mock`, `vi.doMock` or `vi.importActual`. |
 | Constant, type, style and token file (LIT-04 to LIT-06) | The file name's suffix, or the literals contract's token source. A type file passes only a literal under a `TS*Type` node. |
-| Translation key (LIT-07) | ESLint's scope manager resolves `t` to a destructuring or member of the value a call returns, where the callee is imported from a specifier that starts with the literals contract's translator seam. `local/dependency-seam` keeps the i18n runtimes inside that seam. |
+| Translation key (LIT-07) | The value of the `key` property of the one object a call to `t` takes (`ITranslateParams`); ESLint's scope manager resolves `t` to a destructuring or member of the value a call returns, where the callee is imported from a specifier that starts with the literals contract's translator seam. `local/dependency-seam` keeps the i18n runtimes inside that seam. |
 | Statically read literal (LIT-09) | `ExpressionStatement.directive`; a `BinaryExpression` with a `typeof` operand; an exported `const` of the seven segment config names in a file of the contract's free route layer, or `config` in a root file the contract's `rootFiles` lists. `metadata`, `viewport` and `unstable_settings` are not on the list: Next.js and Expo Router evaluate them, so their values can be constants and copy can come from the catalog. |
 | Accessibility vocabulary (LIT-10) | The `JSXAttribute` name, and for `aria-*` the value type `aria-query` declares. `aria-query` becomes a root devDependency at the version `eslint-plugin-jsx-a11y` resolves, registered in `.agents/contracts/dependencies.json`. |
 | Platform vocabulary (LIT-11) | The attribute name and its value against the token list of that attribute: the HTML spec's for `type`, `autoComplete`, `inputMode`, `enterKeyHint`, `target` and `rel`, React Native's for `keyboardType`, `autoCapitalize`, `textContentType` and `returnKeyType`. A value outside the list is refused under any name, so `<Chip type="warning" />` is not passed by the name alone. Certifipago's user-flow analyzer reads `type="submit"` as a literal, which this pass keeps. |
@@ -128,8 +128,8 @@ the value:
   store):** the contract's layer that holds constants only (`constants` in the template).
 - **A kind the literals contract gives a home:** that file (route paths:
   `lib/routing/routes.constant.ts`).
-- **A domain's codes, keys and sample data:** its service block's `*.constant.ts`. The Items
-  sample data moves from `itemsSource.helper.ts` into `itemsSource.constant.ts`.
+- **A domain's codes, keys and sample data:** its service block's `*.constant.ts`, where #114
+  already moved the Items sample data.
 - **A vendor's own string:** the seam that wraps the vendor, typed by the vendor's type
   (`satisfies`).
 - **A visual value (a colour, an opacity):** a token of `packages/tokens`, read in the block's
@@ -213,21 +213,25 @@ should say what to do. Five pieces, each with a test (LIT-22 to LIT-26):
    `APP_NAME` included, so neither gets a fix. Keys get a codemod,
    `scripts/i18n-move-key.mjs`, because a move is mechanical and typecheck proves every call site
    after it.
-3. **The scaffolds write compliant code.** `scripts/verify-snippets.mjs` lints every TypeScript
-   block of the eight scaffolding skills that follows a heading naming a file, its placeholders
-   filled (`{Name}` → `Sample`), at that path in a fixture app. A skill that drifts into a
-   literal fails `pnpm validate`, so the skill cannot teach what the rule refuses.
-4. **A recipe per kind.** §7 holds a `// WRONG — <kind>` and a `// RIGHT — <kind>` block for every
-   refused kind, and the same script proves the WRONG one is reported with that kind and the
-   RIGHT one is clean. The `arch` skill points there.
-5. **One file at a time.** `pnpm exec eslint <file>` is the check an agent runs after writing a
-   file; LIT-26 holds it to the whole run. The keys gate takes `--file`.
+3. **The scaffolds write compliant code.** harness/lint-rules already lints every TypeScript fence
+   of the nine scaffolding skills, each placed by the path comment on its first line and its
+   placeholders filled, as that file of the fixture app (LINT-13,
+   `eslint-local-rules/scaffolds.cases.mjs`). The family's rules join that golden test, so a skill
+   that drifts into a literal fails it, and no second snippet gate exists.
+4. **A recipe per kind.** Each rule's `meta.docs.url` names its section, which holds a `❌ wrong`
+   and a `✅ correct` fence per kind, and harness/lint-rules' recipe test already holds every rule
+   to that (LINT-12, `eslint-local-rules/hardening.cases.mjs`). The family's rules join it, with
+   one check more: the wrong fence is reported with its kind and the correct one is clean. The
+   `arch` skill points to each section.
+5. **One file at a time.** `pnpm exec eslint <path>` is the one-file check LINT-12 already
+   documents; LIT-26 holds it to the whole run, the family included. The keys gate takes `--file`.
 
 | Option | For | Against |
 | ------ | --- | ------- |
 | Autofix every literal into a generated constant | No manual step | The name would be generated (`STRING_1`), which is the magic value again under another spelling. |
 | **Suggest only an existing constant; codemod only key moves** | Every fix means what the source meant | An agent still names a new constant itself, guided by the message and the recipe. |
 | Golden files beside each skill | Simple to lint | A second copy of the snippet, which drifts from the skill text; linting the skill's own blocks cannot drift. |
+| A snippet gate of the family's own (`verify:snippets`, the option this change first proposed) | Owns its kind check | A second spelling of LINT-13's golden test and LINT-12's recipe test, which #114 built first. |
 
 ## Why these
 

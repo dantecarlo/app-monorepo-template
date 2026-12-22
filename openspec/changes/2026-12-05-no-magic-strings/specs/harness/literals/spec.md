@@ -4,10 +4,13 @@
 
 A new living spec. At archive it is written from `openspec/templates/spec.md` with the ID prefix
 `LIT`, governing `eslint-local-rules/literal.detect.mjs`, `scripts/report-literals.mjs`,
-`scripts/verify-i18n-keys.mjs`, `scripts/i18n-move-key.mjs` and `scripts/verify-snippets.mjs`,
-and derived from `docs/code-standards.md` §7 and §15.1. Its row joins the table of
-`openspec/README.md` § 2.1. It is apart from harness/lint-rules on purpose: that spec holds the
-lint hardening of the same wave, and this one the literal family.
+`scripts/verify-i18n-keys.mjs` and `scripts/i18n-move-key.mjs`, and derived from
+`docs/code-standards.md` §7 and §15.1. Its row joins the table of `openspec/README.md` § 2.1. It
+is apart from harness/lint-rules on purpose: that spec holds the lint hardening of the same wave,
+and this one the literal family. Where harness/lint-rules already built a piece the family needs,
+the family extends it rather than spelling it twice: the golden test of the scaffolding skills
+(LINT-13), the recipe test (LINT-12), the one-file check (LINT-12), and the constant and type file
+names of its detectors (LINT-06, LINT-08).
 
 Its purpose: every literal value of the source lives where its kind belongs, and an agent that
 writes one elsewhere is told where, in the report itself. The family has four members, one rule
@@ -56,7 +59,7 @@ for that file (LIT-29).
 
 #### Scenario: a class string outside a style file
 
-- **GIVEN** `className="flex-none"` in a component, and `cn('px-2', x)` in a hook
+- **GIVEN** `className="flex-none"` in a component, and `isOpen ? 'flex-1' : 'flex-none'` in a hook
 - **WHEN** each file is linted
 - **THEN** each class string is reported
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a class string outside a style file"
@@ -84,7 +87,7 @@ for that file (LIT-29).
 
 #### Scenario: the domain kinds
 
-- **GIVEN** `router.push('/items')`, `storage.getItem('app.theme')`,
+- **GIVEN** `router.push('/items')`, `storage.getItem({ key: 'app.theme' })`,
   `addEventListener('keydown', h)`, `new Error('not configured')`, `{ code: 'NOT_FOUND' }`,
   `console.warn('no consent')` and `process.env['SUPABASE_URL']` in a lib seam
 - **WHEN** the file is linted
@@ -223,24 +226,26 @@ template). What a style file holds is judged by the styling rules.
 
 ### Requirement: LIT-07 — A typed translation key passes
 
-`local/no-magic-value` SHALL NOT report the first argument of a call to `t` when `t` is bound by
-destructuring, or reached as a member, of the value a function imported from the translator seam
-the literals contract names (`@/lib/i18n/` in the template) returns. The compiler holds that argument to `TranslationKeyType`. It SHALL
-report the same call when `t` comes from anywhere else.
+`local/no-magic-value` SHALL NOT report the value of the `key` property of the one object a call
+to `t` takes (`ITranslateParams` of `packages/i18n`, the shape harness/lint-rules LINT-09 gave
+it), when `t` is bound by destructuring, or reached as a member, of the value a function imported
+from the translator seam the literals contract names (`@/lib/i18n/` in the template) returns. The
+compiler holds that value to `TranslationKeyType`. It SHALL report the same call when `t` comes
+from anywhere else, and the value of any other property of that object.
 
 **Evidence:** written at apply time, when the code exists.
 
 #### Scenario: the seam's translator
 
 - **GIVEN** `const { t } = useAppTranslator()`, imported from `@/lib/i18n/useAppTranslator.hook`,
-  and `t('helper.cancel')`
+  and `t({ key: 'helper.cancel' })`
 - **WHEN** the file is linted
 - **THEN** nothing is reported
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a key given to the t of the i18n seam's translator"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes the key of the one object the seam's translator takes"
 
 #### Scenario: another function named t
 
-- **GIVEN** `const t = (key) => key` declared in the file, and `t('helper.cancel')`
+- **GIVEN** `const t = ({ key }) => key` declared in the file, and `t({ key: 'helper.cancel' })`
 - **WHEN** the file is linted
 - **THEN** the key is reported
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a key given to a t that is not the seam's translator"
@@ -401,7 +406,7 @@ tests and `*.style.ts`, a value that holds a word of two or more letters and is:
 These are the semantics of Certifipago's `local/no-ui-literal`, but for its set of untranslated
 values, which this rule does not have. What the set exempted, text every locale writes alike (the
 product's name, a language's own name), is a catalog entry like any other text, under the
-`brand` root: a view reads it through the translator (`t('brand.appName')`), and a context no
+`brand` root: a view reads it through the translator (`t({ key: 'brand.appName' })`), and a context no
 translator reaches reads `APP_NAME`, which `packages/i18n` derives from that same entry (I18N-06,
 as the sequel change of Q9 amends it from `app.name` to `brand.appName`). A literal that writes
 such a text is reported as copy, with no exemption and no suggestion (LIT-23). A module-scope
@@ -535,7 +540,7 @@ harness/lint-rules' to decide, not this spec's.
 
 #### Scenario: a literal no kind-detection set names
 
-- **GIVEN** `audit.record('item-archived')` in a helper, a callee no kind-detection set names
+- **GIVEN** `audit.record({ event: 'item-archived' })` in a helper, a callee no kind-detection set names
 - **WHEN** the file is linted
 - **THEN** the literal is reported, as kind `other`
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "a literal no kind-detection set names is still refused"
@@ -656,7 +661,9 @@ repository's contracts, never from text the classifier holds:
   to that layer too; a literal type goes to the sibling type file;
 - `local/no-magic-value`, for a file of a package, which no layer contract describes: the constant
   file named after the file, beside it (`<name>.constant.ts`, or `<name>.constant.mjs` beside a
-  plain `.mjs` module), as LINT-06 names it; a literal type goes to `<name>.type.ts`;
+  plain `.mjs` module); a literal type goes to `<name>.type.ts`. Both names come from the functions
+  harness/lint-rules already exports, `constantFileFor` (LINT-06) and `typeFileFor` (LINT-08), so
+  no second spelling of either exists;
 - `local/style-token-values`: the token to read, or that a token is added to the token source the
   literals contract names when none carries the value;
 - `local/no-ui-literal`: the catalog key path the text takes under its owner (LIT-15), in every
@@ -765,7 +772,7 @@ The family SHALL offer a fix only where the result means what the source meant:
 #### Scenario: a key moved
 
 - **GIVEN** a planted tree whose catalogs hold `items.title` and whose screen calls
-  `t('items.title')`
+  `t({ key: 'items.title' })`
 - **WHEN** `i18n-move-key` moves it to `screens.ItemsDashboard.title`
 - **THEN** every catalog holds the new path with its old value, the call names it, and the old
   path is gone
@@ -781,73 +788,78 @@ The family SHALL offer a fix only where the result means what the source meant:
 
 ### Requirement: LIT-24 — The scaffolding skills write code the family accepts
 
-`pnpm verify:snippets` SHALL lint every TypeScript code block of the `component`, `screen`,
-`service`, `feature`, `store`, `lib`, `modify` and `test` skills that follows a heading naming a
-file, with its placeholders filled and at that file's path in a fixture app, and SHALL fail when
-any rule of the family reports it. A block whose first line starts `// WRONG` is skipped. A skill
-that writes catalog keys SHALL write them under the block's owner path, which the same command
-checks with the keys gate.
+The golden test of the scaffolding skills that harness/lint-rules built (LINT-13,
+`eslint-local-rules/scaffolds.cases.mjs`) SHALL run the rules of the family too, over the same
+fences of the same nine skills (`component`, `feature`, `lib`, `mock`, `modify`, `screen`,
+`service`, `store` and `test`), each placed by the path comment on its first line, and SHALL fail
+on any finding of theirs. No second snippet gate exists. A skill that writes catalog keys SHALL
+write them under the block's owner path, which the same test checks with the keys gate.
 
 **Evidence:** written at apply time, when the code exists.
 
-#### Scenario: a skill snippet with a literal of each lint rule
+#### Scenario: a skill fence with a literal of each lint rule
 
-- **GIVEN** a planted skill whose component snippet holds `variant="primary"`, `'#ff0000'` and
+- **GIVEN** a planted skill whose component fence holds `variant="primary"`, `'#ff0000'` and
   `<Text>Inbox</Text>`
-- **WHEN** `verify:snippets` runs over it with `--root`
-- **THEN** it fails and names the skill, the file and each of the three reports
-- **Test:** `scripts/verify-snippets.test.mjs` › "fails a skill snippet a literal rule reports"
+- **WHEN** the golden test runs on it
+- **THEN** it fails and names the skill, the fence and each of the three reports
+- **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "a scaffolding fence that breaks a literal rule fails the golden test"
 
-#### Scenario: the eight skills
+#### Scenario: the nine skills
 
-- **GIVEN** the repository's eight scaffolding skills
-- **WHEN** `verify:snippets` runs
-- **THEN** it reports zero findings
-- **Test:** `scripts/verify-snippets.test.mjs` › "the scaffolding skills hold no literal finding"
+- **GIVEN** the repository's nine scaffolding skills
+- **WHEN** the golden test fills and lints every TypeScript fence with the literal rules on
+- **THEN** no fence has a finding of the family
+- **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "every scaffolding skill fence passes the literal rules"
 
 #### Scenario: a skill that writes keys outside their owner
 
-- **GIVEN** a planted skill whose catalog snippet adds `items.title` for a screen `Items`
-- **WHEN** `verify:snippets` runs over it with `--root`
+- **GIVEN** a planted skill whose catalog fence adds `items.title` for a screen `Items`
+- **WHEN** the golden test runs on it
 - **THEN** it fails, naming `screens.Items.title`
-- **Test:** `scripts/verify-snippets.test.mjs` › "fails a skill that writes a key outside its owner"
+- **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "a scaffolding fence that writes a key outside its owner fails the golden test"
 
 ### Requirement: LIT-25 — Every kind has a recipe the rules prove
 
-`docs/code-standards.md` §7 SHALL hold, for every refused kind of the family, a `// WRONG — <kind>`
-code block and a `// RIGHT — <kind>` code block; the catalog kinds sit in §15.1. `pnpm
-verify:snippets` SHALL lint each: a WRONG block must be reported with that kind and a RIGHT block
-must have no report. The `arch` skill SHALL point to §7 for literals.
+Every rule of the family SHALL carry a `meta.docs.url` to its section of `docs/code-standards.md`
+(§7, or §15.1 for the keys gate's kinds), and that section SHALL hold, for every refused kind the
+rule reports, a `❌ wrong` fence and a `✅ correct` fence. The recipe test that harness/lint-rules
+built (LINT-12, `eslint-local-rules/hardening.cases.mjs`) SHALL hold the family's rules to that,
+with one check more than it makes today: each `❌ wrong` fence is reported with the kind it names,
+and each `✅ correct` fence has no report. The `arch` skill SHALL point to each section, as LINT-12
+asks of every rule.
 
 **Evidence:** written at apply time, when the code exists.
 
 #### Scenario: a recipe that does not fail
 
-- **GIVEN** a planted §7 whose `// WRONG — route-path` block holds `ROUTE.ITEMS`
-- **WHEN** `verify:snippets` runs over it with `--root`
-- **THEN** it fails: the WRONG block is not reported with its kind
-- **Test:** `scripts/verify-snippets.test.mjs` › "fails a WRONG recipe the rules do not report with its kind"
+- **GIVEN** a planted §7 whose `❌ wrong` fence for `route-path` holds `ROUTE.ITEMS`
+- **WHEN** the recipe test runs on it
+- **THEN** it fails: the wrong fence is not reported with its kind
+- **Test:** `eslint-local-rules/hardening.cases.mjs` › "a wrong recipe the literal rules do not report with its kind fails"
 
 #### Scenario: a kind with no recipe
 
-- **GIVEN** a planted §7 with no block for `storage-key`
-- **WHEN** `verify:snippets` runs over it with `--root`
+- **GIVEN** a planted §7 with no fence for `storage-key`
+- **WHEN** the recipe test runs on it
 - **THEN** it fails and names the kind
-- **Test:** `scripts/verify-snippets.test.mjs` › "fails a refused kind with no recipe"
+- **Test:** `eslint-local-rules/hardening.cases.mjs` › "a refused literal kind with no recipe fails"
 
-#### Scenario: the arch skill points to the recipes
+#### Scenario: the recipes of the family
 
-- **GIVEN** the `arch` skill
-- **WHEN** `verify:snippets` runs
-- **THEN** the skill cites `docs/code-standards.md` §7
-- **Test:** `scripts/verify-snippets.test.mjs` › "the arch skill points to the literal recipes"
+- **GIVEN** the rules of the family, `docs/code-standards.md` and the `arch` skill
+- **WHEN** the recipe test reads each rule's URL, its section and the skill
+- **THEN** every kind has both fences, each wrong fence is reported with its kind, and the skill
+  links every section
+- **Test:** `eslint-local-rules/hardening.cases.mjs` › "every literal rule has its recipe, and the arch skill points to it"
 
 ### Requirement: LIT-26 — One file can be checked alone
 
-Linting one file with `pnpm exec eslint <file>` SHALL report for it exactly what linting the
-repository reports for it. `pnpm verify:i18n-keys --file <file>` SHALL report only the findings of
-the keys that file names or the block it belongs to owns. `docs/code-standards.md` §7 SHALL name
-both commands.
+The one-file check harness/lint-rules documents (LINT-12, `pnpm exec eslint <path>` from the
+repository root) SHALL report for a file exactly what linting the repository reports for it, the
+family's rules included; no second command exists for them. `pnpm verify:i18n-keys --file <file>`
+SHALL report only the findings of the keys that file names or the block it belongs to owns, and
+`docs/code-standards.md` §15.1 SHALL name it beside LINT-12's commands.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -897,7 +909,7 @@ have.
 
 - **GIVEN** a planted tree whose literals contract names `design/tokens` as its token source and
   `@/i18n/` as its translator seam
-- **WHEN** a raw colour under `design/tokens` and `t('helper.cancel')` from a translator of
+- **WHEN** a raw colour under `design/tokens` and `t({ key: 'helper.cancel' })` from a translator of
   `@/i18n/` are linted
 - **THEN** neither is reported
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "reads the token source and the translator seam from the literals contract"
@@ -934,9 +946,11 @@ A rule outside the family takes over a declaration (a module-scope constant, a t
 or a kind of literal (such as a route path) only in a file where the config turns it on, and only
 what that rule itself reports there. The config block that turns such a rule on SHALL say so in
 its shared settings, `settings.literals.handOver`, over the same files: the rule, and its
-detector, the exported function the rule itself calls to find what it reports (for example the
-`findMisplacedConstants` of a constant placement rule, or a route rule's detector, which matches
-a value and reads a template literal's first quasi as the rule does). The classifier
+detector, the exported function the rule itself calls to find what it reports. In the template
+that is the one detector `tasks.md` T20 exports from the module of `local/constant-placement`,
+which today composes `classifyModule`, `isConstantFile`, `isTestFile` and `isFrameworkName`
+inline, and the rule then calls; elsewhere, a route rule's detector, which matches a value and
+reads a template literal's first quasi as the rule does. The classifier
 SHALL call that same detector for the file and leave to the rule exactly the declarations and
 literals it returns. A literal the detector does not return, because the rule exempts or skips it,
 SHALL fall through to the family. In a file no entry covers, nothing is handed over. Handing over
@@ -960,7 +974,7 @@ config's own cases checks both over the config built for the repository.
 #### Scenario: what the placement rule exempts falls through
 
 - **GIVEN** placement on with its hand-over for a route file that holds
-  `export const metadata = { title: 'Items' }`, and a helper that holds `const x = fn('a')`, where
+  `export const metadata = { title: 'Items' }`, and a helper that holds `const x = fn({ value: 'a' })`, where
   the rule's detector passes `metadata` by name and does not call a call's result a constant
 - **WHEN** both files are linted
 - **THEN** `'Items'` and `'a'` are each reported once, by the family (LIT-09), and nothing by the
