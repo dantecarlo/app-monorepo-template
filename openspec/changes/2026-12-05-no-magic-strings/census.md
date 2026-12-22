@@ -154,7 +154,10 @@ now pass, and 43 of its literals are the enum members open question Q10 decides
 
 Once the owner decided Q10 (2026-12-21, an enum member's value in a type file passes), the report
 reads **497 refused literals in 131 of 894 source files**, and no `runtime-value-in-type-file`:
-that is the number the area tasks T8 to T17 bring to zero. The table below is the first run.
+The owner's answer to Q6 (2026-12-05 09:01, relayed on 2026-12-21: `''` is a constant too) then
+refuses the empty string again: **544 refused literals in 140 of 894 source files**, 47 of them
+`''` in 27 files, as the census counted. That is the number the area tasks T8 to T17 bring to
+zero. The table below is the first run.
 
 Literals report: 540 refused literals in 141 of 894 source files.
 

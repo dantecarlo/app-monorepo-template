@@ -354,22 +354,26 @@ It follows the recommendation of open question Q2.
 - **THEN** only `warning` is reported
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a token of a closed platform vocabulary, and refuses another value under the same name"
 
-### Requirement: LIT-12 — The empty string and the JSX space pass
+### Requirement: LIT-12 — The JSX space passes, and the empty string is a constant
 
-`local/no-magic-value` SHALL NOT report the empty string `''`, or `' '` as the whole expression of
-a JSX child container (`{' '}`, the JSX idiom for a space between inline elements). It SHALL
-report any other string made only of whitespace or separators, a template literal's text
-included. It follows the recommendation of open question Q6.
+`local/no-magic-value` SHALL NOT report `' '` as the whole expression of a JSX child container
+(`{' '}`, the JSX idiom for a space between inline elements). It SHALL report the empty string
+`''`, which is a value like any other and reads from its one shared constant, `EMPTY_TEXT` of
+`@app/core`, or a package's own where that package cannot import the core; and any other string
+made only of whitespace or separators, a template literal's text included. It follows the owner's
+answer to open question Q6 (proposal § Decided questions).
 
 **Evidence:** written at apply time, when the code exists.
 
-#### Scenario: an empty string, the JSX space and a separator
+#### Scenario: the JSX space, an empty string and a separator
 
-- **GIVEN** `text.replace(PATTERN, '')`, `<Text>{name}{' '}{age}</Text>` and `` `${a} / ${b}` `` in a
-  component
-- **WHEN** the file is linted
-- **THEN** `''` and `{' '}` pass, and the separator is reported
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes the empty string and the JSX space, and refuses a separator"
+- **GIVEN** `<Text>{name}{' '}{age}</Text>` in a component, and `text.replace(PATTERN, '')` and
+  `` `${a} / ${b}` `` in a helper
+- **WHEN** each file is linted
+- **THEN** `{' '}` passes, and the empty string and the separator are reported
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes the JSX space"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses the empty string, a value like any other"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a separator"
 
 ### Requirement: LIT-13 — A raw colour lives only in the tokens
 

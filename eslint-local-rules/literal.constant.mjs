@@ -324,6 +324,8 @@ export const ROUTER_CALLS = new Set([
   'replace',
   'revalidatePath'
 ])
+// The object a navigation is called on: `router`, `appRouter`.
+export const ROUTER_OBJECT = /router$/iu
 export const ENV_OBJECTS = new Set(['env'])
 export const CLASS_ATTRIBUTE = 'className'
 export const ERROR_CODE_PROPERTY = 'code'

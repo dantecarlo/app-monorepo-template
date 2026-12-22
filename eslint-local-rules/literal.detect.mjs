@@ -47,6 +47,7 @@ import {
   ROLE_ATTRIBUTES,
   ROUTE_PATH_TEXT,
   ROUTER_CALLS,
+  ROUTER_OBJECT,
   SEPARATOR_TEXT,
   STYLE_FILE,
   STATIC_FRAMEWORK_EXPORTS,
@@ -365,7 +366,10 @@ const callKind = ({ parent, text }) => {
   if (LOG_OBJECTS.has(object)) return LITERAL_KIND.LOG_MESSAGE
   if (STORAGE_CALLS.has(name)) return LITERAL_KIND.STORAGE_KEY
   if (EVENT_CALLS.has(name)) return LITERAL_KIND.EVENT_NAME
-  if (ROUTER_CALLS.has(name) || ROUTE_PATH_TEXT.test(text ?? '')) return LITERAL_KIND.ROUTE_PATH
+  // A route is path-shaped, or the argument of a navigation on a router; a
+  // `replace` of a string is no navigation.
+  const isRouterCall = ROUTER_CALLS.has(name) && ROUTER_OBJECT.test(object ?? '')
+  if (isRouterCall || ROUTE_PATH_TEXT.test(text ?? '')) return LITERAL_KIND.ROUTE_PATH
   if (HEADER_OBJECTS.has(object) && HEADER_CALLS.has(name)) {
     return LITERAL_KIND.HTTP_HEADER_OR_METHOD
   }
@@ -478,7 +482,6 @@ export const classifyLiteral = ({
     }
     return refused({ kind: LITERAL_KIND.NUMBER })
   }
-  if (text === '') return null
   if (text === JSX_SPACE && isJsxChild({ parent })) return null
   if (node.type === 'TemplateLiteral' && templateText({ node }) === '') return null
   if (isTypeofComparison({ parent, stand })) return null

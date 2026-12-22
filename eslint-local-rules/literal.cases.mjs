@@ -300,6 +300,14 @@ export const LITERAL_CASES = {
       path: PATH.SCREEN_COMPONENT
     }),
 
+    // LIT-12 — the empty string is a value like any other (Q6, decided).
+    refused({
+      code: "export const strip = ({ text }) => text.replace(PATTERN, '')",
+      kinds: [K.CALL_ARGUMENT],
+      name: 'refuses the empty string, a value like any other',
+      path: PATH.HELPER
+    }),
+
     // LIT-12 — a separator is a format, and gets a name.
     refused({
       code: 'export const join = ({ a, b }) => `${a} / ${b}`',
@@ -495,13 +503,10 @@ export const LITERAL_CASES = {
       path: PATH.UI_COMPONENT
     }),
 
-    // LIT-12 — the empty string and the JSX space.
+    // LIT-12 — the JSX space.
     passed({
-      code: [
-        "export const strip = ({ text }) => text.replace(PATTERN, '')",
-        "export const Row = ({ age, name }) => <Text>{name}{' '}{age}</Text>"
-      ].join('\n'),
-      name: 'passes the empty string and the JSX space',
+      code: "export const Row = ({ age, name }) => <Text>{name}{' '}{age}</Text>",
+      name: 'passes the JSX space',
       path: PATH.UI_COMPONENT
     }),
 

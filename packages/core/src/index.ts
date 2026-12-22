@@ -90,3 +90,4 @@ export type {
 } from '#src/ports/storage/IKeyValueStoragePort.type'
 export { PII_KEYS } from '#src/utils/scrubPII.constant'
 export { scrubPII } from '#src/utils/scrubPII.helper'
+export { EMPTY_TEXT } from '#src/utils/text.constant'

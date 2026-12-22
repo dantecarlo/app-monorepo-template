@@ -139,11 +139,12 @@ changes before apply.
     `unstable_settings` and the `proxy.ts` export. Under this answer their values, but for the
     `config` of a `proxy.ts` its layer contract lists, join its backlog: titles move to the
     catalog and the other values to constants.
-- **Q6 — Strings that carry no word (64 literals: 48 `''`, 14 `' '`, 2 `'\n'`).**
-  - *Recommendation:* pass `''`, and `' '` as a whole JSX child (`{' '}`). A separator gets a name
-    in its owner's constant file.
-  - *Why:* `''` names no value, as `0` names no number; `{' '}` is JSX's own idiom for a space,
-    and a constant named `SPACE` would only rename it (LIT-12).
+- **Q6 — Strings that carry no word (64 literals: 48 `''`, 14 `' '`, 2 `'\n'`).** Decided by the
+  owner against part of the recommendation (§ Decided questions): `''` is a constant too.
+  - *Recommendation, as it stood:* pass `''`, and `' '` as a whole JSX child (`{' '}`). A
+    separator gets a name in its owner's constant file.
+  - *Why it stood:* `''` names no value, as `0` names no number; `{' '}` is JSX's own idiom for a
+    space, and a constant named `SPACE` would only rename it (LIT-12).
 - **Q7 — Numbers in the new rule, in place of the core `no-magic-numbers` inside the source
   globs.**
   - *Recommendation:* yes. `local/no-magic-value` reads numbers with the core rule's passes
@@ -179,7 +180,15 @@ its content rule (LIT-20).
 
 ## Decided questions
 
-The owner decided these on 2026-12-21 at 20:13 (translated from Spanish), relayed by the
+- **Q6 — The empty string.** The owner answered on 2026-12-05 at 09:01 (translated from
+  Spanish), relayed by the template's main session on 2026-12-21: "The '' is also a constant, of
+  empty string". *Decided:* `''` gets no pass; it reads from one shared constant, `EMPTY_TEXT` in
+  `packages/core/src/utils/text.constant.ts`, exported by `@app/core` to the apps and the
+  packages that import the core, and a package that cannot import the core names its own. The
+  rest of Q6 stands as recommended: `{' '}` as a whole JSX child passes, and a separator gets a
+  name. This answer reached the proposal late; the classifier passed `''` until it did.
+
+The owner decided the next three on 2026-12-21 at 20:13 (translated from Spanish), relayed by the
 template's main session: "I approve them", for each recommendation below.
 
 - **Q10 — An enum member's value in a type file.** harness/lint-rules LINT-08 puts every `enum`
