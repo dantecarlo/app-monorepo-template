@@ -27,35 +27,43 @@ const toPosix = ({ path }) => path.replaceAll('\\', '/')
 
 const folderOf = ({ parts }) => parts.slice(0, -1).join('/')
 
-// The folder of the owner the layer contract gives the app file `parts`,
-// asked of the layer reader (LIT-28).
-export const ownerFolderOf = ({ layout, parts }) => {
+// `{ folder, isBlock }`: the folder of the owner the layer contract gives the
+// app file `parts`, asked of the layer reader (LIT-28), and whether it is a
+// block's or a block child's folder.
+export const ownerOf = ({ layout, parts }) => {
   const scope = parts.slice(0, APP_SOURCE_PARTS).join('/')
+  const own = { folder: folderOf({ parts }), isBlock: false }
   const placed = layout.placeOf({
     srcPath: parts.slice(APP_SOURCE_PARTS).join('/')
   })
-  if (!placed || placed.layer.free) return folderOf({ parts })
+  if (!placed || placed.layer.free) return own
   const { layer, rest } = placed
   const base = `${scope}/${layer.folder}`
   if (layer.block && rest.length > 1) {
     const [block, child, childBlock] = rest
-    return layer.block.children?.[child] && childBlock && rest.length > 3
+    const folder = layer.block.children?.[child] && childBlock && rest.length > 3
       ? `${base}/${block}/${child}/${childBlock}`
       : `${base}/${block}`
+    return { folder, isBlock: true }
   }
-  if (layout.allowsConstantFile({ layer })) return folderOf({ parts })
+  if (layout.allowsConstantFile({ layer })) return own
   const constants = layout.constantsLayerOf({ layer })
-  return constants ? `${scope}/${constants.folder}` : folderOf({ parts })
+  return constants ? { folder: `${scope}/${constants.folder}`, isBlock: false } : own
 }
 
-// The constant file a value of the file `path` joins in its owner `folder`:
-// the one the folder holds under the file's own name, letter case aside; else
-// the folder's only one; else the one named after the file.
-const constantFileIn = ({ constantFilesIn, folder, path }) => {
+export const ownerFolderOf = ({ layout, parts }) => ownerOf({ layout, parts }).folder
+
+// The constant file a value of the file `path` joins in its owner, read from
+// the folder's listing on disk, never by an existence check, which ignores
+// letter case on Windows and not on Linux: the one held under the file's own
+// name, letter case aside, spelled as on disk; else, in a block's or a block
+// child's folder, its only one; else the one named after the file.
+const constantFileIn = ({ constantFilesIn, owner, path }) => {
   const named = constantFileFor({ path })
-  const held = constantFilesIn({ folder })
+  const held = constantFilesIn({ folder: owner.folder })
   const same = held.find((name) => name.toLowerCase() === named.toLowerCase())
-  return same ?? (held.length === 1 ? held[0] : named)
+  if (same) return same
+  return owner.isBlock && held.length === 1 ? held[0] : named
 }
 
 // The file a refused literal of `kind` at the repository path `path` moves to.
@@ -70,6 +78,6 @@ export const destinationOf = ({ constantFilesIn, contract, kind, layout, path })
     ? typeFileFor({ path })
     : constantFileFor({ path })
   if (!isApp || TYPE_KINDS.has(kind)) return `${folderOf({ parts })}/${beside}`
-  const owner = ownerFolderOf({ layout, parts })
-  return `${owner}/${constantFileIn({ constantFilesIn, folder: owner, path })}`
+  const owner = ownerOf({ layout, parts })
+  return `${owner.folder}/${constantFileIn({ constantFilesIn, owner, path })}`
 }

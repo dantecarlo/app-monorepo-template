@@ -74,6 +74,54 @@ export const registerLiteralDestinationCases = () => {
       )
     })
 
+    // A planted listing of each folder, so the order holds whatever the tree holds.
+    const listing = ({ files }) => ({ folder }) => files[folder] ?? []
+    const valueIn = ({ files, path }) =>
+      destinationOf({
+        constantFilesIn: listing({ files }),
+        contract: CONTRACT,
+        kind: LITERAL_KIND.COMPARISON,
+        layout,
+        path
+      })
+
+    test('a block with two constant files: the one under the file\'s name, as spelled on disk', () => {
+      assert.equal(
+        valueIn({
+          files: { 'apps/web/src/services/Items': ['items.constant.ts', 'itemsSummary.constant.ts'] },
+          path: 'apps/web/src/services/Items/Items.adapter.ts'
+        }),
+        'apps/web/src/services/Items/items.constant.ts'
+      )
+    })
+
+    test('a block with one constant file under another name: that one', () => {
+      assert.equal(
+        valueIn({
+          files: { 'apps/web/src/components/ui/Toast': ['toast.constant.ts'] },
+          path: 'apps/web/src/components/ui/Toast/ToastItem.component.tsx'
+        }),
+        'apps/web/src/components/ui/Toast/toast.constant.ts'
+      )
+    })
+
+    test('a route entry beside another file\'s constant file: its own, named after it', () => {
+      assert.equal(
+        valueIn({
+          files: { 'apps/web/src/app': ['layout.constant.ts'] },
+          path: 'apps/web/src/app/page.tsx'
+        }),
+        'apps/web/src/app/page.constant.ts'
+      )
+    })
+
+    test('a block with no constant file: the one named after the file', () => {
+      assert.equal(
+        valueIn({ files: {}, path: 'apps/web/src/components/ui/Toggle/Toggle.component.tsx' }),
+        'apps/web/src/components/ui/Toggle/Toggle.constant.ts'
+      )
+    })
+
     test("a package's value goes to the constant file beside it", () => {
       assert.equal(
         destinationOf({
