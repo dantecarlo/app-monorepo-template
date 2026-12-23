@@ -75,15 +75,51 @@ export const registerLiteralDestinationCases = () => {
     })
 
     // A planted listing of each folder, so the order holds whatever the tree holds.
-    const listing = ({ files }) => ({ folder }) => files[folder] ?? []
-    const valueIn = ({ files, path }) =>
+    const listing = ({ files }) => ({ folder, pattern }) =>
+      (files[folder] ?? []).filter((name) => pattern.test(name))
+    const valueIn = ({ files, kind = LITERAL_KIND.COMPARISON, path }) =>
       destinationOf({
         constantFilesIn: listing({ files }),
         contract: CONTRACT,
-        kind: LITERAL_KIND.COMPARISON,
+        kind,
         layout,
         path
       })
+
+    test('a file beside its own constant file: that one, before its owner\'s', () => {
+      assert.equal(
+        valueIn({
+          files: {
+            'apps/web/src/screens/ItemsDashboard': ['ItemsDashboard.constant.ts'],
+            'apps/web/src/screens/ItemsDashboard/hooks': ['useItems.constant.ts']
+          },
+          path: 'apps/web/src/screens/ItemsDashboard/hooks/useItems.hook.ts'
+        }),
+        'apps/web/src/screens/ItemsDashboard/hooks/useItems.constant.ts'
+      )
+    })
+
+    test('a class string or a CSS value goes to its block\'s style file', () => {
+      assert.equal(
+        valueIn({
+          files: { 'apps/web/src/components/ui/Button': ['Button.constant.ts', 'Button.style.ts'] },
+          kind: LITERAL_KIND.CLASS_STRING,
+          path: 'apps/web/src/components/ui/Button/Button.component.tsx'
+        }),
+        'apps/web/src/components/ui/Button/Button.style.ts'
+      )
+    })
+
+    test('a value found in a type file goes to a constant file, not to the type file', () => {
+      assert.equal(
+        valueIn({
+          files: { 'apps/web/src/services/Items': ['items.constant.ts', 'items.type.ts'] },
+          kind: LITERAL_KIND.RUNTIME_VALUE_IN_TYPE_FILE,
+          path: 'apps/web/src/services/Items/items.type.ts'
+        }),
+        'apps/web/src/services/Items/items.constant.ts'
+      )
+    })
 
     test('a block with two constant files: the one under the file\'s name, as spelled on disk', () => {
       assert.equal(

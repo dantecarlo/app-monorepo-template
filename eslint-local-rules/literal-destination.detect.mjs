@@ -18,7 +18,10 @@
 import { constantFileFor } from './constant-rules.detect.mjs'
 import {
   APP_SOURCE_PARTS,
+  CONSTANT_FILE,
   LITERAL_KIND,
+  STYLE_FILE_NAME,
+  STYLE_KINDS,
   TYPE_KINDS
 } from './literal.constant.mjs'
 import { typeFileFor } from './type-placement.detect.mjs'
@@ -53,17 +56,30 @@ export const ownerOf = ({ layout, parts }) => {
 
 export const ownerFolderOf = ({ layout, parts }) => ownerOf({ layout, parts }).folder
 
-// The constant file a value of the file `path` joins in its owner, read from
-// the folder's listing on disk, never by an existence check, which ignores
-// letter case on Windows and not on Linux: the one held under the file's own
-// name, letter case aside, spelled as on disk; else, in a block's or a block
-// child's folder, its only one; else the one named after the file.
-const constantFileIn = ({ constantFilesIn, owner, path }) => {
-  const named = constantFileFor({ path })
-  const held = constantFilesIn({ folder: owner.folder })
-  const same = held.find((name) => name.toLowerCase() === named.toLowerCase())
-  if (same) return same
-  return owner.isBlock && held.length === 1 ? held[0] : named
+const styleFileFor = ({ path }) =>
+  `${toPosix({ path }).split('/').at(-1).split('.')[0]}.style.ts`
+
+// The file of a kind (constant or style) a literal of `path` joins, read from
+// the folders' listings on disk, never by an existence check, which ignores
+// letter case on Windows and not on Linux, and spelled as on disk:
+// 1. the one beside the file under the file's own name, letter case aside;
+// 2. the one of the owner folder under that name;
+// 3. in a block's or a block child's folder, its only one;
+// 4. the one named after the file, in the owner folder.
+const fileIn = ({ constantFilesIn, named, owner, parts, pattern }) => {
+  const sameName = ({ folder }) =>
+    constantFilesIn({ folder, pattern }).find(
+      (name) => name.toLowerCase() === named.toLowerCase()
+    )
+  const own = folderOf({ parts })
+  const beside = sameName({ folder: own })
+  if (beside) return `${own}/${beside}`
+  const inOwner = sameName({ folder: owner.folder })
+  if (inOwner) return `${owner.folder}/${inOwner}`
+  const held = constantFilesIn({ folder: owner.folder, pattern })
+  return owner.isBlock && held.length === 1
+    ? `${owner.folder}/${held[0]}`
+    : `${owner.folder}/${named}`
 }
 
 // The file a refused literal of `kind` at the repository path `path` moves to.
@@ -74,10 +90,14 @@ export const destinationOf = ({ constantFilesIn, contract, kind, layout, path })
   if (home && isApp) return `${parts.slice(0, APP_SOURCE_PARTS).join('/')}/${home}`
   if (kind === LITERAL_KIND.RAW_COLOUR) return contract.tokenSource
   if (kind === LITERAL_KIND.COPY) return contract.catalogs
-  const beside = TYPE_KINDS.has(kind)
-    ? typeFileFor({ path })
-    : constantFileFor({ path })
-  if (!isApp || TYPE_KINDS.has(kind)) return `${folderOf({ parts })}/${beside}`
-  const owner = ownerOf({ layout, parts })
-  return `${owner.folder}/${constantFileIn({ constantFilesIn, owner, path })}`
+  if (TYPE_KINDS.has(kind)) return `${folderOf({ parts })}/${typeFileFor({ path })}`
+  if (!isApp) return `${folderOf({ parts })}/${constantFileFor({ path })}`
+  const isStyle = STYLE_KINDS.has(kind)
+  return fileIn({
+    constantFilesIn,
+    named: isStyle ? styleFileFor({ path }) : constantFileFor({ path }),
+    owner: ownerOf({ layout, parts }),
+    parts,
+    pattern: isStyle ? STYLE_FILE_NAME : CONSTANT_FILE
+  })
 }

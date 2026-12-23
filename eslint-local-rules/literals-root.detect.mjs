@@ -74,12 +74,14 @@ export const layoutFor = ({ root }) => {
 }
 
 // The constant files a folder of the repository at `root` already holds.
+// The files of a kind, constant files by default, that a folder of the
+// repository at `root` already holds, read from its listing.
 export const constantFilesFor =
   ({ root }) =>
-  ({ folder }) => {
+  ({ folder, pattern = CONSTANT_FILE }) => {
     const dir = join(root ?? '', folder)
     return root !== null && existsSync(dir)
-      ? readdirSync(dir).filter((name) => CONSTANT_FILE.test(name))
+      ? readdirSync(dir).filter((name) => pattern.test(name))
       : []
   }
 

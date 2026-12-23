@@ -18,12 +18,12 @@ export const KIND_FIXES = Object.freeze({
   [LITERAL_KIND.ARRAY_ELEMENT]: `'{{value}}' is an element of a list written in place: name the list, ${MOVE}.`,
   [LITERAL_KIND.CALL_ARGUMENT]: `'{{value}}' is a value passed in place: ${MOVE}.`,
   [LITERAL_KIND.CLASS_STRING]:
-    "'{{value}}' is a class string outside a style file: move it to the block's `*.style.ts` and read it from there (code-standards §22).",
+    "'{{value}}' is a class string outside a style file: move it to `{{destination}}` and read it from there (code-standards §22).",
   [LITERAL_KIND.COMPARISON]:
-    "'{{value}}' is compared in place: compare with the member of the enum or `as const` object that names it, in its owner's constant file (code-standards §7).",
+    "'{{value}}' is compared in place: compare with the member of the enum or `as const` object that names it, in `{{destination}}` (code-standards §7).",
   [LITERAL_KIND.CONDITIONAL_OR_CONCAT]: `'{{value}}' is a value chosen or joined in place: ${MOVE}.`,
   [LITERAL_KIND.CSS_VALUE]:
-    "'{{value}}' is a style value outside a style file: move it to the block's `*.style.ts`, or a token of the token source (code-standards §22).",
+    "'{{value}}' is a style value outside a style file: move it to `{{destination}}`, or read a token of the token source (code-standards §22).",
   [LITERAL_KIND.DEFAULT_VALUE]: `'{{value}}' is a default written in place: ${MOVE}.`,
   [LITERAL_KIND.ELEMENT_ACCESS_KEY]: `'{{value}}' is a key read in place: ${MOVE}.`,
   [LITERAL_KIND.ENV_VAR_OR_CAPS_KEY]:
@@ -50,11 +50,11 @@ export const KIND_FIXES = Object.freeze({
   [LITERAL_KIND.ROUTE_PATH]:
     "'{{value}}' is a route path written in place: name it in the routes' home the literals contract gives, else `{{destination}}`, and import it (code-standards §7).",
   [LITERAL_KIND.RUNTIME_VALUE_IN_TYPE_FILE]:
-    "'{{value}}' is a value in a type file, which holds types only: move the value to the constant file beside it and keep its type in `{{destination}}` (code-standards §3.1).",
+    "'{{value}}' is a value in a type file, which holds types only: move the value to `{{destination}}` and keep only its type here (code-standards §3.1).",
   [LITERAL_KIND.SEPARATOR]: `'{{value}}' is a separator, a format: name it, ${MOVE}.`,
   [LITERAL_KIND.STORAGE_KEY]: `'{{value}}' is a storage key written in place: name it in the storage seam's constant file, ${MOVE}.`,
   [LITERAL_KIND.SWITCH_CASE]:
-    "'{{value}}' is switched on in place: switch on the member of the enum or `as const` object that names it, in its owner's constant file (code-standards §7).",
+    "'{{value}}' is switched on in place: switch on the member of the enum or `as const` object that names it, in `{{destination}}` (code-standards §7).",
   [LITERAL_KIND.TAGGED_TEMPLATE]: `'{{value}}' is the text of a tagged template written in place: ${MOVE}.`,
   [LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE]:
     "'{{value}}' is a literal type written inline: name the type in `{{destination}}` and import it with `import type` (code-standards §3.1).",

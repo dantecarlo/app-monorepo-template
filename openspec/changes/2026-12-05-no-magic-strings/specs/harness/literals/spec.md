@@ -733,11 +733,14 @@ repository's contracts, never from text the classifier holds:
   the kind, when it gives one; else the owner the layer contract gives the file: its block's
   folder, a block child's folder, its own folder when its layer allows a constant file, or the
   layer that holds constants only when it does not; a value two or more blocks of one app use goes
-  to that layer too; a literal type goes to the sibling type file. In that owner, the file is read
-  from the folder's listing on disk, never by an existence check, which ignores letter case on
-  Windows and not on Linux: the constant file whose name equals `constantFileFor`'s, letter case
-  aside, spelled as on disk; else, only in a block's or a block child's folder, its one constant
-  file; else `constantFileFor`'s name;
+  to that layer too; a literal type goes to the sibling type file, and a value found in a type file
+  to a constant file like any other value; a class string or a style value goes to a style file.
+  The file is read from the folders' listings on disk, never by an existence check, which ignores
+  letter case on Windows and not on Linux, and is spelled as on disk: (1) the file of its kind
+  beside the literal's file under that file's own name (`constantFileFor`'s, or `<name>.style.ts`),
+  letter case aside; else (2) the one of the owner folder under that name; else (3), only in a
+  block's or a block child's folder, its one file of that kind; else (4) the name of (1) in the
+  owner folder. Every message of `local/no-magic-value` names the file so resolved;
 - `local/no-magic-value`, for a file of a package, which no layer contract describes: the constant
   file named after the file, beside it (`<name>.constant.ts`, or `<name>.constant.mjs` beside a
   plain `.mjs` module); a literal type goes to `<name>.type.ts`. Both names come from the functions
@@ -762,15 +765,33 @@ repository's contracts, never from text the classifier holds:
 #### Scenario: the constant file an owner already holds
 
 - **GIVEN** a block holding `items.constant.ts` and `itemsSummary.constant.ts`, a block holding only
-  `toast.constant.ts`, a route entry beside `layout.constant.ts`, and a block holding none
-- **WHEN** a value of `Items.adapter.ts`, of `ToastItem.component.tsx`, of `page.tsx` and of
-  `Toggle.component.tsx` is resolved
-- **THEN** they go to `items.constant.ts`, to `toast.constant.ts`, to `page.constant.ts` and to
-  `Toggle.constant.ts`
+  `toast.constant.ts`, a route entry beside `layout.constant.ts`, a block holding none, and a hook
+  beside its own `useItems.constant.ts` inside a screen holding `ItemsDashboard.constant.ts`
+- **WHEN** a value of `Items.adapter.ts`, of `ToastItem.component.tsx`, of `page.tsx`, of
+  `Toggle.component.tsx` and of `useItems.hook.ts` is resolved
+- **THEN** they go to `items.constant.ts`, to `toast.constant.ts`, to `page.constant.ts`, to
+  `Toggle.constant.ts` and to `hooks/useItems.constant.ts`
 - **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a block with two constant files: the one under the file's name, as spelled on disk"
 - **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a block with one constant file under another name: that one"
 - **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a route entry beside another file's constant file: its own, named after it"
 - **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a block with no constant file: the one named after the file"
+- **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a file beside its own constant file: that one, before its owner's"
+
+#### Scenario: a style value and a value of a type file
+
+- **GIVEN** a class string in `Button.component.tsx` of a block holding `Button.style.ts`, and a
+  value in `items.type.ts` of a block holding `items.constant.ts`
+- **WHEN** each is resolved
+- **THEN** they go to `Button.style.ts` and to `items.constant.ts`, never to the type file
+- **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a class string or a CSS value goes to its block's style file"
+- **Test:** `eslint-local-rules/literal-destination.cases.mjs` › "a value found in a type file goes to a constant file, not to the type file"
+
+#### Scenario: every message names its file
+
+- **GIVEN** one literal of every kind `local/no-magic-value` reports
+- **WHEN** each is linted and its message rendered
+- **THEN** every message names, in backticks, the file the literal goes to
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "every refused kind names, in its rendered message, the file it goes to"
 
 #### Scenario: a package's value
 

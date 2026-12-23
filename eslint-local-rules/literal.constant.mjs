@@ -388,7 +388,12 @@ export const CONSTANT_SUFFIX = '.constant.ts'
 // A layer that holds constants only allows these suffixes and no other.
 export const CONSTANTS_ONLY_SUFFIXES = new Set(['.constant.ts', '.type.ts'])
 // The kinds whose fix is a type, in the type file beside the literal.
-export const TYPE_KINDS = new Set([
-  LITERAL_KIND.RUNTIME_VALUE_IN_TYPE_FILE,
-  LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE
-])
+// The kind that moves to a type file: a literal type; a value found in a type
+// file moves to a constant file like any other value.
+export const TYPE_KINDS = new Set([LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE])
+
+// The kinds that move to a style file: a block's look.
+export const STYLE_KINDS = new Set([LITERAL_KIND.CLASS_STRING, LITERAL_KIND.CSS_VALUE])
+
+// A style file of an app.
+export const STYLE_FILE_NAME = /\.style\.ts$/u

@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { RuleTester } from 'eslint'
+import { Linter, RuleTester } from 'eslint'
 import tseslint from 'typescript-eslint'
 
 import localRules from './index.mjs'
@@ -339,13 +339,18 @@ export const LITERAL_CASES = {
     }),
 
     // LIT-22 — every report names where its literal goes, from the contracts.
-    refused({
+    {
       code: "export const isActive = ({ status }) => status === 'active'",
-      data: { destination: 'apps/web/src/services/Items/items.constant.ts', value: 'active' },
-      kinds: [K.COMPARISON],
-      name: 'a magic-value report names the owner the layer contract gives',
-      path: PATH.ADAPTER
-    }),
+      // The rendered text itself, so a message that drops its file fails.
+      errors: [
+        {
+          message:
+            "'active' is compared in place: compare with the member of the enum or `as const` object that names it, in `apps/web/src/services/Items/items.constant.ts` (code-standards §7)."
+        }
+      ],
+      filename: join(REPO_ROOT, PATH.ADAPTER),
+      name: 'a magic-value report names the owner the layer contract gives'
+    },
     refused({
       code: "export const isMissing = ({ code }) => code === 'PGRST116'",
       data: { destination: 'packages/supabase/src/mapSupabaseError.constant.ts', value: 'PGRST116' },
@@ -749,10 +754,50 @@ const LANGUAGE_OPTIONS = {
   sourceType: 'module'
 }
 
+// LIT-22: a literal of each kind no case above plants alone.
+const plantedKinds = [
+  [`${WEB}/helpers/codes.helper.ts`, "export const codesOf = ({ dto }) => dto['error-codes']"],
+  [`${WEB}/helpers/limit.helper.ts`, "const LIMIT_LABEL = 'limit'\nexport const labelOf = () => LIMIT_LABEL"],
+  [`${WEB}/helpers/failure.helper.ts`, "export class Failure extends Error {\n  constructor() {\n    super()\n    this.name = 'Failure'\n  }\n}"],
+  [`${WEB}/helpers/headers.helper.ts`, "export const headersOf = ({ policy }) => ({ 'Cache-Control': policy })"],
+  [`${WEB}/helpers/client.helper.ts`, "export const pointAt = ({ client }) => {\n  client.base = 'https://api.example.com'\n}"]
+].map(([path, code]) => ({ code, filename: join(REPO_ROOT, path) }))
+
+// A repository path in backticks, as a message names the file a literal goes to.
+const NAMED_FILE = /`[^`]+\.(?:m?[jt]sx?)`/u
+
+// The kinds other rules own: a raw colour and copy.
+const OTHER_OWNERS = new Set([LITERAL_KIND.COPY, LITERAL_KIND.RAW_COLOUR])
+
 export const registerLiteralCases = () => {
   describe('local/no-magic-value (harness/literals LIT-18)', () => {
     test('the literal rules take no option', () => {
       assert.deepEqual(localRules.rules[RULE].meta.schema, [])
+    })
+  })
+  describe('local/no-magic-value (harness/literals LIT-22)', () => {
+    test('every refused kind names, in its rendered message, the file it goes to', () => {
+      const linter = new Linter({ configType: 'flat', cwd: REPO_ROOT })
+      const config = [
+        {
+          files: ['**/*.{ts,tsx,mjs}'],
+          languageOptions: LANGUAGE_OPTIONS,
+          plugins: { local: localRules },
+          rules: { [`local/${RULE}`]: 'error' }
+        }
+      ]
+      const rendered = new Map(
+        [...LITERAL_CASES.invalid.filter(({ settings }) => !settings), ...plantedKinds].flatMap(
+          ({ code, filename }) =>
+            linter.verify(code, config, { filename }).map(({ message, messageId }) => [messageId, message])
+        )
+      )
+      Object.values(LITERAL_KIND)
+        .filter((kind) => !OTHER_OWNERS.has(kind))
+        .forEach((kind) => {
+          assert.ok(rendered.has(kind), `no message was rendered for ${kind}`)
+          assert.match(rendered.get(kind), NAMED_FILE, kind)
+        })
     })
   })
   const tester = new RuleTester({ languageOptions: LANGUAGE_OPTIONS })
