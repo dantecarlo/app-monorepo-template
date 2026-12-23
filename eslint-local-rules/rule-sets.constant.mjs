@@ -708,7 +708,7 @@ export const RSC_ASYNC_SCREEN_OVERRIDE = {
       ...NO_TESTID_SELECTORS,
       ...NO_FETCH_SELECTORS,
       ...LOGIC_IN_HOOK_SELECTORS,
-          ...TW4_WIDTH_SELECTORS
+      ...TW4_WIDTH_SELECTORS
     ]
   }
 }

@@ -6,18 +6,9 @@
 // constant or a schema moves too, reaching the value with `import type`.
 // ---------------------------------------------------------------------------
 
+import { nodesBelow } from './ast-nodes.detect.mjs'
 import { KIND_BY_TYPE } from './type-placement.constant.mjs'
 import { isTypeFile, typeFileFor } from './type-placement.detect.mjs'
-
-// Every node below `node`, `node` included.
-const nodesBelow = ({ node }) => [
-  node,
-  ...Object.entries(node)
-    .filter(([key]) => key !== 'parent')
-    .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
-    .filter((value) => typeof value?.type === 'string')
-    .flatMap((child) => nodesBelow({ node: child }))
-]
 
 // The one detector of the rule (harness/literals LIT-29): every interface,
 // type alias and enum of a file that is no type file, so a hand-over entry

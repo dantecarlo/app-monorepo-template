@@ -60,15 +60,15 @@ export const constantPlacement = {
     return {
       Program: (program) =>
         placedConstantsOf({ path, program, settings: context.settings }).forEach((declarator) =>
-            context.report({
-              data: {
-                name: declarator.id.name,
-                target: constantFileFor({ path })
-              },
-              messageId: 'moveConstant',
-              node: declarator.id
-            })
-          )
+          context.report({
+            data: {
+              name: declarator.id.name,
+              target: constantFileFor({ path })
+            },
+            messageId: 'moveConstant',
+            node: declarator.id
+          })
+        )
     }
   },
   meta: {

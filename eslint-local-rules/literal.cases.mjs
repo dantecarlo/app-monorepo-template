@@ -670,6 +670,23 @@ export const RAW_COLOUR_CASES = {
       kinds: [RAW_COLOR_MESSAGE_ID],
       name: 'refuses a raw colour in a view style once, not twice',
       path: PATH.UI_COMPONENT
+    }),
+    refused({
+      code: [
+        'export const Swatches = ({ on, paint, Bar, Foo }) => (',
+        '  <>',
+        '    <Foo tone="#ff0000" />',
+        "    <Foo tone={on ? '#ff0000' : null} />",
+        "    <Foo options={{ tint: '#ff0000' }} />",
+        "    <Foo onPress={() => paint('#ff0000')} />",
+        '    <Foo icon={<Bar tone="#ff0000" />} />',
+        '    <a href="#add">Add</a>',
+        '  </>',
+        ')'
+      ].join('\n'),
+      kinds: Array.from({ length: 5 }, () => RAW_COLOR_MESSAGE_ID),
+      name: 'refuses a raw colour in any JSX attribute, and leaves the fragment an href holds',
+      path: PATH.UI_COMPONENT
     })
   ],
   valid: [

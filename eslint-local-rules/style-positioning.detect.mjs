@@ -32,6 +32,7 @@ import {
   COLOR_FUNCTION_RE,
   COMPONENT_BLOCK_RE,
   FILE_KIND,
+  FRAGMENT_ATTRIBUTES,
   OPENERS,
   PALETTE_COLOR_RE,
   POSITIONING_EXACT,
@@ -50,6 +51,7 @@ import {
   VISUAL_PROPERTY_RE,
   WORKSPACE_SOURCE_RE
 } from './style-positioning.constant.mjs'
+import { nodesBelow } from './ast-nodes.detect.mjs'
 import { isTestFile } from './constant-rules.detect.mjs'
 import { literalsContextFor } from './literals-root.detect.mjs'
 export {
@@ -448,16 +450,6 @@ export const collectPositioningViolations = ({ kind, program }) => {
   return violations
 }
 
-// Every node below `node`, `node` included.
-const nodesBelow = ({ node }) => [
-  node,
-  ...Object.entries(node)
-    .filter(([key]) => key !== 'parent')
-    .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
-    .filter((value) => typeof value?.type === 'string')
-    .flatMap((child) => nodesBelow({ node: child }))
-]
-
 const stringValueOf = ({ node }) => {
   if (node.type === 'Literal') return typeof node.value === 'string' ? node.value : null
   return node.type === 'TemplateLiteral'
@@ -465,16 +457,22 @@ const stringValueOf = ({ node }) => {
     : null
 }
 
-const isInJsxAttribute = ({ node }) =>
-  node.parent ? node.parent.type === 'JSXAttribute' || isInJsxAttribute({ node: node.parent }) : false
+// The JSX attribute whose value `node` is, directly or in its braces.
+const attributeHolding = ({ node }) => {
+  const holder = node.parent?.type === 'JSXExpressionContainer' ? node.parent : node
+  return holder.parent?.type === 'JSXAttribute' ? holder.parent : null
+}
+
+// A string a fragment attribute holds directly, such as `href="#add"`.
+const isFragment = ({ node }) =>
+  FRAGMENT_ATTRIBUTES.has(attributeHolding({ node })?.name.name)
 
 // The raw colours of a source file (harness/literals LIT-13): its every
-// string, a template's text included. In a view, a JSX attribute's text is
-// left to the style walk, which judges it by its role: an `href="#add"` is no
-// colour.
-const collectRawColours = ({ program, skipJsxAttributes = false }) =>
+// string, a template's text included, inside a JSX attribute or not; only the
+// string a fragment attribute holds directly is left out.
+const collectRawColours = ({ program }) =>
   nodesBelow({ node: program })
-    .filter((node) => !(skipJsxAttributes && isInJsxAttribute({ node })))
+    .filter((node) => !isFragment({ node }))
     .map((node) => ({ node, value: stringValueOf({ node }) }))
     .filter(({ value }) => value !== null && isRawColor({ value }))
     .map(({ node, value }) => ({ kind: 'rawColor', node, value }))
@@ -505,7 +503,7 @@ export const collectTokenValueViolations = ({ kind, program }) => {
   const reported = new Set(violations.map(({ node }) => node))
   return [
     ...violations,
-    ...collectRawColours({ program, skipJsxAttributes: true }).filter(
+    ...collectRawColours({ program }).filter(
       ({ node }) => !reported.has(node)
     )
   ]

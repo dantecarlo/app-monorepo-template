@@ -341,6 +341,11 @@ export const VARIANT_NAME_KEYS = new Set(['defaultVariants'])
 
 export const CLASS_KEYS = new Set(['class', 'className'])
 
+// The attributes whose string, held directly, is a fragment and never a
+// colour, though it may spell like one (`href="#add"`) (harness/literals
+// LIT-13).
+export const FRAGMENT_ATTRIBUTES = new Set(['href'])
+
 export const TYPE_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression'])
 
 // A name that holds a style in a view: the `style` prop, a React Native

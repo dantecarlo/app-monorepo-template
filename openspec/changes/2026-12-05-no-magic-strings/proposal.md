@@ -199,7 +199,11 @@ template's main session: "I approve them", for each recommendation below.
   root tooling and `e2e/` get the same rules in a change of their own, proposed right after this
   one's archive (T43). Its census: 5,478 refused strings in 169 files (scripts 4,546,
   eslint-local-rules 800, e2e 66, .claude 52, root .mjs 14), and numbers not yet measured. It is
-  not an exemption: the follow-up is named here with its count.
+  not an exemption: the follow-up is named here with its count. Its scope also takes every code
+  file of an app or package outside `src/`, which this change's globs do not reach: 21 files,
+  350 refused strings and no refused number at `7aced60e`, tests and declaration files left out
+  as in `src/` (census.md § The apps and packages outside `src/`). Among them are the 14 the core
+  `no-magic-numbers` judged before this change, with 90 of those strings.
 - **C3 — No number rule on the root tooling.** This proposal said the core `no-magic-numbers`
   stays on the root scripts and the tooling. It never ran there: it is in the base rules of the
   apps and packages alone, and `pnpm lint:tooling` applies the hardening rules only. *Decided:*

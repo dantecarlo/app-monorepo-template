@@ -210,6 +210,32 @@ comparisons 623, array elements 592, blank strings 549, return values 234. Its n
 measured yet. No number rule runs there today: the core `no-magic-numbers` is in the base rules
 of the apps and packages only, and `pnpm lint:tooling` applies the hardening rules alone.
 
+## The apps and packages outside `src/`
+
+Measured on 2026-12-23 at `7aced60e` with the family's three rules, run through ESLint's Linter
+on every tracked code file of an app or package outside its `src/`, which the family's globs do
+not reach; tests, declaration files and the lint fixtures left out, as in `src/`: 21 files,
+**350 refused strings and no refused number**. They go to the follow-up change of C2.
+
+| File | Refused strings |
+| ---- | --------------- |
+| `packages/tokens/scripts/generate.mjs` | 137 |
+| `packages/tokens/tailwind-preset.cjs` | 97 |
+| `apps/mobile/vitest.config.ts` | 40 |
+| `apps/web/vitest.config.ts` | 17 |
+| `apps/mobile/babel.config.js` | 16 |
+| `apps/web/next.config.ts` | 13 |
+| `apps/mobile/metro.config.js` | 5 |
+| `apps/mobile/tailwind.config.js` | 4 |
+| `packages/supabase/vitest.config.ts`, `packages/tokens/vitest.config.ts` | 3 each |
+| `apps/web/instrumentation.ts`, and the `vitest.config.ts` of `packages/cloudflare`, `packages/core`, `packages/i18n` and `packages/ui-contracts` | 2 each |
+| `apps/web/next-sentry.config.ts`, the three `apps/web/sentry.*.config.ts`, `apps/web/postcss.config.mjs` | 1 each |
+| `packages/tokens/scripts/generate.constant.mjs` | 0 |
+
+The 14 TypeScript files among them (the web app's `instrumentation.ts`, `next.config.ts`,
+`next-sentry.config.ts` and three `sentry.*.config.ts`, and the eight `vitest.config.ts`) are
+those the core `no-magic-numbers` judged before this change; they hold 90 of the strings.
+
 ## The rules failing before they are turned on (T18)
 
 Kept here until the verify report is written at the end of the apply, where it moves: a change

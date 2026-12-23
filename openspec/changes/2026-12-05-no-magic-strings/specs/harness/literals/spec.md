@@ -455,9 +455,19 @@ raw colour is this rule's alone (LIT-20).
   in another
 - **WHEN** each file is linted
 - **THEN** each colour is reported once: a view's colour outside its styles is judged too, and a
-  JSX attribute's text, such as an `href="#add"`, is left to the style walk, which reads it by role
+  colour its style walk reported is not reported again
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a raw colour a view holds outside its styles, once"
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a raw colour in a view style once, not twice"
+
+#### Scenario: a colour in a JSX attribute
+
+- **GIVEN** a ui component holding `<Foo tone="#ff0000" />`, `<Foo tone={on ? '#ff0000' : null} />`,
+  `<Foo options={{ tint: '#ff0000' }} />`, `<Foo onPress={() => paint('#ff0000')} />`,
+  `<Foo icon={<Bar tone="#ff0000" />} />` and `<a href="#add">`
+- **WHEN** the file is linted
+- **THEN** the five colours are reported, and the fragment the `href` holds directly is not: it
+  spells like a colour and is none
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a raw colour in any JSX attribute, and leaves the fragment an href holds"
 
 ### Requirement: LIT-14 — User-facing copy comes from the catalogs
 
@@ -512,6 +522,16 @@ attributes) is not copy, and `local/no-magic-value` judges it.
 - **WHEN** the file is linted
 - **THEN** it is reported as copy, with no exemption and no suggestion
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "exempts no copy value, the product's name included"
+
+#### Scenario: copy under names that hold no copy word
+
+- **GIVEN** `export const LABELS = { SAVE: 'Save item' } as const` in a constant file of a ui block
+- **WHEN** the file is linted
+- **THEN** no rule reports it: neither `LABELS` nor `SAVE` ends in a copy word, and
+  `local/no-magic-value` judges no constant file
+- **Test:** Not covered — a limit of the approved text, which judges a copy layer's value by the
+  name that holds it; a rule that judged copy by its value alone would change LIT-14, and is the
+  owner's to ask for
 
 ### Requirement: LIT-15 — Every catalog node hangs from the block that owns it
 
@@ -661,10 +681,15 @@ the next row and, at the end, to row 6. Where a placement rule is off, its decla
 row 6.
 
 The config SHALL NOT carry the core `no-magic-numbers` rule or its `@typescript-eslint` twin: it
-held them in the base rules of the apps and packages alone, where `local/no-magic-value` now
-judges every number. No number rule runs on the root tooling and `e2e/` today, as none ran there
-before this change (open question C3, decided): the follow-up change that brings the family's
-rules to them judges those numbers too (§ Decided questions of the proposal). The config SHALL NOT
+held them in the base rules of the apps and packages alone, and `local/no-magic-value` now judges
+every number of their `src/`. The core rule also judged the 14 TypeScript files of theirs outside
+`src/` (the web app's `instrumentation.ts`, `next.config.ts`, `next-sentry.config.ts` and three
+`sentry.*.config.ts`, and eight `vitest.config.ts`), which hold no refused number at `7aced60e`;
+no number rule judges them after this change, and the follow-up change of C2 brings the family
+to every code file of an app or package outside `src/`, those 14 included. No number rule runs
+on the root tooling and `e2e/` today, as none ran there before this change (open question C3,
+decided): the same follow-up judges those numbers too (§ Decided questions of the proposal). The
+config SHALL NOT
 carry the `no-restricted-syntax` selector of numbers in JSX expression containers or
 `local/no-inline-tailwind-classname`, and `scripts/verify-maps.mjs` SHALL NOT carry checks (B) and
 (C), whose scan is the same `src` globs.

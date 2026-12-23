@@ -805,10 +805,12 @@ viewTester.run('style-token-values', rules['style-token-values'], {
       code: "export const S = StyleSheet.create({ a: { backgroundColor: colors.accent, fontWeight: '700' } })",
       file: 'components/ui/Chip/Chip.style.ts'
     }),
-    // Only class attributes, style slots and colour attributes are read.
+    // Only class attributes, style slots and colour attributes are read: a
+    // palette colour or an arbitrary value elsewhere is not judged. A raw
+    // colour is, in any attribute (harness/literals LIT-13).
     silent({
       app: 'web',
-      code: 'const C = () => <a href="#add" title="rgb(1,2,3)">x</a>',
+      code: 'const C = () => <a href="#add" title="bg-red-500 w-[3px]">x</a>',
       file: 'screens/X/X.screen.tsx'
     }),
     silent({
