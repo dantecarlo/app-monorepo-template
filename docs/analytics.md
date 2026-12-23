@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/lib/analytics`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-19 at `74bde380`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 A product event is a fact that leaves the user's device and stays in a third party's store. This
 document is the standard every product event of a project made from this template follows: what
@@ -56,7 +56,9 @@ client (no key, the server, opt-in mode without a grant, an e2e build) is droppe
 
 - Tier 1 never carries a label text, an input value, a name, a phone number or an amount. A text
   field sends no tier 1 event; a toggle sends one when it is pressed.
-- A control id is written once, as a literal, beside its control, and is never built at run time.
+- A control id is written once, as a member of the `as const` object of the app's control ids in
+  a constant file, is read from there beside its control, and is never built at run time
+  (`local/no-magic-value` refuses it written in place).
   It names the control in the analytics store and nowhere else: it is never rendered as a test id,
   and no test selects by it (`docs/code-standards.md` § 9 bans test ids).
 - Funnels and dashboards read tier 2 only. A press is never promoted into a funnel step: a

@@ -6,7 +6,7 @@
 > **Governs:** `.agents/contracts/downstream-projects.json`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-21 at `1b691ade`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 This document describes how to pull improvements from `app-monorepo-template`
 into a downstream project that was bootstrapped from it.
@@ -248,6 +248,9 @@ them in this order:
    `verify:manifest:coverage` fails:
    - `eslint-local-rules/`, `eslint.config.mjs`, `eslint.rules.mjs` and
      `scripts/eslint-config.detect.mjs`, which the config imports;
+     `.agents/contracts/literals.json`, edited to the project's paths, which the literal rules
+     read or they fail closed; and the root devDependency `aria-query`, with its entry in
+     `.agents/contracts/dependencies.json`;
    - `scripts/verify-no-force.*` and what it imports: the whole folders
      `scripts/agent-harness/no-force/`, `scripts/agent-harness/write-guard/` and
      `scripts/gate/`, `scripts/workflow-yaml.*` and `scripts/git-free-env.*`;
@@ -266,6 +269,10 @@ them in this order:
 
 What changes the moment these files land, before any rule is turned on:
 
+- The literal family is on at once, outside `HARDENING_RULES`: `local/no-magic-value` and
+  `local/style-token-values` over the `src/` of every app and package, and `local/no-ui-literal`
+  over every app's. They replace the core `no-magic-numbers`, `local/no-inline-tailwind-classname`
+  and the number and colour audits of `verify:maps`.
 - `noInlineConfig` in `eslint.config.mjs` stops every disable comment of the
   project at once, whatever rule it names. List them first
   (`git grep -n eslint-disable`): each finding they hid reports in the same run.

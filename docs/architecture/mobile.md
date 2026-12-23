@@ -1,7 +1,7 @@
 # Mobile architecture — Expo (fractal, screen-centric)
 
 > **Governs:** `apps/mobile/src/lib`, `apps/mobile/src/services`, `apps/mobile/src/stores`, `apps/mobile/src/components/ui`
-> **Verified against the code:** 2026-12-19 at `decc8792`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 > Companion docs: [shared.md](shared.md) (monorepo + what's shared vs per-app) and
 > [web.md](web.md) (Next.js). Binding code rules: [../code-standards.md](../code-standards.md).
@@ -89,8 +89,11 @@ default `resolver.blockList` keeps `__tests__/` out of the bundle
 ([code-standards § 9](../code-standards.md)).
 
 `src/constants/` holds what two or more layers share: the state types of the auth, toast and ui
-stores (`auth.type.ts`, `toast.type.ts`, `ui.type.ts`), the toast the store queues, a mutation
-raises and `ui/Toast` draws among them, and how long a toast stays (`toast.constant.ts`).
+stores (`auth.type.ts`, `toast.type.ts`, `ui.type.ts`), the session's statuses
+(`auth.constant.ts`), the navigation tabs (`ui.constant.ts`), the toast the store queues, a
+mutation raises and `ui/Toast` draws among them, and how long a toast stays
+(`toast.constant.ts`). It also holds the root stack's animation (`navigation.constant.ts`), which
+only `app/` reads and which cannot live there, where Expo Router reads every file as a route.
 
 ## 3. The decision rule (shared vs specific)
 

@@ -1,7 +1,7 @@
 # Capability manifest — the deterministic init contract
 
 > **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/manifest.constant.mjs`, `scripts/manifest-owners.mjs`, `scripts/manifest-owners.constant.mjs`, `scripts/init-project.mjs`, `scripts/init-project.constant.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest.constant.mjs`, `scripts/verify-manifest-coverage.mjs`, `scripts/verify-manifest-coverage.constant.mjs`
-> **Verified against the code:** 2026-12-21 at `1b691ade`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 `template.manifest.json` is the single answer to two questions:
 
@@ -469,9 +469,9 @@ injected adapter (blocker B4); a delete-only executor cannot close it.
 
 | Absent capability     | What breaks                                                                                                                                         |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n`                | the apps import `@app/i18n` throughout, `apps/web/next.config.ts` names its request config, and the apps keep the vendor i18n packages whose entries' seams it removes |
+| `i18n`                | the apps import `@app/i18n` throughout, `apps/web/next.config.ts` names its request config, and the apps keep the vendor i18n packages whose entries' seams it removes; `.agents/contracts/literals.json` still names the catalogs and the translator seam, so `local/no-ui-literal` points copy at catalogs that are gone |
 | `cloudflare`          | `apps/web/next.config.ts`, the middleware and the Turnstile route import its adapters; its keys in `apps/web/.env.example` and the web spec's citations of its adapters stay |
-| `design-tokens`       | every app requires it; `scripts/verify-theme-sync.mjs` imports its generator, and the seam of the core `node:*` entry names `packages/tokens/scripts/**` |
+| `design-tokens`       | every app requires it; `scripts/verify-theme-sync.mjs` imports its generator, and the seam of the core `node:*` entry names `packages/tokens/scripts/**`; `.agents/contracts/literals.json` still names `packages/tokens/src` as the token source |
 | `e2e-playwright`      | `scripts.smoke:mobile-web` and the CI `mobile-web` job still call Playwright                                                                        |
 | `web-next`            | `verify-security-static` still reads `apps/web`, and the global map's web rows go stale |
 

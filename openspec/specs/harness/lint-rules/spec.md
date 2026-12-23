@@ -3,7 +3,7 @@
 > **Governs:** `eslint-local-rules/no-inline-directive.rule.mjs`, `eslint-local-rules/no-inline-directive.cases.mjs`, `eslint-local-rules/inline-directive.detect.mjs`, `eslint-local-rules/inline-directive.constant.mjs`, `eslint-local-rules/no-jsx-spread.rule.mjs`, `eslint-local-rules/no-jsx-spread.cases.mjs`, `eslint-local-rules/no-let.rule.mjs`, `eslint-local-rules/no-let.cases.mjs`, `eslint-local-rules/no-loop.rule.mjs`, `eslint-local-rules/no-loop.constant.mjs`, `eslint-local-rules/no-loop.cases.mjs`, `eslint-local-rules/constant-classifier.detect.mjs`, `eslint-local-rules/constant-classifier.constant.mjs`, `eslint-local-rules/constant-rules.detect.mjs`, `eslint-local-rules/constant-rules.constant.mjs`, `eslint-local-rules/constant-rules.cases.mjs`, `eslint-local-rules/constant-placement.rule.mjs`, `eslint-local-rules/constant-case.rule.mjs`, `eslint-local-rules/type-placement.rule.mjs`, `eslint-local-rules/type-placement.detect.mjs`, `eslint-local-rules/type-placement.constant.mjs`, `eslint-local-rules/single-object-params.rule.mjs`, `eslint-local-rules/single-object-params.detect.mjs`, `eslint-local-rules/single-object-params.constant.mjs`, `eslint-local-rules/single-object-params.cases.mjs`, `eslint-local-rules/test-each-title.rule.mjs`, `eslint-local-rules/test-each-title.constant.mjs`, `eslint-local-rules/type-and-title.cases.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/scaffolds.cases.mjs`, `eslint-local-rules/scaffolds.constant.mjs`, `scripts/verify-no-force.mjs`, `scripts/verify-no-force.detect.mjs`, `scripts/verify-no-force.constant.mjs`, `scripts/verify-no-force.test.mjs`
 > **ID prefix:** `LINT`
 > **Derived from:** `docs/code-standards.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-21 at `1b691ade`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 ## Purpose
 
@@ -33,7 +33,7 @@ naming no workspace, so an app or package added later is judged with no config c
 unit's rules there, not the whole base rule set. A project with no `e2e/` folder SHALL pass the
 step.
 
-**Evidence:** `eslint-local-rules/rule-sets.constant.mjs:571-579`, `eslint-local-rules/rule-sets.constant.mjs:595-598`, `eslint.config.mjs:383`, `package.json:52`, `.agents/contracts/gates.json:152`
+**Evidence:** `eslint-local-rules/rule-sets.constant.mjs:510-518`, `eslint-local-rules/rule-sets.constant.mjs:534-537`, `eslint.config.mjs:378`, `package.json:52`, `.agents/contracts/gates.json:152`
 
 #### Scenario: a new app
 
@@ -86,7 +86,7 @@ TypeScript directives.
 
 A comment that names a directive in the middle of its prose is not a directive and passes.
 
-**Evidence:** `eslint.config.mjs:253`, `eslint-local-rules/no-inline-directive.rule.mjs:12-49`, `eslint-local-rules/inline-directive.detect.mjs:12-31`, `eslint-local-rules/inline-directive.constant.mjs:16-52`, `eslint-local-rules/rule-sets.constant.mjs:583`, `scripts/verify-no-force.detect.mjs:270-289`
+**Evidence:** `eslint.config.mjs:251`, `eslint-local-rules/no-inline-directive.rule.mjs:12-49`, `eslint-local-rules/inline-directive.detect.mjs:12-31`, `eslint-local-rules/inline-directive.constant.mjs:16-52`, `eslint-local-rules/rule-sets.constant.mjs:522`, `scripts/verify-no-force.detect.mjs:270-289`
 
 #### Scenario: an ESLint directive
 
@@ -131,7 +131,7 @@ it hands on.
 The rule SHALL be `react/jsx-props-no-spreading` in all but its message: it runs the plugin's own
 detection, with the plugin's options, and says what to write instead (LINT-12).
 
-**Evidence:** `eslint-local-rules/no-jsx-spread.rule.mjs:14-30`, `eslint-local-rules/rule-sets.constant.mjs:223`
+**Evidence:** `eslint-local-rules/no-jsx-spread.rule.mjs:14-30`, `eslint-local-rules/rule-sets.constant.mjs:207`
 
 #### Scenario: a ui block that spreads
 
@@ -158,7 +158,7 @@ Its message SHALL name the fix:
 It SHALL fix a `let` whose bindings are never reassigned into a `const`, and only that one. `no-var`
 SHALL be in the base rules for every file the unit reaches.
 
-**Evidence:** `eslint-local-rules/no-let.rule.mjs:27-58`, `eslint-local-rules/rule-sets.constant.mjs:587`, `eslint-local-rules/rule-sets.constant.mjs:592`
+**Evidence:** `eslint-local-rules/no-let.rule.mjs:27-58`, `eslint-local-rules/rule-sets.constant.mjs:526`, `eslint-local-rules/rule-sets.constant.mjs:531`
 
 #### Scenario: a let
 
@@ -188,7 +188,7 @@ the fix:
 
 It is the one rule over loops; no `no-restricted-syntax` selector repeats it.
 
-**Evidence:** `eslint-local-rules/no-loop.rule.mjs:33-67`, `eslint-local-rules/no-loop.constant.mjs:6-27`, `eslint-local-rules/no-loop.constant.mjs:38-39`, `eslint-local-rules/rule-sets.constant.mjs:588`
+**Evidence:** `eslint-local-rules/no-loop.rule.mjs:33-67`, `eslint-local-rules/no-loop.constant.mjs:6-27`, `eslint-local-rules/no-loop.constant.mjs:38-39`, `eslint-local-rules/rule-sets.constant.mjs:527`
 
 #### Scenario: every loop shape
 
@@ -252,7 +252,7 @@ reads it there (decision 9):
 
 The rule replaces the constant half of `local/suffix-contract`.
 
-**Evidence:** `eslint-local-rules/constant-placement.rule.mjs:19-56`, `eslint-local-rules/constant-classifier.detect.mjs:80-91`, `eslint-local-rules/constant-classifier.detect.mjs:169-194`, `eslint-local-rules/constant-classifier.detect.mjs:235-292`, `eslint-local-rules/constant-rules.constant.mjs:8-13`, `eslint-local-rules/constant-rules.constant.mjs:50-79`, `eslint-local-rules/constant-rules.detect.mjs:21-54`
+**Evidence:** `eslint-local-rules/constant-placement.rule.mjs:57-87`, `eslint-local-rules/constant-classifier.detect.mjs:80-91`, `eslint-local-rules/constant-classifier.detect.mjs:169-194`, `eslint-local-rules/constant-classifier.detect.mjs:235-292`, `eslint-local-rules/constant-rules.constant.mjs:8-13`, `eslint-local-rules/constant-rules.constant.mjs:50-79`, `eslint-local-rules/constant-rules.detect.mjs:21-54`
 
 #### Scenario: a constant outside a constant file
 
@@ -330,7 +330,7 @@ value, only a type, so the rule SHALL skip it (the owner, 2026-12-13 11:29, Q6).
 name the case to use. It SHALL fix a binding no other module imports, renaming its references in the file,
 and only offer a suggestion for an exported one.
 
-**Evidence:** `eslint-local-rules/constant-case.rule.mjs:63-129`, `eslint-local-rules/constant-classifier.detect.mjs:252-292`, `eslint-local-rules/constant-rules.detect.mjs:38-46`, `eslint-local-rules/rule-sets.constant.mjs:584`
+**Evidence:** `eslint-local-rules/constant-case.rule.mjs:63-129`, `eslint-local-rules/constant-classifier.detect.mjs:252-292`, `eslint-local-rules/constant-rules.detect.mjs:38-46`, `eslint-local-rules/rule-sets.constant.mjs:523`
 
 #### Scenario: the two cases
 
@@ -370,7 +370,7 @@ Its message SHALL name the `.type.ts` of the file's block or name. The rule repl
 `local/suffix-contract`, which is removed: its type half is this rule, and its constant half is
 LINT-06.
 
-**Evidence:** `eslint-local-rules/type-placement.rule.mjs:13-46`, `eslint-local-rules/type-placement.detect.mjs:10-14`, `eslint-local-rules/rule-sets.constant.mjs:591`
+**Evidence:** `eslint-local-rules/type-placement.rule.mjs:22-53`, `eslint-local-rules/type-placement.detect.mjs:10-14`, `eslint-local-rules/rule-sets.constant.mjs:530`
 
 #### Scenario: a type outside a type file
 
@@ -435,7 +435,7 @@ A workspace package of ours (`@app/*`) dictates nothing, imported or named by a 
 `THIRD_PARTY_CALLBACK_NAMES` and `EVENT_PARAM_RE` go. Its message SHALL name the fix:
 `({ a, b }) =>` at the declaration, and `{ a, b }` at each call.
 
-**Evidence:** `eslint-local-rules/single-object-params.rule.mjs:20-52`, `eslint-local-rules/single-object-params.detect.mjs:39-40`, `eslint-local-rules/single-object-params.detect.mjs:76-132`, `eslint-local-rules/single-object-params.detect.mjs:142-236`, `eslint-local-rules/single-object-params.detect.mjs:251-256`, `eslint-local-rules/single-object-params.constant.mjs:8-65`, `eslint-local-rules/single-object-params.constant.mjs:89`, `eslint-local-rules/constant-rules.detect.mjs:38-46`, `eslint-local-rules/rule-sets.constant.mjs:589`
+**Evidence:** `eslint-local-rules/single-object-params.rule.mjs:20-52`, `eslint-local-rules/single-object-params.detect.mjs:39-40`, `eslint-local-rules/single-object-params.detect.mjs:76-132`, `eslint-local-rules/single-object-params.detect.mjs:142-236`, `eslint-local-rules/single-object-params.detect.mjs:251-256`, `eslint-local-rules/single-object-params.constant.mjs:8-65`, `eslint-local-rules/single-object-params.constant.mjs:89`, `eslint-local-rules/constant-rules.detect.mjs:38-46`, `eslint-local-rules/rule-sets.constant.mjs:528`
 
 #### Scenario: positional parameters
 
@@ -516,7 +516,7 @@ the owner allowed:
 - `'%s'`, with the name as the row's first element;
 - a descriptive title with a placeholder.
 
-**Evidence:** `eslint-local-rules/test-each-title.rule.mjs:28-125`, `eslint-local-rules/test-each-title.constant.mjs:5-12`, `eslint-local-rules/rule-sets.constant.mjs:590`
+**Evidence:** `eslint-local-rules/test-each-title.rule.mjs:28-125`, `eslint-local-rules/test-each-title.constant.mjs:5-12`, `eslint-local-rules/rule-sets.constant.mjs:529`
 
 #### Scenario: a title with no placeholder
 
@@ -610,7 +610,7 @@ The sweep reads them from its constant file, `scripts/verify-no-force.constant.m
 holds equal to the LAW's text. That file and the detector carry the gate's name, so the write
 guard asks before either is edited.
 
-**Evidence:** `scripts/verify-no-force.mjs:50-156`, `scripts/verify-no-force.detect.mjs:44-69`, `scripts/verify-no-force.detect.mjs:96-150`, `scripts/verify-no-force.detect.mjs:189-207`, `scripts/verify-no-force.detect.mjs:218-316`, `scripts/verify-no-force.detect.mjs:319-364`, `scripts/verify-no-force.calls.mjs:46-268`, `scripts/app-source.mjs:67-102`, `scripts/app-source.mjs:145-330`, `scripts/verify-no-force.constant.mjs:106-217`, `package.json:94-95`, `.agents/contracts/gates.json:289`, `.agents/contracts/gates.json:296`
+**Evidence:** `scripts/verify-no-force.mjs:50-156`, `scripts/verify-no-force.detect.mjs:44-69`, `scripts/verify-no-force.detect.mjs:96-150`, `scripts/verify-no-force.detect.mjs:189-207`, `scripts/verify-no-force.detect.mjs:218-316`, `scripts/verify-no-force.detect.mjs:319-364`, `scripts/verify-no-force.calls.mjs:46-268`, `scripts/app-source.mjs:67-102`, `scripts/app-source.mjs:145-330`, `scripts/verify-no-force.constant.mjs:106-217`, `package.json:99-100`, `.agents/contracts/gates.json:304`, `.agents/contracts/gates.json:311`
 
 #### Scenario: a CI step, a package script and a shell script
 

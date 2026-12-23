@@ -1,7 +1,7 @@
 # Generalization plan — from certifipago to a general React template
 
 > **Governs:** `template.manifest.json`, `scripts/manifest.mjs`, `scripts/manifest.constant.mjs`, `scripts/verify-manifest.mjs`, `scripts/verify-manifest.constant.mjs`, `scripts/verify-manifest-coverage.mjs`, `scripts/verify-manifest-coverage.constant.mjs`, `eslint-local-rules/index.mjs`, `eslint-local-rules/index.constant.mjs`
-> **Verified against the code:** 2026-12-21 at `1b691ade`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 Living document. **Update it at the end of every working step**, before the
 session closes. If a step is not written here, it did not happen.
@@ -483,8 +483,9 @@ verdict.**
 > evaluate". That grep counted every rule id in `eslint.rules.mjs`, not just the
 > `local/*` ones. The real numbers are 17 upstream and 12 to evaluate.
 
-Shared by both repos already: `logic-in-view`, `no-inline-tailwind-classname`,
-`no-non-ascii-identifier`, `single-object-params`, `single-use-state`.
+Shared by both repos at that harvest: `logic-in-view`, `no-inline-tailwind-classname` (since
+retired here by `2026-12-05-no-magic-strings`), `no-non-ascii-identifier`, `single-object-params`,
+`single-use-state`.
 
 ### Verdicts
 
@@ -601,10 +602,11 @@ its importer updated.
 
 ### Also found
 
-`eslint-local-rules/index.mjs` documents two rules as intentionally `warn`
-because "the project contract forbids ever leaving the validation gate red".
-That is the exact anti-pattern §20 names: a rule parked at `warn` forever. It
-belongs in the ratchet backlog alongside `--max-warnings 0`.
+`eslint-local-rules/index.mjs` documented two rules as intentionally `warn`
+because "the project contract forbids ever leaving the validation gate red";
+one remains, `no-non-ascii-identifier`, `warn` by design. That is the exact
+anti-pattern §20 names: a rule parked at `warn` forever. It belongs in the
+ratchet backlog alongside `--max-warnings 0`.
 
 ### Documentation for this phase
 
@@ -654,7 +656,7 @@ Decide deliberately whether to harvest it or stay on plain `node --test`.
 | 22  | `verify:gate-shape`           | ☐ new   | ☐    | ☐                    | ☐      | ☐     |
 | 23  | `verify:glass`                | ☐ new   | ☐    | ☐                    | ☐      | ☐     |
 | 24  | `verify:governance`           | ☐ new   | ☐    | ☐                    | ☐      | ☐     |
-| 25  | `verify:i18n-keys`            | ☐ new   | ☐    | ☐                    | ☐      | ☐     |
+| 25  | `verify:i18n-keys`            | ☑ own, outside `validate` | ☐ | ☐          | ☑      | ☐     |
 | 26  | `verify:ledger-index`         | ☐ new   | ☐    | ☐                    | ☐      | ☐     |
 | 27  | `verify:local-state`          | ☐ new   | ☐    | ☐                    | ☐      | ☐     |
 | 28  | `verify:maps`                 | ☑ merge | ☐    | ☐                    | ☐      | ☐     |

@@ -1,7 +1,7 @@
 # Code Standards
 
 > **Governs:** `eslint.rules.mjs`, `eslint.config.mjs`, `eslint-local-rules`, `.agents/contracts`, `scripts/verify-structure.mjs`, `scripts/verify-structure.constant.mjs`, `scripts/verify-pairing.mjs`, `scripts/verify-pairing.constant.mjs`, `scripts/verify-tests.mjs`, `scripts/verify-tests.constant.mjs`
-> **Verified against the code:** 2026-12-19 at `71137f66`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 > **BINDING.** These rules apply to every change across the monorepo and must be
 > forwarded to every subagent prompt. "Preferred" does not exist here — violations
@@ -376,9 +376,11 @@ a module-scope `const` that holds a fixed value lives in a `*.constant.ts`, a
 
 Only a fixed value moves. The rule does not judge a test, its fixtures or the
 test infrastructure under `src/test/`, which keep their own; a constant inside a
-function; or a constant a framework reads by name from the exports of its route
+function; a constant a framework reads by name from the exports of its route
 file (`metadata`, `viewport`, `revalidate` or `dynamic` of a `page` or a
-`layout`, `config` of the middleware, `unstable_settings` of an Expo `_layout`).
+`layout`, `config` of the middleware, `unstable_settings` of an Expo `_layout`);
+or a constant whose string is a raw colour or copy, which is the literal family's:
+its fix is a token or a catalog key (harness/literals).
 
 ```ts
 // ❌ wrong — retry.helper.ts
@@ -569,7 +571,8 @@ src/services/
 
 ## 7. No Magic Numbers or Strings
 
-Every literal must live in a constant or enum.
+A literal lives in a constant or enum, unless its context passes it; a raw colour is a token and
+user-facing copy is a catalog message (`local/no-magic-value`, harness/literals).
 
 ```ts
 // ❌ wrong
@@ -1160,7 +1163,7 @@ This table exists so that difference is visible.
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
 | §3 File suffixes            | lint          | `check-file/filename-naming-convention`                             |
 | §3.1 Type placement         | lint          | `local/type-placement` on every TypeScript file; a `.d.ts` is a type file; not an inline object type (`({ a }: { a: string }) =>`), a JSDoc `@typedef` or a class, which review reads |
-| §3.1 Constant placement     | lint          | `local/constant-placement`: a module constant the classifier calls one (LINT-06) outside a `*.constant.*` or `*.style.ts` file; not a test or its fixtures, nor a framework name in its route file |
+| §3.1 Constant placement     | lint          | `local/constant-placement`: a module constant the classifier calls one (LINT-06) outside a `*.constant.*` or `*.style.ts` file; not a test or its fixtures, a framework name in its route file, or a raw colour or copy, which the literal family owns |
 | §3 A file's suffix is one its layer allows | script | `verify:architecture`; not covered: `app/` and `test/`, named by their frameworks |
 | §3 A provider is a view with its test | lint + script | `check-file` and the view overrides on `*.provider.tsx`; `verify:tests` reports a provider with no test |
 | §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention` + `local/constant-case`      |
@@ -1243,7 +1246,7 @@ This table exists so that difference is visible.
 | A development server starts from the agent's own shell (`AGENTS.md` § Conventions) | review | which tool started a process leaves nothing in the tree; not a server left running after its run, or one started on another run's port |
 | `AGENTS.md` Router          | script        | `verify:router-coverage` — every "Load skill" cell a shipped skill, every skill a row, every "Validated by" script one `package.json` defines; not whether a row routes the right requests, which review reads |
 | §22 Screens only position   | lint+script   | `local/style-positions-only` + `verify:allowlist-freshness`         |
-| §22 Values are tokens       | lint+script   | `local/style-token-values` + `verify:allowlist-freshness`           |
+| §22 Values are tokens       | lint+script   | `local/style-token-values` on the source of every app and package, the tokens aside, + `verify:allowlist-freshness`, which reads the views and `*.style.ts` files of the apps |
 | §22 The kit behind `ui/`    | lint          | `local/ui-kit-boundary` on every app                                |
 | §22 A primitive through its block | lint    | `local/wrapped-import`: a `react-native` primitive a `ui/` block is named after, only under that block; not `Pressable`, `TextInput` or a block that stands in under another name (`ui/Toggle` for `Switch`) |
 | §22 One `tv` on web         | lint+test     | `local/dependency-seam`: the helper is `tailwind-variants`' seam    |
@@ -1389,15 +1392,16 @@ export const LOGIN = { DIVIDER: 'my-6', FORM: 'flex flex-col gap-4' }
 // <Button fullWidth type="submit">…</Button> · <Divider className={LOGIN.DIVIDER} label={…} />
 ```
 
-> Status: **lint + script.** `local/style-positions-only`, `local/style-token-values` and
-> `local/ui-kit-boundary` (`eslint-local-rules/`, `error` over both apps), and
+> Status: **lint + script.** `local/style-positions-only` and `local/ui-kit-boundary`
+> (`eslint-local-rules/`, `error` over both apps), `local/style-token-values` (`error` over the
+> source of every app and package), and
 > `verify:allowlist-freshness`; `local/dependency-seam` keeps a kit type out of every file but its
 > seam, `local/wrapped-import` a `react-native` primitive out of every file but the folder of the
 > block named after it, and each web block's constant test holds its unions to its `tv` config.
 > **Not covered:** a block that stands in for a primitive under another name (`ui/Toggle` for
 > `Switch`), and a primitive no block wraps alone (`Pressable`, `TextInput`); a raw HTML element a
 > web block wraps (`<button>`), which is no import; a
-> number in a React Native style (`borderRadius: 18`); a class string in a `*.constant.ts`; a class
+> number in a React Native style written in a `*.style.ts` (`borderRadius: 18`); a class string in a `*.constant.ts`; a class
 > a variable hides (`cn(STYLE.X, tone)`), judged where it is defined only if that file is a style
 > file; a web block with variants whose constant test is missing, which review reads; and whether
 > a `ui/` block's look is right, which is review.
@@ -1574,7 +1578,8 @@ the file. The gates that walk the apps (`verify:allowlist-freshness`, `verify:ma
 | `BASE_RULES`, `FILENAME_RULES`                                  | every TypeScript file of `apps/*/**` and `packages/*/**`        |
 | The Node globals of a package                                   | `packages/*/**`                                                 |
 | `UI_FOLDER_CASING_RULES` (§12)                                  | every app: the block folders of its `src/components/ui/`        |
-| The styling pillar (§22)                                        | every app: `apps/*/src/**`                                      |
+| The styling pillar (§22): `local/style-positions-only`, `local/ui-kit-boundary` | every app: `apps/*/src/**`                      |
+| The literal family (§7): `local/no-magic-value`, `local/style-token-values`; `local/no-ui-literal` | the source of every app and package (`apps/*/src/**`, `packages/*/src/**`); `local/no-ui-literal` the apps only |
 | `HARDENING_RULES` (§21)                                         | every JavaScript and TypeScript file of `apps/*/**`, `packages/*/**`, `scripts/**`, `eslint-local-rules/**`, `.claude/**` and the repository root |
 | Logic-in-hook, adapter purity, test overrides                   | every file of their suffix or folder (`**/*.component.tsx`, …)  |
 | `local/dependency-seam` (§23)                                   | every JavaScript and TypeScript file of `apps/*/**` and `packages/*/**` |

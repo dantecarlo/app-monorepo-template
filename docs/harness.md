@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/validate.constant.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-21 at `baf2ffcc`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -304,8 +304,10 @@ pnpm validate --profile strict   # also the strict-only steps (none today)
 **Every gate script is registered.** Each root script named `verify:*` or
 `*:test` is a step, or an entry of the registry's `outside` list, which names
 the script, the capability whose prune removes the entry, and the reason
-`pnpm validate` does not run it: `verify:ticket-branch` (the template's own
-branches carry no ticket id) and `verify:expo` (it reaches the network). The
+`pnpm validate` does not run it: `verify:i18n-keys` (the catalog keys do not yet
+hang from their owners; its suite `verify:i18n-keys:test` runs), `verify:ticket-branch`
+(the template's own branches carry no ticket id) and `verify:expo` (it reaches the
+network). The
 runner refuses an unregistered one, and a stale or doubled entry, before any
 step runs, so a gate added to `package.json` cannot silently stay out of the
 gate.
@@ -367,6 +369,8 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `gate:test` | repository | standard | seconds |
 | `worktrees:prune:test` | repository | standard | seconds |
 | `ci-windows:test` | repository | standard | seconds |
+| `report:literals:test` | repository | standard | seconds |
+| `verify:i18n-keys:test` | repository | standard | seconds |
 | `verify:instruction-entry:test` | repository | standard | seconds |
 | `verify:instruction-entry` | repository | standard | instant |
 | `verify:no-force:test` | repository | standard | seconds |
@@ -507,7 +511,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `pnpm validate:test`            | The gate registry and its runner hold, its prunes leave a runnable registry, and every gate it runs is blinded (above) |
 | `pnpm verify:lint-rules:test`   | The local ESLint rules still report what they must        |
 | `pnpm verify:allowlist-freshness:test` | The styling allowlist gate fails a stale entry and an unlisted violation |
-| `pnpm verify:allowlist-freshness` | Every entry of `eslint-style-positioning-allowlist.json` still breaks its rule, and every violation in the `src/` of every app is listed; prints the live count |
+| `pnpm verify:allowlist-freshness` | Every entry of `eslint-style-positioning-allowlist.json` still breaks its rule, and every violation in the views and `*.style.ts` files of every app is listed; prints the live count |
 | `pnpm verify:dependency-seams:test` | The dependency-seam gate fails each drift it names, planted in a scratch tree, and asks ESLint which files it ignores |
 | `pnpm verify:dependency-seams` | Every `package.json` dependency is in `.agents/contracts/dependencies.json` and every entry is declared; a `package.json` it cannot read fails, naming it; every seam glob matches a file; the configs ESLint ignores import inside their seams; every entry of `eslint-dependency-seam-allowlist.json` is still a violation under a migration the registry declares open, every open migration is named by an entry, and every violation is listed; prints the live counts, and none against a registry it refuses |
 
@@ -1665,10 +1669,11 @@ The second, approved with the styling pillar (2026-11-14):
 `eslint-style-positioning-allowlist.json` lets `local/style-positions-only` or
 `local/style-token-values` skip one file, as `{ path, rule, reason }`, where a
 value truly cannot move. It ships empty. `verify:allowlist-freshness` re-derives
-every violation with the rules' own detection and fails an entry whose file no
-longer breaks its rule, so the list only shrinks; a new entry is a hand edit,
-with its reason, in the diff. Turborepo does not hash the list into the lint
-task, so a lint result cached before an edit to it is reused.
+the violations of the views and `*.style.ts` files of every app with the rules'
+own detection and fails an entry whose file no longer breaks its rule there, so
+an entry for any other file fails and the list only shrinks; a new entry is a
+hand edit, with its reason, in the diff. The list is a Turborepo global
+dependency, so an edit to it invalidates every cached lint result.
 
 The third, decided with F.8 (decisions 51 and 58): `eslint-dependency-seam-allowlist.json`
 freezes the imports a migration has yet to move, one `{ path, package, migration, reason }` per
@@ -1679,5 +1684,5 @@ template declares no open migration, so it refuses any entry, while a derived pr
 imports its open migrations have yet to move (F59). `verify:dependency-seams` re-derives every
 violation with the rule's own detection, uncached, and fails an entry whose import is gone, an
 import it does not list, a pair listed twice, an entry without an open migration and an open
-migration no entry names, so it only shrinks. Neither the list nor the registry is a
-Turborepo input of the lint task, which is why the gate does not trust a cached lint result.
+migration no entry names, so it only shrinks. The list and the registry are Turborepo global
+dependencies, and the gate reads the sources itself, never a cached lint result.

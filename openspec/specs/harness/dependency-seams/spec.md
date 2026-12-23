@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-19 at `9ac44173`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 ## Purpose
 
@@ -86,7 +86,7 @@ builtin resolves to the registry's `node:*` entry.
 **Evidence:** `eslint-local-rules/dependency-seam.constant.mjs:27`,
 `eslint-local-rules/dependency-seam.detect.mjs:118-125`,
 `eslint-local-rules/dependency-seam.detect.mjs:167-170`,
-`eslint-local-rules/dependency-seam.detect.mjs:186-192`, `eslint-local-rules/index.mjs:782-811`
+`eslint-local-rules/dependency-seam.detect.mjs:186-192`, `eslint-local-rules/index.mjs:729-758`
 
 #### Scenario: a package nobody registered
 
@@ -484,15 +484,19 @@ reach:
   `packages/*/**`;
 - the rules harness/lint-rules states: every JavaScript and TypeScript file of `apps/*/**` and
   `packages/*/**`, and the root tooling;
-- the casing of `src/components/ui/`, `src/templates/` and `src/providers/` folders, the styling
-  pillar, the screen-template rules and `local/layer-imports`: every app;
+- the casing of `src/components/ui/`, `src/templates/` and `src/providers/` folders,
+  `local/style-positions-only` and `local/ui-kit-boundary` of the styling pillar, the
+  screen-template rules and `local/layer-imports`: every app;
+- the literal family (harness/literals): `local/no-magic-value` and `local/style-token-values`,
+  the styling pillar's third rule, on the source under `src/` of every app and package, and
+  `local/no-ui-literal` on the source under `src/` of every app;
 - the fractal, logic-in-hook and test overrides: every file of their suffix,
   `*.provider.tsx` among them;
 - `local/dependency-seam` at `error`: every JavaScript and TypeScript file of `apps/*/**` and
   `packages/*/**`.
 
-**Evidence:** `eslint.config.mjs:268-277`, `eslint.config.mjs:320-323`, `eslint.config.mjs:362-380`,
-`eslint.config.mjs:394`, `eslint.config.mjs:396`, `eslint-local-rules/rule-sets.constant.mjs:305-314`, `eslint.rules.mjs:75-83`, `eslint.rules.mjs:91-95`, `eslint-local-rules/rule-sets.constant.mjs:555-561`, `eslint-local-rules/rule-sets.constant.mjs:571-598`, `eslint-local-rules/style-positioning.constant.mjs:282-288`,
+**Evidence:** `eslint.config.mjs:266-275`, `eslint.config.mjs:318-321`, `eslint.config.mjs:360-375`,
+`eslint.config.mjs:392`, `eslint.config.mjs:394`, `eslint-local-rules/rule-sets.constant.mjs:289-298`, `eslint.rules.mjs:84-92`, `eslint.rules.mjs:100-104`, `eslint-local-rules/rule-sets.constant.mjs:494-500`, `eslint-local-rules/rule-sets.constant.mjs:510-537`, `eslint-local-rules/style-positioning.constant.mjs:282-291`,
 `eslint-local-rules/ui-kit.constant.mjs:33-38`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
 
 #### Scenario: the base rules
@@ -580,9 +584,9 @@ the file.
 
 **Evidence:** `scripts/eslint-config.detect.mjs:50-59`, `scripts/eslint-config.detect.mjs:67-94`,
 `scripts/eslint-config.detect.mjs:98-108`, `scripts/eslint-config.detect.mjs:116-141`,
-`eslint.config.mjs:146-157`, `eslint.config.mjs:163-180`, `eslint.config.mjs:185-211`,
-`eslint.config.mjs:222-237`, `eslint.config.mjs:244`, `eslint.config.mjs:282-285`,
-`eslint.config.mjs:330-332`, `eslint.config.mjs:367`
+`eslint.config.mjs:144-155`, `eslint.config.mjs:161-178`, `eslint.config.mjs:183-209`,
+`eslint.config.mjs:220-235`, `eslint.config.mjs:242`, `eslint.config.mjs:280-283`,
+`eslint.config.mjs:328-330`, `eslint.config.mjs:365`
 
 #### Scenario: an app that declares next
 
@@ -854,7 +858,7 @@ and `packages/*` by pattern, with the workspace root the config is built for, so
 under `apps/` is judged by its own `src/components/ui/` folders and its own `src/lib/routing/`
 with no change to the config; a file outside `apps/*` and `packages/*` SHALL NOT be judged.
 
-**Evidence:** `eslint.rules.mjs:57-64`, `eslint.config.mjs:388`, `eslint-local-rules/index.mjs:849-857`, `eslint-local-rules/index.mjs:859-863`
+**Evidence:** `eslint.rules.mjs:66-73`, `eslint.config.mjs:383`, `eslint-local-rules/index.mjs:796-804`, `eslint-local-rules/index.mjs:806-810`
 
 #### Scenario: a new app
 
@@ -883,7 +887,7 @@ this shape as a malformed registry, judging nothing else against it, and SHALL f
 migration that no entry of `eslint-dependency-seam-allowlist.json` names, as stale, to be closed by
 removing it; while the allowlist cannot be read, it SHALL call no migration stale.
 
-**Evidence:** `.agents/contracts/dependencies.json:693`,
+**Evidence:** `.agents/contracts/dependencies.json:699`,
 `eslint-local-rules/dependency-seam.detect.mjs:132-143`,
 `eslint-local-rules/dependency-seam.detect.mjs:160`, `scripts/dependency-seams.constant.mjs:25-32`,
 `scripts/dependency-seams.detect.mjs:119-158`, `scripts/dependency-seams.detect.mjs:176`,
@@ -929,7 +933,7 @@ so the vendor a seam wraps stays behind its hook, helper and adapter files and a
 learns the vendor's shapes; a `core` package, the seam's own types, and the seam's other files
 SHALL pass.
 
-**Evidence:** `eslint-local-rules/data-access.detect.mjs:137-148`, `eslint-local-rules/index.mjs:1314-1348`, `eslint-local-rules/rule-sets.constant.mjs:633-636`
+**Evidence:** `eslint-local-rules/data-access.detect.mjs:137-148`, `eslint-local-rules/index.mjs:1261-1295`, `eslint-local-rules/rule-sets.constant.mjs:572-575`
 
 #### Scenario: a vendor type in a seam's public type
 

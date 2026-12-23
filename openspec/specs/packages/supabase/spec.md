@@ -3,7 +3,7 @@
 > **Governs:** `packages/supabase/src`, `packages/supabase/supabase/migrations`, `packages/supabase/supabase/config.toml`, `packages/supabase/package.json`, `scripts/supabase-test-db.mjs`, `scripts/supabase-test-db.constant.mjs`
 > **ID prefix:** `SUPABASE`
 > **Derived from:** `packages/supabase/docs/database.md`, `AGENTS.md`, `docs/code-standards.md`
-> **Verified against the code:** 2026-12-19 at `a38c325d`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 ## Purpose
 
@@ -61,7 +61,7 @@ The supabase package SHALL build its clients from a URL and an anon key the call
 
 The supabase package SHALL map an error of the Postgrest shape (a string message and code, and details and hint fields) to a service error code by its HTTP status: 403 to FORBIDDEN, 404 to NOT_FOUND, 500 and above to SERVER_ERROR, and any other status or none to UNKNOWN.
 
-**Evidence:** `packages/supabase/src/mapSupabaseError.adapter.ts:33`, `packages/supabase/src/mapSupabaseError.adapter.ts:35`, `packages/supabase/src/mapSupabaseError.adapter.ts:43-46`
+**Evidence:** `packages/supabase/src/mapSupabaseError.adapter.ts:35`, `packages/supabase/src/mapSupabaseError.adapter.ts:37`, `packages/supabase/src/mapSupabaseError.adapter.ts:45-48`
 
 #### Scenario: status 403
 
@@ -109,7 +109,7 @@ The supabase package SHALL map an error of the Postgrest shape (a string message
 
 The supabase package SHALL return null from the error mapper for any value that is not of the Postgrest shape, leaving its classification to packages/core.
 
-**Evidence:** `packages/supabase/src/mapSupabaseError.adapter.ts:42`, `packages/supabase/src/mapSupabaseError.adapter.ts:14`
+**Evidence:** `packages/supabase/src/mapSupabaseError.adapter.ts:44`, `packages/supabase/src/mapSupabaseError.adapter.ts:16`
 
 #### Scenario: a plain Error
 
@@ -907,7 +907,7 @@ migrations, and test:db SHALL run nothing when a file's code, quoted identifiers
 bodies included, names that setting or `set_config`, runs `reset all`, or quotes an identifier
 with `U&"..."`.
 
-**Evidence:** `packages/supabase/src/pgTapBundle.constant.ts:3`, `packages/supabase/src/pgTapBundle.constant.ts:22-58`, `packages/supabase/src/pgTapBundle.helper.ts:32-37`, `packages/supabase/src/pgTapBundle.helper.ts:73-119`, `packages/supabase/src/pgTapBundle.helper.ts:136-139`, `packages/supabase/src/pgTapBundle.helper.ts:160-192`, `packages/supabase/src/pgTapBundle.helper.ts:196-199`, `packages/supabase/src/pgTapBundle.helper.ts:180-224`, `packages/supabase/src/pgTapBundle.helper.ts:234-247`, `packages/supabase/src/pgTapCode.constant.ts:7-40`, `packages/supabase/src/pgTapCode.helper.ts:125-177`, `packages/supabase/src/testDbRun.helper.ts:71`, `packages/supabase/docs/database.md:432`, `packages/supabase/docs/database.md:461`, `packages/supabase/docs/database.md:492`, `packages/supabase/docs/database.md:499`, `packages/supabase/docs/database.md:512`
+**Evidence:** `packages/supabase/src/pgTapBundle.constant.ts:3`, `packages/supabase/src/pgTapBundle.constant.ts:22-58`, `packages/supabase/src/pgTapBundle.helper.ts:39-44`, `packages/supabase/src/pgTapBundle.helper.ts:78-127`, `packages/supabase/src/pgTapBundle.helper.ts:144-147`, `packages/supabase/src/pgTapBundle.constant.ts:99-131`, `packages/supabase/src/pgTapBundle.helper.ts:168-171`, `packages/supabase/src/pgTapBundle.helper.ts:168-190`, `packages/supabase/src/pgTapBundle.helper.ts:194-205`, `packages/supabase/src/pgTapCode.constant.ts:7-40`, `packages/supabase/src/pgTapCode.helper.ts:127-179`, `packages/supabase/src/testDbRun.helper.ts:69`, `packages/supabase/docs/database.md:432`, `packages/supabase/docs/database.md:461`, `packages/supabase/docs/database.md:492`, `packages/supabase/docs/database.md:499`, `packages/supabase/docs/database.md:512`
 
 #### Scenario: the checkout's migrations, in order
 
@@ -1128,7 +1128,7 @@ naming the key and the three. A
 run SHALL exit with the CLI's status and remove the bundle; with `--dry-run` it SHALL write the
 bundle and name the command without running it.
 
-**Evidence:** `packages/supabase/package.json:22`, `packages/supabase/package.json:24-26`, `packages/supabase/src/testDbRun.constant.ts:3-10`, `packages/supabase/src/testDbRun.constant.ts:17-22`, `packages/supabase/src/testDbRun.helper.ts:55-69`, `packages/supabase/src/testDbRun.helper.ts:74-95`, `scripts/supabase-test-db.mjs:64-66`, `scripts/supabase-test-db.mjs:69`, `scripts/supabase-test-db.mjs:71-74`
+**Evidence:** `packages/supabase/package.json:22`, `packages/supabase/package.json:24-26`, `packages/supabase/src/testDbRun.constant.ts:3-10`, `packages/supabase/src/testDbRun.constant.ts:17-22`, `packages/supabase/src/testDbRun.helper.ts:53-67`, `packages/supabase/src/testDbRun.helper.ts:72-93`, `scripts/supabase-test-db.mjs:64-66`, `scripts/supabase-test-db.mjs:69`, `scripts/supabase-test-db.mjs:71-74`
 
 #### Scenario: no target set
 

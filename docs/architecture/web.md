@@ -6,7 +6,7 @@
 > **Governs:** `packages/tokens/src`, `packages/tokens/scripts`
 
 <!-- endregion design-tokens -->
-> **Verified against the code:** 2026-12-21 at `9816f932`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 > Same **fractal screen-centric** philosophy as [mobile.md](mobile.md); the difference is the
 > **routing layer** (Next App Router + RSC instead of Expo Router) and the **UI stack**
@@ -58,7 +58,8 @@ What this app keeps in them:
   `LocaleProviders.tsx` wire `AppI18nProvider`, `AppQueryProvider`, `AuthProvider` and the
   Toast; `error.tsx` and `global-error.tsx` are the segment and root-layout boundaries;
   `globals.css` imports the generated `@app/tokens/theme.css`; `fonts/` holds Inter and
-  Montserrat with their OFL texts; `api/turnstile/verify/route.ts` checks a Turnstile token; every
+  Montserrat with their OFL texts; `api/turnstile/verify/route.ts` checks a Turnstile token;
+  `layout.constant.ts` holds the root layout's site URL, title template and colour scheme; every
   other entry is a route that renders one screen.
 - **`providers/`**: `AuthProvider` and `ThemeProvider`, the theme controller `lib/theme`
   declares, filled from the theme store.
@@ -73,11 +74,13 @@ What this app keeps in them:
   image-delivery, observability, origin-guard, posthog (the one PostHog client), query (the query
   API over TanStack Query), routing (`useAppRouter`, the one `next/navigation` import), store
   (`createAppStore`, the one zustand import), supabase and theme.
-- **`stores/`**: auth, theme, toast and ui; **`helpers/`**: `layout.style.ts`, positioning only;
-  **`validation/`**: the shared zod schemas; **`constants/`**: the state types of the auth, theme, toast
-  and ui stores, the toast the store queues, a mutation raises and `ui/Toast` draws among them, and
-  how long a toast stays (`toast.constant.ts`); **`test/`**: the setup, the test helper and the
-  MSW mocks.
+- **`stores/`**: auth, theme, toast and ui; **`helpers/`**: `layout.style.ts`, positioning only,
+  `joinClassNames` (`classNames.helper.ts`) and the preference cookie's format
+  (`preferenceCookie.constant.ts`); **`validation/`**: the shared zod schemas; **`constants/`**: the
+  state types of the auth, theme, toast and ui stores, the toast the store queues, a mutation
+  raises and `ui/Toast` draws among them, how long a toast stays (`toast.constant.ts`), the
+  session's statuses (`auth.constant.ts`), and the default nav item and the ui store's storage key
+  (`ui.constant.ts`); **`test/`**: the setup, the test helper and the MSW mocks.
 
 A constant one screen uses lives in `screens/<S>/<S>.constant.ts`; one two or more screens use
 lives in `src/constants/`, as on mobile
@@ -212,7 +215,8 @@ an unreachable Supabase as the network error.
   with tailwind-merge from the generated `THEME_NAMES` of `@app/tokens`: of two token classes of
   one utility only the last stays (`p-sm p-lg` is `p-lg`), a token size (`text-button`) is never
   read as a colour, and a token shadow stays beside a shadow colour. A block's props name no kit
-  type: its variants are unions its `*.constant.ts` declares, held to its `tv` config by
+  type: its variants are unions its `*.type.ts` derives from the `as const` objects its
+  `*.constant.ts` declares, whose members a call site passes, held to its `tv` config by
   `__tests__/<Block>.constant.test.ts` through `VariantUnionsType` of the helper, the one file
   that imports `tailwind-variants`. An image is `ui/Image`, the only file that imports
   `next/image`, and only the async boundary imports `react-error-boundary`; a

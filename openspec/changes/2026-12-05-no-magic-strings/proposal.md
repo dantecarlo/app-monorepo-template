@@ -376,3 +376,6 @@ The Template → Certifipago parity row in `docs/INIT_AND_HARNESS_PLAN.md` recor
 
 - `openspec/specs/harness/literals/spec.md` (new, prefix `LIT`): added LIT-01 to LIT-29
 - `openspec/specs/harness/lint-rules/spec.md`: modified LINT-06, its delta added by T20
+- `openspec/specs/packages/tokens/spec.md`: added TOKENS-21, the brand colours and the pressed
+  opacity the moves of T8 to T17 made tokens, its delta added when the living specs were
+  re-verified before T22
