@@ -47,8 +47,11 @@ import {
   TYPE_NODES,
   TYPE_WRAPPERS,
   VARIANT_NAME_KEYS,
-  VISUAL_PROPERTY_RE
+  VISUAL_PROPERTY_RE,
+  WORKSPACE_SOURCE_RE
 } from './style-positioning.constant.mjs'
+import { isTestFile } from './constant-rules.detect.mjs'
+import { literalsContextFor } from './literals-root.detect.mjs'
 export {
   FILE_KIND,
   STYLE_ALLOWLIST_FILE,
@@ -80,6 +83,28 @@ export const tokenValuesScope = ({ filename }) => {
   if (!path || TEST_PATH_RE.test(path)) return null
   const kind = fileKindOf({ path })
   return kind ? { kind, path } : null
+}
+
+// The repository-relative path of a source file of an app or a package
+// (`apps/<app>/src/…`, `packages/<package>/src/…`), or null.
+const toWorkspaceSourcePath = ({ filename }) => {
+  const match = WORKSPACE_SOURCE_RE.exec(String(filename).replaceAll('\\', '/'))
+  return match ? match[1] : null
+}
+
+// `{ kind }` for local/style-token-values (harness/literals LIT-13): a view or
+// a style file of an app, as `tokenValuesScope` says, and every other non-test
+// source file of an app or a package outside the token source the literals
+// contract names, where a raw colour alone is judged.
+export const tokenValuesWideScope = ({ filename, settings }) => {
+  const narrow = tokenValuesScope({ filename })
+  if (narrow) return narrow
+  const path = toWorkspaceSourcePath({ filename })
+  if (!path || isTestFile({ path })) return null
+  const { contract } = literalsContextFor({ filename, settings })
+  return contract && !path.startsWith(`${contract.tokenSource}/`)
+    ? { kind: FILE_KIND.SOURCE, path }
+    : null
 }
 
 // `{ kind }` when the positions-only check applies: a screen, a route entry
@@ -152,7 +177,7 @@ const findStylingClassTokens = ({ value }) =>
     return [{ category: categoryOf({ base }), token }]
   })
 
-const isRawColor = ({ value }) =>
+export const isRawColor = ({ value }) =>
   RAW_HEX_RE.test(value.trim()) ||
   COLOR_FUNCTION_RE.test(value) ||
   splitTokens({ value }).some((token) => RAW_HEX_RE.test(token))
@@ -423,9 +448,41 @@ export const collectPositioningViolations = ({ kind, program }) => {
   return violations
 }
 
+// Every node below `node`, `node` included.
+const nodesBelow = ({ node }) => [
+  node,
+  ...Object.entries(node)
+    .filter(([key]) => key !== 'parent')
+    .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
+    .filter((value) => typeof value?.type === 'string')
+    .flatMap((child) => nodesBelow({ node: child }))
+]
+
+const stringValueOf = ({ node }) => {
+  if (node.type === 'Literal') return typeof node.value === 'string' ? node.value : null
+  return node.type === 'TemplateLiteral'
+    ? node.quasis.map(({ value }) => value.cooked ?? '').join(' ')
+    : null
+}
+
+const isInJsxAttribute = ({ node }) =>
+  node.parent ? node.parent.type === 'JSXAttribute' || isInJsxAttribute({ node: node.parent }) : false
+
+// The raw colours of a source file (harness/literals LIT-13): its every
+// string, a template's text included. In a view, a JSX attribute's text is
+// left to the style walk, which judges it by its role: an `href="#add"` is no
+// colour.
+const collectRawColours = ({ program, skipJsxAttributes = false }) =>
+  nodesBelow({ node: program })
+    .filter((node) => !(skipJsxAttributes && isInJsxAttribute({ node })))
+    .map((node) => ({ node, value: stringValueOf({ node }) }))
+    .filter(({ value }) => value !== null && isRawColor({ value }))
+    .map(({ node, value }) => ({ kind: 'rawColor', node, value }))
+
 // Every token-value problem of a style file or view: `rawColor`,
-// `paletteColor` and `arbitraryValue`.
+// `paletteColor` and `arbitraryValue`; of any other source file, `rawColor`.
 export const collectTokenValueViolations = ({ kind, program }) => {
+  if (kind === FILE_KIND.SOURCE) return collectRawColours({ program })
   const violations = []
   walkStyles({
     kind,
@@ -443,5 +500,13 @@ export const collectTokenValueViolations = ({ kind, program }) => {
     },
     program
   })
-  return violations
+  // LIT-13: a raw colour the file holds outside its styles is refused too,
+  // once: a node its style walk reported is not reported again.
+  const reported = new Set(violations.map(({ node }) => node))
+  return [
+    ...violations,
+    ...collectRawColours({ program, skipJsxAttributes: true }).filter(
+      ({ node }) => !reported.has(node)
+    )
+  ]
 }

@@ -71,3 +71,13 @@ export const POSTHOG_PERSISTENCE = {
   LOCAL_STORAGE: 'localStorage',
   MEMORY: 'memory'
 } as const
+
+// The error of a consent setting that names no mode.
+export const consentModeError = ({
+  modes,
+  value
+}: {
+  modes: readonly string[]
+  value: string
+}): string =>
+  `${POSTHOG_CONSENT_ENV_NAME} must be one of ${modes.join(', ')}; got "${value}".`

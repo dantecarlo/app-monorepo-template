@@ -1,7 +1,9 @@
-import type {
-  IBuildImageUrlParams,
-  IBuildSignedImageUrlParams,
-  IImageDeliveryPort
+import {
+  EMPTY_TEXT,
+  type IBuildImageUrlParams,
+  type IBuildSignedImageUrlParams,
+  type IImageDeliveryPort,
+  URL_PATH_SEPARATOR
 } from '@app/core'
 
 import type { ICreateCloudflareImagesDeliveryParams } from '#src/createCloudflareImagesDelivery.type'
@@ -20,7 +22,12 @@ const buildPublicUrl = ({
   path: string
   variant: string
 }): string =>
-  `${CLOUDFLARE_IMAGES_DELIVERY_BASE}/${accountHash}/${path.replace(/^\//, '')}/${variant}`
+  [
+    CLOUDFLARE_IMAGES_DELIVERY_BASE,
+    accountHash,
+    path.replace(/^\//, EMPTY_TEXT),
+    variant
+  ].join(URL_PATH_SEPARATOR)
 
 export const createCloudflareImagesDelivery = ({
   accountHash = process.env.CLOUDFLARE_IMAGES_ACCOUNT_HASH,

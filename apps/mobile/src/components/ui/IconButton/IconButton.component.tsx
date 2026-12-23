@@ -3,6 +3,7 @@ import { Pressable } from 'react-native'
 import { Icon } from '@/components/ui/Icon/Icon.component'
 import {
   DEFAULT_ICON_SIZE,
+  ICON_BUTTON_VARIANT,
   PRESS_SCALE
 } from '@/components/ui/IconButton/IconButton.constant'
 import {
@@ -17,13 +18,15 @@ export const IconButton = ({
   accessibilityLabel,
   name,
   onPress,
-  variant = 'glass'
+  variant = ICON_BUTTON_VARIANT.GLASS
 }: IIconButtonProps) => {
   const { colors: palette } = useThemeTokens()
   const variantStyles = useThemedStyles({ styles: iconButtonVariant })
 
   const iconColor =
-    variant === 'accent' ? palette.accentInk : palette.text.secondary
+    variant === ICON_BUTTON_VARIANT.ACCENT
+      ? palette.accentInk
+      : palette.text.secondary
 
   return (
     <Pressable

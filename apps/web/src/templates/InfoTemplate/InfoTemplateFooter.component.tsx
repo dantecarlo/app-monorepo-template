@@ -3,6 +3,10 @@ import type { JSX } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { Text } from '@/components/ui/Text'
+import {
+  TEXT_TONE,
+  TEXT_VARIANT
+} from '@/components/ui/Text/Text.constant'
 import { INFO_TEMPLATE } from '@/templates/InfoTemplate/InfoTemplate.style'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
 
@@ -19,7 +23,7 @@ export const InfoTemplateFooter = ({
         </Button>
       )}
       {meta === undefined ? null : (
-        <Text tone="tertiary" variant="caption">
+        <Text tone={TEXT_TONE.TERTIARY} variant={TEXT_VARIANT.CAPTION}>
           {meta}
         </Text>
       )}

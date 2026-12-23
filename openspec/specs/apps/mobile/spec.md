@@ -690,7 +690,7 @@ The mobile app SHALL build its Supabase client from EXPO_PUBLIC_SUPABASE_URL and
 EXPO_PUBLIC_SUPABASE_ANON_KEY, and fall back to placeholder values with one console warning when
 either is unset.
 
-**Evidence:** `apps/mobile/src/lib/supabase/client.constant.ts:3`, `apps/mobile/src/lib/supabase/client.adapter.ts:11-24`, `apps/mobile/src/lib/supabase/client.adapter.ts:35-38`
+**Evidence:** `apps/mobile/src/lib/supabase/client.constant.ts:3`, `apps/mobile/src/lib/supabase/client.adapter.ts:11-24`, `apps/mobile/src/lib/supabase/client.adapter.ts:33-36`
 
 #### Scenario: both values set
 
@@ -1314,7 +1314,7 @@ when it names one, constructing PostHog in `granted` mode with the options it ha
 setting existed. It SHALL throw a configuration error that names the variable and the accepted
 values when, with a key set, the value names anything else.
 
-**Evidence:** `apps/mobile/src/lib/posthog/posthogClient.constant.ts:33-42`, `apps/mobile/src/lib/posthog/resolveConsentMode.helper.ts:15-26`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:46-48`
+**Evidence:** `apps/mobile/src/lib/posthog/posthogClient.constant.ts:33-42`, `apps/mobile/src/lib/posthog/resolveConsentMode.helper.ts:15-24`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:46-48`
 
 #### Scenario: no setting
 
@@ -2322,7 +2322,7 @@ The mobile app SHALL type its Supabase client, `supabase` of `src/lib/supabase/c
 as the opaque `BackendClientType` of packages/supabase (SUPABASE-30), so no type of the app names
 the Supabase client or a Supabase generic.
 
-**Evidence:** `apps/mobile/src/lib/supabase/client.adapter.ts:35-38`, `packages/supabase/src/backendClient.type.ts:9-11`
+**Evidence:** `apps/mobile/src/lib/supabase/client.adapter.ts:33-36`, `packages/supabase/src/backendClient.type.ts:9-11`
 
 #### Scenario: the client's type
 

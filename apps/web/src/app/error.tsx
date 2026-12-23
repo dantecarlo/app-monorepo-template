@@ -2,7 +2,7 @@
 
 import type { IRouteErrorProps } from '@/app/error.type'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { LAYOUT } from '@/helpers/layout.style'
+import { PAGE_COLUMN } from '@/helpers/layout.style'
 import { useReportBoundaryError } from '@/lib/observability/useReportBoundaryError.hook'
 
 // Root segment boundary: a render crash below the root layout lands here,
@@ -14,7 +14,7 @@ const RouteError = ({
   useReportBoundaryError({ error })
 
   return (
-    <main className={`${LAYOUT.MAX_WIDTH} ${LAYOUT.SCREEN_PADDING}`}>
+    <main className={PAGE_COLUMN}>
       <ErrorState onRetry={retry} />
     </main>
   )

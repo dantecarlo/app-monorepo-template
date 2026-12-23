@@ -5,15 +5,12 @@
 // config accepts an inline plugin object, so no npm package install is needed).
 //
 // Rules:
-//   no-inline-tailwind-classname  (#9)  — warn: ban string-literal className in
-//                                          *.component.tsx / *.screen.tsx;
-//                                          Tailwind classes belong in *.style.ts.
 //   no-non-ascii-identifier       (#19) — warn: flag non-ASCII identifier names
 //                                          (English-everywhere convention).
 //
-// #9 is `warn` (wired in eslint.rules.mjs), and #19 by design (medium
-// confidence). The hardening rules of harness/lint-rules live in their own
-// modules (`*.rule.mjs`), single-object-params among them.
+// #19 is `warn` by design (medium confidence). The hardening rules of
+// harness/lint-rules live in their own modules (`*.rule.mjs`),
+// single-object-params among them.
 
 import {
   isOriginKey,
@@ -29,6 +26,8 @@ import { noInlineDirective } from './no-inline-directive.rule.mjs'
 import { noJsxSpread } from './no-jsx-spread.rule.mjs'
 import { noLet } from './no-let.rule.mjs'
 import { noLoop } from './no-loop.rule.mjs'
+import { noMagicValue } from './no-magic-value.rule.mjs'
+import { noUiLiteral } from './no-ui-literal.rule.mjs'
 import { singleObjectParams } from './single-object-params.rule.mjs'
 import { testEachTitle } from './test-each-title.rule.mjs'
 import { typePlacement } from './type-placement.rule.mjs'
@@ -41,7 +40,7 @@ import {
   positionsOnlyScope,
   STYLE_ALLOWLIST_FILE,
   STYLE_RULE,
-  tokenValuesScope
+  tokenValuesWideScope
 } from './style-positioning.detect.mjs'
 import { isOutsideUiKit, isUiKitSource } from './ui-kit.detect.mjs'
 import {
@@ -106,59 +105,6 @@ const hasNonAsciiCharacter = ({ name }) =>
   [...name].some(
     (character) => (character.codePointAt(0) ?? 0) > ASCII_MAX_CODE_POINT
   )
-
-// ---------------------------------------------------------------------------
-// Rule: no-inline-tailwind-classname (#9)
-// ---------------------------------------------------------------------------
-/** @type {import('eslint').Rule.RuleModule} */
-const noInlineTailwindClassname = {
-  meta: {
-    docs: {
-      description:
-        'Disallow string-literal className values in components/screens — Tailwind classes belong in *.style.ts constants.'
-    },
-    messages: {
-      inline:
-        'No inline Tailwind className literal — extract the class string into a *.style.ts constant (code-standards: Tailwind-in-constants).'
-    },
-    schema: [],
-    type: 'suggestion'
-  },
-  create(context) {
-    const report = ({ node }) => context.report({ messageId: 'inline', node })
-
-    return {
-      JSXAttribute(node) {
-        if (!node.name || node.name.name !== 'className') return
-        const value = node.value
-        if (!value) return
-
-        // className="literal string"
-        if (value.type === 'Literal' && typeof value.value === 'string') {
-          report({ node: value })
-          return
-        }
-
-        if (value.type !== 'JSXExpressionContainer') return
-        const expr = value.expression
-
-        // className={'literal'} or className={`static template`} (no
-        // interpolation). Templates WITH interpolation usually compose
-        // *.style constants, so they are left alone.
-        if (expr.type === 'Literal' && typeof expr.value === 'string') {
-          report({ node: expr })
-          return
-        }
-        if (
-          expr.type === 'TemplateLiteral' &&
-          expr.expressions.length === 0
-        ) {
-          report({ node: expr })
-        }
-      }
-    }
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Rule: no-non-ascii-identifier (#19)
@@ -651,7 +597,8 @@ const styleRule = ({ collect, meta, rule, scopeOf }) => {
   const built = {
     create(context) {
       const scope = scopeOf({
-        filename: context.filename ?? context.getFilename()
+        filename: context.filename ?? context.getFilename(),
+        settings: context.settings
       })
       if (!scope) return {}
       if (
@@ -716,7 +663,7 @@ const styleTokenValues = styleRule({
     type: 'problem'
   },
   rule: STYLE_RULE.TOKEN_VALUES,
-  scopeOf: tokenValuesScope
+  scopeOf: tokenValuesWideScope
 })
 
 // ---------------------------------------------------------------------------
@@ -1437,7 +1384,8 @@ const plugin = {
     'logic-in-view': logicInView,
     'no-analytics-pii-property': noAnalyticsPiiProperty,
     'no-dynamic-inner-html': noDynamicInnerHtml,
-    'no-inline-tailwind-classname': noInlineTailwindClassname,
+    'no-magic-value': noMagicValue,
+    'no-ui-literal': noUiLiteral,
     'no-empty-id-fallback': noEmptyIdFallback,
     'no-inline-directive': noInlineDirective,
     'no-jsx-spread': noJsxSpread,

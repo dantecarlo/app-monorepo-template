@@ -34,6 +34,7 @@
 
 import { posix } from 'node:path'
 import {
+  ACTION_VERB,
   APP_ALIAS,
   BACKTICKED,
   BUILTIN_ENTRY,
@@ -46,21 +47,29 @@ import {
   EXPO_PLUGINS_PATH,
   IMPORT_SPECIFIER,
   INDEX_FILES,
+  LEAK_KIND,
+  LINE_BREAK,
   LINE_SUFFIX,
   LIVING_SPEC,
+  noCapabilityError,
   PACKAGE_ALIAS,
+  PATCH_OP_SET,
   PATH_SEPARATOR,
   REGISTRY_FILE,
   RELATIVE_PATH_LITERAL,
+  RELATIVE_PREFIXES,
   RESOLVED_EXTENSIONS,
   SCOPED_NAME_PARTS,
   SCOPE_MARK,
   SOURCE_FILE,
   SOURCE_FOLDER,
+  TEST_INFRASTRUCTURE_OWNER,
+  WORD_SEPARATOR,
   WORKSPACE_FILE,
   WORKSPACE_MANIFEST,
   WORKSPACE_ROOT
 } from './prune-boundary.constant.mjs'
+import { EMPTY_TEXT } from './text.constant.mjs'
 
 const { dirname, join } = posix
 
@@ -70,7 +79,7 @@ const actionsOf = ({ capability, verb }) =>
   asArray({ value: capability.onAbsent }).filter((action) => action.verb === verb)
 
 const isRelative = ({ specifier }) =>
-  specifier.startsWith('./') || specifier.startsWith('../')
+  RELATIVE_PREFIXES.some((prefix) => specifier.startsWith(prefix))
 
 // The repository path a specifier names, or null when it names a package.
 const resolveBase = ({ file, specifier }) => {
@@ -90,7 +99,7 @@ const candidatesOf = ({ base }) => [
 
 const namesDependency = ({ dependencies, specifier }) =>
   dependencies.some(
-    (name) => specifier === name || specifier.startsWith(`${name}/`)
+    (name) => specifier === name || specifier.startsWith(`${name}${PATH_SEPARATOR}`)
   )
 
 const specifiersOf = ({ text }) =>
@@ -104,7 +113,7 @@ const importLeaksOf = ({ dependencies, file, pruned, text }) =>
         return namesDependency({ dependencies, specifier })
       return candidatesOf({ base }).some((path) => pruned.has(path))
     })
-    .map((specifier) => ({ file, kind: 'import', specifier }))
+    .map((specifier) => ({ file, kind: LEAK_KIND.IMPORT, specifier }))
 
 // A quoted relative path outside an import still names a file: a Vitest
 // alias, a path.resolve, a config that reads a file by name.
@@ -120,7 +129,7 @@ const pathLeaksOf = ({ file, pruned, text }) => {
         pruned.has(path)
       )
     )
-    .map((specifier) => ({ file, kind: 'path', specifier }))
+    .map((specifier) => ({ file, kind: LEAK_KIND.PATH, specifier }))
 }
 
 const envReadsOf = ({ text }) =>
@@ -130,7 +139,7 @@ const envReadsOf = ({ text }) =>
 
 const envKeysOf = ({ text }) =>
   text
-    .split('\n')
+    .split(LINE_BREAK)
     .map((line) => ENV_KEY_LINE.exec(line.trim())?.groups?.key)
     .filter(Boolean)
 
@@ -150,7 +159,7 @@ const envLeaksOf = ({ kept, pruned, readKept, readText }) => {
     .flatMap((file) =>
       envKeysOf({ text: readKept({ path: file }) })
         .filter((key) => prunedReads.has(key) && !keptReads.has(key))
-        .map((specifier) => ({ file, kind: 'env', specifier }))
+        .map((specifier) => ({ file, kind: LEAK_KIND.ENV, specifier }))
     )
 }
 
@@ -160,12 +169,12 @@ const specLeaksOf = ({ file, pruned, text }) =>
   [
     ...new Set(
       [...text.matchAll(BACKTICKED)].map(({ groups }) =>
-        groups.path.replace(LINE_SUFFIX, '')
+        groups.path.replace(LINE_SUFFIX, EMPTY_TEXT)
       )
     )
   ]
     .filter((path) => pruned.has(path))
-    .map((specifier) => ({ file, kind: 'spec', specifier }))
+    .map((specifier) => ({ file, kind: LEAK_KIND.SPEC, specifier }))
 
 const pluginName = ({ entry }) => (Array.isArray(entry) ? entry[0] : entry)
 
@@ -180,17 +189,17 @@ const withoutRemovedPlugins = ({ dependencies, plugins }) =>
 
 const pluginLeaksOf = ({ capability, dependencies, file, text }) => {
   const plugins = asArray({ value: JSON.parse(text)?.expo?.plugins })
-  const patch = actionsOf({ capability, verb: 'patch-json' }).find(
+  const patch = actionsOf({ capability, verb: ACTION_VERB.PATCH_JSON }).find(
     (action) =>
       action.file === file &&
-      action.op === 'set' &&
+      action.op === PATCH_OP_SET &&
       action.path === EXPO_PLUGINS_PATH
   )
   const left = patch ? asArray({ value: patch.value }) : plugins
   const leaks = left
     .map((entry) => String(pluginName({ entry: entry })))
     .filter((specifier) => namesDependency({ dependencies, specifier }))
-    .map((specifier) => ({ file, kind: 'plugin', specifier }))
+    .map((specifier) => ({ file, kind: LEAK_KIND.PLUGIN, specifier }))
   const expected = withoutRemovedPlugins({ dependencies, plugins })
   const drifts =
     patch !== undefined &&
@@ -200,7 +209,7 @@ const pluginLeaksOf = ({ capability, dependencies, file, text }) => {
   return drifts
     ? [
         ...leaks,
-        { file, kind: 'plugin-drift', specifier: EXPO_PLUGINS_PATH }
+        { file, kind: LEAK_KIND.PLUGIN_DRIFT, specifier: EXPO_PLUGINS_PATH }
       ]
     : leaks
 }
@@ -212,13 +221,14 @@ const packageOf = ({ name }) =>
     .slice(0, name.startsWith(SCOPE_MARK) ? SCOPED_NAME_PARTS : 1)
     .join(PATH_SEPARATOR)
 
-const removalKey = ({ file, name, scope }) => `${file} ${scope} ${name}`
+const removalKey = ({ file, name, scope }) =>
+  [file, scope, name].join(WORD_SEPARATOR)
 
 // What each kept package.json still declares once the remove-dep actions
 // of the capability apply.
 const declarationsOf = ({ capability, kept, readKept }) => {
   const removed = new Set(
-    actionsOf({ capability, verb: 'remove-dep' }).map(removalKey)
+    actionsOf({ capability, verb: ACTION_VERB.REMOVE_DEP }).map(removalKey)
   )
   return kept
     .filter((file) => WORKSPACE_MANIFEST.test(file))
@@ -239,7 +249,7 @@ const registryLeaksOf = ({ capability, kept, readKept }) => {
   const declarations = declarationsOf({ capability, kept, readKept })
   const declared = new Set(declarations.flatMap(({ names }) => names))
   const removedPackages = new Set(
-    actionsOf({ capability, verb: 'remove-dep' }).map(({ name }) => name)
+    actionsOf({ capability, verb: ACTION_VERB.REMOVE_DEP }).map(({ name }) => name)
   )
   // An entry goes with its owner, or with the remove-dep that takes its
   // package from the last package.json declaring it, the way a `remove`
@@ -262,7 +272,7 @@ const registryLeaksOf = ({ capability, kept, readKept }) => {
     .filter(({ name }) => !declared.has(packageOf({ name: name })))
     .map(({ name }) => ({
       file: REGISTRY_FILE,
-      kind: 'registry-stale',
+      kind: LEAK_KIND.REGISTRY_STALE,
       specifier: name
     }))
   const seams = [
@@ -271,21 +281,21 @@ const registryLeaksOf = ({ capability, kept, readKept }) => {
     ),
     ...asArray({ value: registry?.testInfrastructure }).map((glob) => ({
       glob,
-      owner: 'testInfrastructure'
+      owner: TEST_INFRASTRUCTURE_OWNER
     }))
   ]
     .filter(({ glob }) => !matchesAFile({ glob: glob }))
     .map(({ glob, owner }) => ({
       file: REGISTRY_FILE,
-      kind: 'registry-seam',
-      specifier: `${owner} ${glob}`
+      kind: LEAK_KIND.REGISTRY_SEAM,
+      specifier: [owner, glob].join(WORD_SEPARATOR)
     }))
   const unregistered = declarations.flatMap(({ file, names }) =>
     names
       .filter((name) => !registered.has(name))
       .map((name) => ({
         file,
-        kind: 'registry-unregistered',
+        kind: LEAK_KIND.REGISTRY_UNREGISTERED,
         specifier: name
       }))
   )
@@ -311,21 +321,19 @@ export const findPruneLeaks = ({
     ({ id }) => id === capabilityId
   )
   if (!capability) {
-    throw new Error(
-      `prune-boundary: the manifest declares no capability "${capabilityId}"`
-    )
+    throw new Error(noCapabilityError({ capabilityId }))
   }
 
   const patterns = [
     ...asArray({ value: capability.claims }),
-    ...actionsOf({ capability, verb: 'remove' }).flatMap(({ paths }) =>
+    ...actionsOf({ capability, verb: ACTION_VERB.REMOVE }).flatMap(({ paths }) =>
       asArray({ value: paths })
     )
   ]
   const pruned = new Set(
     files.filter((path) => matches({ path, patterns }))
   )
-  const dependencies = actionsOf({ capability, verb: 'remove-dep' }).map(
+  const dependencies = actionsOf({ capability, verb: ACTION_VERB.REMOVE_DEP }).map(
     ({ name }) => name
   )
   const kept = files.filter((path) => !pruned.has(path))

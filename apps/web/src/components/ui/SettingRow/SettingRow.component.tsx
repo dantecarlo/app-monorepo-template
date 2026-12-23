@@ -1,14 +1,17 @@
 import type { JSX } from 'react'
 
 import { Icon } from '@/components/ui/Icon/Icon.component'
+import { ICON_NAME } from '@/components/ui/Icon/Icon.constant'
+import { SETTING_ROW_CHEVRON_SIZE } from '@/components/ui/SettingRow/SettingRow.constant'
 import {
-  SETTING_ROW_CHEVRON_SIZE,
-  SETTING_ROW_INTERACTIVE_CLASS,
-  SETTING_ROW_LABEL_CLASS,
-  SETTING_ROW_ROOT_CLASS,
-  SETTING_ROW_SUBTITLE_CLASS,
-  SETTING_ROW_VALUE_CLASS
-} from '@/components/ui/SettingRow/SettingRow.constant'
+  SETTING_ROW_BODY,
+  SETTING_ROW_LABEL,
+  SETTING_ROW_LEADING,
+  SETTING_ROW_SUBTITLE,
+  SETTING_ROW_TRAILING,
+  SETTING_ROW_VALUE,
+  settingRowVariants
+} from '@/components/ui/SettingRow/SettingRow.style'
 import type { ISettingRowProps } from '@/components/ui/SettingRow/SettingRow.type'
 
 /**
@@ -25,24 +28,20 @@ export const SettingRow = ({
   subtitle,
   value
 }: ISettingRowProps): JSX.Element => {
-  const rootClass = [
-    SETTING_ROW_ROOT_CLASS,
-    isFirst ? 'border-t-0' : '',
-    onClick !== undefined ? SETTING_ROW_INTERACTIVE_CLASS : ''
-  ]
-    .join(' ')
-    .trim()
+  const rootClass = settingRowVariants({
+    first: isFirst,
+    interactive: onClick !== undefined
+  })
 
   const trailing = (() => {
     if (control !== undefined) return control
     if (value !== undefined)
-      return <span className={SETTING_ROW_VALUE_CLASS}>{value}</span>
+      return <span className={SETTING_ROW_VALUE}>{value}</span>
     if (onClick !== undefined)
       return (
         <Icon
-          color="currentColor"
           decorative
-          name="chevron-right"
+          name={ICON_NAME.CHEVRON_RIGHT}
           size={SETTING_ROW_CHEVRON_SIZE}
         />
       )
@@ -51,15 +50,17 @@ export const SettingRow = ({
 
   const inner = (
     <>
-      {leading !== undefined && <div className="flex-none">{leading}</div>}
-      <div className="flex-1 min-w-0">
-        <p className={SETTING_ROW_LABEL_CLASS}>{label}</p>
+      {leading !== undefined && (
+        <div className={SETTING_ROW_LEADING}>{leading}</div>
+      )}
+      <div className={SETTING_ROW_BODY}>
+        <p className={SETTING_ROW_LABEL}>{label}</p>
         {subtitle !== undefined && (
-          <p className={SETTING_ROW_SUBTITLE_CLASS}>{subtitle}</p>
+          <p className={SETTING_ROW_SUBTITLE}>{subtitle}</p>
         )}
       </div>
       {trailing !== null && (
-        <div className="flex-none flex items-center">{trailing}</div>
+        <div className={SETTING_ROW_TRAILING}>{trailing}</div>
       )}
     </>
   )

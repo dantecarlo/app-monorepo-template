@@ -1,12 +1,11 @@
 import type { JSX } from 'react'
 
 import {
-  NAV_BAR_ITEM_ACTIVE_CLASS,
-  NAV_BAR_ITEM_BASE_CLASS,
-  NAV_BAR_ITEM_INACTIVE_CLASS,
-  NAV_BAR_LABEL_CLASS,
-  NAV_BAR_PILL_CLASS
-} from '@/components/ui/NavBar/NavBar.constant'
+  NAV_BAR_ICON,
+  NAV_BAR_LABEL,
+  NAV_BAR_PILL,
+  navBarItemVariants
+} from '@/components/ui/NavBar/NavBar.style'
 import type { INavBarProps } from '@/components/ui/NavBar/NavBar.type'
 
 /**
@@ -20,27 +19,20 @@ export const NavBar = ({
   onItemPress
 }: INavBarProps): JSX.Element => (
   <nav aria-label={ariaLabel}>
-    <div className={NAV_BAR_PILL_CLASS} role="tablist">
+    <div className={NAV_BAR_PILL} role="tablist">
       {items.map(({ icon, id, label }) => {
         const isActive = id === activeId
-        const itemClass = [
-          NAV_BAR_ITEM_BASE_CLASS,
-          isActive
-            ? NAV_BAR_ITEM_ACTIVE_CLASS
-            : NAV_BAR_ITEM_INACTIVE_CLASS
-        ].join(' ')
-
         return (
           <button
             aria-selected={isActive}
-            className={itemClass}
+            className={navBarItemVariants({ active: isActive })}
             key={id}
             onClick={() => onItemPress(id)}
             role="tab"
             type="button"
           >
-            <span className="text-nav-icon leading-none">{icon}</span>
-            <span className={NAV_BAR_LABEL_CLASS}>{label}</span>
+            <span className={NAV_BAR_ICON}>{icon}</span>
+            <span className={NAV_BAR_LABEL}>{label}</span>
           </button>
         )
       })}

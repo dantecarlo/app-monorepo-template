@@ -136,7 +136,7 @@ it is not an integer.
 The tooling package SHALL return from `testSequence` the Vitest `sequence` block
 `{ seed, shuffle: true }`, with the seed it resolved.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:79-94`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:77-92`
 
 #### Scenario: the override seed is in force
 

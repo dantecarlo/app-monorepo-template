@@ -12,7 +12,11 @@ import i18n from 'i18next'
 import ICU from 'i18next-icu'
 import { initReactI18next } from 'react-i18next'
 
-import { LANGUAGE_STORAGE_KEY } from '@/lib/i18n/i18n.constant'
+import {
+  I18N_COMPATIBILITY_JSON,
+  LANGUAGE_STORAGE_KEY,
+  LANGUAGE_TAG_SEPARATOR
+} from '@/lib/i18n/i18n.constant'
 import type {
   IGetSafeLanguageParams,
   ISetLanguageParams
@@ -23,7 +27,9 @@ export const getSafeLanguage = ({
   tag
 }: IGetSafeLanguageParams): SupportedLanguageType => {
   if (!tag) return DEFAULT_LANGUAGE
-  const code = tag.split('-')[0].toLowerCase() as SupportedLanguageType
+  const code = tag
+    .split(LANGUAGE_TAG_SEPARATOR)[0]
+    .toLowerCase() as SupportedLanguageType
   return (SUPPORTED_LANGUAGES as ReadonlyArray<string>).includes(code)
     ? (code as SupportedLanguageType)
     : DEFAULT_LANGUAGE
@@ -64,7 +70,7 @@ resolveInitialLanguage().then((lng) => {
     .use(ICU)
     .use(initReactI18next)
     .init({
-      compatibilityJSON: 'v4',
+      compatibilityJSON: I18N_COMPATIBILITY_JSON,
       fallbackLng: FALLBACK_LANGUAGE,
       interpolation: { escapeValue: false },
       lng,

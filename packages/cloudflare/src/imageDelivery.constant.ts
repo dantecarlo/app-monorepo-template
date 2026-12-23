@@ -20,4 +20,10 @@ export const HMAC_KEY_USAGE = 'sign'
 
 export const HMAC_HEX_RADIX = 16
 
+// A byte's hex is two digits, padded on the left with this one.
+export const HMAC_HEX_PAD = '0'
+
+// The key Web Crypto imports is the secret's raw bytes.
+export const HMAC_KEY_FORMAT = 'raw'
+
 export const SECONDS_TO_MILLISECONDS = 1000

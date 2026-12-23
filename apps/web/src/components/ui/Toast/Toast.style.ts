@@ -1,18 +1,10 @@
 import { tv } from '@/components/ui/variants.helper'
-import type { ToastVariantType } from '@/constants/toast.type'
 
 export const TOAST_VIEWPORT =
   'pointer-events-none fixed inset-x-0 bottom-0 z-50 ' +
   'flex flex-col items-center gap-2 p-4'
 
 export const TOAST_MESSAGE = 'flex-1 text-body text-text-primary'
-
-export const TOAST_DOT_CLASS: Record<ToastVariantType, string> = {
-  error: 'bg-danger',
-  info: 'bg-text-secondary',
-  success: 'bg-success',
-  warning: 'bg-warning'
-}
 
 export const toastPillVariants = tv({
   base: [
@@ -22,7 +14,18 @@ export const toastPillVariants = tv({
   ]
 })
 
-export const TOAST_DOT_BASE = 'h-2 w-2 shrink-0 rounded-full'
+// The status dot, coloured by the toast's variant.
+export const toastDotVariants = tv({
+  base: 'h-2 w-2 shrink-0 rounded-full',
+  variants: {
+    variant: {
+      error: 'bg-danger',
+      info: 'bg-text-secondary',
+      success: 'bg-success',
+      warning: 'bg-warning'
+    }
+  }
+})
 
 export const TOAST_DISMISS_BTN =
   'ml-auto shrink-0 rounded-full p-1 text-text-secondary ' +

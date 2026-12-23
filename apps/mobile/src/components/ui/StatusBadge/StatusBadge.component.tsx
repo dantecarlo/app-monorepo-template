@@ -1,6 +1,9 @@
 import { View } from 'react-native'
 
-import { statusBadgeToneColors } from '@/components/ui/StatusBadge/StatusBadge.constant'
+import {
+  STATUS_BADGE_TONE,
+  statusBadgeToneColors
+} from '@/components/ui/StatusBadge/StatusBadge.constant'
 import { statusBadgeStyles as styles } from '@/components/ui/StatusBadge/StatusBadge.style'
 import type { IStatusBadgeProps } from '@/components/ui/StatusBadge/StatusBadge.type'
 import { Text } from '@/components/ui/Text/Text.component'
@@ -8,7 +11,7 @@ import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 
 export const StatusBadge = ({
   label,
-  tone = 'neutral'
+  tone = STATUS_BADGE_TONE.NEUTRAL
 }: IStatusBadgeProps) => {
   const toneColors = useThemedStyles({ styles: statusBadgeToneColors })
 

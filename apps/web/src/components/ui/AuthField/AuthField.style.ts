@@ -1,0 +1,26 @@
+import { tv } from '@/components/ui/variants.helper'
+
+export const AUTH_FIELD_ROOT_CLASS = 'flex flex-col gap-1'
+
+export const AUTH_FIELD_LABEL_CLASS =
+  'text-label font-body text-text-secondary'
+
+// The field's frame, its border red while the field holds an error.
+export const authFieldWrapperVariants = tv({
+  base: 'relative flex items-center rounded-lg border border-glass-stroke bg-glass-fill px-3 py-2.5 transition-colors focus-within:border-accent',
+  variants: {
+    error: { false: '', true: 'border-danger focus-within:border-danger' }
+  }
+})
+
+export const AUTH_FIELD_INPUT_CLASS =
+  'flex-1 bg-transparent text-body font-body text-text-primary placeholder:text-text-disabled outline-none'
+
+export const AUTH_FIELD_REVEAL_BUTTON_CLASS =
+  'ml-2 flex-none text-text-secondary hover:text-text-primary transition-colors'
+
+export const AUTH_FIELD_HELPER_CLASS =
+  'text-caption font-body text-text-secondary'
+
+export const AUTH_FIELD_ERROR_CLASS =
+  'text-caption font-body text-danger-text'

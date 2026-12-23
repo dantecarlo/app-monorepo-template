@@ -1,5 +1,6 @@
 // Mobile-adapted ui.store — tracks the active bottom-nav tab and drawer state.
 
+import { NAV_TAB } from '@/constants/ui.constant'
 import type { IUiState, NavTabType } from '@/constants/ui.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
 import type { IAppStoreSelectorParams } from '@/lib/store/createAppStore.type'
@@ -19,7 +20,7 @@ export const selectToggleDrawer = ({
 
 export const useUiStore = createAppStore<IUiState>({
   initializer: ({ get, set }) => ({
-    activeTab: 'home',
+    activeTab: NAV_TAB.HOME,
     closeDrawer() {
       set({ drawerOpen: false })
     },

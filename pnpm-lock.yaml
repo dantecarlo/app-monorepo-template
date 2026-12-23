@@ -35,6 +35,9 @@ importers:
       '@playwright/test':
         specifier: ^1.61.1
         version: 1.61.1
+      aria-query:
+        specifier: 5.3.2
+        version: 5.3.2
       eslint:
         specifier: ^9.39.4
         version: 9.39.4(jiti@2.7.0)

@@ -23,7 +23,7 @@ test('empty label fails with i18n key as message', () => {
   expect(result.success).toBe(false)
   if (!result.success) {
     const messages = result.error.issues.map((i) => i.message)
-    expect(messages).toContain('validation.example.labelRequired')
+    expect(messages).toContain('helper.validation.labelRequired')
   }
 })
 
@@ -37,7 +37,7 @@ test('label exceeding max length fails with i18n key', () => {
   expect(result.success).toBe(false)
   if (!result.success) {
     const messages = result.error.issues.map((i) => i.message)
-    expect(messages).toContain('validation.example.labelTooLong')
+    expect(messages).toContain('helper.validation.labelTooLong')
   }
 })
 
@@ -50,7 +50,7 @@ test('quantity below minimum fails with i18n key', () => {
   expect(result.success).toBe(false)
   if (!result.success) {
     const messages = result.error.issues.map((i) => i.message)
-    expect(messages).toContain('validation.example.quantityMin')
+    expect(messages).toContain('helper.validation.quantityMin')
   }
 })
 
@@ -63,7 +63,7 @@ test('quantity above maximum fails with i18n key', () => {
   expect(result.success).toBe(false)
   if (!result.success) {
     const messages = result.error.issues.map((i) => i.message)
-    expect(messages).toContain('validation.example.quantityMax')
+    expect(messages).toContain('helper.validation.quantityMax')
   }
 })
 
@@ -75,7 +75,7 @@ test('messages are driven by the t() function', () => {
   if (!result.success) {
     const messages = result.error.issues.map((i) => i.message)
     expect(messages).toContain(
-      'TRANSLATED:validation.example.labelRequired'
+      'TRANSLATED:helper.validation.labelRequired'
     )
   }
 })

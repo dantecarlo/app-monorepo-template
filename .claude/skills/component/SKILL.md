@@ -238,17 +238,22 @@ import { Text } from '@/components/ui/Text/Text.component'
 
 ```typescript
 // apps/web/src/components/ui/Button/Button.constant.ts
-// One tuple per variant, in the order of the tv config's keys
-export const BUTTON_SIZE_VARIANTS = ['lg', 'md', 'sm'] as const
+// One object per variant, its options by name; a call site passes a member,
+// `size={BUTTON_SIZE.LG}`
+export const BUTTON_SIZE = {
+  LG: 'lg',
+  MD: 'md',
+  SM: 'sm'
+} as const
 ```
 
 ```typescript
 // apps/web/src/components/ui/Button/Button.type.ts
 import type { ReactNode } from 'react'
 
-import type { BUTTON_SIZE_VARIANTS } from '@/components/ui/Button/Button.constant'
+import type { BUTTON_SIZE } from '@/components/ui/Button/Button.constant'
 
-export type ButtonSizeType = (typeof BUTTON_SIZE_VARIANTS)[number]
+export type ButtonSizeType = (typeof BUTTON_SIZE)[keyof typeof BUTTON_SIZE]
 
 // The props name the union, and no type of the kit
 export interface IButtonProps {
@@ -261,7 +266,7 @@ export interface IButtonProps {
 // apps/web/src/components/ui/Button/__tests__/Button.constant.test.ts
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import { BUTTON_SIZE_VARIANTS } from '@/components/ui/Button/Button.constant'
+import { BUTTON_SIZE } from '@/components/ui/Button/Button.constant'
 import { buttonVariants } from '@/components/ui/Button/Button.style'
 import type { ButtonSizeType } from '@/components/ui/Button/Button.type'
 import type { VariantUnionsType } from '@/components/ui/variants.type'
@@ -272,7 +277,7 @@ describe('Button constants', () => {
     expectTypeOf<
       VariantUnionsType<typeof buttonVariants>
     >().toEqualTypeOf<{ size: ButtonSizeType }>()
-    expect(BUTTON_SIZE_VARIANTS).toEqual(
+    expect(Object.values(BUTTON_SIZE)).toEqual(
       Object.keys(buttonVariants.variants.size)
     )
   })

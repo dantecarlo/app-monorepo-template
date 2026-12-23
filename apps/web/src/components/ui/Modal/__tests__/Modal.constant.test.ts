@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import { MODAL_SIZE_VARIANTS } from '@/components/ui/Modal/Modal.constant'
+import { MODAL_SIZE } from '@/components/ui/Modal/Modal.constant'
 import { modalPanelVariants } from '@/components/ui/Modal/Modal.style'
 import type {
   IModalProps,
@@ -18,7 +18,7 @@ describe('Modal constants', () => {
     expectTypeOf<IModalProps['size']>().toEqualTypeOf<
       ModalSizeType | undefined
     >()
-    expect(MODAL_SIZE_VARIANTS).toEqual(
+    expect(Object.values(MODAL_SIZE)).toEqual(
       Object.keys(modalPanelVariants.variants.size)
     )
   })

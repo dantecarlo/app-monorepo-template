@@ -1,34 +1,14 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
-// verify-maps — architecture-map integrity + inline-literal audit.
+// verify-maps — architecture-map integrity.
 //
-// Four independent checks, all must pass for a green run:
+// Two independent checks, both must pass for a green run:
 //
 //   (A) Map-path integrity. Every repo-relative path referenced inside
 //       docs/maps/global-map.md (a `backtick path` that looks like a real
 //       location, or a markdown link target) MUST resolve to a file or
 //       directory that exists. This keeps the navigable index honest — a
 //       moved/renamed thing fails the gate until the map is updated.
-//
-//   (B) Inline-literal audit. Walks source units with the TypeScript AST and
-//       flags magic NUMERIC literals that live OUTSIDE the two files where
-//       literals are the point (`*.constant.ts`, `*.style.ts`). It mirrors
-//       the ESLint `no-magic-numbers` contract exactly — allowlist [-1,0,1,2],
-//       `detectObjects:false` (object-property values are design, allowed),
-//       `enforceConst` (named const initializers are the CORRECT pattern,
-//       allowed), `ignoreArrayIndexes`, `ignoreEnums` — so it never disagrees
-//       with the linter. Its added value is COVERAGE: ESLint runs per
-//       workspace; this single pass scans the whole tree at once and reports
-//       any stray magic number as a fatal offender, complementing the rule.
-//
-//   (C) Inline color-literal audit. Same AST walk as (B); flags string
-//       literals whose full text matches a hex color (#RGB / #RRGGBB) or a
-//       color-function call (rgb(), rgba(), hsl(), hsla()).
-//       Exemptions: same file-suffix scope as (B) — *.constant.ts and
-//       *.style.ts are allowed (literals are the point there), as is the
-//       entire packages/tokens/src/** tree (design source of truth).
-//       Fix: move color values into packages/tokens, a *.constant.ts, or a
-//       *.style.ts.
 //
 //   (D) Reverse map coverage. For each app, lists PascalCase child
 //       directories under src/services/<Domain> and
@@ -38,18 +18,15 @@
 //       documented in the map (the inverse of check A).
 //
 // The apps are the ones the ESLint config reads: every folder under apps/
-// that holds a package.json (scripts/eslint-config.detect.mjs). Check (B)
-// and (C) scan the src/ of each, and every package.
+// that holds a package.json (scripts/eslint-config.detect.mjs).
 //
-// Why the TS AST and not a regex: a line scanner cannot tell `borderRadius: 8`
-// (object value, allowed) from `setTimeout(fn, 800)` (standalone, magic), nor
-// strip numbers inside strings (`'OpenAPI 3.1'`) or className utilities
-// (`px-2`). The AST gives the same precision ESLint has, with no extra deps
-// (typescript is already a devDependency).
+// The literal audits this gate once held, (B) of numbers and (C) of colours,
+// are the literal family's (harness/literals LIT-20): local/no-magic-value
+// and local/style-token-values judge the same src/ globs, by the classifier
+// the rules share.
 //
 // Usage:
-//   node scripts/verify-maps.mjs                 # full repo
-//   node scripts/verify-maps.mjs apps/<app>/src  # restrict the literal scan
+//   node scripts/verify-maps.mjs                 # the repository
 //   node scripts/verify-maps.mjs --root <dir>    # another tree
 // ---------------------------------------------------------------------------
 
@@ -57,46 +34,23 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import ts from 'typescript'
-
 import { listApps } from './eslint-config.detect.mjs'
 import {
   GLOBAL_MAP,
-  HEX_COLOR_RE,
-  HEX_EXEMPT_PATH_SEGMENTS,
   IGNORED_DIRS,
   LINK_TARGET,
-  LITERAL_EXEMPT_SUFFIXES,
-  NUMBER_ALLOWLIST,
   PATH_ROOTS,
   PATH_TOKEN,
-  REPO_ROOT,
-  SCANNED_SUFFIXES,
-  TEST_INFRA_SEGMENTS
+  REPO_ROOT
 } from './verify-maps.constant.mjs'
 
-const { positionals, values } = parseArgs({
-  allowPositionals: true,
+const { values } = parseArgs({
   options: { root: { default: REPO_ROOT, type: 'string' } }
 })
 const scanRoot = resolve(values.root)
 
-const isHexExemptPath = ({ absPath }) => {
-  const normalized = absPath.replaceAll('\\', '/')
-  return HEX_EXEMPT_PATH_SEGMENTS.some((seg) => normalized.includes(seg))
-}
-
 // The apps of the workspace.
 const appRoots = listApps({ root: scanRoot })
-
-const toRepoRel = ({ absPath }) => absPath.replace(`${scanRoot}/`, '')
-
-const isTestFile = ({ name }) => /\.test\.[cm]?[jt]sx?$/.test(name)
-
-const isTestInfra = ({ path }) => {
-  const normalized = path.replaceAll('\\', '/')
-  return TEST_INFRA_SEGMENTS.some((seg) => normalized.includes(seg))
-}
 
 const exists = ({ repoRelPath }) => {
   try {
@@ -150,170 +104,6 @@ const verifyMapPaths = () => {
 }
 
 // ---------------------------------------------------------------------------
-// Check (B) — inline-literal audit (TS AST, ESLint-faithful).
-// ---------------------------------------------------------------------------
-
-const scannedSuffixFor = ({ name }) =>
-  SCANNED_SUFFIXES.find((suffix) => name.endsWith(suffix)) ?? null
-
-const isLiteralExempt = ({ name }) =>
-  LITERAL_EXEMPT_SUFFIXES.some((suffix) => name.endsWith(suffix))
-
-const isAudited = ({ name, path }) =>
-  !isTestFile({ name }) &&
-  !isTestInfra({ path }) &&
-  !isLiteralExempt({ name }) &&
-  scannedSuffixFor({ name }) !== null
-
-// Every file under `dir` the audit reads, at any depth.
-const collectFiles = ({ dir }) =>
-  readdirSync(dir)
-    .filter((name) => !IGNORED_DIRS.has(name))
-    .flatMap((name) => {
-      const path = join(dir, name)
-      if (statSync(path).isDirectory()) return collectFiles({ dir: path })
-      return isAudited({ name, path }) ? [path] : []
-    })
-
-// A numeric literal is ALLOWED (skipped) when, per the ESLint contract, it is:
-//   - in the allowlist [-1, 0, 1, 2]
-//   - the initializer of a `const` declaration (enforceConst)
-//   - an object-literal property VALUE (detectObjects:false)
-//   - an array index (ignoreArrayIndexes)
-//   - a member of an enum (ignoreEnums)
-//   - a TS literal type / type index (ignoreTypeIndexes)
-// Anything else is a magic-number offender.
-const isAllowedNumeric = ({ node, value }) => {
-  if (NUMBER_ALLOWLIST.has(value)) return true
-
-  // Unwrap a unary minus so `-5` is judged by its real parent context.
-  const current =
-    node.parent &&
-    ts.isPrefixUnaryExpression(node.parent) &&
-    node.parent.operator === ts.SyntaxKind.MinusToken
-      ? node.parent
-      : node
-  const { parent } = current
-
-  if (!parent) return false
-
-  // enforceConst: `const X = 5` is the CORRECT extraction pattern.
-  if (
-    ts.isVariableDeclaration(parent) &&
-    parent.initializer === current &&
-    parent.parent &&
-    ts.isVariableDeclarationList(parent.parent) &&
-    (parent.parent.flags & ts.NodeFlags.Const) !== 0
-  ) {
-    return true
-  }
-
-  // detectObjects:false — object-literal property values are design, allowed.
-  if (ts.isPropertyAssignment(parent) && parent.initializer === current) {
-    return true
-  }
-
-  // ignoreArrayIndexes — `arr[3]`.
-  if (
-    ts.isElementAccessExpression(parent) &&
-    parent.argumentExpression === current
-  ) {
-    return true
-  }
-
-  // ignoreEnums — `enum E { A = 5 }`.
-  if (ts.isEnumMember(parent) && parent.initializer === current)
-    return true
-
-  // ignoreTypeIndexes / literal types — `type T = Foo[5]`, `type U = 5`.
-  if (ts.isLiteralTypeNode(parent) || ts.isIndexedAccessTypeNode(parent)) {
-    return true
-  }
-
-  // JSX attribute values — `<View intensity={40} />`. ESLint's
-  // `no-magic-numbers` ignores JSX attribute literals (verified against the
-  // linter), so this pass must too. Walk up through the wrapping
-  // JsxExpression to its JsxAttribute parent.
-  if (ts.isJsxExpression(parent) && parent.parent) {
-    if (ts.isJsxAttribute(parent.parent)) return true
-  }
-
-  return false
-}
-
-const auditFile = ({ file, hexOffenders, numericOffenders }) => {
-  const source = readFileSync(file, 'utf8')
-  const sourceFile = ts.createSourceFile(
-    file,
-    source,
-    ts.ScriptTarget.Latest,
-    /* setParentNodes */ true,
-    file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  )
-
-  const checkHex = !isHexExemptPath({ absPath: file })
-
-  const visit = ({ node }) => {
-    if (ts.isNumericLiteral(node)) {
-      const value = Number(node.text)
-      if (!isAllowedNumeric({ node, value })) {
-        const { line } = sourceFile.getLineAndCharacterOfPosition(
-          node.getStart(sourceFile)
-        )
-        numericOffenders.push({
-          line: line + 1,
-          path: toRepoRel({ absPath: file }),
-          value: node.text
-        })
-      }
-    }
-
-    // Check (C) — hex-color string literals.
-    if (checkHex) {
-      if (
-        ts.isStringLiteral(node) ||
-        ts.isNoSubstitutionTemplateLiteral(node)
-      ) {
-        if (HEX_COLOR_RE.test(node.text)) {
-          const { line } = sourceFile.getLineAndCharacterOfPosition(
-            node.getStart(sourceFile)
-          )
-          hexOffenders.push({
-            line: line + 1,
-            path: toRepoRel({ absPath: file }),
-            value: node.text
-          })
-        }
-      }
-    }
-
-    ts.forEachChild(node, (child) => visit({ node: child }))
-  }
-
-  visit({ node: sourceFile })
-}
-
-const auditLiterals = ({ roots }) => {
-  const files = roots.flatMap((root) => {
-    const dir = resolve(scanRoot, root)
-    try {
-      return statSync(dir).isDirectory() ? collectFiles({ dir }) : []
-    } catch {
-      // root does not exist — skip silently (template apps may vary)
-      return []
-    }
-  })
-
-  const hexOffenders = []
-  const numericOffenders = []
-  files.forEach((file) =>
-    auditFile({ file, hexOffenders, numericOffenders })
-  )
-
-  return { hexOffenders, numericOffenders, scanned: files.length }
-}
-
-// ---------------------------------------------------------------------------
 // Check (D) — reverse map coverage.
 // ---------------------------------------------------------------------------
 
@@ -357,14 +147,7 @@ const verifyReverseMapCoverage = ({ mapContent }) => {
 // Run.
 // ---------------------------------------------------------------------------
 
-// The sources the literal audit scans by default: every app's src/ and every
-// package.
-const scanRoots = positionals.length
-  ? positionals
-  : [...appRoots.map((app) => `${app}/src`), 'packages']
-
 const map = verifyMapPaths()
-const literals = auditLiterals({ roots: scanRoots })
 
 // Load map content once for check (D).
 const mapContent = (() => {
@@ -376,11 +159,7 @@ const mapContent = (() => {
 })()
 const reverse = verifyReverseMapCoverage({ mapContent })
 
-const failed =
-  !map.ok ||
-  literals.numericOffenders.length > 0 ||
-  literals.hexOffenders.length > 0 ||
-  !reverse.ok
+const failed = !map.ok || !reverse.ok
 
 console.log('verify-maps: report\n')
 
@@ -397,40 +176,6 @@ if (!map.ok) {
 } else {
   console.log(
     `  [A] map integrity: OK — ${map.referenced} reference(s) in ${GLOBAL_MAP} all resolve.`
-  )
-}
-
-// (B) inline literals — magic numbers are FATAL (mirror the ESLint contract).
-if (literals.numericOffenders.length > 0) {
-  console.error(
-    `\n  [B] inline literals: FAIL — ${literals.numericOffenders.length} magic number(s) outside *.constant.ts / *.style.ts:`
-  )
-  literals.numericOffenders.forEach(({ line, path, value }) =>
-    console.error(`        - ${path}:${line} -> ${value}`)
-  )
-  console.error(
-    '\n      Move standalone magic numbers into a *.constant.ts value or an enum.'
-  )
-} else {
-  console.log(
-    `  [B] inline literals: OK — ${literals.scanned} unit(s) scanned, no stray magic numbers.`
-  )
-}
-
-// (C) color literals (hex + color functions) — FATAL.
-if (literals.hexOffenders.length > 0) {
-  console.error(
-    `\n  [C] color literals: FAIL — ${literals.hexOffenders.length} inline color literal(s) (hex or rgba/rgb/hsl/hsla) outside *.constant.ts / *.style.ts / packages/tokens/src:**`
-  )
-  literals.hexOffenders.forEach(({ line, path, value }) =>
-    console.error(`        - ${path}:${line} -> "${value}"`)
-  )
-  console.error(
-    '\n      Move color values into packages/tokens, a *.constant.ts, or a *.style.ts.'
-  )
-} else {
-  console.log(
-    `  [C] color literals: OK — ${literals.scanned} unit(s) scanned, no inline hex or color-function literals.`
   )
 }
 

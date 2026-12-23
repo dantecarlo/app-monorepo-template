@@ -3,6 +3,7 @@ import { View } from 'react-native'
 
 import { AccentGradient } from '@/components/ui/AccentGradient'
 import { Text } from '@/components/ui/Text'
+import { TEXT_VARIANT } from '@/components/ui/Text/Text.constant'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { dashboardHeaderStyles as styles } from '@/screens/ItemsDashboard/components/DashboardHeader/DashboardHeader.style'
 
@@ -19,10 +20,10 @@ export const DashboardHeader = () => {
           </Text>
         </AccentGradient>
         <View>
-          <Text variant="caption">
+          <Text variant={TEXT_VARIANT.CAPTION}>
             {t({ key: 'items.dashboard.welcomeBack' })}
           </Text>
-          <Text variant="title">
+          <Text variant={TEXT_VARIANT.TITLE}>
             {t({ key: 'items.dashboard.title' })}
           </Text>
         </View>

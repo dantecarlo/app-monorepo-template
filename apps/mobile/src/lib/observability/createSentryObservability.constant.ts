@@ -15,3 +15,6 @@ export const SEVERITY_BY_LEVEL: Record<
   [OBSERVABILITY_LEVEL.INFO]: 'info',
   [OBSERVABILITY_LEVEL.WARNING]: 'warning'
 }
+
+// The environment a build reports when EXPO_PUBLIC_APP_ENV is unset.
+export const DEFAULT_SENTRY_ENVIRONMENT = 'development'

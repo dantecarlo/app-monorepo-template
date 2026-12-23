@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { SCROLL_EVENT } from '@/templates/ScreenTemplate/ScreenTemplate.constant'
+
 export const useWindowScrolled = () => {
   const [isScrolled, setIsScrolled] = useState(false)
 
@@ -7,9 +9,9 @@ export const useWindowScrolled = () => {
     const onScroll = () => setIsScrolled(window.scrollY > 0)
 
     onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener(SCROLL_EVENT, onScroll, { passive: true })
 
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => window.removeEventListener(SCROLL_EVENT, onScroll)
   }, [])
 
   return { isScrolled }

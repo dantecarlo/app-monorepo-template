@@ -88,5 +88,12 @@ export type {
   IStorageItemParams,
   IStorageKeyParams
 } from '#src/ports/storage/IKeyValueStoragePort.type'
+export { joinUrlPath } from '#src/utils/joinUrlPath.helper'
+export type { IJoinUrlPathParams } from '#src/utils/joinUrlPath.type'
 export { PII_KEYS } from '#src/utils/scrubPII.constant'
 export { scrubPII } from '#src/utils/scrubPII.helper'
+export { EMPTY_TEXT } from '#src/utils/text.constant'
+export {
+  URL_PATH_SEPARATOR,
+  URL_QUERY_SEPARATOR
+} from '#src/utils/url.constant'

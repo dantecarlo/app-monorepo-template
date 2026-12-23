@@ -1,9 +1,10 @@
-import type { IQueryAnswer } from '@app/core'
+import { type IQueryAnswer, URL_QUERY_SEPARATOR } from '@app/core'
 
 import {
   DEFAULT_ITEMS_LIMIT,
   ITEM_FETCH_DELAY_MS,
   ITEMS_API_URL,
+  ITEMS_SEARCH_PARAM,
   LIST_FETCH_DELAY_MS,
   MOCK_ITEM_SEEDS,
   MS_PER_HOUR,
@@ -84,9 +85,11 @@ export const requestItems = async ({
   search
 }: IGetItemsParams): Promise<IQueryAnswer<IItemDto[]>> => {
   const params = new URLSearchParams({ limit: String(limit) })
-  if (search) params.set('search', search)
+  if (search) params.set(ITEMS_SEARCH_PARAM, search)
 
-  const response = await fetch(`${ITEMS_API_URL}?${params.toString()}`)
+  const response = await fetch(
+    [ITEMS_API_URL, params.toString()].join(URL_QUERY_SEPARATOR)
+  )
 
   return response.ok
     ? { data: (await response.json()) as IItemDto[], error: null }

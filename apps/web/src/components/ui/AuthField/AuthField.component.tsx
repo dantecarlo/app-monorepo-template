@@ -1,17 +1,18 @@
 import type { JSX } from 'react'
 
+import { AUTH_FIELD_ICON_SIZE } from '@/components/ui/AuthField/AuthField.constant'
 import {
   AUTH_FIELD_ERROR_CLASS,
   AUTH_FIELD_HELPER_CLASS,
-  AUTH_FIELD_ICON_SIZE,
   AUTH_FIELD_INPUT_CLASS,
   AUTH_FIELD_LABEL_CLASS,
   AUTH_FIELD_REVEAL_BUTTON_CLASS,
   AUTH_FIELD_ROOT_CLASS
-} from '@/components/ui/AuthField/AuthField.constant'
+} from '@/components/ui/AuthField/AuthField.style'
 import type { IAuthFieldProps } from '@/components/ui/AuthField/AuthField.type'
 import { useAuthField } from '@/components/ui/AuthField/useAuthField.hook'
 import { Icon } from '@/components/ui/Icon/Icon.component'
+import { ICON_NAME } from '@/components/ui/Icon/Icon.constant'
 
 /**
  * Glass labeled text field. Password reveal toggle is i18n-decoupled via props.
@@ -84,7 +85,7 @@ export const AuthField = ({
           >
             <Icon
               decorative
-              name={showPassword ? 'eye-off' : 'eye'}
+              name={showPassword ? ICON_NAME.EYE_OFF : ICON_NAME.EYE}
               size={AUTH_FIELD_ICON_SIZE}
             />
           </button>

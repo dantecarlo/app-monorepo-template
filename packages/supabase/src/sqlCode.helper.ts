@@ -1,3 +1,5 @@
+import { EMPTY_TEXT } from '@app/core'
+
 import {
   SQL_BLANK,
   SQL_DOLLAR,
@@ -21,9 +23,9 @@ export const toSqlCode = ({
     SQL_NON_CODE_TOKEN_PATTERN,
     // A replacer gets the token, then each group (undefined when it took no part).
     (...match: (string | undefined)[]) => {
-      const [token = '', tag, body] = match
+      const [token = EMPTY_TEXT, tag, body] = match
       if (body !== undefined) {
-        const delimiter = `${SQL_DOLLAR}${tag ?? ''}${SQL_DOLLAR}`
+        const delimiter = `${SQL_DOLLAR}${tag ?? EMPTY_TEXT}${SQL_DOLLAR}`
         return `${delimiter}${toSqlCode({ keepStrings: true, sql: body })}${delimiter}`
       }
       if (token.startsWith(SQL_QUOTE)) {

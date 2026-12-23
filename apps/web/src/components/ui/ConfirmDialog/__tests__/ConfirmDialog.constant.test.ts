@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import { CONFIRM_DIALOG_TONE_VARIANTS } from '@/components/ui/ConfirmDialog/ConfirmDialog.constant'
+import { CONFIRM_DIALOG_TONE } from '@/components/ui/ConfirmDialog/ConfirmDialog.constant'
 import { confirmButtonVariants } from '@/components/ui/ConfirmDialog/ConfirmDialog.style'
 import type {
   ConfirmDialogToneType,
@@ -18,7 +18,7 @@ describe('ConfirmDialog constants', () => {
     expectTypeOf<IConfirmDialogProps['tone']>().toEqualTypeOf<
       ConfirmDialogToneType | undefined
     >()
-    expect(CONFIRM_DIALOG_TONE_VARIANTS).toEqual(
+    expect(Object.values(CONFIRM_DIALOG_TONE)).toEqual(
       Object.keys(confirmButtonVariants.variants.tone)
     )
   })

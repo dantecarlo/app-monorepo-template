@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 
 import {
   DEFAULT_ICON_SIZE,
+  ICON_FRAME,
   ICON_PATHS,
   STROKE_WIDTH
 } from '@/components/ui/Icon/Icon.constant'
@@ -10,7 +11,7 @@ import type { IIconProps } from '@/components/ui/Icon/Icon.type'
 export type { IconNameType } from '@/components/ui/Icon/Icon.type'
 
 export const Icon = ({
-  color = 'currentColor',
+  color = ICON_FRAME.COLOR,
   decorative = true,
   label,
   name,
@@ -22,16 +23,16 @@ export const Icon = ({
     <svg
       aria-hidden={decorative ? true : undefined}
       aria-label={decorative ? undefined : label}
-      fill="none"
+      fill={ICON_FRAME.FILL}
       height={size}
       role={decorative ? undefined : 'img'}
       stroke={color}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      strokeLinecap={ICON_FRAME.LINE_CAP}
+      strokeLinejoin={ICON_FRAME.LINE_JOIN}
       strokeWidth={STROKE_WIDTH}
-      viewBox="0 0 24 24"
+      viewBox={ICON_FRAME.VIEW_BOX}
       width={size}
-      xmlns="http://www.w3.org/2000/svg"
+      xmlns={ICON_FRAME.XMLNS}
     >
       <path d={path} />
     </svg>

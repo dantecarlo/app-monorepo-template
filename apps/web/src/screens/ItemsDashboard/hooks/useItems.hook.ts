@@ -1,5 +1,6 @@
 'use client'
 
+import { EMPTY_TEXT } from '@app/core'
 import { toDataState } from '@app/ui-contracts'
 import { useMemo, useState } from 'react'
 
@@ -33,8 +34,8 @@ import { itemsQueryKeys } from '@/services/Items/items.constant'
 export const useItems = ({
   limit = DEFAULT_ITEMS_LIMIT
 }: IUseItemsParams = {}): IUseItemsResult => {
-  const [search, setSearch] = useState('')
-  const [activeNav, setActiveNav] = useState(DEFAULT_NAV_ID)
+  const [search, setSearch] = useState(EMPTY_TEXT)
+  const [activeNav, setActiveNav] = useState<string>(DEFAULT_NAV_ID)
 
   const {
     data: items = EMPTY_ITEMS,

@@ -1,6 +1,9 @@
 import type { JSX } from 'react'
 
-import { TOGGLE } from '@/components/ui/Toggle/Toggle.style'
+import {
+  toggleKnobVariants,
+  toggleTrackVariants
+} from '@/components/ui/Toggle/Toggle.style'
 import type { IToggleProps } from '@/components/ui/Toggle/Toggle.type'
 
 export const Toggle = ({
@@ -12,20 +15,12 @@ export const Toggle = ({
   <button
     aria-checked={value}
     aria-label={accessibilityLabel}
-    className={[
-      TOGGLE.TRACK_BASE,
-      value ? TOGGLE.TRACK_ON : TOGGLE.TRACK_OFF
-    ].join(' ')}
+    className={toggleTrackVariants({ checked: value })}
     disabled={disabled}
     onClick={() => onValueChange(!value)}
     role="switch"
     type="button"
   >
-    <span
-      className={[
-        TOGGLE.KNOB_BASE,
-        value ? TOGGLE.KNOB_ON : TOGGLE.KNOB_OFF
-      ].join(' ')}
-    />
+    <span className={toggleKnobVariants({ checked: value })} />
   </button>
 )

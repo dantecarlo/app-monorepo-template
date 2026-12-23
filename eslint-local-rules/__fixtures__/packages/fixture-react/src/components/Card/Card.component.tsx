@@ -1,1 +1,7 @@
-export const Card = () => <section title="card" aria-label="card" />
+export const Card = ({
+  label,
+  title
+}: {
+  label: string
+  title: string
+}) => <section title={title} aria-label={label} />

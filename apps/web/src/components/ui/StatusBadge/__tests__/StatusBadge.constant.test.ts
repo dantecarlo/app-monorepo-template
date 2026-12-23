@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import { STATUS_BADGE_TONE_VARIANTS } from '@/components/ui/StatusBadge/StatusBadge.constant'
+import { STATUS_BADGE_TONE } from '@/components/ui/StatusBadge/StatusBadge.constant'
 import {
   statusBadgeDotVariants,
   statusBadgeVariants
@@ -26,10 +26,10 @@ describe('StatusBadge constants', () => {
     expectTypeOf<IStatusBadgeProps['tone']>().toEqualTypeOf<
       StatusBadgeToneType | undefined
     >()
-    expect(STATUS_BADGE_TONE_VARIANTS).toEqual(
+    expect(Object.values(STATUS_BADGE_TONE)).toEqual(
       Object.keys(statusBadgeDotVariants.variants.tone)
     )
-    expect(STATUS_BADGE_TONE_VARIANTS).toEqual(
+    expect(Object.values(STATUS_BADGE_TONE)).toEqual(
       Object.keys(statusBadgeVariants.variants.tone)
     )
   })

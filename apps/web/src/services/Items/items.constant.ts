@@ -9,6 +9,16 @@ import type {
   IItemsListKeyParams
 } from '@/services/Items/items.type'
 
+// Where an item stands in its life; the type file derives its union.
+export const ITEM_STATUS = {
+  ACTIVE: 'active',
+  ARCHIVED: 'archived',
+  DRAFT: 'draft'
+} as const
+
+// The initials of an item whose author has no name.
+export const UNKNOWN_AUTHOR_INITIALS = '?'
+
 // ---------------------------------------------------------------------------
 // Time units — used by the relative-time adapter.
 // ---------------------------------------------------------------------------
@@ -23,6 +33,9 @@ export const MS_PER_MINUTE = 60_000
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_ITEMS_LIMIT = 50
+
+// The query parameter the items endpoint filters by.
+export const ITEMS_SEARCH_PARAM = 'search'
 export const ITEM_FETCH_DELAY_MS = 100
 export const LIST_FETCH_DELAY_MS = 250
 

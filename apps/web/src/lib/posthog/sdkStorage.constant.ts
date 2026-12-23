@@ -29,3 +29,13 @@ export const HOST_LABEL_SEPARATOR = '.'
 // on the path `/`, on the host or on a parent domain of it.
 export const EXPIRED_COOKIE_ATTRIBUTES =
   'expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+
+// The cookie that expires an SDK cookie, on a domain when it has one.
+export const expiredCookie = ({
+  domain,
+  name
+}: {
+  domain: string | undefined
+  name: string
+}): string =>
+  `${name}=; ${EXPIRED_COOKIE_ATTRIBUTES}${domain ? `; domain=${domain}` : ''}`

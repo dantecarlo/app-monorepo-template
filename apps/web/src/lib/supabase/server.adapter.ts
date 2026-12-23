@@ -1,3 +1,4 @@
+import { EMPTY_TEXT } from '@app/core'
 import type { BackendClientType } from '@app/supabase'
 import { createSupabaseServerClient } from '@app/supabase/server'
 import { cookies } from 'next/headers'
@@ -13,8 +14,8 @@ import { cookies } from 'next/headers'
  */
 export const createServerClient = async (): Promise<BackendClientType> => {
   const cookieStore = await cookies()
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ''
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? EMPTY_TEXT
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? EMPTY_TEXT
 
   return createSupabaseServerClient({
     anonKey,

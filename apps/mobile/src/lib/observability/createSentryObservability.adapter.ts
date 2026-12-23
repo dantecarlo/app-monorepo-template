@@ -9,7 +9,10 @@ import {
 } from '@app/core'
 import * as Sentry from '@sentry/react-native'
 
-import { SEVERITY_BY_LEVEL } from '@/lib/observability/createSentryObservability.constant'
+import {
+  DEFAULT_SENTRY_ENVIRONMENT,
+  SEVERITY_BY_LEVEL
+} from '@/lib/observability/createSentryObservability.constant'
 
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN
 
@@ -20,7 +23,8 @@ Sentry.init({
   beforeSend: (event) => scrubPII({ input: event }),
   dsn,
   enabled: isEnabled(),
-  environment: process.env.EXPO_PUBLIC_APP_ENV ?? 'development'
+  environment:
+    process.env.EXPO_PUBLIC_APP_ENV ?? DEFAULT_SENTRY_ENVIRONMENT
 })
 
 export const createSentryObservability = (): IObservabilityPort => ({

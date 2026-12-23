@@ -363,7 +363,7 @@ configured, by adding exp (the current Unix time in seconds plus the requested l
 sig, the HMAC-SHA256 hex of the URL path and its query, keyed by the signing secret, through the
 signer the verifier of CLOUDFLARE-20 shares.
 
-**Evidence:** `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:36`, `packages/cloudflare/src/signedImageUrl.helper.ts:36`,
+**Evidence:** `packages/cloudflare/src/createR2SignedDelivery.adapter.ts:26`, `packages/cloudflare/src/signedImageUrl.helper.ts:36`,
 `packages/cloudflare/src/signedImageUrl.helper.ts:40`, `packages/cloudflare/src/signedImageUrl.helper.ts:44`
 
 #### Scenario: both credentials are configured

@@ -1,5 +1,6 @@
 import {
   AppError,
+  EMPTY_TEXT,
   type IAuthGateway,
   SERVICE_ERROR_CODE,
   SERVICE_ERROR_MESSAGE_KEY_BY_CODE
@@ -13,6 +14,7 @@ import {
 } from '@/lib/auth/noopAuthGateway.helper'
 import {
   SIGN_IN_FAILURE_BY_SUPABASE_CODE,
+  SUPABASE_ERROR_CODE_FIELD,
   SUPABASE_NOT_CONFIGURED_MESSAGE,
   SUPABASE_UNREACHABLE_ERROR_NAME
 } from '@/lib/supabase/authGateway.constant'
@@ -22,10 +24,10 @@ import { getSupabaseClient } from '@/lib/supabase/client.adapter'
 // error's `code`; an empty string when it has none.
 const readSupabaseCode = ({ error }: { error: unknown }): string =>
   error instanceof Error &&
-  'code' in error &&
+  SUPABASE_ERROR_CODE_FIELD in error &&
   typeof error.code === 'string'
     ? error.code
-    : ''
+    : EMPTY_TEXT
 
 const isSupabaseUnreachable = ({ error }: { error: unknown }): boolean =>
   error instanceof Error && error.name === SUPABASE_UNREACHABLE_ERROR_NAME

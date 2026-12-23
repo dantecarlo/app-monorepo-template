@@ -1169,7 +1169,7 @@ This table exists so that difference is visible.
 | §6 One service layer        | script + test | `verify:pairing` (and `:test`): a folder named `services` anywhere under `src/screens/` fails, with no allowlist; not a `*.service.ts` outside any `services` folder, or a service that imports a screen's files, which review reads |
 | §6 A service is one runner call | lint      | `local/service-calls-runner` on `apps/*/src/**/*.service.ts`: a `throw`, a `try`, an `AppError` or `Error` it builds, an `if` or `?:` whose test reads an `error`; not whether the descriptor it names is the right one, or a service outside the apps, which review reads |
 | §6 Adapter purity           | lint          | `local/pure-domain-adapter` on `src/services/**/*.adapter.ts` |
-| §7 No magic values          | lint+script   | `no-magic-numbers` + `verify:maps` literal audit                    |
+| §7 No magic values          | lint          | `local/no-magic-value`, with `local/style-token-values` and `local/no-ui-literal` (harness/literals) |
 | §8 Max 500 lines            | lint          | `max-lines`                                                         |
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |
 | §9 `test.each` titles       | lint          | `local/test-each-title`                                             |
@@ -1355,13 +1355,13 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   `View`, `ScrollView`, `Pressable`, `TextInput` and every primitive no block is named after stay
   direct.
 - **A block's public type names no kit type.** Its props are its own: a web block types its
-  variants with unions its `*.constant.ts` declares, one tuple of option names per variant and the
-  union it derives (`BUTTON_SIZE_VARIANTS`, `ButtonSizeType`), as the mobile constants do, never
+  variants with unions its `*.constant.ts` declares, one `as const` object of option names per
+  variant and the union it derives (`BUTTON_SIZE`, `ButtonSizeType`), as the mobile constants do, never
   with the kit's `VariantProps`; the async boundary's fallback takes `IAsyncBoundaryFallbackProps`
   and the status bar `StatusBarStyleType`, which mobile's theme seam `lib/theme` declares beside
   the root theme hook. `VariantUnionsType` of the shared variants helper reads
   the variants a `tv` config takes, and each block's `__tests__/<Block>.constant.test.ts` compares
-  its unions and tuples with it, so typecheck fails when they disagree.
+  its unions and its objects' values with it, so typecheck fails when they disagree.
 - **A different look** is a variant or a prop of a `ui/` block, never a class in the screen.
 
 <!-- region web-next -->

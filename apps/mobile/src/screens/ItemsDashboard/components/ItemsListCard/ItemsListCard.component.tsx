@@ -4,10 +4,16 @@ import { ActivityIndicator, View } from 'react-native'
 
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary'
 import { GlassCard } from '@/components/ui/GlassCard'
+import {
+  GLASS_CARD_PADDING,
+  GLASS_CARD_RADIUS
+} from '@/components/ui/GlassCard/GlassCard.constant'
 import { SearchBar } from '@/components/ui/SearchBar'
 import { Text } from '@/components/ui/Text'
+import { TEXT_VARIANT } from '@/components/ui/Text/Text.constant'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { ItemCard } from '@/screens/ItemsDashboard/components/ItemCard'
+import { LOADING_COUNT_GLYPH } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.constant'
 import { itemsListCardStyles as styles } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.style'
 import type { IItemsListCardProps } from '@/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.type'
 
@@ -23,16 +29,19 @@ export const ItemsListCard = ({
   const { t } = useAppTranslator()
 
   return (
-    <GlassCard padding="none" radius="xl">
+    <GlassCard
+      padding={GLASS_CARD_PADDING.NONE}
+      radius={GLASS_CARD_RADIUS.XL}
+    >
       <View style={styles.cardHeader}>
         <View style={styles.cardHeaderRow}>
-          <Text variant="title">
+          <Text variant={TEXT_VARIANT.TITLE}>
             {t({ key: 'items.dashboard.listTitle' })}
           </Text>
           {state.status === DataStatusEnum.ERROR ? null : (
-            <Text variant="caption">
+            <Text variant={TEXT_VARIANT.CAPTION}>
               {state.status === DataStatusEnum.LOADING
-                ? '…'
+                ? LOADING_COUNT_GLYPH
                 : t({
                     key: 'items.dashboard.listResults',
                     params: {

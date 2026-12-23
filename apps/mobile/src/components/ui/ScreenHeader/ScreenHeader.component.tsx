@@ -1,5 +1,6 @@
 import { View } from 'react-native'
 
+import { ICON_NAME } from '@/components/ui/Icon/Icon.constant'
 import { IconButton } from '@/components/ui/IconButton/IconButton.component'
 import { screenHeaderStyles } from '@/components/ui/ScreenHeader/ScreenHeader.style'
 import type { IScreenHeaderProps } from '@/components/ui/ScreenHeader/ScreenHeader.type'
@@ -28,7 +29,7 @@ export const ScreenHeader = ({
         {onBack !== undefined && (
           <IconButton
             accessibilityLabel={backLabel}
-            name="chevron-left"
+            name={ICON_NAME.CHEVRON_LEFT}
             onPress={onBack}
           />
         )}

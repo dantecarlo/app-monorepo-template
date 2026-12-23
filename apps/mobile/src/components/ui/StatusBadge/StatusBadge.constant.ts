@@ -34,3 +34,11 @@ export const statusBadgeToneColors = createThemedValues({
     }
   })
 })
+
+// The options of the block's variant, by name: a call site passes a member.
+export const STATUS_BADGE_TONE = {
+  DANGER: 'danger',
+  NEUTRAL: 'neutral',
+  SUCCESS: 'success',
+  WARNING: 'warning'
+} as const

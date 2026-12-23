@@ -1,4 +1,46 @@
+import type { PlatformOSType } from 'react-native'
+
 import type { IconNameType } from '@/components/ui/Icon/Icon.type'
+
+// The name of every glyph the block draws; the type file derives the name
+// union from it, and a caller passes a member.
+export const ICON_NAME = {
+  ALERT_CIRCLE: 'alert-circle',
+  ARROW_LEFT: 'arrow-left',
+  ARROW_RIGHT: 'arrow-right',
+  BELL: 'bell',
+  CHECK: 'check',
+  CHEVRON_DOWN: 'chevron-down',
+  CHEVRON_LEFT: 'chevron-left',
+  CHEVRON_RIGHT: 'chevron-right',
+  CLOCK: 'clock',
+  CLOSE: 'close',
+  EDIT: 'edit',
+  EYE: 'eye',
+  EYE_OFF: 'eye-off',
+  FILTER: 'filter',
+  HOME: 'home',
+  INFO: 'info',
+  LOGOUT: 'logout',
+  SEARCH: 'search',
+  SETTINGS: 'settings',
+  USER: 'user'
+} as const
+
+// The frame every stroked glyph is drawn in: no fill and a round stroke, on a
+// 24-unit square.
+export const ICON_FRAME = {
+  FILL: 'none',
+  LINE_CAP: 'round',
+  LINE_JOIN: 'round',
+  VIEW_BOX: '0 0 24 24'
+} as const
+
+// The platforms whose screen readers read an icon's label.
+export const NATIVE_PLATFORMS: readonly PlatformOSType[] = [
+  'android',
+  'ios'
+]
 
 export const DEFAULT_ICON_SIZE = 24
 export const STROKE_WIDTH = 2

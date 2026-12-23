@@ -47,3 +47,6 @@ export const skeletonShimmerStyles = StyleSheet.create({
     top: 0
   }
 })
+
+// A bar fills the width of its row unless its caller sets one.
+export const SKELETON_DEFAULT_WIDTH = '100%'

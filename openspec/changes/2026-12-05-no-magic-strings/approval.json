@@ -1,0 +1,30 @@
+{
+  "$comment": "The owner's approval of the rule files this change writes, read by the write guard (docs/harness.md section 3f): while the change is open, the guard stops asking before a write of a file ruleFiles lists. Written only on the owner's yes, from the proposal's Rule files section; writing it asks the owner, and that prompt is the approval. change is this folder's name; ruleFiles holds checkout-relative paths, or globs whose first segment has no wildcard; a file the policy marks approvable: false, an approval record and a .git are never covered, and an entry that reaches one makes the whole record grant nothing. Check it with pnpm write-guard:approval openspec/changes/<change>/approval.json; archiving the change ends the grant.",
+  "approvedBy": "the owner, as the Certifipago Arquitecto session relayed the answer",
+  "change": "2026-12-05-no-magic-strings",
+  "date": "2026-12-13",
+  "ruleFiles": [
+    "eslint.config.mjs",
+    "eslint.rules.mjs",
+    "eslint-local-rules/**",
+    "scripts/verify-maps.mjs",
+    "scripts/verify-maps.test.mjs",
+    "scripts/verify-i18n-keys.mjs",
+    "scripts/verify-i18n-keys.test.mjs",
+    ".agents/contracts/gates.json",
+    ".agents/contracts/dependencies.json",
+    ".agents/contracts/literals.json",
+    ".claude/skills/arch/SKILL.md",
+    ".claude/skills/component/SKILL.md",
+    ".claude/skills/feature/SKILL.md",
+    ".claude/skills/lib/SKILL.md",
+    ".claude/skills/mock/SKILL.md",
+    ".claude/skills/modify/SKILL.md",
+    ".claude/skills/screen/SKILL.md",
+    ".claude/skills/service/SKILL.md",
+    ".claude/skills/store/SKILL.md",
+    ".claude/skills/test/SKILL.md",
+    "template.manifest.json"
+  ],
+  "words": "Approve it when it is ready and validated (2026-12-13 08:56, translated from Spanish)"
+}

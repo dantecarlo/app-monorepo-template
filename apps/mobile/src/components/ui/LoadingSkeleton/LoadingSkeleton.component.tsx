@@ -3,8 +3,13 @@ import Animated from 'react-native-reanimated'
 
 import { Gradient } from '@/components/ui/Gradient/Gradient.component'
 import {
+  LOADING_SKELETON_ROUNDED,
+  LOADING_SKELETON_SHAPE
+} from '@/components/ui/LoadingSkeleton/LoadingSkeleton.constant'
+import {
   loadingSkeletonStyles,
   ROUNDED_BY_VARIANT,
+  SKELETON_DEFAULT_WIDTH,
   SKELETON_SECTION_HEIGHT,
   SKELETON_SHIMMER_END,
   SKELETON_SHIMMER_START,
@@ -18,9 +23,9 @@ import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 
 export const LoadingSkeleton = ({
   height,
-  rounded = 'md',
-  shape = 'bar',
-  width = '100%'
+  rounded = LOADING_SKELETON_ROUNDED.MD,
+  shape = LOADING_SKELETON_SHAPE.BAR,
+  width = SKELETON_DEFAULT_WIDTH
 }: ILoadingSkeletonProps) => {
   const { t } = useAppTranslator()
   const { animatedStyle } = useShimmer()
@@ -35,7 +40,10 @@ export const LoadingSkeleton = ({
         styles.root,
         {
           borderRadius: ROUNDED_BY_VARIANT[rounded],
-          height: shape === 'section' ? SKELETON_SECTION_HEIGHT : height,
+          height:
+            shape === LOADING_SKELETON_SHAPE.SECTION
+              ? SKELETON_SECTION_HEIGHT
+              : height,
           width
         }
       ]}

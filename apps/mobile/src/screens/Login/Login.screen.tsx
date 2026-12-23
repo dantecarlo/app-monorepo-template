@@ -2,6 +2,7 @@ import { AuthFieldKindEnum } from '@app/ui-contracts'
 
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useLoginForm } from '@/screens/Login/hooks/useLoginForm.hook'
+import { LOGIN_FIELD_ID } from '@/screens/Login/Login.constant'
 import { AuthTemplate } from '@/templates/AuthTemplate'
 
 export const LoginScreen = () => {
@@ -24,7 +25,7 @@ export const LoginScreen = () => {
             errors.email === undefined
               ? undefined
               : t({ key: errors.email }),
-          id: 'email',
+          id: LOGIN_FIELD_ID.EMAIL,
           isError: errors.email !== undefined,
           kind: AuthFieldKindEnum.EMAIL,
           label: t({ key: 'auth.login.emailLabel' }),
@@ -37,7 +38,7 @@ export const LoginScreen = () => {
             errors.password === undefined
               ? undefined
               : t({ key: errors.password }),
-          id: 'password',
+          id: LOGIN_FIELD_ID.PASSWORD,
           isError: errors.password !== undefined,
           kind: AuthFieldKindEnum.PASSWORD,
           label: t({ key: 'auth.login.passwordLabel' }),

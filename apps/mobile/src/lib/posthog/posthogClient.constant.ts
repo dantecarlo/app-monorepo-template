@@ -52,3 +52,13 @@ export const POSTHOG_CONSENT_OPTIONS_BY_MODE = {
   [POSTHOG_CONSENT_MODE.MEMORY]: { persistence: 'memory' },
   [POSTHOG_CONSENT_MODE.OPT_IN]: { defaultOptIn: false }
 } as const
+
+// The error of a consent setting that names no mode.
+export const consentModeError = ({
+  modes,
+  value
+}: {
+  modes: readonly string[]
+  value: string
+}): string =>
+  `${POSTHOG_CONSENT_ENV_NAME} must be one of ${modes.join(', ')}; got "${value}".`
