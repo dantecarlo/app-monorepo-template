@@ -15,7 +15,8 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  rmSync
+  rmSync,
+  writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -25,6 +26,9 @@ import { gitFreeEnv } from './git-free-env.mjs'
 import { withHookGitDir } from './hook-git-dir.mjs'
 
 const REPO_ROOT = resolve(import.meta.dirname, '..')
+const WRITE_GUARD_POLICY = '.agents/contracts/write-guard.json'
+const APPROVALS_VALUE = /("approvals": )"[a-z]+"/u
+const APPROVALS_LINE = /^\s*"approvals":/u
 const SLUG = 'demo-app'
 const TEMPLATE_NAME = 'app-monorepo-template'
 const KEPT_AS_IS = [
@@ -51,7 +55,11 @@ const listFiles = () =>
     .split('\0')
     .filter(Boolean)
 
-const state = { copy: '', hookRun: { decoyWritten: true, result: [] } }
+const state = {
+  copy: '',
+  hookRun: { decoyWritten: true, result: [] },
+  policy: ''
+}
 
 // The copy is taken and renamed under a decoy GIT_DIR, as a git hook would
 // run this suite, so every case below also proves the listing read this
@@ -72,6 +80,13 @@ before(() => {
           if (error.code !== 'ENOENT') throw error
         }
       })
+      // At `build` whatever the committed switch says, so init has a value
+      // to change.
+      state.policy = readFileSync(
+        join(state.copy, WRITE_GUARD_POLICY),
+        'utf8'
+      ).replace(APPROVALS_VALUE, '$1"build"')
+      writeFileSync(join(state.copy, WRITE_GUARD_POLICY), state.policy)
       execFileSync(process.execPath, ['scripts/init-project.mjs', SLUG], {
         cwd: state.copy,
         env: gitFreeEnv(),
@@ -156,6 +171,18 @@ test('the harness config keeps every other line byte for byte, and its line endi
     } else {
       assert.equal(after[index], line)
     }
+  })
+})
+
+test('init sets the write guard of the new project to stable', () => {
+  assert.equal(JSON.parse(state.policy).approvals, 'build')
+  const written = read({ file: WRITE_GUARD_POLICY, root: state.copy })
+  assert.equal(JSON.parse(written).approvals, 'stable')
+  const before = state.policy.split(LINE_FEED)
+  const after = written.split(LINE_FEED)
+  assert.equal(after.length, before.length)
+  before.forEach((line, index) => {
+    if (!APPROVALS_LINE.test(line)) assert.equal(after[index], line)
   })
 })
 

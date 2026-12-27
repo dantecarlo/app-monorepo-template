@@ -27,10 +27,14 @@
 // writing or widening it asks the owner: that prompt is the approval. So
 // does a shell write of a change folder itself (policy CHANGE_FOLDER_RULE),
 // so no record arrives inside a folder copied, moved or poured in unseen.
+// Records count only while the policy's `approvals` says `build`; at
+// `stable` none is read, and every rule-file write asks.
 // ---------------------------------------------------------------------------
 
 import { GLOB_MODE, globsIntersect, tokensOf } from './globs.mjs'
 import {
+  APPROVALS_MODE,
+  approvalsModeOf,
   GIT_RULE,
   globMatches,
   homeRuleFor,
@@ -40,6 +44,7 @@ import {
 } from './policy.mjs'
 import {
   APPROVAL_FILE,
+  APPROVALS_OFF,
   ARCHIVE_FOLDER,
   CHANGES_FOLDER,
   COMMENT_KEY,
@@ -309,6 +314,9 @@ export const coverageOf = ({ folder = false, host, policy, where }) => {
     .find((rule) => rule !== undefined)
   if (locked !== undefined) return { covered: false, locked }
   if (folder) return { covered: false, locked: { folder: true } }
+  if (approvalsModeOf({ policy }) !== APPROVALS_MODE.build) {
+    return { covered: false, stable: true }
+  }
   const misses = ruled.flatMap(({ relative, root }) => {
     const approvals = approvalsOf({ host, policy, root })
     return approvals.some((approval) => lists({ approval, relative }))
@@ -376,6 +384,7 @@ const capitalised = ({ text }) =>
  * a pattern it cannot expand).
  */
 export const approvalNote = ({ approval }) => {
+  if (approval?.stable === true) return APPROVALS_OFF
   if (approval === undefined || (approval.misses ?? []).length === 0) {
     return approval?.locked === undefined
       ? 'No approval covers it: the write guard cannot tell which rule ' +

@@ -24,6 +24,8 @@ import {
   actorFor,
   AGENT_CONTEXT_FILE,
   APPROVAL_RULE,
+  APPROVALS_MODE,
+  approvalsModeOf,
   assertPolicy,
   CHANGE_FOLDER_RULE,
   GIT_RULE,
@@ -240,6 +242,31 @@ test('every module the no-force hook loads is a rule file', () => {
 
 // Everything the guard reads, loads or is wired by would let an approval
 // switch it off, so no approval covers any of it (approvals.mjs).
+test('a policy with no approvals key, or an unknown value, reads as stable', () => {
+  const { ruleFiles } = policy
+  ;[undefined, 'yes', 'Build', true, null].forEach((approvals) => {
+    const read =
+      approvals === undefined ? { ruleFiles } : { approvals, ruleFiles }
+    assert.equal(
+      approvalsModeOf({ policy: read }),
+      APPROVALS_MODE.stable,
+      String(approvals)
+    )
+  })
+  assert.equal(
+    approvalsModeOf({ policy: { approvals: 'build', ruleFiles } }),
+    APPROVALS_MODE.build
+  )
+  assert.equal(
+    approvalsModeOf({ policy: { approvals: 'stable', ruleFiles } }),
+    APPROVALS_MODE.stable
+  )
+})
+
+test('the committed policy sets its approvals to one of the two modes', () => {
+  assert.ok(Object.values(APPROVALS_MODE).includes(policy.approvals))
+})
+
 test('the real policy marks every file of the guard as one no approval covers', () => {
   const guardFiles = [
     ...modulesLoadedBy({

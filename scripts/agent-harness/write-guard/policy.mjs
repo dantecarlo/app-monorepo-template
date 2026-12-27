@@ -20,6 +20,7 @@ import { globToRegExp } from '../../manifest.mjs'
 import {
   ACTOR_KIND,
   AGENT_CONTEXT_FILE,
+  APPROVALS_MODE,
   ARCHIVE_FOLDER,
   CHANGE_FOLDER_RULE,
   ENGINE_RULES,
@@ -32,6 +33,7 @@ export {
   ACTOR_KIND,
   AGENT_CONTEXT_FILE,
   APPROVAL_RULE,
+  APPROVALS_MODE,
   CHANGE_FOLDER_RULE,
   GIT_RULE,
   HOME_PREFIX,
@@ -77,6 +79,12 @@ const policyProblem = ({ policy }) => {
     : `the rule ${JSON.stringify(bad)} needs a glob and a what, and an ` +
         'approvable, when it has one, of true or false'
 }
+
+/** The `approvals` a policy sets: `build`, else `stable`. */
+export const approvalsModeOf = ({ policy }) =>
+  policy?.approvals === APPROVALS_MODE.build
+    ? APPROVALS_MODE.build
+    : APPROVALS_MODE.stable
 
 export const assertPolicy = ({ policy }) => {
   const problem = policyProblem({ policy })

@@ -49,6 +49,13 @@ export const ROOT_PKG_PATH = 'package.json'
 // apps/mobile/app.json
 export const APP_JSON_PATH = 'apps/mobile/app.json'
 
+// The write guard's policy, its `approvals` value, and what /init sets it to.
+export const WRITE_GUARD_POLICY_PATH = '.agents/contracts/write-guard.json'
+
+export const APPROVALS_VALUE = /("approvals"\s*:\s*)"(?:[^"\\]|\\.)*"/u
+
+export const APPROVALS_STABLE = 'stable'
+
 // packages/i18n catalogs — rewrite the canonical `app.name` display name in
 // every locale so it stays in sync with app.json expo.name (and, via APP_NAME,
 // the web metadata.title). Only the value is touched; all other keys are left

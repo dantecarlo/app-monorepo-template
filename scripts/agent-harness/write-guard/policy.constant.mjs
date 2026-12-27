@@ -2,6 +2,15 @@ export const POLICY_FILE = '.agents/contracts/write-guard.json'
 
 export const AGENT_CONTEXT_FILE = '.agents/agent-context.json'
 
+// Whether approval records count: `build` honours them, while the harness
+// is still being shaped; `stable`, a missing key or any other value reads
+// none, so every rule-file write asks. A project /init makes is `stable`
+// (scripts/init-project.mjs).
+export const APPROVALS_MODE = Object.freeze({
+  build: 'build',
+  stable: 'stable'
+})
+
 export const ACTOR_KIND = Object.freeze({
   main: 'main',
   readOnly: 'read-only',

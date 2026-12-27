@@ -32,6 +32,9 @@
 //                            knows no owner, so the repository is the bare
 //                            name, and the project sets owner/name later.
 //                            Only those three values change, in place.
+//   9. .agents/contracts/write-guard.json  approvals: stable, so the new
+//                            project honours no approval record and every
+//                            rule-file write asks. Only that value changes.
 //
 // Idempotent: re-running with the same slug is a no-op.
 // ---------------------------------------------------------------------------
@@ -49,10 +52,13 @@ import {
   TEMPLATE_SLUG,
   TEXT_EXTENSIONS,
   APP_JSON_PATH,
+  APPROVALS_STABLE,
+  APPROVALS_VALUE,
   HARNESS_CONFIG_PATH,
   ROOT_PKG_PATH,
   TSCONFIG_PATH,
-  TURBO_PATH
+  TURBO_PATH,
+  WRITE_GUARD_POLICY_PATH
 } from './init-project.constant.mjs'
 
 // ---------------------------------------------------------------------------
@@ -236,6 +242,28 @@ try {
 } catch {
   console.warn(
     `init-project: WARN — ${HARNESS_CONFIG_PATH} not found or invalid; skipped.`
+  )
+}
+
+// .agents/contracts/write-guard.json — a project /init makes is `stable`: no
+// approval record counts, and every rule-file write asks its owner. Only
+// that value changes, in place; a policy with no `approvals` key reads as
+// `stable` already, so it is left alone.
+try {
+  const raw = readFileSync(resolve(REPO_ROOT, WRITE_GUARD_POLICY_PATH), 'utf8')
+  if (APPROVALS_VALUE.test(raw)) {
+    const updated = raw.replace(
+      APPROVALS_VALUE,
+      (_, head) => `${head}${JSON.stringify(APPROVALS_STABLE)}`
+    )
+    if (JSON.parse(updated).approvals === APPROVALS_STABLE && updated !== raw) {
+      writeFileSync(resolve(REPO_ROOT, WRITE_GUARD_POLICY_PATH), updated, 'utf8')
+      touched.push(WRITE_GUARD_POLICY_PATH)
+    }
+  }
+} catch {
+  console.warn(
+    `init-project: WARN — ${WRITE_GUARD_POLICY_PATH} not found or invalid; skipped.`
   )
 }
 

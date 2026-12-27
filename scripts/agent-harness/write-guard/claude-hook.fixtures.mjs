@@ -10,9 +10,18 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { withScratchTree } from '../../gate/scratch.mjs'
-import { CHECKOUT_FILES, HOOK, REPO_ROOT } from './claude-hook.constant.mjs'
+import {
+  CHECKOUT_FILES,
+  GUARD_DIRECTORY,
+  HOOK,
+  LOADED_MODULES,
+  REPO_ROOT
+} from './claude-hook.constant.mjs'
+import { AGENT_CONTEXT_FILE, POLICY_FILE } from './policy.constant.mjs'
 export {
   GUARD_DIRECTORY,
   HOOK,
@@ -20,6 +29,30 @@ export {
   REPO_ROOT,
   RETIRED_GUARD_VARIABLE
 } from './claude-hook.constant.mjs'
+
+const committed = ({ path }) => readFileSync(join(REPO_ROOT, path), 'utf8')
+
+/**
+ * The files of a copy of the guard whose policy is the committed one with
+ * its `approvals` set to the given mode: the suites that need a mode run the
+ * guard from such a copy, since the committed switch is the owner's to flip
+ * and a project made by /init holds `stable`.
+ */
+export const guardCopyFiles = ({ approvals }) => ({
+  ...Object.fromEntries(
+    [
+      ...readdirSync(join(REPO_ROOT, GUARD_DIRECTORY))
+        .filter((entry) => entry.endsWith('.mjs') && !entry.includes('.test.'))
+        .map((entry) => `${GUARD_DIRECTORY}/${entry}`),
+      ...LOADED_MODULES,
+      AGENT_CONTEXT_FILE
+    ].map((path) => [path, committed({ path })])
+  ),
+  [POLICY_FILE]: JSON.stringify({
+    ...JSON.parse(committed({ path: POLICY_FILE })),
+    approvals
+  })
+})
 
 export const withCheckout = ({ use }) =>
   withScratchTree({
@@ -50,12 +83,16 @@ export const payloadFor = ({
   agent,
   cwd = REPO_ROOT,
   filePath,
+  permissionMode,
   tool = 'Write'
 }) =>
   JSON.stringify({
     ...(agent === undefined ? {} : { agent_type: agent }),
     cwd,
     hook_event_name: 'PreToolUse',
+    ...(permissionMode === undefined
+      ? {}
+      : { permission_mode: permissionMode }),
     session_id: 'write-guard-test',
     tool_input:
       tool === 'NotebookEdit'

@@ -1,4 +1,5 @@
 import { POLICY } from './decide.constant.mjs'
+import { POLICY_FILE } from './policy.constant.mjs'
 export const ROOT = 'c:/work/repo'
 
 export const SIBLING = 'c:/work/sibling'
@@ -13,6 +14,7 @@ export const OTHER_CHANGE = '2026-12-05-knip'
 export const LOCKED_GLOBS = ['.claude/settings*.json', '~/.claude/settings.json']
 
 export const LOCKED_POLICY = {
+  approvals: 'build',
   ruleFiles: [
     {
       approvable: false,
@@ -77,6 +79,10 @@ export const WILDCARD = '*'
 export const LEAVES_CHECKOUT = /^(?:\/|~|[a-zA-Z]:)/u
 
 export const NOT_SEGMENTS = Object.freeze(['', '.', '..'])
+
+export const APPROVALS_OFF =
+  `Approvals are off: the approvals of ${POLICY_FILE} is not build, so no ` +
+  'approval record counts, and the owner answers this ask.'
 
 export const HOW =
   'An approved SDD change covers a rule file by listing it in the ' +
