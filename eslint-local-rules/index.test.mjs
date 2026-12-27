@@ -40,6 +40,7 @@ import { registerNoInlineDirectiveCases } from './no-inline-directive.cases.mjs'
 import { registerNoJsxSpreadCases } from './no-jsx-spread.cases.mjs'
 import { registerNoLetCases } from './no-let.cases.mjs'
 import { registerNoLoopCases } from './no-loop.cases.mjs'
+import { registerColourTokenCases } from './colour-tokens.cases.mjs'
 import { registerConstantRulesCases } from './constant-rules.cases.mjs'
 import { registerHardeningCases } from './hardening.cases.mjs'
 import { registerLiteralCases } from './literal.cases.mjs'
@@ -1047,3 +1048,4 @@ registerLiteralsContractCases()
 registerLiteralCases()
 registerLiteralDestinationCases()
 registerLiteralSuggestionCases()
+registerColourTokenCases()

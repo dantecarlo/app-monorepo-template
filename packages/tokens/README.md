@@ -18,7 +18,13 @@ React Native styles import the source directly (`COLORS`, `SPACING`, `THEMES[act
 
 1. Write the value in `src/tokens.constant.ts`. A colour that never changes with the theme goes in
    `SHARED_COLORS`; a themed colour goes in both `DARK_COLORS` and `LIGHT_COLORS`, under the same key
-   (it may hold one value in both, like `knob.on`).
+   (it may hold one value in both, like `knob.on`); a third party's colours, in no theme, go in
+   `BRAND_COLORS`. A colour group keeps the name `<GROUP>_COLORS`: `local/style-token-values` reads
+   the members of those consts, by syntax, to name the token a raw colour should read. An exported
+   group is theme-invariant and is named by its path (`SHARED_COLORS.accent`); an unexported one is
+   a theme's (`DARK_COLORS`, `LIGHT_COLORS`), and a key path in both themes is one token, named by
+   its utility (`danger`, so `bg-danger`). A value only another const repeats, such as a shadow's
+   `shadowColor`, is no colour token.
 2. Run `pnpm --filter @app/tokens generate`. It rewrites the outputs that changed and lists them.
 3. Commit the source with the files it wrote.
 

@@ -772,7 +772,15 @@ repository's contracts, never from text the classifier holds:
   harness/lint-rules already exports, `constantFileFor` (LINT-06) and `typeFileFor` (LINT-08), so
   no second spelling of either exists;
 - `local/style-token-values`: the token to read, or that a token is added to the token source the
-  literals contract names when none carries the value;
+  literals contract names when none carries the value. A colour token is a member of a
+  module-scope const named `<GROUP>_COLORS` in the token source's hand-written files, read by
+  syntax, never by running the source; a value another const only repeats (a shadow's colour, a
+  generated theme variable) is none. An exported group is theme-invariant and its token is named
+  by its path (`SHARED_COLORS.accent`, `BRAND_COLORS.google.blue`); an unexported group holds one
+  theme's colours, the theme its name gives (`DARK_COLORS`), a key path in every theme is one
+  token, and it is named by its utility (`danger`: `bg-danger`, `text-danger`) and the themes that
+  hold the value, never by `COLORS`, which is one theme's. Two tokens that hold the value are both
+  named. Colours compare without letter case or spaces;
 - `local/no-ui-literal`: the catalog key path the text takes under its owner (LIT-15), in every
   locale, read through the translator hook the literals contract names;
 - `pnpm verify:i18n-keys`: the owner path a node moves to, the key to delete from every catalog,
@@ -786,6 +794,28 @@ repository's contracts, never from text the classifier holds:
 - **WHEN** the file is linted
 - **THEN** the message names `apps/web/src/services/Items/items.constant.ts`
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "a magic-value report names the owner the layer contract gives"
+
+#### Scenario: the token a raw colour reads
+
+- **GIVEN** a planted token source with a shared and a brand group, two themes that spread the
+  shared one, a shadow and a generated file that repeat colours, and a style file holding a shared
+  colour, a brand colour, a colour one theme holds, one both hold, one two tokens hold, one none
+  holds, a shared colour in lower case and a themed one with spaces
+- **WHEN** each is linted
+- **THEN** the messages name `SHARED_COLORS.accent`, `BRAND_COLORS.google.blue`, the `danger`
+  colour in the dark theme, the `knob-on` colour in both themes, both tokens, the token source to
+  add one to, and the same tokens whatever the case and the spaces; a value only the shadow or the
+  generated file repeats is held by no token
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "names a shared colour by its exported path"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "names a brand colour by its exported path"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "names a themed colour by its utility and the one theme that holds it"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "names a themed colour equal in both themes once, with both themes"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "names both tokens when two hold the colour"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "asks for a token when none holds the colour"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "compares colours without letter case"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "compares colours without spaces"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "counts no value only a shadow repeats"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "counts no value a generated file repeats"
 
 #### Scenario: the constant file an owner already holds
 

@@ -25,6 +25,9 @@ export const HANDLER_VAR_RE = /^(handle|on)[A-Z]/
 
 export const CORE_OWN_PREFIXES = [SRC_ALIAS, './', '../']
 
+// The kind of violation local/style-token-values reports for a raw colour.
+export const RAW_COLOUR_KIND = 'rawColor'
+
 export const LOOK_HOME =
   "Render the component block that owns this look (components/ui, or a block in the screen's own components/), or add it there as a variant (AGENTS.md § Styling lives in the components)."
 

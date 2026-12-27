@@ -105,20 +105,30 @@ const entriesOf = ({ binding, init, name }) => {
   return value === undefined ? [] : [{ binding, name, value }]
 }
 
+// `{ binding, exported, file, name, value }` of every value the module-scope
+// constants of the file at `path` hold, exported or not, read by syntax: an
+// object's members by their access path, a spread left out.
+export const declaredValuesOf = ({ path, sourceAt }) =>
+  (programOf({ path, sourceAt })?.body ?? []).flatMap((statement) => {
+    const exported = statement.type === 'ExportNamedDeclaration'
+    const declaration = exported ? statement.declaration : statement
+    return declaration?.type === 'VariableDeclaration'
+      ? declaration.declarations
+          .filter((declarator) => declarator.id.type === 'Identifier')
+          .flatMap((declarator) =>
+            entriesOf({
+              binding: declarator.id.name,
+              init: declarator.init,
+              name: declarator.id.name
+            })
+          )
+          .map((entry) => ({ ...entry, exported, file: path }))
+      : []
+  })
+
 // Every value the exported constants of the file at `path` hold.
 const constantsOf = ({ path, sourceAt }) =>
-  (programOf({ path, sourceAt })?.body ?? [])
-    .filter(
-      (statement) =>
-        statement.type === 'ExportNamedDeclaration' &&
-        statement.declaration?.type === 'VariableDeclaration'
-    )
-    .flatMap((statement) => statement.declaration.declarations)
-    .filter((declarator) => declarator.id.type === 'Identifier')
-    .flatMap((declarator) =>
-      entriesOf({ binding: declarator.id.name, init: declarator.init, name: declarator.id.name })
-    )
-    .map((entry) => ({ ...entry, file: path }))
+  declaredValuesOf({ path, sourceAt }).filter(({ exported }) => exported)
 
 const sourceRootOf = ({ path }) => SOURCE_ROOT.exec(path)?.groups ?? null
 

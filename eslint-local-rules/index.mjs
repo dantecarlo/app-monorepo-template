@@ -18,7 +18,9 @@ import {
   isSnakeCaseKey,
   trackPropertyKeys
 } from './analytics-property.detect.mjs'
+import { rawColourFix } from './colour-tokens.detect.mjs'
 import { innerHtmlValueOf, isConstantValue } from './inner-html.detect.mjs'
+import { literalsContextFor } from './literals-root.detect.mjs'
 import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
 import { constantCase } from './constant-case.rule.mjs'
 import { constantPlacement } from './constant-placement.rule.mjs'
@@ -92,6 +94,7 @@ import {
   LOOK_HOME,
   NO_SEAM,
   ON_HANDLER_ATTR_RE,
+  RAW_COLOUR_KIND,
   SEAM_ROOT,
   USE_STATE_NAME,
   WORKSPACE_ROOT_SCHEMA
@@ -592,7 +595,9 @@ const readStyleAllowlist = () => {
 
 const styleAllowlist = readStyleAllowlist()
 
-const styleRule = ({ collect, meta, rule, scopeOf }) => {
+// `explain`, when given, adds to a violation's data what its message names
+// beyond what the detection found.
+const styleRule = ({ collect, explain = () => ({}), meta, rule, scopeOf }) => {
   /** @type {import('eslint').Rule.RuleModule} */
   const built = {
     create(context) {
@@ -614,7 +619,11 @@ const styleRule = ({ collect, meta, rule, scopeOf }) => {
         Program(program) {
           collect({ kind: scope.kind, program }).forEach(
             ({ kind, node, ...data }) =>
-              context.report({ data, messageId: kind, node })
+              context.report({
+                data: { ...data, ...explain({ context, kind, ...data }) },
+                messageId: kind,
+                node
+              })
           )
         }
       }
@@ -623,6 +632,18 @@ const styleRule = ({ collect, meta, rule, scopeOf }) => {
   }
   return built
 }
+
+// harness/literals LIT-22: a raw colour's message names the token of the
+// token source that holds it, or that one is added there.
+const rawColourData = ({ context, kind, value }) =>
+  kind === RAW_COLOUR_KIND
+    ? {
+        fix: rawColourFix({
+          ...literalsContextFor({ filename: context.filename, settings: context.settings }),
+          value
+        })
+      }
+    : {}
 
 const stylePositionsOnly = styleRule({
   collect: collectPositioningViolations,
@@ -646,6 +667,7 @@ const stylePositionsOnly = styleRule({
 
 const styleTokenValues = styleRule({
   collect: collectTokenValueViolations,
+  explain: rawColourData,
   meta: {
     docs: {
       description:
@@ -656,8 +678,7 @@ const styleTokenValues = styleRule({
         "'{{token}}' is an arbitrary value. Every style value comes from @app/tokens: use a token utility or a Tailwind scale step, and add a token to packages/tokens only when none fits.",
       paletteColor:
         "'{{token}}' is a Tailwind palette colour, not a design token. Use the colour token that carries this role (bg-scrim, bg-neutral-tint, border-divider).",
-      rawColor:
-        "'{{value}}' is a raw colour. Every colour comes from @app/tokens: a token utility on web (bg-accent), a token constant on mobile (colors.accent)."
+      rawColor: "'{{value}}' is a raw colour: {{fix}} (code-standards §22)."
     },
     schema: [],
     type: 'problem'
