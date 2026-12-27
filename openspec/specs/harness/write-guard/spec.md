@@ -500,7 +500,7 @@ outside bypass mode. Every other ask SHALL stay an ask, in every mode.
 
 #### Scenario: a checkout inside .claude/worktrees
 
-- **GIVEN** `permission_mode` `bypassPermissions` and a worktree under `.claude/worktrees/`
+- **GIVEN** `permission_mode` `bypassPermissions` and a worktree under .claude/worktrees/
 - **WHEN** the main session edits that worktree's `AGENTS.md`
 - **THEN** the guard asks
 - **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session edits a rule file of a worktree under .claude/worktrees, then the guard asks"
@@ -515,7 +515,7 @@ outside bypass mode. Every other ask SHALL stay an ask, in every mode.
 #### Scenario: a file no rule names
 
 - **GIVEN** `permission_mode` `bypassPermissions`
-- **WHEN** the main session writes `.claude/launch.json`
+- **WHEN** the main session writes .claude/launch.json
 - **THEN** the guard says nothing
 - **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session writes a file in .claude no rule names, then the guard says nothing"
 

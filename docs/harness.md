@@ -809,7 +809,7 @@ payload's `permission_mode`, the guard refuses in that mode an Edit, Write or
 NotebookEdit it would ask about whose target sits in a `.claude/` folder: a
 path that starts with `.claude/` inside the nearest checkout that holds it,
 or a path under the user-level `~/.claude/`. A checkout under
-`.claude/worktrees/` is read from its own root, so its other files are not in
+.claude/worktrees/ is read from its own root, so its other files are not in
 it. The reason names the routes that do reach the owner: the same write
 through a Bash command, or a session outside bypass mode. Every other ask
 stays an ask, in every mode.
