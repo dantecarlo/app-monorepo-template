@@ -954,8 +954,17 @@ The family SHALL offer a fix only where the result means what the source meant:
   every locale, and a constant such as `APP_NAME` is derived from the catalog, so no syntactic
   read of a constant file learns its text.
 - `pnpm i18n:move-key <from> <to>` SHALL move a key, or a node with its leaves, in every catalog
-  and rewrite every literal that names it; `pnpm verify:i18n-keys` SHALL print, for an unused
-  key, the deletion it would make, and apply nothing.
+  and rewrite every reader of it, test files included: a string that names a path of the node
+  the catalogs hold, a template literal's leading text inside the node, and a member chain read
+  off an imported catalog, the three uses `verify:i18n-keys` counts. It SHALL plan every file
+  before it writes one, and write none when `from` is in no catalog or missing from one, when
+  `to` exists in a catalog or sits below one of its keys or inside `from`, when a moved leaf would
+  hang from no owner or break its casing (each leaf judged as the gate judges a key, so a move
+  lands under one owner path), when a template head reaches beyond the node, or when a member
+  chain cannot spell the new path. A sorted catalog stays sorted, and each file keeps its line
+  endings. `pnpm verify:i18n-keys` SHALL print, for an unused key, the deletion it would make from
+  each catalog that holds it, and apply nothing; a finding whose fix is one move names the
+  command when its target is a place the gate accepts.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -1020,6 +1029,21 @@ The family SHALL offer a fix only where the result means what the source meant:
 - **THEN** every catalog holds the new path with its old value, the call names it, and the old
   path is gone
 - **Test:** `scripts/i18n-move-key.test.mjs` › "moves a key in every catalog and at every literal call site"
+- **Test:** `scripts/i18n-move-key.test.mjs` › "moves a node with its leaves, its template head and its catalog reader"
+- **Test:** `scripts/i18n-move-key.test.mjs` › "keeps the line endings of every file it writes"
+
+#### Scenario: a move that cannot land whole
+
+- **GIVEN** the planted tree of the scenario above
+- **WHEN** a key is moved onto a key that exists, below a key, inside itself, under no owner, into
+  a wrong casing, out of a catalog that lacks it, away from a template head that reads beyond it,
+  or to a path a member chain cannot spell
+- **THEN** each move is refused with its reason, and every planted file keeps its bytes
+- **Test:** `scripts/i18n-move-key.test.mjs` › "refuses a move onto a key that exists, and changes nothing"
+- **Test:** `scripts/i18n-move-key.test.mjs` › "refuses a target no owner holds or cased against the contract, and changes nothing"
+- **Test:** `scripts/i18n-move-key.test.mjs` › "refuses a key one catalog lacks, and changes nothing"
+- **Test:** `scripts/i18n-move-key.test.mjs` › "refuses a move a template head reads beyond the moved node, and changes nothing"
+- **Test:** `scripts/i18n-move-key.test.mjs` › "refuses a catalog reader the target cannot be read through, and changes nothing"
 
 #### Scenario: an unused key
 

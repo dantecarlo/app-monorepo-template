@@ -7,15 +7,20 @@
 // ---------------------------------------------------------------------------
 
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
 
 import { readArchitecture } from '../eslint-local-rules/architecture.detect.mjs'
 import { readLiteralsContract } from '../eslint-local-rules/literals-contract.detect.mjs'
 import { registerCases } from './gate/cases.mjs'
 import { gate, readKeysContext } from './verify-i18n-keys.mjs'
 import { KEY_RULE, REPO_ROOT } from './verify-i18n-keys.constant.mjs'
+
+const GATE_SCRIPT = fileURLToPath(new URL('verify-i18n-keys.mjs', import.meta.url))
 
 const architecture = readArchitecture({ root: REPO_ROOT })
 const { contract } = readLiteralsContract({ root: REPO_ROOT })
@@ -30,8 +35,10 @@ const NO_BLOCKS = {
   ui: []
 }
 
-// The file an in-memory case says names a key or a head: one no block owns.
+// The file an in-memory case says names a key or a head, one no block owns,
+// and the catalog it says holds every key.
 const NAMED_IN = [{ owner: null, path: 'apps/web/src/app/page.tsx' }]
+const HELD_IN = ['packages/i18n/src/locales/en.json']
 
 const contextOf = ({ blocks = {}, heads = [], keys, layers = architecture, used = keys }) => ({
   architecture: layers,
@@ -41,6 +48,7 @@ const contextOf = ({ blocks = {}, heads = [], keys, layers = architecture, used 
   contract,
   contractFindings: [],
   headsBy: new Map(heads.map((head) => [head, NAMED_IN])),
+  holders: new Map(keys.map((key) => [key, HELD_IN])),
   keys,
   namedBy: new Map(used.map((key) => [key, NAMED_IN]))
 })
@@ -234,7 +242,10 @@ const checks = [
         details['items.title'],
         /move it to `screens\.ItemsDashboard\.title` or `ui\.ItemCard\.title`, a key for each block that names it, or under a shared root \(brand, helper\) for text they share$/u
       )
-      assert.match(details['screens.Gone.title'], /move it to `screens\.ItemsDashboard\.title`$/u)
+      assert.match(
+        details['screens.Gone.title'],
+        /move it to `screens\.ItemsDashboard\.title`: `pnpm i18n:move-key screens\.Gone\.title screens\.ItemsDashboard\.title`$/u
+      )
       assert.match(
         details['providers.Theme.label'],
         /`apps\/web\/src\/app\/page\.tsx` names it outside any block: move it under the block that renders that text, or a shared root \(brand, helper\)$/u
@@ -252,7 +263,37 @@ const checks = [
       ])
       assert.match(details['screens.itemsDashboard.title'], /recase it to `screens\.ItemsDashboard\.title`/u)
       assert.match(details['lib.Routing.label'], /recase it to `lib\.routing\.label`/u)
-      assert.match(details['helper.Retry-Label'], /recase it to `helper\.retryLabel`/u)
+      assert.match(
+        details['helper.Retry-Label'],
+        /recase it to `helper\.retryLabel` in every catalog and at every call site: `pnpm i18n:move-key helper\.Retry-Label helper\.retryLabel`$/u
+      )
+      assert.doesNotMatch(details['lib.Routing.label'], /pnpm i18n:move-key/u)
+    }
+  },
+  {
+    name: 'prints the deletion of an unused key and applies nothing',
+    run: () => {
+      const files = {
+        ...PLANTED,
+        'packages/i18n/src/locales/es.json': JSON.stringify({
+          helper: { retry: 'Reintentar' },
+          screens: { ItemsDashboard: { status: { active: 'Activo' }, title: 'Elementos' } }
+        }),
+        'packages/i18n/src/locales/resources.constant.ts': 'export const NONE = null'
+      }
+      const root = plant({ files })
+      const catalogs = ['packages/i18n/src/locales/en.json', 'packages/i18n/src/locales/es.json']
+      const before = catalogs.map((path) => readFileSync(join(root, path), 'utf8'))
+      const run = spawnSync(process.execPath, [GATE_SCRIPT, '--root', root], { encoding: 'utf8' })
+      assert.equal(run.status, 1)
+      assert.match(
+        run.stderr,
+        /helper\.retry: no source file names it, whole or as a template's leading text: delete it from `packages\/i18n\/src\/locales\/en\.json` and `packages\/i18n\/src\/locales\/es\.json`/u
+      )
+      assert.deepEqual(
+        catalogs.map((path) => readFileSync(join(root, path), 'utf8')),
+        before
+      )
     }
   },
   {

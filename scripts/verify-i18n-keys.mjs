@@ -55,6 +55,7 @@ import {
   KEY_TEMPLATE_HEAD,
   KEY_TEXT,
   MEMBER_CHAIN,
+  MOVE_COMMAND,
   NOT_COVERED,
   NUMERIC_SEGMENT,
   REPO_ROOT,
@@ -73,25 +74,38 @@ const subfolders = ({ dir }) =>
     : []
 
 // Every leaf path of a catalog shape: a dot-joined path to a message.
-const leavesOf = ({ path = [], shape }) =>
+export const leavesOf = ({ path = [], shape }) =>
   Object.entries(shape).flatMap(([key, value]) =>
     typeof value === 'object' && value !== null
       ? leavesOf({ path: [...path, key], shape: value })
-      : [[...path, key].join('.')]
+      : [[...path, key].join(KEY_SEPARATOR)]
   )
 
-const readCatalogs = ({ contract, root }) => {
+// Each catalog of the contract's folder: its repository path, its text and
+// its shape.
+export const readCatalogFiles = ({ contract, root }) => {
   const folder = join(root, contract.catalogs)
   return existsSync(folder)
     ? readdirSync(folder)
         .filter((entry) => CATALOG_FILE.test(entry))
-        .map((entry) => JSON.parse(readFileSync(join(folder, entry), TEXT_ENCODING)))
+        .sort()
+        .map((entry) => {
+          const text = readFileSync(join(folder, entry), TEXT_ENCODING)
+          return { path: `${contract.catalogs}/${entry}`, shape: JSON.parse(text), text }
+        })
     : []
 }
 
+// The catalogs that hold each leaf, by repository path.
+const holdersOf = ({ catalogs }) =>
+  catalogs.reduce((holders, { path, shape }) => {
+    leavesOf({ shape }).forEach((key) => holders.set(key, [...(holders.get(key) ?? []), path]))
+    return holders
+  }, new Map())
+
 // The blocks of every block layer, across the apps: `<Block>`, and
 // `<Block>.<child>.<ChildBlock>` for a child that holds blocks.
-const readBlocks = ({ architecture, root }) => {
+export const readBlocks = ({ architecture, root }) => {
   const sources = subfolders({ dir: join(root, APPS_FOLDER) }).map((app) =>
     join(root, APPS_FOLDER, app, SOURCE_FOLDER)
   )
@@ -160,13 +174,15 @@ export const readKeysContext = ({ root }) => {
     owner: catalogOwnerOf({ layout, path }),
     path
   }))
+  const holders = holdersOf({ catalogs: readCatalogFiles({ contract, root }) })
   return {
     architecture,
     blocks: readBlocks({ architecture, root }),
     contract,
     contractFindings: [],
     headsBy: namedByOf({ pick: ({ heads }) => heads, uses }),
-    keys: [...new Set(readCatalogs({ contract, root }).flatMap((shape) => leavesOf({ shape })))].sort(),
+    holders,
+    keys: [...holders.keys()].sort(),
     namedBy: namedByOf({ pick: ({ keys }) => keys, uses }),
     sources: files.length
   }
@@ -182,31 +198,7 @@ const usersOf = ({ headsBy, key, namedBy }) => [
 
 const codeOf = ({ text }) => `\`${text}\``
 
-// Where a key with no owner moves (LIT-22): `rest`, the segments below the
-// owner it lacks, under the block that names it; under one of each block when
-// two or more do, or a shared root for text they share; under the block that
-// renders a file no block owns, or a shared root; and nowhere when no file
-// names it.
-const moveOf = ({ contract, rest, users }) => {
-  const roots = `a shared root (${Object.keys(contract.sharedKeyRoots).join(', ')})`
-  const owners = [...new Set(users.map(({ owner }) => owner).filter(Boolean))].sort()
-  const outside = [...new Set(users.filter(({ owner }) => !owner).map(({ path }) => path))].sort()
-  if (owners.length === 0 && outside.length === 0) {
-    return 'no source file names it: delete it from every catalog'
-  }
-  const targets = owners.map((owner) => codeOf({ text: [owner, ...rest].join(KEY_SEPARATOR) }))
-  return [
-    targets.length === 1 ? `move it to ${targets[0]}` : null,
-    targets.length > 1
-      ? `move it to ${targets.join(' or ')}, a key for each block that names it, or under ${roots} for text they share`
-      : null,
-    outside.length > 0
-      ? `${outside.map((path) => codeOf({ text: path })).join(', ')} ${outside.length === 1 ? 'names' : 'name'} it outside any block: move it under the block that renders that text, or ${roots}`
-      : null
-  ]
-    .filter(Boolean)
-    .join('; ')
-}
+const rootsOf = ({ contract }) => Object.keys(contract.sharedKeyRoots).join(', ')
 
 // The owner segments of a key: [block], or [block, child, childBlock].
 const ownerOf = ({ architecture, segments }) => {
@@ -219,26 +211,22 @@ const ownerOf = ({ architecture, segments }) => {
   }
 }
 
-const ownerFinding = ({ blocks, contract, key, layer, owner, segments, users }) => {
-  if (Object.hasOwn(contract.sharedKeyRoots, segments[0])) return []
+// What is wrong with the owner a key hangs from, or null (LIT-15):
+// `{ problem, rest }`, rest the segments below the owner it lacks.
+const ownerProblemOf = ({ blocks, contract, layer, owner, segments }) => {
+  if (Object.hasOwn(contract.sharedKeyRoots, segments[0])) return null
   if (!layer) {
-    return [
-      {
-        detail: `${key}: its root \`${segments[0]}\` is neither a block layer of the layer contract nor a shared root (${Object.keys(contract.sharedKeyRoots).join(', ')}): ${moveOf({ contract, rest: segments.slice(1), users })}`,
-        key,
-        rule: KEY_RULE.OWNER
-      }
-    ]
+    return {
+      problem: `its root \`${segments[0]}\` is neither a block layer of the layer contract nor a shared root (${rootsOf({ contract })})`,
+      rest: segments.slice(1)
+    }
   }
   return blocks.get(layer.id)?.has(owner.join(KEY_SEPARATOR))
-    ? []
-    : [
-        {
-          detail: `${key}: no block \`${owner.join(KEY_SEPARATOR)}\` in the layer \`${layer.id}\` of any app: ${moveOf({ contract, rest: segments.slice(1 + owner.length), users })}`,
-          key,
-          rule: KEY_RULE.OWNER
-        }
-      ]
+    ? null
+    : {
+        problem: `no block \`${owner.join(KEY_SEPARATOR)}\` in the layer \`${layer.id}\` of any app`,
+        rest: segments.slice(1 + owner.length)
+      }
 }
 
 const capitalOf = ({ word }) => word.charAt(0).toUpperCase() + word.slice(1)
@@ -275,32 +263,107 @@ const casingAt = ({ index, layer, owner, segment }) => {
   return SEGMENT_CASING
 }
 
-const casingFinding = ({ key, layer, owner, segments }) => {
+// The segments of a key, each judged against the casing its place takes
+// (LIT-17), and the ones that break it.
+const casingOf = ({ layer, owner, segments }) => {
   const judged = segments.map((segment, index) => {
     const casing = casingAt({ index, layer, owner, segment })
     return { casing, segment, wrong: casing !== null && !fitsCasing({ casing, name: segment }) }
   })
-  const wrong = judged.filter((part) => part.wrong)
+  return { judged, wrong: judged.filter((part) => part.wrong) }
+}
+
+const casingProblemOf = ({ wrong }) =>
+  wrong.map(({ casing, segment }) => `the segment \`${segment}\` is not ${casing}`).join(', ')
+
+// What is wrong with where a key would hang, its owner and its casing, as a
+// move reads its target (LIT-23): one line per problem, none when it fits.
+export const placementProblemsOf = ({ architecture, blocks, contract, key }) => {
+  const segments = key.split(KEY_SEPARATOR)
+  const { layer, owner } = ownerOf({ architecture, segments })
+  const placed = ownerProblemOf({ blocks, contract, layer, owner, segments })
+  const { wrong } = casingOf({ layer, owner, segments })
+  return [
+    placed ? `${key}: ${placed.problem}` : null,
+    wrong.length > 0 ? `${key}: ${casingProblemOf({ wrong })}` : null
+  ].filter(Boolean)
+}
+
+// The command that moves `from` to `to`, when `to` is a place the gate
+// accepts (LIT-23), else nothing.
+const commandFor = ({ context, from, to }) =>
+  placementProblemsOf({ ...context, key: to }).length === 0
+    ? `: ${codeOf({ text: `${MOVE_COMMAND} ${from} ${to}` })}`
+    : ''
+
+// The deletion an unused key takes, from each catalog that holds it (LIT-23).
+const deletionOf = ({ holders, key }) =>
+  `delete it from ${(holders.get(key) ?? []).map((path) => codeOf({ text: path })).join(' and ')}`
+
+// Where a key with no owner moves (LIT-22): `rest`, the segments below the
+// owner it lacks, under the block that names it; under one of each block when
+// two or more do, or a shared root for text they share; under the block that
+// renders a file no block owns, or a shared root; and nowhere when no file
+// names it.
+const moveOf = ({ context, key, rest, users }) => {
+  const roots = `a shared root (${rootsOf(context)})`
+  const owners = [...new Set(users.map(({ owner }) => owner).filter(Boolean))].sort()
+  const outside = [...new Set(users.filter(({ owner }) => !owner).map(({ path }) => path))].sort()
+  if (owners.length === 0 && outside.length === 0) {
+    return `no source file names it: ${deletionOf({ holders: context.holders, key })}`
+  }
+  const targets = owners.map((owner) => [owner, ...rest].join(KEY_SEPARATOR))
+  return [
+    targets.length === 1
+      ? `move it to ${codeOf({ text: targets[0] })}${commandFor({ context, from: key, to: targets[0] })}`
+      : null,
+    targets.length > 1
+      ? `move it to ${targets.map((text) => codeOf({ text })).join(' or ')}, a key for each block that names it, or under ${roots} for text they share`
+      : null,
+    outside.length > 0
+      ? `${outside.map((path) => codeOf({ text: path })).join(', ')} ${outside.length === 1 ? 'names' : 'name'} it outside any block: move it under the block that renders that text, or ${roots}`
+      : null
+  ]
+    .filter(Boolean)
+    .join('; ')
+}
+
+const ownerFinding = ({ context, key, layer, owner, segments, users }) => {
+  const placed = ownerProblemOf({ ...context, layer, owner, segments })
+  return placed
+    ? [
+        {
+          detail: `${key}: ${placed.problem}: ${moveOf({ context, key, rest: placed.rest, users })}`,
+          key,
+          rule: KEY_RULE.OWNER
+        }
+      ]
+    : []
+}
+
+// A wrongly cased key, named recased whole (LIT-22), with the command that
+// recases it once its place exists.
+const casingFinding = ({ context, key, layer, owner, segments }) => {
+  const { judged, wrong } = casingOf({ layer, owner, segments })
   if (wrong.length === 0) return []
   const recased = judged.map(({ casing, segment, wrong: isWrong }) =>
     isWrong ? recase({ casing, name: segment }) : segment
   )
-  const to = recased.includes(null) ? '' : ` to ${codeOf({ text: recased.join(KEY_SEPARATOR) })}`
+  const to = recased.includes(null) ? null : recased.join(KEY_SEPARATOR)
+  const fix = to
+    ? `recase it to ${codeOf({ text: to })} in every catalog and at every call site${commandFor({ context, from: key, to })}`
+    : 'recase it in every catalog and at every call site'
   return [
-    {
-      detail: `${key}: ${wrong.map(({ casing, segment }) => `the segment \`${segment}\` is not ${casing}`).join(', ')}: recase it${to} in every catalog and at every call site`,
-      key,
-      rule: KEY_RULE.CASING
-    }
+    { detail: `${key}: ${casingProblemOf({ wrong })}: ${fix}`, key, rule: KEY_RULE.CASING }
   ]
 }
 
-const unusedFinding = ({ key, users }) =>
+const unusedFinding = ({ holders, key, users }) =>
   users.length > 0
     ? []
     : [
         {
-          detail: `${key}: no source file names it, whole or as a template's leading text: delete it from every catalog`,
+          detail: `${key}: no source file names it, whole or as a template's leading text: ${deletionOf({ holders, key })}`,
           key,
           rule: KEY_RULE.UNUSED
         }
@@ -310,19 +373,22 @@ export const gate = defineGate({
   claims: CLAIMS,
   id: GATE_ID,
   notCovered: NOT_COVERED,
-  run: ({ architecture, blocks, contract, contractFindings, headsBy, keys, namedBy }) => [
-    ...contractFindings,
-    ...keys.flatMap((key) => {
-      const segments = key.split(KEY_SEPARATOR)
-      const { layer, owner } = ownerOf({ architecture, segments })
-      const users = usersOf({ headsBy, key, namedBy })
-      return [
-        ...ownerFinding({ blocks, contract, key, layer, owner, segments, users }),
-        ...unusedFinding({ key, users }),
-        ...casingFinding({ key, layer, owner, segments })
-      ]
-    })
-  ]
+  run: ({ architecture, blocks, contract, contractFindings, headsBy, holders, keys, namedBy }) => {
+    const context = { architecture, blocks, contract, holders }
+    return [
+      ...contractFindings,
+      ...keys.flatMap((key) => {
+        const segments = key.split(KEY_SEPARATOR)
+        const { layer, owner } = ownerOf({ architecture, segments })
+        const users = usersOf({ headsBy, key, namedBy })
+        return [
+          ...ownerFinding({ context, key, layer, owner, segments, users }),
+          ...unusedFinding({ holders, key, users }),
+          ...casingFinding({ context, key, layer, owner, segments })
+        ]
+      })
+    ]
+  }
 })
 
 const main = () => {

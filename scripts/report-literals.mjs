@@ -68,7 +68,9 @@ const filesBelow = ({ dir }) =>
     })
 
 // Every source file the family judges under `root`, repository-relative.
-export const sourceFilesOf = ({ root }) =>
+// The source files of every app and package, test files left out unless
+// `withTests` asks for them (a key move rewrites them too, LIT-23).
+export const sourceFilesOf = ({ root, withTests = false }) =>
   WORKSPACE_FOLDERS.flatMap((top) =>
     subfolders({ dir: join(root, top) })
       .map((name) => join(root, top, name, SOURCE_FOLDER))
@@ -80,7 +82,7 @@ export const sourceFilesOf = ({ root }) =>
       (path) =>
         SOURCE_FILE.test(path) &&
         !DECLARATION_FILE.test(path) &&
-        !isTestFile({ path })
+        (withTests || !isTestFile({ path }))
     )
     .sort()
 

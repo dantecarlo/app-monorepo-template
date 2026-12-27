@@ -47,6 +47,9 @@ export const WORD_SEPARATOR = /[\s_-]+/u
 export const SPLIT_WORDS = '$1 $2'
 export const KEBAB_JOINER = '-'
 
+// The command a finding names to move or recase a key (LIT-23).
+export const MOVE_COMMAND = 'pnpm i18n:move-key'
+
 export const CLAIMS =
   'every key of every catalog hangs from a block layer of the layer contract and a block of it in some app, or from a root the literals contract shares; every key is named by a source file, whole or as a template literal\'s leading text; and every segment is cased as its owner\'s block or in camelCase.'
 export const NOT_COVERED =

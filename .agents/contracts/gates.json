@@ -271,6 +271,13 @@
       "blind": "exported-cases"
     },
     {
+      "id": "i18n:move-key:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "verify:english:test",
       "capability": "english-artifacts",
       "stage": "repository",

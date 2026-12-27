@@ -371,6 +371,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `ci-windows:test` | repository | standard | seconds |
 | `report:literals:test` | repository | standard | seconds |
 | `verify:i18n-keys:test` | repository | standard | seconds |
+| `i18n:move-key:test` | repository | standard | seconds |
 | `verify:instruction-entry:test` | repository | standard | seconds |
 | `verify:instruction-entry` | repository | standard | instant |
 | `verify:no-force:test` | repository | standard | seconds |
