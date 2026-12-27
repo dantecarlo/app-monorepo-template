@@ -3,11 +3,14 @@ import { expect, test } from 'vitest'
 import { scrubCampaignParams } from '@/lib/posthog/scrubCampaignParams.helper'
 import type { ICaptureEvent } from '@/lib/posthog/scrubCaptureUrls.type'
 
-const LONGEST_LABEL = 'a'.repeat(64)
-const TOO_LONG_LABEL = 'a'.repeat(65)
+const longestLabel = 'a'.repeat(64)
+const tooLongLabel = 'a'.repeat(65)
 
-const event = (overrides: Partial<ICaptureEvent>): ICaptureEvent => ({
-  properties: {},
+const event = ({
+  properties = {},
+  ...overrides
+}: Partial<ICaptureEvent>): ICaptureEvent => ({
+  properties,
   ...overrides
 })
 
@@ -15,36 +18,36 @@ test('keeps a utm label whose value is a campaign label', () => {
   const properties = {
     $initial_utm_campaign: 'black_friday-2026',
     $session_entry_utm_medium: 'email',
-    utm_content: LONGEST_LABEL,
+    utm_content: longestLabel,
     utm_source: 'newsletter',
     utm_term: 'shoes'
   }
 
-  expect(scrubCampaignParams(event({ properties }))?.properties).toEqual(
-    properties
-  )
+  expect(
+    scrubCampaignParams({ event: event({ properties }) })?.properties
+  ).toEqual(properties)
 })
 
 test('drops a utm label whose value is not a campaign label', () => {
-  const scrubbed = scrubCampaignParams(
-    event({
+  const scrubbed = scrubCampaignParams({
+    event: event({
       properties: {
         $browser: 'Chrome',
-        utm_campaign: TOO_LONG_LABEL,
+        utm_campaign: tooLongLabel,
         utm_content: 'Spring',
         utm_medium: 42,
         utm_source: '',
         utm_term: 'ana@example.com'
       }
     })
-  )
+  })
 
   expect(scrubbed?.properties).toEqual({ $browser: 'Chrome' })
 })
 
 test('drops every ad click id and every other utm key, under each prefix', () => {
-  const scrubbed = scrubCampaignParams(
-    event({
+  const scrubbed = scrubCampaignParams({
+    event: event({
       $set: { $current_url: 'https://app.example.com/', gclid: 'abc' },
       $set_once: {
         $initial_msclkid: 'def',
@@ -60,7 +63,7 @@ test('drops every ad click id and every other utm key, under each prefix', () =>
         utm_source: 'ads'
       }
     })
-  )
+  })
 
   expect(scrubbed).toEqual({
     $set: { $current_url: 'https://app.example.com/' },
@@ -70,5 +73,5 @@ test('drops every ad click id and every other utm key, under each prefix', () =>
 })
 
 test('passes a dropped event through as dropped', () => {
-  expect(scrubCampaignParams(null)).toBeNull()
+  expect(scrubCampaignParams({ event: null })).toBeNull()
 })

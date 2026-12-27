@@ -1,18 +1,16 @@
 import { describe, expect, test } from 'vitest'
 
 import { SUPPORTED_LANGUAGES } from '@/locales/i18n.constant'
-import { resources } from '@/locales/resources.constant'
-
-interface ICollectLeafPathsParams {
-  obj: Record<string, unknown>
-  prefix?: string
-}
+import { RESOURCES } from '@/locales/resources.constant'
 
 // Collect all dot-separated leaf paths from a nested object
 const collectLeafPaths = ({
   obj,
   prefix = ''
-}: ICollectLeafPathsParams): string[] => {
+}: {
+  obj: Record<string, unknown>
+  prefix?: string
+}): string[] => {
   return Object.entries(obj).flatMap(([key, value]) => {
     const path = prefix ? `${prefix}.${key}` : key
     if (
@@ -29,7 +27,7 @@ const collectLeafPaths = ({
   })
 }
 
-const leafPathsByLanguage = Object.entries(resources).map(
+const leafPathsByLanguage = Object.entries(RESOURCES).map(
   ([language, { translation }]) => ({
     language,
     paths: new Set(
@@ -56,7 +54,7 @@ describe('catalog parity', () => {
   })
 
   test('holds a catalog for every supported language', () => {
-    expect(Object.keys(resources).sort()).toEqual(
+    expect(Object.keys(RESOURCES).sort()).toEqual(
       [...SUPPORTED_LANGUAGES].sort()
     )
   })

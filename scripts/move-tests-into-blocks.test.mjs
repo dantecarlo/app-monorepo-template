@@ -66,13 +66,13 @@ const gitCalls = []
 // A scratch repository reads none of the user's git settings: an empty
 // global config and no system one, so no hook or template of theirs runs
 // in it, and its commits need no option that skips one.
-const ISOLATED_CONFIG = mkdtempSync(join(tmpdir(), 'move-tests-git-'))
-const GLOBAL_CONFIG = join(ISOLATED_CONFIG, 'config')
-writeFileSync(GLOBAL_CONFIG, '')
-after(() => rmSync(ISOLATED_CONFIG, { recursive: true }))
+const isolatedConfig = mkdtempSync(join(tmpdir(), 'move-tests-git-'))
+const globalConfig = join(isolatedConfig, 'config')
+writeFileSync(globalConfig, '')
+after(() => rmSync(isolatedConfig, { recursive: true }))
 const GIT_ENV = Object.freeze({
   ...gitFreeEnv(),
-  GIT_CONFIG_GLOBAL: GLOBAL_CONFIG,
+  GIT_CONFIG_GLOBAL: globalConfig,
   GIT_CONFIG_NOSYSTEM: '1'
 })
 
@@ -113,7 +113,7 @@ const inRepository = ({ files, use }) =>
         root
       })
       return use({
-        read: (path) => readFileSync(join(root, path), 'utf8'),
+        read: ({ path }) => readFileSync(join(root, path), 'utf8'),
         root
       })
     }
@@ -184,7 +184,7 @@ test('a moved test reaches its unit through the @/ alias its workspace maps onto
       const result = run({ root })
       assert.equal(result.status, PASSED, result.stderr)
       assert.equal(
-        read(STORE_MOVED),
+        read({ path: STORE_MOVED }),
         [
           "import { s } from '@/stores/auth.store'",
           "import type { T } from '@/types/t.type'",
@@ -217,7 +217,9 @@ test('a moved test without an alias keeps a relative path one folder deeper', ()
       const result = run({ root })
       assert.equal(result.status, PASSED, result.stderr)
       assert.equal(
-        read('packages/tooling/src/__tests__/process-tree.test.mjs'),
+        read({
+          path: 'packages/tooling/src/__tests__/process-tree.test.mjs'
+        }),
         "import { p } from '../process-tree.mjs'\nconst config = require('../../package.json')\n"
       )
     }
@@ -238,10 +240,15 @@ test('every citation of a moved path in the specs and docs follows it; archived 
       const result = run({ root })
       assert.equal(result.status, PASSED, result.stderr)
       const expected = `- **Test:** \`${STORE_MOVED}\` › "s"\n- link [t](../../${STORE_MOVED}), line \`${STORE_MOVED}:3\`\n- other \`${STORE_TEST}x\`\n`
-      assert.equal(read('openspec/specs/apps/web/spec.md'), expected)
-      assert.equal(read('docs/maps/global-map.md'), expected)
       assert.equal(
-        read('openspec/changes/archive/2026-01-01-old/proposal.md'),
+        read({ path: 'openspec/specs/apps/web/spec.md' }),
+        expected
+      )
+      assert.equal(read({ path: 'docs/maps/global-map.md' }), expected)
+      assert.equal(
+        read({
+          path: 'openspec/changes/archive/2026-01-01-old/proposal.md'
+        }),
         cited
       )
       assert.match(result.stdout, /6 citation\(s\) in 2 doc\(s\)/u)
@@ -320,7 +327,7 @@ test('a second run moves nothing and exits 0', () => {
     },
     use: ({ read, root }) => {
       run({ root })
-      const moved = read(STORE_MOVED)
+      const moved = read({ path: STORE_MOVED })
       const status = git({ args: ['status', '--porcelain'], root }).stdout
       const again = run({ root })
       assert.equal(again.status, PASSED, again.stderr)
@@ -328,7 +335,7 @@ test('a second run moves nothing and exits 0', () => {
         again.stdout,
         /nothing to move — every test sits in its unit's __tests__\/\.\n/u
       )
-      assert.equal(read(STORE_MOVED), moved)
+      assert.equal(read({ path: STORE_MOVED }), moved)
       assert.equal(
         git({ args: ['status', '--porcelain'], root }).stdout,
         status
@@ -387,7 +394,7 @@ test('a destination that already exists is not overwritten', () => {
     use: ({ read, root }) => {
       const result = run({ root })
       assert.equal(result.status, FAILED)
-      assert.equal(read(STORE_MOVED), "test('kept', () => {})\n")
+      assert.equal(read({ path: STORE_MOVED }), "test('kept', () => {})\n")
       assert.ok(existsSync(join(root, STORE_TEST)))
       assert.match(result.stdout, /already exists/u)
     }

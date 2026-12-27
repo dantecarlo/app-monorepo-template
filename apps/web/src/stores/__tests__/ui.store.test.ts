@@ -14,24 +14,38 @@ beforeEach(() => {
 
 describe('ui.store', () => {
   test('starts with sidebar open and home nav item', () => {
-    expect(selectSidebarCollapsed(useUiStore.getState())).toBe(false)
-    expect(selectActiveNavItem(useUiStore.getState())).toBe('home')
+    expect(selectSidebarCollapsed({ state: useUiStore.getState() })).toBe(
+      false
+    )
+    expect(selectActiveNavItem({ state: useUiStore.getState() })).toBe(
+      'home'
+    )
   })
 
   test('toggleSidebar flips the collapsed flag', () => {
-    selectToggleSidebar(useUiStore.getState())()
-    expect(selectSidebarCollapsed(useUiStore.getState())).toBe(true)
-    selectToggleSidebar(useUiStore.getState())()
-    expect(selectSidebarCollapsed(useUiStore.getState())).toBe(false)
+    selectToggleSidebar({ state: useUiStore.getState() })()
+    expect(selectSidebarCollapsed({ state: useUiStore.getState() })).toBe(
+      true
+    )
+    selectToggleSidebar({ state: useUiStore.getState() })()
+    expect(selectSidebarCollapsed({ state: useUiStore.getState() })).toBe(
+      false
+    )
   })
 
   test('setSidebarCollapsed sets an explicit value', () => {
-    useUiStore.getState().setSidebarCollapsed(true)
-    expect(selectSidebarCollapsed(useUiStore.getState())).toBe(true)
+    useUiStore.getState().setSidebarCollapsed({ collapsed: true })
+    expect(selectSidebarCollapsed({ state: useUiStore.getState() })).toBe(
+      true
+    )
   })
 
   test('setActiveNavItem updates the active nav item', () => {
-    selectSetActiveNavItem(useUiStore.getState())('settings')
-    expect(selectActiveNavItem(useUiStore.getState())).toBe('settings')
+    selectSetActiveNavItem({ state: useUiStore.getState() })({
+      item: 'settings'
+    })
+    expect(selectActiveNavItem({ state: useUiStore.getState() })).toBe(
+      'settings'
+    )
   })
 })

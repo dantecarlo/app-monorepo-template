@@ -4,8 +4,13 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   useAppTranslator: () => ({
     has: () => false,
     locale: 'en',
-    t: (...[key, values]: [string, Record<string, string>?]) =>
-      values?.name ? `${values.name} ${key}` : key
+    t: ({
+      key,
+      params: values
+    }: {
+      key: string
+      params?: Record<string, string>
+    }) => (values?.name ? `${values.name} ${key}` : key)
   })
 }))
 

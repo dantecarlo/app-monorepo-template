@@ -1,12 +1,9 @@
+import type { ICreatePublicImageDeliveryParams } from '#src/ports/image-delivery/createPublicImageDelivery.type'
 import type {
   IBuildImageUrlParams,
   IBuildSignedImageUrlParams,
   IImageDeliveryPort
 } from '#src/ports/image-delivery/IImageDeliveryPort.type'
-
-export interface ICreatePublicImageDeliveryParams {
-  baseUrl?: string
-}
 
 const toPublicUrl = ({
   baseUrl,

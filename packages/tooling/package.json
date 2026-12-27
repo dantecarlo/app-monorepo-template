@@ -16,6 +16,10 @@
       "types": "./src/remove-path.d.mts",
       "default": "./src/remove-path.mjs"
     },
+    "./run-sequentially": {
+      "types": "./src/run-sequentially.d.mts",
+      "default": "./src/run-sequentially.mjs"
+    },
     "./type-errors": {
       "types": "./src/type-errors.d.mts",
       "default": "./src/type-errors.mjs"

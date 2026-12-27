@@ -4,7 +4,7 @@ import {
   type ICaptureMessageParams,
   type IObservabilityPort,
   type ISetUserParams,
-  ObservabilityLevelEnum,
+  OBSERVABILITY_LEVEL,
   scrubPII
 } from '@app/core'
 
@@ -31,32 +31,35 @@ export const createPostHogObservability = (): IObservabilityPort => ({
   addBreadcrumb: ({
     category,
     data,
-    level = ObservabilityLevelEnum.INFO,
+    level = OBSERVABILITY_LEVEL.INFO,
     message
   }: IAddBreadcrumbParams): void => {
     const client = getPostHogClient()
     if (!client) return
     client.addExceptionStep(
       message,
-      scrubPII({ ...data, category, level })
+      scrubPII({ input: { ...data, category, level } })
     )
   },
 
   captureError: ({ context, error }: ICaptureErrorParams): void => {
     const client = getPostHogClient()
     if (!client) return
-    client.captureException(error, context ? scrubPII(context) : undefined)
+    client.captureException(
+      error,
+      context ? scrubPII({ input: context }) : undefined
+    )
   },
 
   captureMessage: ({
     context,
-    level = ObservabilityLevelEnum.INFO,
+    level = OBSERVABILITY_LEVEL.INFO,
     message
   }: ICaptureMessageParams): void => {
     const client = getPostHogClient()
     if (!client) return
     client.captureLog({
-      attributes: context ? scrubPII(context) : undefined,
+      attributes: context ? scrubPII({ input: context }) : undefined,
       body: message,
       level: POSTHOG_LOG_LEVEL_BY_LEVEL[level]
     })
@@ -73,7 +76,9 @@ export const createPostHogObservability = (): IObservabilityPort => ({
     if (!isIdentifiableId({ id })) return
     client.identify(
       id,
-      Object.keys(properties).length > 0 ? scrubPII(properties) : undefined
+      Object.keys(properties).length > 0
+        ? scrubPII({ input: properties })
+        : undefined
     )
   }
 })

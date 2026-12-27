@@ -46,8 +46,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -56,13 +55,17 @@ import {
   analyzeRegistryOwners,
   REGISTRY_FILE
 } from './manifest.mjs'
+import {
+  HERE,
+  NUL_BYTE,
+  REGION_WORD
+} from './verify-manifest-coverage.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
 const { values } = parseArgs({
   options: { root: { default: resolve(HERE, '..'), type: 'string' } }
 })
-const REPO_ROOT = resolve(values.root)
-const MANIFEST_PATH = resolve(REPO_ROOT, 'template.manifest.json')
+const repoRoot = resolve(values.root)
+const manifestPath = resolve(repoRoot, 'template.manifest.json')
 
 const fail = ({ message }) => {
   console.error(`\nverify-manifest-coverage: FAIL — ${message}\n`)
@@ -71,7 +74,7 @@ const fail = ({ message }) => {
 
 const readManifest = () => {
   try {
-    return JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'))
+    return JSON.parse(readFileSync(manifestPath, 'utf8'))
   } catch (error) {
     fail({
       message: `cannot read template.manifest.json\n  ${error.message}`
@@ -85,7 +88,7 @@ const readManifest = () => {
 const trackedFiles = () => {
   try {
     return execFileSync('git', ['ls-files'], {
-      cwd: REPO_ROOT,
+      cwd: repoRoot,
       encoding: 'utf8'
     })
       .split('\n')
@@ -101,19 +104,26 @@ const trackedFiles = () => {
 // The registry is read here, not in the engine, so a registry that cannot
 // be read is a finding with its reason, never a skipped check.
 const registryOwnerFindings = ({ manifest }) => {
-  let registry
-  try {
-    registry = JSON.parse(
-      readFileSync(resolve(REPO_ROOT, REGISTRY_FILE), 'utf8')
-    )
-  } catch (error) {
+  const read = (() => {
+    try {
+      return {
+        registry: JSON.parse(
+          readFileSync(resolve(repoRoot, REGISTRY_FILE), 'utf8')
+        )
+      }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in read) {
     return {
       entries: 0,
       unowned: [
-        { detail: `cannot be read: ${error.message}`, name: REGISTRY_FILE }
+        { detail: `cannot be read: ${read.error.message}`, name: REGISTRY_FILE }
       ]
     }
   }
+  const { registry } = read
   return {
     entries: Array.isArray(registry?.packages)
       ? registry.packages.length
@@ -122,20 +132,16 @@ const registryOwnerFindings = ({ manifest }) => {
   }
 }
 
-// The text of every tracked file that may hold a region. A binary file (one
-// with a NUL byte) holds none, and a file without the word, in any case,
-// cannot: a capitalised near-miss marker is still read, and reported.
-const REGION_WORD = /region/iu
-const NUL_BYTE = 0
 const regionTexts = ({ files }) =>
   files.flatMap((path) => {
-    let buffer
-    try {
-      buffer = readFileSync(resolve(REPO_ROOT, path))
-    } catch {
-      return []
-    }
-    if (buffer.includes(NUL_BYTE)) return []
+    const buffer = (() => {
+      try {
+        return readFileSync(resolve(repoRoot, path))
+      } catch {
+        return null
+      }
+    })()
+    if (buffer === null || buffer.includes(NUL_BYTE)) return []
     const text = buffer.toString('utf8')
     return REGION_WORD.test(text) ? [{ path, text }] : []
   })
@@ -171,9 +177,7 @@ if (unclaimed.length > 0) {
   console.error(
     `  UNCLAIMED (${unclaimed.length}) — no owner, so init can never prune them:`
   )
-  for (const path of unclaimed) {
-    console.error(`    ${path}`)
-  }
+  unclaimed.forEach((path) => console.error(`    ${path}`))
   console.error('')
 }
 
@@ -181,9 +185,9 @@ if (conflicts.length > 0) {
   console.error(
     `  CONFLICTS (${conflicts.length}) — more than one owner, so pruning is ambiguous:`
   )
-  for (const { owners, path } of conflicts) {
+  conflicts.forEach(({ owners, path }) =>
     console.error(`    ${path}  →  claimed by ${owners.join(', ')}`)
-  }
+  )
   console.error('')
 }
 
@@ -191,9 +195,9 @@ if (staleClaims.length > 0) {
   console.error(
     `  STALE CLAIMS (${staleClaims.length}) — claimed but matching nothing on disk:`
   )
-  for (const { claim, owner } of staleClaims) {
+  staleClaims.forEach(({ claim, owner }) =>
     console.error(`    ${owner}  →  "${claim}"`)
-  }
+  )
   console.error('')
 }
 
@@ -201,9 +205,9 @@ if (unowned.length > 0) {
   console.error(
     `  UNOWNED ENTRIES (${unowned.length}) — registry entries no prune can remove:`
   )
-  for (const { detail } of unowned) {
+  unowned.forEach(({ detail }) =>
     console.error(`    ${REGISTRY_FILE}  →  ${detail}`)
-  }
+  )
   console.error('')
 }
 
@@ -211,9 +215,9 @@ if (regions.length > 0) {
   console.error(
     `  REGIONS (${regions.length}) — capability regions no prune could drop cleanly:`
   )
-  for (const { detail, line, path } of regions) {
+  regions.forEach(({ detail, line, path }) =>
     console.error(`    ${path}:${line}  →  ${detail}`)
-  }
+  )
   console.error('')
 }
 

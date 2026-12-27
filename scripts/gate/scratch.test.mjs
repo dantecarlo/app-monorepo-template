@@ -21,18 +21,18 @@ const PREFIX = 'gate-scratch-test-'
 const NOT_FOUND = 'ENOENT'
 
 test('use reads the files under its root, gets its result back, and the root is gone after it', () => {
-  let seen = ''
+  const used = { root: '' }
   const result = withScratchTree({
     files: { 'a/b.txt': 'b\n' },
     prefix: PREFIX,
     use: ({ root }) => {
-      seen = root
+      used.root = root
       return readFileSync(join(root, 'a', 'b.txt'), 'utf8')
     }
   })
 
   assert.equal(result, 'b\n')
-  assert.equal(existsSync(seen), false)
+  assert.equal(existsSync(used.root), false)
 })
 
 test('a tree given an origin is a git checkout whose origin remote is that URL, and is gone after use', () => {
@@ -52,7 +52,7 @@ test('a tree given an origin is a git checkout whose origin remote is that URL, 
 })
 
 test('a use that throws reaches the caller, and the root is gone after it', () => {
-  let seen = ''
+  const used = { root: '' }
   const thrown = new Error('use failed')
 
   assert.throws(
@@ -61,13 +61,13 @@ test('a use that throws reaches the caller, and the root is gone after it', () =
         files: {},
         prefix: PREFIX,
         use: ({ root }) => {
-          seen = root
+          used.root = root
           throw thrown
         }
       }),
     (error) => error === thrown
   )
-  assert.equal(existsSync(seen), false)
+  assert.equal(existsSync(used.root), false)
 })
 
 test('a root that use removed itself is an error, never passed over', () => {

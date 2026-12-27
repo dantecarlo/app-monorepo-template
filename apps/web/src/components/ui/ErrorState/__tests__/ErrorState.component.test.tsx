@@ -6,7 +6,7 @@ import { ErrorStateCodeEnum } from '@/components/ui/ErrorState/ErrorState.consta
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { withCopy } from '@/test/intl.helper'
 
-const messages = {
+const MESSAGES = {
   components: {
     errorState: {
       byCode: {
@@ -28,12 +28,20 @@ const messages = {
   }
 }
 
-const renderErrorState = (
-  props: Partial<React.ComponentProps<typeof ErrorState>> = {}
-) =>
+const renderErrorState = ({
+  code,
+  onRetry,
+  resetErrorBoundary,
+  title
+}: Partial<React.ComponentProps<typeof ErrorState>> = {}) =>
   render(
-    <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
-      <ErrorState {...props} />
+    <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
+      <ErrorState
+        code={code}
+        onRetry={onRetry}
+        resetErrorBoundary={resetErrorBoundary}
+        title={title}
+      />
     </AppI18nProvider>
   )
 

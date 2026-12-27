@@ -105,7 +105,7 @@ const SHARED_CAPABILITY = 'shared'
 const directOf = ({ entry, packageName }) =>
   `node_modules/${packageName}/${entry}`
 
-const sharedServerOf = (pin) => ({
+const sharedServerOf = ({ pin }) => ({
   capability: SHARED_CAPABILITY,
   command: `node ${directOf({ entry: pin.entry, packageName: pin.package })}`,
   name: pin.name,
@@ -153,7 +153,7 @@ const EXPO_DEV_SERVER = [
 
 // The row the updater writes for a server: a catalog server's pin and
 // command, or the `command` a .mcp.json server runs, with an old latest.
-const rowOf = (server) => ({
+const rowOf = ({ server }) => ({
   capability: server.capability,
   checked: server.packageName === null ? null : OLD_DATE,
   command: server.command ?? commandOf(server),
@@ -194,32 +194,32 @@ const treeOf = ({
   }
 }
 
-const walk =
-  ({
-    catalog = [EXPO, NEXT],
-    catalogText,
-    config,
-    configText,
-    doc,
-    shared
-  }) =>
-  () =>
-    withScratchTree({
-      files: treeOf({
-        catalog,
-        catalogText,
-        config,
-        configText,
-        doc: doc ?? docOf({ rows: [EXPO, NEXT].map(rowOf) }),
-        shared
-      }),
-      prefix: 'mcp-docs-verify-',
-      use: ({ root }) => collectContext({ root })
-    })
+const walk = ({
+  catalog = [EXPO, NEXT],
+  catalogText,
+  config,
+  configText,
+  doc,
+  shared
+}) =>
+  withScratchTree({
+    files: treeOf({
+      catalog,
+      catalogText,
+      config,
+      configText,
+      doc:
+        doc ??
+        docOf({ rows: [EXPO, NEXT].map((server) => rowOf({ server })) }),
+      shared
+    }),
+    prefix: 'mcp-docs-verify-',
+    use: ({ root }) => collectContext({ root })
+  })
 
 const runGate = ({
   catalog = [EXPO, NEXT],
-  doc = docOf({ rows: [EXPO, NEXT].map(rowOf) })
+  doc = docOf({ rows: [EXPO, NEXT].map((server) => rowOf({ server })) })
 }) =>
   withScratchTree({
     files: treeOf({ catalog, doc }),
@@ -231,7 +231,9 @@ const runGate = ({
   })
 
 const handEdited = ({ edit }) =>
-  edit(docOf({ rows: [EXPO, NEXT].map(rowOf) }))
+  edit({
+    doc: docOf({ rows: [EXPO, NEXT].map((server) => rowOf({ server })) })
+  })
 
 const ACME_CONFIG = {
   mcpServers: {
@@ -244,76 +246,83 @@ const NOT_EXACT =
   'which is not an exact version: a catalog version is one release, such ' +
   'as 1\\.2\\.3, never a range, `latest` or a tag'
 
-export const CASES = [
+export const cases = [
   {
-    context: walk({}),
+    context: () => walk({}),
     expected: 0,
     name: 'a block the updater wrote passes, whatever versions it holds'
   },
   {
-    context: walk({
-      doc: docOf({ eol: '\r\n', rows: [EXPO, NEXT].map(rowOf) })
-    }),
+    context: () =>
+      walk({
+        doc: docOf({
+          eol: '\r\n',
+          rows: [EXPO, NEXT].map((server) => rowOf({ server }))
+        })
+      }),
     expected: 0,
     name: 'a block checked out with CRLF line endings passes'
   },
   {
-    context: walk({
-      config: ACME_CONFIG,
-      doc: docOf({
-        rows: [
-          {
-            capability: PROJECT_CAPABILITY,
-            command: 'npx -y acme-mcp@latest',
-            name: 'acme',
-            packageName: 'acme-mcp'
-          },
-          EXPO,
-          {
-            capability: PROJECT_CAPABILITY,
-            command: 'node tools/server.js',
-            name: 'local',
-            packageName: null
-          },
-          NEXT
-        ].map(rowOf)
-      })
-    }),
+    context: () =>
+      walk({
+        config: ACME_CONFIG,
+        doc: docOf({
+          rows: [
+            {
+              capability: PROJECT_CAPABILITY,
+              command: 'npx -y acme-mcp@latest',
+              name: 'acme',
+              packageName: 'acme-mcp'
+            },
+            EXPO,
+            {
+              capability: PROJECT_CAPABILITY,
+              command: 'node tools/server.js',
+              name: 'local',
+              packageName: null
+            },
+            NEXT
+          ].map((server) => rowOf({ server }))
+        })
+      }),
     expected: 0,
     name: 'a .mcp.json server the block lists passes, on npm or not'
   },
   {
-    context: walk({
-      config: {
-        mcpServers: {
-          expo: launched({ name: 'expo' }),
-          'next-devtools': launched({ name: 'next-devtools' })
+    context: () =>
+      walk({
+        config: {
+          mcpServers: {
+            expo: launched({ name: 'expo' }),
+            'next-devtools': launched({ name: 'next-devtools' })
+          }
         }
-      }
-    }),
+      }),
     expected: 0,
     name: 'a .mcp.json catalog server that runs the launcher passes'
   },
   {
-    context: walk({
-      config: {
-        mcpServers: {
-          expo: { args: ['-y', 'expo-mcp'], command: 'npx' },
-          'next-devtools': launched({ name: 'expo' })
-        }
-      },
-      doc: docOf({
-        rows: [
-          { ...EXPO, command: 'npx -y expo-mcp' },
-          {
-            ...NEXT,
-            command: commandOf({ name: 'expo' }),
-            packageName: 'expo-mcp',
-            version: null
+    context: () =>
+      walk({
+        config: {
+          mcpServers: {
+            expo: { args: ['-y', 'expo-mcp'], command: 'npx' },
+            'next-devtools': launched({ name: 'expo' })
           }
-        ].map(rowOf)
-      })
-    }),
+        },
+        doc: docOf({
+          rows: [
+            { ...EXPO, command: 'npx -y expo-mcp' },
+            {
+              ...NEXT,
+              command: commandOf({ name: 'expo' }),
+              packageName: 'expo-mcp',
+              version: null
+            }
+          ].map((server) => rowOf({ server }))
+        })
+      }),
     expected: 2,
     name: 'a .mcp.json catalog server that does not run the launcher is refused',
     patterns: [
@@ -322,63 +331,65 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      config: {
-        mcpServers: {
-          expo: {
-            args: [LAUNCHER, 'expo', ...EXPO_DEV_SERVER],
-            command: 'node'
-          },
-          'next-devtools': launched({ name: 'next-devtools' })
-        }
-      },
-      doc: docOf({
-        rows: [
-          {
-            ...EXPO,
-            command: [commandOf(EXPO), ...EXPO_DEV_SERVER].join(' ')
-          },
-          NEXT
-        ].map(rowOf)
-      })
-    }),
+    context: () =>
+      walk({
+        config: {
+          mcpServers: {
+            expo: {
+              args: [LAUNCHER, 'expo', ...EXPO_DEV_SERVER],
+              command: 'node'
+            },
+            'next-devtools': launched({ name: 'next-devtools' })
+          }
+        },
+        doc: docOf({
+          rows: [
+            {
+              ...EXPO,
+              command: [commandOf(EXPO), ...EXPO_DEV_SERVER].join(' ')
+            },
+            NEXT
+          ].map((server) => rowOf({ server }))
+        })
+      }),
     expected: 0,
     name: 'a .mcp.json catalog server that passes its own args after the name passes'
   },
   {
-    context: walk({
-      config: {
-        mcpServers: {
-          bare: { args: [LAUNCHER], command: 'node' },
-          docs: launched({ name: 'gone' }),
-          extra: { args: [LAUNCHER, 'expo', 42], command: 'node' }
-        }
-      },
-      doc: docOf({
-        rows: [
-          {
-            capability: PROJECT_CAPABILITY,
-            command: `node ${LAUNCHER}`,
-            name: 'bare',
-            packageName: null
-          },
-          {
-            capability: PROJECT_CAPABILITY,
-            command: commandOf({ name: 'gone' }),
-            name: 'docs',
-            packageName: null
-          },
-          EXPO,
-          {
-            capability: PROJECT_CAPABILITY,
-            command: `${commandOf({ name: 'expo' })} 42`,
-            name: 'extra',
-            packageName: 'expo-mcp'
-          },
-          NEXT
-        ].map(rowOf)
-      })
-    }),
+    context: () =>
+      walk({
+        config: {
+          mcpServers: {
+            bare: { args: [LAUNCHER], command: 'node' },
+            docs: launched({ name: 'gone' }),
+            extra: { args: [LAUNCHER, 'expo', 42], command: 'node' }
+          }
+        },
+        doc: docOf({
+          rows: [
+            {
+              capability: PROJECT_CAPABILITY,
+              command: `node ${LAUNCHER}`,
+              name: 'bare',
+              packageName: null
+            },
+            {
+              capability: PROJECT_CAPABILITY,
+              command: commandOf({ name: 'gone' }),
+              name: 'docs',
+              packageName: null
+            },
+            EXPO,
+            {
+              capability: PROJECT_CAPABILITY,
+              command: `${commandOf({ name: 'expo' })} 42`,
+              name: 'extra',
+              packageName: 'expo-mcp'
+            },
+            NEXT
+          ].map((server) => rowOf({ server }))
+        })
+      }),
     expected: 3,
     name: 'a .mcp.json launcher entry that names no catalog server is refused',
     patterns: [
@@ -388,7 +399,7 @@ export const CASES = [
     ]
   },
   {
-    context: walk({ catalog: [EXPO, METRO, NEXT] }),
+    context: () => walk({ catalog: [EXPO, METRO, NEXT] }),
     expected: 1,
     name: 'a catalog server missing from the block fails',
     patterns: [
@@ -396,7 +407,7 @@ export const CASES = [
     ]
   },
   {
-    context: walk({ catalog: [EXPO] }),
+    context: () => walk({ catalog: [EXPO] }),
     expected: 1,
     name: 'a block server the catalog no longer has fails',
     patterns: [
@@ -404,15 +415,16 @@ export const CASES = [
     ]
   },
   {
-    context: walk({ config: ACME_CONFIG }),
+    context: () => walk({ config: ACME_CONFIG }),
     expected: 2,
     name: 'a .mcp.json server missing from the block fails',
     patterns: [/acme is in \.mcp\.json but not in the block/u]
   },
   {
-    context: walk({
-      catalog: [{ ...EXPO, packageName: '@expo/mcp' }, NEXT]
-    }),
+    context: () =>
+      walk({
+        catalog: [{ ...EXPO, packageName: '@expo/mcp' }, NEXT]
+      }),
     expected: 1,
     name: 'a package that differs from the catalog fails',
     patterns: [
@@ -420,7 +432,8 @@ export const CASES = [
     ]
   },
   {
-    context: walk({ catalog: [{ ...EXPO, version: '0.2.5' }, NEXT] }),
+    context: () =>
+      walk({ catalog: [{ ...EXPO, version: '0.2.5' }, NEXT] }),
     expected: 1,
     name: 'a block whose pinned version differs from the catalog fails',
     patterns: [
@@ -428,13 +441,14 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      doc: docOf({
-        rows: [{ ...EXPO, command: `node ${directOf(EXPO)}` }, NEXT].map(
-          rowOf
-        )
-      })
-    }),
+    context: () =>
+      walk({
+        doc: docOf({
+          rows: [{ ...EXPO, command: `node ${directOf(EXPO)}` }, NEXT].map(
+            (server) => rowOf({ server })
+          )
+        })
+      }),
     expected: 1,
     name: 'a block whose command differs from the catalog fails',
     patterns: [
@@ -442,9 +456,10 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      catalog: [{ ...EXPO, capability: 'mobile-rn' }, NEXT]
-    }),
+    context: () =>
+      walk({
+        catalog: [{ ...EXPO, capability: 'mobile-rn' }, NEXT]
+      }),
     expected: 1,
     name: 'a capability that differs from the catalog fails',
     patterns: [
@@ -452,11 +467,12 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      doc: handEdited({
-        edit: (doc) => doc.replace(`| ${OLD_VERSION} `, '| 9.9.9 ')
-      })
-    }),
+    context: () =>
+      walk({
+        doc: handEdited({
+          edit: ({ doc }) => doc.replace(`| ${OLD_VERSION} `, '| 9.9.9 ')
+        })
+      }),
     expected: 1,
     name: 'a version edited by hand fails',
     patterns: [
@@ -464,45 +480,48 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      doc: handEdited({
-        edit: (doc) =>
-          doc.replace(
-            '\n| Server',
-            '\nNote: expo is flaky on Windows.\n| Server'
-          )
-      })
-    }),
+    context: () =>
+      walk({
+        doc: handEdited({
+          edit: ({ doc }) =>
+            doc.replace(
+              '\n| Server',
+              '\nNote: expo is flaky on Windows.\n| Server'
+            )
+        })
+      }),
     expected: 1,
     name: 'a line added by hand inside the block fails',
     patterns: [/was edited by hand/u]
   },
   {
-    context: walk({
-      doc: [
-        '# MCP servers',
-        '',
-        BLOCK_START,
-        '<!-- mcp-docs:end -->'
-      ].join('\n')
-    }),
+    context: () =>
+      walk({
+        doc: [
+          '# MCP servers',
+          '',
+          BLOCK_START,
+          '<!-- mcp-docs:end -->'
+        ].join('\n')
+      }),
     expected: 1,
     name: 'a block the updater never wrote fails',
     patterns: [/has no digest: `pnpm mcp:docs` never wrote it/u]
   },
   {
-    context: walk({ doc: '# MCP servers\n\nNo block here.\n' }),
+    context: () => walk({ doc: '# MCP servers\n\nNo block here.\n' }),
     expected: 1,
     name: 'a doc without the generated block fails',
     patterns: [/docs\/mcp\.md has no "<!-- mcp-docs:start/u]
   },
   {
-    context: walk({
-      catalog: [
-        { ...EXPO, args: ['-y', 'expo-mcp'], command: 'npx' },
-        NEXT
-      ]
-    }),
+    context: () =>
+      walk({
+        catalog: [
+          { ...EXPO, args: ['-y', 'expo-mcp'], command: 'npx' },
+          NEXT
+        ]
+      }),
     expected: 1,
     name: 'a catalog entry that runs npx is refused',
     patterns: [
@@ -510,24 +529,26 @@ export const CASES = [
     ]
   },
   {
-    context: walk({ catalog: [{ ...EXPO, version: undefined }, NEXT] }),
+    context: () =>
+      walk({ catalog: [{ ...EXPO, version: undefined }, NEXT] }),
     expected: 1,
     name: 'a catalog entry with no version is refused',
     patterns: [/mcp-servers\.json: expo has no version$/u]
   },
   {
-    context: walk({ catalog: [{ ...EXPO, area: undefined }, NEXT] }),
+    context: () => walk({ catalog: [{ ...EXPO, area: undefined }, NEXT] }),
     expected: 1,
     name: 'a catalog entry with no area is refused',
     patterns: [/mcp-servers\.json: expo has no area$/u]
   },
   {
-    context: walk({
-      catalog: [
-        { ...EXPO, area: 'desktop' },
-        { ...NEXT, area: 'Web' }
-      ]
-    }),
+    context: () =>
+      walk({
+        catalog: [
+          { ...EXPO, area: 'desktop' },
+          { ...NEXT, area: 'Web' }
+        ]
+      }),
     expected: 2,
     name: 'a catalog area other than web or mobile is refused',
     patterns: [
@@ -536,14 +557,17 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      catalog: [
-        { ...EXPO, version: '^0.2.4' },
-        { ...METRO, version: 'latest' },
-        { ...NEXT, version: 'next' }
-      ],
-      doc: docOf({ rows: [EXPO, METRO, NEXT].map(rowOf) })
-    }),
+    context: () =>
+      walk({
+        catalog: [
+          { ...EXPO, version: '^0.2.4' },
+          { ...METRO, version: 'latest' },
+          { ...NEXT, version: 'next' }
+        ],
+        doc: docOf({
+          rows: [EXPO, METRO, NEXT].map((server) => rowOf({ server }))
+        })
+      }),
     expected: 3,
     name: 'a catalog version that is a range, latest or a tag is refused',
     patterns: [
@@ -553,12 +577,13 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      catalog: [
-        { ...EXPO, args: [directOf(EXPO)] },
-        { ...NEXT, args: [LAUNCHER, 'expo'] }
-      ]
-    }),
+    context: () =>
+      walk({
+        catalog: [
+          { ...EXPO, args: [directOf(EXPO)] },
+          { ...NEXT, args: [LAUNCHER, 'expo'] }
+        ]
+      }),
     expected: 2,
     name: 'a catalog entry whose args do not run the launcher with its own name is refused',
     patterns: [
@@ -567,9 +592,10 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      catalog: [{ ...EXPO, entry: '../other/index.js' }, NEXT]
-    }),
+    context: () =>
+      walk({
+        catalog: [{ ...EXPO, entry: '../other/index.js' }, NEXT]
+      }),
     expected: 1,
     name: 'a catalog entry whose entry leaves its package is refused',
     patterns: [
@@ -577,12 +603,13 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      catalog: [
-        { ...EXPO, entry: 'dist' },
-        { ...NEXT, entry: 'bin/server' }
-      ]
-    }),
+    context: () =>
+      walk({
+        catalog: [
+          { ...EXPO, entry: 'dist' },
+          { ...NEXT, entry: 'bin/server' }
+        ]
+      }),
     expected: 2,
     name: 'a catalog entry whose entry is not a .js, .mjs or .cjs file is refused',
     patterns: [
@@ -591,7 +618,7 @@ export const CASES = [
     ]
   },
   {
-    context: walk({ catalog: [{ ...EXPO, command: 'pnpm' }, NEXT] }),
+    context: () => walk({ catalog: [{ ...EXPO, command: 'pnpm' }, NEXT] }),
     expected: 1,
     name: 'a catalog npm server whose command is not node is refused',
     patterns: [
@@ -599,20 +626,24 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      catalog: [EXPO, NEXT, SHADCN],
-      doc: docOf({ rows: [EXPO, NEXT, SHADCN].map(rowOf) })
-    }),
+    context: () =>
+      walk({
+        catalog: [EXPO, NEXT, SHADCN],
+        doc: docOf({
+          rows: [EXPO, NEXT, SHADCN].map((server) => rowOf({ server }))
+        })
+      }),
     expected: 0,
     name: 'a catalog entry with its own server args passes'
   },
   {
-    context: walk({
-      catalog: [
-        { ...EXPO, serverArgs: 'mcp' },
-        { ...NEXT, serverArgs: ['--stdio', ''] }
-      ]
-    }),
+    context: () =>
+      walk({
+        catalog: [
+          { ...EXPO, serverArgs: 'mcp' },
+          { ...NEXT, serverArgs: ['--stdio', ''] }
+        ]
+      }),
     expected: 2,
     name: 'a catalog entry whose server args are not a list of words is refused',
     patterns: [
@@ -621,21 +652,22 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      catalog: [{ ...EXPO, docs: ['docs/gone.md'] }, NEXT]
-    }),
+    context: () =>
+      walk({
+        catalog: [{ ...EXPO, docs: ['docs/gone.md'] }, NEXT]
+      }),
     expected: 1,
     name: 'a catalog doc that does not exist is refused',
     patterns: [/expo names the doc docs\/gone\.md, which does not exist/u]
   },
   {
-    context: walk({ catalogText: null }),
+    context: () => walk({ catalogText: null }),
     expected: 1,
     name: 'a missing catalog is refused',
     patterns: [/^\.agents\/contracts\/mcp-servers\.json is missing$/u]
   },
   {
-    context: walk({ catalogText: '{ "servers": [' }),
+    context: () => walk({ catalogText: '{ "servers": [' }),
     expected: 1,
     name: 'a catalog that is not JSON is refused',
     patterns: [
@@ -643,85 +675,95 @@ export const CASES = [
     ]
   },
   {
-    context: walk({ catalogText: '{ "servers": {} }' }),
+    context: () => walk({ catalogText: '{ "servers": {} }' }),
     expected: 1,
     name: 'a catalog with no servers array is refused',
     patterns: [/mcp-servers\.json has no "servers" array$/u]
   },
   {
-    context: walk({
-      catalogText: JSON.stringify({ servers: ['expo', entryOf(NEXT)] })
-    }),
+    context: () =>
+      walk({
+        catalogText: JSON.stringify({ servers: ['expo', entryOf(NEXT)] })
+      }),
     expected: 1,
     name: 'a catalog entry that is not an object is refused',
     patterns: [/mcp-servers\.json: entry 0 is not an object$/u]
   },
   {
-    context: walk({
-      catalog: [{ ...EXPO, capability: undefined, entry: undefined }, NEXT]
-    }),
+    context: () =>
+      walk({
+        catalog: [
+          { ...EXPO, capability: undefined, entry: undefined },
+          NEXT
+        ]
+      }),
     expected: 1,
     name: 'a catalog entry without its fields is refused',
     patterns: [/mcp-servers\.json: expo has no capability, entry$/u]
   },
   {
-    context: walk({
-      catalog: [{ ...EXPO, packageName: 'Expo MCP' }, NEXT]
-    }),
+    context: () =>
+      walk({
+        catalog: [{ ...EXPO, packageName: 'Expo MCP' }, NEXT]
+      }),
     expected: 1,
     name: 'a catalog package that is not an npm name is refused',
     patterns: [/expo names Expo MCP, which is not an npm package name$/u]
   },
   {
-    context: walk({ catalog: [{ ...EXPO, docs: undefined }, NEXT] }),
+    context: () => walk({ catalog: [{ ...EXPO, docs: undefined }, NEXT] }),
     expected: 1,
     name: 'a catalog entry with no docs list is refused',
     patterns: [/expo has no docs list \(an empty list is allowed\)$/u]
   },
   {
-    context: walk({ catalog: [EXPO, EXPO, NEXT] }),
+    context: () => walk({ catalog: [EXPO, EXPO, NEXT] }),
     expected: 1,
     name: 'a server listed twice in the catalog is refused',
     patterns: [/mcp-servers\.json: expo is listed more than once$/u]
   },
   {
-    context: walk({ configText: '{ "mcpServers": {' }),
+    context: () => walk({ configText: '{ "mcpServers": {' }),
     expected: 1,
     name: 'a .mcp.json that is not JSON is refused',
     patterns: [/^\.mcp\.json is not valid JSON: /u]
   },
   {
-    context: walk({ configText: '{ "servers": {} }' }),
+    context: () => walk({ configText: '{ "servers": {} }' }),
     expected: 1,
     name: 'a .mcp.json with no mcpServers object is refused',
     patterns: [/^\.mcp\.json has no "mcpServers" object$/u]
   },
   {
-    context: walk({
-      doc: docOf({
-        rows: [
-          ...[EXPO, NEXT].map(rowOf),
-          ...[CONTEXT7_PIN, LOTTIE_PIN].map(sharedServerOf).map(rowOf)
-        ]
+    context: () =>
+      walk({
+        doc: docOf({
+          rows: [
+            ...[EXPO, NEXT].map((server) => rowOf({ server })),
+            ...[CONTEXT7_PIN, LOTTIE_PIN]
+              .map((pin) => sharedServerOf({ pin }))
+              .map((server) => rowOf({ server }))
+          ]
+        }),
+        shared: [CONTEXT7_PIN, LOTTIE_PIN]
       }),
-      shared: [CONTEXT7_PIN, LOTTIE_PIN]
-    }),
     expected: 0,
     name: 'a shared pin the block lists passes'
   },
   {
-    context: walk({ shared: { context7: CONTEXT7_PIN } }),
+    context: () => walk({ shared: { context7: CONTEXT7_PIN } }),
     expected: 1,
     name: 'a shared list that is not an array is refused',
     patterns: [/mcp-servers\.json: "shared" is not a list$/u]
   },
   {
-    context: walk({
-      shared: [
-        'context7',
-        { name: LOTTIE_PIN.name, package: LOTTIE_PIN.package }
-      ]
-    }),
+    context: () =>
+      walk({
+        shared: [
+          'context7',
+          { name: LOTTIE_PIN.name, package: LOTTIE_PIN.package }
+        ]
+      }),
     expected: 2,
     name: 'a shared entry that is not an object, or that lacks a field, is refused',
     patterns: [
@@ -730,15 +772,16 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      shared: [
-        {
-          ...CONTEXT7_PIN,
-          url: 'http://127.0.0.1:3710/servers/context7/mcp'
-        },
-        { ...LOTTIE_PIN, port: 3710 }
-      ]
-    }),
+    context: () =>
+      walk({
+        shared: [
+          {
+            ...CONTEXT7_PIN,
+            url: 'http://127.0.0.1:3710/servers/context7/mcp'
+          },
+          { ...LOTTIE_PIN, port: 3710 }
+        ]
+      }),
     expected: 2,
     name: 'a shared pin with a field beyond name, package, version and entry is refused',
     patterns: [
@@ -747,15 +790,16 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      shared: [
-        { ...CONTEXT7_PIN, name: 'Context 7' },
-        { ...LOTTIE_PIN, package: 'Not A Name' },
-        { ...CONTEXT7_PIN, version: '^4.7.3' },
-        { ...CONTEXT7_PIN, entry: '../other/index.js', name: 'docs-a' },
-        { ...CONTEXT7_PIN, entry: 'dist', name: 'docs-b' }
-      ]
-    }),
+    context: () =>
+      walk({
+        shared: [
+          { ...CONTEXT7_PIN, name: 'Context 7' },
+          { ...LOTTIE_PIN, package: 'Not A Name' },
+          { ...CONTEXT7_PIN, version: '^4.7.3' },
+          { ...CONTEXT7_PIN, entry: '../other/index.js', name: 'docs-a' },
+          { ...CONTEXT7_PIN, entry: 'dist', name: 'docs-b' }
+        ]
+      }),
     expected: 5,
     name: 'a shared pin whose name, package, version or entry is malformed is refused',
     patterns: [
@@ -767,15 +811,16 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      shared: [
-        { ...CONTEXT7_PIN, name: 'expo' },
-        { ...LOTTIE_PIN, package: 'next-devtools-mcp' },
-        CONTEXT7_PIN,
-        CONTEXT7_PIN,
-        { ...CONTEXT7_PIN, name: 'docs-c' }
-      ]
-    }),
+    context: () =>
+      walk({
+        shared: [
+          { ...CONTEXT7_PIN, name: 'expo' },
+          { ...LOTTIE_PIN, package: 'next-devtools-mcp' },
+          CONTEXT7_PIN,
+          CONTEXT7_PIN,
+          { ...CONTEXT7_PIN, name: 'docs-c' }
+        ]
+      }),
     expected: 4,
     name: "a shared pin named like a catalog server, pinning a catalog server's package or listed twice is refused",
     patterns: [
@@ -786,23 +831,24 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      config: {
-        mcpServers: {
-          context7: {
-            type: 'http',
-            url: 'http://127.0.0.1:3710/servers/context7/mcp'
+    context: () =>
+      walk({
+        config: {
+          mcpServers: {
+            context7: {
+              type: 'http',
+              url: 'http://127.0.0.1:3710/servers/context7/mcp'
+            }
           }
-        }
-      },
-      doc: docOf({
-        rows: [
-          ...[EXPO, NEXT].map(rowOf),
-          rowOf(sharedServerOf(CONTEXT7_PIN))
-        ]
+        },
+        doc: docOf({
+          rows: [
+            ...[EXPO, NEXT].map((server) => rowOf({ server })),
+            rowOf({ server: sharedServerOf({ pin: CONTEXT7_PIN }) })
+          ]
+        }),
+        shared: [CONTEXT7_PIN]
       }),
-      shared: [CONTEXT7_PIN]
-    }),
     expected: 1,
     name: 'a .mcp.json server named like a shared pin is refused',
     patterns: [
@@ -810,7 +856,7 @@ export const CASES = [
     ]
   },
   {
-    context: walk({ shared: [CONTEXT7_PIN] }),
+    context: () => walk({ shared: [CONTEXT7_PIN] }),
     expected: 1,
     name: 'a shared pin missing from the block fails',
     patterns: [
@@ -818,15 +864,20 @@ export const CASES = [
     ]
   },
   {
-    context: walk({
-      doc: docOf({
-        rows: [
-          ...[EXPO, NEXT].map(rowOf),
-          rowOf(sharedServerOf({ ...CONTEXT7_PIN, version: '4.7.2' }))
-        ]
+    context: () =>
+      walk({
+        doc: docOf({
+          rows: [
+            ...[EXPO, NEXT].map((server) => rowOf({ server })),
+            rowOf({
+              server: sharedServerOf({
+                pin: { ...CONTEXT7_PIN, version: '4.7.2' }
+              })
+            })
+          ]
+        }),
+        shared: [CONTEXT7_PIN]
       }),
-      shared: [CONTEXT7_PIN]
-    }),
     expected: 1,
     name: 'a shared pin whose row differs from the catalog fails',
     patterns: [
@@ -835,16 +886,16 @@ export const CASES = [
   }
 ]
 
-const detailsOf = (findings) =>
+const detailsOf = ({ findings }) =>
   findings.map((finding) => finding.detail ?? finding).join('\n')
 
 // The tests register only while this file is the entry point, as under
-// `node --test`, so another script can import CASES without running them.
+// `node --test`, so another script can import cases without running them.
 const register = import.meta.main ? test : () => undefined
 
-CASES.forEach(({ context, expected, name, patterns = [] }) =>
+cases.forEach(({ context, expected, name, patterns = [] }) =>
   register(name, () => {
-    const details = detailsOf(gate.run(context()))
+    const details = detailsOf({ findings: gate.run(context()) })
     assert.equal(
       details === '' ? 0 : details.split('\n').length,
       expected,
@@ -876,7 +927,7 @@ register(
   'the gate exits 0 over a block the updater wrote and states what it judged',
   () => {
     const result = runGate({
-      doc: docOf({ rows: [EXPO, NEXT].map(rowOf) })
+      doc: docOf({ rows: [EXPO, NEXT].map((server) => rowOf({ server })) })
     })
     assert.equal(result.status, PASSED, result.stderr)
     assert.match(
@@ -889,12 +940,12 @@ register(
 register('the gate makes no network request', () => {
   const realFetch = globalThis.fetch
   const calls = []
-  globalThis.fetch = (...args) => {
-    calls.push(args)
+  globalThis.fetch = () => {
+    calls.push('fetch')
     throw new Error('the gate reached fetch')
   }
   try {
-    CASES.forEach(({ context }) => gate.run(context()))
+    cases.forEach(({ context }) => gate.run(context()))
   } finally {
     globalThis.fetch = realFetch
   }
@@ -902,7 +953,7 @@ register('the gate makes no network request', () => {
 })
 
 register('every case fails against a blinded gate', () => {
-  const red = CASES.filter(({ expected }) => expected > 0)
+  const red = cases.filter(({ expected }) => expected > 0)
   const failures = runCases({ cases: red, gate: blindGate({ gate }) })
   assert.equal(failures.length, red.length)
 })

@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { describe, expect, test, vi } from 'vitest'
 
 import { Toast } from '@/components/ui/Toast/Toast.component'
@@ -38,13 +38,13 @@ describe('Toast (mobile)', () => {
 
   test('labels the dismiss control in the active language', () => {
     renderWithI18n({
-      language: LanguageEnum.ES,
+      language: LANGUAGE.ES,
       ui: <Toast onDismiss={vi.fn()} toasts={[FAILED]} />
     })
 
     expect(
       screen.getByRole('button', {
-        name: resources[LanguageEnum.ES].translation.common.dismiss
+        name: RESOURCES[LANGUAGE.ES].translation.common.dismiss
       })
     ).toBeTruthy()
   })

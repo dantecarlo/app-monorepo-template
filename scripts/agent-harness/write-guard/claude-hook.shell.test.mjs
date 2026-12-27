@@ -131,7 +131,7 @@ const MAIN_ASKS = [
   ['git stash push -- AGENTS.md', 'Bash'],
   ['git checkout-index -f -- AGENTS.md', 'Bash']
 ]
-for (const [command, tool] of MAIN_ASKS) {
+Array.from(MAIN_ASKS).forEach(([command, tool]) => {
   test(`Given ${tool} \`${command}\`, when the main session runs it, then the guard asks`, () => {
     withCheckout({
       use: ({ root }) => {
@@ -139,7 +139,7 @@ for (const [command, tool] of MAIN_ASKS) {
       }
     })
   })
-}
+})
 
 const VALIDATOR_DENIES = [
   'cp AGENTS.md{.bak,}',
@@ -152,8 +152,8 @@ const VALIDATOR_DENIES = [
   'time -p bash -c "echo x > AGENTS.md"',
   'busybox sh -c "echo x > AGENTS.md"'
 ]
-for (const command of VALIDATOR_DENIES) {
+Array.from(VALIDATOR_DENIES).forEach((command) => {
   test(`Given Bash \`${command}\`, when the read-only validator runs it, then the guard refuses`, () => {
     assert.equal(decisionOf({ agent: 'validator', command }), 'deny')
   })
-}
+})

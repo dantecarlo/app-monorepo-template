@@ -20,51 +20,48 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
   GENERATE_COMMAND,
   loadTokens,
   OUTPUTS,
-  renderOutputs,
-  SOURCE
+  renderOutputs
 } from '../packages/tokens/scripts/generate.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
+import {
+  END_OF_FILE,
+  PACKAGE,
+  REPO_ROOT,
+  SOURCES
+} from './verify-theme-sync.constant.mjs'
+export { SOURCES } from './verify-theme-sync.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-const PACKAGE = 'packages/tokens'
-const END_OF_FILE = '<end of file>'
-
-// The token source and every generated output, repository-relative.
-export const SOURCES = Object.freeze({
-  ...Object.fromEntries(
-    Object.entries(OUTPUTS).map(([id, path]) => [id, `${PACKAGE}/${path}`])
-  ),
-  tokens: `${PACKAGE}/${SOURCE}`
-})
-
-const normalize = (text) => text.replace(/\r\n/gu, '\n')
+const normalize = ({ text }) => text.replace(/\r\n/gu, '\n')
 
 export const collectContext = ({ root }) => {
   const packageDir = join(root, PACKAGE)
-  let rendered
-  try {
-    rendered = renderOutputs({ tokens: loadTokens({ packageDir }) })
-  } catch (error) {
+  const attempt = (() => {
+    try {
+      return { rendered: renderOutputs({ tokens: loadTokens({ packageDir }) }) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in attempt) {
     return {
-      error: `${SOURCES.tokens}: the generator cannot render it (${error.message.split('\n')[0]})`,
+      error: `${SOURCES.tokens}: the generator cannot render it (${attempt.error.message.split('\n')[0]})`,
       outputs: []
     }
   }
+  const { rendered } = attempt
   return {
     outputs: rendered.map(({ content, path }) => {
       const file = join(packageDir, path)
       return {
         committed: existsSync(file)
-          ? normalize(readFileSync(file, 'utf8'))
+          ? normalize({ text: readFileSync(file, 'utf8') })
           : null,
         expected: content,
         path: `${PACKAGE}/${path}`

@@ -37,8 +37,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative, resolve, sep } from 'node:path'
 
 import { gitFreeEnv } from './git-free-env.mjs'
 import {
@@ -51,22 +50,17 @@ import {
   DRIFT_KIND,
   readSpecAnchor
 } from './spec-drift.detect.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const SPEC_ROOT = join('openspec', 'specs')
-const SPEC_FILE = 'spec.md'
-const SAMPLE_SIZE = 5
-const SHORT_SHA = 7
-const ROOT_FLAG = '--root'
-const TRUE = 'true'
-
-// Where a checkout's history starts, as measureDrift reads it.
-export const BIRTH = Object.freeze({
-  born: 'born',
-  lost: 'lost',
-  none: 'none',
-  unborn: 'unborn'
-})
+import {
+  BIRTH,
+  HERE,
+  ROOT_FLAG,
+  SAMPLE_SIZE,
+  SHORT_SHA,
+  SPEC_FILE,
+  SPEC_ROOT,
+  TRUE
+} from './report-spec-drift.constant.mjs'
+export { BIRTH } from './report-spec-drift.constant.mjs'
 
 const toPosix = ({ path }) => path.split(sep).join('/')
 

@@ -37,26 +37,26 @@ const check = ({ files, manifest }) =>
 const appJson = ({ plugins }) => JSON.stringify({ expo: { plugins } })
 
 const REGISTRY = '.agents/contracts/dependencies.json'
-const registryOf = (packages) =>
+const registryOf = ({ packages }) =>
   JSON.stringify({
     packages,
     testInfrastructure: ['{apps,packages}/*/src/test/**']
   })
-const manifestFile = (dependencies) =>
+const manifestFile = ({ dependencies }) =>
   JSON.stringify({ dependencies, name: 'workspace' })
-const registryLeaks = (leaks) =>
+const registryLeaks = ({ leaks }) =>
   leaks.filter(({ kind }) => kind.startsWith('registry-'))
 
 // A kept web app and a vendor app the capability claims whole.
 const WORKSPACE_FILES = {
-  'apps/vendor/package.json': manifestFile({ 'vendor-sdk': '1' }),
+  'apps/vendor/package.json': manifestFile({ dependencies: { 'vendor-sdk': '1' } }),
   'apps/vendor/src/client.adapter.ts': "import 'vendor-sdk'\n",
   'apps/vendor/src/test/setup.ts': 'export {}\n',
-  'apps/web/package.json': manifestFile({ react: '1' }),
+  'apps/web/package.json': manifestFile({ dependencies: { react: '1' } }),
   'apps/web/src/home.ts': "import 'react'\n",
   'apps/web/src/test/setup.ts': 'export {}\n'
 }
-const VENDOR_APP = manifestWith({ claims: ['apps/vendor/**'] })
+const vendorApp = manifestWith({ claims: ['apps/vendor/**'] })
 const REACT = { category: 'core', name: 'react', owner: 'core' }
 test('a kept file that imports a pruned file is a leak', () => {
   const files = {
@@ -164,7 +164,7 @@ test('a patched plugin list that drifts from app.json is a leak', () => {
     }),
     'apps/mobile/vendor.config.ts': 'export default 1\n'
   }
-  const patch = (value) =>
+  const patch = ({ value }) =>
     manifestWith({
       claims: ['apps/mobile/vendor.config.ts'],
       onAbsent: [
@@ -182,11 +182,11 @@ test('a patched plugin list that drifts from app.json is a leak', () => {
   assert.deepEqual(
     check({
       files,
-      manifest: patch([KEPT_PLUGIN, ['expo-font', { fonts: [] }]])
+      manifest: patch({ value: [KEPT_PLUGIN, ['expo-font', { fonts: [] }]] })
     }),
     []
   )
-  assert.deepEqual(check({ files, manifest: patch([KEPT_PLUGIN]) }), [
+  assert.deepEqual(check({ files, manifest: patch({ value: [KEPT_PLUGIN] }) }), [
     {
       file: 'apps/mobile/app.json',
       kind: 'plugin-drift',
@@ -198,7 +198,7 @@ test('a patched plugin list that drifts from app.json is a leak', () => {
 test('an entry the pruned capability owns goes with its package', () => {
   const files = {
     ...WORKSPACE_FILES,
-    [REGISTRY]: registryOf([
+    [REGISTRY]: registryOf({ packages: [
       REACT,
       {
         category: 'vendor',
@@ -206,20 +206,20 @@ test('an entry the pruned capability owns goes with its package', () => {
         owner: CAPABILITY,
         seam: ['apps/vendor/src/*.adapter.ts']
       }
-    ])
+    ] })
   }
 
-  assert.deepEqual(check({ files, manifest: VENDOR_APP }), [])
+  assert.deepEqual(check({ files, manifest: vendorApp }), [])
 })
 
 test('a kept entry whose package no kept package.json declares is a leak', () => {
   const files = {
     ...WORKSPACE_FILES,
-    'apps/web/package.json': manifestFile({
+    'apps/web/package.json': manifestFile({ dependencies: {
       [REMOVED_DEPENDENCY]: '1',
       react: '1'
-    }),
-    [REGISTRY]: registryOf([
+    } }),
+    [REGISTRY]: registryOf({ packages: [
       REACT,
       { category: 'core', name: 'vendor-sdk', owner: 'core' },
       {
@@ -227,14 +227,14 @@ test('a kept entry whose package no kept package.json declares is a leak', () =>
         name: `${REMOVED_DEPENDENCY}/server`,
         owner: 'core'
       }
-    ])
+    ] })
   }
   const manifest = manifestWith({
     claims: ['apps/vendor/**'],
     onAbsent: [REMOVE_DEPENDENCY]
   })
 
-  assert.deepEqual(registryLeaks(check({ files, manifest })), [
+  assert.deepEqual(registryLeaks({ leaks: check({ files, manifest }) }), [
     {
       file: REGISTRY,
       kind: 'registry-stale',
@@ -248,14 +248,14 @@ test('a remove-dep takes the entries of a package it removes from its last packa
   const VENDOR_ADAPTER = 'apps/web/src/vendor.adapter.ts'
   const files = {
     ...WORKSPACE_FILES,
-    'apps/other/package.json': manifestFile({ 'other-sdk': '1' }),
-    'apps/web/package.json': manifestFile({
+    'apps/other/package.json': manifestFile({ dependencies: { 'other-sdk': '1' } }),
+    'apps/web/package.json': manifestFile({ dependencies: {
       [REMOVED_DEPENDENCY]: '1',
       'other-sdk': '1',
       react: '1'
-    }),
+    } }),
     [VENDOR_ADAPTER]: `import '${REMOVED_DEPENDENCY}'\n`,
-    [REGISTRY]: registryOf([
+    [REGISTRY]: registryOf({ packages: [
       REACT,
       {
         category: 'vendor',
@@ -275,7 +275,7 @@ test('a remove-dep takes the entries of a package it removes from its last packa
         owner: 'web-next',
         seam: []
       }
-    ])
+    ] })
   }
   const manifest = manifestWith({
     claims: ['apps/vendor/**', VENDOR_ADAPTER],
@@ -291,8 +291,8 @@ test('a remove-dep takes the entries of a package it removes from its last packa
 test('a kept seam glob that matches no kept file is a leak', () => {
   const files = {
     ...WORKSPACE_FILES,
-    'apps/web/package.json': manifestFile({ react: '1', zod: '1' }),
-    [REGISTRY]: registryOf([
+    'apps/web/package.json': manifestFile({ dependencies: { react: '1', zod: '1' } }),
+    [REGISTRY]: registryOf({ packages: [
       REACT,
       {
         category: 'infra',
@@ -300,10 +300,10 @@ test('a kept seam glob that matches no kept file is a leak', () => {
         owner: 'core',
         seam: ['apps/web/src/*.ts', 'apps/vendor/src/*.adapter.ts']
       }
-    ])
+    ] })
   }
 
-  assert.deepEqual(registryLeaks(check({ files, manifest: VENDOR_APP })), [
+  assert.deepEqual(registryLeaks({ leaks: check({ files, manifest: vendorApp }) }), [
     {
       file: REGISTRY,
       kind: 'registry-seam',
@@ -315,17 +315,17 @@ test('a kept seam glob that matches no kept file is a leak', () => {
 test('a kept dependency whose entry the prune removes is a leak', () => {
   const files = {
     ...WORKSPACE_FILES,
-    'apps/web/package.json': manifestFile({
+    'apps/web/package.json': manifestFile({ dependencies: {
       react: '1',
       'vendor-sdk': '1'
-    }),
-    [REGISTRY]: registryOf([
+    } }),
+    [REGISTRY]: registryOf({ packages: [
       REACT,
       { category: 'core', name: 'vendor-sdk', owner: CAPABILITY }
-    ])
+    ] })
   }
 
-  assert.deepEqual(registryLeaks(check({ files, manifest: VENDOR_APP })), [
+  assert.deepEqual(registryLeaks({ leaks: check({ files, manifest: vendorApp }) }), [
     {
       file: 'apps/web/package.json',
       kind: 'registry-unregistered',
@@ -387,17 +387,17 @@ test('a kept .env.example key that only pruned files read is a leak', () => {
 
 const KEPT_SPEC = 'openspec/specs/apps/web/spec.md'
 const VENDOR_TEST = 'apps/web/__tests__/vendor.config.test.ts'
-const testLine = (path) => `- **Test:** \`${path}\` › "a title"`
+const testLine = ({ path }) => `- **Test:** \`${path}\` › "a title"`
 
 test('a kept spec that cites a pruned test is a leak', () => {
   const files = {
     'apps/web/__tests__/next.config.test.ts': 'export {}\n',
     [KEPT_SPEC]: [
-      testLine(VENDOR_TEST),
-      testLine('apps/web/__tests__/next.config.test.ts'),
-      testLine(VENDOR_TEST)
+      testLine({ path: VENDOR_TEST }),
+      testLine({ path: 'apps/web/__tests__/next.config.test.ts' }),
+      testLine({ path: VENDOR_TEST })
     ].join('\n'),
-    'openspec/specs/capabilities/vendor/spec.md': testLine(VENDOR_TEST),
+    'openspec/specs/capabilities/vendor/spec.md': testLine({ path: VENDOR_TEST }),
     [VENDOR_TEST]: 'export {}\n'
   }
   const manifest = manifestWith({

@@ -39,37 +39,37 @@ import {
   globMatches,
   homeRuleFor,
   isGitPath,
-  POLICY_FILE,
   ruleFor,
   rulesOf
 } from './policy.mjs'
+import {
+  APPROVAL_FILE,
+  APPROVALS_OFF,
+  ARCHIVE_FOLDER,
+  CHANGES_FOLDER,
+  COMMENT_KEY,
+  DAY,
+  HOW,
+  KEYS,
+  LEAVES_CHECKOUT,
+  NOT_SEGMENTS,
+  OPEN,
+  PROPOSAL_FILE,
+  SEPARATOR,
+  STATUS_LINE,
+  TEXT_KEYS,
+  WILDCARD
+} from './approvals.constant.mjs'
+export {
+  APPROVAL_CHECK,
+  APPROVAL_FILE,
+  APPROVAL_PLACEHOLDER,
+  CHANGES_FOLDER
+} from './approvals.constant.mjs'
 
-export const CHANGES_FOLDER = 'openspec/changes'
-export const APPROVAL_FILE = 'approval.json'
-export const APPROVAL_PLACEHOLDER = `${CHANGES_FOLDER}/<change>/${APPROVAL_FILE}`
-export const APPROVAL_CHECK = 'pnpm write-guard:approval'
-
-const ARCHIVE_FOLDER = 'archive'
-const PROPOSAL_FILE = 'proposal.md'
-const KEYS = Object.freeze([
-  'approvedBy',
-  'change',
-  'date',
-  'ruleFiles',
-  'words'
-])
-const COMMENT_KEY = '$comment'
-const TEXT_KEYS = Object.freeze(['approvedBy', 'words'])
-const DAY = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u
-const STATUS_LINE = /^> \*\*Status:\*\* (?<status>\S.*?)\s*$/u
-const OPEN = 'open'
-const SEPARATOR = '/'
-const WILDCARD = '*'
-const LEAVES_CHECKOUT = /^(?:\/|~|[a-zA-Z]:)/u
-const NOT_SEGMENTS = Object.freeze(['', '.', '..'])
 // The cache of one call (decide.mjs forOneCall) is shared with the path
 // reader; a symbol keeps the approvals apart from its string keys.
-const CACHE = Symbol('approvals')
+const approvalsKey = Symbol('approvals')
 
 const isText = ({ value }) =>
   typeof value === 'string' && value.trim() !== ''
@@ -165,13 +165,18 @@ const entryProblem = ({ entry, policy }) => {
  * The record `text` of the change folder `change`, read: `{ grants }`, the
  * entries of its ruleFiles, or `{ problem }`, why it grants nothing.
  */
-export const readRecord = ({ change, policy, text }) => {
-  let record
+const parseRecord = ({ text }) => {
   try {
-    record = JSON.parse(text)
+    return { record: JSON.parse(text) }
   } catch (error) {
     return { problem: `it is not JSON (${error.message})` }
   }
+}
+
+export const readRecord = ({ change, policy, text }) => {
+  const parsed = parseRecord({ text })
+  if (parsed.problem !== undefined) return { problem: parsed.problem }
+  const { record } = parsed
   if (!isObject({ value: record })) {
     return { problem: 'it is not a JSON object' }
   }
@@ -273,8 +278,8 @@ const readApprovals = ({ host, policy, root }) =>
  */
 export const approvalsOf = ({ host, policy, root }) => {
   const cache = host.cache
-  if (cache !== undefined && !cache.has(CACHE)) cache.set(CACHE, new Map())
-  const known = cache?.get(CACHE)
+  if (cache !== undefined && !cache.has(approvalsKey)) cache.set(approvalsKey, new Map())
+  const known = cache?.get(approvalsKey)
   if (known?.has(root)) return known.get(root)
   const found = readApprovals({ host, policy, root })
   known?.set(root, found)
@@ -338,12 +343,6 @@ export const approvalFor = ({ holds, host, policy, rule, where }) =>
         where
       })
 
-const HOW =
-  'An approved SDD change covers a rule file by listing it in the ' +
-  `ruleFiles of ${APPROVAL_PLACEHOLDER}, written only on the owner's yes ` +
-  `(.claude/skills/sdd/SKILL.md); \`${APPROVAL_CHECK} <path>\` checks one ` +
-  'record.'
-
 const lockedWhy = ({ locked }) => {
   if (locked.folder) {
     return (
@@ -384,10 +383,6 @@ const capitalised = ({ text }) =>
  * approvalFor gave (undefined when the guard read no single file, such as
  * a pattern it cannot expand).
  */
-export const APPROVALS_OFF =
-  `Approvals are off: the approvals of ${POLICY_FILE} is not build, so no ` +
-  'approval record counts, and the owner answers this ask.'
-
 export const approvalNote = ({ approval }) => {
   if (approval?.stable === true) return APPROVALS_OFF
   if (approval === undefined || (approval.misses ?? []).length === 0) {

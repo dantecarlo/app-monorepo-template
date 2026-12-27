@@ -5,7 +5,7 @@ import {
   bundlePgTapFiles,
   toBranchMigrations
 } from '@/pgTapBundle.helper'
-import { MIGRATION_FILES, PGTAP_FILES } from '@/test/sqlFiles'
+import { migrationFiles, pgtapFiles } from '@/test/sqlFiles'
 
 const BASE = {
   name: '0001_base.sql',
@@ -40,19 +40,17 @@ const CLOSES_IF = 'end if;'
 // The prelude's lines outside every `if has_ledger then` block, the block's
 // nested ifs included: one statement per line, as the prelude writes them.
 const withoutLedgerGuards = ({ prelude }: { prelude: string }): string => {
-  const kept: string[] = []
-  let depth = 0
-  for (const line of prelude.split('\n')) {
-    const code = line.trim()
-    if (depth === 0 && code !== LEDGER_GUARD) {
-      kept.push(line)
-    } else if (depth === 0 || OPENS_IF.test(code)) {
-      depth += 1
-    } else if (code === CLOSES_IF) {
-      depth -= 1
-    }
-  }
-  return kept.join('\n')
+  const guard = { depth: 0 }
+  return prelude
+    .split('\n')
+    .filter((line) => {
+      const code = line.trim()
+      if (guard.depth === 0 && code !== LEDGER_GUARD) return true
+      if (guard.depth === 0 || OPENS_IF.test(code)) guard.depth += 1
+      else if (code === CLOSES_IF) guard.depth -= 1
+      return false
+    })
+    .join('\n')
 }
 
 const indexOf = ({
@@ -484,17 +482,17 @@ describe('bundlePgTapFiles', () => {
 
   test('bundles every pgTAP file of the package', () => {
     const bundle = bundlePgTapFiles({
-      migrations: MIGRATION_FILES,
-      tests: PGTAP_FILES
+      migrations: migrationFiles,
+      tests: pgtapFiles
     })
 
     expect(bundle.map(({ name }) => name)).toEqual(
-      PGTAP_FILES.map(({ name }) => name)
+      pgtapFiles.map(({ name }) => name)
     )
     expect(
-      toBranchMigrations({ migrations: MIGRATION_FILES }).map(
+      toBranchMigrations({ migrations: migrationFiles }).map(
         ({ file }) => file
       )
-    ).toEqual(MIGRATION_FILES.map(({ name }) => name))
+    ).toEqual(migrationFiles.map(({ name }) => name))
   })
 })

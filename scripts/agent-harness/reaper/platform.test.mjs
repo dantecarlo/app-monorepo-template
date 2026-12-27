@@ -16,7 +16,7 @@ import { test } from 'node:test'
 
 import { endTrees, listProcesses } from './platform.mjs'
 
-const NOW = Date.UTC(2026, 10, 20, 12, 0, 0)
+const now = Date.UTC(2026, 10, 20, 12, 0, 0)
 const BOUND_MS = 5000
 const HOUR_MS = 3_600_000
 const KILL_WAIT_MS = 2000
@@ -30,6 +30,7 @@ const fakeSpawn = ({ answers }) => {
   const calls = []
   const locales = []
   const zones = []
+  /** @type {import('node:child_process').spawn} */
   const spawn = (command, args, options) => {
     calls.push({ args, command })
     locales.push(options?.env?.LC_ALL)
@@ -63,7 +64,7 @@ const CANDIDATE = { pid: 10, pids: [10, 11, 12], strayChild: false }
 
 test('on Windows the listing is read from Get-CimInstance and a tree ends with taskkill /T /F', async () => {
   const listing = [
-    cim({ bytes: 2048, command: 'npx-cli.js -y next-devtools-mcp', name: 'node.exe', pid: 10, ppid: 7, startMs: NOW - HOUR_MS }),
+    cim({ bytes: 2048, command: 'npx-cli.js -y next-devtools-mcp', name: 'node.exe', pid: 10, ppid: 7, startMs: now - HOUR_MS }),
     { ...cim({ bytes: 0, command: null, name: 'System', pid: 4, ppid: 0, startMs: 0 }), CreationDate: null }
   ]
   const { calls, spawn } = fakeSpawn({
@@ -71,7 +72,7 @@ test('on Windows the listing is read from Get-CimInstance and a tree ends with t
   })
   const processes = await listProcesses({ platform: 'win32', spawn, timeoutMs: BOUND_MS })
   assert.deepEqual(processes, [
-    { bytes: 2048, command: 'npx-cli.js -y next-devtools-mcp', name: 'node.exe', pid: 10, ppid: 7, startMs: NOW - HOUR_MS },
+    { bytes: 2048, command: 'npx-cli.js -y next-devtools-mcp', name: 'node.exe', pid: 10, ppid: 7, startMs: now - HOUR_MS },
     { bytes: 0, command: '', name: 'System', pid: 4, ppid: 0, startMs: null }
   ])
   assert.equal(calls[0].command, 'powershell')
@@ -125,7 +126,7 @@ test('a single process, and a start time PowerShell 7 writes as a date, are read
   }
   const { spawn } = fakeSpawn({ answers: { powershell: { stdout: JSON.stringify(one) } } })
   const [process] = await listProcesses({ platform: 'win32', spawn, timeoutMs: BOUND_MS })
-  assert.equal(process.startMs, NOW - HOUR_MS)
+  assert.equal(process.startMs, now - HOUR_MS)
 })
 
 test('on POSIX the listing is read from ps under LC_ALL=C, each start time from its lstart read as UTC', async () => {
@@ -179,10 +180,14 @@ const POSIX_CANDIDATE = { ...CANDIDATE, starts: TREE_STARTS }
 
 // A signal that records every call, ends each pid of `dies` at its SIGTERM
 // and any pid at its SIGKILL, and refuses a pid that is gone.
-const fakeSignal = ({ alive, dies, events }) => (pid, name) => {
-  events.push([pid, name])
-  if (!alive.has(pid)) throw Object.assign(new Error('no such process'), { code: 'ESRCH' })
-  if (name === 'SIGKILL' || (name === 'SIGTERM' && dies.includes(pid))) alive.delete(pid)
+const fakeSignal = ({ alive, dies, events }) => {
+  /** @type {import('node:process').kill} */
+  const signal = (pid, name) => {
+    events.push([pid, name])
+    if (!alive.has(pid)) throw Object.assign(new Error('no such process'), { code: 'ESRCH' })
+    if (name === 'SIGKILL' || (name === 'SIGTERM' && dies.includes(pid))) alive.delete(pid)
+  }
+  return signal
 }
 
 test('on POSIX a tree gets SIGTERM, then after 2 s SIGKILL only to each pid still listed with its start time', async () => {
@@ -194,6 +199,7 @@ test('on POSIX a tree gets SIGTERM, then after 2 s SIGKILL only to each pid stil
   ].join('\n')
   const events = []
   const { calls, spawn: answer } = fakeSpawn({ answers: { ps: { stdout: `${ps}\n` } } })
+  /** @type {import('node:child_process').spawn} */
   const spawn = (...args) => {
     events.push(['spawn', args[0]])
     return answer(...args)
@@ -203,7 +209,7 @@ test('on POSIX a tree gets SIGTERM, then after 2 s SIGKILL only to each pid stil
     remainingMs: () => BOUND_MS,
     platform: 'linux',
     signal: fakeSignal({ alive: new Set([11, 12]), dies: [10], events }),
-    sleep: async (ms) => events.push(['sleep', ms]),
+    sleep: async ({ ms }) => events.push(['sleep', ms]),
     spawn
   })
   assert.deepEqual(events, [

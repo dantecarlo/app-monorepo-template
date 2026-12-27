@@ -1,3 +1,9 @@
 const BADGE_LABEL = 'new'
 
-export const Badge = () => <mark>{BADGE_LABEL}</mark>
+interface IBadgeProps {
+  muted?: boolean
+}
+
+export const Badge = ({ muted }: IBadgeProps) => (
+  <mark hidden={muted}>{BADGE_LABEL}</mark>
+)

@@ -1,4 +1,4 @@
-import { resources } from '@app/i18n'
+import { RESOURCES } from '@app/i18n'
 import { cookies } from 'next/headers'
 
 import {
@@ -25,7 +25,7 @@ export const resolveRequestConfig = async ({
 
   return {
     locale,
-    messages: resources[locale].translation,
+    messages: RESOURCES[locale].translation,
     timeZone: I18N_TIME_ZONE
   }
 }

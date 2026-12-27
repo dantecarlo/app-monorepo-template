@@ -8,7 +8,7 @@ import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher/LanguageSwitc
 import { SocialAuthButton } from '@/components/ui/SocialAuthButton/SocialAuthButton.component'
 import { ThemeToggle } from '@/components/ui/ThemeToggle/ThemeToggle.component'
 import { AUTH_TEMPLATE_FIELD_INPUT } from '@/templates/AuthTemplate/AuthTemplate.constant'
-import { AUTH_TEMPLATE_STYLES as styles } from '@/templates/AuthTemplate/AuthTemplate.style'
+import { authTemplateStyles as styles } from '@/templates/AuthTemplate/AuthTemplate.style'
 import type { AuthTemplatePropsType } from '@/templates/AuthTemplate/AuthTemplate.type'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
 

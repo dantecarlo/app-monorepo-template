@@ -6,11 +6,15 @@
 // ---------------------------------------------------------------------------
 
 import { readNeutralAgents } from './neutral-source.mjs'
-
-const FRONTMATTER_DELIMITER = '---\n'
-
-export const CLAUDE_AGENTS_DIRECTORY = '.claude/agents'
-export const NEUTRAL_AGENTS_DIRECTORY = '.agents/agents'
+import {
+  CLAUDE_AGENTS_DIRECTORY,
+  FRONTMATTER_DELIMITER,
+  NEUTRAL_AGENTS_DIRECTORY
+} from './claude-projection.constant.mjs'
+export {
+  CLAUDE_AGENTS_DIRECTORY,
+  NEUTRAL_AGENTS_DIRECTORY
+} from './claude-projection.constant.mjs'
 
 // For Claude the projection is identity BY DESIGN: the neutral frontmatter was
 // modelled on the shape Claude already consumes, so reshaping it here would

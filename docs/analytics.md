@@ -1,6 +1,6 @@
 # Product analytics
 
-> **Governs:** `packages/core/src/ports/analytics`, `packages/core/src/utils/scrubPII.helper.ts`, `scripts/analytics-standard.test.mjs`
+> **Governs:** `packages/core/src/ports/analytics`, `packages/core/src/utils/scrubPII.helper.ts`, `packages/core/src/utils/scrubPII.type.ts`, `packages/core/src/utils/scrubPII.constant.ts`, `scripts/analytics-standard.test.mjs`
 
 <!-- region web-next -->
 > **Governs:** `apps/web/src/lib/analytics`
@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/lib/analytics`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-03 at `2f0141bd`
+> **Verified against the code:** 2026-12-19 at `74bde380`
 
 A product event is a fact that leaves the user's device and stays in a third party's store. This
 document is the standard every product event of a project made from this template follows: what
@@ -25,7 +25,7 @@ The code behind it:
 | Piece | Where |
 | --- | --- |
 | The port, `IAnalyticsPort<TControlId>` | `packages/core/src/ports/analytics/IAnalyticsPort.type.ts` |
-| The closed list of events, `AnalyticsEventEnum` | `packages/core/src/ports/analytics/analyticsEvent.type.ts` |
+| The closed list of events, `ANALYTICS_EVENT` | `packages/core/src/ports/analytics/analyticsEvent.constant.ts` |
 | The properties each event carries, `ANALYTICS_EVENT_PROPERTIES` | `packages/core/src/ports/analytics/analyticsProperties.constant.ts` |
 | The run-time allowlist, `pickTrackedProperties` | `packages/core/src/ports/analytics/pickTrackedProperties.helper.ts` |
 
@@ -111,7 +111,7 @@ Each rule is enforced at the lowest rung that can decide it.
    control id is a closed union per app. Each `does not compile` case is proven by a test that asks
    the compiler about a snippet (`@app/tooling/type-errors`), never by a suppression comment.
 2. **Lint, one file.** What a call site shows as literals: `local/no-analytics-pii-property`
-   refuses a property key of `PII_KEYS` (read from `packages/core/src/utils/scrubPII.helper.ts`,
+   refuses a property key of `PII_KEYS` (read from `packages/core/src/utils/scrubPII.constant.ts`,
    never a copy) or one that ends in `amount`; `local/analytics-property-shape` refuses a key that
    is not snake_case or that is an origin key. A spread, a computed key and a properties object
    passed as a value are not read; the types and `pickTrackedProperties` hold those.
@@ -156,7 +156,7 @@ with every tier on, each with the date it was taken:
 
 ## Events
 
-Every member of `AnalyticsEventEnum`, with when it fires and what it carries. A project adds its
+Every member of `ANALYTICS_EVENT`, with when it fires and what it carries. A project adds its
 own rows here, in the commit that adds the event.
 
 | Event | Tier | Fires when | Carries |
@@ -167,7 +167,7 @@ own rows here, in the commit that adds the event.
 ## Adding an event
 
 1. Decide the tier. A press is tier 1 and needs only its `control_id`; a milestone is tier 2.
-2. For tier 2, add the name to `AnalyticsEventEnum` with a comment saying when it fires and what it
+2. For tier 2, add the name to `ANALYTICS_EVENT` with a comment saying when it fires and what it
    carries, and its entry to `ANALYTICS_EVENT_PROPERTIES`; write the delta of the core spec.
 3. Declare its properties, each named by § Naming and none of them personal data (§ Privacy).
 4. Send it through `analytics.track` of the app's seam, never through the SDK at the call site.

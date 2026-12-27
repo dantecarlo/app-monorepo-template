@@ -30,25 +30,22 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
 import { isTemplateCheckout } from './template-identity.mjs'
 import { HARNESS_CONFIG } from './verify-harness-config.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const FIRST_LINE = 1
-const LINE_BREAK = /\r?\n/u
-const SKILLS_ROOT = '.claude/skills'
-const CONTRACT = '.agents/contracts/downstream-projects.json'
-// A whole word: no letter, digit or underscore on either side, in any
-// script, so `@name/`, `name's` and `com.name.app` match and `names` does
-// not.
-const WORD_START = '(?<![\\p{L}\\p{N}_])'
-const WORD_END = '(?![\\p{L}\\p{N}_])'
+import {
+  CONTRACT,
+  FIRST_LINE,
+  HERE,
+  LINE_BREAK,
+  NOT_FOUND,
+  ROOT_FLAG,
+  SKILLS_ROOT,
+  WORD_END,
+  WORD_START
+} from './verify-skill-neutrality.constant.mjs'
 
 const isText = ({ value }) =>
   typeof value === 'string' && value.trim() !== ''

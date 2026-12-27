@@ -13,8 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import nodeFs from 'node:fs'
-
-const NOT_FOUND = 'ENOENT'
+import { NOT_FOUND } from './remove-path.constant.mjs'
 
 /**
  * Removes `path` recursively; returns when it is already gone. `fs` is

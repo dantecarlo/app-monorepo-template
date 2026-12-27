@@ -4,7 +4,7 @@
 // blockers 2, 3 and 6 the first correction missed, and the three
 // regressions it caused, each run as the independent recheck gave it: the
 // main session is asked and the read-only validator refused. The host is
-// decide.shell.fixtures.mjs's synthetic disk (ON_DISK).
+// decide.shell.fixtures.mjs's synthetic disk (diskHost).
 //
 // Usage:
 //   node --test scripts/agent-harness/write-guard/decide.shell.recheck.test.mjs
@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { decisionOf, MAIN, ON_DISK } from './decide.shell.fixtures.mjs'
+import { decisionOf, MAIN, diskHost } from './decide.shell.fixtures.mjs'
 
 const RECHECK = {
   'B2, an empty brace alternative': [
@@ -79,20 +79,20 @@ const RECHECK = {
   ]
 }
 
-for (const [blocker, commands] of Object.entries(RECHECK)) {
-  for (const command of commands) {
+Object.entries(RECHECK).forEach(([blocker, commands]) => {
+  Array.from(commands).forEach((command) => {
     test(`${blocker}: ${command} asks the main session and refuses the validator`, () => {
       assert.equal(
-        decisionOf({ agent: MAIN, command, host: ON_DISK }),
+        decisionOf({ agent: MAIN, command, host: diskHost }),
         'ask'
       )
       assert.equal(
-        decisionOf({ agent: 'validator', command, host: ON_DISK }),
+        decisionOf({ agent: 'validator', command, host: diskHost }),
         'deny'
       )
     })
-  }
-}
+  })
+})
 
 // The fail-open cases the native review found: an unknown program hid a
 // later opaque writer, and PowerShell bound a parameter the guard did not.
@@ -112,36 +112,36 @@ const REVIEW = {
   ]
 }
 
-for (const [tool, commands] of Object.entries(REVIEW)) {
-  for (const command of commands) {
+Object.entries(REVIEW).forEach(([tool, commands]) => {
+  Array.from(commands).forEach((command) => {
     test(`native review, ${tool}: ${command} asks the main session and refuses the validator`, () => {
       assert.equal(
-        decisionOf({ agent: MAIN, command, host: ON_DISK, tool }),
+        decisionOf({ agent: MAIN, command, host: diskHost, tool }),
         'ask'
       )
       assert.equal(
-        decisionOf({ agent: 'validator', command, host: ON_DISK, tool }),
+        decisionOf({ agent: 'validator', command, host: diskHost, tool }),
         'deny'
       )
     })
-  }
-}
+  })
+})
 
 test('B6d, PowerShell: a copy into the root asks by the source name, and refuses the validator', () => {
   const command = 'Copy-Item /tmp/AGENTS.md .'
   const tool = 'PowerShell'
   assert.equal(
-    decisionOf({ agent: MAIN, command, host: ON_DISK, tool }),
+    decisionOf({ agent: MAIN, command, host: diskHost, tool }),
     'ask'
   )
   assert.equal(
-    decisionOf({ agent: 'validator', command, host: ON_DISK, tool }),
+    decisionOf({ agent: 'validator', command, host: diskHost, tool }),
     'deny'
   )
 })
 
 // The neighbours that must keep asking nothing.
-for (const [command, tool = 'Bash'] of [
+;[
   ['cp x {docs/a.md,}'],
   ['openssl rand -out /tmp/x 4'],
   [`perl -e 'print 1' docs/a.md`],
@@ -159,11 +159,11 @@ for (const [command, tool = 'Bash'] of [
   ['Copy-Item -Dest docs\\y.md AGENTS.md', 'PowerShell'],
   ['Copy-Item -Path:AGENTS.md docs\\x.md', 'PowerShell'],
   ['Copy-Item -Recurse:$true -Path:AGENTS.md docs\\x.md', 'PowerShell']
-]) {
+].forEach(([command, tool = 'Bash']) => {
   test(`a neighbour asks the main session nothing: ${command}`, () => {
     assert.equal(
-      decisionOf({ agent: MAIN, command, host: ON_DISK, tool }),
+      decisionOf({ agent: MAIN, command, host: diskHost, tool }),
       '—'
     )
   })
-}
+})

@@ -14,12 +14,12 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { loadContract } from './contract.mjs'
-import { KEPT, planReap } from './plan.mjs'
+import { entryOf, KEPT, planReap } from './plan.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const CONTRACT = loadContract({ root: resolve(HERE, '..', '..', '..') })
+const contract = loadContract({ root: resolve(HERE, '..', '..', '..') })
 
-const NOW = Date.UTC(2026, 10, 20, 12, 0, 0)
+const now = Date.UTC(2026, 10, 20, 12, 0, 0)
 const MS_PER_SECOND = 1000
 const BYTES_PER_MB = 1_048_576
 const HOUR = 3600
@@ -46,7 +46,7 @@ const proc = ({ ago = HOUR, command, mb = 10, name = 'node.exe', pid, ppid }) =>
   name,
   pid,
   ppid,
-  startMs: ago === null ? null : NOW - ago * MS_PER_SECOND
+  startMs: ago === null ? null : now - ago * MS_PER_SECOND
 })
 
 // The session the reaper runs in: explorer, the session, its shell and the
@@ -67,7 +67,7 @@ const npxTree = ({ ppid = 7, serverAgo = HOUR } = {}) => [
 ]
 
 const plan = ({ platform = WINDOWS, processes }) =>
-  planReap({ contract: CONTRACT, now: NOW, platform, processes, selfPid: SELF })
+  planReap({ contract: contract, now: now, platform, processes, selfPid: SELF })
 
 const rootsOf = ({ platform, processes }) =>
   plan({ platform, processes }).candidates.map(({ family, pid }) => ({ family, pid }))
@@ -81,7 +81,7 @@ test('an orphan of a family is a candidate with its whole tree', () => {
       mb: 175,
       pid: 10,
       pids: [10, 11, 12],
-      startMs: NOW - HOUR * MS_PER_SECOND,
+      startMs: now - HOUR * MS_PER_SECOND,
       strayChild: false,
       via: 'npx-cli.js'
     }
@@ -154,8 +154,8 @@ test('an orphan outside every family is never touched', () => {
 test('a live MSYS shell that runs pnpm turbo run dev is never a candidate, whatever its text', () => {
   assert.deepEqual(
     planReap({
-      contract: CONTRACT,
-      now: NOW,
+      contract: contract,
+      now: now,
       platform: WINDOWS,
       processes: [
         proc({ ago: 900, command: '"C:\\Git\\usr\\bin\\sh.exe" /c/u/pnpm turbo run dev', name: 'sh.exe', pid: 70, ppid: 69 }),
@@ -167,7 +167,7 @@ test('a live MSYS shell that runs pnpm turbo run dev is never a candidate, whate
   )
 })
 
-for (const [name, processes] of [
+;[
   [
     'bash.exe running npx turbo run dev',
     [
@@ -198,14 +198,14 @@ for (const [name, processes] of [
       proc({ command: 'node "C:\\r\\node_modules\\turbo\\bin\\turbo" run test', pid: 79, ppid: 78 })
     ]
   ]
-]) {
+].forEach(([name, processes]) => {
   test(`on Windows ${name} is never a candidate`, () => {
     const result = plan({ processes: [...SESSION, ...processes] })
     assert.deepEqual(result.candidates, [])
   })
-}
+})
 
-for (const [name, processes] of [
+;[
   [
     'a tmux server running pnpm turbo run dev',
     [
@@ -229,15 +229,15 @@ for (const [name, processes] of [
       proc({ command: 'sleep 200', name: 'sleep', pid: 4021, ppid: 4020 })
     ]
   ]
-]) {
+].forEach(([name, processes]) => {
   test(`on POSIX ${name} is never a candidate`, () => {
-    const processes2 = [
+    const withInit = [
       proc({ ago: 9 * HOUR, command: '/sbin/init', name: 'init', pid: 1, ppid: 0 }),
       ...processes
     ]
-    assert.deepEqual(rootsOf({ platform: LINUX, processes: processes2 }), [])
+    assert.deepEqual(rootsOf({ platform: LINUX, processes: withInit }), [])
   })
-}
+})
 
 test('on POSIX a reparented shell that wraps one reapable run goes with it', () => {
   const processes = [
@@ -348,7 +348,7 @@ test('a wrapper whose only child is reapable is a candidate, its console aside',
       mb: 190,
       pid: 20,
       pids: [20, 21, 22, 23, 24, 25],
-      startMs: NOW - HOUR * MS_PER_SECOND,
+      startMs: now - HOUR * MS_PER_SECOND,
       strayChild: false,
       via: 'cmd.exe'
     }
@@ -518,6 +518,14 @@ test('an orphaned node process that runs another script is not a launcher server
   assert.deepEqual(
     launcherRoots({ command: 'node scripts/mcp/other.mjs metro' }),
     []
+  )
+})
+
+test('a command line with any number of flags before its script is read', () => {
+  const command = `node ${'--flag '.repeat(20_000)}scripts/mcp/launch.mjs`
+  assert.equal(
+    entryOf({ process: { command, name: 'node.exe' } }).script,
+    'scripts/mcp/launch.mjs'
   )
 })
 

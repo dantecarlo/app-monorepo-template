@@ -6,8 +6,8 @@ import {
   PRESS_SCALE
 } from '@/components/ui/IconButton/IconButton.constant'
 import {
-  ICON_BUTTON_STYLES as styles,
-  ICON_BUTTON_VARIANT
+  iconButtonStyles as styles,
+  iconButtonVariant
 } from '@/components/ui/IconButton/IconButton.style'
 import type { IIconButtonProps } from '@/components/ui/IconButton/IconButton.type'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
@@ -20,7 +20,7 @@ export const IconButton = ({
   variant = 'glass'
 }: IIconButtonProps) => {
   const { colors: palette } = useThemeTokens()
-  const variantStyles = useThemedStyles({ styles: ICON_BUTTON_VARIANT })
+  const variantStyles = useThemedStyles({ styles: iconButtonVariant })
 
   const iconColor =
     variant === 'accent' ? palette.accentInk : palette.text.secondary

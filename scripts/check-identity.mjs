@@ -24,22 +24,19 @@
 // ---------------------------------------------------------------------------
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
-import {
-  isTemplateCheckout,
-  TEMPLATE_IDENTITY
-} from './template-identity.mjs'
+import { isTemplateCheckout } from './template-identity.mjs'
 import { HARNESS_CONFIG } from './verify-harness-config.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const TEMPLATE_NAME = TEMPLATE_IDENTITY.product
-const TEMPLATE_SCOPE = `${TEMPLATE_IDENTITY.packageScope}/`
-const TEMPLATE_PATH_KEY = `${TEMPLATE_SCOPE}*`
-const TEMPLATE_BUNDLE = 'com.app.template'
+import {
+  HERE,
+  NOT_FOUND,
+  ROOT_FLAG,
+  TEMPLATE_BUNDLE,
+  TEMPLATE_NAME,
+  TEMPLATE_PATH_KEY,
+  TEMPLATE_SCOPE
+} from './check-identity.constant.mjs'
 
 const readRoot = () => {
   const index = process.argv.indexOf(ROOT_FLAG)
@@ -48,9 +45,9 @@ const readRoot = () => {
     : resolve(process.argv[index + 1])
 }
 
-const REPO_ROOT = readRoot()
+const repoRoot = readRoot()
 
-if (isTemplateCheckout({ root: REPO_ROOT })) {
+if (isTemplateCheckout({ root: repoRoot })) {
   console.log(
     `check-identity: OK — ${HARNESS_CONFIG} names the template itself ` +
       `(${TEMPLATE_NAME}), which carries the template identity by design; ` +
@@ -63,7 +60,7 @@ if (isTemplateCheckout({ root: REPO_ROOT })) {
 const readJson = ({ path }) => {
   try {
     return JSON.parse(
-      readFileSync(resolve(REPO_ROOT, path), 'utf8')
+      readFileSync(resolve(repoRoot, path), 'utf8')
     )
   } catch {
     return null
@@ -72,7 +69,7 @@ const readJson = ({ path }) => {
 
 const exists = ({ path }) => {
   try {
-    statSync(resolve(REPO_ROOT, path))
+    statSync(resolve(repoRoot, path))
     return true
   } catch {
     return false
@@ -142,32 +139,31 @@ if (tsconfig?.compilerOptions?.paths?.[TEMPLATE_PATH_KEY]) {
 //    newly added packages (e.g. packages/analytics) are always covered.
 // ---------------------------------------------------------------------------
 
-const collectPackageJsonPaths = ({ roots }) => {
-  const paths = []
-  for (const root of roots) {
-    const rootAbs = resolve(REPO_ROOT, root)
-    let entries
-    try {
-      entries = readdirSync(rootAbs)
-    } catch {
-      continue
-    }
-    for (const entry of entries) {
+const collectPackageJsonPaths = ({ roots }) =>
+  roots.flatMap((root) => {
+    const rootAbs = resolve(repoRoot, root)
+    const entries = (() => {
+      try {
+        return readdirSync(rootAbs)
+      } catch {
+        return []
+      }
+    })()
+    return entries.flatMap((entry) => {
       const pkgFile = join(rootAbs, entry, 'package.json')
       try {
         statSync(pkgFile)
-        paths.push(join(root, entry, 'package.json'))
+        return [join(root, entry, 'package.json')]
       } catch {
         // no package.json in this subdirectory — skip
+        return []
       }
-    }
-  }
-  return paths
-}
+    })
+  })
 
 const discoveredPackagePaths = collectPackageJsonPaths({ roots: ['packages', 'apps'] })
 
-for (const pkgPath of discoveredPackagePaths) {
+discoveredPackagePaths.forEach((pkgPath) => {
   const pkg = readJson({ path: pkgPath })
   if (typeof pkg?.name === 'string' && pkg.name.startsWith(TEMPLATE_SCOPE)) {
     offenders.push({
@@ -176,7 +172,7 @@ for (const pkgPath of discoveredPackagePaths) {
       found: pkg.name
     })
   }
-}
+})
 
 // ---------------------------------------------------------------------------
 // Report.
@@ -191,9 +187,9 @@ console.error(
   `check-identity: FAIL — ${offenders.length} template-default identity ` +
     'token(s) detected. Run `pnpm run init <project-slug>` to rename the repo.\n'
 )
-for (const { field, file, found } of offenders) {
+offenders.forEach(({ field, file, found }) =>
   console.error(`  ${file} — ${field}: "${found}"`)
-}
+)
 console.error(
   '\nRun: node scripts/init-project.mjs <your-slug>'
 )

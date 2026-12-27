@@ -14,15 +14,24 @@ import { posix } from 'node:path'
 import { literal, parseOptions } from './expansion.mjs'
 import { expandGlob, GLOB_MODE } from './globs.mjs'
 import { absolutePath, cachedClassify, TARGET_KIND } from './paths.mjs'
+import { ARCHIVE_FOLDER } from './policy.constant.mjs'
 import { SAFE, UNKNOWN } from './scan.mjs'
+import {
+  BACKSLASHES,
+  CHANGE_FOLDER,
+  DRIVE,
+  FOLDER_NAMES,
+  LAST_SEGMENT,
+  NO_TARGET_DIRECTORY,
+  POURS,
+  REMOTE,
+  TRAILING_SEPARATORS,
+  WILDCARDS
+} from './writers.constant.mjs'
+export { POURS } from './writers.constant.mjs'
 
 // The folder a command writes into when it names none.
-export const CWD = literal({ text: '.' })
-
-// An SDD change folder, and the archive folder beside it.
-const CHANGE_FOLDER = /^openspec\/changes\/(?<change>[^/]+)$/u
-const ARCHIVE_FOLDER = 'openspec/changes/archive'
-const ARCHIVE_NAME = 'archive'
+export const currentFolder = literal({ text: '.' })
 
 // Where a literal target sits: its checkout and its path inside it, or
 // undefined for a glob, a placeholder, or a path outside every checkout.
@@ -41,7 +50,7 @@ const placeOf = ({ state, target }) => {
   })
   return where.kind === TARGET_KIND.repo
     ? {
-        relative: where.relative.toLowerCase().replace(/\/+$/u, ''),
+        relative: where.relative.toLowerCase().replace(TRAILING_SEPARATORS, ''),
         root: where.root.toLowerCase()
       }
     : undefined
@@ -60,33 +69,13 @@ export const isArchiveMove = ({ destination, source, state }) => {
     return false
   }
   const change = CHANGE_FOLDER.exec(from.relative)?.groups.change
-  if (change === undefined || change === ARCHIVE_NAME) return false
+  if (change === undefined || from.relative === ARCHIVE_FOLDER) return false
   return (
     to.relative === `${ARCHIVE_FOLDER}/${change}` ||
     to.relative === ARCHIVE_FOLDER
   )
 }
 
-const TRAILING_SEPARATORS = /[\\/]+$/u
-const LAST_SEGMENT = /^.*[\\/]/su
-const BACKSLASHES = /\\/gu
-const WILDCARDS = /[*?[]/gu
-const FOLDER_NAMES = new Set(['.', '..'])
-// What makes a source pour its contents into the folder: a last segment of
-// `.` or `..` for cp, mv and install, and also a final separator for rsync.
-export const POURS = Object.freeze({
-  dots: /(?:^|[\\/])\.{1,2}[\\/]*$/u,
-  dotsOrSeparator: /(?:^|[\\/])\.{1,2}[\\/]*$|[\\/]$/u,
-  never: /(?!)/u
-})
-const NO_TARGET_DIRECTORY = {
-  long: ['--no-target-directory'],
-  short: ['T']
-}
-
-// `host:path` and `user@host:path` name another machine; `C:\` is a drive.
-const REMOTE = /^[^/\\]+:/u
-const DRIVE = /^[a-zA-Z]:[\\/]/u
 export const isRemote = ({ target }) =>
   REMOTE.test(target.text) && !DRIVE.test(target.text)
 
@@ -202,7 +191,7 @@ export const copyTargets = ({
   const { operands } = parsed
   if (single && !dir && operands.length === 1) {
     return intoFolder({
-      dir: CWD,
+      dir: currentFolder,
       pours: POURS.never,
       source: operands[0],
       state

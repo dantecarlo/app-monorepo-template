@@ -8,11 +8,7 @@ import {
   SDK_STORAGE_KEY_SUFFIX,
   SDK_STORAGE_PREFIX
 } from '@/lib/posthog/sdkStorage.constant'
-
-interface ISdkNames {
-  consent?: string
-  prefixes: string[]
-}
+import type { ISdkNames } from '@/lib/posthog/sdkStorage.type'
 
 const namesOf = ({ key }: { key: string }): ISdkNames => {
   const persisted = SDK_PERSISTENCE_KEY_REPLACEMENTS.reduce(

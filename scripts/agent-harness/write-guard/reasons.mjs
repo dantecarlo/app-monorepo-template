@@ -17,29 +17,15 @@ import { MAX_MENTIONS } from './mentions.mjs'
 import { TARGET_KIND } from './paths.mjs'
 import { ACTOR_KIND, AGENT_CONTEXT_FILE, POLICY_FILE } from './policy.mjs'
 import { TOOL_ADVICE } from './writers.tools.mjs'
-
-// The longest part of a command a reason quotes.
-export const MAX_SHOWN = 120
-
-export const LAW =
-  'The LAW "A rule is not edited to fit the work" (AGENTS.md) lets a rule ' +
-  'change only when the owner asks for that change, in words, as the request.'
-
-// The one way out no variable gives: Claude Code's own, which switches
-// every hook off, the guard's among them.
-const HOOKS_OFF =
-  'set "disableAllHooks": true in the git-ignored ' +
-  '.claude/settings.local.json, which switches every Claude Code hook off'
-
-const ADVICE_REPORT = 'Report the change for the caller to make.'
-
-const ADVICE_SCRATCH =
-  'Write probes and logs under the OS temp dir instead (a folder from ' +
-  'mktemp -d), or report the change for the caller to make.'
-
-const APPROVE =
-  'Approve only if the owner asked for this edit; otherwise stop, name the ' +
-  'rule and what it costs the work, and ask the owner.'
+import {
+  ADVICE_REPORT,
+  ADVICE_SCRATCH,
+  APPROVE,
+  HOOKS_OFF,
+  LAW,
+  MAX_SHOWN
+} from './reasons.constant.mjs'
+export { LAW, MAX_SHOWN } from './reasons.constant.mjs'
 
 export const brief = ({ text }) =>
   text.length > MAX_SHOWN ? `${text.slice(0, MAX_SHOWN)}…` : text
@@ -86,7 +72,7 @@ const denyOutsideSurface = ({ actor, text, tool }) =>
 
 // -- the reasons of a shell command --------------------------------------------
 
-const DENIED = {
+const denied = {
   code: ({ actor, finding, tool }) =>
     `${whoIs({ actor })}: the code in ${calls({ text: finding.shape, tool })} ` +
     `${finding.why}. Build written paths from os.tmpdir() or mkdtemp, or ` +
@@ -135,10 +121,10 @@ const DENIED = {
 
 /** The reason a policed agent is refused the call `finding` describes. */
 export const denyReason = ({ actor, finding, tool }) =>
-  (DENIED[finding.kind] ?? DENIED.unreadable)({ actor, finding, tool })
+  (denied[finding.kind] ?? denied.unreadable)({ actor, finding, tool })
 
 // What a command the guard cannot settle does, for the ask about it.
-const OPAQUE = {
+const opaque = {
   code: ({ finding }) =>
     `runs code the write guard cannot follow (\`${finding.shape}\` ` +
     `${finding.why})`,
@@ -180,7 +166,7 @@ export const askReason = ({ actor, command, finding, named, tool }) => {
   }
   const head =
     `${calls({ text: brief({ text: command }), tool })}${byWhom({ actor })} ` +
-    (OPAQUE[finding.kind] ?? OPAQUE.unreadable)({ finding })
+    (opaque[finding.kind] ?? opaque.unreadable)({ finding })
   return named.tooLong
     ? `${head}, and it is too long for the write guard to check for rule ` +
         `files (more than ${MAX_MENTIONS} words). ${LAW} Approve only if ` +

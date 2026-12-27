@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE } from '@app/i18n'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
@@ -15,10 +15,10 @@ describe('useCookieLanguage', () => {
       DEFAULT_LANGUAGE
     )
 
-    document.cookie = `${LOCALE_COOKIE_NAME}=${LanguageEnum.ES};path=/`
+    document.cookie = `${LOCALE_COOKIE_NAME}=${LANGUAGE.ES};path=/`
 
     expect(renderHook(() => useCookieLanguage()).result.current).toBe(
-      LanguageEnum.ES
+      LANGUAGE.ES
     )
   })
 })

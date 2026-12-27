@@ -1,4 +1,4 @@
-import { fontFamily, fontSize, radius, spacing } from '@app/tokens'
+import { FONT_FAMILY, FONT_SIZE, RADIUS, SPACING } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
 import {
@@ -7,44 +7,44 @@ import {
 } from '@/components/ui/Toast/Toast.constant'
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const TOAST_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const toastStyles = createThemedStyles({
+  build: ({ palette }) => ({
     dismissGlyph: {
       color: palette.text.secondary,
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.body.size,
-      lineHeight: fontSize.body.lineHeight
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.body.size,
+      lineHeight: FONT_SIZE.body.lineHeight
     },
     dot: {
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       height: TOAST_DOT_SIZE,
       width: TOAST_DOT_SIZE
     },
     message: {
       color: palette.text.primary,
       flex: 1,
-      fontFamily: fontFamily.body,
-      fontSize: fontSize.body.size,
-      lineHeight: fontSize.body.lineHeight
+      fontFamily: FONT_FAMILY.body,
+      fontSize: FONT_SIZE.body.size,
+      lineHeight: FONT_SIZE.body.lineHeight
     },
     pill: {
       alignItems: 'center',
       backgroundColor: palette.bg.raised,
       borderColor: palette.glass.stroke,
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       borderWidth: StyleSheet.hairlineWidth,
       flexDirection: 'row',
-      gap: spacing.md,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md
+      gap: SPACING.md,
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.md
     },
     viewport: {
       alignItems: 'center',
       bottom: TOAST_BOTTOM_OFFSET,
-      gap: spacing.sm,
-      left: spacing.lg,
+      gap: SPACING.sm,
+      left: SPACING.lg,
       position: 'absolute',
-      right: spacing.lg
+      right: SPACING.lg
     }
   })
 })

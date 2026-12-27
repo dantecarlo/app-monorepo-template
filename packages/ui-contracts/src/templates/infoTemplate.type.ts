@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react'
 
 import type { IUiAction } from '#src/action.type'
-import type { InfoSectionKindEnum } from '#src/templates/infoTemplate.constant'
+
+// The kinds of section an info screen is made of.
+export enum InfoSectionKindEnum {
+  BULLETS = 'bullets',
+  LINKS = 'links',
+  ROWS = 'rows',
+  TEXT = 'text'
+}
 
 export interface IInfoTemplateHeroContract {
   description?: string

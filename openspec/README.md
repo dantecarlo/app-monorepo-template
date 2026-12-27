@@ -66,6 +66,7 @@ requirements in several specs, each linking to its neighbour by ID.
 | [harness/manifest](specs/harness/manifest/spec.md) | `MANIFEST` |
 | [harness/write-guard](specs/harness/write-guard/spec.md) | `GUARD` |
 | [harness/architecture](specs/harness/architecture/spec.md) | `ARCH` |
+| [harness/lint-rules](specs/harness/lint-rules/spec.md) | `LINT` |
 
 Each spec's header is the one place that states what it governs, in its `Governs` lines (§ 2.2);
 this table names the spec and its prefix only, so the two cannot drift apart.
@@ -179,7 +180,7 @@ that could reach one under any expansion makes the whole record grant nothing. A
 PowerShell command that writes a change folder itself (copies, moves or pours one in, or removes
 it) asks too, since the record inside is never seen by name. Two such writes stay silent: the
 archive step's `git mv` of a change to its own name in the archive, which ends a grant and plants
-none, and an empty `mkdir`. The cost the owner accepted: a mistake
+none, and an empty `mkdir` of anything but a `.git`. The cost the owner accepted: a mistake
 inside a listed file is caught in the pull request review, not at write time. Archiving the
 change moves the record with it and ends the grant.
 

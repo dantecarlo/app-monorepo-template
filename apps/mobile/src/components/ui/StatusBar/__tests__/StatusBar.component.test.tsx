@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { describe, expect, expectTypeOf, test, vi } from 'vitest'
 
+import type { IHostNode } from '@/test/hostNode.type'
 import { render, screen } from '@/test/test.helper'
 
 // Every prop the status bar primitive receives, as JSON, so the test reads
@@ -22,10 +23,6 @@ import type {
   IUseRootThemeResult,
   StatusBarStyleType
 } from '@/lib/theme/useRootTheme.type'
-
-interface IHostNode {
-  getAttribute: (name: string) => string | null
-}
 
 const propsOf = (node: unknown) =>
   JSON.parse((node as IHostNode).getAttribute('data-props') ?? '{}')

@@ -19,14 +19,13 @@
 
 import { joinContinuations } from '../write-guard/continuations.mjs'
 import { createParser } from '../write-guard/tokenizer.mjs'
-
-const NEWLINE = '\n'
-const SPLIT_OPENER = 'a line continuation splits an opener'
-// The characters the prefixes tried may hold in all, about a second of
-// parsing: a 1,000-line command cut by an early unclosed quote fits.
-export const PARSE_BUDGET = 20_000_000
-const TOO_LONG =
-  'a command too long to read past a line bash cannot parse'
+import {
+  NEWLINE,
+  PARSE_BUDGET,
+  SPLIT_OPENER,
+  TOO_LONG
+} from './bash.constant.mjs'
+export { PARSE_BUDGET } from './bash.constant.mjs'
 
 const parseText = ({ text }) => {
   const joined = joinContinuations({ source: text })
@@ -53,14 +52,26 @@ export const bashScript = ({ command, parse = parseText }) => {
   if (whole.script !== undefined) return { script: whole.script }
   if (!whole.bashRefuses) return { unreadable: whole.problem }
   const lines = command.split(NEWLINE)
-  let spent = 0
-  for (let end = lines.length - 1; end > 0; end -= 1) {
-    const text = lines.slice(0, end).join(NEWLINE)
-    spent += text.length
-    if (spent > PARSE_BUDGET) return { unreadable: TOO_LONG }
-    const prefix = parse({ text })
-    if (prefix.script !== undefined) return { script: prefix.script }
-    if (prefix.deep) return { unreadable: prefix.problem }
-  }
-  return { script: [] }
+  // The prefixes of whole lines, longest first; the first that decides wins,
+  // and none after it is parsed.
+  const ends = Array.from(
+    { length: Math.max(lines.length - 1, 0) },
+    (_, index) => lines.length - 1 - index
+  )
+  const outcome = ends.reduce(
+    (state, end) => {
+      if (state.result !== null) return state
+      const text = lines.slice(0, end).join(NEWLINE)
+      const spent = state.spent + text.length
+      if (spent > PARSE_BUDGET) return { result: { unreadable: TOO_LONG }, spent }
+      const prefix = parse({ text })
+      if (prefix.script !== undefined) {
+        return { result: { script: prefix.script }, spent }
+      }
+      if (prefix.deep) return { result: { unreadable: prefix.problem }, spent }
+      return { result: null, spent }
+    },
+    { result: null, spent: 0 }
+  )
+  return outcome.result ?? { script: [] }
 }

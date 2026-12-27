@@ -1,5 +1,5 @@
 import { AppError, type IAuthSession } from '@app/core'
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
@@ -31,10 +31,8 @@ vi.mock('@/components/ui/Image/Image.component', () => ({
   )
 }))
 
-import {
-  SIGN_IN_FAILURE_MESSAGE_KEY,
-  SignInFailureEnum
-} from '@/lib/auth/authGateway.constant'
+import { SIGN_IN_FAILURE_MESSAGE_KEY } from '@/lib/auth/authGateway.constant'
+import { SignInFailureEnum } from '@/lib/auth/authGateway.type'
 import { LoginScreen } from '@/screens/Login/Login.screen'
 import { useToastStore } from '@/stores/toast.store'
 import { fireEvent, render, screen, waitFor } from '@/test/test.helper'
@@ -47,10 +45,10 @@ const SESSION: IAuthSession = {
   userId: 'usr_1'
 }
 
-const messages = {
+const MESSAGES = {
   app: { name: 'Acme' },
   auth: {
-    error: resources[DEFAULT_LANGUAGE].translation.auth.error,
+    error: RESOURCES[DEFAULT_LANGUAGE].translation.auth.error,
     languageSwitcher: { label: 'Change language' },
     login: {
       cta: 'Sign in',
@@ -83,7 +81,7 @@ const renderLogin = () => {
   const QueryWrapper = createQueryWrapper()
   return render(
     <QueryWrapper>
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <LoginScreen />
       </AppI18nProvider>
     </QueryWrapper>
@@ -202,7 +200,7 @@ describe('LoginScreen', () => {
       expect(useToastStore.getState().toasts).toEqual([
         expect.objectContaining({
           message:
-            resources[DEFAULT_LANGUAGE].translation.auth.error
+            RESOURCES[DEFAULT_LANGUAGE].translation.auth.error
               .invalidCredentials,
           variant: 'error'
         })

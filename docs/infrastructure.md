@@ -6,7 +6,7 @@
 > **Governs:** `apps/web/src/lib/origin-guard`, `apps/web/src/lib/cache`, `apps/web/src/lib/bot-protection`, `apps/web/src/middleware.ts`
 
 <!-- endregion web-next -->
-> **Verified against the code:** 2026-12-03 at `2f0141bd`
+> **Verified against the code:** 2026-12-21 at `9816f932`
 
 Default hosting and edge-security configuration for projects built on this template.
 Every project that ships to production should follow this standard unless a documented
@@ -109,28 +109,36 @@ are versioned with the codebase, not only set in the Cloudflare dashboard:
 <!-- endregion web-next -->
 
 ```ts
-// next.config.ts
-const securityHeaders = [
-  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-  { key: 'X-Content-Type-Options', value: 'nosniff' },
-  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+// next.config.ts — a function, or a constant file it reads: `verify:security`
+// check 41 follows both, and no fixed value sits outside a constant file
+const buildHeaders = async () => [
   {
-    key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=()'
-  },
-  { key: 'X-XSS-Protection', value: '1; mode=block' },
-  {
-    key: 'Content-Security-Policy',
-    value: [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // tighten before prod
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https:",
-      "connect-src 'self' https:"
-    ].join('; ')
+    headers: [
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      {
+        key: 'Permissions-Policy',
+        value: 'camera=(), microphone=(), geolocation=()'
+      },
+      {
+        key: 'Strict-Transport-Security',
+        value: 'max-age=63072000; includeSubDomains; preload'
+      }
+    ],
+    source: '/:path*'
   }
 ]
 ```
+
+Two headers are recommended and not sent yet (an open question of the web app's living spec):
+
+```text
+X-XSS-Protection: 1; mode=block
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:
+```
+
+Tighten `script-src` before production.
 
 ---
 
@@ -177,7 +185,8 @@ header comparison — no Cloudflare SDK.
 
 - `apps/web/src/middleware.ts` builds a framework-neutral header reader from
   `request.headers`, calls `originGuard.assertTrustedOrigin({ headers })`, and
-  returns `403` when `trusted === false`.
+  returns `403` when `trusted === false`. `verify:security` check 40 reads that
+  refusal in the code, so the entry keeps its shape.
 
 <!-- endregion web-next -->
 

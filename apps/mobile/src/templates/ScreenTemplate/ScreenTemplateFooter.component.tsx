@@ -2,7 +2,7 @@ import { ScreenFooterVariantEnum } from '@app/ui-contracts'
 import { View } from 'react-native'
 
 import { ScreenFooter } from '@/components/ui/ScreenFooter/ScreenFooter.component'
-import { SCREEN_TEMPLATE_STYLES as styles } from '@/templates/ScreenTemplate/ScreenTemplate.style'
+import { screenTemplateStyles as styles } from '@/templates/ScreenTemplate/ScreenTemplate.style'
 import type { ScreenTemplateFooterPropsType } from '@/templates/ScreenTemplate/ScreenTemplate.type'
 import { useFloatingFooter } from '@/templates/ScreenTemplate/useScreenTemplateFooter.hook'
 

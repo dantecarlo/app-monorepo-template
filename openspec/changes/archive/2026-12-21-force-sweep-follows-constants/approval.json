@@ -1,0 +1,18 @@
+{
+  "$comment": "The owner's approval of the rule files this change writes, read by the write guard (docs/harness.md section 3f): while the change is open, the guard stops asking before a write of a file ruleFiles lists. Written only on the owner's yes, from the proposal's Rule files section; writing it asks the owner, and that prompt is the approval. change is this folder's name; ruleFiles holds checkout-relative paths, or globs whose first segment has no wildcard; a file the policy marks approvable: false, an approval record and a .git are never covered, and an entry that reaches one makes the whole record grant nothing. Check it with pnpm write-guard:approval openspec/changes/<change>/approval.json; archiving the change ends the grant.",
+  "approvedBy": "the owner, in the template's main session",
+  "change": "2026-12-21-force-sweep-follows-constants",
+  "date": "2026-12-21",
+  "ruleFiles": [
+    "scripts/verify-no-force.mjs",
+    "scripts/verify-no-force.calls.mjs",
+    "scripts/verify-no-force.detect.mjs",
+    "scripts/verify-no-force.constant.mjs",
+    "scripts/verify-no-force.test.mjs",
+    "template.manifest.json",
+    ".claude/skills/archify/bin/archify.mjs",
+    ".claude/skills/archify/bin/visual-check.mjs",
+    ".claude/skills/archify/renderers/shared/sidecar-path.mjs"
+  ],
+  "words": "I approve it (2026-12-21 20:49), and Yes, I approve it (2026-12-21 21:59, for the archify files), both translated from Spanish"
+}

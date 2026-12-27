@@ -1,12 +1,7 @@
-export const SignedImageUrlRejectionEnum = {
-  EXPIRED: 'expired',
-  MALFORMED: 'malformed',
-  NOT_CONFIGURED: 'not_configured',
-  SIGNATURE_MISMATCH: 'signature_mismatch'
-} as const
+import type { SIGNED_IMAGE_URL_REJECTION } from '#src/signedImageUrl.constant'
 
 export type SignedImageUrlRejectionType =
-  (typeof SignedImageUrlRejectionEnum)[keyof typeof SignedImageUrlRejectionEnum]
+  (typeof SIGNED_IMAGE_URL_REJECTION)[keyof typeof SIGNED_IMAGE_URL_REJECTION]
 
 export interface ISignImageUrlParams {
   expiresInSeconds: number

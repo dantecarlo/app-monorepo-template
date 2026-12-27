@@ -9,11 +9,11 @@ import { applyConfigPlugins } from '../next.config'
 
 // Each folder holds capability files written for one test, outside the work
 // tree; afterAll removes them.
-const FOLDERS: string[] = []
+const folders: string[] = []
 
 const folderWith = ({ files }: { files: Record<string, string> }) => {
   const folder = mkdtempSync(join(tmpdir(), 'next-config-plugins-'))
-  FOLDERS.push(folder)
+  folders.push(folder)
   Object.entries(files).forEach(([name, source]) =>
     writeFileSync(join(folder, name), source)
   )
@@ -29,7 +29,7 @@ const stepPlugin =
   })
 
 afterAll(() => {
-  FOLDERS.forEach((folder) => rmSync(folder, { recursive: true }))
+  folders.forEach((folder) => rmSync(folder, { recursive: true }))
 })
 
 test('applies every next-<capability>.config.ts beside it, in name order', async () => {

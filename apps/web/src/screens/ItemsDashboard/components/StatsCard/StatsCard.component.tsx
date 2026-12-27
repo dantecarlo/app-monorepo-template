@@ -22,17 +22,17 @@ export const StatsCard = ({
     <GlassCard>
       <div className={STATS_CARD.HEADER}>
         <span className={STATS_CARD.OVERVIEW_LABEL}>
-          {t('items.dashboard.statsOverview')}
+          {t({ key: 'items.dashboard.statsOverview' })}
         </span>
         <Chip variant="success" withDot>
-          {t('items.dashboard.statsLive')}
+          {t({ key: 'items.dashboard.statsLive' })}
         </Chip>
       </div>
       <AsyncBoundary
         fallbacks={{
           error: (
             <Text as="p" tone="tertiary" variant="caption">
-              {t('items.dashboard.statsUnavailable')}
+              {t({ key: 'items.dashboard.statsUnavailable' })}
             </Text>
           )
         }}
@@ -42,14 +42,14 @@ export const StatsCard = ({
           {totalCount}
         </Text>
         <p className={STATS_CARD.TOTAL_LABEL}>
-          {t('items.dashboard.statsTotalItems')}
+          {t({ key: 'items.dashboard.statsTotalItems' })}
         </p>
         <div className={STATS_CARD.SUB_ROW}>
           <Chip variant="accent">
-            {activeCount} {t('items.dashboard.statsActive')}
+            {activeCount} {t({ key: 'items.dashboard.statsActive' })}
           </Chip>
           <span className={STATS_CARD.UPDATED_LABEL}>
-            · {t('items.dashboard.statsUpdated')}
+            · {t({ key: 'items.dashboard.statsUpdated' })}
           </span>
         </div>
       </AsyncBoundary>

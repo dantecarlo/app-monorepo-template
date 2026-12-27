@@ -44,16 +44,14 @@ const DECLARED = {
 
 const MODELS = { [SCOUT]: 'haiku', [SCRIBE]: 'sonnet' }
 
-const context =
-  ({
-    agents = [SCOUT, SCRIBE],
-    declared = DECLARED,
-    models = MODELS,
-    problems = [],
-    skills = [SCOUTING, WRITING],
-    tiers = MODELS
-  } = {}) =>
-  () => ({ agents, declared, models, problems, skills, tiers })
+const context = ({
+  agents = [SCOUT, SCRIBE],
+  declared = DECLARED,
+  models = MODELS,
+  problems = [],
+  skills = [SCOUTING, WRITING],
+  tiers = MODELS
+} = {}) => ({ agents, declared, models, problems, skills, tiers })
 
 const withScout = ({ entry }) => ({ ...DECLARED, [SCOUT]: entry })
 const withScribe = ({ entry }) => ({ ...DECLARED, [SCRIBE]: entry })
@@ -62,139 +60,153 @@ const scoutWith = ({ fields }) =>
 const scribeWith = ({ fields }) =>
   withScribe({ entry: { ...DECLARED[SCRIBE], ...fields } })
 
-export const CASES = [
+export const cases = [
   {
-    context: context(),
+    context: () => context(),
     expected: 0,
     name: 'every agent declared with a gradedBy naming an existing skill passes'
   },
   {
-    context: context({ declared: { [SCRIBE]: DECLARED[SCRIBE] } }),
+    context: () => context({ declared: { [SCRIBE]: DECLARED[SCRIBE] } }),
     expected: 1,
     name: 'an agent with no entry in the agent context fires'
   },
   {
-    context: context({ tiers: { [SCRIBE]: MODELS[SCRIBE] } }),
+    context: () => context({ tiers: { [SCRIBE]: MODELS[SCRIBE] } }),
     expected: 1,
     name: 'an agent the model selection table does not name fires'
   },
   {
-    context: context({ tiers: { ...MODELS, [SCOUT]: 'opus' } }),
+    context: () => context({ tiers: { ...MODELS, [SCOUT]: 'opus' } }),
     expected: 1,
     name: 'an agent whose model differs from its model selection tier fires'
   },
   {
-    context: context({
-      declared: withScout({ entry: { writes: false } })
-    }),
+    context: () =>
+      context({
+        declared: withScout({ entry: { writes: false } })
+      }),
     expected: 1,
     name: 'an entry with no gradedBy fires'
   },
   {
-    context: context({
-      declared: scoutWith({ fields: { gradedBy: [] } })
-    }),
+    context: () =>
+      context({
+        declared: scoutWith({ fields: { gradedBy: [] } })
+      }),
     expected: 1,
     name: 'an empty gradedBy fires'
   },
   {
-    context: context({
-      declared: scoutWith({ fields: { gradedBy: SCOUTING } })
-    }),
+    context: () =>
+      context({
+        declared: scoutWith({ fields: { gradedBy: SCOUTING } })
+      }),
     expected: 1,
     name: 'a gradedBy that is a string, not a list, fires'
   },
   {
-    context: context({
-      declared: scoutWith({ fields: { gradedBy: [SCOUTING, ' '] } })
-    }),
+    context: () =>
+      context({
+        declared: scoutWith({ fields: { gradedBy: [SCOUTING, ' '] } })
+      }),
     expected: 1,
     name: 'a gradedBy holding a blank name fires'
   },
   {
-    context: context({
-      declared: scoutWith({
-        fields: { gradedBy: [SCOUTING, MISSING_SKILL] }
-      })
-    }),
+    context: () =>
+      context({
+        declared: scoutWith({
+          fields: { gradedBy: [SCOUTING, MISSING_SKILL] }
+        })
+      }),
     expected: 1,
     name: 'a gradedBy naming a skill that does not exist fires once'
   },
   {
-    context: context({ declared: withScout({ entry: [SCOUTING] }) }),
+    context: () => context({ declared: withScout({ entry: [SCOUTING] }) }),
     expected: 1,
     name: 'an entry that is not an object fires'
   },
   {
-    context: context({ agents: [SCRIBE] }),
+    context: () => context({ agents: [SCRIBE] }),
     expected: 1,
     name: 'an entry for an agent that does not exist fires'
   },
   {
-    context: context({
-      declared: withScout({ entry: { gradedBy: [SCOUTING] } })
-    }),
+    context: () =>
+      context({
+        declared: withScout({ entry: { gradedBy: [SCOUTING] } })
+      }),
     expected: 1,
     name: 'an entry with no writes fires'
   },
   {
-    context: context({
-      declared: scoutWith({ fields: { writes: 'no' } })
-    }),
+    context: () =>
+      context({
+        declared: scoutWith({ fields: { writes: 'no' } })
+      }),
     expected: 1,
     name: 'a writes that is neither true nor false fires'
   },
   {
-    context: context({
-      declared: scribeWith({
-        fields: { surface: ['docs/qa/', 'apps/mobile/.maestro'] }
-      })
-    }),
+    context: () =>
+      context({
+        declared: scribeWith({
+          fields: { surface: ['docs/qa/', 'apps/mobile/.maestro'] }
+        })
+      }),
     expected: 0,
     name: 'a writer held to a surface of repository folders passes'
   },
   {
-    context: context({
-      declared: scribeWith({ fields: { surface: [] } })
-    }),
+    context: () =>
+      context({
+        declared: scribeWith({ fields: { surface: [] } })
+      }),
     expected: 1,
     name: 'an empty surface fires'
   },
   {
-    context: context({
-      declared: scribeWith({ fields: { surface: 'docs/qa/' } })
-    }),
+    context: () =>
+      context({
+        declared: scribeWith({ fields: { surface: 'docs/qa/' } })
+      }),
     expected: 1,
     name: 'a surface that is a string, not a list, fires'
   },
   {
-    context: context({
-      declared: scribeWith({
-        fields: { surface: ['docs/qa/', '../out', '/etc', 'C:\\x', ' '] }
-      })
-    }),
+    context: () =>
+      context({
+        declared: scribeWith({
+          fields: { surface: ['docs/qa/', '../out', '/etc', 'C:\\x', ' '] }
+        })
+      }),
     expected: 4,
     name: 'a surface folder that is blank or leaves the repository fires once per folder'
   },
   {
-    context: context({
-      declared: scoutWith({ fields: { surface: ['docs/qa/'] } })
-    }),
+    context: () =>
+      context({
+        declared: scoutWith({ fields: { surface: ['docs/qa/'] } })
+      }),
     expected: 1,
     name: 'a surface beside writes: false fires'
   },
   {
-    context: context({
-      declared: scribeWith({ fields: { surfaces: ['docs/qa/'] } })
-    }),
+    context: () =>
+      context({
+        declared: scribeWith({ fields: { surfaces: ['docs/qa/'] } })
+      }),
     expected: 1,
     name: 'an entry key the agent context does not define fires'
   },
   {
-    context: context({
-      declared: null,
-      problems: [{ path: CONTEXT_FILE, reason: 'does not parse' }]
-    }),
+    context: () =>
+      context({
+        declared: null,
+        problems: [{ path: CONTEXT_FILE, reason: 'does not parse' }]
+      }),
     expected: 1,
     name: 'an agent context that cannot be read fires once, not once per agent'
   }
@@ -336,7 +348,7 @@ const checks = [
     run: () =>
       KINDS.forEach(([fixture, kind]) =>
         assert.deepEqual(
-          kindsOf({ findings: gate.run(context(fixture)()) }),
+          kindsOf({ findings: gate.run(context(fixture)) }),
           [kind],
           JSON.stringify(fixture)
         )
@@ -347,7 +359,7 @@ const checks = [
     run: () =>
       DETAILS.forEach(([declared, detail]) =>
         assert.deepEqual(
-          gate.run(context({ declared })()).map((found) => found.detail),
+          gate.run(context({ declared })).map((found) => found.detail),
           [detail]
         )
       )
@@ -358,7 +370,7 @@ const checks = [
       const [finding] = gate.run(
         context({
           declared: scoutWith({ fields: { gradedBy: [MISSING_SKILL] } })
-        })()
+        })
       )
       assert.match(
         finding.detail,
@@ -370,7 +382,7 @@ const checks = [
     name: 'an undeclared agent is told it names no skill that grades it',
     run: () => {
       const [finding] = gate.run(
-        context({ declared: { [SCRIBE]: DECLARED[SCRIBE] } })()
+        context({ declared: { [SCRIBE]: DECLARED[SCRIBE] } })
       )
       assert.match(
         finding.detail,
@@ -382,7 +394,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -490,4 +502,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

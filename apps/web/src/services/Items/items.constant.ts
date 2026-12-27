@@ -1,8 +1,13 @@
 import type { RunQueryErrorDescriptorType } from '@app/core'
 
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
-import type { IItemDto } from '@/services/Items/items.type'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
+import type {
+  IItemDto,
+  IItemsDetailKeyParams,
+  IItemSeed,
+  IItemsListKeyParams
+} from '@/services/Items/items.type'
 
 // ---------------------------------------------------------------------------
 // Time units — used by the relative-time adapter.
@@ -12,15 +17,6 @@ export const HOURS_PER_DAY = 24
 export const MINUTES_PER_HOUR = 60
 export const MS_PER_HOUR = 3_600_000
 export const MS_PER_MINUTE = 60_000
-
-// The unit an item's age is told in; each value is the leaf of its message
-// under items.age in the catalogs ("{count}h ago").
-export enum ItemAgeUnitEnum {
-  DAYS = 'days',
-  HOURS = 'hours',
-  JUST_NOW = 'justNow',
-  MINUTES = 'minutes'
-}
 
 // ---------------------------------------------------------------------------
 // In-memory source tuning — replace the source with a real backend.
@@ -65,21 +61,75 @@ export const MOCK_HOURS_AGO = {
   TWO_DAYS: 48
 } as const
 
+// The in-memory items; the source tells each timestamp as hours before it
+// loads.
+export const MOCK_ITEM_SEEDS: readonly IItemSeed[] = [
+  {
+    author_id: 'usr_1',
+    author_name: 'Alice Brown',
+    category: 'UX',
+    createdHoursAgo: MOCK_HOURS_AGO.ONE,
+    description:
+      'Streamline the first-run experience with a step-by-step wizard.',
+    id: 'item_001',
+    status: 'active',
+    title: 'Improve onboarding flow',
+    updatedHoursAgo: MOCK_HOURS_AGO.HALF
+  },
+  {
+    author_id: 'usr_2',
+    author_name: 'Bob Carter',
+    category: 'Frontend',
+    createdHoursAgo: MOCK_HOURS_AGO.THREE,
+    description:
+      'Implement a system-aware theme toggle using CSS variables.',
+    id: 'item_002',
+    status: 'active',
+    title: 'Add dark mode support',
+    updatedHoursAgo: MOCK_HOURS_AGO.TWO
+  },
+  {
+    author_id: 'usr_1',
+    author_name: 'Alice Brown',
+    category: 'DevOps',
+    createdHoursAgo: MOCK_HOURS_AGO.EIGHT,
+    description:
+      'GitHub Actions workflow for automated tests and deploys.',
+    id: 'item_003',
+    status: 'active',
+    title: 'Set up CI/CD pipeline',
+    updatedHoursAgo: MOCK_HOURS_AGO.SIX
+  },
+  {
+    author_id: null,
+    author_name: null,
+    category: 'Architecture',
+    createdHoursAgo: MOCK_HOURS_AGO.TWO_DAYS,
+    description: 'Move from Pages Router to Next.js App Router with RSC.',
+    id: 'item_004',
+    status: 'archived',
+    title: 'Migrate to App Router',
+    updatedHoursAgo: MOCK_HOURS_AGO.ONE_DAY
+  },
+  {
+    author_id: 'usr_3',
+    author_name: 'Carol Davis',
+    category: 'Docs',
+    createdHoursAgo: MOCK_HOURS_AGO.THREE_DAYS,
+    description: 'Document all public endpoints with OpenAPI 3.1 spec.',
+    id: 'item_005',
+    status: 'draft',
+    title: 'Write API documentation',
+    updatedHoursAgo: MOCK_HOURS_AGO.THREE_DAYS
+  }
+]
+
 // ---------------------------------------------------------------------------
 // Query keys — the items domain owns them, built from the registered
 // segments of lib/query, each dynamic value in one trailing params object.
 // ---------------------------------------------------------------------------
 
-export interface IItemsListKeyParams {
-  limit: number
-  search?: string
-}
-
-export interface IItemsDetailKeyParams {
-  id: string
-}
-
-export const ITEMS_QUERY_KEYS = {
+export const itemsQueryKeys = {
   all: toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] }),
   detail: ({ id }: IItemsDetailKeyParams) =>
     toQueryKey({

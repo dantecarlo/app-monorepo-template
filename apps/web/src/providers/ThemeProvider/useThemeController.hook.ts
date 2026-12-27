@@ -22,14 +22,14 @@ import {
  * next load, and updates the store — no router.refresh, no reload.
  */
 export const useThemeController = (): IUseThemeResult => {
-  const theme = useThemeStore(selectTheme)
-  const setThemeState = useThemeStore(selectSetTheme)
+  const theme = useThemeStore({ select: selectTheme })
+  const setThemeState = useThemeStore({ select: selectSetTheme })
 
   const setTheme = useCallback(
     (next: ThemeEnumType) => {
       document.documentElement.setAttribute(THEME_ATTRIBUTE, next)
       document.cookie = `${THEME_COOKIE_NAME}=${next};path=/;max-age=${THEME_COOKIE_MAX_AGE_SECONDS};samesite=lax`
-      setThemeState(next)
+      setThemeState({ theme: next })
     },
     [setThemeState]
   )

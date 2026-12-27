@@ -1,23 +1,27 @@
+import type { BeforeSendFn } from 'posthog-js'
+
 import { createDeferredClient } from '@/lib/posthog/deferredClient.helper'
 import type { IDeferredClient } from '@/lib/posthog/deferredClient.type'
 import { hasGrantRecord } from '@/lib/posthog/grantRecord.adapter'
 import {
-  IS_E2E_BUILD,
-  POSTHOG_CONSENT,
+  isE2eBuild,
+  POSTHOG_CONSENT_MODE,
   POSTHOG_CONSENT_OPTIONS_BY_MODE,
   POSTHOG_EXCEPTION_AUTOCAPTURE,
-  POSTHOG_HOST,
-  POSTHOG_KEY,
   POSTHOG_PENDING_CALLS_LIMIT,
+  POSTHOG_PERSISTENCE,
   POSTHOG_PERSONAL_DATA_PARAMS,
   POSTHOG_STORAGE_PROBE_KEY,
   POSTHOG_STORAGE_PROBE_VALUE,
-  PostHogConsentModeEnum,
-  type PostHogConsentModeType,
-  PostHogPersistenceEnum,
-  type PostHogPersistenceType
+  posthogConsent,
+  posthogHost,
+  posthogKey
 } from '@/lib/posthog/posthogClient.constant'
-import type { IPostHogClient } from '@/lib/posthog/posthogClient.type'
+import type {
+  IPostHogClient,
+  PostHogConsentModeType,
+  PostHogPersistenceType
+} from '@/lib/posthog/posthogClient.type'
 import { resolveConsentMode } from '@/lib/posthog/resolveConsentMode.helper'
 import { scrubCampaignParams } from '@/lib/posthog/scrubCampaignParams.helper'
 import { scrubCaptureUrls } from '@/lib/posthog/scrubCaptureUrls.helper'
@@ -26,25 +30,32 @@ import {
   removeSdkStorage
 } from '@/lib/posthog/sdkStorage.adapter'
 
+// The hooks the SDK runs before every event, in order. The SDK calls each
+// with the event alone, so each keeps the SDK's shape and hands its scrub one
+// object; a type import, the SDK's chunk still loads on demand.
+const scrubUrlsHook: BeforeSendFn = (event) => scrubCaptureUrls({ event })
+const scrubCampaignHook: BeforeSendFn = (event) =>
+  scrubCampaignParams({ event })
+
 // posthog-js runs in the browser only. On the server, and in every run with
 // no key, the SDK is never loaded and no request leaves the app.
-const IS_BROWSER = typeof window !== 'undefined'
+const isBrowser = typeof window !== 'undefined'
 
 /**
  * The consent mode the client starts in. Read whenever a key is set, on the
  * server too, so an unknown value throws in the prerender of `next build` as
  * well as in the browser.
  */
-export const posthogConsentMode: PostHogConsentModeType = POSTHOG_KEY
-  ? resolveConsentMode({ value: POSTHOG_CONSENT })
-  : PostHogConsentModeEnum.GRANTED
+export const posthogConsentMode: PostHogConsentModeType = posthogKey
+  ? resolveConsentMode({ value: posthogConsent })
+  : POSTHOG_CONSENT_MODE.GRANTED
 
 /**
  * Whether this run may load PostHog: a key is set, in the browser, in a build
  * that is not an end-to-end build.
  */
 export const isPostHogAvailable =
-  Boolean(POSTHOG_KEY) && IS_BROWSER && !IS_E2E_BUILD
+  Boolean(posthogKey) && isBrowser && !isE2eBuild
 
 /**
  * The ONE PostHog client of this app. It holds no client until the SDK has
@@ -65,9 +76,9 @@ const devicePersistence = (): PostHogPersistenceType => {
       POSTHOG_STORAGE_PROBE_VALUE
     )
     window.localStorage.removeItem(POSTHOG_STORAGE_PROBE_KEY)
-    return PostHogPersistenceEnum.LOCAL_STORAGE
+    return POSTHOG_PERSISTENCE.LOCAL_STORAGE
   } catch {
-    return PostHogPersistenceEnum.MEMORY
+    return POSTHOG_PERSISTENCE.MEMORY
   }
 }
 
@@ -87,13 +98,13 @@ const loadPostHog = async ({
   const { default: posthog } = await import('posthog-js')
   if (!initialised.client) {
     posthog.init(key, {
-      api_host: POSTHOG_HOST,
+      api_host: posthogHost,
       // DOM autocapture is off, form inputs included, and so are dead clicks,
       // which describe the clicked element the same way.
       autocapture: false,
       // Run in order on every event: no URL leaves with its query, its fragment
       // or a secret segment, and no campaign key but a label-shaped utm label.
-      before_send: [scrubCaptureUrls, scrubCampaignParams],
+      before_send: [scrubUrlsHook, scrubCampaignHook],
       capture_dead_clicks: false,
       capture_exceptions: POSTHOG_EXCEPTION_AUTOCAPTURE,
       // What the SDK stores of a URL keeps no fragment, and the values of the
@@ -120,9 +131,8 @@ const loadPostHog = async ({
 export const startPostHogClient = (): Promise<
   IPostHogClient | undefined
 > => {
-  if (!isPostHogAvailable || !POSTHOG_KEY)
-    return Promise.resolve(undefined)
-  const key = POSTHOG_KEY
+  if (!isPostHogAvailable || !posthogKey) return Promise.resolve(undefined)
+  const key = posthogKey
   return posthogClient.start({
     load: () => loadPostHog({ consentMode: posthogConsentMode, key })
   })
@@ -133,14 +143,14 @@ export const startPostHogClient = (): Promise<
 // with no recorded grant removes it instead of starting the client. Every
 // other start expires the cookie an earlier version of this client left,
 // before the SDK persisted to local storage.
-if (isPostHogAvailable && POSTHOG_KEY) {
+if (isPostHogAvailable && posthogKey) {
   if (
-    posthogConsentMode === PostHogConsentModeEnum.OPT_IN &&
+    posthogConsentMode === POSTHOG_CONSENT_MODE.OPT_IN &&
     !hasGrantRecord()
   ) {
-    removeSdkStorage({ key: POSTHOG_KEY })
+    removeSdkStorage({ key: posthogKey })
   } else {
-    expireSdkCookies({ key: POSTHOG_KEY })
+    expireSdkCookies({ key: posthogKey })
     void startPostHogClient()
   }
 }

@@ -38,10 +38,10 @@ const { DROPPED, FLAGS } = DATA_STATE_FINDING
 const MOBILE = 'apps/mobile/src'
 const WEB = 'apps/web/src'
 const CONTRACTS = 'packages/ui-contracts/src'
-const SCRATCH_ROOT = mkdtempSync(join(tmpdir(), 'data-state-'))
-mkdirSync(join(SCRATCH_ROOT, CONTRACTS), { recursive: true })
+const scratchRoot = mkdtempSync(join(tmpdir(), 'data-state-'))
+mkdirSync(join(scratchRoot, CONTRACTS), { recursive: true })
 writeFileSync(
-  join(SCRATCH_ROOT, CONTRACTS, 'list.type.ts'),
+  join(scratchRoot, CONTRACTS, 'list.type.ts'),
   [
     "import type { DataStateType } from '#src/dataState.type'",
     'export interface IListContract<TItem> {',
@@ -50,13 +50,13 @@ writeFileSync(
     '}'
   ].join('\n')
 )
-after(() => rmSync(SCRATCH_ROOT, { recursive: true }))
+after(() => rmSync(scratchRoot, { recursive: true }))
 
 const at = ({ code, name, path }) => ({
   code,
   filename: join(REPO_ROOT, path),
   name,
-  options: [{ workspaceRoot: SCRATCH_ROOT }]
+  options: [{ workspaceRoot: scratchRoot }]
 })
 
 const refused = ({ code, kinds, name, path }) => ({

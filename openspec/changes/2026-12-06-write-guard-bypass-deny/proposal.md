@@ -55,7 +55,7 @@ The owner's words, verbatim:
    - `stable`: approval records are not read, and every rule-file write asks. A missing key, or
      any value other than `build`, reads as `stable`.
    The policy file is one no approval covers, so flipping the switch always asks the owner. The
-   owner flips the template to `stable` himself, later. A project made by `/init` is always
+   owner flips the template to `stable` later. A project made by `/init` is always
    `stable`: `scripts/init-project.mjs` writes it in place, as it writes the identity block of
    `.agents/harness.config.json`, and `/init` asks nothing about it. In `stable`, the ask's reason
    and `pnpm write-guard:approval` both say that approvals are off.

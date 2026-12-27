@@ -4,7 +4,7 @@ import {
   STATUS_MESSAGE_ALERT_TONE,
   STATUS_MESSAGE_ILLUSTRATION_BY_TONE
 } from '@/components/ui/StatusMessage/StatusMessage.constant'
-import { STATUS_MESSAGE_STYLES } from '@/components/ui/StatusMessage/StatusMessage.style'
+import { statusMessageStyles } from '@/components/ui/StatusMessage/StatusMessage.style'
 import type { IStatusMessageProps } from '@/components/ui/StatusMessage/StatusMessage.type'
 import { Text } from '@/components/ui/Text/Text.component'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
@@ -17,7 +17,7 @@ export const StatusMessage = ({
   title,
   tone
 }: IStatusMessageProps) => {
-  const styles = useThemedStyles({ styles: STATUS_MESSAGE_STYLES })
+  const styles = useThemedStyles({ styles: statusMessageStyles })
   const hasActions =
     primaryAction !== undefined || secondaryAction !== undefined
 

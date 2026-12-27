@@ -1,7 +1,11 @@
 import type { RunQueryErrorDescriptorType } from '@app/core'
 
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
+import type {
+  IItemsDetailKeyParams,
+  IItemsListKeyParams
+} from '@/services/Items/items.type'
 
 // ---------------------------------------------------------------------------
 // Time units — used by the relative-time adapter.
@@ -11,15 +15,6 @@ export const HOURS_PER_DAY = 24
 export const MINUTES_PER_HOUR = 60
 export const MS_PER_HOUR = 3_600_000
 export const MS_PER_MINUTE = 60_000
-
-// The unit an item's age is told in; each value is the leaf of its message
-// under items.age in the catalogs ("{count}h ago").
-export enum ItemAgeUnitEnum {
-  DAYS = 'days',
-  HOURS = 'hours',
-  JUST_NOW = 'justNow',
-  MINUTES = 'minutes'
-}
 
 // ---------------------------------------------------------------------------
 // In-memory source tuning — replace the source with a real backend.
@@ -54,16 +49,7 @@ export const MOCK_HOURS_AGO = {
 // segments of lib/query, each dynamic value in one trailing params object.
 // ---------------------------------------------------------------------------
 
-export interface IItemsListKeyParams {
-  limit: number
-  search?: string
-}
-
-export interface IItemsDetailKeyParams {
-  id: string
-}
-
-export const ITEMS_QUERY_KEYS = {
+export const itemsQueryKeys = {
   all: toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] }),
   detail: ({ id }: IItemsDetailKeyParams) =>
     toQueryKey({

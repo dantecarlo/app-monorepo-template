@@ -1,43 +1,38 @@
-import type { IToast } from '@/constants/toast.type'
+import { AUTO_DISMISS_MS } from '@/constants/toast.constant'
+import type { IToast, IToastState } from '@/constants/toast.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface IToastState {
-  add: (payload: Omit<IToast, 'id'>) => void
-  clear: () => void
-  remove: (id: string) => void
-  toasts: IToast[]
-}
 
 // ---------------------------------------------------------------------------
 // Selectors — prefer named selectors over inline arrow functions
 // to avoid unnecessary re-renders.
 // ---------------------------------------------------------------------------
 
-export const selectToasts = (s: IToastState): IToast[] => s.toasts
-export const selectAddToast = (s: IToastState) => s.add
-export const selectRemoveToast = (s: IToastState) => s.remove
+export const selectToasts = ({
+  state
+}: {
+  state: IToastState
+}): IToast[] => state.toasts
+export const selectAddToast = ({ state }: { state: IToastState }) =>
+  state.add
+export const selectRemoveToast = ({ state }: { state: IToastState }) =>
+  state.remove
 
 // ---------------------------------------------------------------------------
 // Store
 // ---------------------------------------------------------------------------
 
-let nextId = 1
-const AUTO_DISMISS_MS = 4_000
+const idCounter = { next: 1 }
 
 export const useToastStore = createAppStore<IToastState>({
-  initializer: ({ set }) => ({
-    add(payload) {
-      const id = String(nextId++)
+  initializer: ({ get, set }) => ({
+    add({ ...payload }) {
+      const id = String(idCounter.next++)
       const toast: IToast = { ...payload, id }
-      set((s) => ({ toasts: [...s.toasts, toast] }))
+      set({ toasts: [...get().toasts, toast] })
 
       // Auto-dismiss after 4 seconds
       setTimeout(() => {
-        set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }))
+        set({ toasts: get().toasts.filter((t) => t.id !== id) })
       }, AUTO_DISMISS_MS)
     },
 
@@ -45,8 +40,8 @@ export const useToastStore = createAppStore<IToastState>({
       set({ toasts: [] })
     },
 
-    remove(id) {
-      set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }))
+    remove({ id }) {
+      set({ toasts: get().toasts.filter((t) => t.id !== id) })
     },
 
     toasts: []

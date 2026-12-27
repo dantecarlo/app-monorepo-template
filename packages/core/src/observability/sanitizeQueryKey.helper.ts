@@ -15,12 +15,8 @@
  * costs detail in the report, never a leaked value.
  */
 
-export const REDACTED_SEGMENT = '[redacted]'
-
-export interface ISanitizeQueryKeyParams {
-  queryKey: unknown
-  structuralSegments: ReadonlySet<string>
-}
+import { REDACTED_SEGMENT } from '#src/observability/sanitizeQueryKey.constant'
+import type { ISanitizeQueryKeyParams } from '#src/observability/sanitizeQueryKey.type'
 
 export const sanitizeQueryKey = ({
   queryKey,

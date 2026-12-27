@@ -15,32 +15,36 @@ export const ItemsSummary = ({ summary: pending }: IItemsSummaryProps) => {
   return (
     <GlassCard className={ITEMS_SUMMARY.CARD} padding="md" radius="lg">
       <Text as="p" className={ITEMS_SUMMARY.TITLE} variant="eyebrow">
-        {t('items.summary.title')}
+        {t({ key: 'items.summary.title' })}
       </Text>
       <Text as="div" className={ITEMS_SUMMARY.ROW} variant="small">
         <span>
           <Text tone="primary" weight="semibold">
             {summary.totalCount}
           </Text>{' '}
-          <Text tone="secondary">{t('items.summary.total')}</Text>
+          <Text tone="secondary">{t({ key: 'items.summary.total' })}</Text>
         </span>
         <span>
           <Text tone="success" weight="semibold">
             {summary.activeCount}
           </Text>{' '}
-          <Text tone="secondary">{t('items.summary.active')}</Text>
+          <Text tone="secondary">
+            {t({ key: 'items.summary.active' })}
+          </Text>
         </span>
         <span>
           <Text tone="tertiary" weight="semibold">
             {summary.draftCount}
           </Text>{' '}
-          <Text tone="secondary">{t('items.summary.draft')}</Text>
+          <Text tone="secondary">{t({ key: 'items.summary.draft' })}</Text>
         </span>
         <span>
           <Text tone="tertiary" weight="semibold">
             {summary.archivedCount}
           </Text>{' '}
-          <Text tone="secondary">{t('items.summary.archived')}</Text>
+          <Text tone="secondary">
+            {t({ key: 'items.summary.archived' })}
+          </Text>
         </span>
       </Text>
     </GlassCard>

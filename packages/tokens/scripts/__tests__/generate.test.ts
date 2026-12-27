@@ -27,19 +27,24 @@ afterAll(() => {
   scratchDirs.forEach((dir) => rmSync(dir, { recursive: true }))
 })
 
-const kebab = (key: string) =>
+const kebab = ({ key }: { key: string }) =>
   key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
-type LeafType = [string[], string]
-
-const leaves = (value: unknown, path: string[] = []): LeafType[] =>
+const leaves = ({
+  path = [],
+  value
+}: {
+  path?: string[]
+  value: unknown
+}): [string[], string][] =>
   value !== null && typeof value === 'object'
     ? Object.entries(value).flatMap(([key, child]) =>
-        leaves(child, [...path, key])
+        leaves({ path: [...path, key], value: child })
       )
     : [[path, String(value)]]
 
-const nameOf = (path: string[]) => path.map(kebab).join('-')
+const nameOf = ({ path }: { path: string[] }) =>
+  path.map((key) => kebab({ key })).join('-')
 
 const contentOf = ({
   outputs,
@@ -49,7 +54,7 @@ const contentOf = ({
   path: string
 }) => outputs.find((output) => output.path === path)?.content ?? ''
 
-const webTheme = (source: typeof tokens = tokens) =>
+const webTheme = ({ source = tokens }: { source?: typeof tokens } = {}) =>
   contentOf({
     outputs: renderOutputs({ tokens: source }),
     path: OUTPUTS.webTheme
@@ -60,40 +65,46 @@ const blockBody = ({ css, opener }: { css: string; opener: string }) => {
   const start = css.indexOf(opener)
   if (start === -1) return ''
   const open = css.indexOf('{', start)
-  let depth = 0
-  for (let i = open; i < css.length; i += 1) {
-    if (css[i] === '{') depth += 1
-    if (css[i] === '}') depth -= 1
-    if (depth === 0) return css.slice(open + 1, i)
-  }
-  return ''
+  const depth = { current: 0 }
+  const end = [...Array(css.length - open).keys()]
+    .map((offset) => open + offset)
+    .find((index) => {
+      if (css[index] === '{') depth.current += 1
+      if (css[index] === '}') depth.current -= 1
+      return depth.current === 0
+    })
+  return end === undefined ? '' : css.slice(open + 1, end)
 }
 
-const declarations = (body: string) =>
+const declarations = ({ body }: { body: string }) =>
   Object.fromEntries(
     [...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
       ([, name, value]) => [name, value.trim()]
     )
   )
 
-const blocks = (css: string) => ({
-  dark: declarations(
-    blockBody({ css, opener: ":root,\n[data-theme='dark'] {" })
-  ),
-  inline: declarations(blockBody({ css, opener: '@theme inline {' })),
-  light: declarations(
-    blockBody({ css, opener: "[data-theme='light'] {" })
-  ),
-  theme: declarations(blockBody({ css, opener: '@theme {' }))
+const blocks = ({ css }: { css: string }) => ({
+  dark: declarations({
+    body: blockBody({ css, opener: ":root,\n[data-theme='dark'] {" })
+  }),
+  inline: declarations({
+    body: blockBody({ css, opener: '@theme inline {' })
+  }),
+  light: declarations({
+    body: blockBody({ css, opener: "[data-theme='light'] {" })
+  }),
+  theme: declarations({ body: blockBody({ css, opener: '@theme {' }) })
 })
 
-const isShared = (path: string[]) =>
-  path.length === 1 && Object.hasOwn(tokens.sharedColors, path[0])
+const isShared = ({ path }: { path: string[] }) =>
+  path.length === 1 && Object.hasOwn(tokens.SHARED_COLORS, path[0])
 
-const themedLeaves = (theme: keyof typeof tokens.themes) =>
-  leaves(tokens.themes[theme]).filter(([path]) => !isShared(path))
+const themedLeaves = ({ theme }: { theme: keyof typeof tokens.THEMES }) =>
+  leaves({ value: tokens.THEMES[theme] }).filter(
+    ([path]) => !isShared({ path })
+  )
 
-const runGenerator = (packageDir: string) =>
+const runGenerator = ({ packageDir }: { packageDir: string }) =>
   spawnSync(process.execPath, [GENERATOR, '--package-dir', packageDir], {
     encoding: 'utf8'
   })
@@ -105,7 +116,7 @@ describe('token generator', () => {
     mkdirSync(join(packageDir, 'src'))
     copyFileSync(join(PACKAGE_DIR, SOURCE), join(packageDir, SOURCE))
 
-    const first = runGenerator(packageDir)
+    const first = runGenerator({ packageDir })
     expect(first.status, first.stderr).toBe(0)
     expect(first.stdout).toContain('4 written')
 
@@ -125,7 +136,7 @@ describe('token generator', () => {
       return { file, modified: statSync(file).mtimeMs }
     })
 
-    const second = runGenerator(packageDir)
+    const second = runGenerator({ packageDir })
     expect(second.status, second.stderr).toBe(0)
     expect(second.stdout).toContain('0 written')
     written.forEach(({ file, modified }) => {
@@ -136,12 +147,14 @@ describe('token generator', () => {
   test('a token added to the source reaches every output that carries its group', () => {
     const source = {
       ...tokens,
-      spacing: { ...tokens.spacing, '4xl': 40 }
+      SPACING: { ...tokens.SPACING, '4xl': 40 }
     } as unknown as typeof tokens
     const outputs = renderOutputs({ tokens: source })
     const shipped = renderOutputs({ tokens })
 
-    expect(blocks(webTheme(source)).inline['spacing-4xl']).toBe('40px')
+    expect(
+      blocks({ css: webTheme({ source }) }).inline['spacing-4xl']
+    ).toBe('40px')
     expect(
       contentOf({ outputs, path: OUTPUTS.nativewindPreset })
     ).toContain("'4xl': '40px'")
@@ -154,31 +167,31 @@ describe('token generator', () => {
   })
 
   test('declares every themed colour in both theme blocks and maps it in @theme', () => {
-    const { dark, light, theme } = blocks(webTheme())
-    const darkLeaves = themedLeaves('dark')
+    const { dark, light, theme } = blocks({ css: webTheme() })
+    const darkLeaves = themedLeaves({ theme: 'dark' })
 
     expect(Object.keys(dark).sort()).toEqual(
-      darkLeaves.map(([path]) => `c-${nameOf(path)}`).sort()
+      darkLeaves.map(([path]) => `c-${nameOf({ path })}`).sort()
     )
     darkLeaves.forEach(([path, value]) => {
-      expect(dark[`c-${nameOf(path)}`]).toBe(value)
-      expect(theme[`color-${nameOf(path)}`]).toBe(
-        `var(--c-${nameOf(path)})`
+      expect(dark[`c-${nameOf({ path })}`]).toBe(value)
+      expect(theme[`color-${nameOf({ path })}`]).toBe(
+        `var(--c-${nameOf({ path })})`
       )
     })
     expect(Object.keys(light).sort()).toEqual(Object.keys(dark).sort())
-    themedLeaves('light').forEach(([path, value]) => {
-      expect(light[`c-${nameOf(path)}`]).toBe(value)
+    themedLeaves({ theme: 'light' }).forEach(([path, value]) => {
+      expect(light[`c-${nameOf({ path })}`]).toBe(value)
     })
   })
 
   test('writes every shared colour once, as a literal in @theme', () => {
-    const { dark, light, theme } = blocks(webTheme())
+    const { dark, light, theme } = blocks({ css: webTheme() })
 
-    Object.entries(tokens.sharedColors).forEach(([key, value]) => {
-      expect(theme[`color-${kebab(key)}`]).toBe(value)
-      expect(dark).not.toHaveProperty(`c-${kebab(key)}`)
-      expect(light).not.toHaveProperty(`c-${kebab(key)}`)
+    Object.entries(tokens.SHARED_COLORS).forEach(([key, value]) => {
+      expect(theme[`color-${kebab({ key })}`]).toBe(value)
+      expect(dark).not.toHaveProperty(`c-${kebab({ key })}`)
+      expect(light).not.toHaveProperty(`c-${kebab({ key })}`)
     })
   })
 
@@ -188,44 +201,47 @@ describe('token generator', () => {
       prefix,
       values
     }: {
-      format: (value: number) => string
+      format: ({ value }: { value: number }) => string
       prefix: string
       values: Record<string, number>
     }) =>
       Object.entries(values).map(([key, value]) => [
-        `${prefix}-${kebab(key)}`,
-        format(value)
+        `${prefix}-${kebab({ key })}`,
+        format({ value })
       ])
-    const px = (value: number) => `${value}px`
-    const rem = (value: number) => `${value}rem`
+    const px = ({ value }: { value: number }) => `${value}px`
+    const rem = ({ value }: { value: number }) => `${value}rem`
 
-    expect(blocks(webTheme()).inline).toEqual(
+    expect(blocks({ css: webTheme() }).inline).toEqual(
       Object.fromEntries([
         ...scale({
           format: px,
           prefix: 'spacing',
-          values: tokens.spacing
+          values: tokens.SPACING
         }),
-        ...scale({ format: px, prefix: 'spacing', values: tokens.inset }),
+        ...scale({ format: px, prefix: 'spacing', values: tokens.INSET }),
         ...scale({
           format: rem,
           prefix: 'container',
-          values: tokens.layoutWidth
+          values: tokens.LAYOUT_WIDTH
         }),
-        ...scale({ format: px, prefix: 'radius', values: tokens.radius }),
-        ...Object.entries(tokens.fontSize).flatMap(
+        ...scale({ format: px, prefix: 'radius', values: tokens.RADIUS }),
+        ...Object.entries(tokens.FONT_SIZE).flatMap(
           ([key, { lineHeight, size }]) => [
-            [`text-${kebab(key)}`, px(size)],
-            [`text-${kebab(key)}--line-height`, px(lineHeight)]
+            [`text-${kebab({ key })}`, px({ value: size })],
+            [
+              `text-${kebab({ key })}--line-height`,
+              px({ value: lineHeight })
+            ]
           ]
         ),
-        ...scale({ format: px, prefix: 'text', values: tokens.glyphSize })
+        ...scale({ format: px, prefix: 'text', values: tokens.GLYPH_SIZE })
       ])
     )
   })
 
   test('writes each font stack with its loader variable and fallback, and the shimmer motion', () => {
-    const { theme } = blocks(webTheme())
+    const { theme } = blocks({ css: webTheme() })
 
     expect(theme['font-body']).toBe('var(--font-inter), Inter, sans-serif')
     expect(theme['font-display']).toBe(
@@ -236,10 +252,10 @@ describe('token generator', () => {
   })
 
   test('writes every shadow in @theme', () => {
-    const { theme } = blocks(webTheme())
+    const { theme } = blocks({ css: webTheme() })
 
-    Object.entries(tokens.shadows).forEach(([key, value]) => {
-      expect(theme[`shadow-${kebab(key)}`]).toBe(value)
+    Object.entries(tokens.SHADOWS).forEach(([key, value]) => {
+      expect(theme[`shadow-${kebab({ key })}`]).toBe(value)
     })
   })
 })

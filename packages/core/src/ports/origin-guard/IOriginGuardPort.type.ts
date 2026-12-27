@@ -1,7 +1,11 @@
 import type { OriginGuardReasonType } from '#src/ports/origin-guard/originGuardReason.type'
 
+export interface IGetHeaderParams {
+  name: string
+}
+
 export interface IHeaderReader {
-  get(name: string): string | null
+  get(params: IGetHeaderParams): string | null
 }
 
 export interface IAssertTrustedOriginParams {

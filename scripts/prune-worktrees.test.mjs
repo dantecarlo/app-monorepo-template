@@ -1369,7 +1369,7 @@ test("the worktree the command runs in survives the post-merge hook the main che
   )
 })
 
-for (const flag of ['--skip-worktree', '--assume-unchanged']) {
+;['--skip-worktree', '--assume-unchanged'].forEach((flag) => {
   test(`a local edit hidden by ${flag} keeps its worktree`, () => {
     const { main, paths } = mergedWorktrees({
       branches: ['feat/hidden'],
@@ -1393,7 +1393,7 @@ for (const flag of ['--skip-worktree', '--assume-unchanged']) {
       run.stdout
     )
   })
-}
+})
 
 // A remote that accepts the connection and never answers: the system
 // completes the handshake while the test waits on the command, and git waits
@@ -1479,60 +1479,64 @@ const isRunning = ({ pid }) => {
   }
 }
 
-test(
-  'on Windows a fetch stopped at its bound ends the processes git started',
-  {
-    skip:
-      process.platform !== 'win32' &&
-      "on POSIX the bound stops git alone; CI's windows-process-trees job runs this"
-  },
-  async () => {
-    const { main, paths } = mergedWorktrees({
-      branches: ['feat/stalled-ssh'],
-      hook: false
+// Polls every POLL_MS until the process has ended, for ENDED_WITHIN_MS at most.
+const endedWithin = async ({ pid, waited = 0 }) => {
+  if (!isRunning({ pid })) return true
+  if (waited >= ENDED_WITHIN_MS) return false
+  await new Promise((done) => setTimeout(done, POLL_MS))
+  return endedWithin({ pid, waited: waited + POLL_MS })
+}
+
+// On POSIX the bound stops git alone, so the ssh command still runs once the
+// pruner has returned; `finally` ends it.
+test('a fetch stopped at its bound ends the processes git started on Windows, and git alone on POSIX', async () => {
+  const isWindows = process.platform === 'win32'
+  const { main, paths } = mergedWorktrees({
+    branches: ['feat/stalled-ssh'],
+    hook: false
+  })
+  const scratch = scratchRoot({ prefix: 'prune-ssh-' })
+  const stall = join(scratch, 'stalled-ssh.cjs')
+  const pidFile = join(scratch, 'ssh.pid')
+  writeFileSync(stall, STALLED_SSH_SOURCE)
+  git({
+    args: [
+      'config',
+      'core.sshCommand',
+      [process.execPath, stall, pidFile]
+        .map((path) => `"${forward({ path })}"`)
+        .join(' ')
+    ],
+    cwd: main
+  })
+  git({ args: ['config', 'ssh.variant', 'simple'], cwd: main })
+  git({
+    args: ['remote', 'set-url', 'origin', `ssh://${LOOPBACK}/origin.git`],
+    cwd: main
+  })
+  const ssh = { pid: undefined }
+  try {
+    const run = spawnSync(process.execPath, [SCRIPT, '--quiet'], {
+      cwd: main,
+      encoding: 'utf8',
+      env: { ...gitFreeEnv(), [FETCH_SECONDS_VARIABLE]: SSH_BOUND_SECONDS },
+      timeout: STALL_GUARD_MS
     })
-    const scratch = scratchRoot({ prefix: 'prune-ssh-' })
-    const stall = join(scratch, 'stalled-ssh.cjs')
-    const pidFile = join(scratch, 'ssh.pid')
-    writeFileSync(stall, STALLED_SSH_SOURCE)
-    const quoted = (path) => `"${forward({ path })}"`
-    git({
-      args: [
-        'config',
-        'core.sshCommand',
-        [process.execPath, stall, pidFile].map(quoted).join(' ')
-      ],
-      cwd: main
-    })
-    git({ args: ['config', 'ssh.variant', 'simple'], cwd: main })
-    git({
-      args: ['remote', 'set-url', 'origin', `ssh://${LOOPBACK}/origin.git`],
-      cwd: main
-    })
-    let pid
-    try {
-      const run = spawnSync(process.execPath, [SCRIPT, '--quiet'], {
-        cwd: main,
-        encoding: 'utf8',
-        env: { ...gitFreeEnv(), [FETCH_SECONDS_VARIABLE]: SSH_BOUND_SECONDS },
-        timeout: STALL_GUARD_MS
-      })
-      assert.ok(existsSync(pidFile), `the ssh command never started: ${run.stderr}`)
-      pid = Number(readFileSync(pidFile, 'utf8'))
-      assert.equal(run.status, EXIT_OK, `${run.error ?? ''} ${run.stderr}`)
-      assert.match(run.stdout, /skipped: git fetch --prune origin did not finish/u)
-      assert.ok(existsSync(paths['feat/stalled-ssh']))
-      let waited = 0
-      while (isRunning({ pid }) && waited < ENDED_WITHIN_MS) {
-        await new Promise((done) => setTimeout(done, POLL_MS))
-        waited += POLL_MS
-      }
-      assert.equal(isRunning({ pid }), false, `ssh command ${pid} still runs`)
-    } finally {
-      if (pid !== undefined && isRunning({ pid })) process.kill(pid)
+    assert.ok(existsSync(pidFile), `the ssh command never started: ${run.stderr}`)
+    ssh.pid = Number(readFileSync(pidFile, 'utf8'))
+    assert.equal(run.status, EXIT_OK, `${run.error ?? ''} ${run.stderr}`)
+    assert.match(run.stdout, /skipped: git fetch --prune origin did not finish/u)
+    assert.ok(existsSync(paths['feat/stalled-ssh']))
+    const sshEnded = isWindows
+      ? await endedWithin({ pid: ssh.pid })
+      : !isRunning({ pid: ssh.pid })
+    assert.equal(sshEnded, isWindows, `the ssh command is ${ssh.pid}`)
+  } finally {
+    if (ssh.pid !== undefined && isRunning({ pid: ssh.pid })) {
+      process.kill(ssh.pid)
     }
   }
-)
+})
 
 test('a fetch that fails with nothing on stderr names its error or its exit code, never undefined', () => {
   const args = ['fetch', '--quiet', '--prune', 'origin']
@@ -1562,7 +1566,7 @@ test('the fetch is bound to 30 s unless PRUNE_WORKTREES_FETCH_SECONDS names anot
   )
 })
 
-for (const value of ['', '0', '-1', 'soon', 'Infinity']) {
+;['', '0', '-1', 'soon', 'Infinity'].forEach((value) => {
   test(`PRUNE_WORKTREES_FETCH_SECONDS="${value}" throws, naming the variable and the value`, () => {
     assert.throws(
       () => fetchSecondsFrom({ env: { [FETCH_SECONDS_VARIABLE]: value } }),
@@ -1571,12 +1575,12 @@ for (const value of ['', '0', '-1', 'soon', 'Infinity']) {
         error.message.includes(`"${value}"`)
     )
   })
-}
+})
 
 // Node takes a timeout in whole milliseconds only; a bound that is not one
 // is rounded up, so the run either fetches or skips, and git never reads
 // as failed.
-for (const value of ['0.0001', '1.0005']) {
+;['0.0001', '1.0005'].forEach((value) => {
   test(`PRUNE_WORKTREES_FETCH_SECONDS="${value}" bounds the fetch in whole milliseconds, rounded up`, () => {
     const { run } = behindMain({
       args: ['--dry-run'],
@@ -1586,7 +1590,7 @@ for (const value of ['0.0001', '1.0005']) {
     assert.equal(run.stderr, '')
     assert.doesNotMatch(run.stdout, /out of range/u)
   })
-}
+})
 
 // A worktree judged clean that is given an ignored file nothing rebuilds
 // before its turn comes, as one written while the pruner removes the
@@ -1904,7 +1908,7 @@ test('a fast-forward that changes pnpm-lock.yaml runs pnpm install', () => {
 })
 
 test('an install that rewrites pnpm-lock.yaml says so in one line, under --quiet too, and the run exits 0', () => {
-  for (const args of [[], ['--quiet']]) {
+  ;[[], ['--quiet']].forEach((args) => {
     const pnpm = fakePnpm({ rewrite: REWRITTEN_LOCK })
     const { head, main, run, tip } = behindMain({
       args,
@@ -1925,7 +1929,7 @@ test('an install that rewrites pnpm-lock.yaml says so in one line, under --quiet
       [rewroteLine({ main })]
     )
     assert.match(lines.at(-1), /: removed 0, kept 1; by reason: /u)
-  }
+  })
 })
 
 test('an install that fails or outlasts PRUNE_WORKTREES_INSTALL_SECONDS names the command to run, and the run exits 0', () => {
@@ -2031,7 +2035,7 @@ test('a fast-forward that leaves pnpm-lock.yaml as it was installs nothing and p
 
 test('an invalid PRUNE_WORKTREES_INSTALL_SECONDS is read only when an install is due', () => {
   const pnpm = fakePnpm()
-  for (const value of ['0', 'ten', '']) {
+  ;['0', 'ten', ''].forEach((value) => {
     const { head, main, run, tip } = behindMain({
       env: { ...pnpm.env, [INSTALL_SECONDS_VARIABLE]: value }
     })
@@ -2044,7 +2048,7 @@ test('an invalid PRUNE_WORKTREES_INSTALL_SECONDS is read only when an install is
         `by 1 commit to origin/${MAIN}`,
       `prune-worktrees: removed 0, kept 1; by reason: ${REASON.MAIN} 1`
     ])
-  }
+  })
   const due = behindMain({
     args: ['--quiet'],
     env: { ...pnpm.env, [INSTALL_SECONDS_VARIABLE]: '0' },
@@ -2136,6 +2140,7 @@ test('a leftover delete that fails partway is tried again until the directory go
   const { done, leftover } = leftoverTree({ prefix: 'prune-retry-' })
   const tries = { count: 0 }
   const waits = []
+  /** @type {import('node:fs')} */
   const fs = {
     rmSync: (path, options) => {
       tries.count += 1
@@ -2210,21 +2215,21 @@ const restoreMode = ({ dir }) => {
 // returns.
 const holdDirectory = async ({ dir }) => {
   const state = { released: false }
-  const once1 = (release) => () => {
+  const once1 = ({ release }) => () => {
     if (state.released) return
     state.released = true
     release()
   }
   if (process.platform !== 'win32') {
     chmodSync(dir, READ_ONLY_DIR)
-    return { release: once1(() => restoreMode({ dir })) }
+    return { release: once1({ release: () => restoreMode({ dir }) }) }
   }
   const holder = spawn(process.execPath, ['-e', HOLDER_SCRIPT], {
     cwd: dir,
     stdio: ['ignore', 'pipe', 'ignore']
   })
   await once(holder.stdout, 'data')
-  return { release: once1(() => holder.kill()) }
+  return { release: once1({ release: () => holder.kill() }) }
 }
 
 // A repository on main and its merged worktree `feat/held`, clean, whose
@@ -2565,13 +2570,13 @@ test('--finish-orphans is read', () => {
 // inside an orphan folder, not the folder's own time.
 const ageTree = ({ minutes, path }) => {
   const then = Date.now() / 1000 - minutes * SECONDS_PER_MINUTE
-  const visit = (entry) => {
+  const visit = ({ entry }) => {
     if (lstatSync(entry).isDirectory()) {
-      readdirSync(entry).forEach((child) => visit(join(entry, child)))
+      readdirSync(entry).forEach((child) => visit({ entry: join(entry, child) }))
     }
     utimesSync(entry, then, then)
   }
-  visit(path)
+  visit({ entry: path })
 }
 
 // The folder a worktree's removal that ended partway leaves: no `.git`, one

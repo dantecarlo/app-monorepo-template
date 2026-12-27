@@ -16,19 +16,19 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { hostWith, NESTED } from './approvals.fixtures.mjs'
-import { AGENT_CONTEXT, HOST, POLICY, REPO } from './decide.fixtures.mjs'
+import { AGENT_CONTEXT, POLICY, REPO, testHost } from './decide.fixtures.mjs'
 import { decide } from './decide.mjs'
 
 const BYPASS = 'bypassPermissions'
 const SKILL = '.claude\\skills\\sdd\\SKILL.md'
 const NOTHING = '—'
-const AT_HOME = { ...HOST, homeDir: 'C:\\Users\\me' }
+const atHome = { ...testHost, homeDir: 'C:\\Users\\me' }
 
 const verdictOf = ({
   agent,
   command,
   filePath,
-  host = HOST,
+  host = testHost,
   mode = BYPASS,
   tool = 'Edit'
 }) =>
@@ -50,17 +50,17 @@ const verdictOf = ({
     policy: POLICY
   })
 
-const decisionOf = (input) => verdictOf(input)?.decision ?? NOTHING
+const decisionOf = ({ ...input }) => verdictOf(input)?.decision ?? NOTHING
 
 test('Given bypass mode, when the main session edits a rule file in a .claude folder, then the guard refuses and names the route that prompts', () => {
-  for (const tool of ['Edit', 'Write', 'NotebookEdit']) {
+  ;['Edit', 'Write', 'NotebookEdit'].forEach((tool) => {
     const found = verdictOf({ filePath: SKILL, tool })
     assert.equal(found?.decision, 'deny', tool)
     assert.match(found.reason, /\.claude\/skills\/\*\*/u)
     assert.match(found.reason, /bypassPermissions/u)
     assert.match(found.reason, /a Bash command/u)
     assert.match(found.reason, /a session outside bypass mode/u)
-  }
+  })
   assert.equal(
     decisionOf({ agent: 'sdd-steward', filePath: SKILL }),
     'deny'
@@ -71,7 +71,7 @@ test('Given bypass mode, when the main session edits the user-level settings, th
   assert.equal(
     decisionOf({
       filePath: 'C:\\Users\\me\\.claude\\settings.json',
-      host: AT_HOME
+      host: atHome
     }),
     'deny'
   )
@@ -98,7 +98,7 @@ test('Given bypass mode, when the main session edits a rule file of a worktree u
 })
 
 test('Given any mode but bypass, when the main session edits a rule file in a .claude folder, then the guard asks', () => {
-  for (const mode of [
+  ;[
     'default',
     'plan',
     'acceptEdits',
@@ -106,9 +106,9 @@ test('Given any mode but bypass, when the main session edits a rule file in a .c
     'dontAsk',
     'a mode no runtime sends',
     null
-  ]) {
+  ].forEach((mode) => {
     assert.equal(decisionOf({ filePath: SKILL, mode }), 'ask', mode)
-  }
+  })
 })
 
 test('Given bypass mode, when the main session writes a file in .claude no rule names, then the guard says nothing', () => {

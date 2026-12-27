@@ -2,7 +2,7 @@ import { AppError } from '@app/core'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 import {
   createQueryWrapper,
   createTestQueryClient
@@ -20,21 +20,21 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   useAppTranslator: () => ({
     has: (key: string) => key in TRANSLATED,
     locale: 'en',
-    t: (key: string) => TRANSLATED[key] ?? key
+    t: ({ key }: { key: string }) => TRANSLATED[key] ?? key
   })
 }))
 
 import { useAppMutation } from '@/lib/query/useAppMutation.hook'
 
-const SAVE_KEY = toQueryKey({
+const saveKey = toQueryKey({
   segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.DETAIL]
 })
-const ITEMS_KEY = toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] })
-const ITEMS_LIST_KEY = toQueryKey({
+const itemsKey = toQueryKey({ segments: [QueryKeySegmentEnum.ITEMS] })
+const itemsListKey = toQueryKey({
   params: { limit: 1, search: '' },
   segments: [QueryKeySegmentEnum.ITEMS, QueryKeySegmentEnum.LIST]
 })
-const OTHER_KEY = toQueryKey({
+const otherKey = toQueryKey({
   params: { id: 'other' },
   segments: [QueryKeySegmentEnum.DETAIL]
 })
@@ -48,7 +48,7 @@ describe('useAppMutation', () => {
     const { result } = renderHook(
       () =>
         useAppMutation({
-          key: SAVE_KEY,
+          key: saveKey,
           mutation: async () => 'ok',
           successMessage: 'Saved!'
         }),
@@ -68,7 +68,7 @@ describe('useAppMutation', () => {
       () =>
         useAppMutation({
           errorMessage: 'Save failed',
-          key: SAVE_KEY,
+          key: saveKey,
           mutation: async (): Promise<string> => {
             throw new Error('boom')
           }
@@ -88,7 +88,7 @@ describe('useAppMutation', () => {
     const { result } = renderHook(
       () =>
         useAppMutation({
-          key: SAVE_KEY,
+          key: saveKey,
           mutation: async (): Promise<string> => {
             throw new AppError({
               code: 'ITEMS_SAVE_FAILED',
@@ -113,7 +113,7 @@ describe('useAppMutation', () => {
     const { result } = renderHook(
       () =>
         useAppMutation({
-          key: SAVE_KEY,
+          key: saveKey,
           mutation: async () => 'ok',
           onSuccess
         }),
@@ -128,7 +128,7 @@ describe('useAppMutation', () => {
 
   test("returns only the fields of the app's own mutation result", async () => {
     const { result } = renderHook(
-      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
+      () => useAppMutation({ key: saveKey, mutation: async () => 'ok' }),
       { wrapper: createQueryWrapper() }
     )
 
@@ -162,7 +162,7 @@ describe('useAppMutation', () => {
     const { result } = renderHook(
       () =>
         useAppMutation({
-          key: SAVE_KEY,
+          key: saveKey,
           mutation: async ({ fail }: { fail: boolean }) => {
             if (fail) throw failure
             return 'ok'
@@ -200,7 +200,7 @@ describe('useAppMutation', () => {
           }) => ({
             userId: dto.userId
           }),
-          key: SAVE_KEY,
+          key: saveKey,
           mutation: async () => ({ secret: 'token', userId: 'usr_1' }),
           onSuccess
         }),
@@ -229,7 +229,7 @@ describe('useAppMutation options and result', () => {
     })
     const { result } = renderHook(
       () =>
-        useAppMutation({ key: SAVE_KEY, mutation, onMutate, onSettled }),
+        useAppMutation({ key: saveKey, mutation, onMutate, onSettled }),
       { wrapper: createQueryWrapper() }
     )
 
@@ -260,7 +260,7 @@ describe('useAppMutation options and result', () => {
   test('caches the mutation under its key', async () => {
     const client = createTestQueryClient()
     const { result } = renderHook(
-      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
+      () => useAppMutation({ key: saveKey, mutation: async () => 'ok' }),
       { wrapper: createQueryWrapper({ client }) }
     )
 
@@ -268,14 +268,14 @@ describe('useAppMutation options and result', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
     expect(
-      client.getMutationCache().find({ mutationKey: SAVE_KEY })
+      client.getMutationCache().find({ mutationKey: saveKey })
     ).toBeDefined()
   })
 
   test('runs the onSettled of one mutate call once that call settles', async () => {
     const onSettled = vi.fn()
     const { result } = renderHook(
-      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
+      () => useAppMutation({ key: saveKey, mutation: async () => 'ok' }),
       { wrapper: createQueryWrapper() }
     )
 
@@ -292,7 +292,7 @@ describe('useAppMutation options and result', () => {
     const { result } = renderHook(
       () =>
         useAppMutation({
-          key: SAVE_KEY,
+          key: saveKey,
           mutation: () =>
             new Promise<string>((resolve) => {
               settled.resolve = resolve
@@ -317,7 +317,7 @@ describe('useAppMutation options and result', () => {
 
   test('reset clears the outcome of the last run', async () => {
     const { result } = renderHook(
-      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
+      () => useAppMutation({ key: saveKey, mutation: async () => 'ok' }),
       { wrapper: createQueryWrapper() }
     )
     act(() => result.current.mutate(undefined))
@@ -332,7 +332,7 @@ describe('useAppMutation options and result', () => {
 
   test('keeps the same result object across a rerender while its fields are unchanged', () => {
     const { rerender, result } = renderHook(
-      () => useAppMutation({ key: SAVE_KEY, mutation: async () => 'ok' }),
+      () => useAppMutation({ key: saveKey, mutation: async () => 'ok' }),
       { wrapper: createQueryWrapper() }
     )
     const first = result.current
@@ -344,15 +344,15 @@ describe('useAppMutation options and result', () => {
 
   test('refreshes every key it invalidates once it succeeds, and none on failure', async () => {
     const client = createTestQueryClient()
-    client.setQueryData(ITEMS_LIST_KEY, ['item'])
-    client.setQueryData(OTHER_KEY, 'other')
+    client.setQueryData(itemsListKey, ['item'])
+    client.setQueryData(otherKey, 'other')
     const isStale = ({ key }: { key: readonly unknown[] }) =>
       client.getQueryCache().find({ queryKey: key })?.state.isInvalidated
     const { result } = renderHook(
       () =>
         useAppMutation({
-          invalidates: [ITEMS_KEY],
-          key: SAVE_KEY,
+          invalidates: [itemsKey],
+          key: saveKey,
           mutation: async ({ fail }: { fail: boolean }) => {
             if (fail) throw new Error('refused')
             return 'ok'
@@ -363,11 +363,11 @@ describe('useAppMutation options and result', () => {
 
     act(() => result.current.mutate({ fail: true }))
     await waitFor(() => expect(result.current.isError).toBe(true))
-    expect(isStale({ key: ITEMS_LIST_KEY })).toBe(false)
+    expect(isStale({ key: itemsListKey })).toBe(false)
 
     act(() => result.current.mutate({ fail: false }))
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(isStale({ key: ITEMS_LIST_KEY })).toBe(true)
-    expect(isStale({ key: OTHER_KEY })).toBe(false)
+    expect(isStale({ key: itemsListKey })).toBe(true)
+    expect(isStale({ key: otherKey })).toBe(false)
   })
 })

@@ -1,7 +1,7 @@
 # Mobile architecture — Expo (fractal, screen-centric)
 
 > **Governs:** `apps/mobile/src/lib`, `apps/mobile/src/services`, `apps/mobile/src/stores`, `apps/mobile/src/components/ui`
-> **Verified against the code:** 2026-12-07 at `8b3c2be3`
+> **Verified against the code:** 2026-12-19 at `decc8792`
 
 > Companion docs: [shared.md](shared.md) (monorepo + what's shared vs per-app) and
 > [web.md](web.md) (Next.js). Binding code rules: [../code-standards.md](../code-standards.md).
@@ -31,17 +31,17 @@ while it differs. What each layer may import: the matrix of [shared.md § 2](sha
 ```text
 └── src/
     ├── app/  # routes only; each renders one screen (Next App Router, Expo Router)
-    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router
-    │   └── ui/  # the look and the kit: presentational blocks
+    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router; one helper per block, <Name>.helper.ts
+    │   └── ui/  # the look and the kit: presentational blocks; one helper per block, <Name>.helper.ts
     ├── constants/  # constants two or more screens share; created with the first one
     ├── helpers/  # pure helpers and layout.style.ts
-    ├── hooks/  # hooks two or more screens share
+    ├── hooks/  # hooks two or more screens share; one helper per hook, <useName>.helper.ts
     ├── lib/  # one wrapper per vendor or framework concern; its vendor provider stays here
-    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary
-    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only
-    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006)
+    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary; one helper per block, <Name>.helper.ts
+    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only; one helper per block, <Name>.helper.ts
+    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006); one helper per block, <name>Source.helper.ts
     ├── stores/  # app state slices, each through createAppStore
-    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004)
+    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004); one helper per block, <Name>.helper.ts
     ├── test/  # setup, test helpers, MSW and native-module mocks
     └── validation/  # zod schemas two or more screens share
 ```
@@ -88,8 +88,9 @@ A route test sits in the `__tests__/` of its route's folder and is named after i
 default `resolver.blockList` keeps `__tests__/` out of the bundle
 ([code-standards § 9](../code-standards.md)).
 
-A shared `src/constants/` folder is created on first use: its first file, `constants/toast.type.ts`,
-holds the toast the store queues, a mutation raises and `ui/Toast` draws.
+`src/constants/` holds what two or more layers share: the state types of the auth, toast and ui
+stores (`auth.type.ts`, `toast.type.ts`, `ui.type.ts`), the toast the store queues, a mutation
+raises and `ui/Toast` draws among them, and how long a toast stays (`toast.constant.ts`).
 
 ## 3. The decision rule (shared vs specific)
 
@@ -138,8 +139,8 @@ loaded the faces `APP_FONTS` names (or one failed to load) and hidden the splash
 in `AppSafeAreaProvider`. Only those files import `expo-splash-screen`, the font packages and, with
 `ui/Screen`, `react-native-safe-area-context`, so the route's test mocks `@/lib/bootstrap/*`,
 never a vendor. The auth provider receives `authGateway` of `src/lib/auth/authGateway.adapter.ts`:
-the gateway of the backend capability the project keeps, which that capability lists there in its
-region, or a no-op gateway with no session; the route's test mocks that module.
+the gateway of the backend capability the project keeps, which that capability lists in its region
+of that file, or a no-op gateway with no session; the route's test mocks that module.
 
 <!-- region supabase -->
 
@@ -189,7 +190,7 @@ control, the busy labels of `Button`, `LoadingSkeleton` and the async boundary);
 returns data, never a sentence, so the items adapter gives an item's age as a unit and a count,
 which the item card words through `items.age`. A block reads its copy through
 `useAppTranslator()` of `src/lib/i18n/useAppTranslator.hook.ts`, the `IAppTranslator` of
-`@app/i18n` the web gives too, with full keys (`t('items.dashboard.title')`); only
+`@app/i18n` the web gives too, with full keys (`t({ key: 'items.dashboard.title' })`); only
 `src/lib/i18n/` imports react-i18next, i18next, its ICU plugin, the plural rules polyfill and
 expo-localization, and the language setter is `setLanguage` of `src/lib/i18n/i18n.config.ts`
 (code-standards § 15). A component test reads that copy through `renderWithI18n` in
@@ -218,7 +219,7 @@ style type, `StatusBarStyleType`, the theme seam `lib/theme/` declares beside
 read.
 
 **Tokens and the light theme.** The light theme reaches the whole app from the root. The root
-layout wraps the routes in a view carrying `themeVars[active]` through NativeWind's `vars()`
+layout wraps the routes in a view carrying `THEME_VARS[active]` through NativeWind's `vars()`
 (`useRootTheme`), so every NativeWind colour class follows the theme: the preset
 (`@app/tokens/tailwind-preset.cjs`, which `tailwind.config.js` loads) writes each themed colour
 as `var(--c-<name>)` and each shared colour as its literal. A StyleSheet that paints a themed
@@ -228,8 +229,8 @@ that reads a colour inline takes the palette from `useThemeTokens`. `applyTheme`
 `src/lib/theme/colorScheme.adapter.ts` applies a theme to the live scheme without storing it; the
 theme config applies the start-up and the chosen theme through it, and a block's or a route's test
 switches the theme through it, never through nativewind. A module-level StyleSheet over
-the static `colors` stays dark, and `createThemedStyles.helper.test.ts` fails on one. `spacing`,
-`radius`, `fontSize` and the shared colours are read from `@app/tokens` directly. A new value goes
+the static `COLORS` stays dark, and `createThemedStyles.helper.test.ts` fails on one. `SPACING`,
+`RADIUS`, `FONT_SIZE` and the shared colours are read from `@app/tokens` directly. A new value goes
 in the token source, then `pnpm --filter @app/tokens generate`; never edit a generated file
 (`pnpm verify:theme-sync`).
 

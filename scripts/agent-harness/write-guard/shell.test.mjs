@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { POLICY } from './decide.fixtures.mjs'
-import { HOST, REPO } from './decide.shell.fixtures.mjs'
+import { shellHost, REPO } from './decide.shell.fixtures.mjs'
 import { ACTOR_KIND } from './policy.mjs'
 import { judgeBash } from './shell.mjs'
 
@@ -32,7 +32,7 @@ const judged = ({ actor = 'main', command, cwd = REPO }) =>
     actor: ACTORS[actor],
     command,
     cwd,
-    host: HOST,
+    host: shellHost,
     policy: POLICY
   })
 
@@ -99,17 +99,17 @@ test('a loop variable is judged item by item, and the loop body persists', () =>
 })
 
 test('a command it cannot parse is one finding naming why', () => {
-  for (const [command, problem, deep] of [
+  ;[
     ['echo "x', /an unterminated quote/, false],
     ['echo $(\\\n(1))', /a line continuation splits/, false],
     [`echo ${'$('.repeat(40)}x${')'.repeat(40)}`, /nested deeper/, true]
-  ]) {
+  ].forEach(([command, problem, deep]) => {
     const finding = judged({ actor: 'readOnly', command })
     assert.equal(finding.kind, 'unreadable')
     assert.equal(finding.level, 'deny')
     assert.match(finding.problem, problem)
     assert.equal(finding.deep, deep)
-  }
+  })
 })
 
 test('a target spelling the guard cannot read throws, for decide to judge', () => {

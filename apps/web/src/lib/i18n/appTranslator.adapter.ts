@@ -31,6 +31,6 @@ export const getAppTranslator = async (): Promise<IAppTranslator> => {
     has: (key: string): key is TranslationKeyType =>
       translate.has(key) && typeof translate.raw(key) === 'string',
     locale,
-    t: translate
+    t: ({ key, params }) => translate(key, params)
   }
 }

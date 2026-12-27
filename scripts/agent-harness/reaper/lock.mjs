@@ -27,25 +27,30 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { removePath } from '@app/tooling/remove-path'
+import {
+  BEING_DELETED,
+  ENCODING,
+  EXISTS,
+  GONE,
+  GUARD_SUFFIX,
+  HELD_AT_MOST_MS,
+  LEADING_PID,
+  NO_SUCH_PROCESS,
+  UNREADABLE_CODES
+} from './lock.constant.mjs'
 
-export const LOCK_PATH = join(tmpdir(), 'atl-process-reaper.lock')
+// The file system a lock lives on, injected by tests.
+const nodeFs = Object.freeze({
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+})
 
-const HELD_AT_MOST_MS = 3_600_000
-const GUARD_SUFFIX = '.guard'
-const ENCODING = 'utf8'
-const EXISTS = 'EEXIST'
-const GONE = 'ENOENT'
-const NO_SUCH_PROCESS = 'ESRCH'
-// On Windows an open of a file another run is deleting fails with EPERM, as
-// that run releases its lock, and so does one whose permissions deny it; on
-// POSIX a denied read fails with EACCES.
-const BEING_DELETED = 'EPERM'
-const DENIED = 'EACCES'
-const UNREADABLE_CODES = new Set([BEING_DELETED, DENIED])
+export const lockPath = join(tmpdir(), 'atl-process-reaper.lock')
+
 // What a read finds in a file that exists and cannot be read.
-const UNREADABLE = Symbol('unreadable')
-const LEADING_PID = /^(\d+)(?:\n|$)/u
-const NODE_FS = Object.freeze({ readFileSync, rmSync, statSync, writeFileSync })
+const unreadable = Symbol('unreadable')
 
 /**
  * Whether the holder the lock `text` names still runs: false only when no
@@ -82,7 +87,7 @@ const readOrNull = ({ fs, path }) => {
     return fs.readFileSync(path, ENCODING)
   } catch (error) {
     if (error.code === GONE) return null
-    if (UNREADABLE_CODES.has(error.code)) return UNREADABLE
+    if (UNREADABLE_CODES.has(error.code)) return unreadable
     throw error
   }
 }
@@ -95,7 +100,7 @@ const isTakeable = ({ fs, holderRunning, now, path, text }) => {
     const age = now() - fs.statSync(path).mtimeMs
     return (
       age > HELD_AT_MOST_MS ||
-      (text !== UNREADABLE && !holderRunning({ text }))
+      (text !== unreadable && !holderRunning({ text }))
     )
   } catch (error) {
     if (error.code === GONE) return true
@@ -162,9 +167,9 @@ const takeOver = ({ fs, holderRunning, now, path, seen, text }) => {
  * injected by tests.
  */
 export const lockHolder = ({
-  fs = NODE_FS,
+  fs = nodeFs,
   now = Date.now,
-  path = LOCK_PATH
+  path = lockPath
 } = {}) => {
   const text = readOrNull({ fs, path })
   const pid =
@@ -190,10 +195,10 @@ export const lockHolder = ({
  * throws. `fs`, `holderRunning`, `now` and `token` are injected by tests.
  */
 export const takeLock = ({
-  fs = NODE_FS,
+  fs = nodeFs,
   holderRunning = holderRuns,
   now = Date.now,
-  path = LOCK_PATH,
+  path = lockPath,
   token = randomUUID
 } = {}) => {
   const text = `${process.pid}\n${token()}\n`

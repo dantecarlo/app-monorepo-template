@@ -22,16 +22,16 @@
 import { expandGlob, GLOB_MODE, hasGlob, patternRule } from './globs.mjs'
 import { cachedClassify, isDeadline } from './paths.mjs'
 import { uncoveredRuleOf } from './target.mjs'
-
-export const MAX_MENTIONS = 256
-
-const SEPARATORS = /[\s'"`;&|<>(){}[\],=]+/u
-const HOME_SPELLINGS =
-  /(?:\$\{HOME\}|\$HOME|\$env:USERPROFILE|\$env:HOME|%USERPROFILE%)(?=[\\/])/giu
-const TILDE = /^~(?=[\\/]|$)/u
-const DRIVE_HEAD = /^[a-zA-Z]:[\\/]/u
-const STREAM_OR_REVISION = ':'
-const UNSET = /[$%]/u
+import {
+  DRIVE_HEAD,
+  HOME_SPELLINGS,
+  MAX_MENTIONS,
+  SEPARATORS,
+  STREAM_OR_REVISION,
+  TILDE,
+  UNSET
+} from './mentions.constant.mjs'
+export { MAX_MENTIONS } from './mentions.constant.mjs'
 
 // The pieces of one word: a `:` splits it, except the one after a drive.
 const piecesOf = ({ word }) => {
@@ -45,8 +45,8 @@ const piecesOf = ({ word }) => {
 const readable = ({ piece }) =>
   piece !== '' && !piece.startsWith('-') && !UNSET.test(piece)
 
-const NUL = String.fromCharCode(0)
-const BACKSLASH = String.fromCharCode(92)
+const nul = String.fromCharCode(0)
+const backslash = String.fromCharCode(92)
 
 const literalRule = ({ cwd, host, piece, policy }) =>
   uncoveredRuleOf({
@@ -59,7 +59,7 @@ const literalRule = ({ cwd, host, piece, policy }) =>
 // A piece with a wildcard is what it matches on the disk, or, when the
 // guard cannot expand it, the rule its pattern could name.
 const globRule = ({ cwd, host, piece, policy }) => {
-  const pattern = piece.replaceAll(BACKSLASH, '/')
+  const pattern = piece.replaceAll(backslash, '/')
   const matches = expandGlob({ cwd, host, pattern })
   if (matches === undefined) {
     return patternRule({
@@ -103,7 +103,7 @@ export const namedRule = ({ cwd, host, policy, text }) => {
   const pieces = [
     ...new Set(
       expanded
-        .replaceAll(NUL, ' ')
+        .replaceAll(nul, ' ')
         .split(SEPARATORS)
         .flatMap((word) => piecesOf({ word }))
         .map((piece) =>
@@ -114,12 +114,15 @@ export const namedRule = ({ cwd, host, policy, text }) => {
         .filter((piece) => readable({ piece }))
     )
   ]
-  let named
-  pieces.slice(0, MAX_MENTIONS).some((piece) => {
+  // The rule one piece names, with the piece; the first piece that names one
+  // wins, and none after it is read.
+  const namedBy = ({ piece }) => {
     const rule = ruleNamed({ cwd, host, piece, policy })
-    if (rule !== undefined) named = { rule, token: piece }
-    return rule !== undefined
-  })
+    return rule === undefined ? undefined : { rule, token: piece }
+  }
+  const named = pieces
+    .slice(0, MAX_MENTIONS)
+    .reduce((found, piece) => found ?? namedBy({ piece }), undefined)
   if (named !== undefined) return named
   return pieces.length > MAX_MENTIONS ? { tooLong: true } : undefined
 }

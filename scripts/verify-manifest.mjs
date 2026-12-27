@@ -25,14 +25,9 @@
 // ---------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { ACTION_VERBS, validateManifest } from './manifest.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-const MANIFEST_PATH = resolve(REPO_ROOT, 'template.manifest.json')
+import { MANIFEST_PATH } from './verify-manifest.constant.mjs'
 
 const readManifest = () => {
   try {
@@ -62,10 +57,10 @@ console.error(
   `\nverify-manifest: FAIL — ${violations.length} violation(s) found:\n`
 )
 
-for (const { detail, owner, rule } of violations) {
+violations.forEach(({ detail, owner, rule }) => {
   console.error(`  [${rule}] ${owner}`)
   console.error(`    ${detail}`)
-}
+})
 
 console.error(
   '\nThe manifest is the deterministic contract behind `pnpm init`. A malformed\n' +

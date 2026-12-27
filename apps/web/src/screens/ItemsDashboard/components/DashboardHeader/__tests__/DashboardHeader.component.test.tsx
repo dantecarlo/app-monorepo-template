@@ -5,7 +5,7 @@ import { DashboardHeader } from '@/screens/ItemsDashboard/components/DashboardHe
 import { withCopy } from '@/test/intl.helper'
 import { render, screen } from '@/test/test.helper'
 
-const messages = {
+const MESSAGES = {
   app: {
     name: 'Acme'
   },
@@ -21,7 +21,7 @@ const messages = {
 describe('DashboardHeader', () => {
   test('renders the wordmark and settings button', () => {
     render(
-      <AppI18nProvider locale="en" messages={withCopy({ copy: messages })}>
+      <AppI18nProvider locale="en" messages={withCopy({ copy: MESSAGES })}>
         <DashboardHeader />
       </AppI18nProvider>
     )

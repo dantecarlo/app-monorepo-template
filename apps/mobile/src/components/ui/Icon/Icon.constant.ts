@@ -1,27 +1,7 @@
+import type { IconNameType } from '@/components/ui/Icon/Icon.type'
+
 export const DEFAULT_ICON_SIZE = 24
 export const STROKE_WIDTH = 2
-
-export type IconNameType =
-  | 'alert-circle'
-  | 'arrow-left'
-  | 'arrow-right'
-  | 'bell'
-  | 'check'
-  | 'chevron-down'
-  | 'chevron-left'
-  | 'chevron-right'
-  | 'clock'
-  | 'close'
-  | 'edit'
-  | 'eye'
-  | 'eye-off'
-  | 'filter'
-  | 'home'
-  | 'info'
-  | 'logout'
-  | 'search'
-  | 'settings'
-  | 'user'
 
 export const ICON_PATHS: Record<IconNameType, string> = {
   'alert-circle':

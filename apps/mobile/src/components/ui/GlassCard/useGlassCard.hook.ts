@@ -1,4 +1,4 @@
-import { ThemeEnum } from '@app/tokens'
+import { THEME } from '@app/tokens'
 
 import type { IUseGlassCardResult } from '@/components/ui/GlassCard/GlassCard.type'
 import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
@@ -14,6 +14,6 @@ export const useGlassCard = (): IUseGlassCardResult => {
   return {
     borderColor: colors.glass.stroke,
     overlayColor: colors.glass.fill,
-    tint: theme === ThemeEnum.LIGHT ? 'light' : 'dark'
+    tint: theme === THEME.LIGHT ? 'light' : 'dark'
   }
 }

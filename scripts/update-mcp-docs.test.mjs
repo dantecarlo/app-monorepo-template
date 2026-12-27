@@ -26,6 +26,8 @@ import { dirname, join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { runSequentially } from '@app/tooling/run-sequentially'
+
 import {
   BLOCK_START,
   MCP_CATALOG_PATH,
@@ -47,8 +49,8 @@ const PASSED = 0
 const DAY_ONE = '2026-11-01'
 const DAY_TWO = '2026-11-15'
 const NOON = 'T12:00:00.000Z'
-const AT_DAY_ONE = Date.parse(`${DAY_ONE}${NOON}`)
-const AT_DAY_TWO = Date.parse(`${DAY_TWO}${NOON}`)
+const atDayOne = Date.parse(`${DAY_ONE}${NOON}`)
+const atDayTwo = Date.parse(`${DAY_TWO}${NOON}`)
 const TWO_DAYS_BEFORE = '2026-11-13T12:00:00.000Z'
 const ONE_HOUR_BEFORE = '2026-11-15T11:00:00.000Z'
 const NEXT_DOC = 'docs/next.md'
@@ -134,7 +136,7 @@ const packageOf = ({ latest, releases }) => {
   }
 }
 
-const EXPO_DAY_ONE = packageOf({
+const expoDayOne = packageOf({
   releases: [
     release({
       entry: EXPO_BIN,
@@ -143,21 +145,21 @@ const EXPO_DAY_ONE = packageOf({
     })
   ]
 })
-const NEXT_0_3_0 = release({
+const next030 = release({
   published: '2026-10-01T10:30:00.000Z',
   version: '0.3.0'
 })
 
 const REGISTRY_DAY_ONE = {
-  'expo-mcp': EXPO_DAY_ONE,
-  'next-devtools-mcp': packageOf({ releases: [NEXT_0_3_0] })
+  'expo-mcp': expoDayOne,
+  'next-devtools-mcp': packageOf({ releases: [next030] })
 }
 
 const REGISTRY_DAY_TWO = {
   ...REGISTRY_DAY_ONE,
   'next-devtools-mcp': packageOf({
     releases: [
-      NEXT_0_3_0,
+      next030,
       release({
         entry: NEXT_NEW_BIN,
         published: '2026-11-10T12:00:00.000Z',
@@ -214,9 +216,9 @@ const run = async ({ check, json, now, packages, root }) => {
     fetchPackage: registry.fetchPackage,
     json,
     now,
-    print: (line) => lines.out.push(line),
+    print: ({ line }) => lines.out.push(line),
     root,
-    warn: (line) => lines.errors.push(line)
+    warn: ({ line }) => lines.errors.push(line)
   })
   return { ...result, ...lines, asked: registry.asked }
 }
@@ -234,7 +236,7 @@ const startsWith = ({ lines, prefix }) =>
 // registry's latest.
 const writtenOnDayOne = async () => {
   const root = treeOf({})
-  await run({ now: AT_DAY_ONE, packages: REGISTRY_DAY_ONE, root })
+  await run({ now: atDayOne, packages: REGISTRY_DAY_ONE, root })
   return root
 }
 
@@ -263,7 +265,7 @@ test('a changed pin rewrites its row and prints the review paths', async () => {
   })
 
   const result = await run({
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: REGISTRY_DAY_TWO,
     root
   })
@@ -313,7 +315,7 @@ test('an unchanged version writes nothing', async () => {
   const { mtimeMs } = statSync(target)
 
   const result = await run({
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: REGISTRY_DAY_ONE,
     root
   })
@@ -334,12 +336,12 @@ test('a newer release is reported as a pin bump once it is 1,440 minutes old', a
   const catalogBefore = read({ path: MCP_CATALOG_PATH, root })
 
   const result = await run({
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: {
       ...REGISTRY_DAY_ONE,
       'next-devtools-mcp': packageOf({
         releases: [
-          NEXT_0_3_0,
+          next030,
           release({
             entry: NEXT_NEW_BIN,
             published: TWO_DAYS_BEFORE,
@@ -368,12 +370,12 @@ test('a release younger than 1,440 minutes waits', async () => {
   const root = await writtenOnDayOne()
 
   const result = await run({
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: {
       ...REGISTRY_DAY_ONE,
       'next-devtools-mcp': packageOf({
         releases: [
-          NEXT_0_3_0,
+          next030,
           release({ published: TWO_DAYS_BEFORE, version: '0.3.1' }),
           release({ published: ONE_HOUR_BEFORE, version: '0.3.2' })
         ]
@@ -395,12 +397,12 @@ test('a new major is never proposed as a bump', async () => {
   const root = await writtenOnDayOne()
 
   const result = await run({
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: {
       ...REGISTRY_DAY_ONE,
       'next-devtools-mcp': packageOf({
         releases: [
-          NEXT_0_3_0,
+          next030,
           release({ published: TWO_DAYS_BEFORE, version: '1.0.0' })
         ]
       })
@@ -432,7 +434,7 @@ test("the registry reader takes the latest dist-tag and each release's bin entry
       }
     }
   }
-  const request = async (url) => {
+  const request = async ({ url }) => {
     urls.push(url)
     return { json: async () => document, ok: true }
   }
@@ -471,7 +473,7 @@ test('a registry failure leaves the doc byte-identical and exits non-zero', asyn
   )
 
   const result = await run({
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: withoutExpo,
     root
   })
@@ -498,7 +500,7 @@ test('a registry failure leaves the doc byte-identical and exits non-zero', asyn
   )
 })
 
-const ACME = packageOf({
+const acme = packageOf({
   releases: [
     release({
       entry: 'dist/cli.js',
@@ -519,8 +521,8 @@ test('a .mcp.json server outside the catalog is listed', async () => {
   })
 
   const result = await run({
-    now: AT_DAY_ONE,
-    packages: { ...REGISTRY_DAY_ONE, '@acme/mcp-server': ACME },
+    now: atDayOne,
+    packages: { ...REGISTRY_DAY_ONE, '@acme/mcp-server': acme },
     root
   })
 
@@ -555,8 +557,8 @@ test('a .mcp.json server launched from node_modules is listed with its package',
   })
 
   const result = await run({
-    now: AT_DAY_ONE,
-    packages: { ...REGISTRY_DAY_ONE, '@acme/mcp-server': ACME },
+    now: atDayOne,
+    packages: { ...REGISTRY_DAY_ONE, '@acme/mcp-server': acme },
     root
   })
 
@@ -589,7 +591,7 @@ test('a .mcp.json server that runs the launcher is listed with its catalog packa
   })
 
   const result = await run({
-    now: AT_DAY_ONE,
+    now: atDayOne,
     packages: REGISTRY_DAY_ONE,
     root
   })
@@ -631,7 +633,7 @@ test('a non-npm command is listed as not on npm', async () => {
   })
 
   const result = await run({
-    now: AT_DAY_ONE,
+    now: atDayOne,
     packages: REGISTRY_DAY_ONE,
     root
   })
@@ -681,7 +683,7 @@ test('a shared pin is listed with its pin, the command a proxy runs and its late
   })
 
   const result = await run({
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: {
       [context7]: packageOf({
         releases: [
@@ -697,7 +699,7 @@ test('a shared pin is listed with its pin, the command a proxy runs and its late
           })
         ]
       }),
-      'next-devtools-mcp': packageOf({ releases: [NEXT_0_3_0] })
+      'next-devtools-mcp': packageOf({ releases: [next030] })
     },
     root
   })
@@ -766,7 +768,7 @@ test('the update mode prints the lines and exit codes it printed before --check'
     {
       code: PASSED,
       errors: [],
-      now: AT_DAY_ONE,
+      now: atDayOne,
       out: [
         'mcp-docs: expo expo-mcp 0.2.0 (new in the block)',
         `review: ${EXPO_DOC}`,
@@ -780,7 +782,7 @@ test('the update mode prints the lines and exit codes it printed before --check'
     {
       code: PASSED,
       errors: [],
-      now: AT_DAY_TWO,
+      now: atDayTwo,
       out: [
         'mcp-docs: expo expo-mcp 0.2.0 (unchanged)',
         notOnNpm,
@@ -795,7 +797,7 @@ test('the update mode prints the lines and exit codes it printed before --check'
         'mcp-docs: expo (expo-mcp): the registry request failed: 404 Not Found: expo-mcp',
         `mcp-docs: ${MCP_DOC_PATH} left as it was`
       ],
-      now: AT_DAY_TWO,
+      now: atDayTwo,
       out: [
         notOnNpm,
         'mcp-docs: next-devtools next-devtools-mcp 0.4.0 (was 0.3.0)',
@@ -806,7 +808,7 @@ test('the update mode prints the lines and exit codes it printed before --check'
     {
       code: PASSED,
       errors: [],
-      now: AT_DAY_TWO,
+      now: atDayTwo,
       out: [
         'mcp-docs: expo expo-mcp 0.2.0 (unchanged)',
         notOnNpm,
@@ -818,13 +820,16 @@ test('the update mode prints the lines and exit codes it printed before --check'
     }
   ]
 
-  for (const { code, errors, now, out, packages } of steps) {
-    const result = await run({ now, packages, root })
-    assert.deepEqual(
-      { code: result.code, errors: result.errors, out: result.out },
-      { code, errors, out }
-    )
-  }
+  await runSequentially({
+    items: steps,
+    run: async ({ item: { code, errors, now, out, packages } }) => {
+      const result = await run({ now, packages, root })
+      assert.deepEqual(
+        { code: result.code, errors: result.errors, out: result.out },
+        { code, errors, out }
+      )
+    }
+  })
 })
 
 const OUTDATED = 2
@@ -851,7 +856,7 @@ test('--check over a current block exits 0 and writes nothing', async () => {
 
   const result = await run({
     check: true,
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: REGISTRY_DAY_ONE,
     root
   })
@@ -872,7 +877,7 @@ test('--check over an out-of-date block exits 2 and writes nothing', async () =>
 
   const result = await run({
     check: true,
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: REGISTRY_DAY_TWO,
     root
   })
@@ -895,7 +900,7 @@ test('--check exits 1 and writes nothing when a registry request fails', async (
 
   const result = await run({
     check: true,
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: {
       'next-devtools-mcp': REGISTRY_DAY_TWO['next-devtools-mcp']
     },
@@ -919,7 +924,7 @@ test('--json prints the run as one JSON document', async () => {
       }
     }
   })
-  await run({ now: AT_DAY_ONE, packages: REGISTRY_DAY_ONE, root })
+  await run({ now: atDayOne, packages: REGISTRY_DAY_ONE, root })
   write({
     path: MCP_CATALOG_PATH,
     root,
@@ -928,7 +933,7 @@ test('--json prints the run as one JSON document', async () => {
 
   const result = await run({
     json: true,
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: REGISTRY_DAY_TWO,
     root
   })
@@ -981,14 +986,14 @@ test('--json with --check prints the plan and writes nothing', async () => {
   const outdated = await run({
     check: true,
     json: true,
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: REGISTRY_DAY_TWO,
     root
   })
   const failed = await run({
     check: true,
     json: true,
-    now: AT_DAY_TWO,
+    now: atDayTwo,
     packages: {},
     root
   })

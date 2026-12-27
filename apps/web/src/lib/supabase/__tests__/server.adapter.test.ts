@@ -13,16 +13,17 @@ import {
 // adapter wires the cookie store into the auth-aware client.
 // ---------------------------------------------------------------------------
 
-interface IServerClientArg {
-  cookies: { getAll: () => unknown; setAll: (next: unknown[]) => void }
-  url: string
-}
-
 const { mockCookies, mockCreateServerClient, mockGetAll } = vi.hoisted(
   () => ({
     mockCookies: vi.fn(),
     mockCreateServerClient: vi.fn<
-      (arg: IServerClientArg) => { tag: string }
+      (arg: {
+        cookies: {
+          getAll: () => unknown
+          setAll: (next: unknown[]) => void
+        }
+        url: string
+      }) => { tag: string }
     >(() => ({ tag: 'server-client' })),
     mockGetAll: vi.fn(() => [{ name: 'sb', value: 'token' }])
   })

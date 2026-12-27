@@ -1,7 +1,7 @@
 # End-to-end testing
 
-> **Governs:** `e2e`, `playwright.config.ts`, `.github/workflows/ci.yml`, `scripts/verify-tests.mjs`
-> **Verified against the code:** 2026-12-07 at `cd2219cb`
+> **Governs:** `e2e`, `playwright.config.ts`, `.github/workflows/ci.yml`, `scripts/verify-tests.mjs`, `scripts/verify-tests.constant.mjs`
+> **Verified against the code:** 2026-12-21 at `baf2ffcc`
 
 This template includes a Playwright harness. `@playwright/test` and
 `@axe-core/playwright` are root `devDependencies`; no app package depends on
@@ -16,7 +16,7 @@ monorepo's unit-test and validation gates.
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm exec playwright test`       | `@playwright/test` lives in the root `devDependencies`; all workspace packages share it via pnpm hoisting. `pnpm exec` resolves from the root `node_modules/.bin/` so any workspace cwd works. |
 | `e2e/` excluded from tsconfig     | `playwright.config.ts` imports `@playwright/test`; TS resolver must not try to resolve it during normal typecheck.                                                                             |
-| `e2e/` excluded from ESLint       | The flat config covers `apps/` and `packages/` only; e2e files use Playwright globals not registered there.                                                                                    |
+| `e2e/` linted by `pnpm lint:tooling` | The hardening rules of harness/lint-rules hold every file (`docs/code-standards.md` §1.1, §3.1, §4, §5, §9 and §20). The app and package rules stay out: e2e is neither, and imports its own files by relative path. |
 | E2E excluded from `pnpm validate` | `pnpm validate` is the unit/integration gate (lint + typecheck + test + build + verify scripts). E2E requires a running server and is a separate stage in CI.                                  |
 
 ---
@@ -170,7 +170,7 @@ default ignores pass: one with any line that starts `Merge pull request`,
 `Reapply`, `fixup!`, `squash!` or `amend!`, or a version alone), both blocking;
 six runtime jobs, `expo-health`, `mobile-export`, `web-render`, `e2e`,
 `responsive` and `mobile-web`; and `windows-process-trees`, which runs the
-Windows-only process-tree cases and the reaper suite on `windows-latest`. Every
+process-tree, reaper and worktree-pruner suites on `windows-latest`. Every
 job blocks: none carries `continue-on-error`, which would skip the check its
 failure is (the LAW "A check is never forced or skipped", `AGENTS.md`). The six
 runtime jobs had passed in their last six runs when they became blocking.

@@ -7,16 +7,9 @@ import {
 
 import { toAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import type { AppQueryClientType } from '@/lib/query/appQueryClient.type'
-import { STRUCTURAL_QUERY_KEY_SEGMENTS } from '@/lib/query/queryKeys.constant'
-
-const STALE_TIME_MS = 30_000
-
-export interface ICreateQueryClientParams {
-  onCaptureError?: (
-    error: unknown,
-    ctx: { queryKey?: string[]; source: string }
-  ) => void
-}
+import { STALE_TIME_MS } from '@/lib/query/createQueryClient.constant'
+import type { ICreateQueryClientParams } from '@/lib/query/createQueryClient.type'
+import { structuralQueryKeySegments } from '@/lib/query/queryKeys.constant'
 
 export const createQueryClient = ({
   onCaptureError = () => undefined
@@ -35,19 +28,22 @@ export const createQueryClient = ({
       },
       mutationCache: new MutationCache({
         onError: (error) => {
-          onCaptureError(error, { source: 'mutationCache' })
+          onCaptureError({ ctx: { source: 'mutationCache' }, error })
         }
       }),
       queryCache: new QueryCache({
         // The cache calls onError with the error and the query as two
         // arguments: they arrive here as one list.
         onError: (...[error, query]) => {
-          onCaptureError(error, {
-            queryKey: sanitizeQueryKey({
-              queryKey: query.queryKey,
-              structuralSegments: STRUCTURAL_QUERY_KEY_SEGMENTS
-            }),
-            source: 'queryCache'
+          onCaptureError({
+            ctx: {
+              queryKey: sanitizeQueryKey({
+                queryKey: query.queryKey,
+                structuralSegments: structuralQueryKeySegments
+              }),
+              source: 'queryCache'
+            },
+            error
           })
         }
       })

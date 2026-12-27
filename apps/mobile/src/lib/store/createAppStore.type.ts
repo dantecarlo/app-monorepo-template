@@ -9,7 +9,23 @@ export type AppStoreUpdateType<TState> =
 /** What an initializer reads and changes the state through. */
 export interface IAppStoreAccess<TState> {
   get: () => TState
-  set: (update: AppStoreUpdateType<TState>) => void
+  /** Merges the fields into the state; read the state first with `get`. */
+  set: (patch: Partial<TState>) => void
+}
+
+/** What a selector is handed: the state it reads from. */
+export interface IAppStoreSelectorParams<TState> {
+  state: TState
+}
+
+/** Reads a value from the state of a store. */
+export type AppStoreSelectorType<TState, TSelected> = (
+  params: IAppStoreSelectorParams<TState>
+) => TSelected
+
+/** The selector a hook of a store reads through. */
+export interface IAppStoreSelectParams<TState, TSelected> {
+  select: AppStoreSelectorType<TState, TSelected>
 }
 
 /** A store that survives a new launch of the app. */
@@ -17,7 +33,7 @@ export interface IAppStorePersistOptions<TState> {
   /** The storage key. */
   name: string
   /** The fields that survive: every field when absent. */
-  partialize?: (state: TState) => Partial<TState>
+  partialize?: (params: IAppStoreSelectorParams<TState>) => Partial<TState>
 }
 
 export interface ICreateAppStoreParams<TState> {
@@ -31,7 +47,7 @@ export interface ICreateAppStoreParams<TState> {
  * again when that value changes.
  */
 export interface IAppStore<TState> {
-  <TSelected>(select: (state: TState) => TSelected): TSelected
+  <TSelected>(params: IAppStoreSelectParams<TState, TSelected>): TSelected
   getInitialState: () => TState
   getState: () => TState
   setState: (update: AppStoreUpdateType<TState>) => void
@@ -40,6 +56,6 @@ export interface IAppStore<TState> {
    * reference while each of its entries is unchanged, so it settles.
    */
   useShallow: <TSelected>(
-    select: (state: TState) => TSelected
+    params: IAppStoreSelectParams<TState, TSelected>
   ) => TSelected
 }

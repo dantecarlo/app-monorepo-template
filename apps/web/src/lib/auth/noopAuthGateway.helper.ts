@@ -2,9 +2,9 @@ import { AppError, type IAuthGateway } from '@app/core'
 
 import {
   AUTH_NOT_CONFIGURED_MESSAGE,
-  SIGN_IN_FAILURE_MESSAGE_KEY,
-  SignInFailureEnum
+  SIGN_IN_FAILURE_MESSAGE_KEY
 } from '@/lib/auth/authGateway.constant'
+import { SignInFailureEnum } from '@/lib/auth/authGateway.type'
 
 /** A sign-in failure the app names, as an AppError with its message key. */
 export const toSignInFailure = ({

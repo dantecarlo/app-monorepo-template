@@ -7,7 +7,7 @@
 // `node .claude/skills/general-plan/validate-general-plan.mjs docs/GENERAL_PLAN.md`.
 //
 // No script of package.json runs a test under .claude/skills/, so
-// `pnpm verify:skills:test` imports GENERAL_PLAN_CHECKS and runs them with its
+// `pnpm verify:skills:test` imports generalPlanChecks and runs them with its
 // own; `node --test` on this file runs them alone.
 //
 // Usage:
@@ -42,7 +42,7 @@ const BOARD_LINK = 'process/ticket-flow.md'
 
 // The project layer of a ticket flow; the validator reads only that it
 // exists beside the plan.
-const LAYER = [
+const ticketFlowLayer = [
   '# Ticket flow — acme',
   '',
   '## Board adapter',
@@ -140,7 +140,7 @@ const validate = ({ files }) =>
 // and a PENDING section that points at the board.
 const ticketFlowPlan = ({ catalog = CATALOG, pending = BOARD_POINTER } = {}) => ({
   [PLAN]: plan({ catalog, pending }),
-  [TICKET_FLOW]: LAYER
+  [TICKET_FLOW]: ticketFlowLayer
 })
 
 const assertOneFailure = ({ check, result, why }) => {
@@ -153,7 +153,7 @@ const assertOneFailure = ({ check, result, why }) => {
   assert.match(result.stderr, ONE_FAILED)
 }
 
-export const GENERAL_PLAN_CHECKS = [
+export const generalPlanChecks = [
   {
     name: 'a plan checked out with CRLF line endings passes',
     run: () => {
@@ -258,7 +258,7 @@ export const GENERAL_PLAN_CHECKS = [
       const plain = validate({ files: { [PLAN]: template } })
       assert.equal(plain.status, PASSED, plain.stderr)
       const withFlow = validate({
-        files: { [PLAN]: template, [TICKET_FLOW]: LAYER }
+        files: { [PLAN]: template, [TICKET_FLOW]: ticketFlowLayer }
       })
       assert.equal(withFlow.status, PASSED, withFlow.stderr)
       assert.ok(withFlow.stdout.includes(`PASS — ${BOARD_POINTED}`))
@@ -268,7 +268,7 @@ export const GENERAL_PLAN_CHECKS = [
 
 registerCases({
   cases: [],
-  checks: GENERAL_PLAN_CHECKS,
+  checks: generalPlanChecks,
   gate: undefined,
   meta: import.meta
 })

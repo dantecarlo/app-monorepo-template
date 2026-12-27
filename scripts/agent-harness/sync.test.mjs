@@ -22,7 +22,7 @@ const OUTPUTS = 14
 
 const converged = () => ({ failures: [], outputs: OUTPUTS })
 
-const SOURCE = [
+const source = [
   '---',
   'name: scratch-agent',
   'description: A scratch agent used only by these tests.',
@@ -109,13 +109,13 @@ test('a second sync over a converged tree writes the same bytes', () => {
 })
 
 test('a generator that throws leaves the checker unrun', () => {
-  let checked = false
+  const run = { checked: false }
 
   assert.throws(
     () =>
       runSync({
         check: () => {
-          checked = true
+          run.checked = true
           return converged()
         },
         generate: () => {
@@ -126,7 +126,7 @@ test('a generator that throws leaves the checker unrun', () => {
     /adapter=codex/
   )
   assert.equal(
-    checked,
+    run.checked,
     false,
     'an unmapped semantic must stop the run naming the field, never fall ' +
       'through to a check that would judge a half-written tree'
@@ -135,7 +135,7 @@ test('a generator that throws leaves the checker unrun', () => {
 
 test('a sync with the real writer and checker converges over a fresh tree', () => {
   withScratchTree({
-    files: { '.agents/agents/scratch-agent.agent.md': SOURCE },
+    files: { '.agents/agents/scratch-agent.agent.md': source },
     prefix: 'agent-harness-sync-',
     use: ({ root }) => {
       const result = runSync({

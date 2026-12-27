@@ -28,14 +28,14 @@ export const ConfirmDialog = ({
       <p>{message}</p>
       <div className={CONFIRM_DIALOG_ACTIONS}>
         <button className={CANCEL_BUTTON} onClick={onCancel} type="button">
-          {cancelLabel ?? t('common.cancel')}
+          {cancelLabel ?? t({ key: 'common.cancel' })}
         </button>
         <button
           className={confirmButtonVariants({ tone })}
           onClick={onConfirm}
           type="button"
         >
-          {confirmLabel ?? t('common.confirm')}
+          {confirmLabel ?? t({ key: 'common.confirm' })}
         </button>
       </div>
     </Modal>

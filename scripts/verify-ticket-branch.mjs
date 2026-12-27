@@ -33,69 +33,52 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const BRANCH_FLAG = '--branch'
-const BODY_FLAG = '--body'
-const LAYER_FLAG = '--layer'
-const NOT_FOUND = -1
-const TYPE_SEPARATOR = '/'
-const SLUG_SEPARATOR = '-'
-const LIST_SEPARATOR = ','
-const LINE_BREAK = /\r?\n/u
-const UNICODE = 'u'
-
-export const LAYER_PATH = 'docs/process/ticket-flow.md'
-export const IDENTITY_INFO = 'json ticket-identity'
-export const BRANCH_SHAPE = '<type>/<id>-<slug>'
-export const OPTIONAL_SLUG_SHAPE = `<type>/<id> or ${BRANCH_SHAPE}`
-
-export const SLUG_RULE = Object.freeze({
-  optional: 'optional',
-  required: 'required'
-})
-
-// The three fields of a ticket identity, each with the flag that replaces
-// it on the command line.
-export const IDENTITY_FIELDS = Object.freeze({
-  branchTypes: '--types',
-  idPattern: '--id-pattern',
-  slug: '--slug'
-})
-
-export const TICKET_TYPES = Object.freeze(['feature', 'fix', 'tech', 'chore'])
-
-// A number, or an upper-case key, a hyphen and a number.
-export const DEFAULT_IDENTITY = Object.freeze({
-  branchTypes: TICKET_TYPES,
-  idPattern: '\\d+|[A-Z][A-Z0-9]*-\\d+',
-  slug: SLUG_RULE.required
-})
-const DEFAULT_ID_WORDS = 'a number or an upper-case key and a number'
-
-export const FINDING_KIND = Object.freeze({
-  body: 'body',
-  id: 'id',
-  identity: 'identity',
-  shape: 'shape',
-  slug: 'slug',
-  type: 'type'
-})
-
-const NUMBER_ID = /^\d+$/u
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
-const BRANCH_TYPE = /^[^\s/]+$/u
-const NUMBER_REFERENCE = /#\d+/gu
-const WHITESPACE = /\s/u
-const PATTERN_CHARACTERS = /[$()*+.?[\\\]^{|}]/gu
-const BLOCK_OPEN = /^\s*(?<fence>`{3,})\s*json\s+ticket-identity\s*$/u
-const BLOCK_CLOSE = /^\s*(?<fence>`{3,})\s*$/u
-const KEY_BEFORE = '(?<![\\p{L}\\p{N}-])'
-const NO_DIGIT_AFTER = '(?!\\p{N})'
+import {
+  BLOCK_CLOSE,
+  BLOCK_OPEN,
+  BODY_FLAG,
+  BRANCH_FLAG,
+  BRANCH_SHAPE,
+  BRANCH_TYPE,
+  DEFAULT_IDENTITY,
+  DEFAULT_ID_WORDS,
+  FINDING_KIND,
+  HERE,
+  IDENTITY_FIELDS,
+  IDENTITY_INFO,
+  KEY_BEFORE,
+  LAYER_FLAG,
+  LAYER_PATH,
+  LINE_BREAK,
+  LIST_SEPARATOR,
+  NOT_FOUND,
+  NO_DIGIT_AFTER,
+  NUMBER_ID,
+  NUMBER_REFERENCE,
+  OPTIONAL_SLUG_SHAPE,
+  PATTERN_CHARACTERS,
+  SLUG,
+  SLUG_RULE,
+  SLUG_SEPARATOR,
+  TICKET_TYPES,
+  TYPE_SEPARATOR,
+  UNICODE,
+  WHITESPACE
+} from './verify-ticket-branch.constant.mjs'
+export {
+  BRANCH_SHAPE,
+  DEFAULT_IDENTITY,
+  FINDING_KIND,
+  IDENTITY_FIELDS,
+  IDENTITY_INFO,
+  LAYER_PATH,
+  OPTIONAL_SLUG_SHAPE,
+  SLUG_RULE,
+  TICKET_TYPES
+} from './verify-ticket-branch.constant.mjs'
 
 const fieldList = Object.keys(IDENTITY_FIELDS).join(', ')
 const quote = ({ value }) => JSON.stringify(value)
@@ -106,7 +89,7 @@ const quote = ({ value }) => JSON.stringify(value)
 
 // Each returns null for a valid value, or the clause that says what is
 // wrong with it, written after the field's name.
-const FIELD_RULES = {
+const fieldRules = {
   branchTypes: ({ value }) =>
     Array.isArray(value) &&
     value.length > 0 &&
@@ -158,23 +141,33 @@ const prefixesOf = ({ from = 1, text }) =>
 const blocksOf = ({ text }) => {
   const lines = text.split(LINE_BREAK)
   const blocks = []
-  let open = null
+  const scan = { open: null }
   lines.forEach((line, index) => {
-    if (open === null) {
+    if (scan.open === null) {
       const start = line.match(BLOCK_OPEN)
-      if (start) open = { fence: start.groups.fence, line: index + 1, rows: [] }
+      if (start) {
+        scan.open = { fence: start.groups.fence, line: index + 1, rows: [] }
+      }
       return
     }
     const end = line.match(BLOCK_CLOSE)
-    if (end && end.groups.fence.length >= open.fence.length) {
-      blocks.push({ closed: true, line: open.line, text: open.rows.join('\n') })
-      open = null
+    if (end && end.groups.fence.length >= scan.open.fence.length) {
+      blocks.push({
+        closed: true,
+        line: scan.open.line,
+        text: scan.open.rows.join('\n')
+      })
+      scan.open = null
       return
     }
-    open.rows.push(line)
+    scan.open.rows.push(line)
   })
-  if (open !== null) {
-    blocks.push({ closed: false, line: open.line, text: open.rows.join('\n') })
+  if (scan.open !== null) {
+    blocks.push({
+      closed: false,
+      line: scan.open.line,
+      text: scan.open.rows.join('\n')
+    })
   }
   return blocks
 }
@@ -188,14 +181,21 @@ const parseBlock = ({ block }) => {
       problems: [`the ${IDENTITY_INFO} block opened at line ${block.line} is never closed`]
     }
   }
-  let value
-  try {
-    value = JSON.parse(block.text)
-  } catch (error) {
+  const parsed = (() => {
+    try {
+      return { value: JSON.parse(block.text) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in parsed) {
     return {
-      problems: [`the ${IDENTITY_INFO} block is not JSON: ${error.message}`]
+      problems: [
+        `the ${IDENTITY_INFO} block is not JSON: ${parsed.error.message}`
+      ]
     }
   }
+  const { value } = parsed
   if (!isObject({ value })) {
     return { problems: [`the ${IDENTITY_INFO} block is not a JSON object`] }
   }
@@ -213,7 +213,7 @@ const parseBlock = ({ block }) => {
           `the ${IDENTITY_INFO} block has no field ${field}; it holds ${fieldList}`
         ]
       }
-      const reason = FIELD_RULES[field]({ value: value[field] })
+      const reason = fieldRules[field]({ value: value[field] })
       return reason === null
         ? []
         : [`the ${IDENTITY_INFO} block's ${field} ${reason}`]
@@ -290,7 +290,7 @@ export const resolveIdentity = ({ flags = {}, layer = null } = {}) => {
   )
   const fromFlags = given.map(([field, flag]) => {
     const value = flagValue({ field, text: flags[flagKey({ field })] })
-    return { field, flag, reason: FIELD_RULES[field]({ value }), value }
+    return { field, flag, reason: fieldRules[field]({ value }), value }
   })
   const findings = [
     ...fromLayer.findings,

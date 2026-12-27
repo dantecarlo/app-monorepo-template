@@ -35,20 +35,14 @@ import {
 } from './shell.findings.mjs'
 import { LEVEL } from './target.mjs'
 import { commandStart, createParser } from './tokenizer.mjs'
-
-const LOOP_ITEMS_JUDGED = 32
-const ASSIGNMENT = /^([A-Za-z_]\w*)\+?=/
-const DECLARATIONS = new Set([
-  'declare',
-  'export',
-  'local',
-  'readonly',
-  'typeset'
-])
-const READERS = new Set(['mapfile', 'read', 'readarray'])
-const READ_VALUED = ['-p', '-d', '-n', '-N', '-t', '-u', '-a', '-C', '-c']
-const SPLIT_OPENER =
-  "a line continuation splits `$(`, `$'`, `$((` or `<<`; write the opener on one line"
+import {
+  ASSIGNMENT,
+  DECLARATIONS,
+  LOOP_ITEMS_JUDGED,
+  READERS,
+  READ_VALUED,
+  SPLIT_OPENER
+} from './shell.constant.mjs'
 
 const isAssignment = ({ word }) => {
   const part = word.parts[0]
@@ -76,7 +70,7 @@ const nestedVerdict = ({ state, word }) =>
     items: word.parts.flatMap((part) =>
       'sub' in part ? [part.sub] : (part.subs ?? [])
     ),
-    judge: (script) =>
+    judge: ({ item: script }) =>
       judgeScript({
         script,
         state: { ...state, vars: new Map(state.vars) }
@@ -112,10 +106,10 @@ const isWritingRedirect = ({ redirect }) =>
 const redirectVerdict = ({ redirects, state }) =>
   strongestOf({
     items: redirects.filter((redirect) => isWritingRedirect({ redirect })),
-    judge: (redirect) =>
+    judge: ({ item: redirect }) =>
       strongestOf({
         items: bracedWords({ word: redirect.target }),
-        judge: (word) =>
+        judge: ({ item: word }) =>
           targetFinding({
             contained: isPoliced({ state }),
             state,
@@ -209,12 +203,12 @@ const judgeOnce = ({ command, producer, state }) =>
       () =>
         strongestOf({
           items: targetsOf({ command }),
-          judge: (word) => nestedVerdict({ state, word })
+          judge: ({ item: word }) => nestedVerdict({ state, word })
         }),
       () =>
         strongestOf({
           items: command.redirects,
-          judge: (redirect) => heredocVerdict({ redirect, state })
+          judge: ({ item: redirect }) => heredocVerdict({ redirect, state })
         }),
       () => redirectVerdict({ redirects: command.redirects, state }),
       () => ownVerdict({ command, producer, state })
@@ -227,7 +221,7 @@ const judgeCommand = ({ command, producer, state }) => {
   const loop = state.vars.get(looped)
   const found = strongestOf({
     items: loop.items.slice(0, LOOP_ITEMS_JUDGED),
-    judge: (item) => {
+    judge: ({ item: item }) => {
       const vars = new Map(state.vars)
       vars.set(looped, known({ text: item }))
       return judgeOnce({ command, producer, state: { ...state, vars } })
@@ -245,7 +239,7 @@ const judgeCommand = ({ command, producer, state }) => {
 const judgeScript = ({ script, state }) =>
   strongestOf({
     items: [...script.entries()],
-    judge: ([k, item]) => {
+    judge: ({ item: [k, item] }) => {
       const previous = script[k - 1]
       const producer =
         previous?.type === 'cmd' && ['|', '|&'].includes(previous.op)
@@ -297,7 +291,8 @@ const judgeSource = ({ source, state }) => {
  */
 export const judgeBash = ({ actor, command, cwd, host, policy }) => {
   const start = absolutePath({ host, text: cwd ?? host.ownRoot })
-  let root
+  // The checkout root, read once: undefined until read, null when none.
+  const checkout = { root: undefined }
   const state = {
     actor,
     cwd: start,
@@ -305,11 +300,11 @@ export const judgeBash = ({ actor, command, cwd, host, policy }) => {
     policy,
     // The checkout `git rev-parse --show-toplevel` prints.
     rootOf: () => {
-      if (root === undefined) {
+      if (checkout.root === undefined) {
         const where = cachedClassify({ host, text: start })
-        root = where.kind === TARGET_KIND.repo ? where.root : null
+        checkout.root = where.kind === TARGET_KIND.repo ? where.root : null
       }
-      return root ?? undefined
+      return checkout.root ?? undefined
     },
     vars: new Map()
   }

@@ -46,103 +46,64 @@ import {
   WORKSPACE_GROUPS
 } from './eslint-config.detect.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
+import {
+  EXEMPT_SUFFIXES,
+  FINDING_KIND,
+  IGNORED_DIRS,
+  MANIFEST,
+  MOCKS_FOLDER,
+  PRESENCE_GROUP,
+  REPO_ROOT,
+  ROUTER_PACKAGE,
+  ROUTE_FOLDER,
+  ROUTE_MARK,
+  ROUTE_PRIVATE_PREFIX,
+  SHARED_TEST_FOLDER,
+  SOURCE_FOLDER,
+  TESTS_FOLDER,
+  TEST_FILE,
+  TRACKED_SUFFIXES
+} from './verify-tests.constant.mjs'
+export {
+  FINDING_KIND,
+  ROUTE_MARK,
+  TESTS_FOLDER
+} from './verify-tests.constant.mjs'
 
 // Repo-relative paths are POSIX on every platform.
 const { basename, dirname } = posix
-
-const REPO_ROOT = resolve(import.meta.dirname, '..')
-
-export const TESTS_FOLDER = '__tests__'
-export const ROUTE_MARK = '.route'
-
-const MOCKS_FOLDER = '__mocks__'
-const SHARED_TEST_FOLDER = 'src/test'
-const SOURCE_FOLDER = 'src'
-const ROUTE_FOLDER = 'app'
-const ROUTER_PACKAGE = 'expo-router'
-const ROUTE_PRIVATE_PREFIX = '_'
-// The presence check judges the apps' `src/`; packages hold no tracked units
-// it requires a test for.
-const PRESENCE_GROUP = 'apps'
-const MANIFEST = 'package.json'
-
-const TEST_FILE = /^(?<stem>.+)\.test\.(?<ext>[cm]?[jt]sx?)$/u
-
-// Folders never walked: dependencies, caches and build output.
-const IGNORED_DIRS = new Set([
-  '.expo',
-  '.next',
-  '.turbo',
-  '.vercel',
-  'android',
-  'build',
-  'coverage',
-  'dist',
-  'dist-web',
-  'ios',
-  'node_modules',
-  'out'
-])
-
-// Suffixes of the app units that MUST have a test. Longest first, so
-// `.component.tsx` is not read as a generic `.tsx`. A provider's entry is a
-// view, tracked as a component is (harness/architecture ARCH-06).
-const TRACKED_SUFFIXES = [
-  '.component.tsx',
-  '.provider.tsx',
-  '.adapter.ts',
-  '.helper.ts',
-  '.service.ts',
-  '.hook.ts'
-]
-
-// Documented exemptions from the presence check. Keep this list SMALL and
-// justified — every entry is a gap. The `.component.tsx` and `.hook.ts`
-// units of an app that declares expo, as scripts/eslint-config.detect.mjs
-// reads it, are exempt: their render tests are written where the React
-// Native mocks under src/test/ cover them, and nothing yet requires one per
-// unit. Its `.service`, `.adapter` and `.helper` units, and every unit of
-// any other app, are required.
-const EXEMPT_SUFFIXES = ['.component.tsx', '.hook.ts']
 
 const isExempt = ({ expoApps, path }) =>
   expoApps.some((app) => path.startsWith(`${app}/`)) &&
   EXEMPT_SUFFIXES.some((suffix) => path.endsWith(suffix))
 
-export const FINDING_KIND = Object.freeze({
-  beside: 'beside',
-  higher: 'higher',
-  missing: 'missing',
-  nested: 'nested',
-  noUnit: 'no-unit',
-  outside: 'outside'
-})
-
 const toPosix = (path) => path.split('\\').join('/')
 
-const joinPath = (folder, name) =>
+const joinPath = ({ folder, name }) =>
   folder === '' ? name : `${folder}/${name}`
 
-export const isTestFile = (name) => TEST_FILE.test(name)
+export const isTestFile = ({ name }) => TEST_FILE.test(name)
 
-const testParts = (name) => TEST_FILE.exec(name).groups
+const testParts = ({ name }) => TEST_FILE.exec(name).groups
 
-const stemOf = (name) => {
+const stemOf = ({ name }) => {
   const dot = name.lastIndexOf('.')
   return dot > 0 ? name.slice(0, dot) : name
 }
 
-const segmentsOf = (path) => path.split('/')
+const segmentsOf = ({ path }) => path.split('/')
 
-const workspaceOf = (path) => segmentsOf(path).slice(0, 2).join('/')
+const workspaceOf = ({ path }) =>
+  segmentsOf({ path }).slice(0, 2).join('/')
 
-const isSharedInfrastructure = (path) =>
-  segmentsOf(path).includes(MOCKS_FOLDER) ||
-  path.startsWith(`${workspaceOf(path)}/${SHARED_TEST_FOLDER}/`)
+const isSharedInfrastructure = ({ path }) =>
+  segmentsOf({ path }).includes(MOCKS_FOLDER) ||
+  path.startsWith(`${workspaceOf({ path })}/${SHARED_TEST_FOLDER}/`)
 
-const testsFolderCount = (path) =>
-  segmentsOf(dirname(path)).filter((segment) => segment === TESTS_FOLDER)
-    .length
+const testsFolderCount = ({ path }) =>
+  segmentsOf({ path: dirname(path) }).filter(
+    (segment) => segment === TESTS_FOLDER
+  ).length
 
 const isInRouteTree = ({ folder, routeTrees }) =>
   routeTrees.some(
@@ -150,18 +111,18 @@ const isInRouteTree = ({ folder, routeTrees }) =>
   )
 
 // A route file's name as a route test carries it: one leading `_` dropped.
-const routeNameOf = (stem) =>
+const routeNameOf = ({ stem }) =>
   stem.startsWith(ROUTE_PRIVATE_PREFIX) ? stem.slice(1) : stem
 
 // Every non-test file, indexed by the folder that holds it.
 const indexUnits = ({ files }) => {
   const stemsByFolder = new Map()
   files
-    .filter((path) => !isTestFile(basename(path)))
+    .filter((path) => !isTestFile({ name: basename(path) }))
     .forEach((path) => {
       const folder = dirname(path)
       const stems = stemsByFolder.get(folder) ?? new Set()
-      stems.add(stemOf(basename(path)))
+      stems.add(stemOf({ name: basename(path) }))
       stemsByFolder.set(folder, stems)
     })
   return stemsByFolder
@@ -179,7 +140,7 @@ const namesItsFolder = ({ stem, unitFolder }) =>
 // route tree.
 const testNameFor = ({ ext, folder, routeTrees, unitStem }) =>
   isInRouteTree({ folder, routeTrees })
-    ? `${routeNameOf(unitStem)}${ROUTE_MARK}.test.${ext}`
+    ? `${routeNameOf({ stem: unitStem })}${ROUTE_MARK}.test.${ext}`
     : `${unitStem}.test.${ext}`
 
 // The unit stem a test names in `folder`, or null when it names none.
@@ -215,15 +176,15 @@ const deeperFoldersWith = ({ folder, stem, units }) =>
     .filter(
       ([candidate, stems]) =>
         candidate.startsWith(`${folder}/`) &&
-        !segmentsOf(candidate).includes(TESTS_FOLDER) &&
-        !isSharedInfrastructure(`${candidate}/x`) &&
+        !segmentsOf({ path: candidate }).includes(TESTS_FOLDER) &&
+        !isSharedInfrastructure({ path: `${candidate}/x` }) &&
         stems.has(stem)
     )
     .map(([candidate]) => candidate)
     .sort()
 
 const besideFinding = ({ ext, folder, name, path, routeTrees, units }) => {
-  const { stem } = testParts(name)
+  const { stem } = testParts({ name })
   const unitStem =
     unitStemNamed({ folder, routeTrees, stem, units }) ??
     literalUnitStem({ folder, routeTrees, stem, units })
@@ -238,10 +199,10 @@ const besideFinding = ({ ext, folder, name, path, routeTrees, units }) => {
       target: null
     }
   }
-  const target = joinPath(
-    `${folder}/${TESTS_FOLDER}`,
-    testNameFor({ ext, folder, routeTrees, unitStem })
-  )
+  const target = joinPath({
+    folder: `${folder}/${TESTS_FOLDER}`,
+    name: testNameFor({ ext, folder, routeTrees, unitStem })
+  })
   return {
     detail: `${path} sits beside its unit — move it to ${target}.`,
     kind: FINDING_KIND.beside,
@@ -252,7 +213,7 @@ const besideFinding = ({ ext, folder, name, path, routeTrees, units }) => {
 
 const testsFolderFinding = ({ ext, name, path, routeTrees, units }) => {
   const unitFolder = dirname(dirname(path))
-  const { stem } = testParts(name)
+  const { stem } = testParts({ name })
   if (
     unitStemNamed({ folder: unitFolder, routeTrees, stem, units }) ||
     namesItsFolder({ stem, unitFolder })
@@ -269,10 +230,15 @@ const testsFolderFinding = ({ ext, name, path, routeTrees, units }) => {
     const target =
       unitStem === null
         ? null
-        : joinPath(
-            dirname(path),
-            testNameFor({ ext, folder: unitFolder, routeTrees, unitStem })
-          )
+        : joinPath({
+            folder: dirname(path),
+            name: testNameFor({
+              ext,
+              folder: unitFolder,
+              routeTrees,
+              unitStem
+            })
+          })
     return {
       detail:
         `${path} names no route file of ${unitFolder}: a route test is ` +
@@ -293,7 +259,7 @@ const testsFolderFinding = ({ ext, name, path, routeTrees, units }) => {
       path,
       target:
         deeper.length === 1
-          ? joinPath(`${deeper[0]}/${TESTS_FOLDER}`, name)
+          ? joinPath({ folder: `${deeper[0]}/${TESTS_FOLDER}`, name })
           : null
     }
   }
@@ -314,23 +280,23 @@ const testsFolderFinding = ({ ext, name, path, routeTrees, units }) => {
 export const classifyTests = ({ files, routeTrees }) => {
   const units = indexUnits({ files })
   const tests = files
-    .filter((path) => isTestFile(basename(path)))
-    .filter((path) => !isSharedInfrastructure(path))
+    .filter((path) => isTestFile({ name: basename(path) }))
+    .filter((path) => !isSharedInfrastructure({ path }))
   const nestedFolders = [
     ...new Set(
       files
-        .filter((path) => testsFolderCount(path) > 1)
+        .filter((path) => testsFolderCount({ path }) > 1)
         .map((path) => dirname(path))
     )
   ].sort()
   const findings = tests
-    .filter((path) => testsFolderCount(path) < 2)
+    .filter((path) => testsFolderCount({ path }) < 2)
     .map((path) => {
       const name = basename(path)
       const folder = dirname(path)
-      const { ext } = testParts(name)
+      const { ext } = testParts({ name })
       return basename(folder) === TESTS_FOLDER &&
-        testsFolderCount(path) === 1
+        testsFolderCount({ path }) === 1
         ? testsFolderFinding({ ext, name, path, routeTrees, units })
         : besideFinding({ ext, folder, name, path, routeTrees, units })
     })
@@ -353,12 +319,12 @@ export const classifyTests = ({ files, routeTrees }) => {
 
 const isPresenceUnit = ({ expoApps, path }) =>
   path.startsWith(`${PRESENCE_GROUP}/`) &&
-  segmentsOf(path)[2] === SOURCE_FOLDER &&
+  segmentsOf({ path })[2] === SOURCE_FOLDER &&
   TRACKED_SUFFIXES.some((suffix) => path.endsWith(suffix)) &&
-  !isTestFile(basename(path)) &&
-  !segmentsOf(path).includes(TESTS_FOLDER) &&
-  !isSharedInfrastructure(path) &&
-  !segmentsOf(path).includes('test') &&
+  !isTestFile({ name: basename(path) }) &&
+  !segmentsOf({ path }).includes(TESTS_FOLDER) &&
+  !isSharedInfrastructure({ path }) &&
+  !segmentsOf({ path }).includes('test') &&
   !isExempt({ expoApps, path })
 
 // A unit is satisfied by a test of its stem in its own `__tests__/`, or by one
@@ -367,7 +333,7 @@ const missingTests = ({ expoApps = [], files }) => {
   const present = new Set(files)
   const testNames = new Map()
   files
-    .filter((path) => isTestFile(basename(path)))
+    .filter((path) => isTestFile({ name: basename(path) }))
     .forEach((path) => {
       const folder = dirname(path)
       const names = testNames.get(folder) ?? []
@@ -376,7 +342,7 @@ const missingTests = ({ expoApps = [], files }) => {
     })
   const hasTestIn = ({ folder, stem }) =>
     (testNames.get(folder) ?? []).some(
-      (name) => testParts(name).stem === stem
+      (name) => testParts({ name }).stem === stem
     )
   const units = files.filter((path) => isPresenceUnit({ expoApps, path }))
   return {
@@ -384,7 +350,7 @@ const missingTests = ({ expoApps = [], files }) => {
       .filter((path) => present.has(path))
       .filter((path) => {
         const folder = dirname(path)
-        const stem = stemOf(basename(path))
+        const stem = stemOf({ name: basename(path) })
         return (
           !hasTestIn({ folder: `${folder}/${TESTS_FOLDER}`, stem }) &&
           !hasTestIn({ folder, stem })
@@ -393,7 +359,7 @@ const missingTests = ({ expoApps = [], files }) => {
       .map((path) => ({
         detail:
           `${path} has no test — add ${dirname(path)}/${TESTS_FOLDER}/` +
-          `${stemOf(basename(path))}.test.*.`,
+          `${stemOf({ name: basename(path) })}.test.*.`,
         kind: FINDING_KIND.missing,
         path,
         target: null
@@ -423,7 +389,7 @@ export const gate = defineGate({
   ]
 })
 
-const readJson = (path) => {
+const readJson = ({ path }) => {
   try {
     return JSON.parse(readFileSync(path, 'utf8'))
   } catch {
@@ -431,7 +397,7 @@ const readJson = (path) => {
   }
 }
 
-const isDirectory = (path) => {
+const isDirectory = ({ path }) => {
   try {
     return statSync(path).isDirectory()
   } catch {
@@ -442,8 +408,8 @@ const isDirectory = (path) => {
 const walk = ({ absolute, out, relativePath }) => {
   readdirSync(absolute).forEach((entry) => {
     const full = join(absolute, entry)
-    const next = joinPath(relativePath, entry)
-    if (isDirectory(full)) {
+    const next = joinPath({ folder: relativePath, name: entry })
+    if (isDirectory({ path: full })) {
       if (!IGNORED_DIRS.has(entry))
         walk({ absolute: full, out, relativePath: next })
       return
@@ -456,10 +422,10 @@ const walk = ({ absolute, out, relativePath }) => {
 export const workspacesOf = ({ root }) =>
   WORKSPACE_GROUPS.flatMap((group) => {
     const absolute = join(root, group)
-    if (!isDirectory(absolute)) return []
+    if (!isDirectory({ path: absolute })) return []
     return readdirSync(absolute)
       .filter((entry) => !IGNORED_DIRS.has(entry))
-      .filter((entry) => isDirectory(join(absolute, entry)))
+      .filter((entry) => isDirectory({ path: join(absolute, entry) }))
       .map((entry) => `${group}/${entry}`)
   }).sort()
 
@@ -474,14 +440,14 @@ export const routeTreesOf = ({ root, workspaces }) =>
   workspaces
     .filter((workspace) =>
       dependsOnRouter({
-        manifest: readJson(join(root, workspace, MANIFEST))
+        manifest: readJson({ path: join(root, workspace, MANIFEST) })
       })
     )
     .map((workspace) =>
       [
         `${workspace}/${SOURCE_FOLDER}/${ROUTE_FOLDER}`,
         `${workspace}/${ROUTE_FOLDER}`
-      ].find((tree) => isDirectory(join(root, tree)))
+      ].find((tree) => isDirectory({ path: join(root, tree) }))
     )
     .filter((tree) => tree !== undefined)
 
@@ -515,14 +481,19 @@ const main = () => {
     process.exitCode = 1
     return
   }
-  let context
-  try {
-    context = collectContext({ root })
-  } catch (error) {
-    console.error(`verify-tests: ${error.message}`)
+  const collected = (() => {
+    try {
+      return { context: collectContext({ root }) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in collected) {
+    console.error(`verify-tests: ${collected.error.message}`)
     process.exitCode = 1
     return
   }
+  const { context } = collected
   const { tests } = classifyTests(context)
   const { units } = missingTests(context)
   reportGate({

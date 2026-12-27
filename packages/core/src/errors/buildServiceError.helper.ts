@@ -1,14 +1,9 @@
 import { AppError } from '#src/errors/AppError.helper'
-import type { IServiceErrorMapper } from '#src/errors/IServiceErrorMapper.type'
+import type { IBuildServiceErrorParams } from '#src/errors/buildServiceError.type'
 import {
-  SERVICE_ERROR_MESSAGE_KEY_BY_CODE,
-  ServiceErrorCodeEnum
-} from '#src/errors/serviceError.type'
-
-export interface IBuildServiceErrorParams {
-  error: unknown
-  mapper?: IServiceErrorMapper
-}
+  SERVICE_ERROR_CODE,
+  SERVICE_ERROR_MESSAGE_KEY_BY_CODE
+} from '#src/errors/serviceError.constant'
 
 export const buildServiceError = ({
   error,
@@ -29,8 +24,8 @@ export const buildServiceError = ({
 
   return new AppError({
     cause: error,
-    code: ServiceErrorCodeEnum.UNKNOWN,
+    code: SERVICE_ERROR_CODE.UNKNOWN,
     messageKey:
-      SERVICE_ERROR_MESSAGE_KEY_BY_CODE[ServiceErrorCodeEnum.UNKNOWN]
+      SERVICE_ERROR_MESSAGE_KEY_BY_CODE[SERVICE_ERROR_CODE.UNKNOWN]
   })
 }

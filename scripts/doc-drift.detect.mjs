@@ -11,19 +11,9 @@ import {
   DRIFT_KIND,
   readSpecAnchor
 } from './spec-drift.detect.mjs'
+import { DOCS_ROOT, MARKDOWN, OUTSIDE } from './doc-drift.constant.mjs'
 
 export { DRIFT_KIND }
-
-const DOCS_ROOT = 'docs/'
-const MARKDOWN = '.md'
-// What under docs/ is not verified against the code: audits are dated
-// snapshots, an ADR records a decision at its date and is superseded, never
-// edited, and the screen map template is a file a project fills in.
-const OUTSIDE = Object.freeze([
-  'docs/audits/',
-  'docs/decisions/',
-  'docs/maps/screen-map.template.md'
-])
 
 // Whether a repository-relative path (forward slashes) is a doc of the
 // scope: a Markdown file under docs/ that none of OUTSIDE names.

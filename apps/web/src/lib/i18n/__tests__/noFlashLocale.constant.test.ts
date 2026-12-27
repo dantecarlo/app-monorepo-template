@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE } from '@app/i18n'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 import { LOCALE_COOKIE_NAME } from '@/lib/i18n/i18n.constant'
@@ -11,7 +11,7 @@ const UNSUPPORTED_LANGUAGE = 'fr'
 
 const runLocaleScript = (): void => new Function(NO_FLASH_LOCALE_SCRIPT)()
 
-const setLocaleCookie = (value: string): void => {
+const setLocaleCookie = ({ value }: { value: string }): void => {
   document.cookie = `${LOCALE_COOKIE_NAME}=${value};path=/`
 }
 
@@ -26,18 +26,18 @@ describe('NO_FLASH_LOCALE_SCRIPT', () => {
   })
 
   test('sets the document language from a supported locale cookie', () => {
-    setLocaleCookie(LanguageEnum.ES)
+    setLocaleCookie({ value: LANGUAGE.ES })
 
     runLocaleScript()
 
-    expect(document.documentElement.lang).toBe(LanguageEnum.ES)
+    expect(document.documentElement.lang).toBe(LANGUAGE.ES)
   })
 
   test('keeps the default language for a missing or unsupported cookie', () => {
     runLocaleScript()
     expect(document.documentElement.lang).toBe(DEFAULT_LANGUAGE)
 
-    setLocaleCookie(UNSUPPORTED_LANGUAGE)
+    setLocaleCookie({ value: UNSUPPORTED_LANGUAGE })
     runLocaleScript()
     expect(document.documentElement.lang).toBe(DEFAULT_LANGUAGE)
   })

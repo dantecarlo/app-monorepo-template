@@ -12,7 +12,7 @@ import { defineConfig } from 'vitest/config'
 // React components and a .ts-only glob hides .tsx files entirely.
 // ---------------------------------------------------------------------------
 
-const PACKAGES = path.resolve(__dirname, '../../packages')
+const packages = path.resolve(__dirname, '../../packages')
 
 export default defineConfig({
   // vitest v4 uses oxc (not esbuild) for transforms. Explicit JSX config
@@ -25,10 +25,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@app/core': path.resolve(PACKAGES, 'core/src'),
-      '@app/i18n': path.resolve(PACKAGES, 'i18n/src'),
-      '@app/supabase': path.resolve(PACKAGES, 'supabase/src'),
-      '@app/tokens': path.resolve(PACKAGES, 'tokens/src'),
+      '@app/core': path.resolve(packages, 'core/src'),
+      '@app/i18n': path.resolve(packages, 'i18n/src'),
+      '@app/supabase': path.resolve(packages, 'supabase/src'),
+      '@app/tokens': path.resolve(packages, 'tokens/src'),
       '@react-native-async-storage/async-storage': path.resolve(
         __dirname,
         './src/test/mocks/async-storage.ts'

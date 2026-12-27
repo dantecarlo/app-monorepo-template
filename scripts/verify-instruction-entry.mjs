@@ -21,30 +21,20 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
 import { gitFreeEnv } from './git-free-env.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const PATH_SEPARATOR = '\0'
-const GIT_OUTPUT_LIMIT = 64 * 1024 * 1024
-
-// What a session reads first.
-const ENTRY_FILES = ['AGENTS.md', 'README.md']
-
-export const FINDING_KIND = Object.freeze({
-  blocking: 'blocking',
-  missing: 'missing'
-})
-
-// A file Claude Code reads INSTEAD of AGENTS.md: a CLAUDE.md, in a folder or
-// in its .claude/, or a CLAUDE.local.md. Matched by file name in any folder
-// and in any case, as a case-insensitive disk answers CLAUDE.md for a
-// claude.md.
-const BLOCKING_NAME = /(?:^|\/)claude(?:\.local)?\.md$/iu
+import {
+  BLOCKING_NAME,
+  ENTRY_FILES,
+  FINDING_KIND,
+  GIT_OUTPUT_LIMIT,
+  HERE,
+  PATH_SEPARATOR,
+  ROOT_FLAG
+} from './verify-instruction-entry.constant.mjs'
+export { FINDING_KIND } from './verify-instruction-entry.constant.mjs'
 
 const describeMissing = ({ path }) =>
   `${path} is not there — a session that starts from it loads no project ` +

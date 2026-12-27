@@ -68,8 +68,9 @@ outside bypass mode. Every other ask SHALL stay an ask, in every mode.
 
 The write guard SHALL read the `approvals` key of `.agents/contracts/write-guard.json`: at
 `build` it honours approval records (GUARD-04); at `stable`, when the key is missing, or at any
-other value, it reads no record, so every rule-file write asks. The template's policy SHALL say
-`build`, and `scripts/init-project.mjs` SHALL set it to `stable` in a project it makes, in place.
+other value, it reads no record, so every rule-file write asks. The committed policy SHALL name
+one of the two, `build` in the template until its owner flips it, and `scripts/init-project.mjs`
+SHALL set it to `stable` in a project it makes, in place. The guard's suites SHALL pass at either.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -79,6 +80,14 @@ other value, it reads no record, so every rule-file write asks. The template's p
 - **WHEN** the main session writes `eslint.config.mjs`
 - **THEN** the guard asks, and its reason says approvals are off
 - **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given a stable policy and an open approval, when the main session writes a listed rule file, then the guard asks and says approvals are off"
+
+#### Scenario: a stable policy end to end
+
+- **GIVEN** a scratch checkout with a copy of the guard whose policy says `stable`, and an open
+  approval that lists `eslint.config.mjs`
+- **WHEN** the real hook is fed a Write of that file
+- **THEN** it prints an ask whose reason says approvals are off
+- **Test:** `scripts/agent-harness/write-guard/claude-hook.approvals.test.mjs` › "END TO END: under a stable policy the hook asks about a listed rule file and says approvals are off"
 
 #### Scenario: a missing or unknown switch
 
@@ -91,8 +100,8 @@ other value, it reads no record, so every rule-file write asks. The template's p
 
 - **GIVEN** `.agents/contracts/write-guard.json`
 - **WHEN** it is read
-- **THEN** its `approvals` is `build`
-- **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "the committed policy of the template honours approvals: build"
+- **THEN** its `approvals` is `build` or `stable`
+- **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "the committed policy sets its approvals to one of the two modes"
 
 #### Scenario: a project made by init
 
@@ -180,7 +189,8 @@ a folder that holds rule files, and, written by a Bash or PowerShell command, an
 itself (`openspec/changes/<change>`, the archive folder apart): copied, moved, poured or extracted
 into, or removed whole, since a record inside it is never seen by name. Two shell writes are not
 asked: a `git mv` or `mv` of `openspec/changes/<change>` to exactly the archive's `<change>`,
-judged by both its ends, which ends a grant and plants none; and a `mkdir`, which makes no file.
+judged by both its ends, which ends a grant and plants none; and a `mkdir`, which makes no file,
+unless it makes a `.git`, since even an empty one makes its folder a checkout root.
 
 **Evidence:** `.agents/contracts/write-guard.json:4-8`, `scripts/agent-harness/write-guard/policy.mjs:90-128`, `scripts/agent-harness/write-guard/policy.mjs:216-226`, `scripts/agent-harness/write-guard/globs.mjs:187-215`, `scripts/agent-harness/write-guard/approvals.mjs:87-103`, `scripts/agent-harness/write-guard/approvals.mjs:291-308`, `scripts/agent-harness/write-guard/approvals.mjs:323-331`
 
@@ -255,6 +265,14 @@ judged by both its ends, which ends a grant and plants none; and a `mkdir`, whic
 - **WHEN** Bash runs `mkdir` on a change folder or on a folder that holds rule files
 - **THEN** the guard says nothing, since no file is written, and a read-only agent is still refused
 - **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given any policy, when Bash makes an empty change folder or rule folder, then the guard says nothing"
+
+#### Scenario: an empty .git made
+
+- **GIVEN** any policy
+- **WHEN** Bash runs `mkdir` on a `.git`, at a checkout root, in a folder that holds rule files or
+  with folders below it
+- **THEN** the guard asks, since the folder that holds it reads as a checkout root
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given any policy, when Bash makes a .git folder, then the guard asks, since even an empty one makes a checkout root"
 
 #### Scenario: a pattern that could name an approval record
 

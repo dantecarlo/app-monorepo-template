@@ -4,11 +4,11 @@
 // request merged, and that branch, then fast-forwards the main checkout.
 //
 // It starts with `git fetch --prune origin`, stopped after 30 s or the
-// seconds PRUNE_WORKTREES_FETCH_SECONDS names, with every process it
-// started, a remote helper or an ssh command included (`runBounded` of
-// scripts/agent-harness/reaper/, `taskkill /T /F` on Windows); a fetch
-// stopped there skips the prune and the fast-forward, says so in one line
-// and exits 0. After
+// seconds PRUNE_WORKTREES_FETCH_SECONDS names (`runBounded` of
+// scripts/agent-harness/reaper/): on Windows with every process it started,
+// a remote helper or an ssh command included (`taskkill /T /F`), on POSIX
+// alone, so such a process may outlive it. A fetch stopped there skips the
+// prune and the fast-forward, says so in one line and exits 0. After
 // it, the default branch is the one `origin/HEAD` names. A linked worktree
 // is removed only when it is not the main checkout, not the worktree this
 // runs in, not under `.claude/worktrees/` (the Claude app manages those),
@@ -43,8 +43,8 @@
 // so it names a local commit or an untracked file the fast-forward would
 // overwrite, never a file whose timestamp alone changed, and takes no lock
 // in the main checkout. A fast-forward that changes pnpm-lock.yaml then runs
-// `pnpm install` in the main checkout, through `runBounded` and stopped with
-// its tree after 120 s or the seconds PRUNE_WORKTREES_INSTALL_SECONDS names,
+// `pnpm install` in the main checkout, through `runBounded` and stopped as
+// the fetch is after 120 s or the seconds PRUNE_WORKTREES_INSTALL_SECONDS names,
 // so the pinned MCP entries and every other dependency follow the lockfile
 // the checkout now holds; an install that fails or is stopped prints one
 // line with the `pnpm install` to run, and the run still exits 0. An install
@@ -99,7 +99,6 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { removePath } from '@app/tooling/remove-path'
 
@@ -147,24 +146,30 @@ import {
   structuralReason,
   UPSTREAM_FORMAT
 } from './prune-worktrees.detect.mjs'
+import {
+  BYTES,
+  CRLF,
+  DIFFERS,
+  FOLDER_STAYS,
+  GIT_OUTPUT_BYTES,
+  HERE,
+  INDEX_COPY_PREFIX,
+  INDEX_FILE,
+  INT32_BYTES,
+  LEFTOVER_TRIES,
+  LEFTOVER_WAIT_MS,
+  LF,
+  LOCK_NAME,
+  MARKER_NAME,
+  MAX_ENTRIES,
+  MS_PER_SECOND,
+  NOT_ANCESTOR,
+  NO_REMOTE_LINE,
+  REMOTE_HEAD,
+  SHA256_HEX_LENGTH
+} from './prune-worktrees.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-
-const REMOTE_HEAD = `refs/remotes/${REMOTE}/HEAD`
-const LOCK_NAME = 'prune-worktrees.lock'
-const MARKER_NAME = 'prune-finish-orphans.enabled'
-const NO_REMOTE_LINE = `prune-worktrees: no ${REMOTE} remote, so nothing to prune`
-// 64 MiB of git output.
-const GIT_OUTPUT_BYTES = 67_108_864
-const INT32_BYTES = 4
 const nothing = () => {}
-const MS_PER_SECOND = 1000
-// `git merge-base --is-ancestor` exits 1 when the first commit is not an
-// ancestor of the second; any other failure is an error.
-const NOT_ANCESTOR = 1
-// The index a dry run copies, and the scratch directory that holds the copy.
-const INDEX_FILE = 'index'
-const INDEX_COPY_PREFIX = 'prune-worktrees-index-'
 
 // One git command run in `cwd` without the GIT_* variables a hook exports,
 // which would otherwise point it at the hook's repository, and with
@@ -207,8 +212,9 @@ const git = ({ args, cwd, env, trim = true }) => {
 }
 
 // `git fetch --prune origin`, stopped after `seconds`, rounded up to the
-// whole milliseconds Node takes, with every process it started: true when
-// it finished, false when it was stopped. A fetch git fails throws.
+// whole milliseconds Node takes, with every process it started on Windows
+// and alone on POSIX: true when it finished, false when it was stopped. A
+// fetch git fails throws.
 const fetchOrigin = async ({ root, seconds }) => {
   const args = ['fetch', '--quiet', '--prune', REMOTE]
   const run = await runBounded({
@@ -397,12 +403,6 @@ const contentReason = ({ worktree }) => {
     return { ...worktree, detail: error.message, kept: REASON.UNREADABLE }
   }
 }
-
-// A leftover delete is tried LEFTOVER_TRIES times, waiting LEFTOVER_WAIT_MS
-// times the tries made so far between two of them. Node's own `maxRetries`
-// does not retry the EPERM a directory a process runs in throws on Windows.
-const LEFTOVER_TRIES = 4
-const LEFTOVER_WAIT_MS = 250
 
 const pause = ({ ms }) =>
   Atomics.wait(new Int32Array(new SharedArrayBuffer(INT32_BYTES)), 0, 0, ms)
@@ -618,8 +618,6 @@ const deleteBranch = ({ root, worktree }) => {
   return undefined
 }
 
-const FOLDER_STAYS = 'its folder is not gone yet'
-
 // `path` as the disk names it, links resolved, or null when it cannot be
 // read. Git records a worktree by its real path, so an orphan folder reached
 // through a junction or a symbolic link is compared by its real path too.
@@ -631,8 +629,27 @@ const realOf = ({ path }) => {
   }
 }
 
-// The most entries `walkOrphan` reads in one folder before it gives up.
-const MAX_ENTRIES = 500_000
+// When `path` itself was last modified, a link not followed, or null when it
+// cannot be read.
+const modifiedAt = ({ path }) => {
+  try {
+    return lstatSync(path).mtimeMs
+  } catch {
+    return null
+  }
+}
+
+// The entries of `directory`, or null when it cannot be read.
+const entriesOf = ({ directory }) => {
+  try {
+    return readdirSync(directory, { withFileTypes: true })
+  } catch {
+    return null
+  }
+}
+
+const belowOf = ({ name, relative }) =>
+  relative === '' ? name : `${relative}/${name}`
 
 // One walk of the folder at `path`, links never followed: whether it holds a
 // `.git`, a file or a folder, at any depth (`git`); the newest modification
@@ -644,56 +661,58 @@ const MAX_ENTRIES = 500_000
 // `limit` entries, so that a folder it could not look through is kept. A walk
 // that meets a `.git` ends there with `git` true.
 export const walkOrphan = ({ limit = MAX_ENTRIES, path }) => {
-  const found = { atl: [], files: [], git: false, newest: 0 }
-  const pending = [{ directory: path, relative: '' }]
-  let seen = 0
-  try {
-    found.newest = lstatSync(path).mtimeMs
-  } catch {
-    return null
+  const started = modifiedAt({ path })
+  if (started === null) return null
+  const found = { atl: [], files: [], git: false, newest: started }
+  const walked = { failed: false, seen: 0 }
+  // Each answers whether the walk goes on: `every` stops it at the first no.
+  const fail = () => {
+    walked.failed = true
+    return false
   }
-  while (pending.length > 0) {
-    const { directory, relative } = pending.pop()
-    let entries
-    try {
-      entries = readdirSync(directory, { withFileTypes: true })
-    } catch {
-      return null
+  const readEntry = ({ directory, entry, relative }) => {
+    walked.seen += 1
+    if (walked.seen > limit) return fail()
+    if (entry.name === '.git') {
+      found.git = true
+      return false
     }
+    const modified = modifiedAt({ path: join(directory, entry.name) })
+    if (modified === null) return fail()
+    found.newest = Math.max(found.newest, modified)
+    if (relative === AGENT_TOOLING_DIR.replace(/\/$/u, '')) {
+      found.atl.push({ file: entry.isFile(), name: entry.name })
+    }
+    if (!entry.isDirectory()) {
+      found.files.push({
+        path: belowOf({ name: entry.name, relative }),
+        regular: entry.isFile()
+      })
+    }
+    return true
+  }
+  const walk = ({ directory, relative }) => {
+    const entries = entriesOf({ directory })
+    if (entries === null) return fail()
     if (entries.length === 0 && relative !== '') {
       found.files.push({ path: `${relative}/`, regular: false })
     }
-    for (const entry of entries) {
-      seen += 1
-      if (seen > limit) return null
-      if (entry.name === '.git') return { ...found, git: true }
-      const child = join(directory, entry.name)
-      const below = relative === '' ? entry.name : `${relative}/${entry.name}`
-      try {
-        found.newest = Math.max(found.newest, lstatSync(child).mtimeMs)
-      } catch {
-        return null
-      }
-      if (relative === AGENT_TOOLING_DIR.replace(/\/$/u, '')) {
-        found.atl.push({ file: entry.isFile(), name: entry.name })
-      }
-      if (entry.isDirectory()) {
-        pending.push({ directory: child, relative: below })
-      } else {
-        found.files.push({ path: below, regular: entry.isFile() })
-      }
-    }
+    return (
+      entries.every((entry) => readEntry({ directory, entry, relative })) &&
+      entries
+        .filter((entry) => entry.isDirectory())
+        .toReversed()
+        .every(({ name }) =>
+          walk({
+            directory: join(directory, name),
+            relative: belowOf({ name, relative })
+          })
+        )
+    )
   }
-  return found
+  walk({ directory: path, relative: '' })
+  return walked.failed ? null : found
 }
-
-// The hex length of an object id in a repository that hashes with SHA-256;
-// every other one hashes with SHA-1.
-const SHA256_HEX_LENGTH = 64
-const CRLF = '\r\n'
-const LF = '\n'
-// The encoding that maps each byte to one character and back unchanged.
-const BYTES = 'latin1'
 
 // git's id of `bytes` stored as a blob, in the hash of the object id
 // `object` it is compared with.
@@ -919,9 +938,6 @@ const predictedRefusal = ({ ref, root }) => {
   }
 }
 
-// `git diff --quiet` exits 1 when the files it compares differ.
-const DIFFERS = 1
-
 // Whether the lockfile differs between HEAD in `root` and `ref`, the commit
 // a fast-forward moves it to.
 const lockfileChanges = ({ ref, root }) =>
@@ -971,13 +987,18 @@ const installIn = async ({ root, seconds }) => {
 const installAfter = async ({ dryRun, env, main, root }) => {
   if (!main.lockChanged) return undefined
   if (dryRun ? main.detail !== undefined : !main.moved) return undefined
-  let seconds
-  try {
-    seconds = installSecondsFrom({ env })
-  } catch (error) {
+  const bound = (() => {
+    try {
+      return { seconds: installSecondsFrom({ env }) }
+    } catch (error) {
+      return { error }
+    }
+  })()
+  if ('error' in bound) {
     const verb = dryRun ? 'would not run' : 'was not run'
-    return { state: 'failed', why: `${verb}: ${error.message}` }
+    return { state: 'failed', why: `${verb}: ${bound.error.message}` }
   }
+  const { seconds } = bound
   return dryRun ? { state: 'would' } : installIn({ root, seconds })
 }
 

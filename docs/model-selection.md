@@ -1,7 +1,7 @@
 # Model selection — which model, effort and lifetime each piece of work gets
 
-> **Governs:** `.agents/agents`, `scripts/agent-harness/adapters.mjs`, `.claude/skills/ticket-flow/SKILL.md`
-> **Verified against the code:** 2026-12-07 at `8b3c2be3`
+> **Governs:** `.agents/agents`, `scripts/agent-harness/adapters.mjs`, `scripts/agent-harness/adapters.constant.mjs`, `.claude/skills/ticket-flow/SKILL.md`
+> **Verified against the code:** 2026-12-19 at `74bde380`
 
 Most of an agent's cost is reading, not writing. In the first derived project, the week of
 2026-11-25 reached 99% of the weekly plan: 61% of the cost was re-reading long contexts (480k
@@ -59,6 +59,14 @@ The PO, the architect and the Marketing lead are the leads of `ticket-flow` § R
 and archives only its own workers. The Marketing lead and the two leads' workers take the PO's
 and the dev row's defaults; no project has measured them yet.
 
+**Compaction is automatic.** No session is told when to compact, and none asks: it compacts by
+its own window, 400k tokens by default and 1M for a lead. The owner, on 2026-12-21 (translated
+from Spanish): "in general they should be limited to 400k by default, but the large ones to 1M".
+In Claude Code the window is a setting of the machine, in the user's `~/.claude/settings.json`,
+not of the repository: `autoCompactWindow: 400000` is the default, and `/autocompact 1M` in a
+lead's session raises it for that session's model, kept under `modelSettings`. The value belongs
+to the model, so a worker on Sonnet keeps the default.
+
 1. **A session never changes model.** Work that needs another model goes to a new session or a
    subagent on that model: a model switch throws away the session's prompt cache.
 2. **Step up on a checkable signal**, never on feel: the change touches security, auth or
@@ -111,7 +119,7 @@ in its own session.
 
 ## Other runtimes
 
-Codex CLI and OpenCode take the same tiers. `MODEL_MAP` in `scripts/agent-harness/adapters.mjs`
+Codex CLI and OpenCode take the same tiers. `MODEL_MAP` in `scripts/agent-harness/adapters.constant.mjs`
 is the one source: `pnpm agent-harness:generate` renders it into `.codex/agents/*.toml` (`model`,
 `model_reasoning_effort`), and into `.opencode/agents/*.md` and `opencode.json` (`model`,
 `variant`) ([harness.md](harness.md) § 3e). Copilot has no entry, so its agents run on the model

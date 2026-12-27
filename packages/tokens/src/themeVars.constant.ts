@@ -3,14 +3,14 @@
 // source, then run `pnpm --filter @app/tokens generate`.
 // `pnpm verify:theme-sync` fails while it differs from its regeneration.
 
-import type { ThemeEnumType } from '#src/tokens.constant'
+import type { ThemeEnumType } from '#src/tokens.type'
 
 /**
  * The --c-* variable of every themed colour, per theme: the map
  * NativeWind's vars() takes, so a class utility can read the active
  * theme. A shared colour never changes with the theme and is not here.
  */
-export const themeVars = {
+export const THEME_VARS = {
   dark: {
     '--c-accent-surface': '#241A12',
     '--c-accent-text': '#FF8A3D',

@@ -10,41 +10,48 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { withScratchTree } from '../../gate/scratch.mjs'
+import {
+  CHECKOUT_FILES,
+  GUARD_DIRECTORY,
+  HOOK,
+  LOADED_MODULES,
+  REPO_ROOT
+} from './claude-hook.constant.mjs'
+import { AGENT_CONTEXT_FILE, POLICY_FILE } from './policy.constant.mjs'
+export {
+  GUARD_DIRECTORY,
+  HOOK,
+  LOADED_MODULES,
+  REPO_ROOT,
+  RETIRED_GUARD_VARIABLE
+} from './claude-hook.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-export const HOOK = join(HERE, 'claude-hook.mjs')
-export const REPO_ROOT = resolve(HERE, '..', '..', '..')
-export const GUARD_DIRECTORY = 'scripts/agent-harness/write-guard'
-// The modules outside the guard's folder that it loads: its glob reader.
-export const LOADED_MODULES = [
-  'scripts/manifest.mjs',
-  'scripts/manifest-owners.mjs'
-]
+const committed = ({ path }) => readFileSync(join(REPO_ROOT, path), 'utf8')
 
-// The variable that switched the guard off until the owner removed it on
-// 2026-11-25 ("if something is used to skip it, it has to be fixed",
-// translated from Spanish). The guard reads no environment variable now:
-// the cases launch the hook with it set to show it silences nothing.
-export const RETIRED_GUARD_VARIABLE = Object.freeze({
-  value: 'off',
-  variable: 'ATL_WRITE_GUARD'
-})
-
-// The checkout a case writes into when its answer depends on what no
-// approval covers: a scratch tree with its own `.git`, the rule files the
-// cases name and no open SDD change. This checkout's own rule files are
-// judged against its live `openspec/changes/`, so an open change whose
-// approval lists AGENTS.md would turn such a case's ask into silence.
-const CHECKOUT_FILES = Object.freeze({
-  '.claude/skills/sdd/SKILL.md': '# sdd\n',
-  '.git/HEAD': 'ref: refs/heads/main\n',
-  'AGENTS.md': '# AGENTS\n',
-  'README.md': '# README\n',
-  'scripts/verify-probe.mjs': '\n'
+/**
+ * The files of a copy of the guard whose policy is the committed one with
+ * its `approvals` set to the given mode: the suites that need a mode run the
+ * guard from such a copy, since the committed switch is the owner's to flip
+ * and a project made by /init holds `stable`.
+ */
+export const guardCopyFiles = ({ approvals }) => ({
+  ...Object.fromEntries(
+    [
+      ...readdirSync(join(REPO_ROOT, GUARD_DIRECTORY))
+        .filter((entry) => entry.endsWith('.mjs') && !entry.includes('.test.'))
+        .map((entry) => `${GUARD_DIRECTORY}/${entry}`),
+      ...LOADED_MODULES,
+      AGENT_CONTEXT_FILE
+    ].map((path) => [path, committed({ path })])
+  ),
+  [POLICY_FILE]: JSON.stringify({
+    ...JSON.parse(committed({ path: POLICY_FILE })),
+    approvals
+  })
 })
 
 export const withCheckout = ({ use }) =>
@@ -66,7 +73,7 @@ export const rawHookOutput = ({ env = {}, hook = HOOK, input }) => {
   return result.stdout
 }
 
-export const spawnHook = (call) => {
+export const spawnHook = ({ ...call }) => {
   const stdout = rawHookOutput(call)
   assert.ok(!stdout.includes('"allow"'), stdout)
   return stdout === '' ? null : JSON.parse(stdout).hookSpecificOutput

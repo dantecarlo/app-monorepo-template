@@ -20,7 +20,7 @@ none: each step cites the section that owns its rule.
 ## When this applies
 
 - A change adds or edits a call to `analytics.track(` in `apps/*/src`, an entry of
-  `AnalyticsEventEnum` (`packages/core/src/ports/analytics/analyticsEvent.type.ts`) or of
+  `ANALYTICS_EVENT` (`packages/core/src/ports/analytics/analyticsEvent.constant.ts`) or of
   `ANALYTICS_EVENT_PROPERTIES` (`packages/core/src/ports/analytics/analyticsProperties.constant.ts`).
 - A reviewer asks whether the instrumentation of a screen, a hook or a diff follows the standard.
 
@@ -54,11 +54,11 @@ Is it an error, a log or a breadcrumb?
 ## Instrument
 
 1. **Pick the tier** (docs/analytics.md § Tiers).
-2. **Add the name** to `AnalyticsEventEnum`, snake_case `object_action`, with a doc comment saying
+2. **Add the name** to `ANALYTICS_EVENT`, snake_case `object_action`, with a doc comment saying
    when it fires and what it carries (§ Naming):
 
    ```typescript
-   export const AnalyticsEventEnum = {
+   export const ANALYTICS_EVENT = {
      /** {When it fires}. Carries `{key}`: {what it holds}. */
      {OBJECT_ACTION}: '{object_action}'
    } as const
@@ -68,7 +68,7 @@ Is it an error, a log or a breadcrumb?
    personal data or a raw amount (§ Privacy); an amount travels as a bucket:
 
    ```typescript
-   [AnalyticsEventEnum.{OBJECT_ACTION}]: {
+   [ANALYTICS_EVENT.{OBJECT_ACTION}]: {
      {key}: { values: ['{a}', '{b}'] },
      {has_flag}: { optional: true, type: 'boolean' }
    }
@@ -77,12 +77,12 @@ Is it an error, a log or a breadcrumb?
 4. **Send it through the app's seam**, from a hook or a lib helper, never the SDK at the call site:
 
    ```typescript
-   import { AnalyticsEventEnum } from '@app/core'
+   import { ANALYTICS_EVENT } from '@app/core'
 
    import { analytics } from '@/lib/analytics'
 
    analytics.track({
-     event: AnalyticsEventEnum.{OBJECT_ACTION},
+     event: ANALYTICS_EVENT.{OBJECT_ACTION},
      properties: { {key}: '{a}' }
    })
    ```
@@ -143,7 +143,7 @@ Not covered: {what this review could not see, such as a value a variable carries
 | `properties: { amount_range: '50-100' }` | `properties: { amount }`: the lint refuses it, and `scrubPII` would let a value through under another key |
 | `properties: { has_team_member: true }` | `properties: { hasTeamMember: true }` or `{ team: true }` |
 | one `control_pressed` with its `control_id` | a new tier 2 name for each button |
-| a fixed name from `AnalyticsEventEnum` | an event name built from a template string |
+| a fixed name from `ANALYTICS_EVENT` | an event name built from a template string |
 | `screen: '/items/:id'` | `screen: pathname`, which holds the id |
 
 ## Common mistakes

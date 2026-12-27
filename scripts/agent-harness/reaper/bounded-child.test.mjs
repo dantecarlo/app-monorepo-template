@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
 // bounded-child — `runBounded` runs a command with a time bound and, at the
-// bound, ends the child's whole tree. The bound itself is driven by an
-// injected child; the real tree runs on Windows only, where a killed parent
-// leaves its children running.
+// bound, stops the child, with its whole tree on Windows and alone on POSIX.
+// The bound itself is driven by an injected child, and a real tree runs on
+// each system.
 //
 // Usage:
 //   node --test scripts/agent-harness/reaper/bounded-child.test.mjs
@@ -17,7 +17,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { runBounded } from './bounded-child.mjs'
 
-const IS_WINDOWS = process.platform === 'win32'
+const isWindows = process.platform === 'win32'
 const POLL_MS = 100
 const ENDED_WITHIN_MS = 10_000
 const SHORT_BOUND_MS = 50
@@ -32,12 +32,11 @@ const isRunning = ({ pid }) => {
   }
 }
 
-const endedWithin = async ({ pids }) => {
-  for (let waited = 0; waited < ENDED_WITHIN_MS; waited += POLL_MS) {
-    if (pids.every((pid) => !isRunning({ pid }))) return true
-    await sleep(POLL_MS)
-  }
-  return false
+const endedWithin = async ({ pids, waited = 0 }) => {
+  if (waited >= ENDED_WITHIN_MS) return false
+  if (pids.every((pid) => !isRunning({ pid }))) return true
+  await sleep(POLL_MS)
+  return endedWithin({ pids, waited: waited + POLL_MS })
 }
 
 // A child that never ends on its own.
@@ -70,20 +69,22 @@ test('a child that outlasts its bound has its tree ended and reads as timed out'
   const child = hangingChild()
   const ended = []
   const spawned = []
+  /** @type {import('node:child_process').spawn} */
+  const spawn = (command, args, options) => {
+    spawned.push({ args, command, options })
+    child.stdout.write('partial')
+    return child
+  }
   const result = await runBounded({
     args: ['fetch'],
     command: 'git',
     cwd: '/repo',
-    endTree: (call) => {
+    endTree: ({ ...call }) => {
       ended.push(call)
       return true
     },
     env: { A: '1' },
-    spawn: (command, args, options) => {
-      spawned.push({ args, command, options })
-      child.stdout.write('partial')
-      return child
-    },
+    spawn,
     timeoutMs: SHORT_BOUND_MS
   })
   assert.equal(result.timedOut, true)
@@ -111,35 +112,33 @@ test('a command that cannot start resolves with its error', async () => {
 })
 
 // A parent that starts a long-lived child, prints the child's pid, waits.
-const PARENT_SOURCE = [
+const parentSource = [
   "const { spawn } = require('node:child_process')",
   "const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })",
   'console.log(child.pid)',
   'setInterval(() => {}, 1000)'
 ].join('\n')
 
-test(
-  'on Windows a child stopped at its bound takes the process it started with it',
-  {
-    skip:
-      !IS_WINDOWS &&
-      "a POSIX child keeps its signal alone; CI's windows-process-trees job runs this"
-  },
-  async () => {
-    let pids = []
-    try {
-      const result = await runBounded({
-        args: ['-e', PARENT_SOURCE],
-        command: process.execPath,
-        timeoutMs: TREE_BOUND_MS
-      })
-      const grandchild = Number(result.stdout.trim())
-      assert.ok(Number.isInteger(grandchild) && grandchild > 0, result.stdout)
-      pids = [result.pid, grandchild]
-      assert.equal(result.timedOut, true)
-      assert.equal(await endedWithin({ pids }), true)
-    } finally {
-      pids.filter((pid) => isRunning({ pid })).forEach((pid) => process.kill(pid))
-    }
+// The signal reaches the child alone on POSIX, so there the process it
+// started still runs once the child has ended; `finally` ends it.
+test('a real child stopped at its bound takes the process it started with it on Windows, and ends alone on POSIX', async () => {
+  const started = { pids: [] }
+  try {
+    const result = await runBounded({
+      args: ['-e', parentSource],
+      command: process.execPath,
+      timeoutMs: TREE_BOUND_MS
+    })
+    const grandchild = Number(result.stdout.trim())
+    assert.ok(Number.isInteger(grandchild) && grandchild > 0, result.stdout)
+    started.pids = [result.pid, grandchild]
+    assert.equal(result.timedOut, true)
+    assert.equal(await endedWithin({ pids: [result.pid] }), true)
+    const grandchildEnded = isWindows
+      ? await endedWithin({ pids: [grandchild] })
+      : !isRunning({ pid: grandchild })
+    assert.equal(grandchildEnded, isWindows)
+  } finally {
+    started.pids.filter((pid) => isRunning({ pid })).forEach((pid) => process.kill(pid))
   }
-)
+})

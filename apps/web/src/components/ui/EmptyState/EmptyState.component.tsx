@@ -17,9 +17,9 @@ export const EmptyState = ({
   return (
     <StatusMessage
       illustration={<EmptyStateIcon />}
-      message={message ?? t('components.emptyState.message')}
+      message={message ?? t({ key: 'components.emptyState.message' })}
       primaryAction={cta}
-      title={title ?? t('components.emptyState.title')}
+      title={title ?? t({ key: 'components.emptyState.title' })}
       tone="empty"
     />
   )

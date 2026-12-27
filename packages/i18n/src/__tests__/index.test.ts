@@ -4,6 +4,7 @@ import { describe, expect, expectTypeOf, test } from 'vitest'
 import type {
   IAppTranslator,
   ILocaleResources,
+  ITranslateParams,
   LanguageEnumType,
   SupportedLanguageType,
   TranslationKeyType,
@@ -45,15 +46,19 @@ describe('@app/i18n', () => {
       'DEFAULT_LANGUAGE',
       'FALLBACK_LANGUAGE',
       'FORMATTING_LOCALE',
-      'LanguageEnum',
-      'SUPPORTED_LANGUAGES',
-      'resources'
+      'LANGUAGE',
+      'RESOURCES',
+      'SUPPORTED_LANGUAGES'
     ])
     expectTypeOf<SupportedLanguageType>().toEqualTypeOf<LanguageEnumType>()
     expectTypeOf<ILocaleResources['translation']>().toHaveProperty('app')
     expectTypeOf<IAppTranslator['t']>().parameters.toEqualTypeOf<
-      [TranslationKeyType, TranslationValuesType?]
+      [ITranslateParams]
     >()
+    expectTypeOf<ITranslateParams>().toEqualTypeOf<{
+      key: TranslationKeyType
+      params?: TranslationValuesType
+    }>()
   })
 
   test('the entry point exports no catalog shape, only the types above', () => {
@@ -69,13 +74,14 @@ describe('@app/i18n', () => {
       'FORMATTING_LOCALE',
       'IAppTranslator',
       'ILocaleResources',
-      'LanguageEnum',
+      'ITranslateParams',
+      'LANGUAGE',
       'LanguageEnumType',
+      'RESOURCES',
       'SUPPORTED_LANGUAGES',
       'SupportedLanguageType',
       'TranslationKeyType',
-      'TranslationValuesType',
-      'resources'
+      'TranslationValuesType'
     ])
   })
 })

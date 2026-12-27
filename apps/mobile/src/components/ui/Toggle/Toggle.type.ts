@@ -7,6 +7,10 @@ export interface IToggleProps {
   value: boolean
 }
 
+export interface IUseToggleKnobParams {
+  value: boolean
+}
+
 export interface IUseToggleKnobResult {
   translateX: Animated.Value
 }

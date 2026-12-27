@@ -7,8 +7,7 @@ import type { IMutationCallbacks } from '@/lib/query/mutationCallbacks.type'
  * that each take a single object. The library calls onError(error, params),
  * onMutate(params), onSettled(result, error, params) and onSuccess(result,
  * params), each with its own arguments after those: this is the one place
- * that meets that signature, reading each argument list as one tuple. An
- * onMutate left out stays out.
+ * that meets that signature. An onMutate left out stays out.
  */
 export const toMutationCallbacks = <TParams, TResult>({
   onError,
@@ -18,12 +17,16 @@ export const toMutationCallbacks = <TParams, TResult>({
 }: IMutationCallbacks<TParams, TResult>): Pick<
   MutationOptions<TResult, Error, TParams>,
   'onError' | 'onMutate' | 'onSettled' | 'onSuccess'
-> => ({
-  onError: (...[error, params]) => onError({ error, params }),
-  ...(onMutate
-    ? { onMutate: (params: TParams) => onMutate({ params }) }
-    : {}),
-  onSettled: (...[result, error, params]) =>
-    onSettled({ error, params, result }),
-  onSuccess: (...[result, params]) => onSuccess({ params, result })
-})
+> => {
+  const callbacks: MutationOptions<TResult, Error, TParams> = {
+    onError: (error, params) => onError({ error, params }),
+    onSettled: (result, error, params) =>
+      onSettled({ error, params, result }),
+    onSuccess: (result, params) => onSuccess({ params, result })
+  }
+  const withMutate: MutationOptions<TResult, Error, TParams> = {
+    ...callbacks,
+    onMutate: (params) => onMutate?.({ params })
+  }
+  return onMutate ? withMutate : callbacks
+}

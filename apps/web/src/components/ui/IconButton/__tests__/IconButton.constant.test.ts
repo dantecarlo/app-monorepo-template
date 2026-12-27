@@ -1,12 +1,12 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import {
-  ICON_BUTTON_VARIANT_VARIANTS,
-  type IconButtonVariantType
-} from '@/components/ui/IconButton/IconButton.constant'
+import { ICON_BUTTON_VARIANT_VARIANTS } from '@/components/ui/IconButton/IconButton.constant'
 import { iconButtonVariants } from '@/components/ui/IconButton/IconButton.style'
-import type { IIconButtonProps } from '@/components/ui/IconButton/IconButton.type'
-import type { VariantUnionsType } from '@/components/ui/variants.helper'
+import type {
+  IconButtonVariantType,
+  IIconButtonProps
+} from '@/components/ui/IconButton/IconButton.type'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
 
 describe('IconButton constants', () => {
   test('its variant unions are the variants of its tv config', () => {

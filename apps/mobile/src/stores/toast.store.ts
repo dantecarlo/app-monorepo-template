@@ -2,39 +2,38 @@
 // actions and 4-second dismissal, written more compactly; both apps create
 // their stores through their own createAppStore.
 
-import type { IToast } from '@/constants/toast.type'
+import { AUTO_DISMISS_MS } from '@/constants/toast.constant'
+import type { IToast, IToastState } from '@/constants/toast.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
+import type { IAppStoreSelectorParams } from '@/lib/store/createAppStore.type'
 
-interface IToastState {
-  add: (payload: Omit<IToast, 'id'>) => void
-  clear: () => void
-  remove: (id: string) => void
-  toasts: IToast[]
-}
+export const selectToasts = ({
+  state
+}: IAppStoreSelectorParams<IToastState>): IToast[] => state.toasts
+export const selectAddToast = ({
+  state
+}: IAppStoreSelectorParams<IToastState>) => state.add
+export const selectRemoveToast = ({
+  state
+}: IAppStoreSelectorParams<IToastState>) => state.remove
 
-export const selectToasts = (s: IToastState): IToast[] => s.toasts
-export const selectAddToast = (s: IToastState) => s.add
-export const selectRemoveToast = (s: IToastState) => s.remove
-
-let nextId = 1
-const AUTO_DISMISS_MS = 4_000
+const idCounter = { next: 1 }
 
 export const useToastStore = createAppStore<IToastState>({
-  initializer: ({ set }) => ({
-    add(payload) {
-      const id = String(nextId++)
-      set((s) => ({ toasts: [...s.toasts, { ...payload, id }] }))
+  initializer: ({ get, set }) => ({
+    add({ message, variant }) {
+      const id = String(idCounter.next++)
+      set({ toasts: [...get().toasts, { id, message, variant }] })
       setTimeout(
-        () =>
-          set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+        () => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
         AUTO_DISMISS_MS
       )
     },
     clear() {
       set({ toasts: [] })
     },
-    remove(id) {
-      set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }))
+    remove({ id }) {
+      set({ toasts: get().toasts.filter((t) => t.id !== id) })
     },
     toasts: []
   })

@@ -1,4 +1,4 @@
-import type { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import type { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 
 /** The structural segments of a key, at least one, each a registered word. */
 export type QueryKeySegmentsType = readonly [

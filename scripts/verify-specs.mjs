@@ -13,7 +13,6 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
 import {
@@ -24,14 +23,7 @@ import {
   SPEC_FILE,
   SPEC_ROOT
 } from './specs.detect.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-const CHANGE_FILES = {
-  proposal: 'proposal.md',
-  tasks: 'tasks.md',
-  verifyReport: 'verify-report.md'
-}
+import { CHANGE_FILES, HERE, REPO_ROOT } from './verify-specs.constant.mjs'
 
 export const gate = defineGate({
   claims:

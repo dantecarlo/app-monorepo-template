@@ -25,24 +25,24 @@
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { freemem } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import { holds } from './agent-harness/reaper/plan.mjs'
 import { listProcesses } from './agent-harness/reaper/platform.mjs'
 import { defineGate, reportGate } from './gate/gate.mjs'
 import { HARNESS_CONFIG } from './verify-harness-config.mjs'
-
-export const BUDGET_KEY = 'gateBudget'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const BYTES_PER_GB = 1_073_741_824
-const TENTHS = 10
-const SHOWN_COMMAND = 120
-const LISTING_BOUND_MS = 30_000
-const UNICODE = 'u'
+import {
+  BUDGET_KEY,
+  BYTES_PER_GB,
+  HERE,
+  LISTING_BOUND_MS,
+  NOT_FOUND,
+  ROOT_FLAG,
+  SHOWN_COMMAND,
+  TENTHS,
+  UNICODE
+} from './gate-budget.constant.mjs'
+export { BUDGET_KEY } from './gate-budget.constant.mjs'
 
 const compileError = ({ source }) => {
   try {
@@ -59,7 +59,7 @@ const isPattern = ({ source }) =>
   !new RegExp(source, UNICODE).test('')
 
 // Each field of the budget, and what it is when it is wrong.
-const BUDGET_RULES = Object.freeze({
+const budgetRules = Object.freeze({
   commands: ({ value }) =>
     Array.isArray(value) &&
     value.length > 0 &&
@@ -88,29 +88,29 @@ const parsed = ({ text }) => {
 // The budget of a harness config's text, or the problems that stop it from
 // being read, each naming the file.
 const budgetOf = ({ configPath, configText }) => {
-  const named = (problems) => ({
+  const named = ({ problems }) => ({
     fields: null,
     problems: problems.map((problem) => `${configPath}: ${problem}`)
   })
   if (configText === null)
-    return named(['the harness config is not there'])
+    return named({ problems: ['the harness config is not there'] })
   const { error, value } = parsed({ text: configText })
-  if (error !== undefined) return named([`does not parse: ${error}`])
+  if (error !== undefined) return named({ problems: [`does not parse: ${error}`] })
   const budget = value?.[BUDGET_KEY]
   if (budget === undefined) {
-    return named([
+    return named({ problems: [
       `holds no \`${BUDGET_KEY}\`; a project that grants gate turns ` +
         'declares its budget there'
-    ])
+    ] })
   }
   if (
     budget === null ||
     typeof budget !== 'object' ||
     Array.isArray(budget)
   ) {
-    return named([`\`${BUDGET_KEY}\` is not an object`])
+    return named({ problems: [`\`${BUDGET_KEY}\` is not an object`] })
   }
-  const problems = Object.entries(BUDGET_RULES).flatMap(
+  const problems = Object.entries(budgetRules).flatMap(
     ([field, rule]) => {
       const setting = `\`${BUDGET_KEY}.${field}\``
       if (!Object.hasOwn(budget, field)) return [`${setting} is missing`]
@@ -119,7 +119,7 @@ const budgetOf = ({ configPath, configText }) => {
     }
   )
   return problems.length > 0
-    ? named(problems)
+    ? named({ problems })
     : { fields: budget, problems }
 }
 

@@ -9,11 +9,11 @@ const withStorage = <TResult>({
   access,
   fallback
 }: {
-  access: (storage: Storage) => TResult
+  access: ({ storage }: { storage: Storage }) => TResult
   fallback: TResult
 }): TResult => {
   try {
-    return access(window.localStorage)
+    return access({ storage: window.localStorage })
   } catch {
     return fallback
   }
@@ -22,7 +22,7 @@ const withStorage = <TResult>({
 /** Whether this browser holds a grant the consent API recorded. */
 export const hasGrantRecord = (): boolean =>
   withStorage({
-    access: (storage) =>
+    access: ({ storage }) =>
       storage.getItem(GRANT_RECORD_KEY) === GRANT_RECORD_VALUE,
     fallback: false
   })
@@ -30,7 +30,7 @@ export const hasGrantRecord = (): boolean =>
 /** Records a grant for the next visit. */
 export const writeGrantRecord = (): void =>
   withStorage({
-    access: (storage) =>
+    access: ({ storage }) =>
       storage.setItem(GRANT_RECORD_KEY, GRANT_RECORD_VALUE),
     fallback: undefined
   })
@@ -38,6 +38,6 @@ export const writeGrantRecord = (): void =>
 /** Removes the recorded grant. */
 export const removeGrantRecord = (): void =>
   withStorage({
-    access: (storage) => storage.removeItem(GRANT_RECORD_KEY),
+    access: ({ storage }) => storage.removeItem(GRANT_RECORD_KEY),
     fallback: undefined
   })

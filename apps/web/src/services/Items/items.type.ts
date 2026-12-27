@@ -1,5 +1,3 @@
-import type { ItemAgeUnitEnum } from '@/services/Items/items.constant'
-
 // ---------------------------------------------------------------------------
 // Raw DTO — shape as returned from the API / Supabase
 // ---------------------------------------------------------------------------
@@ -16,6 +14,15 @@ export interface IItemDto {
   title: string
   // ISO-8601
   updated_at: string
+}
+
+// The unit an item's age is told in; each value is the leaf of its message
+// under items.age in the catalogs ("{count}h ago").
+export enum ItemAgeUnitEnum {
+  DAYS = 'days',
+  HOURS = 'hours',
+  JUST_NOW = 'justNow',
+  MINUTES = 'minutes'
 }
 
 // ---------------------------------------------------------------------------
@@ -54,4 +61,30 @@ export interface IGetItemsParams {
 
 export interface IGetItemParams {
   itemId: string
+}
+
+// ---------------------------------------------------------------------------
+// In-memory source — the mock items, before their timestamps are made
+// ---------------------------------------------------------------------------
+
+/** A mock item whose timestamps are told as hours before the source loads. */
+export interface IItemSeed extends Omit<
+  IItemDto,
+  'created_at' | 'updated_at'
+> {
+  createdHoursAgo: number
+  updatedHoursAgo: number
+}
+
+// ---------------------------------------------------------------------------
+// Query keys
+// ---------------------------------------------------------------------------
+
+export interface IItemsListKeyParams {
+  limit: number
+  search?: string
+}
+
+export interface IItemsDetailKeyParams {
+  id: string
 }

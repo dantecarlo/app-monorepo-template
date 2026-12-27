@@ -32,17 +32,18 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { runTestDb } from '../packages/supabase/src/testDbRun.helper.ts'
-
-const PACKAGE_DIR = resolve(import.meta.dirname, '../packages/supabase')
-const MIGRATIONS_DIR = join(PACKAGE_DIR, 'supabase', 'migrations')
-const TESTS_DIR = join(PACKAGE_DIR, 'supabase', 'tests')
-const PACKAGE_MANIFEST = join(PACKAGE_DIR, 'package.json')
-const SQL_EXTENSION = '.sql'
-const BUNDLE_PREFIX = 'app-supabase-test-db-'
+import {
+  BUNDLE_PREFIX,
+  MIGRATIONS_DIR,
+  PACKAGE_DIR,
+  PACKAGE_MANIFEST,
+  SQL_EXTENSION,
+  TESTS_DIR
+} from './supabase-test-db.constant.mjs'
 
 const readSqlFiles = ({ dir }) =>
   readdirSync(dir)
@@ -75,8 +76,7 @@ process.exitCode = runTestDb({
     },
     writeBundle: ({ files }) => {
       const dir = mkdtempSync(join(tmpdir(), BUNDLE_PREFIX))
-      for (const { name, sql } of files)
-        writeFileSync(join(dir, name), sql)
+      files.forEach(({ name, sql }) => writeFileSync(join(dir, name), sql))
       return dir
     }
   }

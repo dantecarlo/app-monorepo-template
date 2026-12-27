@@ -12,27 +12,27 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { SCRATCH, testHost } from './decide.fixtures.mjs'
 import { literal } from './expansion.mjs'
 import { SAFE } from './scan.mjs'
-import { FILE_WRITERS, SURFACE_WRITERS } from './writers.mjs'
+import { fileWriters, SURFACE_WRITERS } from './writers.mjs'
 
-const SCRATCH = 'C:\\Users\\me\\AppData\\Local\\Temp'
-const STATE = {
+const state = {
   cwd: 'c:/work/repo',
-  host: { scratchRoots: [SCRATCH] },
+  host: { ...testHost, scratchRoots: [SCRATCH] },
   vars: new Map()
 }
 
 // The targets `command` writes, by the writer its first word names.
 const targetsOf = ({ command }) => {
   const [name, ...rest] = command.split(' ')
-  return FILE_WRITERS[name]({
+  return fileWriters[name]({
     args: rest.map((text) => literal({ text })),
-    state: STATE
+    state
   }).map(({ text }) => text)
 }
 
-for (const [command, targets] of [
+;[
   ['cp /tmp/a.ts src/a.ts', ['src/a.ts']],
   // A file written into a folder is judged by the name it gets there.
   ['cp -t out a b', ['out/a', 'out/b']],
@@ -174,11 +174,11 @@ for (const [command, targets] of [
   ['rsync -a src/ host:/x', []],
   ['mktemp -d -p .', [`./${SAFE}`]],
   ['mktemp -d', [`${SCRATCH}/${SAFE}`]]
-]) {
+].forEach(([command, targets]) => {
   test(`a file command names what it writes: ${command}`, () => {
     assert.deepEqual(targetsOf({ command }), targets)
   })
-}
+})
 
 test('a surface agent is held to the commands that write its own files', () => {
   assert.deepEqual([...SURFACE_WRITERS].sort(), [
@@ -195,5 +195,5 @@ test('a surface agent is held to the commands that write its own files', () => {
     'touch',
     'unlink'
   ])
-  assert.ok([...SURFACE_WRITERS].every((name) => name in FILE_WRITERS))
+  assert.ok([...SURFACE_WRITERS].every((name) => name in fileWriters))
 })

@@ -19,13 +19,13 @@ import type {
   TestDbTargetType
 } from '#src/testDbRun.type'
 
-const TARGETS: readonly string[] = Object.values(TEST_DB_TARGET)
+const targets: readonly string[] = Object.values(TEST_DB_TARGET)
 
 const isTestDbTarget = (value: unknown): value is TestDbTargetType =>
-  typeof value === 'string' && TARGETS.includes(value)
+  typeof value === 'string' && targets.includes(value)
 
 const listTargets = (): string =>
-  `${TARGETS.slice(0, -1).join(LIST_SEPARATOR)}${LAST_LIST_SEPARATOR}${TARGETS.at(-1)}`
+  `${targets.slice(0, -1).join(LIST_SEPARATOR)}${LAST_LIST_SEPARATOR}${targets.at(-1)}`
 
 const messageOf = ({ error }: { error: unknown }): string =>
   error instanceof Error ? error.message : String(error)

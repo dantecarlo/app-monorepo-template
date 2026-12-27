@@ -31,31 +31,20 @@ import { approvalFor } from './approvals.mjs'
 import { cachedClassify, isAbsolutePath, TARGET_KIND } from './paths.mjs'
 import {
   ACTOR_KIND,
+  GIT_RULE,
   heldRuleFor,
   homeHeldRuleFor,
   homeRuleFor,
   ruleFor
 } from './policy.mjs'
 import { SAFE, UNKNOWN } from './scan.mjs'
-
-export const LEVEL = Object.freeze({
-  ask: 'ask',
-  deny: 'deny',
-  opaque: 'opaque'
-})
-
-export const FINDING_KIND = Object.freeze({
-  program: 'program',
-  readOnly: 'read-only',
-  rule: 'rule',
-  surface: 'surface',
-  uncertain: 'uncertain',
-  variable: 'variable'
-})
-
-// What a relative target depends on once a `cd` the guard cannot follow
-// has run.
-const UNKNOWN_FOLDER = 'the directory it runs in'
+import {
+  CLAUDE_FOLDER,
+  FINDING_KIND,
+  LEVEL,
+  UNKNOWN_FOLDER
+} from './target.constant.mjs'
+export { FINDING_KIND, LEVEL } from './target.constant.mjs'
 
 const firstRule = ({ read, roots }) =>
   roots.reduce(
@@ -115,12 +104,8 @@ export const inSurface = ({ actor, relative }) => {
   )
 }
 
-// Claude Code's own folder: `.claude/` at the root of the nearest checkout
-// that holds the target, or in the home folder. A checkout Claude Code
-// places under `.claude/worktrees/` is read from its own root, so its other
-// files are not in it.
-const CLAUDE_FOLDER = '.claude/'
-
+// Whether a target sits in Claude Code's own folder, a checkout's or the
+// home folder's.
 const inClaudeFolder = ({ where }) =>
   [where.relative, where.homeRelative].some(
     (relative) =>
@@ -139,7 +124,8 @@ const finding = ({ kind, level, ...details }) => ({
  * `cd` the guard cannot follow): undefined, or { level, kind, rule, where,
  * names }. `unknown` names what an UNKNOWN in the text depends on.
  * `makesNoFile` says the write only makes an empty folder (mkdir): no rule
- * asks for it, while a read-only or a surface agent is still held.
+ * but the one on a `.git` asks for it, while a read-only or a surface agent
+ * is still held.
  */
 export const judgeTarget = ({
   actor,
@@ -185,10 +171,11 @@ export const judgeTarget = ({
         })
       : finding({ kind: FINDING_KIND.rule, level: LEVEL.deny, rule })
   }
-  // An empty folder (mkdir) writes no rule file, and carries no record.
-  const rule = makesNoFile
-    ? undefined
-    : uncoveredRuleOf({ holds, host, policy, where })
+  const uncovered = uncoveredRuleOf({ holds, host, policy, where })
+  // An empty folder (mkdir) writes no rule file, and carries no record. A
+  // `.git` still asks: even an empty one makes its folder a checkout root.
+  const rule =
+    makesNoFile && uncovered?.glob !== GIT_RULE.glob ? undefined : uncovered
   if (rule !== undefined) {
     return finding({
       claudeFolder: inClaudeFolder({ where }),

@@ -1,10 +1,10 @@
 import {
-  type ILocaleResources,
-  LanguageEnum,
-  resources,
+  LANGUAGE,
+  RESOURCES,
   SUPPORTED_LANGUAGES,
   type SupportedLanguageType
 } from '@app/i18n'
+import { runSequentially } from '@app/tooling/run-sequentially'
 import { createTranslator } from 'next-intl'
 import { type ReactElement, Suspense } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -103,23 +103,13 @@ import { ItemsSummary } from '@/screens/ItemsDashboard/components/ItemsSummary'
 import { ItemsDashboardScreen } from '@/screens/ItemsDashboard/ItemsDashboard.screen'
 import { LoginScreen } from '@/screens/Login/Login.screen'
 import { renderWithIntl } from '@/test/intl.helper'
+import type {
+  CatalogType,
+  IDomNode,
+  ISample,
+  RecordType
+} from '@/test/intl.type'
 import { act } from '@/test/test.helper'
-
-type CatalogType = ILocaleResources['translation']
-type RecordType = Record<SupportedLanguageType, Record<string, string[]>>
-
-// The part of a DOM node the walk reads.
-interface IDomNode {
-  childNodes: ArrayLike<IDomNode>
-  getAttribute?: (name: string) => string | null
-  nodeName: string
-  textContent: string | null
-}
-
-interface ISample {
-  name: string
-  render: () => Promise<ReactElement>
-}
 
 const noop = () => undefined
 
@@ -130,19 +120,19 @@ const SAMPLE_SUMMARY = {
   totalCount: 6
 }
 
-const withQueryClient = (ui: ReactElement) => {
+const withQueryClient = ({ ui }: { ui: ReactElement }) => {
   const QueryWrapper = createQueryWrapper()
   return <QueryWrapper>{ui}</QueryWrapper>
 }
 
-const SAMPLES: ISample[] = [
+const samples = [
   {
     name: 'sign-in screen',
-    render: async () => withQueryClient(<LoginScreen />)
+    render: async () => withQueryClient({ ui: <LoginScreen /> })
   },
   {
     name: 'items dashboard',
-    render: async () => withQueryClient(<ItemsDashboardScreen />)
+    render: async () => withQueryClient({ ui: <ItemsDashboardScreen /> })
   },
   {
     name: 'items summary',
@@ -276,8 +266,8 @@ const recordIn = ({
 })
 
 const RECORD: RecordType = {
-  [LanguageEnum.EN]: recordIn({ locale: LanguageEnum.EN }),
-  [LanguageEnum.ES]: recordIn({ locale: LanguageEnum.ES })
+  [LANGUAGE.EN]: recordIn({ locale: LANGUAGE.EN }),
+  [LANGUAGE.ES]: recordIn({ locale: LANGUAGE.ES })
 }
 
 const BRAND = 'Acme'
@@ -324,7 +314,7 @@ const toCatalog = ({
   asKeys: boolean
   locale: SupportedLanguageType
 }): CatalogType => {
-  const messages = resources[locale].translation
+  const messages = RESOURCES[locale].translation
   const shown = asKeys
     ? (toKeyMessages({
         messages: messages as unknown as Record<string, unknown>,
@@ -362,7 +352,7 @@ const expandLine = ({
   })
 
 /** Every text and accessible label under a node, in document order. */
-const readLines = (node: IDomNode): string[] => {
+const readLines = ({ node }: { node: IDomNode }): string[] => {
   if (node.nodeName === TEXT_NODE_NAME) {
     const text = node.textContent?.trim() ?? ''
     return text === '' ? [] : [text]
@@ -373,11 +363,16 @@ const readLines = (node: IDomNode): string[] => {
       ? []
       : [`@${label}: ${value}`]
   })
-  return [...labels, ...Array.from(node.childNodes).flatMap(readLines)]
+  return [
+    ...labels,
+    ...Array.from(node.childNodes).flatMap((child) =>
+      readLines({ node: child })
+    )
+  ]
 }
 
 const readVisibleText = (): string[] =>
-  readLines(document.body as unknown as IDomNode)
+  readLines({ node: document.body as unknown as IDomNode })
 
 const renderSample = async ({
   locale,
@@ -412,21 +407,27 @@ describe('renderWithIntl', () => {
   })
 
   test('every sample shows the messages it showed at the base, in both languages', async () => {
-    for (const locale of SUPPORTED_LANGUAGES) {
-      const keyCatalog = toCatalog({ asKeys: true, locale })
-      for (const sample of SAMPLES) {
+    await runSequentially({
+      items: SUPPORTED_LANGUAGES.flatMap((locale) =>
+        samples.map((sample) => ({ locale, sample }))
+      ),
+      run: async ({ item: { locale, sample } }) => {
+        const keyCatalog = toCatalog({ asKeys: true, locale })
         expect(
           await renderSample({ locale, messages: keyCatalog, sample }),
           `${sample.name} in ${locale}`
         ).toEqual(RECORD[locale][sample.name])
       }
-    }
+    })
   })
 
   test('every sample shows the copy its catalog holds, in both languages', async () => {
-    for (const locale of SUPPORTED_LANGUAGES) {
-      const catalog = toCatalog({ asKeys: false, locale })
-      for (const sample of SAMPLES) {
+    await runSequentially({
+      items: SUPPORTED_LANGUAGES.flatMap((locale) =>
+        samples.map((sample) => ({ locale, sample }))
+      ),
+      run: async ({ item: { locale, sample } }) => {
+        const catalog = toCatalog({ asKeys: false, locale })
         expect(
           await renderSample({ locale, messages: catalog, sample }),
           `${sample.name} in ${locale}`
@@ -436,6 +437,6 @@ describe('renderWithIntl', () => {
           )
         )
       }
-    }
+    })
   })
 })

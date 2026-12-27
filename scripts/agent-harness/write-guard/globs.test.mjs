@@ -12,7 +12,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { POLICY } from './decide.fixtures.mjs'
-import { HOST } from './decide.shell.fixtures.mjs'
+import { shellHost } from './decide.shell.fixtures.mjs'
 import {
   GLOB_MODE,
   globsIntersect,
@@ -28,7 +28,7 @@ const meet = ({ a, b, mode = GLOB_MODE.bash }) =>
     b: tokensOf({ glob: b, mode: GLOB_MODE.manifest })
   })
 
-for (const [a, b] of [
+;[
   ['*.md', 'AGENTS.md'],
   ['AGENT?.md', 'AGENTS.md'],
   ['[Aa]GENTS.md', 'agents.md'],
@@ -36,23 +36,23 @@ for (const [a, b] of [
   ['.claude/skills/*/SKILL.md', '.claude/skills/**'],
   ['*', 'AGENTS.md'],
   ['docs/*.json', '**/*allowlist*.json']
-]) {
+].forEach(([a, b]) => {
   test(`two globs that can name one path meet: ${a} and ${b}`, () => {
     assert.equal(meet({ a, b }), true)
   })
-}
+})
 
-for (const [a, b] of [
+;[
   ['*.ts', 'AGENTS.md'],
   ['docs/*.md', 'AGENTS.md'],
   ['docs/*', '.claude/skills/**'],
   ['*', '.claude/settings*.json'],
   ['\\*.md', 'AGENTS.md']
-]) {
+].forEach(([a, b]) => {
   test(`two globs that name no path in common do not: ${a} and ${b}`, () => {
     assert.equal(meet({ a, b }), false)
   })
-}
+})
 
 test('a find path pattern lets * cross folders, a bash glob does not', () => {
   assert.equal(
@@ -70,18 +70,18 @@ test('a find path pattern lets * cross folders, a bash glob does not', () => {
   )
 })
 
-for (const [pattern, expected] of [
+;[
   ['*.md', true],
   ['a?b', true],
   ['[ab].md', true],
   ['\\*.md', false],
   ['a[b', false],
   ['plain.md', false]
-]) {
+].forEach(([pattern, expected]) => {
   test(`hasGlob reads an unescaped wildcard: ${pattern}`, () => {
     assert.equal(hasGlob({ pattern }), expected)
   })
-}
+})
 
 test('the literal head of a glob is the folder before its first wildcard', () => {
   assert.deepEqual(literalHead({ pattern: '.claude/skills/*/SKILL.md' }), {
@@ -98,17 +98,17 @@ test('the literal head of a glob is the folder before its first wildcard', () =>
   })
 })
 
-for (const [pattern, glob] of [
+;[
   ['*.md', 'AGENTS.md'],
   ['scripts/verify-*', 'scripts/verify-*'],
   ['.clau*', '.claude/skills/**'],
   ['C:/work/repo/*.json', 'template.manifest.json']
-]) {
+].forEach(([pattern, glob]) => {
   test(`a pattern that could name a rule file names that rule: ${pattern}`, () => {
     assert.equal(
       patternRule({
         cwd: 'C:\\work\\repo',
-        host: HOST,
+        host: shellHost,
         mode: GLOB_MODE.bash,
         pattern,
         policy: POLICY
@@ -116,14 +116,14 @@ for (const [pattern, glob] of [
       glob
     )
   })
-}
+})
 
 test('a pattern that can name no rule file names none', () => {
-  for (const pattern of ['docs/*.md', 'src/*', '/tmp/*.md']) {
+  ;['docs/*.md', 'src/*', '/tmp/*.md'].forEach((pattern) => {
     assert.equal(
       patternRule({
         cwd: 'C:\\work\\repo',
-        host: HOST,
+        host: shellHost,
         mode: GLOB_MODE.bash,
         pattern,
         policy: POLICY
@@ -131,14 +131,14 @@ test('a pattern that can name no rule file names none', () => {
       undefined,
       pattern
     )
-  }
+  })
 })
 
 test('a recursive pattern names a .git only when its own last segment could be one', () => {
   const rule = ({ pattern }) =>
     patternRule({
       cwd: 'C:/work/repo',
-      host: HOST,
+      host: shellHost,
       mode: GLOB_MODE.findName,
       pattern,
       policy: {

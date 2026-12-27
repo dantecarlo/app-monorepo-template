@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.component'
@@ -32,11 +32,11 @@ describe('LoadingSkeleton', () => {
   })
 
   test('labels the skeleton in the active language', () => {
-    renderWithIntl({ locale: LanguageEnum.ES, ui: <LoadingSkeleton /> })
+    renderWithIntl({ locale: LANGUAGE.ES, ui: <LoadingSkeleton /> })
 
     expect(
       screen.getByRole('status', {
-        name: resources[LanguageEnum.ES].translation.common.loading
+        name: RESOURCES[LANGUAGE.ES].translation.common.loading
       })
     ).toBeInTheDocument()
   })

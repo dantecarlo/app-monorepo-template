@@ -34,8 +34,7 @@
 //   node scripts/verify-workflow-hardening.mjs [--root <directory>]
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 import { defineGate, reportGate } from './gate/gate.mjs'
 import {
@@ -53,29 +52,24 @@ import {
   triggersOf,
   valueOf
 } from './workflow-yaml.detect.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NOT_FOUND = -1
-const WORKFLOWS = '.github/workflows'
-
-const PERMISSIONS = 'permissions'
-const SCOPE_VALUES = new Set(['read', 'write', 'none'])
-const WRITE = 'write'
-const BLANKET = new Set(['read-all', 'write-all'])
-const NO_SCOPES = '{}'
-
-const TARGET_EVENT = 'pull_request_target'
-const CHECKOUT = /^actions\/checkout(?:@|$)/iu
-const CHECKOUT_INPUTS = new Set(['ref', 'repository'])
-const HEAD_REF =
-  /github\s*\.\s*event\s*\.\s*pull_request\s*\.\s*(?:head\b|merge_commit_sha\b)|github\s*\.\s*head_ref\b|refs\/pull\//iu
-const HEAD_FETCH =
-  /\bgh\s+pr\s+checkout\b|\brefs\/pull\/|\bpull\/[^/\s]+\/(?:head|merge)\b/iu
-
-const EXPRESSION = /\$\{\{(?<inner>.*?)\}\}/gu
-const UNTRUSTED =
-  /\bgithub\s*(?:\.\s*event\b|\[\s*['"]event['"]\s*\]|\.\s*head_ref\b|\[\s*['"]head_ref['"]\s*\])/u
+import {
+  BLANKET,
+  CHECKOUT,
+  CHECKOUT_INPUTS,
+  EXPRESSION,
+  HEAD_FETCH,
+  HEAD_REF,
+  HERE,
+  NOT_FOUND,
+  NO_SCOPES,
+  PERMISSIONS,
+  ROOT_FLAG,
+  SCOPE_VALUES,
+  TARGET_EVENT,
+  UNTRUSTED,
+  WORKFLOWS,
+  WRITE
+} from './verify-workflow-hardening.constant.mjs'
 
 // ---------------------------------------------------------------------------
 // The checks.

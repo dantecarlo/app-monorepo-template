@@ -1,27 +1,27 @@
-import { fontSize, radius, spacing } from '@app/tokens'
+import { FONT_SIZE, RADIUS, SPACING } from '@app/tokens'
 
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
 // Short statements in one list, each behind an accent dot centred on the
 // first line of its text.
-export const BULLET_LIST_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const bulletListStyles = createThemedStyles({
+  build: ({ palette }) => ({
     dot: {
       backgroundColor: palette.accent,
-      borderRadius: radius.full,
-      height: spacing.sm,
-      width: spacing.sm
+      borderRadius: RADIUS.full,
+      height: SPACING.sm,
+      width: SPACING.sm
     },
     item: {
       flexDirection: 'row',
-      gap: spacing.md
+      gap: SPACING.md
     },
     marker: {
-      height: fontSize.body.lineHeight,
+      height: FONT_SIZE.body.lineHeight,
       justifyContent: 'center'
     },
     root: {
-      gap: spacing.sm
+      gap: SPACING.sm
     },
     text: {
       flex: 1

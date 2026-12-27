@@ -1,5 +1,6 @@
 import {
   CLOSING_STATEMENT,
+  FILE_LIST_SEPARATOR,
   FORCED_STANDARD_STRINGS,
   KEEP_GROUP_ONE,
   LEADING_BEGIN_PATTERN,
@@ -28,8 +29,6 @@ import { toPgTapCode } from '#src/pgTapCode.helper'
 import { SQL_DOLLAR, SQL_QUOTE } from '#src/sqlCode.constant'
 import type { ISqlFile } from '#src/sqlFile.type'
 
-const FILE_LIST_SEPARATOR = ' and '
-
 const withoutWrapper = ({ sql }: { sql: string }): string =>
   LEADING_BEGIN_PATTERN.test(sql) && TRAILING_COMMIT_PATTERN.test(sql)
     ? sql
@@ -44,12 +43,12 @@ const toDollarTag = ({
   stem
 }: {
   attempt?: number
-  fits: (tag: string) => boolean
+  fits: ({ tag }: { tag: string }) => boolean
   stem: string
 }): string => {
   const suffix = attempt === 0 ? '' : `${TAG_COUNTER_SEPARATOR}${attempt}`
   const tag = `${SQL_DOLLAR}${stem}${suffix}${SQL_DOLLAR}`
-  return fits(tag)
+  return fits({ tag })
     ? tag
     : toDollarTag({ attempt: attempt + 1, fits, stem })
 }
@@ -76,15 +75,15 @@ const assertUniqueVersions = ({
 }: {
   branch: IBranchMigration[]
 }): void => {
-  for (const { version } of branch) {
-    const sharing = branch.filter(
-      (migration) => migration.version === version
+  const sharing = branch
+    .map(({ version }) =>
+      branch.filter((migration) => migration.version === version)
     )
-    if (sharing.length > 1) {
-      throw new Error(
-        `test:db ran nothing: ${sharing.map(({ file }) => file).join(FILE_LIST_SEPARATOR)} share version ${version}`
-      )
-    }
+    .find((migrations) => migrations.length > 1)
+  if (sharing) {
+    throw new Error(
+      `test:db ran nothing: ${sharing.map(({ file }) => file).join(FILE_LIST_SEPARATOR)} share version ${sharing[0]?.version}`
+    )
   }
 }
 
@@ -135,7 +134,7 @@ export const buildBranchMigrationsPrelude = ({
   const branch = toBranchMigrations({ migrations })
   const texts = branch.map(({ sql }) => sql)
   const migrationTag = toDollarTag({
-    fits: (tag) => texts.every((text) => closesAfter({ tag, text })),
+    fits: ({ tag }) => texts.every((text) => closesAfter({ tag, text })),
     stem: MIGRATION_TAG_STEM
   })
   const literals = ({
@@ -195,7 +194,7 @@ begin
 end
 `
   const preludeTag = toDollarTag({
-    fits: (tag) => !body.includes(tag),
+    fits: ({ tag }) => !body.includes(tag),
     stem: PRELUDE_TAG_STEM
   })
 
@@ -256,7 +255,7 @@ const toOpeningEnd = ({ name, sql }: ISqlFile): number => {
         'does not end with rollback;, so the migrations it applies would persist'
     })
   }
-  for (const statement of rest) {
+  rest.forEach((statement) => {
     if (RESET_ALL.test(statement))
       throw refuse({ reason: standardStrings })
     const control = TRANSACTION_CONTROL.find(({ pattern }) =>
@@ -267,7 +266,7 @@ const toOpeningEnd = ({ name, sql }: ISqlFile): number => {
         reason: `runs ${control.name} inside its transaction, where only its first begin; and its last rollback; may control it`
       })
     }
-  }
+  })
   return code.indexOf(STATEMENT_END) + 1
 }
 

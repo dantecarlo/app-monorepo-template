@@ -9,50 +9,49 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import {
+  FIELD_RE,
+  FOLD_MARKERS,
+  FRONTMATTER_DELIMITER,
+  INDENTED_RE,
+  REQUIRED_FIELDS,
+  SOURCE_SUFFIX
+} from './neutral-source.constant.mjs'
 
-const FRONTMATTER_DELIMITER = '---\n'
-const SOURCE_SUFFIX = '.agent.md'
-
-// The schema is CLOSED: exactly these keys, no more, no fewer. An unknown key
-// is a hard failure naming the field — never a warning, never a best-effort
-// render.
-const REQUIRED_FIELDS = ['description', 'model', 'name', 'tools']
-
-// A deliberately tiny reader for the only YAML shapes these sources use:
-// `key: value` and `key: >` followed by an indented folded block. Pulling in a
-// full YAML parser to read four keys would add a dependency the harness has to
-// trust, and this refuses anything it does not recognize instead of guessing.
-const FIELD_RE = /^([a-z][a-zA-Z0-9_-]*):[ \t]*(.*)$/
-const FOLD_MARKERS = ['>', '|']
-const INDENTED_RE = /^\s+\S/
-
-// Read in one pass into records, then interpret them. A blank line closes an
-// open fold, and an indented line outside one fails FIELD_RE and trips the
-// assert.
-const parseFrontmatterFields = ({ path, text }) => {
-  const records = []
-  let folding = false
-
-  for (const line of text.split('\n')) {
-    if (line.trim() === '') {
-      folding = false
-      continue
+// The state after one more line. A blank line closes an open fold, and an
+// indented line outside one fails FIELD_RE and trips the assert.
+const readFrontmatterLine = ({ line, path, state }) => {
+  if (line.trim() === '') return { ...state, folding: false }
+  if (state.folding && INDENTED_RE.test(line)) {
+    const open = state.records.at(-1)
+    return {
+      ...state,
+      records: [
+        ...state.records.slice(0, -1),
+        { ...open, folded: [...open.folded, line.trim()] }
+      ]
     }
-
-    if (folding && INDENTED_RE.test(line)) {
-      records.at(-1).folded.push(line.trim())
-      continue
-    }
-
-    const match = FIELD_RE.exec(line)
-    assert.ok(
-      match,
-      `${path}: cannot read frontmatter line as a field: ${line}`
-    )
-    const [, key, inlineValue] = match
-    folding = FOLD_MARKERS.includes(inlineValue)
-    records.push({ folded: [], inlineValue, key })
   }
+  const match = FIELD_RE.exec(line)
+  assert.ok(
+    match,
+    `${path}: cannot read frontmatter line as a field: ${line}`
+  )
+  const [, key, inlineValue] = match
+  return {
+    folding: FOLD_MARKERS.includes(inlineValue),
+    records: [...state.records, { folded: [], inlineValue, key }]
+  }
+}
+
+// Read in one pass into records, then interpret them.
+const parseFrontmatterFields = ({ path, text }) => {
+  const { records } = text
+    .split('\n')
+    .reduce((state, line) => readFrontmatterLine({ line, path, state }), {
+      folding: false,
+      records: []
+    })
 
   return Object.fromEntries(
     records.map(({ folded, inlineValue, key }) => [

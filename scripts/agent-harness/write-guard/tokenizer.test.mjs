@@ -58,16 +58,16 @@ test('a redirect is read with its operator, its fd and its target', () => {
   assert.equal(command.redirects[0].target.raw, 'err.log')
 })
 
-for (const [source, op] of [
+;[
   ['echo x >> a.log', '>>'],
   ['echo x &> a.log', '&>'],
   ['echo x >| a.log', '>|'],
   ['echo x >& a.log', '&>']
-]) {
+].forEach(([source, op]) => {
   test(`a writing redirect is read as ${op}: ${source}`, () => {
     assert.equal(parse({ source })[0].redirects[0].op, op)
   })
-}
+})
 
 test('a dup redirect names no file', () => {
   const [command] = parse({ source: 'pnpm verify:maps 2>&1 | tail -5' })
@@ -209,7 +209,7 @@ test('a comment is skipped', () => {
 // bashRefuses marks the errors bash raises on a lone line too, so nothing
 // on that line runs: an unterminated quote or backtick and an unbalanced
 // `)`. Bash runs a here-doc that never ends, to the end of its input.
-for (const [source, problem, bashRefuses] of [
+;[
   ['echo "unterminated', /an unterminated quote/, true],
   ["echo 'unterminated", /an unterminated quote/, true],
   ["echo $'unterminated", /an unterminated quote/, true],
@@ -229,29 +229,29 @@ for (const [source, problem, bashRefuses] of [
   ['ls @("$(ls)"|b)', /a substitution inside an extended glob/, false],
   ['[[ x =~ "$(ls)" ]]', /a substitution inside a regex/, false],
   ['[[ x =~ "`ls`" ]]', /a substitution inside a regex/, false]
-]) {
+].forEach(([source, problem, bashRefuses]) => {
   test(`what cannot be read throws, naming why: ${JSON.stringify(source)}`, () => {
     const error = problemOf({ source })
     assert.match(error.message, problem)
     assert.equal(error.deep, false)
     assert.equal(error.bashRefuses, bashRefuses)
   })
-}
+})
 
 // `((…))` and `for ((…;…;…))` are arithmetic, whose substitutions still
 // run; `((cmd); cmd)`, whose `((` closes no `))`, is two subshells.
-for (const [source, commands] of [
+;[
   ['(( i++ ))', []],
   ['(( x > 5 )) && touch a', ['touch a']],
   ['for ((i=0;i<3;i++)); do touch x$i; done', ['do touch x$i', 'done']],
   ['if (( $(touch a) > 1 )); then ls; fi', ['touch a', 'then ls', 'fi']],
   ['((echo a); echo b)', ['echo a', 'echo b']],
   ['echo $(( (1 + 2) * 3 ))', ['echo $(( (1 + 2) * 3 ))']]
-]) {
+].forEach(([source, commands]) => {
   test(`an arithmetic command is read: ${source}`, () => {
     assert.deepEqual(commandsOf({ script: parse({ source }) }), commands)
   })
-}
+})
 
 test('an arithmetic command writes no file: its > compares', () => {
   const [group] = parse({ source: '(( x > 5 ))' })
@@ -262,7 +262,7 @@ test('an arithmetic command writes no file: its > compares', () => {
 // `[[ … ]]` holds a condition: its `&&`, `||`, `(`, `)`, `<` and `>` are
 // operators, and the word after `=~` a regex whose parentheses, `|` and
 // spaces inside parentheses are its own.
-for (const [source, commands] of [
+;[
   ['[[ a < b && c > d ]]', ['[[ a < b && c > d ]]']],
   ['[[ ( -f a ) || -d b ]] && touch c', ['[[ ( -f a ) || -d b ]]', 'touch c']],
   [
@@ -272,20 +272,20 @@ for (const [source, commands] of [
   ['[[ "a b" =~ (a b) ]]', ['[[ "a b" =~ (a b) ]]']],
   ['[[ $(touch a) == b ]]', ['[[ $(touch a) == b ]]', 'touch a']],
   ['[[ x == @(a|b) ]] || ls', ['[[ x == @(a|b) ]]', 'ls']]
-]) {
+].forEach(([source, commands]) => {
   test(`a [[ condition is one command: ${source}`, () => {
     const script = parse({ source })
     assert.deepEqual(commandsOf({ script }), commands)
     assert.deepEqual(script[0].redirects, [])
   })
-}
+})
 
 // An extended glob, `!( @( *( +( ?(`, is part of its word.
-for (const [source, words] of [
+;[
   ['rm -rf !(keep)', ['rm', '-rf', '!(keep)']],
   ['ls *.@(js|ts) +(a) ?(b) *(c)', ['ls', '*.@(js|ts)', '+(a)', '?(b)', '*(c)']],
   ['ls !(a|!(b))', ['ls', '!(a|!(b))']]
-]) {
+].forEach(([source, words]) => {
   test(`an extended glob is one word: ${source}`, () => {
     const [command] = parse({ source })
     assert.deepEqual(
@@ -293,7 +293,7 @@ for (const [source, words] of [
       words
     )
   })
-}
+})
 
 const FAR_PAST_THE_CAP = 3000
 
@@ -321,7 +321,7 @@ test('parseExpanding reads a here-doc body as a double-quoted word', () => {
   assert.ok(parts.some((part) => 'sub' in part))
 })
 
-for (const [source, start] of [
+;[
   ['git status', 'git status'],
   ['! time -p git status', 'git status'],
   ['if true', 'true'],
@@ -330,7 +330,7 @@ for (const [source, start] of [
   ['function clean', ''],
   ['coproc rm -rf x', 'rm -rf x'],
   ['coproc worker { git push -f', 'git push -f']
-]) {
+].forEach(([source, start]) => {
   test(`a command's own words start past its keywords: ${source}`, () => {
     const [command] = parse({ source })
     assert.equal(
@@ -341,4 +341,4 @@ for (const [source, start] of [
       start
     )
   })
-}
+})

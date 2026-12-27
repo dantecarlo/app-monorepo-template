@@ -1,11 +1,18 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
-// Companion of check 46 of verify-security-static: every route handler of a
-// next app declares its cache. Each case plants one route beside a clean
-// tree, whose one route reads nothing of the request and declares
-// force-static, and states how many findings #46 owes it. The clean cases
-// must fire nothing: without them the check could reject everything and
-// still pass here.
+// Companion of checks 40 and 46 of verify-security-static.
+//
+// #46, every route handler of a next app declares its cache: each case plants
+// one route beside a clean tree, whose one route reads nothing of the request
+// and declares force-static, and states how many findings #46 owes it.
+//
+// #40, the middleware answers 403 to an untrusted request before anything
+// else returns: each case plants one middleware, the wired one or the wired
+// one with one thing wrong. Every broken one still spells originGuard,
+// assertTrustedOrigin and 403, so only reading the code tells them apart.
+//
+// The clean cases must fire nothing: without them a check could reject
+// everything and still pass here.
 //
 // Usage:
 //   node --test scripts/verify-security-static.test.mjs
@@ -17,6 +24,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { registerCases } from './gate/cases.mjs'
+import { findOriginLockGaps } from './origin-lock.detect.mjs'
 import { judgeRouteCache } from './route-cache.detect.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -111,6 +119,25 @@ const CLEAN_TREE = {
   'apps/web/src/app/page.tsx': UNCACHED_ROUTE
 }
 
+const CACHE_CONSTANT_PATH = 'apps/web/src/lib/cache/cacheHeaders.constant.ts'
+
+const CACHE_CONSTANTS = `export const CACHE_HEADER = 'Cache-Control'
+export const NO_STORE = 'no-store'
+export const NO_STORE_HEADERS = { [CACHE_HEADER]: NO_STORE } as const
+export const PUBLIC_HEADERS = { 'Cache-Control': 'public, max-age=60' }
+`
+
+// A route that answers with `code`, its headers kept in a constant file.
+const routeReturning = ({ code }) => `import {
+  CACHE_HEADER,
+  MISSING_HEADERS,
+  NO_STORE,
+  NO_STORE_HEADERS,
+  PUBLIC_HEADERS
+} from '@/lib/cache/cacheHeaders.constant'
+export const GET = (request) => ${code}
+`
+
 // The context #46 reads: every file of the app, and its text.
 const contextOf = ({ overrides = {} }) => {
   const tree = Object.fromEntries(
@@ -121,7 +148,7 @@ const contextOf = ({ overrides = {} }) => {
   return {
     appDir: APP_DIR,
     files: Object.keys(tree),
-    readText: (path) => tree[path] ?? null
+    readText: ({ path }) => tree[path] ?? null
   }
 }
 
@@ -132,11 +159,244 @@ const routeCase = ({ expected, files, name }) => ({
   name
 })
 
+const MIDDLEWARE_PATH = 'apps/web/src/middleware.ts'
+const PROXY_PATH = 'apps/web/src/proxy.ts'
+const STATUS_PATH = 'apps/web/src/lib/origin-guard/originGuard.constant.ts'
+
+const WIRED_MIDDLEWARE = `import { NextResponse } from 'next/server'
+import { originGuard } from '@/lib/origin-guard/originGuard.adapter'
+export const middleware = (request) => {
+  const { trusted } = originGuard.assertTrustedOrigin({ headers: request.headers })
+  if (!trusted) {
+    return new NextResponse(null, { status: 403 })
+  }
+  return NextResponse.next()
+}
+`
+
+// The wired middleware with each `[from, to]` of `edits` applied, and the
+// other files of the app it may import.
+const originCase = ({
+  edits = [],
+  expected,
+  files = {},
+  name,
+  path: entryPath = MIDDLEWARE_PATH
+}) => ({
+  context: () => {
+    const tree = {
+      ...files,
+      [entryPath]: edits.reduce((text, [from, to]) => {
+        assert.ok(text.includes(from), `${name}: no ${from}`)
+        return text.replace(from, () => to)
+      }, WIRED_MIDDLEWARE)
+    }
+    return {
+      appDir: APP_DIR,
+      originLock: entryPath,
+      readText: ({ path }) => tree[path] ?? null
+    }
+  },
+  expected,
+  name: `#40 ${name}`
+})
+
+const STATUS_403 = 'status: 403'
+const REFUSAL = 'return new NextResponse(null, { status: 403 })'
+const GUARD_READ =
+  'const { trusted } = originGuard.assertTrustedOrigin({ headers: request.headers })'
+const IMPORT_END = "originGuard.adapter'\n"
+
+const importing = ({ name }) => [
+  IMPORT_END,
+  `${IMPORT_END}import { ${name} } from '@/lib/origin-guard/originGuard.constant'\n`
+]
+
 export const gate = {
-  run: (context) => judgeRouteCache(context).failures
+  run: ({ originLock, ...context }) =>
+    originLock === undefined
+      ? judgeRouteCache(context).failures
+      : findOriginLockGaps({ ...context, path: originLock })
 }
 
-export const CASES = [
+export const cases = [
+  originCase({
+    expected: 0,
+    name: 'stays quiet for a middleware that answers 403 to an untrusted request'
+  }),
+  originCase({
+    edits: [['export const middleware', 'export const proxy']],
+    expected: 0,
+    name: 'reads the entry of a proxy.ts, which Next.js runs by that name',
+    path: PROXY_PATH
+  }),
+  originCase({
+    edits: [['export const middleware', 'export const proxy']],
+    expected: 1,
+    name: 'fires on a guarded function Next.js does not run from this file'
+  }),
+  originCase({
+    edits: [
+      ['export const middleware', 'export default () => NextResponse.next()\nexport const middleware']
+    ],
+    expected: 0,
+    name: 'reads the named entry, which Next.js runs before a default export'
+  }),
+  originCase({
+    edits: [['const { trusted } =', 'const { trusted = true } =']],
+    expected: 1,
+    name: 'fires on an answer with a default, trusted when the guard says nothing'
+  }),
+  originCase({
+    edits: [
+      ['const { trusted } =', 'const { trusted: isTrusted } ='],
+      ['if (!trusted)', 'if (!isTrusted)']
+    ],
+    expected: 0,
+    name: 'follows a renamed result'
+  }),
+  originCase({
+    edits: [
+      ['const { trusted } =', 'const origin ='],
+      ['if (!trusted)', 'if (!origin.trusted)']
+    ],
+    expected: 0,
+    name: 'follows a result kept whole'
+  }),
+  originCase({
+    edits: [[`{\n    ${REFUSAL}\n  }`, REFUSAL]],
+    expected: 0,
+    name: 'reads a refusal with no braces'
+  }),
+  originCase({
+    edits: [
+      ['export const middleware', 'const REFUSED = 403\nexport const middleware'],
+      [STATUS_403, 'status: REFUSED']
+    ],
+    expected: 0,
+    name: 'follows a constant of the file'
+  }),
+  originCase({
+    edits: [
+      importing({ name: 'UNTRUSTED_STATUS' }),
+      [STATUS_403, 'status: UNTRUSTED_STATUS']
+    ],
+    expected: 0,
+    files: { [STATUS_PATH]: 'export const UNTRUSTED_STATUS = 403\n' },
+    name: 'follows a constant the app exports from another file'
+  }),
+  originCase({
+    edits: [
+      importing({ name: 'STATUS as HTTP' }),
+      [STATUS_403, 'status: HTTP.FORBIDDEN']
+    ],
+    expected: 0,
+    files: {
+      [STATUS_PATH]: 'export const STATUS = { FORBIDDEN: 403, OK: 200 } as const\n'
+    },
+    name: 'follows a member of a constant object, imported under another name'
+  }),
+  originCase({
+    edits: [[STATUS_403, 'status: 200 /* 403 */']],
+    expected: 1,
+    name: 'fires on a refusal that answers 200 beside a comment that says 403'
+  }),
+  originCase({
+    edits: [
+      importing({ name: 'UNTRUSTED_STATUS' }),
+      [STATUS_403, 'status: UNTRUSTED_STATUS // 403']
+    ],
+    expected: 1,
+    files: { [STATUS_PATH]: 'export const UNTRUSTED_STATUS = 200\n' },
+    name: 'fires on an imported constant that is not 403'
+  }),
+  originCase({
+    edits: [
+      importing({ name: 'UNTRUSTED_STATUS' }),
+      [STATUS_403, 'status: UNTRUSTED_STATUS // 403']
+    ],
+    expected: 1,
+    name: 'fires on a constant it cannot find'
+  }),
+  originCase({
+    edits: [['if (!trusted)', 'if (request.isBlocked)']],
+    expected: 1,
+    name: 'fires when the result is never tested'
+  }),
+  originCase({
+    edits: [['if (!trusted)', 'if (trusted)']],
+    expected: 1,
+    name: 'fires when the test is not negated'
+  }),
+  originCase({
+    edits: [['if (!trusted)', "if (!trusted && request.method === 'POST')"]],
+    expected: 1,
+    name: 'fires when only some untrusted requests are refused'
+  }),
+  originCase({
+    edits: [
+      [GUARD_READ, `if (request.isInternal) return NextResponse.next()\n  ${GUARD_READ}`]
+    ],
+    expected: 1,
+    name: 'fires on a request that returns before the guard is read'
+  }),
+  originCase({
+    edits: [
+      ['if (!trusted)', 'if (request.isInternal) return NextResponse.next()\n  if (!trusted)']
+    ],
+    expected: 1,
+    name: 'fires on a request that returns between the guard and its test'
+  }),
+  originCase({
+    edits: [
+      [REFUSAL, `if (request.isInternal) return NextResponse.next()\n    ${REFUSAL}`]
+    ],
+    expected: 1,
+    name: 'fires on an untrusted request that returns before the refusal'
+  }),
+  originCase({
+    edits: [[REFUSAL, 'log(new NextResponse(null, { status: 403 }))']],
+    expected: 1,
+    name: 'fires when the untrusted branch does not return'
+  }),
+  originCase({
+    edits: [[STATUS_403, `${STATUS_403}, ...options`]],
+    expected: 1,
+    name: 'fires on a spread after the status, which may replace it'
+  }),
+  originCase({
+    edits: [[STATUS_403, `${STATUS_403}, ['sta' + 'tus']: 200`]],
+    expected: 1,
+    name: 'fires on a computed key after the status, which may replace it'
+  }),
+  originCase({
+    edits: [[STATUS_403, `${STATUS_403}, 'status': 200`]],
+    expected: 1,
+    name: 'fires on a later status, the one that answers'
+  }),
+  originCase({
+    edits: [
+      ['const { trusted } =', 'let { trusted } ='],
+      ['if (!trusted)', 'trusted = true\n  if (!trusted)']
+    ],
+    expected: 1,
+    name: 'fires on a result that can be replaced after it is read'
+  }),
+  originCase({
+    edits: [[GUARD_READ, `// ${GUARD_READ}\n  const trusted = true`]],
+    expected: 1,
+    name: 'fires on a guard called only in a comment'
+  }),
+  originCase({
+    edits: [["import { originGuard } from '@/lib/origin-guard/originGuard.adapter'", 'const originGuard = { assertTrustedOrigin: () => ({ trusted: true }) }']],
+    expected: 1,
+    name: 'fires on a guard the file makes up'
+  }),
+  originCase({
+    edits: [['export const middleware', 'export const config = {}\nconst middleware']],
+    expected: 1,
+    name: 'fires on a middleware the file does not export'
+  }),
   {
     context: () => contextOf({}),
     expected: 0,
@@ -223,6 +483,60 @@ export const CASES = [
     files: { [CALLBACK_ROUTE_PATH]: NO_STORE_IN_COMMENT_ROUTE },
     name: '#46 does not count a no-store written in a comment'
   }),
+  ...[
+    {
+      code: 'Response.json({}, { headers: NO_STORE_HEADERS })',
+      why: 'the headers object'
+    },
+    {
+      code: "Response.json({}, { headers: { ...NO_STORE_HEADERS, 'X-Id': '1' } })",
+      why: 'an object spread into the headers'
+    },
+    {
+      code: 'new Response(null, { headers: new Headers(NO_STORE_HEADERS) })',
+      why: 'the argument of Headers'
+    },
+    {
+      code: 'Response.json({}, { headers: { [CACHE_HEADER]: NO_STORE } })',
+      why: 'the name and the value of a header'
+    },
+    {
+      code: 'withHeader(new Response(), (headers) => headers.set(CACHE_HEADER, NO_STORE))',
+      why: 'the name and the value a call sets'
+    }
+  ].map(({ code, why }) =>
+    routeCase({
+      expected: 0,
+      files: {
+        [CACHE_CONSTANT_PATH]: CACHE_CONSTANTS,
+        [CALLBACK_ROUTE_PATH]: routeReturning({ code })
+      },
+      name: `#46 follows a no-store kept in a constant: ${why}`
+    })
+  ),
+  ...[
+    {
+      code: 'Response.json({}, { headers: PUBLIC_HEADERS })',
+      why: 'headers that let a cache keep the answer'
+    },
+    {
+      code: 'Response.json(NO_STORE_HEADERS)',
+      why: 'a no-store that is no header of the answer'
+    },
+    {
+      code: 'Response.json({}, { headers: MISSING_HEADERS })',
+      why: 'a constant it cannot find'
+    }
+  ].map(({ code, why }) =>
+    routeCase({
+      expected: 1,
+      files: {
+        [CACHE_CONSTANT_PATH]: CACHE_CONSTANTS,
+        [CALLBACK_ROUTE_PATH]: routeReturning({ code })
+      },
+      name: `#46 does not count ${why}`
+    })
+  ),
   routeCase({
     expected: 0,
     files: { [CALLBACK_ROUTE_PATH]: NO_STORE_SET_ROUTE },
@@ -258,7 +572,7 @@ export const CASES = [
 ]
 
 registerCases({
-  cases: CASES,
+  cases,
   checks: [
     {
       name: '#46 counts the server routes it found and the ones it judged',

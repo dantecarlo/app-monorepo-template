@@ -14,7 +14,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { POLICY } from './decide.fixtures.mjs'
-import { ON_DISK } from './decide.shell.fixtures.mjs'
+import { diskHost } from './decide.shell.fixtures.mjs'
 import { literal } from './expansion.mjs'
 import { ACTOR_KIND } from './policy.mjs'
 import { gitVerdict } from './shell.git.mjs'
@@ -35,13 +35,13 @@ const judged = ({ actor, command }) =>
     state: {
       actor: ACTORS[actor],
       cwd: 'c:/work/repo',
-      host: ON_DISK,
+      host: diskHost,
       policy: POLICY,
       vars: new Map()
     }
   })
 
-for (const [actor, command, kind, level] of [
+;[
   ['readOnly', 'push', 'git', 'deny'],
   ['readOnly', 'add docs/qa/a.md', 'git', 'deny'],
   ['surface', 'add -A', 'surface', 'deny'],
@@ -51,14 +51,14 @@ for (const [actor, command, kind, level] of [
   ['main', 'checkout-index -f -- AGENTS.md', 'rule', 'ask'],
   ['main', '-C docs checkout -- ../AGENTS.md', 'rule', 'ask'],
   ['main', 'archive -o AGENTS.md HEAD', 'rule', 'ask']
-]) {
+].forEach(([actor, command, kind, level]) => {
   test(`a git call is judged by actor: ${actor} git ${command}`, () => {
     const finding = judged({ actor, command })
     assert.deepEqual([finding?.kind, finding?.level], [kind, level])
   })
-}
+})
 
-for (const [actor, command] of [
+;[
   ['readOnly', 'status'],
   ['readOnly', 'log --oneline -5'],
   ['surface', 'add docs/qa/a.md'],
@@ -67,8 +67,8 @@ for (const [actor, command] of [
   ['main', 'commit -m x -- AGENTS.md'],
   ['main', 'stash push -- docs/a.md'],
   ['main', 'reset HEAD -- AGENTS.md']
-]) {
+].forEach(([actor, command]) => {
   test(`a git call that writes nothing the actor is held to passes: ${actor} git ${command}`, () => {
     assert.equal(judged({ actor, command }), undefined)
   })
-}
+})

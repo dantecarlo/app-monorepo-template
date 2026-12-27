@@ -6,35 +6,41 @@
 // review, and the plan a dry run prints. It runs nothing.
 // ---------------------------------------------------------------------------
 
-export const BRANCH_PREFIX = 'updates/'
-export const RULE_PROPOSAL_LABEL = 'rule-proposal'
-export const LABEL_COLOR = 'b60205'
-export const LABEL_DESCRIPTION =
-  'An updater proposes a rule change; the owner decides it'
+import {
+  BRANCH_PREFIX,
+  COMMIT_WIDTH,
+  LAW,
+  LAW_TEXT,
+  RULE_PROPOSAL_LABEL
+} from './messages.constant.mjs'
+export {
+  BRANCH_PREFIX,
+  LABEL_COLOR,
+  LABEL_DESCRIPTION,
+  RULE_PROPOSAL_LABEL
+} from './messages.constant.mjs'
 
-const COMMIT_WIDTH = 100
-
-// The LAW of AGENTS.md a rule proposal quotes, word for word.
-const LAW = 'A rule is not edited to fit the work'
-const LAW_TEXT =
-  'They change only when the owner asks for that change, in words, as the request.'
-
-const wrap = ({ text }) =>
-  text.split(' ').reduce((lines, word) => {
+const wrap = ({ text }) => {
+  const lines = []
+  text.split(' ').forEach((word) => {
     const last = lines.at(-1)
-    if (last === undefined) return [word]
-    return `${last} ${word}`.length <= COMMIT_WIDTH
-      ? [...lines.slice(0, -1), `${last} ${word}`]
-      : [...lines, word]
-  }, [])
+    if (last !== undefined && `${last} ${word}`.length <= COMMIT_WIDTH) {
+      lines[lines.length - 1] = `${last} ${word}`
+    } else lines.push(word)
+  })
+  return lines
+}
 
 export const subjectOf = ({ entry }) =>
   `chore(updates): run the ${entry.id} updater`
 
-const verifiedBy = ({ entry, quote = (text) => text }) =>
+// `quote` is what stands on each side of a command.
+const verifiedBy = ({ entry, quote = '' }) =>
   entry.verify.length === 0
     ? 'It declares no verify command.'
-    : `Then ${entry.verify.map(quote).join(', ')} passed.`
+    : `Then ${entry.verify
+        .map((command) => `${quote}${command}${quote}`)
+        .join(', ')} passed.`
 
 export const commitBodyOf = ({ branch, entry, start }) =>
   wrap({
@@ -88,7 +94,7 @@ export const pullBodyOf = ({
   [
     `\`pnpm updaters:run\` found \`${entry.id}\` out of date (\`${entry.command} --check\` exited 2). ` +
       `It ran \`${entry.command}\` on \`${branch}\`, ${start.how}. ` +
-      verifiedBy({ entry, quote: (text) => `\`${text}\`` }),
+      verifiedBy({ entry, quote: '`' }),
     '',
     '## Changed',
     '',

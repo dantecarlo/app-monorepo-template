@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 
-import { sharedColors, themes } from '@app/tokens'
+import { SHARED_COLORS, THEMES } from '@app/tokens'
 import { describe, expect, test } from 'vitest'
 
 import {
@@ -9,7 +9,7 @@ import {
   createThemedValues
 } from '@/lib/theme/createThemedStyles.helper'
 
-const SRC = resolve(__dirname, '../../..')
+const src = resolve(__dirname, '../../..')
 
 // The folders whose files paint: the ui blocks, the containers beside them,
 // and the screens' own components.
@@ -23,21 +23,21 @@ const SOURCE_FILE = /\.(ts|tsx)$/u
 const IMPORTS_STATIC_PALETTE =
   /import\s*\{[^}]*\bcolors\b[^}]*\}\s*from\s*'@app\/tokens'/u
 
-const THEMED_KEYS = Object.keys(themes.dark).filter(
-  (key) => !Object.hasOwn(sharedColors, key)
+const themedKeys = Object.keys(THEMES.dark).filter(
+  (key) => !Object.hasOwn(SHARED_COLORS, key)
 )
 
 // `colors.<a themed key>`, or a direct read of one theme of the tokens.
-const STATIC_THEMED_READ = new RegExp(
-  String.raw`\bcolors\.(${THEMED_KEYS.join('|')})\b|\bthemes\.(dark|light)\b`,
+const staticThemedRead = new RegExp(
+  String.raw`\bcolors\.(${themedKeys.join('|')})\b|\bthemes\.(dark|light)\b`,
   'u'
 )
 
-const walk = (directory: string): string[] =>
+const walk = ({ directory }: { directory: string }): string[] =>
   readdirSync(directory).flatMap((entry) => {
     const path = join(directory, entry)
     if (statSync(path).isDirectory()) {
-      return entry === TESTS_FOLDER ? [] : walk(path)
+      return entry === TESTS_FOLDER ? [] : walk({ directory: path })
     }
     return SOURCE_FILE.test(entry) ? [path] : []
   })
@@ -45,46 +45,45 @@ const walk = (directory: string): string[] =>
 describe('createThemedStyles', () => {
   test('builds one style sheet per theme from its palette', () => {
     const styles = createThemedStyles({
-      build: (palette) => ({
+      build: ({ palette }) => ({
         title: { color: palette.text.primary, marginTop: 4 }
       })
     })
 
     expect(styles.dark.title).toEqual({
-      color: themes.dark.text.primary,
+      color: THEMES.dark.text.primary,
       marginTop: 4
     })
     expect(styles.light.title).toEqual({
-      color: themes.light.text.primary,
+      color: THEMES.light.text.primary,
       marginTop: 4
     })
   })
 
   test('builds one value per theme from its palette', () => {
     const values = createThemedValues({
-      build: (palette) => ({ dot: palette.success })
+      build: ({ palette }) => ({ dot: palette.success })
     })
 
     expect(values).toEqual({
-      dark: { dot: themes.dark.success },
-      light: { dot: themes.light.success }
+      dark: { dot: THEMES.dark.success },
+      light: { dot: THEMES.light.success }
     })
   })
 
   test('leaves no block reading a themed colour from the static dark palette', () => {
     const offenders = PAINTING_ROOTS.flatMap((root) =>
-      walk(join(SRC, root))
+      walk({ directory: join(src, root) })
     )
       .filter((path) => {
         const text = readFileSync(path, 'utf8')
         return (
-          IMPORTS_STATIC_PALETTE.test(text) &&
-          STATIC_THEMED_READ.test(text)
+          IMPORTS_STATIC_PALETTE.test(text) && staticThemedRead.test(text)
         )
       })
-      .map((path) => relative(SRC, path).split(sep).join('/'))
+      .map((path) => relative(src, path).split(sep).join('/'))
 
-    expect(THEMED_KEYS.length).toBeGreaterThan(0)
+    expect(themedKeys.length).toBeGreaterThan(0)
     expect(offenders).toEqual([])
   })
 })

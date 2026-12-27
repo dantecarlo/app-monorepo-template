@@ -1,7 +1,7 @@
 import { Pressable, TextInput, View } from 'react-native'
 
 import { AUTH_FIELD_ICON_SIZE } from '@/components/ui/AuthField/AuthField.constant'
-import { AUTH_FIELD_STYLES } from '@/components/ui/AuthField/AuthField.style'
+import { authFieldStyles } from '@/components/ui/AuthField/AuthField.style'
 import type { IAuthFieldProps } from '@/components/ui/AuthField/AuthField.type'
 import { useAuthField } from '@/components/ui/AuthField/useAuthField.hook'
 import { Icon } from '@/components/ui/Icon/Icon.component'
@@ -15,16 +15,21 @@ import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
  * a password stays masked whatever props a caller hands it.
  */
 export const AuthField = ({
+  autoCapitalize,
+  autoComplete,
   helperText,
   hidePasswordLabel,
   isError = false,
   isPassword = false,
+  keyboardType,
   label,
+  onChangeText,
+  placeholder,
   showPasswordLabel,
-  ...textInputProps
+  value
 }: IAuthFieldProps) => {
   const { colors: palette } = useThemeTokens()
-  const styles = useThemedStyles({ styles: AUTH_FIELD_STYLES })
+  const styles = useThemedStyles({ styles: authFieldStyles })
 
   const {
     onBlur,
@@ -40,12 +45,18 @@ export const AuthField = ({
       {label !== undefined && <Text style={styles.label}>{label}</Text>}
       <View style={wrapperStyle}>
         <TextInput
-          placeholderTextColor={palette.text.disabled}
-          {...textInputProps}
+          accessibilityLabel={label}
+          autoCapitalize={autoCapitalize}
+          autoComplete={autoComplete}
+          keyboardType={keyboardType}
           onBlur={onBlur}
+          onChangeText={onChangeText}
           onFocus={onFocus}
+          placeholder={placeholder}
+          placeholderTextColor={palette.text.disabled}
           secureTextEntry={secureEntry}
           style={styles.input}
+          value={value}
         />
         {isPassword === true && (
           <Pressable

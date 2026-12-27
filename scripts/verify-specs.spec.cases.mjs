@@ -16,7 +16,7 @@ import {
   context
 } from './verify-specs.fixtures.mjs'
 
-export const SPEC_CASES = [
+export const specCases = [
   {
     context: () => context({ changes: [change()] }),
     expected: 0,

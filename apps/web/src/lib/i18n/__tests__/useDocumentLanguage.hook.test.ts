@@ -1,5 +1,5 @@
 import type { SupportedLanguageType } from '@app/i18n'
-import { DEFAULT_LANGUAGE, LanguageEnum } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE } from '@app/i18n'
 import { afterEach, describe, expect, test } from 'vitest'
 
 import { useDocumentLanguage } from '@/lib/i18n/useDocumentLanguage.hook'
@@ -15,13 +15,13 @@ describe('useDocumentLanguage', () => {
       ({ locale }: { locale: SupportedLanguageType }) =>
         useDocumentLanguage({ locale }),
       {
-        initialProps: { locale: LanguageEnum.ES as SupportedLanguageType }
+        initialProps: { locale: LANGUAGE.ES as SupportedLanguageType }
       }
     )
-    expect(document.documentElement.lang).toBe(LanguageEnum.ES)
+    expect(document.documentElement.lang).toBe(LANGUAGE.ES)
 
-    rerender({ locale: LanguageEnum.EN })
+    rerender({ locale: LANGUAGE.EN })
 
-    expect(document.documentElement.lang).toBe(LanguageEnum.EN)
+    expect(document.documentElement.lang).toBe(LANGUAGE.EN)
   })
 })

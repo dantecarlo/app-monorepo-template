@@ -1,6 +1,6 @@
 # harness/screen-templates — living spec
 
-> **Governs:** `docs/architecture/screen-templates.md`, `eslint-local-rules/screen-templates.detect.mjs`, `eslint-local-rules/data-state.detect.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generators`
+> **Governs:** `docs/architecture/screen-templates.md`, `eslint-local-rules/screen-templates.detect.mjs`, `eslint-local-rules/screen-templates.constant.mjs`, `eslint-local-rules/data-state.detect.mjs`, `eslint-local-rules/data-state.constant.mjs`, `scripts/docs-generate.mjs`, `scripts/docs-generate.constant.mjs`, `scripts/docs-generators`
 
 <!-- region screen-templates -->
 > **Governs:** `scripts/prune-boundary.screen-templates.test.mjs`
@@ -8,7 +8,7 @@
 <!-- endregion screen-templates -->
 > **ID prefix:** `TMPL`
 > **Derived from:** `docs/decisions/0004-screens-are-templates.md`, `docs/architecture/screen-templates.md`, `docs/code-standards.md`, `docs/manifest.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-07 at `2c5990a7`
+> **Verified against the code:** 2026-12-19 at `2e76f1c0`
 
 ## Purpose
 
@@ -31,7 +31,7 @@ present under the root when none is given), the props only that app adds; the pa
 decision tree a screen walks by hand, so a stale table or a template that does not take its
 contract fails `pnpm docs:generate --check`.
 
-**Evidence:** `scripts/docs-generators/screen-templates.mjs:101-164`, `scripts/docs-generators/screen-templates.mjs:193-219`, `scripts/docs-generators/screen-templates.mjs:221-244`, `scripts/docs-generate.mjs:114-119`, `docs/architecture/screen-templates.md:38-51`
+**Evidence:** `scripts/docs-generators/screen-templates.mjs:106-170`, `scripts/docs-generators/screen-templates.mjs:197-237`, `scripts/docs-generators/screen-templates.mjs:239-267`, `scripts/docs-generate.mjs:114-119`, `docs/architecture/screen-templates.md:38-51`
 
 #### Scenario: the templates of both apps
 
@@ -63,7 +63,7 @@ of one, `export { X }` or `export default X`); imports anything from `@/componen
 template lives; returns anything but a template element or `null`; or renders an element that is
 not a template's, its own `components/`, `Suspense` or a fragment.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:276-285`, `eslint-local-rules/screen-templates.detect.mjs:402-461`, `eslint-local-rules/index.mjs:1239-1272`, `eslint.rules.mjs:796-804`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:255-264`, `eslint-local-rules/screen-templates.detect.mjs:374-433`, `eslint-local-rules/index.mjs:1052-1083`, `eslint.rules.mjs:75-83`
 
 #### Scenario: a screen that reaches ui directly
 
@@ -115,7 +115,7 @@ own template's files, another template through its barrel (`@/templates/<Name>`)
 `@app/ui-contracts`, the tokens, the layout constants, `View`, `StyleSheet` or `Platform` of
 `react-native`, or a type.
 
-**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:68-89`, `eslint-local-rules/screen-templates.detect.mjs:170-191`, `eslint-local-rules/index.mjs:1274-1302`, `eslint.rules.mjs:796-804`
+**Evidence:** `eslint-local-rules/screen-templates.detect.mjs:69-78`, `eslint-local-rules/screen-templates.constant.mjs:20-34`, `eslint-local-rules/screen-templates.detect.mjs:152-174`, `eslint-local-rules/index.mjs:1086-1112`, `eslint.rules.mjs:75-83`
 
 #### Scenario: a template that reads data
 
@@ -170,7 +170,7 @@ templates, their contracts, their demo screens and routes, their catalog rows an
 regions, and keep the base `ScreenTemplate` and `AuthTemplate` in the core, so that once the
 capability is pruned no kept file imports a preset.
 
-**Evidence:** `template.manifest.json:509-559`, `template.manifest.json:772-819`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
+**Evidence:** `template.manifest.json:563-613`, `template.manifest.json:835-882`, `docs/architecture/screen-templates.md:98-129`, `packages/ui-contracts/src/index.ts:28-40`
 
 #### Scenario: the capability pruned
 
@@ -189,7 +189,7 @@ capability is pruned no kept file imports a preset.
 that prop to no element, neither `AsyncBoundary` nor the block that renders it there.
 `ui/AsyncBoundary` is the renderer, so it draws the state instead of handing it on.
 
-**Evidence:** `eslint-local-rules/data-state.detect.mjs:339-357`, `eslint-local-rules/data-state.detect.mjs:448-483`, `eslint-local-rules/index.mjs:1322-1358`, `eslint.rules.mjs:796-804`
+**Evidence:** `eslint-local-rules/data-state.detect.mjs:335-353`, `eslint-local-rules/data-state.detect.mjs:444-480`, `eslint-local-rules/index.mjs:1133-1166`, `eslint.rules.mjs:75-83`
 
 #### Scenario: loading and error flags
 
@@ -237,7 +237,7 @@ fail, as a step of the gate, naming every stale block. How a generator names sev
 and the generators that list the skills, the agents and the gate steps, are DOCDRIFT-05 and
 DOCDRIFT-06 (harness/doc-drift).
 
-**Evidence:** `scripts/docs-generate.mjs:43-85`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`, `.agents/contracts/gates.json:493-498`
+**Evidence:** `scripts/docs-generate.constant.mjs:7-10`, `scripts/docs-generate.mjs:47-83`, `scripts/docs-generate.mjs:89-130`, `scripts/docs-generators/index.mjs:20-26`, `.agents/contracts/gates.json:515-520`
 
 #### Scenario: hand text around a table
 
