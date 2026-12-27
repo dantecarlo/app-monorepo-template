@@ -313,6 +313,7 @@ you there.
 | Write                                                                | Rule                                      | Recipe |
 | -------------------------------------------------------------------- | ----------------------------------------- | ------ |
 | A string or a number read by name from its constant file, never written in place | `local/no-magic-value` | [no-magic-value](../../../docs/literal-recipes.md#no-magic-value) |
+| A colour read from its token, a palette colour as a token utility, a size as a scale step | `local/style-token-values` | [style-token-values](../../../docs/literal-recipes.md#style-token-values) |
 
 Check one file before the full gate: `pnpm exec eslint <path>` from the
 repository root, and `pnpm verify:no-force --path <path>` for a script, a

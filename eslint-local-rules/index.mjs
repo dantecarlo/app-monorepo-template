@@ -714,7 +714,8 @@ const styleTokenValues = styleRule({
   meta: {
     docs: {
       description:
-        'Every style value comes from @app/tokens: no raw colour, no Tailwind palette colour, no arbitrary value.'
+        'Every style value comes from @app/tokens: no raw colour, no Tailwind palette colour, no arbitrary value.',
+      url: 'docs/literal-recipes.md#style-token-values'
     },
     hasSuggestions: true,
     messages: {

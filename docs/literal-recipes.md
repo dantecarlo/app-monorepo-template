@@ -1,6 +1,6 @@
 # Literal recipes — the fix for each kind the literal family reports
 
-> **Governs:** `eslint-local-rules/no-magic-value.rule.mjs`, `eslint-local-rules/no-magic-value.constant.mjs`, `eslint-local-rules/literal.detect.mjs`, `eslint-local-rules/literal.constant.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/hardening.constant.mjs`
+> **Governs:** `eslint-local-rules/no-magic-value.rule.mjs`, `eslint-local-rules/no-magic-value.constant.mjs`, `eslint-local-rules/literal.detect.mjs`, `eslint-local-rules/literal.constant.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/hardening.constant.mjs`, `eslint-local-rules/style-positioning.detect.mjs`, `eslint-local-rules/colour-tokens.detect.mjs`
 > **Verified against the code:** 2026-12-26 at `0bd49400`
 
 Read this when a report of the literal family sends you here: its message names the kind, and
@@ -11,7 +11,7 @@ A fence's first line names the file it is linted as, and its second the recipe a
 recipe test (harness/literals LIT-25, `eslint-local-rules/hardening.cases.mjs`) reports each
 wrong fence with that kind alone, and lints each correct fence with the repository's whole config,
 which reports nothing in it. The constants a correct fence imports live in the constant file the
-message names.
+message names, and the tokens in the token source.
 
 ## no-magic-value
 
@@ -574,4 +574,56 @@ import { SAMPLE_API_URL } from '@/helpers/sample.constant'
 export const pointAt = ({ client }) => {
   client.base = SAMPLE_API_URL
 }
+```
+
+## style-token-values
+
+`local/style-token-values`: every style value comes from the tokens; a raw colour's message names
+the token that holds it, and suggests the one exported token that does (§22 of the code
+standards).
+
+#### `rawColor`
+
+```ts
+// apps/mobile/src/components/ui/Card/Card.style.ts
+// ❌ wrong: rawColor
+export const CARD = { root: { borderColor: '#FF6A1A' } } as const
+```
+
+```ts
+// apps/mobile/src/components/ui/Card/Card.style.ts
+// ✅ correct: rawColor
+import { SHARED_COLORS } from '@app/tokens'
+
+export const CARD = {
+  root: { borderColor: SHARED_COLORS.accent }
+} as const
+```
+
+#### `paletteColor`
+
+```ts
+// apps/web/src/components/ui/Badge/Badge.style.ts
+// ❌ wrong: paletteColor
+export const BADGE = { ROOT: 'bg-red-500' } as const
+```
+
+```ts
+// apps/web/src/components/ui/Badge/Badge.style.ts
+// ✅ correct: paletteColor
+export const BADGE = { ROOT: 'bg-danger' } as const
+```
+
+#### `arbitraryValue`
+
+```ts
+// apps/web/src/components/ui/Badge/Badge.style.ts
+// ❌ wrong: arbitraryValue
+export const BADGE = { ROOT: 'w-[37px]' } as const
+```
+
+```ts
+// apps/web/src/components/ui/Badge/Badge.style.ts
+// ✅ correct: arbitraryValue
+export const BADGE = { ROOT: 'w-9' } as const
 ```

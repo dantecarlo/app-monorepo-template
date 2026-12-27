@@ -25,6 +25,7 @@ import {
   HEADING,
   LITERAL_RECIPE_RULES,
   LITERAL_RECIPES_FILE,
+  NOT_LITERAL_KINDS,
   OTHER_RECIPES,
   PARSE_ERROR,
   PLACEMENT_SAMPLES,
@@ -34,7 +35,6 @@ import {
   WRONG_MARK
 } from './hardening.constant.mjs'
 import localRules from './index.mjs'
-import { LITERAL_KIND } from './literal.constant.mjs'
 import { NO_LET_CASES } from './no-let.cases.mjs'
 import {
   LOOP_FIXES,
@@ -204,7 +204,6 @@ const recipeProblems = ({ recipes, skill, standards }) => {
   })
 }
 
-const literalKinds = new Set(Object.values(LITERAL_KIND))
 
 const literalRules = Object.fromEntries(
   LITERAL_RECIPE_RULES.map((name) => [name, localRules.rules[name]])
@@ -274,8 +273,8 @@ const literalRecipeProblems = async ({ docs, rules, skill }) =>
           const head = RECIPE_HEAD.exec(groups.body)
           return head ? [{ ...head.groups, body: groups.body }] : []
         })
-        const kinds = Object.keys(rule.meta.messages).filter((id) =>
-          literalKinds.has(id)
+        const kinds = Object.keys(rule.meta.messages).filter(
+          (id) => !NOT_LITERAL_KINDS.has(id)
         )
         const problems = await Promise.all(
           kinds.map((kind) => kindProblems({ anchor, kind, name, recipes, rule }))
