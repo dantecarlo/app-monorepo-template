@@ -276,6 +276,9 @@ export const RAW_HEX_RE = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 
 export const COLOR_FUNCTION_RE = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i
 
+// A string that is one colour function whole, its spaces inside included.
+export const WHOLE_COLOR_FUNCTION_RE = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^()]*\)$/i
+
 // JSX attributes that carry a colour value rather than a class list.
 export const COLOR_ATTRIBUTE_RE = /(^colors?$|Color$|^fill$|^stroke$)/
 

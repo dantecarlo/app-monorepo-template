@@ -49,6 +49,7 @@ import {
   TYPE_WRAPPERS,
   VARIANT_NAME_KEYS,
   VISUAL_PROPERTY_RE,
+  WHOLE_COLOR_FUNCTION_RE,
   WORKSPACE_SOURCE_RE
 } from './style-positioning.constant.mjs'
 import { nodesBelow } from './ast-nodes.detect.mjs'
@@ -178,6 +179,9 @@ const findStylingClassTokens = ({ value }) =>
     if (!base || isPositioningUtility({ base })) return []
     return [{ category: categoryOf({ base }), token }]
   })
+
+const isWholeRawColor = ({ value }) =>
+  RAW_HEX_RE.test(value.trim()) || WHOLE_COLOR_FUNCTION_RE.test(value.trim())
 
 export const isRawColor = ({ value }) =>
   RAW_HEX_RE.test(value.trim()) ||
@@ -490,6 +494,12 @@ export const collectTokenValueViolations = ({ kind, program }) => {
         if (isRawColor({ value: text })) {
           violations.push({ kind: 'rawColor', node, value: text })
         }
+        return
+      }
+      // A string that is one raw colour whole is judged whole, before it is
+      // split into classes, so a colour with spaces keeps its value.
+      if (isWholeRawColor({ value: text })) {
+        violations.push({ kind: 'rawColor', node, value: text.trim() })
         return
       }
       findClassValueProblems({ value: text }).forEach((found) =>

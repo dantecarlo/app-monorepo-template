@@ -814,6 +814,7 @@ repository's contracts, never from text the classifier holds:
 - **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "asks for a token when none holds the colour"
 - **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "compares colours without letter case"
 - **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "compares colours without spaces"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "judges a colour with spaces whole where a style file reads classes"
 - **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "counts no value only a shadow repeats"
 - **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "counts no value a generated file repeats"
 

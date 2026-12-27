@@ -169,6 +169,20 @@ const colourTokenCases = {
       name: 'compares colours without spaces',
       value: 'rgba(0, 0, 0, 0.60)'
     }),
+    {
+      // A key that is no style property reads its string as classes; a
+      // string that is one colour whole is judged whole, spaces and all.
+      code: "export const S = { a: 'rgba(0, 0, 0, 0.60)' }",
+      errors: [
+        {
+          message: `'rgba(0, 0, 0, 0.60)' is a raw colour: read the token that holds it instead: ${themed({ themes: 'dark theme', utility: 'scrim' })} (code-standards §22).`,
+          suggestions: []
+        }
+      ],
+      filename: join(REPO_ROOT, 'apps/mobile/src/components/ui/Button/Button.style.ts'),
+      name: 'judges a colour with spaces whole where a style file reads classes',
+      settings: plantedSettings
+    },
     refused({
       fix: NONE,
       name: 'counts no value only a shadow repeats',
