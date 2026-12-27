@@ -226,6 +226,23 @@ A third literal raised at apply, the Turnstile route's `'Cache-Control': 'no-sto
 check 46 of `verify:security` follows a constant since dantecarlo/app-monorepo-template#123, and
 the header moved to the route's constant file.
 
+## Reconciled contradictions
+
+- **LIT-23 — Where a JSX prop's constant is searched.** Reconciled on 2026-12-22 by the
+  template's main session, which decided it because the scenario is the approved behaviour and the
+  change only adds a suggestion, and said it would tell the owner; it is not an owner decision. LIT-23's
+  text searched only the destination LIT-22 resolves and the owner path above it, while its first
+  scenario expects `<Button variant="primary" />` in a screen to find `BUTTON_VARIANT.PRIMARY`,
+  which the Button block exports. The text now matches the scenario, within three limits:
+  - only the constants the block's barrel re-exports are searched, since a block keeps its
+    internals out of it (the web `AuthField`'s `TEXT_TYPE`, `PASSWORD_TYPE` and
+    `AUTH_FIELD_ICON_SIZE` are no options of a prop);
+  - the import names the constant file, not the barrel, as every import of a `ui/` constant in
+    both apps does: the barrel says what is public, and the import follows the tree;
+  - the block is searched first, its tag resolved through its import, a renamed one included:
+    one match is suggested, two or more stop the search, and none goes on to the destination and
+    the owner path; a host element, a member tag or a tag from a package keeps that search.
+
 ## Out of scope
 
 - **The lint-hardening members** of the same wave: inline disables, JSX spread, strict ES,

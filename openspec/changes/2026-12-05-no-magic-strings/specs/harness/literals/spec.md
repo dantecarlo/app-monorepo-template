@@ -870,10 +870,22 @@ repository's contracts, never from text the classifier holds:
 
 The family SHALL offer a fix only where the result means what the source meant:
 
-- `local/no-magic-value` SHALL offer an ESLint suggestion, never an autofix, when exactly one
-  exported constant of the destination LIT-22 resolves, or of the owner path above it, holds the
-  same value: it replaces the literal with that constant and adds its import. With none, or with
-  two or more, it offers nothing.
+- `local/no-magic-value` SHALL offer an ESLint suggestion, never an autofix, of the one constant
+  that holds the literal's value: it replaces the literal with that constant and adds its import,
+  into the file's import of that module when it has one. It searches twice, and the first search
+  that finds any decides:
+  1. for a JSX prop whose element's tag resolves through its `@/` import, a renamed one included,
+     to a block of the same app: only the constants that block's barrel re-exports from its
+     constant files, imported from the constant file, never from the barrel;
+  2. else, as one pool, the exported constants of the destination LIT-22 resolves and of every
+     constant file in the folders above it, up to its app's or package's `src/`; a package's
+     import is the `#src/` alias its imports map resolves back to that file.
+
+  One match is suggested; with two or more it offers nothing, and two in a block end the search.
+  A host element, a member tag (`<Kit.Item>`) and a tag imported from a package take the second
+  search. It offers nothing for a literal type, for a literal no reference can stand for (an
+  import's source, an enum member's value), or where the constant's name is already bound to
+  something else.
 - `local/style-token-values` SHALL offer a suggestion when exactly one colour token of the token
   source the literals contract names holds the same value.
 - `local/no-ui-literal` SHALL offer none, as open question Q8 recommends: new copy needs a text in
@@ -892,7 +904,33 @@ The family SHALL offer a fix only where the result means what the source meant:
 - **WHEN** the file is linted
 - **THEN** the first report suggests `BUTTON_VARIANT.PRIMARY` with its import, and the second
   suggests nothing
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "suggests the one constant that holds the value, and nothing when two do"
+- **Test:** `eslint-local-rules/literal-suggestion.cases.mjs` › "suggests the one constant that holds the value, and nothing when two do"
+
+#### Scenario: the block's public constants, from their constant file
+
+- **GIVEN** a block whose barrel re-exports none of its constants, and a Button rendered under
+  another name in a file that already imports `BUTTON_SIZE` from the Button's constant file
+- **WHEN** a prop of each is linted
+- **THEN** the first suggests nothing, and the second suggests `BUTTON_VARIANT.GHOST`, added to
+  that import
+- **Test:** `eslint-local-rules/literal-suggestion.cases.mjs` › "searches only the constants a block's barrel re-exports"
+- **Test:** `eslint-local-rules/literal-suggestion.cases.mjs` › "resolves a renamed tag through its import, and imports from the block's constant file"
+
+#### Scenario: the destination and the owner path
+
+- **GIVEN** a prop of a member tag and of a package's tag in a screen whose constant file holds
+  the value once, and a number in a screen's hook whose screen's constant file holds it
+- **WHEN** each file is linted
+- **THEN** both props suggest the screen's constant, and the number the screen's
+- **Test:** `eslint-local-rules/literal-suggestion.cases.mjs` › "a member or a package tag keeps the search of the destination"
+- **Test:** `eslint-local-rules/literal-suggestion.cases.mjs` › "searches the owner path above the destination"
+
+#### Scenario: a name already bound
+
+- **GIVEN** a component whose parameter is named `BUTTON_VARIANT`, rendering `<Button variant="primary" />`
+- **WHEN** the file is linted
+- **THEN** the report suggests nothing
+- **Test:** `eslint-local-rules/literal-suggestion.cases.mjs` › "offers nothing when the constant's name is bound to something else there"
 
 #### Scenario: one token holds the colour
 

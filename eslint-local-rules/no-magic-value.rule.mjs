@@ -17,12 +17,19 @@ import {
   literalFileScope,
   textOf
 } from './literal.detect.mjs'
+import { TYPE_KINDS } from './literal.constant.mjs'
 import { destinationOf } from './literal-destination.detect.mjs'
+import {
+  suggestionEdits,
+  suggestionOf,
+  suggestionPlan
+} from './literal-suggestion.detect.mjs'
 import { literalsContextFor } from './literals-root.detect.mjs'
 import {
   CONTRACT_MESSAGE_ID,
   KIND_FIXES,
-  NO_HAND_OVER
+  NO_HAND_OVER,
+  SUGGESTION_MESSAGE_ID
 } from './no-magic-value.constant.mjs'
 
 // The nodes the hand-over entries of the file's config give their rules
@@ -42,7 +49,7 @@ export const noMagicValue = {
   create(context) {
     const path = context.filename
     const settings = context.settings.literals ?? {}
-    const { constantFilesIn, contract, findings, layout, root } = literalsContextFor({
+    const { constantFilesIn, contract, findings, layout, root, sourceAt } = literalsContextFor({
       filename: path,
       settings: context.settings
     })
@@ -79,21 +86,50 @@ export const noMagicValue = {
         scope: context.sourceCode.getScope(node)
       })
       if (verdict) {
+        const repoPath = toPosix({ path: relative(root ?? '', path) })
+        const destination = destinationOf({
+          constantFilesIn,
+          contract,
+          kind: verdict.kind,
+          layout,
+          path: repoPath
+        })
         context.report({
-          data: {
-            destination: destinationOf({
-              constantFilesIn,
-              contract,
-              kind: verdict.kind,
-              layout,
-              path: toPosix({ path: relative(root ?? '', path) })
-            }),
-            value: String(textOf({ node }) ?? node.value)
-          },
+          data: { destination, value: String(textOf({ node }) ?? node.value) },
           messageId: verdict.kind,
-          node
+          node,
+          suggest: suggestionsFor({ destination, kind: verdict.kind, node, repoPath })
         })
       }
+    }
+    // The one constant that holds the value, as a suggestion, never an
+    // autofix (LIT-23); a literal type gets none.
+    const suggestionsFor = ({ destination, kind, node, repoPath }) => {
+      const suggestion = TYPE_KINDS.has(kind)
+        ? null
+        : suggestionOf({
+            constantFilesIn,
+            destination,
+            node,
+            path: repoPath,
+            program,
+            root,
+            sourceAt
+          })
+      const plan =
+        suggestion &&
+        suggestionPlan({ scope: context.sourceCode.getScope(suggestion.target), suggestion })
+      if (!plan) return []
+      /** @type {import('eslint').Rule.ReportFixer} */
+      const fix = (fixer) =>
+        suggestionEdits({ fixer, imported: plan.imported, program, suggestion })
+      return [
+        {
+          data: { file: suggestion.file, name: suggestion.name },
+          fix,
+          messageId: SUGGESTION_MESSAGE_ID
+        }
+      ]
     }
     return {
       JSXText: (node) => {
@@ -111,6 +147,7 @@ export const noMagicValue = {
         'A string or a number lives where its kind belongs, never written in place (harness/literals LIT-01).',
       url: 'docs/code-standards.md#7-no-magic-numbers-or-strings'
     },
+    hasSuggestions: true,
     messages: KIND_FIXES,
     schema: [],
     type: 'problem'

@@ -7,7 +7,7 @@
 // local/style-token-values and local/no-ui-literal.
 // ---------------------------------------------------------------------------
 
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import {
@@ -73,7 +73,6 @@ export const layoutFor = ({ root }) => {
   }
 }
 
-// The constant files a folder of the repository at `root` already holds.
 // The files of a kind, constant files by default, that a folder of the
 // repository at `root` already holds, read from its listing.
 export const constantFilesFor =
@@ -85,8 +84,24 @@ export const constantFilesFor =
       : []
   }
 
-// `{ constantFilesIn, contract, findings, layout, root }` for the file at
-// `filename`.
+// The text of a file of the repository at `root`, by its repository path, or
+// null when there is none. A folder's listing decides first that it is there.
+export const sourcesFor =
+  ({ root }) =>
+  ({ path }) => {
+    const file = join(root ?? '', path)
+    return root !== null && existsSync(file) ? readFileSync(file, 'utf8') : null
+  }
+
+// The text of a planted file, by its repository path, or null.
+const plantedSources =
+  ({ sources }) =>
+  ({ path }) =>
+    Object.hasOwn(sources, path) ? sources[path] : null
+
+// `{ constantFilesIn, contract, findings, layout, root, sourceAt }` for the
+// file at `filename`; a config's `settings.literals` may plant the listing,
+// the layout and the sources.
 export const literalsContextFor = ({ filename, settings }) => {
   const own = settings?.literals ?? {}
   const root = own.root ?? rootAbove({ dir: dirname(filename) })
@@ -96,6 +111,7 @@ export const literalsContextFor = ({ filename, settings }) => {
     contract,
     findings,
     layout: own.layout ?? layoutFor({ root }),
-    root
+    root,
+    sourceAt: own.sources ? plantedSources({ sources: own.sources }) : sourcesFor({ root })
   }
 }

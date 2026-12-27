@@ -7,6 +7,9 @@ import { LITERAL_KIND } from './literal.constant.mjs'
 
 export const CONTRACT_MESSAGE_ID = 'contract'
 
+// The suggestion of the one constant that holds the value (LIT-23).
+export const SUGGESTION_MESSAGE_ID = 'use-constant'
+
 // No hand-over entry: every literal stays the family's (LIT-29).
 export const NO_HAND_OVER = Object.freeze([])
 
@@ -58,5 +61,6 @@ export const KIND_FIXES = Object.freeze({
   [LITERAL_KIND.TAGGED_TEMPLATE]: `'{{value}}' is the text of a tagged template written in place: ${MOVE}.`,
   [LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE]:
     "'{{value}}' is a literal type written inline: name the type in `{{destination}}` and import it with `import type` (code-standards §3.1).",
-  [LITERAL_KIND.URL]: `'{{value}}' is a URL written in place: read it from the seam's settings, or ${MOVE}.`
+  [LITERAL_KIND.URL]: `'{{value}}' is a URL written in place: read it from the seam's settings, or ${MOVE}.`,
+  [SUGGESTION_MESSAGE_ID]: 'Use `{{name}}` from `{{file}}`, which holds this value.'
 })

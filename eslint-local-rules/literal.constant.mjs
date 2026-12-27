@@ -387,7 +387,6 @@ export const CONSTANT_FILE = /\.constant\.(?:ts|mjs)$/u
 export const CONSTANT_SUFFIX = '.constant.ts'
 // A layer that holds constants only allows these suffixes and no other.
 export const CONSTANTS_ONLY_SUFFIXES = new Set(['.constant.ts', '.type.ts'])
-// The kinds whose fix is a type, in the type file beside the literal.
 // The kind that moves to a type file: a literal type; a value found in a type
 // file moves to a constant file like any other value.
 export const TYPE_KINDS = new Set([LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE])

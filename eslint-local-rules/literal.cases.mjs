@@ -19,6 +19,7 @@ import tseslint from 'typescript-eslint'
 
 import localRules from './index.mjs'
 import { LITERAL_KIND } from './literal.constant.mjs'
+import { SUGGESTION_MESSAGE_ID } from './no-magic-value.constant.mjs'
 
 const RULE = 'no-magic-value'
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -51,9 +52,15 @@ const ITEMS_ROUTE = '/items'
 
 // `data`, when given, is the data of every report: the destination and the
 // value its message names (LIT-22).
-const refused = ({ code, data, kinds, name, path, settings }) => ({
+// `suggestions`, when given, holds each report's suggestions, in the order of
+// `kinds` (LIT-23).
+const refused = ({ code, data, kinds, name, path, settings, suggestions }) => ({
   code,
-  errors: kinds.map((messageId) => ({ messageId, ...(data && { data }) })),
+  errors: kinds.map((messageId, index) => ({
+    messageId,
+    ...(data && { data }),
+    ...(suggestions && { suggestions: suggestions[index] })
+  })),
   filename: join(REPO_ROOT, path),
   name,
   ...(settings && { settings })
@@ -113,6 +120,26 @@ const plantedLayout = new Proxy(
   }
 )
 
+const compared = [
+  'export const read = ({ status }) => {',
+  "  if (status === 'active') return 1",
+  '  switch (status) {',
+  "    case 'archived':",
+  '      return 2',
+  '    default:',
+  '      return 0',
+  '  }',
+  '}'
+].join('\n')
+
+// The suggestion of a member of the Items domain's statuses for `literal` in
+// `code`, imported from the domain's constant file (LIT-23).
+const itemStatus = ({ code, literal, member }) => ({
+  data: { file: 'apps/web/src/services/Items/items.constant.ts', name: `ITEM_STATUS.${member}` },
+  messageId: SUGGESTION_MESSAGE_ID,
+  output: `import { ITEM_STATUS } from '@/services/Items/items.constant'\n\n${code.replace(literal, `ITEM_STATUS.${member}`)}`
+})
+
 export const LITERAL_CASES = {
   invalid: [
     // LIT-01 — a string outside the allowed contexts.
@@ -141,20 +168,15 @@ export const LITERAL_CASES = {
       path: PATH.UI_COMPONENT
     }),
     refused({
-      code: [
-        'export const read = ({ status }) => {',
-        "  if (status === 'active') return 1",
-        '  switch (status) {',
-        "    case 'archived':",
-        '      return 2',
-        '    default:',
-        '      return 0',
-        '  }',
-        '}'
-      ].join('\n'),
+      code: compared,
       kinds: [K.COMPARISON, K.SWITCH_CASE],
       name: 'refuses a literal compared or switched on',
-      path: PATH.ADAPTER
+      path: PATH.ADAPTER,
+      // The Items domain's constant file holds both values (LIT-23).
+      suggestions: [
+        [itemStatus({ code: compared, literal: "'active'", member: 'ACTIVE' })],
+        [itemStatus({ code: compared, literal: "'archived'", member: 'ARCHIVED' })]
+      ]
     }),
     refused({
       code: [
@@ -345,7 +367,14 @@ export const LITERAL_CASES = {
       errors: [
         {
           message:
-            "'active' is compared in place: compare with the member of the enum or `as const` object that names it, in `apps/web/src/services/Items/items.constant.ts` (code-standards §7)."
+            "'active' is compared in place: compare with the member of the enum or `as const` object that names it, in `apps/web/src/services/Items/items.constant.ts` (code-standards §7).",
+          suggestions: [
+            itemStatus({
+              code: "export const isActive = ({ status }) => status === 'active'",
+              literal: "'active'",
+              member: 'ACTIVE'
+            })
+          ]
         }
       ],
       filename: join(REPO_ROOT, PATH.ADAPTER),
@@ -764,7 +793,7 @@ export const COPY_CASES = {
   ]
 }
 
-const LANGUAGE_OPTIONS = {
+export const LANGUAGE_OPTIONS = {
   ecmaVersion: 'latest',
   parser: tseslint.parser,
   parserOptions: { ecmaFeatures: { jsx: true } },
