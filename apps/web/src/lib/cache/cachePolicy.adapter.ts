@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from 'next/cache'
 
-import { CacheLifeEnum } from '@/lib/cache/cachePolicy.constant'
+import { CACHE_LIFE } from '@/lib/cache/cachePolicy.constant'
 import type {
   CacheLifeType,
   ICachePolicy
@@ -8,14 +8,14 @@ import type {
 
 // Each profile of the app, set through the overload of cacheLife that Next
 // declares for that one profile name.
-const SET_CACHE_LIFE: Record<CacheLifeType, () => void> = {
-  [CacheLifeEnum.DAYS]: () => cacheLife(CacheLifeEnum.DAYS),
-  [CacheLifeEnum.DEFAULT]: () => cacheLife(CacheLifeEnum.DEFAULT),
-  [CacheLifeEnum.HOURS]: () => cacheLife(CacheLifeEnum.HOURS),
-  [CacheLifeEnum.MAX]: () => cacheLife(CacheLifeEnum.MAX),
-  [CacheLifeEnum.MINUTES]: () => cacheLife(CacheLifeEnum.MINUTES),
-  [CacheLifeEnum.SECONDS]: () => cacheLife(CacheLifeEnum.SECONDS),
-  [CacheLifeEnum.WEEKS]: () => cacheLife(CacheLifeEnum.WEEKS)
+const setCacheLife: Record<CacheLifeType, () => void> = {
+  [CACHE_LIFE.DAYS]: () => cacheLife(CACHE_LIFE.DAYS),
+  [CACHE_LIFE.DEFAULT]: () => cacheLife(CACHE_LIFE.DEFAULT),
+  [CACHE_LIFE.HOURS]: () => cacheLife(CACHE_LIFE.HOURS),
+  [CACHE_LIFE.MAX]: () => cacheLife(CACHE_LIFE.MAX),
+  [CACHE_LIFE.MINUTES]: () => cacheLife(CACHE_LIFE.MINUTES),
+  [CACHE_LIFE.SECONDS]: () => cacheLife(CACHE_LIFE.SECONDS),
+  [CACHE_LIFE.WEEKS]: () => cacheLife(CACHE_LIFE.WEEKS)
 }
 
 /**
@@ -24,6 +24,6 @@ const SET_CACHE_LIFE: Record<CacheLifeType, () => void> = {
  * when it runs outside such a function.
  */
 export const applyCachePolicy = ({ life, tags }: ICachePolicy): void => {
-  SET_CACHE_LIFE[life]()
+  setCacheLife[life]()
   cacheTag(...tags)
 }

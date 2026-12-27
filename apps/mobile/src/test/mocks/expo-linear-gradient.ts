@@ -1,10 +1,6 @@
-import { createElement, type ReactNode } from 'react'
+import { createElement } from 'react'
 
-interface ILinearGradientProps {
-  accessibilityLabel?: string
-  children?: ReactNode
-  colors?: readonly string[]
-}
+import type { ILinearGradientProps } from '@/test/mocks/expo-linear-gradient.type'
 
 // Renders the gradient as a DOM element that keeps its label and its colors,
 // as `data-colors` JSON, so a test can read the stops it was given.

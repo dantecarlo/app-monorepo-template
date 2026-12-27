@@ -5,7 +5,7 @@
 // does not know at all, combined short options, git subcommands that rewrite
 // the tree, writes into a folder by the name of the file they write, the
 // deadline, NUL bytes, ANSI-C quoting, patch, and the false asks. The host
-// is decide.shell.fixtures.mjs's, with a synthetic disk (ON_DISK).
+// is decide.shell.fixtures.mjs's, with a synthetic disk (diskHost).
 //
 // Usage:
 //   node --test scripts/agent-harness/write-guard/decide.shell.gaps.test.mjs
@@ -16,21 +16,21 @@ import { test } from 'node:test'
 
 import {
   decisionOf,
-  HOST,
+  shellHost,
   MAIN,
-  ON_DISK,
+  diskHost,
   shell
 } from './decide.shell.fixtures.mjs'
 
 const onDisk = ({ agent = MAIN, command, tool = 'Bash' }) =>
-  decisionOf({ agent, command, host: ON_DISK, tool })
+  decisionOf({ agent, command, host: diskHost, tool })
 
 const cases = ({ expected, list, name }) => {
-  for (const [agent, command, tool = 'Bash'] of list) {
+  Array.from(list).forEach(([agent, command, tool = 'Bash']) => {
     test(`${name}: ${agent ?? 'main'} ${tool} ${JSON.stringify(command)} is ${expected}`, () => {
       assert.equal(onDisk({ agent, command, tool }), expected)
     })
-  }
+  })
 }
 
 // -- 1. a glob Bash expands ------------------------------------------------------
@@ -62,7 +62,7 @@ cases({
   name: 'a glob that matches repository files refuses a read-only agent'
 })
 
-for (const [agent, command, expected] of [
+;[
   [MAIN, 'rm scripts/verify-*', 'ask'],
   [MAIN, 'rm .claude/skills/*/SKILL.md', 'ask'],
   [MAIN, 'rm docs/*.md', '—'],
@@ -70,15 +70,15 @@ for (const [agent, command, expected] of [
   ['validator', 'rm /tmp/*.log', '—'],
   ['e2e-author', 'rm docs/qa/*.md', '—'],
   ['e2e-author', 'rm src/*.ts', 'deny']
-]) {
+].forEach(([agent, command, expected]) => {
   test(`a glob the guard cannot expand is judged as a pattern: ${agent ?? 'main'} ${command} is ${expected}`, () => {
-    assert.equal(decisionOf({ agent, command, host: HOST }), expected)
+    assert.equal(decisionOf({ agent, command, host: shellHost }), expected)
   })
-}
+})
 
 test('a glob with more matches than the guard expands is judged as a pattern', () => {
   const many = {
-    ...ON_DISK,
+    ...diskHost,
     glob: () =>
       Array.from({ length: 500 }, (_, n) => `c:/work/repo/docs/f${n}.md`)
   }
@@ -301,7 +301,7 @@ cases({
 test('a read-only write into the checkout root says it is inside the repository', () => {
   const { decision, reason } = shell({
     command: 'rm -rf .',
-    host: ON_DISK
+    host: diskHost
   })
   assert.equal(decision, 'deny')
   assert.match(reason, /inside the repository/)
@@ -309,10 +309,10 @@ test('a read-only write into the checkout root says it is inside the repository'
 
 // -- advisories ----------------------------------------------------------------------
 const clock = ({ step }) => {
-  let now = 0
+  const time = { now: 0 }
   return () => {
-    now += step
-    return now
+    time.now += step
+    return time.now
   }
 }
 
@@ -321,7 +321,7 @@ test('a command past the deadline asks the main session and refuses a policed ag
     { length: 40 },
     (_, n) => `echo x > docs/f${n}.md`
   ).join('; ')
-  const slow = { ...ON_DISK, now: clock({ step: 1000 }) }
+  const slow = { ...diskHost, now: clock({ step: 1000 }) }
   const main = shell({ agent: MAIN, command, host: slow })
   assert.equal(main?.decision, 'ask')
   assert.match(main.reason, /deadline/)
@@ -333,19 +333,19 @@ test('a command past the deadline asks the main session and refuses a policed ag
     shell({
       agent: MAIN,
       command: 'echo x > docs/a.md',
-      host: { ...ON_DISK, now: clock({ step: 1 }) }
+      host: { ...diskHost, now: clock({ step: 1 }) }
     }),
     undefined
   )
 })
 
 test('a target written many times is read from the disk once', () => {
-  let probes = 0
+  const probes = { count: 0 }
   const counted = {
-    ...ON_DISK,
-    isCheckout: (call) => {
-      probes += 1
-      return ON_DISK.isCheckout(call)
+    ...diskHost,
+    isCheckout: ({ ...call }) => {
+      probes.count += 1
+      return diskHost.isCheckout(call)
     }
   }
   const command = Array.from(
@@ -353,7 +353,7 @@ test('a target written many times is read from the disk once', () => {
     () => 'echo x >> docs/log.md'
   ).join('; ')
   assert.equal(decisionOf({ agent: MAIN, command, host: counted }), '—')
-  assert.ok(probes < 20, `${probes} probes`)
+  assert.ok(probes.count < 20, `${probes.count} probes`)
 })
 
 cases({
@@ -422,7 +422,7 @@ test('an unknown program is asked about by its own words, not the rest of the co
   const { decision, reason } = shell({
     agent: MAIN,
     command: 'cat docs/a.md; frobnicate AGENTS.md',
-    host: ON_DISK
+    host: diskHost
   })
   assert.equal(decision, 'ask')
   assert.match(reason, /does not know/)
@@ -432,7 +432,7 @@ test('an unknown program is asked about by its own words, not the rest of the co
 test('a read-only refusal of an unknown program names it and the path', () => {
   const { reason } = shell({
     command: 'frobnicate docs/a.md',
-    host: ON_DISK
+    host: diskHost
   })
   assert.match(reason, /`frobnicate`/)
   assert.match(reason, /docs\/a\.md/)

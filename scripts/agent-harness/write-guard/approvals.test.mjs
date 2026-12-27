@@ -30,15 +30,15 @@ import {
   SIBLING
 } from './approvals.fixtures.mjs'
 
-const policy = LOCKED_POLICY
+const POLICY = LOCKED_POLICY
 
 const read = ({ files, root = ROOT }) =>
-  approvalsOf({ host: hostWith({ files }), policy, root })
+  approvalsOf({ host: hostWith({ files }), policy: POLICY, root })
 
 const problemOf = ({ ruleFiles, overrides }) =>
   readRecord({
     change: CHANGE,
-    policy,
+    policy: POLICY,
     text: recordText({ overrides, ruleFiles })
   }).problem
 
@@ -95,25 +95,25 @@ test('a host that cannot list folders or read files grants nothing', () => {
   })
   assert.equal(typeof listFolders, 'function')
   assert.equal(typeof readText, 'function')
-  assert.deepEqual(approvalsOf({ host: bare, policy, root: ROOT }), [])
+  assert.deepEqual(approvalsOf({ host: bare, policy: POLICY, root: ROOT }), [])
 })
 
 test('the approvals of a checkout are read once per call', () => {
   const host = hostWith({ files: changeFiles() })
-  let reads = 0
+  const reads = { count: 0 }
   const counted = {
     ...host,
     cache: new Map(),
-    readText: (input) => {
-      reads += 1
+    readText: ({ ...input }) => {
+      reads.count += 1
       return host.readText(input)
     }
   }
-  approvalsOf({ host: counted, policy, root: ROOT })
-  const first = reads
-  approvalsOf({ host: counted, policy, root: ROOT })
+  approvalsOf({ host: counted, policy: POLICY, root: ROOT })
+  const first = reads.count
+  approvalsOf({ host: counted, policy: POLICY, root: ROOT })
   assert.ok(first > 0)
-  assert.equal(reads, first)
+  assert.equal(reads.count, first)
 })
 
 // -- a record that grants nothing -------------------------------------------------
@@ -137,7 +137,7 @@ test('a record whose change names another folder grants nothing', () => {
 test('a record with an unknown key grants nothing', () => {
   const problem = readRecord({
     change: CHANGE,
-    policy,
+    policy: POLICY,
     text: JSON.stringify({
       approvedBy: 'the owner',
       change: CHANGE,
@@ -153,14 +153,14 @@ test('a record may carry a $comment', () => {
   assert.deepEqual(
     readRecord({
       change: CHANGE,
-      policy,
+      policy: POLICY,
       text: recordText({ overrides: { $comment: 'why' } })
     }),
     { grants: ['eslint.config.mjs'] }
   )
 })
 
-for (const [name, overrides, pattern] of [
+;[
   ['a missing key', { words: undefined }, /words/],
   ['an empty approvedBy', { approvedBy: ' ' }, /approvedBy/],
   ['an empty words', { words: '' }, /words/],
@@ -169,31 +169,31 @@ for (const [name, overrides, pattern] of [
   ['an empty ruleFiles', { ruleFiles: [] }, /ruleFiles/],
   ['a ruleFiles that is no list', { ruleFiles: 'knip.json' }, /ruleFiles/],
   ['a record that is no object', null, /object/]
-]) {
+].forEach(([name, overrides, pattern]) => {
   test(`a record with ${name} grants nothing`, () => {
     const text = overrides === null ? '[]' : recordText({ overrides })
     const { grants, problem } = readRecord({
       change: CHANGE,
-      policy,
+      policy: POLICY,
       text
     })
     assert.equal(grants, undefined)
     assert.match(problem, pattern)
   })
-}
+})
 
 test('a ruleFiles entry with a wildcard in its first segment makes the record grant nothing', () => {
-  for (const entry of ['**/*.mjs', '*.json', 'eslint*/**']) {
+  ;['**/*.mjs', '*.json', 'eslint*/**'].forEach((entry) => {
     assert.match(
       problemOf({ ruleFiles: ['knip.json', entry] }),
       /first segment/,
       entry
     )
-  }
+  })
 })
 
 test('a ruleFiles entry that climbs or leaves the checkout makes the record grant nothing', () => {
-  for (const entry of [
+  ;[
     '../other/AGENTS.md',
     'docs/../AGENTS.md',
     './AGENTS.md',
@@ -204,17 +204,17 @@ test('a ruleFiles entry that climbs or leaves the checkout makes the record gran
     'eslint-local-rules//a.mjs',
     ' knip.json',
     ''
-  ]) {
+  ].forEach((entry) => {
     assert.notEqual(
       problemOf({ ruleFiles: [entry] }),
       undefined,
       JSON.stringify(entry)
     )
-  }
+  })
 })
 
 test('a ruleFiles glob that reaches a file no approval covers makes the record grant nothing', () => {
-  for (const [entry, reached] of [
+  ;[
     ['.agents/**', '.agents/hooks.json'],
     ['.agents/contracts/**', '.agents/contracts/write-guard.json'],
     ['.claude/*.json', '.claude/settings*.json'],
@@ -222,22 +222,22 @@ test('a ruleFiles glob that reaches a file no approval covers makes the record g
     ['openspec/**', 'approval.json'],
     ['openspec/changes/2026-12-05-lint/approval.json', 'approval.json'],
     ['src/.git/config', '.git']
-  ]) {
+  ].forEach(([entry, reached]) => {
     const problem = problemOf({ ruleFiles: [entry] })
     assert.ok(problem?.includes(reached), `${entry}: ${problem}`)
-  }
+  })
 })
 
 test('a ruleFiles glob that could match a file no approval covers under any expansion makes the record grant nothing', () => {
-  for (const [entry, reached] of [
+  ;[
     ['.claude/settings.*', '.claude/settings*.json'],
     ['.agents/contracts/write-*', '.agents/contracts/write-guard.json'],
     ['scripts/agent-harness/*/policy.mjs', 'write-guard/**'],
     ['openspec/changes/*/approval.json', 'approval.json']
-  ]) {
+  ].forEach(([entry, reached]) => {
     const problem = problemOf({ ruleFiles: [entry] })
     assert.ok(problem?.includes(reached), `${entry}: ${problem}`)
-  }
+  })
   assert.equal(
     problemOf({ ruleFiles: ['.claude/skills/*/SKILL.md'] }),
     undefined
@@ -248,7 +248,7 @@ test('a narrow glob and an exact path both grant', () => {
   assert.deepEqual(
     readRecord({
       change: CHANGE,
-      policy,
+      policy: POLICY,
       text: recordText({
         ruleFiles: ['eslint-local-rules/**', '.claude/skills/sdd/SKILL.md']
       })
@@ -259,7 +259,7 @@ test('a narrow glob and an exact path both grant', () => {
 
 // -- what no approval covers -----------------------------------------------------
 test('the files no approval covers: a locked entry, an approval record and a .git', () => {
-  for (const relative of [
+  ;[
     '.agents/hooks.json',
     '.claude/settings.local.json',
     'scripts/agent-harness/write-guard/decide.mjs',
@@ -267,15 +267,15 @@ test('the files no approval covers: a locked entry, an approval record and a .gi
     'openspec/changes/archive/2026-12-05-lint/approval.json',
     'src/.git/config',
     '.git'
-  ]) {
+  ].forEach((relative) => {
     assert.notEqual(
-      lockedRuleFor({ policy, relative }),
+      lockedRuleFor({ policy: POLICY, relative }),
       undefined,
       relative
     )
-  }
+  })
   assert.equal(
-    lockedRuleFor({ policy, relative: 'eslint.config.mjs' }),
+    lockedRuleFor({ policy: POLICY, relative: 'eslint.config.mjs' }),
     undefined
   )
 })
@@ -315,7 +315,7 @@ test('two open approvals each grant only the files they list', () => {
     }
   })
   const covered = ({ relative }) =>
-    coverageOf({ host, policy, where: where({ relative }) }).covered
+    coverageOf({ host, policy: POLICY, where: where({ relative }) }).covered
   assert.equal(covered({ relative: 'eslint.config.mjs' }), true)
   assert.equal(covered({ relative: 'knip.json' }), true)
   assert.equal(covered({ relative: 'AGENTS.md' }), false)
@@ -331,7 +331,7 @@ test('a malformed approval leaves a valid one beside it granting', () => {
   assert.equal(
     coverageOf({
       host,
-      policy,
+      policy: POLICY,
       where: where({ relative: 'eslint.config.mjs' })
     }).covered,
     true
@@ -347,7 +347,7 @@ test('an uncovered rule file names the checkout, the open approvals and the brok
   })
   const found = coverageOf({
     host,
-    policy,
+    policy: POLICY,
     where: where({ relative: 'AGENTS.md' })
   })
   assert.equal(found.covered, false)
@@ -370,7 +370,7 @@ test('coverage needs an approval in every checkout under which the file is a rul
   const both = { relative: 'eslint.config.mjs', roots: [SIBLING, ROOT] }
   const one = coverageOf({
     host: hostWith({ files: changeFiles() }),
-    policy,
+    policy: POLICY,
     where: where(both)
   })
   assert.equal(one.covered, false)
@@ -382,7 +382,7 @@ test('coverage needs an approval in every checkout under which the file is a rul
     host: hostWith({
       files: { ...changeFiles(), ...changeFiles({ root: SIBLING }) }
     }),
-    policy,
+    policy: POLICY,
     where: where(both)
   })
   assert.equal(each.covered, true)
@@ -391,7 +391,7 @@ test('coverage needs an approval in every checkout under which the file is a rul
 test('a checkout under which the file is no rule needs no approval', () => {
   const found = coverageOf({
     host: hostWith({ files: changeFiles() }),
-    policy,
+    policy: POLICY,
     where: {
       kind: 'repo',
       path: `${ROOT}/eslint.config.mjs`,
@@ -414,7 +414,7 @@ test('a folder written whole is never covered', () => {
         record: recordText({ ruleFiles: ['eslint-local-rules/**'] })
       })
     }),
-    policy,
+    policy: POLICY,
     where: where({ relative: 'eslint-local-rules' })
   })
   assert.equal(found.covered, false)
@@ -428,7 +428,7 @@ test('a locked file is never covered, even when a record lists it', () => {
         record: recordText({ ruleFiles: ['.agents/hooks.json'] })
       })
     }),
-    policy,
+    policy: POLICY,
     where: where({ relative: '.agents/hooks.json' })
   })
   assert.equal(found.covered, false)
@@ -438,7 +438,7 @@ test('a locked file is never covered, even when a record lists it', () => {
 test('a user-level file is never covered', () => {
   const found = coverageOf({
     host: hostWith({ files: changeFiles() }),
-    policy,
+    policy: POLICY,
     where: {
       homeRelative: '.claude/settings.json',
       kind: 'outside',

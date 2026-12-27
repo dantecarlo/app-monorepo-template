@@ -1,10 +1,10 @@
-import { spacing } from '@app/tokens'
+import { SPACING } from '@app/tokens'
 import { StyleSheet } from 'react-native'
 
-export const ITEMS_LIST_CARD_STYLES = StyleSheet.create({
+export const itemsListCardStyles = StyleSheet.create({
   cardHeader: {
-    gap: spacing.md,
-    padding: spacing.xl
+    gap: SPACING.md,
+    padding: SPACING.xl
   },
   cardHeaderRow: {
     alignItems: 'center',
@@ -12,10 +12,10 @@ export const ITEMS_LIST_CARD_STYLES = StyleSheet.create({
     justifyContent: 'space-between'
   },
   listContent: {
-    paddingBottom: spacing.sm,
-    paddingHorizontal: spacing.xl
+    paddingBottom: SPACING.sm,
+    paddingHorizontal: SPACING.xl
   },
   loadingIndicator: {
-    paddingVertical: spacing['2xl']
+    paddingVertical: SPACING['2xl']
   }
 })

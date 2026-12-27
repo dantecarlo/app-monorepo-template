@@ -1,26 +1,26 @@
-import { fontSize, radius, spacing } from '@app/tokens'
+import { FONT_SIZE, RADIUS, SPACING } from '@app/tokens'
 
 import { HEIGHT } from '@/components/ui/SearchBar/SearchBar.constant'
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const SEARCH_BAR_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const searchBarStyles = createThemedStyles({
+  build: ({ palette }) => ({
     container: {
       alignItems: 'center',
       backgroundColor: palette.glass.fill,
       borderColor: palette.glass.stroke,
-      borderRadius: radius.md,
+      borderRadius: RADIUS.md,
       borderWidth: 1,
       flexDirection: 'row',
-      gap: spacing.sm,
+      gap: SPACING.sm,
       height: HEIGHT,
-      paddingHorizontal: spacing.md
+      paddingHorizontal: SPACING.md
     },
     input: {
       color: palette.text.primary,
       flex: 1,
-      fontSize: fontSize.body.size,
-      lineHeight: fontSize.body.lineHeight
+      fontSize: FONT_SIZE.body.size,
+      lineHeight: FONT_SIZE.body.lineHeight
     }
   })
 })

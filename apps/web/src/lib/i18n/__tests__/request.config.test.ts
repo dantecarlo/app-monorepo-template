@@ -1,13 +1,18 @@
-import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-let cookieValue: string | undefined
+import type {
+  IRequestConfig,
+  IResolveRequestConfigParams
+} from '@/lib/i18n/requestConfig.type'
+
+const cookieState: { value: string | undefined } = { value: undefined }
 
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) =>
-      name === 'NEXT_LOCALE' && cookieValue !== undefined
-        ? { value: cookieValue }
+      name === 'NEXT_LOCALE' && cookieState.value !== undefined
+        ? { value: cookieState.value }
         : undefined
   })
 }))
@@ -18,23 +23,16 @@ vi.mock('next-intl/server', () => ({
   ) => fn
 }))
 
-interface IResolvedConfig {
-  locale: string
-  messages: Record<string, unknown>
-  timeZone: string
-}
-
-type ConfigFactoryType = (args: {
-  requestLocale: Promise<string | undefined>
-}) => Promise<IResolvedConfig>
-
-const loadFactory = async (): Promise<ConfigFactoryType> =>
-  (await import('@/lib/i18n/request.config'))
-    .default as unknown as ConfigFactoryType
+const loadFactory = async (): Promise<
+  (args: IResolveRequestConfigParams) => Promise<IRequestConfig>
+> =>
+  (await import('@/lib/i18n/request.config')).default as unknown as (
+    args: IResolveRequestConfigParams
+  ) => Promise<IRequestConfig>
 
 describe('request.config', () => {
   beforeEach(() => {
-    cookieValue = undefined
+    cookieState.value = undefined
   })
 
   test('falls back to the default language when no cookie is set', async () => {
@@ -46,25 +44,25 @@ describe('request.config', () => {
 
     expect(config.locale).toBe(DEFAULT_LANGUAGE)
     expect(config.messages).toEqual(
-      resources[DEFAULT_LANGUAGE].translation
+      RESOURCES[DEFAULT_LANGUAGE].translation
     )
     expect(config.timeZone).toBe('UTC')
   })
 
   test('resolves the locale from the NEXT_LOCALE cookie', async () => {
-    cookieValue = LanguageEnum.ES
+    cookieState.value = LANGUAGE.ES
     const factory = await loadFactory()
 
     const config = await factory({
       requestLocale: Promise.resolve(undefined)
     })
 
-    expect(config.locale).toBe(LanguageEnum.ES)
-    expect(config.messages).toEqual(resources[LanguageEnum.ES].translation)
+    expect(config.locale).toBe(LANGUAGE.ES)
+    expect(config.messages).toEqual(RESOURCES[LANGUAGE.ES].translation)
   })
 
   test('ignores an unsupported cookie value', async () => {
-    cookieValue = 'fr'
+    cookieState.value = 'fr'
     const factory = await loadFactory()
 
     const config = await factory({

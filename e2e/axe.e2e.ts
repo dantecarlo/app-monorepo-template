@@ -11,7 +11,7 @@ import {
 // isolation (~30%); this runs the real axe engine against each fully rendered
 // page and asserts zero violations, with color-contrast and aria-roles called
 // out as the load-bearing rules for the dark glass surface.
-for (const path of AXE_KEY_PAGES) {
+AXE_KEY_PAGES.forEach((path) => {
   test(`axe finds no a11y violations on ${path}`, async ({ page }) => {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
@@ -42,4 +42,4 @@ for (const path of AXE_KEY_PAGES) {
       `required a11y rules must pass on ${path}`
     ).toEqual([])
   })
-}
+})

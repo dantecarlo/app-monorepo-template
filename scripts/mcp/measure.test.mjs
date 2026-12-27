@@ -98,19 +98,19 @@ const CATALOG_TEXT = JSON.stringify({
   ]
 })
 
-let nextPid = 100
+const pids = { next: 100 }
 const row = ({
   command,
   mib = DEFAULT_MIB,
   name = 'node.exe',
   ppid = 1
 }) => {
-  nextPid += 1
+  pids.next += 1
   return {
     bytes: mib * MIB,
     command,
     name,
-    pid: nextPid,
+    pid: pids.next,
     ppid,
     startMs: 0
   }
@@ -119,7 +119,7 @@ const row = ({
 const packages = () =>
   mcpPackagesOf({ catalogText: CATALOG_TEXT }).packages
 
-const groupOfRow = (fields) =>
+const groupOfRow = ({ ...fields }) =>
   groupOf({ packages: packages(), process: row(fields) })
 
 const listOf =

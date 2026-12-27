@@ -102,7 +102,7 @@ const FIXTURE_ENTRY = join(
 )
 // The fixture server: it records what it ran with and whether the reaper's
 // stand-in had run, then ends.
-const FIXTURE_SOURCE = [
+const fixtureSource = [
   "import { existsSync, writeFileSync } from 'node:fs'",
   'writeFileSync(',
   '  process.env.FIXTURE_RECORD,',
@@ -151,9 +151,18 @@ const write = ({ path, root, text }) => {
   writeFileSync(target, text)
 }
 
+// The constant file beside a module, `<stem>.constant.mjs`, which it imports.
+const constantFileOf = ({ path }) =>
+  join(dirname(path), `${path.split(/[\\/]/u).at(-1).split('.')[0]}.constant.mjs`)
+
+// A module, with the constant file beside it when it has one.
 const copy = ({ from, root, to = from }) => {
   mkdirSync(dirname(join(root, to)), { recursive: true })
   copyFileSync(join(REPO_ROOT, from), join(root, to))
+  const constants = constantFileOf({ path: from })
+  if (from.endsWith('.mjs') && existsSync(join(REPO_ROOT, constants))) {
+    copyFileSync(join(REPO_ROOT, constants), join(root, constantFileOf({ path: to })))
+  }
 }
 
 // A scratch tree holding the launcher, the reader and the reaper modules it
@@ -180,7 +189,7 @@ const treeOf = ({ catalog, installed = false, reaper = 'records' }) => {
         to: `node_modules/@app/tooling/${file}`
       })
     )
-    write({ path: FIXTURE_ENTRY, root, text: FIXTURE_SOURCE })
+    write({ path: FIXTURE_ENTRY, root, text: fixtureSource })
   }
   return root
 }
@@ -286,10 +295,12 @@ test('the area gate starts a server when ATL_MCP_AREA is unset, empty or names i
 })
 
 test('the area gate holds every server for a list of unknown words, and starts all for separators alone', () => {
-  for (const value of ['desktop', 'we b', 'mobile;web'])
+  ;['desktop', 'we b', 'mobile;web'].forEach((value) =>
     assert.equal(startsIn({ area: 'web', value }), false, value)
-  for (const value of [',', ' ', ' , '])
+  )
+  ;[',', ' ', ' , '].forEach((value) =>
     assert.equal(startsIn({ area: 'mobile', value }), true, value)
+  )
 })
 
 test('an unknown area in ATL_MCP_AREA is named on stderr with the valid ones, and the gate decides as before', () => {
@@ -593,7 +604,7 @@ test('a sweep lock whose holder ended or that outlived its bound is taken over',
   const stamp = join(dir, SWEEP_STAMP)
   const now = Date.now()
   const calls = []
-  const run = async (call) => {
+  const run = async ({ ...call }) => {
     calls.push({ ...call, locked: existsSync(lock) })
     return { code: EXIT_OK, timedOut: false }
   }

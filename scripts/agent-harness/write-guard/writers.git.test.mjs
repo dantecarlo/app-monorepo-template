@@ -25,7 +25,7 @@ const call = ({ command }) => {
   return { rest: rest.map((text) => literal({ text })), sub }
 }
 
-for (const command of [
+;[
   'status --short',
   'log --oneline -5',
   'diff origin/master...HEAD -- src',
@@ -50,13 +50,13 @@ for (const command of [
   'remote get-url origin',
   'archive -o tree.tar HEAD',
   'rev-parse --show-toplevel'
-]) {
+].forEach((command) => {
   test(`a git read is no write: git ${command}`, () => {
     assert.equal(gitWrite(call({ command })), undefined)
   })
-}
+})
 
-for (const [command, write] of [
+;[
   ['add .', 'add'],
   ['commit -m x', 'commit'],
   ['push', 'push'],
@@ -89,13 +89,13 @@ for (const [command, write] of [
   ['symbolic-ref HEAD refs/heads/x', 'symbolic-ref'],
   ['remote add up x', 'remote add'],
   ['gc', 'gc']
-]) {
+].forEach(([command, write]) => {
   test(`a git write names its subcommand: git ${command}`, () => {
     assert.equal(gitWrite(call({ command })), write)
   })
-}
+})
 
-for (const [command, targets] of [
+;[
   ['archive -o tree.tar HEAD', ['tree.tar']],
   ['archive HEAD', []],
   ['diff --output=d.patch', ['d.patch']],
@@ -112,16 +112,16 @@ for (const [command, targets] of [
   ['diff-tree --output=AGENTS.md a b', ['AGENTS.md']],
   ['log --oneline -5', []],
   ['status', []]
-]) {
+].forEach(([command, targets]) => {
   test(`a git file write names its file: git ${command}`, () => {
     assert.deepEqual(
       gitFileTargets(call({ command })).map(({ text }) => text),
       targets
     )
   })
-}
+})
 
-for (const [command, targets] of [
+;[
   ['checkout -- AGENTS.md', ['AGENTS.md']],
   ['checkout main -- AGENTS.md', ['main', 'AGENTS.md']],
   ['checkout -b topic', []],
@@ -158,16 +158,16 @@ for (const [command, targets] of [
   ['worktree move a .claude/skills/x', ['.claude/skills/x']],
   ['worktree remove .claude/skills/x', ['.claude/skills/x']],
   ['worktree list', []]
-]) {
+].forEach(([command, targets]) => {
   test(`a git tree write names the files it rewrites: git ${command}`, () => {
     assert.deepEqual(
       gitTreeTargets(call({ command })).map(({ text }) => text),
       targets
     )
   })
-}
+})
 
-for (const [command, rewrites] of [
+;[
   ['stash push -- AGENTS.md', true],
   ['stash pop', true],
   ['stash list', false],
@@ -185,8 +185,8 @@ for (const [command, rewrites] of [
   ['tag v1', false],
   ['push', false],
   ['status', false]
-]) {
+].forEach(([command, rewrites]) => {
   test(`a git subcommand is read as one that rewrites the working tree or not: git ${command}`, () => {
     assert.equal(rewritesTree(call({ command })), rewrites)
   })
-}
+})

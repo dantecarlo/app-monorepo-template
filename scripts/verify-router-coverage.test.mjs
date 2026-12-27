@@ -86,24 +86,25 @@ const agentsText = ({
     ''
   ].join('\n')
 
-const context =
-  ({
-    agents = agentsText({}),
-    problem = null,
-    scripts = SCRIPTS,
-    skills = [OTHER, SKILL]
-  }) =>
-  () => ({
-    agents,
-    packageJson: { problem, scripts },
-    skills
-  })
+const context = ({
+  agents = agentsText({}),
+  problem = null,
+  scripts = SCRIPTS,
+  skills = [OTHER, SKILL]
+}) => ({
+  agents,
+  packageJson: { problem, scripts },
+  skills
+})
 
-const routed = ({ rows }) => context({ agents: agentsText({ rows }) })
+const routed =
+  ({ rows }) =>
+  () =>
+    context({ agents: agentsText({ rows }) })
 
-export const CASES = [
+export const cases = [
   {
-    context: context({}),
+    context: () => context({}),
     expected: 0,
     name: 'a router whose every row names a shipped skill and every skill has a row passes'
   },
@@ -134,9 +135,10 @@ export const CASES = [
     name: 'an escaped pipe inside a cell does not split it'
   },
   {
-    context: context({
-      agents: agentsText({}).replaceAll('\n', '\r\n')
-    }),
+    context: () =>
+      context({
+        agents: agentsText({}).replaceAll('\n', '\r\n')
+      }),
     expected: 0,
     name: 'an AGENTS.md checked out with CRLF line endings passes'
   },
@@ -151,17 +153,18 @@ export const CASES = [
     name: 'a Load skill cell that names no skill in backticks is a dead row'
   },
   {
-    context: context({ skills: [GONE, OTHER, SKILL] }),
+    context: () => context({ skills: [GONE, OTHER, SKILL] }),
     expected: 1,
     name: 'a skill with no router row is unrouted'
   },
   {
-    context: context({
-      agents: agentsText({
-        after: ['', HEADER, DELIMITER, row({ skill: `\`${GONE}\`` })],
-        rows: [row({ skill: `\`${OTHER}\`` })]
-      })
-    }),
+    context: () =>
+      context({
+        agents: agentsText({
+          after: ['', HEADER, DELIMITER, row({ skill: `\`${GONE}\`` })],
+          rows: [row({ skill: `\`${OTHER}\`` })]
+        })
+      }),
     expected: 1,
     name: 'a table outside the Router section routes no skill and is not judged'
   },
@@ -188,55 +191,61 @@ export const CASES = [
     name: 'an empty Validated by cell is refused'
   },
   {
-    context: context({
-      agents: agentsText({
-        header: '| If the task means… | Load skill | Checked by |'
-      })
-    }),
+    context: () =>
+      context({
+        agents: agentsText({
+          header: '| If the task means… | Load skill | Checked by |'
+        })
+      }),
     expected: 1,
     name: 'a Router table with no Validated by column is refused'
   },
   {
-    context: context({
-      agents: agentsText({
-        header: '| If the task means… | Skill | Validated by |'
-      })
-    }),
+    context: () =>
+      context({
+        agents: agentsText({
+          header: '| If the task means… | Skill | Validated by |'
+        })
+      }),
     expected: 2,
     name: 'a Router table with no Load skill column is refused, and its skills go unrouted'
   },
   {
-    context: context({ agents: agentsText({ router: false }) }),
+    context: () => context({ agents: agentsText({ router: false }) }),
     expected: 1,
     name: 'an AGENTS.md with no Router section is refused once, not once per skill'
   },
   {
-    context: context({
-      agents: [
-        '# AGENTS.md',
-        '',
-        '## Router — natural language → skill → gate',
-        '',
-        'Prose and no table.',
-        '',
-        '## Conventions',
-        ''
-      ].join('\n')
-    }),
+    context: () =>
+      context({
+        agents: [
+          '# AGENTS.md',
+          '',
+          '## Router — natural language → skill → gate',
+          '',
+          'Prose and no table.',
+          '',
+          '## Conventions',
+          ''
+        ].join('\n')
+      }),
     expected: 1,
     name: 'a Router section with no table is refused once'
   },
   {
-    context: context({ agents: null }),
+    context: () => context({ agents: null }),
     expected: 1,
     name: 'a repository with no AGENTS.md is refused once'
   },
   {
-    context: context({
-      agents: agentsText({ rows: [row({ validated: '`verify:gone`' })] }),
-      problem: 'Unexpected token',
-      scripts: []
-    }),
+    context: () =>
+      context({
+        agents: agentsText({
+          rows: [row({ validated: '`verify:gone`' })]
+        }),
+        problem: 'Unexpected token',
+        scripts: []
+      }),
     expected: 1,
     name: 'a package.json that does not parse is refused, and no script is judged against it'
   }
@@ -289,9 +298,7 @@ const checks = [
   {
     name: 'an unrouted skill names its SKILL.md',
     run: () => {
-      const [finding] = gate.run(
-        context({ skills: [GONE, OTHER, SKILL] })()
-      )
+      const [finding] = gate.run(context({ skills: [GONE, OTHER, SKILL] }))
       assert.match(
         finding.detail,
         /^\.claude\/skills\/retired\/SKILL\.md: .*no row/u
@@ -314,7 +321,7 @@ const checks = [
     name: 'the cases fail against a gate that finds nothing',
     run: () => {
       const failures = runCases({
-        cases: CASES,
+        cases,
         gate: blindGate({ gate })
       })
       assert.ok(failures.length > 0, 'every case passed a blinded gate')
@@ -392,4 +399,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

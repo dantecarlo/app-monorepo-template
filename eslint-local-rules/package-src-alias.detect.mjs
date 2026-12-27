@@ -30,18 +30,20 @@ import {
   resolve,
   sep
 } from 'node:path'
-
-export const SRC_ALIAS = '#src/'
-const APP_ALIAS = '@/'
-const RELATIVE_PREFIXES = ['./', '../']
-const RELATIVE_SELF = ['.', '..']
-const PARENT_SEGMENT = '..'
-const PATTERN_WILDCARD = '*'
-const PACKAGE_MANIFEST = 'package.json'
-const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.json']
-const INDEX_FILES = ['index.ts', 'index.tsx']
-const PACKAGE_SRC = /^(.*[\\/]packages[\\/][^\\/]+[\\/]src)[\\/]/
-const NO_FIX = Object.freeze({ alias: null })
+import {
+  APP_ALIAS,
+  INDEX_FILES,
+  NO_FIX,
+  PACKAGE_MANIFEST,
+  PACKAGE_SRC,
+  PARENT_SEGMENT,
+  PATTERN_WILDCARD,
+  RELATIVE_PREFIXES,
+  RELATIVE_SELF,
+  SOURCE_EXTENSIONS,
+  SRC_ALIAS
+} from './package-src-alias.constant.mjs'
+export { SRC_ALIAS } from './package-src-alias.constant.mjs'
 
 const isRelative = ({ source }) =>
   RELATIVE_SELF.includes(source) ||

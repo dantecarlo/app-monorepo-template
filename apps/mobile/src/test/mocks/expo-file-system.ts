@@ -14,11 +14,11 @@ export class Directory {
   }
 }
 
-const DOCUMENT_DIRECTORY = new Directory('file:///document/')
+const documentDirectory = new Directory('file:///document/')
 
 export const Paths = {
   get document(): Directory {
-    return DOCUMENT_DIRECTORY
+    return documentDirectory
   }
 }
 

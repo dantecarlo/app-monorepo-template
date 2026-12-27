@@ -1,0 +1,313 @@
+// ---------------------------------------------------------------------------
+// What every hardening rule ships beside its verdict (harness/lint-rules
+// LINT-12), run by ./index.test.mjs through `registerHardeningCases`. Each
+// check collects its problems over the rules it is given, so a planted rule
+// that breaks it is seen failing beside the real ones.
+// ---------------------------------------------------------------------------
+
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, test } from 'node:test'
+
+import { Linter } from 'eslint'
+import tseslint from 'typescript-eslint'
+
+import { CONSTANT_CASE_CASES } from './constant-rules.cases.mjs'
+import {
+  ANCHOR_DROPPED,
+  ARCH_SKILL_FILE,
+  CODE_SPAN,
+  FENCE,
+  FIX_FIRST,
+  HARDENING_LOCAL_RULES,
+  HEADING,
+  OTHER_RECIPES,
+  PLACEMENT_SAMPLES,
+  RIGHT_MARK,
+  STANDARDS_FILE,
+  WRONG_MARK
+} from './hardening.constant.mjs'
+import localRules from './index.mjs'
+import { NO_LET_CASES } from './no-let.cases.mjs'
+import {
+  LOOP_FIXES,
+  SEQUENTIAL_FIX,
+  SEQUENTIAL_SHAPE
+} from './no-loop.constant.mjs'
+
+const ROOT = join(import.meta.dirname, '..')
+const SAMPLE = 'apps/web/src/helpers/sample.helper.ts'
+const PLANTED = 'planted'
+
+// The invalid cases of each rule that fixes or suggests.
+const FIX_CASES = {
+  'constant-case': CONSTANT_CASE_CASES.invalid,
+  'no-let': NO_LET_CASES.invalid
+}
+
+const hardeningRules = Object.fromEntries(
+  HARDENING_LOCAL_RULES.map((name) => [name, localRules.rules[name]])
+)
+
+const lint = ({ code, filename = SAMPLE, name, rule }) =>
+  new Linter({ cwd: ROOT }).verify(
+    code,
+    [
+      {
+        files: ['**/*.{mjs,ts,tsx}'],
+        languageOptions: {
+          ecmaVersion: 'latest',
+          parser: tseslint.parser,
+          parserOptions: { ecmaFeatures: { jsx: true } },
+          sourceType: 'module'
+        },
+        plugins: { local: { rules: { [name]: rule } } },
+        rules: { [`local/${name}`]: 'error' }
+      }
+    ],
+    { filename: join(ROOT, filename) }
+  )
+
+// What each message of a rule says, the loop rule's two parts filled in from
+// its own table.
+const messagesOf = ({ name, rule }) =>
+  Object.entries(rule.meta.messages).flatMap(([id, text]) =>
+    name === 'no-loop'
+      ? [
+          ...Object.values(LOOP_FIXES),
+          { fix: SEQUENTIAL_FIX, shape: SEQUENTIAL_SHAPE }
+        ].map(({ fix, shape }) => ({
+          id,
+          text: text.replace('{{shape}}', shape).replace('{{fix}}', fix)
+        }))
+      : [{ id, text }]
+  )
+
+const messageProblems = ({ rules }) =>
+  Object.entries(rules).flatMap(([name, rule]) =>
+    messagesOf({ name, rule }).flatMap(({ id, text }) => [
+      ...(FIX_FIRST.test(text)
+        ? []
+        : [`${name}.${id} does not open with the fix`]),
+      ...(CODE_SPAN.test(text) ? [] : [`${name}.${id} shows no code`])
+    ])
+  )
+
+const placementProblems = ({ rules }) =>
+  PLACEMENT_SAMPLES.flatMap(({ code, filename, rule, target }) => {
+    const findings = lint({
+      code,
+      filename,
+      name: rule,
+      rule: rules[rule]
+    })
+    return findings.length === 1 &&
+      findings[0].message.includes(`\`${target}\``)
+      ? []
+      : [`${rule} on ${filename} does not name ${target}`]
+  })
+
+// The problems of one fixed text: the fix must leave one finding less for
+// each one it fixed, and nothing it could fix again.
+const outputProblems = ({
+  before,
+  fixes,
+  label,
+  name,
+  output,
+  rule,
+  ...file
+}) => {
+  const after = lint({ ...file, code: output, name, rule })
+  return after.length === before.length - fixes
+    ? []
+    : [`${name}: "${label}" still reports ${after.length} finding(s)`]
+}
+
+const fixProblems = ({ casesOf, rules }) =>
+  Object.entries(rules)
+    .filter(([, { meta }]) => meta.fixable || meta.hasSuggestions)
+    .flatMap(([name, rule]) =>
+      (casesOf[name] ?? []).length === 0
+        ? [`${name} declares a fix and no case proves it`]
+        : casesOf[name].flatMap((item) => {
+            const file = item.filename ? { filename: item.filename } : {}
+            const before = lint({ ...file, code: item.code, name, rule })
+            const shared = {
+              ...file,
+              before,
+              label: item.name,
+              name,
+              rule
+            }
+            const suggested = item.errors.flatMap(
+              ({ suggestions = [] }) => suggestions
+            )
+            return [
+              ...(item.output
+                ? outputProblems({
+                    ...shared,
+                    fixes: before.filter(({ fix }) => fix).length,
+                    output: item.output
+                  })
+                : []),
+              ...suggested.flatMap(({ output }) =>
+                outputProblems({ ...shared, fixes: 1, output })
+              )
+            ]
+          })
+    )
+
+const anchorOf = ({ title }) =>
+  title.toLowerCase().replace(ANCHOR_DROPPED, '').replaceAll(' ', '-')
+
+// The text of each section of the standards, by its anchor, up to the next
+// heading.
+const sectionsOf = ({ text }) => {
+  const headings = [...text.matchAll(HEADING)]
+  return new Map(
+    headings.map(({ groups, index }, at) => [
+      anchorOf({ title: groups.title }),
+      text.slice(index, headings[at + 1]?.index)
+    ])
+  )
+}
+
+const recipeProblems = ({ recipes, skill, standards }) => {
+  const sections = sectionsOf({ text: standards })
+  return Object.entries(recipes).flatMap(([name, url]) => {
+    const [file, anchor] = String(url).split('#')
+    const section =
+      file === STANDARDS_FILE ? sections.get(anchor) : undefined
+    if (section === undefined) return [`${name} has no section at ${url}`]
+    const fences = [...section.matchAll(FENCE)].map(
+      ({ groups }) => groups.body
+    )
+    return [
+      ...(section.includes(name) ? [] : [`${anchor} never names ${name}`]),
+      ...(fences.some(
+        (body) => body.includes(WRONG_MARK) && body.includes(RIGHT_MARK)
+      )
+        ? []
+        : [`${anchor} holds no wrong and right fence for ${name}`]),
+      ...(skill.includes(`${STANDARDS_FILE}#${anchor}`)
+        ? []
+        : [`${ARCH_SKILL_FILE} does not point to #${anchor}`])
+    ]
+  })
+}
+
+const readText = ({ path }) => readFileSync(join(ROOT, path), 'utf8')
+
+// A rule that says only what is wrong, and whose fix changes nothing.
+/** @type {import('eslint').Rule.RuleModule} */
+const plantedRule = {
+  create(context) {
+    return {
+      VariableDeclaration(node) {
+        /** @type {import('eslint').Rule.ReportFixer} */
+        const fix = (fixer) => fixer.insertTextAfter(node, ' ')
+        context.report({ fix, messageId: 'bad', node })
+      }
+    }
+  },
+  meta: {
+    fixable: 'code',
+    messages: { bad: 'This declaration is not allowed.' },
+    schema: [],
+    type: 'problem'
+  }
+}
+
+export const registerHardeningCases = () => {
+  describe('what every hardening rule ships', () => {
+    test('every hardening message names the fix and where it goes', () => {
+      assert.deepEqual(messageProblems({ rules: hardeningRules }), [])
+      assert.deepEqual(placementProblems({ rules: hardeningRules }), [])
+
+      assert.deepEqual(
+        messageProblems({ rules: { [PLANTED]: plantedRule } }),
+        [
+          'planted.bad does not open with the fix',
+          'planted.bad shows no code'
+        ]
+      )
+      assert.equal(
+        placementProblems({
+          rules: {
+            'constant-placement': plantedRule,
+            'type-placement': plantedRule
+          }
+        }).length,
+        PLACEMENT_SAMPLES.length
+      )
+    })
+
+    test('every hardening fix leaves code its rule no longer reports', () => {
+      assert.deepEqual(
+        fixProblems({ casesOf: FIX_CASES, rules: hardeningRules }),
+        []
+      )
+
+      const rules = { [PLANTED]: plantedRule }
+      assert.deepEqual(fixProblems({ casesOf: {}, rules }), [
+        'planted declares a fix and no case proves it'
+      ])
+      assert.deepEqual(
+        fixProblems({
+          casesOf: {
+            [PLANTED]: [
+              {
+                code: 'const a = 1',
+                errors: [{ messageId: 'bad' }],
+                name: 'kept',
+                output: 'const a = 1 '
+              }
+            ]
+          },
+          rules
+        }),
+        ['planted: "kept" still reports 1 finding(s)']
+      )
+    })
+
+    test('every hardening rule has its recipe, and the arch skill points to it', () => {
+      const standards = readText({ path: STANDARDS_FILE })
+      const recipes = {
+        ...Object.fromEntries(
+          Object.entries(hardeningRules).map(([name, { meta }]) => [
+            `local/${name}`,
+            meta.docs.url
+          ])
+        ),
+        ...OTHER_RECIPES
+      }
+      assert.deepEqual(
+        recipeProblems({
+          recipes,
+          skill: readText({ path: ARCH_SKILL_FILE }),
+          standards
+        }),
+        []
+      )
+
+      assert.deepEqual(
+        recipeProblems({
+          recipes: {
+            'local/gone': `${STANDARDS_FILE}#no-such-section`,
+            'local/planted': `${STANDARDS_FILE}#planted`
+          },
+          skill: '',
+          standards: '## Planted\n\nNo recipe here.\n'
+        }),
+        [
+          `local/gone has no section at ${STANDARDS_FILE}#no-such-section`,
+          'planted never names local/planted',
+          'planted holds no wrong and right fence for local/planted',
+          `${ARCH_SKILL_FILE} does not point to #planted`
+        ]
+      )
+    })
+  })
+}

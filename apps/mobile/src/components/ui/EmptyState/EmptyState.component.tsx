@@ -10,9 +10,9 @@ export const EmptyState = ({ cta, message, title }: IEmptyStateProps) => {
   return (
     <StatusMessage
       illustration={<Text>{EMPTY_STATE_GLYPH}</Text>}
-      message={message ?? t('components.emptyState.message')}
+      message={message ?? t({ key: 'components.emptyState.message' })}
       primaryAction={cta}
-      title={title ?? t('components.emptyState.title')}
+      title={title ?? t({ key: 'components.emptyState.title' })}
       tone="empty"
     />
   )

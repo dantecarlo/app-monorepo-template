@@ -17,10 +17,11 @@ import {
 import { layersGenerator } from './layers.mjs'
 import { screenTemplatesGenerator } from './screen-templates.mjs'
 
-export const GENERATORS = Object.freeze([
+export const docGenerators = Object.freeze([
   screenTemplatesGenerator,
   layersGenerator,
   skillsGenerator,
   agentsGenerator,
   gateStepsGenerator
 ])
+

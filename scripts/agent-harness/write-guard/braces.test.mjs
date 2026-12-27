@@ -25,7 +25,7 @@ const texts = ({ text }) => {
       )
 }
 
-for (const [text, words] of [
+;[
   ['AGENTS.md{,.bak}', ['AGENTS.md', 'AGENTS.md.bak']],
   ['AGENTS.md{.bak,}', ['AGENTS.md.bak', 'AGENTS.md']],
   ['{a,b}/{c,d}', ['a/c', 'a/d', 'b/c', 'b/d']],
@@ -39,11 +39,11 @@ for (const [text, words] of [
   ['{a}', ['{a}']],
   ['{}', ['{}']],
   ['a{b', ['a{b']]
-]) {
+].forEach(([text, words]) => {
   test(`a brace expansion gives the words Bash gives: ${text}`, () => {
     assert.deepEqual(texts({ text }), words)
   })
-}
+})
 
 test('quoted braces are not expanded', () => {
   assert.deepEqual(texts({ text: "'{a,b}'" }), ['{a,b}'])

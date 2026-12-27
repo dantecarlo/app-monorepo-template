@@ -10,75 +10,23 @@
 // .claude/scripts/enforce-agent-writes.mjs.
 // ---------------------------------------------------------------------------
 
-export const PACKAGE_MANAGERS = new Set([
-  'bun',
-  'bunx',
-  'corepack',
-  'npm',
-  'npx',
-  'pip',
-  'pip3',
-  'pnpx',
-  'poetry',
-  'uv',
-  'yarn'
-])
-const PNPM_SKIPPED = new Set([
-  '--aggregate-output',
-  '--if-present',
-  '--parallel',
-  '--recursive',
-  '--silent',
-  '--stream',
-  '--workspace-root',
-  '-r',
-  '-s',
-  '-w'
-])
-const PNPM_VALUED = new Set([
-  '--dir',
-  '--filter',
-  '--reporter',
-  '-C',
-  '-F'
-])
-const PNPM_SCRIPTS = new Set([
-  'knip',
-  'lint',
-  'test',
-  'typecheck',
-  'validate'
-])
-const PNPM_READS = new Set([
-  'audit',
-  'list',
-  'ls',
-  'outdated',
-  'view',
-  'why'
-])
-const PNPM_META = new Set(['--help', '--version', '-v', 'help'])
-export const CODEGRAPH_READS = new Set([
-  'affected',
-  'callees',
-  'callers',
-  'explore',
-  'files',
-  'impact',
-  'node',
-  'query',
-  'status',
-  'sync'
-])
-export const JS_TOOLS = new Set(['eslint', 'prettier', 'tsc', 'vitest'])
-const FIXING = new Set(['--fix', '--write', '-w', '-u', '--update'])
-const SNAPSHOT_UPDATES = new Set(['-u', '--update', '--update-snapshots'])
-// The flags a JS tool writes a report file with.
-export const REPORT_FLAGS = ['-o', '--output-file', '--outputFile']
-export const TOOL_ADVICE =
-  'Read-only forms: pnpm verify:*, pnpm <name>:test, pnpm <name>:check, ' +
-  'pnpm test, lint, typecheck, knip, validate, view, ls, audit; pnpm exec ' +
-  'vitest run, eslint, prettier --check, tsc --noEmit.'
+import {
+  FIXING,
+  JS_TOOLS,
+  PNPM_META,
+  PNPM_READS,
+  PNPM_SCRIPTS,
+  PNPM_SKIPPED,
+  PNPM_VALUED,
+  SNAPSHOT_UPDATES
+} from './writers.constant.mjs'
+export {
+  CODEGRAPH_READS,
+  JS_TOOLS,
+  PACKAGE_MANAGERS,
+  REPORT_FLAGS,
+  TOOL_ADVICE
+} from './writers.constant.mjs'
 
 /** Undefined when a JS tool call reads; otherwise why it writes. */
 export const toolWrite = ({ name, rest }) => {
@@ -116,17 +64,17 @@ export const toolWrite = ({ name, rest }) => {
 /** Undefined when a pnpm call reads; otherwise why it writes. */
 export const pnpmWrite = ({ rest }) => {
   const args = []
-  let skip = -1
-  for (const [k, arg] of rest.entries()) {
-    if (k <= skip) continue
-    if (PNPM_VALUED.has(arg.text)) skip = k + 1
+  const walk = { skip: -1 }
+  Array.from(rest.entries()).forEach(([k, arg]) => {
+    if (k <= walk.skip) return
+    if (PNPM_VALUED.has(arg.text)) walk.skip = k + 1
     else if (
       !PNPM_SKIPPED.has(arg.text) &&
       !/^--(?:filter|dir|reporter)=/.test(arg.text)
     ) {
       args.push(arg)
     }
-  }
+  })
   const texts = args.map(({ text }) => text)
   const offset = texts[0] === 'run' ? 1 : 0
   const script = texts[offset]

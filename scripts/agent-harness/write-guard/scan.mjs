@@ -7,36 +7,16 @@
 // Ported from Certifipago's .claude/scripts/enforce-agent-writes.mjs.
 // ---------------------------------------------------------------------------
 
-// A path segment whose text is unknown but holds no slash and no `..`: a
-// loop item, `$$`, `$(date +%s)`, the name `mktemp` picks.
-export const SAFE = '\u0001'
-// Text that could be anything, so a path holding it cannot be judged.
-export const UNKNOWN = '\u0002'
-
-// The body of `$'...'`, from just after its opening quote.
-export const ANSI_BODY = /((?:[^'\\]|\\[\s\S])*)'/y
-
-const ANSI_SIMPLE = {
-  '"': '"',
-  "'": "'",
-  '?': '?',
-  E: '\u001b',
-  '\\': '\\',
-  a: '\u0007',
-  b: '\b',
-  e: '\u001b',
-  f: '\f',
-  n: '\n',
-  r: '\r',
-  t: '\t',
-  v: '\v'
-}
-const ANSI_ESCAPE =
-  /\\(?:([abeEfnrtv\\'"?])|([0-7]{1,3})|x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|c(.))/gsu
-const HEX = 16
-const OCTAL = 8
-const MAX_CODE_POINT = 0x10ffff
-const CONTROL_MASK = 0x1f
+import {
+  ANSI_ESCAPE,
+  ANSI_SIMPLE,
+  CONTROL_MASK,
+  HEX,
+  MAX_CODE_POINT,
+  OCTAL,
+  STEP_BLOCK
+} from './scan.constant.mjs'
+export { ANSI_BODY, SAFE, UNKNOWN } from './scan.constant.mjs'
 
 const fromCode = ({ code, whole }) =>
   code > MAX_CODE_POINT ? whole : String.fromCodePoint(code)
@@ -72,11 +52,21 @@ export const unreadable = ({ bashRefuses = false, deep = false, problem }) => {
   })
 }
 
-// Runs `step` until it returns false. Each step consumes at least one
-// character, so `bound` steps always suffice: no input can loop the hook
-// past its timeout.
+const stepBlock = Array.from({ length: STEP_BLOCK }, () => 0)
+
+// Runs `step` until it returns false, `bound + 1` times at most. Each step
+// consumes at least one character, so `bound` steps always suffice: no input
+// can loop the hook past its timeout, as long as each step reads only what it
+// consumes (cost.test.mjs counts that).
+//
+// `some` over a block of steps, three blocks deep, is the cheapest loop that
+// stops early: it makes no object per step, which an iterator does, and an
+// engine that reads a long command has no time to spare.
 export const repeat = ({ bound, step }) => {
-  Iterator.from({ next: () => ({ done: false, value: 0 }) })
-    .take(bound + 1)
-    .some(() => !step())
+  const steps = { left: bound + 1 }
+  const ends = () => {
+    steps.left -= 1
+    return steps.left < 0 || !step()
+  }
+  stepBlock.some(() => stepBlock.some(() => stepBlock.some(ends)))
 }

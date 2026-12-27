@@ -18,12 +18,8 @@ import {
   codexAnswer,
   runCodexHook
 } from '../write-guard/codex-answer.mjs'
+import { GUARD } from './codex-hook.constant.mjs'
 import { decide } from './decide.mjs'
-
-const GUARD = Object.freeze({
-  folder: 'scripts/agent-harness/no-force/',
-  name: 'no-force hook'
-})
 
 const judgeCodex = ({ payload }) => decide({ payload })
 

@@ -1,10 +1,8 @@
-import { resources } from '@app/i18n'
+import { RESOURCES } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
-import {
-  SIGN_IN_FAILURE_MESSAGE_KEY,
-  SignInFailureEnum
-} from '@/lib/auth/authGateway.constant'
+import { SIGN_IN_FAILURE_MESSAGE_KEY } from '@/lib/auth/authGateway.constant'
+import { SignInFailureEnum } from '@/lib/auth/authGateway.type'
 
 // The value a dot-separated key names in a catalog, if any.
 const messageAt = ({
@@ -31,12 +29,12 @@ describe('auth gateway constants', () => {
     )
 
     expect(keys).toHaveLength(Object.keys(SignInFailureEnum).length)
-    for (const { translation } of Object.values(resources)) {
-      for (const key of keys) {
+    Object.values(RESOURCES).forEach(({ translation }) => {
+      keys.forEach((key) => {
         expect(typeof messageAt({ catalog: translation, key }), key).toBe(
           'string'
         )
-      }
-    }
+      })
+    })
   })
 })

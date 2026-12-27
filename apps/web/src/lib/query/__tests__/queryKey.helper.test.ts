@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 
 describe('toQueryKey', () => {
   test('builds the segments followed by one params object', () => {

@@ -23,15 +23,15 @@
 import { resolve } from 'node:path'
 
 import { patchPaths } from './patch-paths.mjs'
-
-const EVENT = 'PreToolUse'
-const BASH = 'Bash'
-const EDIT = 'Edit'
-const WRITE = 'Write'
-const CODEX_PATCH_TOOL = 'apply_patch'
-const NO_PATH = ''
-
-const RANK = Object.freeze({ ask: 1, deny: 2 })
+import {
+  BASH,
+  CODEX_PATCH_TOOL,
+  EDIT,
+  EVENT,
+  NO_PATH,
+  VERDICT_RANK,
+  WRITE
+} from './runtime-calls.constant.mjs'
 
 const writesOf = ({ base, text }) => {
   const paths = typeof text === 'string' ? patchPaths({ text }) : []
@@ -61,7 +61,7 @@ const fileCall = ({ base, input, tool }) => [
   { ...base, tool_input: { file_path: input.path }, tool_name: tool }
 ]
 
-const OPENCODE_READERS = Object.freeze({
+const openCodeReaders = Object.freeze({
   edit: ({ base, input }) => fileCall({ base, input, tool: EDIT }),
   patch: ({ base, input }) => writesOf({ base, text: input.patchText }),
   shell: ({ base, cwd, input }) => [
@@ -76,7 +76,7 @@ const OPENCODE_READERS = Object.freeze({
 })
 
 /** The OpenCode tools whose calls a guard reads. */
-export const OPENCODE_TOOLS = Object.freeze(Object.keys(OPENCODE_READERS))
+export const openCodeTools = Object.freeze(Object.keys(openCodeReaders))
 
 /**
  * The calls one OpenCode `execute.before` event stands for: `agentType` is
@@ -84,8 +84,8 @@ export const OPENCODE_TOOLS = Object.freeze(Object.keys(OPENCODE_READERS))
  * no-force hook leaves out.
  */
 export const openCodeCalls = ({ agentType, cwd, event }) => {
-  const read = Object.hasOwn(OPENCODE_READERS, event.tool)
-    ? OPENCODE_READERS[event.tool]
+  const read = Object.hasOwn(openCodeReaders, event.tool)
+    ? openCodeReaders[event.tool]
     : undefined
   if (read === undefined) return []
   const base = {
@@ -105,7 +105,7 @@ export const strongest = ({ verdicts }) =>
   verdicts.reduce(
     (best, verdict) =>
       verdict !== undefined &&
-      (best === undefined || RANK[verdict.decision] > RANK[best.decision])
+      (best === undefined || VERDICT_RANK[verdict.decision] > VERDICT_RANK[best.decision])
         ? verdict
         : best,
     undefined

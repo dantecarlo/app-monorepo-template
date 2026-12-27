@@ -8,7 +8,7 @@ import { toMutationCallbacks } from '@/lib/query/mutationCallbacks.adapter'
 
 const PARAMS = { id: 'item-1' }
 const RESULT = { saved: true }
-const FAILURE = new Error('refused')
+const failure = new Error('refused')
 const MUTATE_RESULT = undefined
 const CONTEXT: MutationFunctionContext = {
   client: new QueryClient(),
@@ -27,14 +27,14 @@ describe('toMutationCallbacks', () => {
     const callbacks = makeCallbacks()
 
     toMutationCallbacks(callbacks).onError?.(
-      FAILURE,
+      failure,
       PARAMS,
       MUTATE_RESULT,
       CONTEXT
     )
 
     expect(callbacks.onError).toHaveBeenCalledWith({
-      error: FAILURE,
+      error: failure,
       params: PARAMS
     })
   })

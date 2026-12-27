@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import { describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
@@ -26,7 +26,7 @@ describe('Button', () => {
     expect(button).toBeDisabled()
     expect(
       screen.getByText(
-        resources[DEFAULT_LANGUAGE].translation.common.loading
+        RESOURCES[DEFAULT_LANGUAGE].translation.common.loading
       )
     ).toBeInTheDocument()
   })
@@ -36,6 +36,29 @@ describe('Button', () => {
     renderWithIntl({ ui: <Button onClick={onClick}>Save</Button> })
     screen.getByRole('button').click()
     expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  test('tells what it opens, describes and toggles', () => {
+    renderWithIntl({
+      ui: (
+        <Button
+          aria-controls="menu"
+          aria-describedby="hint"
+          aria-expanded={false}
+          aria-haspopup="menu"
+          aria-pressed
+        >
+          Save
+        </Button>
+      )
+    })
+    const button = screen.getByRole('button', { name: 'Save' })
+
+    expect(button).toHaveAttribute('aria-controls', 'menu')
+    expect(button).toHaveAttribute('aria-describedby', 'hint')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveAttribute('aria-haspopup', 'menu')
+    expect(button).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('keeps its token font size beside its text colour', () => {
@@ -70,14 +93,12 @@ describe('Button', () => {
 
   test('labels its loading indicator in the active language', () => {
     renderWithIntl({
-      locale: LanguageEnum.ES,
+      locale: LANGUAGE.ES,
       ui: <Button isLoading>Save</Button>
     })
 
     expect(
-      screen.getByText(
-        resources[LanguageEnum.ES].translation.common.loading
-      )
+      screen.getByText(RESOURCES[LANGUAGE.ES].translation.common.loading)
     ).toBeInTheDocument()
   })
 })

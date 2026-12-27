@@ -14,7 +14,7 @@ import { test } from 'node:test'
 import { powershellForce } from './command.mjs'
 import { readStatements, statementsOf } from './powershell.mjs'
 
-for (const [command, statements] of [
+;[
   ['git push origin main', [['git', 'push', 'origin', 'main']]],
   ["Write-Output 'it''s here'", [['Write-Output', "it's here"]]],
   ['Write-Output "a ""b"" `$c"', [['Write-Output', 'a "b" $c']]],
@@ -46,13 +46,13 @@ for (const [command, statements] of [
       ['git', 'status']
     ]
   ]
-]) {
+].forEach(([command, statements]) => {
   test(`\`${command}\` reads as its statements`, () => {
     assert.deepEqual(statementsOf({ command }), statements)
   })
-}
+})
 
-for (const [command, option, program] of [
+;[
   ['Remove-Item -Recurse -Force dist', '-Force', 'remove-item'],
   ['Stop-Process -Id 4 -force', '-force', 'stop-process'],
   ['git push --force-with-lease', '--force-with-lease', 'git push'],
@@ -90,13 +90,13 @@ for (const [command, option, program] of [
   ["bash -c 'rm -rf x'", '-rf', 'rm'],
   ["Invoke-Expression 'git push --force'", '--force', 'git push'],
   ['iex "git branch -D old"', '-D', 'git branch']
-]) {
+].forEach(([command, option, program]) => {
   test(`\`${command}\` passes a force option`, () => {
     assert.deepEqual(powershellForce({ command }), { option, program })
   })
-}
+})
 
-for (const command of [
+;[
   'Remove-Item -Recurse dist',
   'Copy-Item -Force:$false a b',
   "git commit -m 'never use --force'",
@@ -116,11 +116,11 @@ for (const command of [
   'Write-Host -- --force',
   'Get-Date -Format yyyy',
   "pwsh -c 'echo --force'"
-]) {
+].forEach((command) => {
   test(`\`${command}\` passes no force option`, () => {
     assert.equal(powershellForce({ command }), undefined)
   })
-}
+})
 
 test('the nesting of a command is read with its statements', () => {
   assert.equal(readStatements({ command: 'git status' }).depth, 0)

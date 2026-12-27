@@ -13,13 +13,14 @@
 // to read.
 // ---------------------------------------------------------------------------
 
-const HEADER =
-  /^\*\*\* (?:Add File|Delete File|Update File|Move to):(?<path>.*)$/u
-const LINE_BREAK = /\r?\n/u
+import { AROUND, HEADER, LINE_BREAK } from './patch-paths.constant.mjs'
+
+const bare = ({ text }) => text.replace(AROUND, '')
 
 /** The paths the patch `text` writes, in the order its headers name them. */
 export const patchPaths = ({ text }) =>
   text
     .split(LINE_BREAK)
-    .map((line) => HEADER.exec(line.trim())?.groups.path.trim())
+    .map((line) => HEADER.exec(bare({ text: line }))?.groups.path)
     .filter((path) => path !== undefined)
+    .map((path) => bare({ text: path }))

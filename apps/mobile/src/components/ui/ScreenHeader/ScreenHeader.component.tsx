@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 
 import { IconButton } from '@/components/ui/IconButton/IconButton.component'
-import { SCREEN_HEADER_STYLES } from '@/components/ui/ScreenHeader/ScreenHeader.style'
+import { screenHeaderStyles } from '@/components/ui/ScreenHeader/ScreenHeader.style'
 import type { IScreenHeaderProps } from '@/components/ui/ScreenHeader/ScreenHeader.type'
 import { Text } from '@/components/ui/Text/Text.component'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
@@ -15,7 +15,7 @@ export const ScreenHeader = ({
   onBack,
   title
 }: IScreenHeaderProps) => {
-  const styles = useThemedStyles({ styles: SCREEN_HEADER_STYLES })
+  const styles = useThemedStyles({ styles: screenHeaderStyles })
 
   const hasAction =
     actionName !== undefined &&

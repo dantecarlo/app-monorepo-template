@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, RESOURCES } from '@app/i18n'
 import type { DataStateType } from '@app/ui-contracts'
 import { DataStatusEnum } from '@app/ui-contracts'
 import { describe, expect, test } from 'vitest'
@@ -8,7 +8,7 @@ import { ScreenList } from '@/components/ui/ScreenList/ScreenList.component'
 import { renderWithIntl } from '@/test/intl.helper'
 import { screen } from '@/test/test.helper'
 
-const english = resources[DEFAULT_LANGUAGE].translation
+const ENGLISH = RESOURCES[DEFAULT_LANGUAGE].translation
 const HEADER = 'Search items'
 const ITEMS = ['Alpha', 'Beta']
 
@@ -46,7 +46,7 @@ describe('ScreenList', () => {
 
     expect(screen.getByText(HEADER)).toBeInTheDocument()
     expect(
-      screen.getByText(english.components.emptyState.title)
+      screen.getByText(ENGLISH.components.emptyState.title)
     ).toBeInTheDocument()
     expect(screen.queryByRole('listitem')).toBeNull()
   })

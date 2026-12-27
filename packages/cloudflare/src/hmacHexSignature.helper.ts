@@ -7,7 +7,7 @@ import {
 
 const textEncoder = new TextEncoder()
 
-const toHex = (signature: ArrayBuffer): string =>
+const toHex = ({ signature }: { signature: ArrayBuffer }): string =>
   Array.from(new Uint8Array(signature))
     .map((byte) => byte.toString(HMAC_HEX_RADIX).padStart(2, '0'))
     .join('')
@@ -40,5 +40,5 @@ export const hmacHexSignature = async ({
     key,
     textEncoder.encode(message)
   )
-  return toHex(signature)
+  return toHex({ signature })
 }

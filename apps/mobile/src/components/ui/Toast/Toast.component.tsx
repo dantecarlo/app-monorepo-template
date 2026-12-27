@@ -1,8 +1,8 @@
 import { Pressable, View } from 'react-native'
 
 import { Text } from '@/components/ui/Text/Text.component'
-import { TOAST_DOT_COLOR } from '@/components/ui/Toast/Toast.constant'
-import { TOAST_STYLES } from '@/components/ui/Toast/Toast.style'
+import { toastDotColor } from '@/components/ui/Toast/Toast.constant'
+import { toastStyles } from '@/components/ui/Toast/Toast.style'
 import type { IToastProps } from '@/components/ui/Toast/Toast.type'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
@@ -11,8 +11,8 @@ import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 // control that hands the toast back to `onDismiss`.
 export const Toast = ({ onDismiss, toasts }: IToastProps) => {
   const { t } = useAppTranslator()
-  const dotColors = useThemedStyles({ styles: TOAST_DOT_COLOR })
-  const styles = useThemedStyles({ styles: TOAST_STYLES })
+  const dotColors = useThemedStyles({ styles: toastDotColor })
+  const styles = useThemedStyles({ styles: toastStyles })
 
   if (toasts.length === 0) {
     return null
@@ -35,7 +35,7 @@ export const Toast = ({ onDismiss, toasts }: IToastProps) => {
           />
           <Text style={styles.message}>{toast.message}</Text>
           <Pressable
-            accessibilityLabel={t('common.dismiss')}
+            accessibilityLabel={t({ key: 'common.dismiss' })}
             accessibilityRole="button"
             onPress={() => onDismiss({ id: toast.id })}
           >

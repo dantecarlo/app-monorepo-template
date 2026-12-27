@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
@@ -42,13 +42,13 @@ describe('Toast', () => {
 
   test('labels the dismiss button in the active language', () => {
     renderWithIntl({
-      locale: LanguageEnum.ES,
+      locale: LANGUAGE.ES,
       ui: <Toast onDismiss={vi.fn()} toasts={[SAVED]} />
     })
 
     expect(
       screen.getByRole('button', {
-        name: resources[LanguageEnum.ES].translation.common.dismiss
+        name: RESOURCES[LANGUAGE.ES].translation.common.dismiss
       })
     ).toBeInTheDocument()
   })

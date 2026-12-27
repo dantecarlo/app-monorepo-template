@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { DataStatusEnum } from '#src/dataState.constant'
+import { DataStatusEnum } from '#src/dataState.type'
 import { toDataState } from '#src/toDataState.helper'
 
 const SETTLED = { isError: false, isFetching: false, isLoading: false }

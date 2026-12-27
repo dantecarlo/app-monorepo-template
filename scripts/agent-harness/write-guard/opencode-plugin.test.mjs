@@ -28,6 +28,7 @@ const contextFor = ({ answer = 'once', sessions }) => {
   const registered = new Map()
   const prompts = []
   const sessionReads = []
+  /** @type {import('@opencode/plugin').Plugin.Context} */
   const ctx = {
     permission: {
       assert: async (request) => {
@@ -104,7 +105,7 @@ test('a validator subagent writing into the repository is refused', async () => 
   assert.deepEqual(prompts, [])
 })
 
-for (const name of ['writeRule', 'patchRule']) {
+;['writeRule', 'patchRule'].forEach((name) => {
   test(`the main session's ${name} asks the human, and runs once they allow it`, async () => {
     const recorded = OPENCODE[name]
     await withCheckout({
@@ -131,7 +132,7 @@ for (const name of ['writeRule', 'patchRule']) {
       }
     })
   })
-}
+})
 
 test("the main session's write of a rule file is rejected when the human says no", async () => {
   await withCheckout({
@@ -146,13 +147,13 @@ test("the main session's write of a rule file is rejected when the human says no
   })
 })
 
-for (const name of ['editNotes', 'statusInDocs']) {
+;['editNotes', 'statusInDocs'].forEach((name) => {
   test(`the main session's ${name} runs with nothing asked`, async () => {
     const { outcome, prompts } = await run({ recorded: OPENCODE[name] })
     await outcome
     assert.deepEqual(prompts, [])
   })
-}
+})
 
 test('a tool that writes nothing the guard reads is not looked at', async () => {
   const { outcome, prompts, sessionReads } = await run({
@@ -207,6 +208,19 @@ test('the permission hook raises only its own action to an ask', async () => {
   }
   await evaluate(own)
   assert.deepEqual([own.effect, own.message], ['ask', 'why'])
+})
+
+test("a configured deny of the guard's action stays a deny", async () => {
+  const { ctx, registered } = contextFor({ sessions: [] })
+  await plugin.setup(ctx)
+  const denied = {
+    action: ACTION,
+    effect: 'deny',
+    metadata: { reason: 'why' },
+    resources: ['x']
+  }
+  await registered.get('permission.evaluate')(denied)
+  assert.deepEqual([denied.effect, denied.message], ['deny', undefined])
 })
 
 test('a guard that throws asks the main session and refuses a subagent', async () => {

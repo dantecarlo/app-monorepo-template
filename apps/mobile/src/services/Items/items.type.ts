@@ -1,4 +1,11 @@
-import type { ItemAgeUnitEnum } from '@/services/Items/items.constant'
+// The unit an item's age is told in; each value is the leaf of its message
+// under items.age in the catalogs ("{count}h ago").
+export enum ItemAgeUnitEnum {
+  DAYS = 'days',
+  HOURS = 'hours',
+  JUST_NOW = 'justNow',
+  MINUTES = 'minutes'
+}
 
 // ---------------------------------------------------------------------------
 // Raw DTO — shape as returned from the API / Supabase
@@ -54,4 +61,17 @@ export interface IGetItemsParams {
 
 export interface IGetItemParams {
   itemId: string
+}
+
+// ---------------------------------------------------------------------------
+// Query key parameters — each dynamic value in one trailing params object.
+// ---------------------------------------------------------------------------
+
+export interface IItemsListKeyParams {
+  limit: number
+  search?: string
+}
+
+export interface IItemsDetailKeyParams {
+  id: string
 }

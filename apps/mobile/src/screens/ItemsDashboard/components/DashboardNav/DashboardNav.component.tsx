@@ -10,24 +10,32 @@ export const DashboardNav = ({
   const { t } = useAppTranslator()
 
   const NAV_ITEMS: ReadonlyArray<INavBarItem> = [
-    { icon: 'home', id: 'home', label: t('items.dashboard.nav.home') },
-    { icon: 'filter', id: 'items', label: t('items.dashboard.nav.items') },
+    {
+      icon: 'home',
+      id: 'home',
+      label: t({ key: 'items.dashboard.nav.home' })
+    },
+    {
+      icon: 'filter',
+      id: 'items',
+      label: t({ key: 'items.dashboard.nav.items' })
+    },
     {
       icon: 'search',
       id: 'search',
-      label: t('items.dashboard.nav.search')
+      label: t({ key: 'items.dashboard.nav.search' })
     },
     {
       icon: 'settings',
       id: 'settings',
-      label: t('items.dashboard.nav.settings')
+      label: t({ key: 'items.dashboard.nav.settings' })
     }
   ]
 
   return (
     <NavBar
       activeId={activeId}
-      ariaLabel={t('items.dashboard.nav.ariaLabel')}
+      ariaLabel={t({ key: 'items.dashboard.nav.ariaLabel' })}
       items={NAV_ITEMS}
       onItemPress={onItemPress}
     />

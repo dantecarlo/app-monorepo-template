@@ -2,20 +2,13 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { DEFAULT_LANGUAGE } from '@app/i18n'
-import { fontFamily, webFontVariable } from '@app/tokens'
+import { FONT_FAMILY, WEB_FONT_VARIABLE } from '@app/tokens'
 import type { ReactElement, ReactNode } from 'react'
 import { Children, isValidElement } from 'react'
 import { describe, expect, test, vi } from 'vitest'
 
 import RootLayout from '@/app/layout'
 import { NO_FLASH_LOCALE_SCRIPT } from '@/lib/i18n/noFlashLocale.constant'
-
-interface IFontCallType {
-  display: string
-  src: string
-  variable: string
-  weight: string
-}
 
 // next/font is a build-time loader; the test records what the layout asks it
 // for, and hands back the class each loader would put on the html element.
@@ -45,35 +38,42 @@ const FONT_PAYLOAD_LIMIT_BYTES = 128 * 1024
 const WOFF2_SIGNATURE = 'wOF2'
 
 const fontCalls = () =>
-  localFont.mock.calls.map(([options]) => options as IFontCallType)
+  localFont.mock.calls.map(
+    ([options]) =>
+      options as {
+        display: string
+        src: string
+        variable: string
+        weight: string
+      }
+  )
 
-const fontFor = (variable: string) =>
+const fontFor = ({ variable }: { variable: string }) =>
   fontCalls().find((options) => options.variable === variable)
 
-interface IScriptPropsType {
-  dangerouslySetInnerHTML?: { __html: string }
-}
-
 // Every element of a rendered tree, depth first, read from its children.
-const elementsOf = (node: ReactNode): ReactElement[] =>
+const elementsOf = ({ node }: { node: ReactNode }): ReactElement[] =>
   Children.toArray(node).flatMap((child) =>
     isValidElement<{ children?: ReactNode }>(child)
-      ? [child, ...elementsOf(child.props.children)]
+      ? [child, ...elementsOf({ node: child.props.children })]
       : []
   )
 
-const licenceOf = (family: string) =>
+const licenceOf = ({ family }: { family: string }) =>
   readFileSync(join(APP_DIR, 'fonts', `${family}-OFL.txt`), 'utf8')
 
 describe('root layout document', () => {
   test('writes the default language and the locale script in the static shell', () => {
     const html = RootLayout({ children: null })
-    const inlineScripts = elementsOf(html.props.children)
+    const inlineScripts = elementsOf({ node: html.props.children })
       .filter((element) => element.type === 'script')
       .map(
         (element) =>
-          (element.props as IScriptPropsType).dangerouslySetInnerHTML
-            ?.__html
+          (
+            element.props as {
+              dangerouslySetInnerHTML?: { __html: string }
+            }
+          ).dangerouslySetInnerHTML?.__html
       )
 
     expect(html.props.lang).toBe(DEFAULT_LANGUAGE)
@@ -86,10 +86,10 @@ describe('root layout fonts', () => {
     expect(googleFont).not.toHaveBeenCalled()
     expect(localFont).toHaveBeenCalledTimes(2)
 
-    for (const { src } of fontCalls()) {
+    fontCalls().forEach(({ src }) => {
       expect(src).toMatch(/^\.\/fonts\/.+\.woff2$/)
       expect(existsSync(join(APP_DIR, src))).toBe(true)
-    }
+    })
   })
 
   test('ships one variable woff2 per family, small enough to preload', () => {
@@ -109,17 +109,23 @@ describe('root layout fonts', () => {
   })
 
   test('keeps the font variables, the swap display and the weights', () => {
-    expect(fontFor('--font-montserrat')?.display).toBe('swap')
-    expect(fontFor('--font-inter')?.display).toBe('swap')
-    expect(fontFor('--font-montserrat')?.weight).toBe('400 800')
-    expect(fontFor('--font-inter')?.weight).toBe('400 500')
+    expect(fontFor({ variable: '--font-montserrat' })?.display).toBe(
+      'swap'
+    )
+    expect(fontFor({ variable: '--font-inter' })?.display).toBe('swap')
+    expect(fontFor({ variable: '--font-montserrat' })?.weight).toBe(
+      '400 800'
+    )
+    expect(fontFor({ variable: '--font-inter' })?.weight).toBe('400 500')
   })
 
   test('loads each family under the variable the generated theme reads', () => {
-    Object.entries(webFontVariable).forEach(([role, variable]) => {
-      const family = fontFamily[role as keyof typeof fontFamily]
+    Object.entries(WEB_FONT_VARIABLE).forEach(([role, variable]) => {
+      const family = FONT_FAMILY[role as keyof typeof FONT_FAMILY]
 
-      expect(fontFor(variable)?.src).toContain(`/${family.toLowerCase()}-`)
+      expect(fontFor({ variable })?.src).toContain(
+        `/${family.toLowerCase()}-`
+      )
     })
   })
 
@@ -132,14 +138,14 @@ describe('root layout fonts', () => {
   })
 
   test('ships the OFL licence of both families beside the files', () => {
-    expect(licenceOf('inter')).toContain(
+    expect(licenceOf({ family: 'inter' })).toContain(
       'Copyright 2020 The Inter Project Authors'
     )
-    expect(licenceOf('montserrat')).toContain(
+    expect(licenceOf({ family: 'montserrat' })).toContain(
       'Copyright 2024 The Montserrat.Git Project Authors'
     )
     ;['inter', 'montserrat'].forEach((family) =>
-      expect(licenceOf(family)).toContain(
+      expect(licenceOf({ family })).toContain(
         'SIL OPEN FONT LICENSE Version 1.1'
       )
     )

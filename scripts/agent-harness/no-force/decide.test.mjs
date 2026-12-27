@@ -24,16 +24,16 @@ test('a Bash force option is denied with a reason that names the LAW', () => {
   })
   assert.equal(verdict?.decision, 'deny')
   assert.equal(LAW, 'A check is never forced or skipped')
-  for (const part of [
+  ;[
     `"${LAW}"`,
     'AGENTS.md',
     '`git push`',
     '`--force`',
     'fix its cause',
     'the owner decides'
-  ]) {
+  ].forEach((part) => {
     assert.ok(verdict.reason.includes(part), `the reason names ${part}`)
-  }
+  })
 })
 
 test('a PowerShell force option is denied', () => {
@@ -53,7 +53,7 @@ test('a skipped check is denied as a force is', () => {
   assert.ok(verdict.reason.includes('`rm` passes `-rf`'), verdict.reason)
 })
 
-for (const payload of [
+;[
   payloadOf({ command: 'git push origin main' }),
   payloadOf({ command: 'rm -r dist' }),
   payloadOf({ command: 'Remove-Item dist', tool: 'PowerShell' }),
@@ -61,15 +61,15 @@ for (const payload of [
   { tool_input: { file_path: 'a.md' }, tool_name: 'Write' },
   { tool_input: { command: 'git push -f' }, tool_name: 'Read' },
   {}
-]) {
+].forEach((payload) => {
   test(`${JSON.stringify(payload)} gets no verdict`, () => {
     assert.equal(decide({ payload }), undefined)
   })
-}
+})
 
 // A call the hook judges but cannot read fails closed, and the reason
 // names the one recovery.
-for (const payload of [
+;[
   { tool_input: {}, tool_name: 'Bash' },
   { tool_name: 'Bash' },
   { tool_input: { command: 7 }, tool_name: 'Bash' },
@@ -77,7 +77,7 @@ for (const payload of [
   { tool_input: 'git push -f', tool_name: 'PowerShell' },
   payloadOf({ command: `${'eval '.repeat(17)}ls` }),
   payloadOf({ command: `${'pwsh -c '.repeat(17)}ls`, tool: 'PowerShell' })
-]) {
+].forEach((payload) => {
   test(`${JSON.stringify(payload).slice(0, 80)} is denied as unreadable`, () => {
     const verdict = decide({ payload })
     assert.equal(verdict?.decision, 'deny')
@@ -87,7 +87,7 @@ for (const payload of [
       verdict.reason
     )
   })
-}
+})
 
 test('a command nested exactly as deep as the reader reads gets its verdict', () => {
   assert.equal(

@@ -14,7 +14,7 @@ const CONSENT = `__ph_opt_in_out_${KEY}`
 const OTHER_PERSISTENCE = 'ph_phc_other_key_posthog'
 const APP_VALUE = 'app.theme'
 
-const ORIGINAL_URL = window.location.href
+const originalUrl = window.location.href
 
 // happy-dom moves the page to another URL through its own handle, which its
 // types do not add to window.
@@ -36,7 +36,7 @@ afterEach(() => {
   })
   localStorage.clear()
   sessionStorage.clear()
-  setPageUrl({ url: ORIGINAL_URL })
+  setPageUrl({ url: originalUrl })
 })
 
 test('removes every value posthog-js keeps for the key and nothing else', () => {

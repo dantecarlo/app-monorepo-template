@@ -60,6 +60,17 @@ test('a header with space around it still counts, and a content line never does'
   assert.deepEqual(patchPaths({ text }), ['AGENTS.md'])
 })
 
+test('a header after a character Rust trims and JavaScript keeps still counts', () => {
+  const nextLine = String.fromCodePoint(0x85)
+  const text = [
+    '*** Begin Patch',
+    '*** Update File: docs/a.md',
+    `${nextLine}*** Update File: AGENTS.md${nextLine}`,
+    '*** End Patch'
+  ].join('\n')
+  assert.deepEqual(patchPaths({ text }), ['docs/a.md', 'AGENTS.md'])
+})
+
 test('a header that names no file gives an empty path, which the guard refuses to read', () => {
   assert.deepEqual(
     patchPaths({ text: '*** Begin Patch\n*** Add File:\n*** End Patch' }),

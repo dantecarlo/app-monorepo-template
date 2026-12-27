@@ -37,24 +37,23 @@ test('no horizontal overflow and interactive controls within viewport', async ({
           '[role="button"], button, a[href]'
         )
       )
-      const violations: string[] = []
 
-      for (const el of controls) {
-        const style = window.getComputedStyle(el)
-        if (style.position === 'fixed' || style.position === 'sticky')
-          continue
-
-        const rect = el.getBoundingClientRect()
-        if (rect.width === 0 && rect.height === 0) continue
-
-        if (rect.right > clientWidth + tol || rect.left < -tol) {
-          violations.push(
+      return controls
+        .filter(
+          (el) =>
+            !['fixed', 'sticky'].includes(
+              window.getComputedStyle(el).position
+            )
+        )
+        .map((el) => ({ el, rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width !== 0 || rect.height !== 0)
+        .filter(
+          ({ rect }) => rect.right > clientWidth + tol || rect.left < -tol
+        )
+        .map(
+          ({ el, rect }) =>
             `${el.tagName.toLowerCase()}[${el.getAttribute('role') ?? ''}] "${el.textContent?.trim().slice(0, 40)}" rect=(left:${rect.left.toFixed(1)},right:${rect.right.toFixed(1)}) clientWidth=${clientWidth}`
-          )
-        }
-      }
-
-      return violations
+        )
     },
     { tol: tolerance }
   )

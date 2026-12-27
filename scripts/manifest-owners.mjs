@@ -7,10 +7,22 @@
 // prune-boundary feed it text and render its findings.
 // ---------------------------------------------------------------------------
 
-const isNonEmptyString = (value) =>
+import {
+  CARRIAGE_RETURN,
+  CONDITION_JOIN,
+  CORE_OWNER,
+  LINE_BREAK,
+  NEAR_REGION_MARKER,
+  REGION_MARKER,
+  REGION_OPEN,
+  REGISTRY_FILE
+} from './manifest-owners.constant.mjs'
+export { CORE_OWNER, REGISTRY_FILE } from './manifest-owners.constant.mjs'
+
+const isNonEmptyString = ({ value }) =>
   typeof value === 'string' && value.length > 0
 
-const asArray = (value) => (Array.isArray(value) ? value : [])
+const asArray = ({ value }) => (Array.isArray(value) ? value : [])
 
 // ---------------------------------------------------------------------------
 // Registry ownership — every entry of .agents/contracts/dependencies.json
@@ -21,9 +33,6 @@ const asArray = (value) => (Array.isArray(value) ? value : [])
 // removes from the last package.json declaring it. A field cannot hold two
 // owners, so a conflict cannot be written.
 // ---------------------------------------------------------------------------
-
-export const CORE_OWNER = 'core'
-export const REGISTRY_FILE = '.agents/contracts/dependencies.json'
 
 export const analyzeRegistryOwners = ({ manifest, registry }) => {
   if (!Array.isArray(registry?.packages)) {
@@ -38,15 +47,15 @@ export const analyzeRegistryOwners = ({ manifest, registry }) => {
 
   const owners = new Set([
     CORE_OWNER,
-    ...asArray(manifest?.capabilities).map(({ id }) => id)
+    ...asArray({ value: manifest?.capabilities }).map(({ id }) => id)
   ])
 
   return registry.packages.flatMap((entry, index) => {
-    const name = isNonEmptyString(entry?.name)
+    const name = isNonEmptyString({ value: entry?.name })
       ? entry.name
       : `entry ${index}`
 
-    if (!isNonEmptyString(entry?.owner)) {
+    if (!isNonEmptyString({ value: entry?.owner })) {
       return [
         {
           detail: `${name} names no owner: name the capability whose prune removes it, or ${CORE_OWNER}`,
@@ -85,25 +94,7 @@ export const analyzeRegistryOwners = ({ manifest, registry }) => {
 // file it does not own.
 // ---------------------------------------------------------------------------
 
-const CAPABILITY_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*'
-const CONDITION_PATTERN = `${CAPABILITY_PATTERN}(?:\\+${CAPABILITY_PATTERN})*`
-const REGION_MARKER = new RegExp(
-  `^\\s*(?:(?:#|\\/\\/)\\s*(?<lineKind>region|endregion) (?<lineCondition>${CONDITION_PATTERN})|<!--\\s*(?<blockKind>region|endregion) (?<blockCondition>${CONDITION_PATTERN})\\s*-->)\\s*$`,
-  'u'
-)
-// A comment line that is a marker in all but its spelling: a capitalised or
-// malformed condition, a doubled space, a capitalised keyword. It is reported
-// rather than read as text, so a misspelled marker cannot leave a region's
-// lines behind a prune while the gate passes. A comment of several words
-// that only mentions a region is prose and matches neither pattern.
-const NEAR_REGION_MARKER =
-  /^\s*(?:#|\/\/|<!--)\s*(?:end)?region\s+\S+\s*(?:-->)?\s*$/iu
-const REGION_OPEN = 'region'
-const CONDITION_JOIN = '+'
-const LINE_BREAK = '\n'
-const CARRIAGE_RETURN = /\r$/u
-
-const markerOf = (line) => {
+const markerOf = ({ line }) => {
   const groups = line
     .replace(CARRIAGE_RETURN, '')
     .match(REGION_MARKER)?.groups
@@ -139,10 +130,11 @@ const conditionProblemOf = ({ condition, owners }) => {
 export const parseRegions = ({ text }) => {
   const regions = []
   const problems = []
-  let current = null
+  // The region open at the current line, or null between regions.
+  const open = { region: null }
 
   text.split(LINE_BREAK).forEach((line, index) => {
-    const marker = markerOf(line)
+    const marker = markerOf({ line: line })
     const lineNumber = index + 1
     if (!marker) {
       const bare = line.replace(CARRIAGE_RETURN, '')
@@ -160,14 +152,14 @@ export const parseRegions = ({ text }) => {
       if (conditionProblem) {
         problems.push({ detail: conditionProblem, line: lineNumber })
       }
-      if (current) {
+      if (open.region) {
         problems.push({
-          detail: `region "${marker.condition}" opens inside region "${current.owner}", opened at line ${current.start}: regions do not nest`,
+          detail: `region "${marker.condition}" opens inside region "${open.region.owner}", opened at line ${open.region.start}: regions do not nest`,
           line: lineNumber
         })
         return
       }
-      current = {
+      open.region = {
         owner: marker.condition,
         owners: marker.owners,
         start: lineNumber
@@ -175,7 +167,7 @@ export const parseRegions = ({ text }) => {
       return
     }
 
-    if (!current) {
+    if (!open.region) {
       problems.push({
         detail: `endregion "${marker.condition}" closes no open region`,
         line: lineNumber
@@ -183,23 +175,23 @@ export const parseRegions = ({ text }) => {
       return
     }
 
-    if (current.owner !== marker.condition) {
+    if (open.region.owner !== marker.condition) {
       problems.push({
-        detail: `endregion "${marker.condition}" closes region "${current.owner}", opened at line ${current.start}`,
+        detail: `endregion "${marker.condition}" closes region "${open.region.owner}", opened at line ${open.region.start}`,
         line: lineNumber
       })
-      current = null
+      open.region = null
       return
     }
 
-    regions.push({ ...current, end: lineNumber })
-    current = null
+    regions.push({ ...open.region, end: lineNumber })
+    open.region = null
   })
 
-  if (current) {
+  if (open.region) {
     problems.push({
-      detail: `region "${current.owner}" is never closed`,
-      line: current.start
+      detail: `region "${open.region.owner}" is never closed`,
+      line: open.region.start
     })
   }
 
@@ -257,7 +249,7 @@ export const dropRegions = ({ owner, text }) =>
 // breaks the grammar of a condition.
 export const analyzeRegions = ({ files, manifest }) => {
   const declared = new Set(
-    asArray(manifest?.capabilities).map(({ id }) => id)
+    asArray({ value: manifest?.capabilities }).map(({ id }) => id)
   )
 
   return files.flatMap(({ path, text }) => {

@@ -14,9 +14,9 @@
 // failure path, so a broken module never keeps the plugin from loading.
 // ---------------------------------------------------------------------------
 
-const PLUGIN_ID = 'agent-harness.no-force'
-const EXECUTE_BEFORE = 'execute.before'
-const DENY = 'deny'
+import { CRASH_DENY } from '../write-guard/hook-io.constant.mjs'
+import { EXECUTE_BEFORE } from '../write-guard/opencode-plugin.constant.mjs'
+import { PLUGIN_ID } from './opencode-plugin.constant.mjs'
 
 const judgeEngine = async ({ payload }) => {
   const { decide } = await import('./decide.mjs')
@@ -28,14 +28,13 @@ const verdictOf = async ({ event, judge }) => {
     const { openCodeCalls, strongest } = await import(
       '../write-guard/runtime-calls.mjs'
     )
-    const verdicts = []
-    for (const payload of openCodeCalls({ event })) {
-      verdicts.push(await judge({ payload }))
-    }
+    const verdicts = await Promise.all(
+      openCodeCalls({ event }).map((payload) => judge({ payload }))
+    )
     return strongest({ verdicts })
   } catch (error) {
     return {
-      decision: DENY,
+      decision: CRASH_DENY,
       reason:
         `The no-force hook failed (${String(error?.message ?? error)}), ` +
         'so it refuses this call. Fix scripts/agent-harness/no-force/.'
@@ -44,14 +43,20 @@ const verdictOf = async ({ event, judge }) => {
 }
 
 /** The plugin; tests hand their own `judge`. */
-export const noForcePlugin = ({ judge = judgeEngine } = {}) => ({
-  id: PLUGIN_ID,
-  setup: async (ctx) => {
-    await ctx.tool.hook(EXECUTE_BEFORE, async (event) => {
-      const verdict = await verdictOf({ event, judge })
-      if (verdict !== undefined) throw new Error(verdict.reason)
-    })
+export const noForcePlugin = ({ judge = judgeEngine } = {}) => {
+  /** @type {import('@opencode/plugin').Plugin.Plugin} */
+  const plugin = {
+    id: PLUGIN_ID,
+    setup: async (context) => {
+      /** @type {import('@opencode/plugin').Plugin.Context} */
+      const ctx = context
+      await ctx.tool.hook(EXECUTE_BEFORE, async (event) => {
+        const verdict = await verdictOf({ event, judge })
+        if (verdict !== undefined) throw new Error(verdict.reason)
+      })
+    }
   }
-})
+  return plugin
+}
 
 export default noForcePlugin()

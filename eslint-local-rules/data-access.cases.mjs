@@ -42,7 +42,7 @@ const MOBILE_SEAM_TYPE = 'apps/mobile/src/lib/query/useAppQuery.type.ts'
 
 // The vendor a seam wraps, spelled apart from any import text: the prune
 // checks of the capabilities read every `from '…'` of the repository.
-const QUERY_VENDOR = ['@tanstack', 'react-query'].join('/')
+const queryVendor = ['@tanstack', 'react-query'].join('/')
 
 const at = ({ code, name, path }) => ({
   code,
@@ -199,7 +199,7 @@ const SEAM_TYPE_CASES = {
   invalid: [
     refused({
       code: [
-        `import type { QueryKey } from '${QUERY_VENDOR}'`,
+        `import type { QueryKey } from '${queryVendor}'`,
         'export type AppQueryKeyType = QueryKey'
       ].join('\n'),
       kinds: [VENDOR_IN_SEAM_TYPE],
@@ -207,7 +207,7 @@ const SEAM_TYPE_CASES = {
       path: WEB_SEAM_TYPE
     }),
     refused({
-      code: `export type AppQueryKeyType = import('${QUERY_VENDOR}').QueryKey`,
+      code: `export type AppQueryKeyType = import('${queryVendor}').QueryKey`,
       kinds: [VENDOR_IN_SEAM_TYPE],
       name: "a vendor type imported inline in a seam's public type is refused",
       path: MOBILE_SEAM_TYPE
@@ -224,12 +224,12 @@ const SEAM_TYPE_CASES = {
       path: WEB_SEAM_TYPE
     }),
     at({
-      code: `import { useQuery } from '${QUERY_VENDOR}'`,
+      code: `import { useQuery } from '${queryVendor}'`,
       name: "the vendor passes in the seam's own hook",
       path: WEB_SEAM_HOOK
     }),
     at({
-      code: `import type { QueryClient } from '${QUERY_VENDOR}'`,
+      code: `import type { QueryClient } from '${queryVendor}'`,
       name: 'the vendor passes in a test beside the seam',
       path: WEB_SEAM_TYPE_TEST
     })

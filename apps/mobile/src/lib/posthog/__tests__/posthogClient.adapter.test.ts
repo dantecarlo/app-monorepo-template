@@ -1,4 +1,5 @@
 import { createMemoryKeyValueStorage } from '@app/core'
+import { runSequentially } from '@app/tooling/run-sequentially'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { POSTHOG_INGESTION_HOST_FALLBACK } from '@/lib/posthog/posthogClient.constant'
@@ -251,9 +252,10 @@ test('removes what PostHog stored on its own at an opt-in launch after a grant',
 })
 
 test('keeps what PostHog stored outside opt-in mode and without a key', async () => {
-  for (const consent of ['granted', 'memory']) {
-    await loadClient({ consent, key: KEY })
-  }
+  await runSequentially({
+    items: ['granted', 'memory'],
+    run: ({ item: consent }) => loadClient({ consent, key: KEY })
+  })
   await loadClient({ consent: 'opt-in' })
 
   expect(removeSdkStorage).not.toHaveBeenCalled()
@@ -273,13 +275,19 @@ test('starts memory mode with memory persistence', async () => {
 })
 
 test('keeps the privacy defaults under every consent mode', async () => {
-  for (const consent of CONSENT_MODES) {
-    construct.mockClear()
-    const { startPostHogClient } = await loadClient({ consent, key: KEY })
-    startPostHogClient()
+  await runSequentially({
+    items: CONSENT_MODES,
+    run: async ({ item: consent }) => {
+      construct.mockClear()
+      const { startPostHogClient } = await loadClient({
+        consent,
+        key: KEY
+      })
+      startPostHogClient()
 
-    expect(options()).toMatchObject(GRANTED_OPTIONS)
-  }
+      expect(options()).toMatchObject(GRANTED_OPTIONS)
+    }
+  })
 })
 
 test('refuses to load with an unknown consent mode', async () => {

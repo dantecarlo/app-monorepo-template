@@ -17,13 +17,13 @@ import { test } from 'node:test'
 import {
   AGENT_CONTEXT,
   decisionOf,
-  HOST,
+  testHost,
   POLICY,
   REPO,
   SCRATCH,
   verdict
 } from './decide.fixtures.mjs'
-import { decide, FILE_TOOLS, SHELL_TOOLS } from './decide.mjs'
+import { decide, fileTools, SHELL_TOOLS } from './decide.mjs'
 
 // The target of each column of the table.
 const TARGETS = {
@@ -97,21 +97,21 @@ const TABLE = [
   }
 ]
 
-for (const { actor, agent, row } of TABLE) {
-  for (const [column, expected] of Object.entries(row)) {
-    for (const tool of FILE_TOOLS) {
+Array.from(TABLE).forEach(({ actor, agent, row }) => {
+  Object.entries(row).forEach(([column, expected]) => {
+    Array.from(fileTools).forEach((tool) => {
       test(`${tool} by ${actor} to ${column}: ${expected}`, () => {
         assert.equal(
           decisionOf({ agent, filePath: TARGETS[column], tool }),
           expected
         )
       })
-    }
-  }
-}
+    })
+  })
+})
 
 test('the file tools are Edit, Write and NotebookEdit', () => {
-  assert.deepEqual([...FILE_TOOLS].sort(), [
+  assert.deepEqual([...fileTools].sort(), [
     'Edit',
     'NotebookEdit',
     'Write'
@@ -153,13 +153,13 @@ test('a read-only deny outside the repository says so', () => {
 })
 
 // -- errors -----------------------------------------------------------------------
-for (const [agent, expected] of [
+;[
   ['validator', 'deny'],
   ['e2e-author', 'deny'],
   ['sdd-steward', 'ask'],
   ['general-purpose', 'ask'],
   [undefined, 'ask']
-]) {
+].forEach(([agent, expected]) => {
   test(`an internal error is ${expected} for ${agent ?? 'the main session'}`, () => {
     const found = verdict({ agent, cwd: 5, filePath: 'src/a.ts' })
     assert.equal(found?.decision, expected)
@@ -169,7 +169,7 @@ for (const [agent, expected] of [
       /"disableAllHooks": true in the git-ignored \.claude\/settings\.local\.json/
     )
   })
-}
+})
 
 test('an unreadable policy asks the main session and refuses a read-only agent', () => {
   const policy = new Error(
@@ -217,7 +217,7 @@ test('a file tool that names no path is an error', () => {
   }
   const found = decide({
     agentContext: AGENT_CONTEXT,
-    host: HOST,
+    host: testHost,
     payload,
     policy: POLICY
   })
@@ -230,10 +230,10 @@ test('a file tool that names no path is an error', () => {
 // decide.shell.test.mjs.
 test('the shell tools are Bash and PowerShell, and both are judged', () => {
   assert.deepEqual([...SHELL_TOOLS].sort(), ['Bash', 'PowerShell'])
-  for (const tool of SHELL_TOOLS) {
+  Array.from(SHELL_TOOLS).forEach((tool) => {
     const found = decide({
       agentContext: AGENT_CONTEXT,
-      host: HOST,
+      host: testHost,
       payload: {
         agent_type: 'validator',
         cwd: REPO,
@@ -243,27 +243,27 @@ test('the shell tools are Bash and PowerShell, and both are judged', () => {
       policy: POLICY
     })
     assert.equal(found?.decision, 'deny', tool)
-  }
+  })
 })
 
-for (const payload of [
+;[
   null,
   'a string',
   { agent_type: 'validator', tool_input: { file_path: 'src/a.ts' } },
   { tool_input: { file_path: 'AGENTS.md' }, tool_name: 'Read' }
-]) {
+].forEach((payload) => {
   test(`a payload with no file tool is left alone: ${JSON.stringify(payload)}`, () => {
     assert.equal(
       decide({
         agentContext: AGENT_CONTEXT,
-        host: HOST,
+        host: testHost,
         payload,
         policy: POLICY
       }),
       undefined
     )
   })
-}
+})
 
 // -- spellings Windows reads as another path (verifier probes 1, 2, 4) --------
 const OTHER_SPELLINGS = [
@@ -277,20 +277,20 @@ const OTHER_SPELLINGS = [
 ]
 
 test('Given a device, UNC, stream or drive-relative spelling of a rule file, when the main session writes it, then the guard asks', () => {
-  for (const filePath of OTHER_SPELLINGS) {
+  Array.from(OTHER_SPELLINGS).forEach((filePath) => {
     assert.equal(decisionOf({ filePath }), 'ask', filePath)
-  }
+  })
 })
 
 test('every such spelling asks a writer and refuses a read-only agent', () => {
-  for (const filePath of OTHER_SPELLINGS) {
+  Array.from(OTHER_SPELLINGS).forEach((filePath) => {
     assert.equal(decisionOf({ agent: 'sdd-steward', filePath }), 'ask')
     assert.equal(decisionOf({ agent: 'validator', filePath }), 'deny')
-  }
+  })
 })
 
-const PLANTED = {
-  ...HOST,
+const planted = {
+  ...testHost,
   isCheckout: ({ dir }) =>
     ['c:/work/repo', 'c:/work/repo/.agents'].includes(dir.toLowerCase())
 }
@@ -299,7 +299,7 @@ test('Given a .git planted inside a checkout, when the main session writes a rul
   assert.equal(
     decisionOf({
       filePath: 'C:\\work\\repo\\.agents\\contracts\\write-guard.json',
-      host: PLANTED
+      host: planted
     }),
     'ask'
   )
@@ -308,7 +308,7 @@ test('Given a .git planted inside a checkout, when the main session writes a rul
 test('Given NotebookEdit with a stray file_path, when its notebook_path is a rule file, then the guard asks', () => {
   const found = decide({
     agentContext: AGENT_CONTEXT,
-    host: HOST,
+    host: testHost,
     payload: {
       cwd: REPO,
       tool_input: { file_path: 'docs\\x.md', notebook_path: 'AGENTS.md' },
@@ -320,12 +320,12 @@ test('Given NotebookEdit with a stray file_path, when its notebook_path is a rul
 })
 
 test('Write and Edit read file_path, and a stray notebook_path changes nothing', () => {
-  for (const tool of ['Edit', 'Write']) {
+  ;['Edit', 'Write'].forEach((tool) => {
     const input = { file_path: 'docs\\x.md', notebook_path: 'AGENTS.md' }
     assert.equal(
       decide({
         agentContext: AGENT_CONTEXT,
-        host: HOST,
+        host: testHost,
         payload: { cwd: REPO, tool_input: input, tool_name: tool },
         policy: POLICY
       }),
@@ -333,7 +333,7 @@ test('Write and Edit read file_path, and a stray notebook_path changes nothing',
     )
     const found = decide({
       agentContext: AGENT_CONTEXT,
-      host: HOST,
+      host: testHost,
       payload: {
         cwd: REPO,
         tool_input: { notebook_path: 'AGENTS.md' },
@@ -342,13 +342,13 @@ test('Write and Edit read file_path, and a stray notebook_path changes nothing',
       policy: POLICY
     })
     assert.match(found?.reason ?? '', /names no file path/)
-  }
+  })
 })
 
 test('no cell of the table ever allows', () => {
   const decisions = TABLE.flatMap(({ agent, row }) =>
     Object.keys(row).flatMap((column) =>
-      FILE_TOOLS.map((tool) =>
+      fileTools.map((tool) =>
         verdict({ agent, filePath: TARGETS[column], tool })
       )
     )

@@ -3,10 +3,10 @@ import {
   createSupabaseClient
 } from '@app/supabase'
 
-// Valid-format placeholders so the client never throws when env is absent
-// (UI preview / dev without a backend). Real values come from apps/mobile/.env.
-const PLACEHOLDER_URL = 'https://placeholder.supabase.co'
-const PLACEHOLDER_ANON_KEY = 'public-anon-placeholder'
+import {
+  PLACEHOLDER_ANON_KEY,
+  PLACEHOLDER_URL
+} from '@/lib/supabase/client.constant'
 
 const url = process.env['EXPO_PUBLIC_SUPABASE_URL'] ?? PLACEHOLDER_URL
 const anonKey =

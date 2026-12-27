@@ -12,19 +12,15 @@
 // ---------------------------------------------------------------------------
 
 import { repeat, unreadable } from './scan.mjs'
+import { CASE_ARM_END, CASE_IN, CASE_WORD } from './tokenizer.constant.mjs'
+export { CASE_START } from './tokenizer.constant.mjs'
 
-// `case` at the start of a command, after any keyword that may precede it.
-export const CASE_START =
-  /(?:(?:then|do|else|elif|\{|!|time)[ \t]+)*case(?=[ \t\n])/y
-const CASE_IN = /in(?=[\s;]|$)/y
-const CASE_ARM_END = /;;&|;;|;&/y
-const ESAC = /esac(?=[\s;&|)]|$)/y
-const CASE_WORD = { parts: [{ lit: 'case', quoted: false }], raw: 'case' }
+const esac = /esac(?=[\s;&|)]|$)/y
 
 export const createCaseReader = ({ cursor: c }) => {
   const atEsac = () => {
-    ESAC.lastIndex = c.at
-    return ESAC.test(c.source)
+    esac.lastIndex = c.at
+    return esac.test(c.source)
   }
 
   // An arm ends at `;;`, `;&` or `;;&`, which is consumed, or at `esac`,
@@ -54,7 +50,7 @@ export const createCaseReader = ({ cursor: c }) => {
   // kept: a substitution in a pattern runs when the arm is tested.
   const parsePatterns = () => {
     const patterns = []
-    let closed = false
+    const pattern = { closed: false }
     repeat({
       bound: c.source.length,
       step: () => {
@@ -62,7 +58,7 @@ export const createCaseReader = ({ cursor: c }) => {
         const before = c.at
         if (c.source[c.at] === ')') {
           c.at += 1
-          closed = true
+          pattern.closed = true
           return false
         }
         if (c.source[c.at] === '|') c.at += 1
@@ -70,7 +66,7 @@ export const createCaseReader = ({ cursor: c }) => {
         return c.at !== before
       }
     })
-    if (!closed) unreadable({ problem: 'a case pattern with no )' })
+    if (!pattern.closed) unreadable({ problem: 'a case pattern with no )' })
     return patterns
   }
 
@@ -84,14 +80,14 @@ export const createCaseReader = ({ cursor: c }) => {
     const script = [
       { op: ';', redirects: [], type: 'cmd', words: [CASE_WORD, subject] }
     ]
-    let ended = false
+    const arms = { ended: false }
     repeat({
       bound: c.source.length,
       step: () => {
         skipSpace()
         if (c.at >= c.source.length) return false
-        if (c.sticky({ pattern: ESAC })) {
-          ended = true
+        if (c.sticky({ pattern: esac })) {
+          arms.ended = true
           return false
         }
         if (c.source[c.at] === '(') c.at += 1
@@ -106,7 +102,7 @@ export const createCaseReader = ({ cursor: c }) => {
         return true
       }
     })
-    if (!ended) unreadable({ problem: 'an unterminated case' })
+    if (!arms.ended) unreadable({ problem: 'an unterminated case' })
     return { op: '', redirects: [], script, type: 'group' }
   }
 

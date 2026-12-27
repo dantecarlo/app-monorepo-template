@@ -3,7 +3,7 @@
 // (harness/architecture ARCH-01) from synthetic contracts and the
 // repository's own, including the cases that must NOT fire.
 //
-// CASES are exported, so scripts/validate.test.mjs re-runs them against the
+// cases are exported, so scripts/validate.test.mjs re-runs them against the
 // blinded gate, where they must fail.
 // ---------------------------------------------------------------------------
 
@@ -23,7 +23,7 @@ import { gate, readLayerDocuments } from './verify-architecture.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-const REPOSITORY_CONTRACT = readArchitecture({ root: REPO_ROOT })
+const repositoryContract = readArchitecture({ root: REPO_ROOT })
 
 // The skills that place a new file (ARCH-08): each names the contract as the
 // source of the file's layer, folder and allowed imports.
@@ -77,7 +77,7 @@ const treeContext =
   ({ dirs, files }) =>
   () => ({
     apps: [{ app: 'apps/web', entries: entriesOf({ dirs, files }) }],
-    contract: REPOSITORY_CONTRACT
+    contract: repositoryContract
   })
 
 const SOUND_TREE = [
@@ -98,16 +98,16 @@ const SOUND_TREE = [
   'test/mocks/handlers.ts'
 ]
 
-export const CASES = [
+export const cases = [
   {
-    context: contractContext({ contract: REPOSITORY_CONTRACT }),
+    context: contractContext({ contract: repositoryContract }),
     expected: 0,
     name: 'the layer contract of this repository is well formed'
   },
   {
     context: () => ({
       apps: readApps({ root: REPO_ROOT }),
-      contract: REPOSITORY_CONTRACT,
+      contract: repositoryContract,
       documents: readLayerDocuments({ root: REPO_ROOT })
     }),
     expected: 0,
@@ -116,7 +116,7 @@ export const CASES = [
   {
     context: () => ({
       apps: [],
-      contract: REPOSITORY_CONTRACT,
+      contract: repositoryContract,
       documents: [
         {
           document: 'docs/architecture/web.md',
@@ -240,7 +240,7 @@ const rulesOfTree = ({ dirs, files }) =>
     .run(treeContext({ dirs, files })())
     .map((line) => line.split(']')[0])
 
-const CHECKS = [
+const checks = [
   {
     name: 'the skills that place code cite the layer contract',
     run: () => {
@@ -282,7 +282,7 @@ const CHECKS = [
     run: () => {
       const [line] = gate.run({
         apps: [],
-        contract: REPOSITORY_CONTRACT,
+        contract: repositoryContract,
         documents: [
           {
             document: 'docs/architecture/web.md',
@@ -332,4 +332,4 @@ const CHECKS = [
   }
 ]
 
-registerCases({ cases: CASES, checks: CHECKS, gate, meta: import.meta })
+registerCases({ cases, checks: checks, gate, meta: import.meta })

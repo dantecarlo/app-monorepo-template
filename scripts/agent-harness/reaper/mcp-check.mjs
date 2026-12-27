@@ -30,8 +30,7 @@ import {
   INSTALL_COMMAND,
   startsIn
 } from '../../mcp/launch.mjs'
-
-const LABEL = 'mcp-check'
+import { LABEL } from './mcp-check.constant.mjs'
 
 const readText = ({ path }) => {
   try {

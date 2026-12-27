@@ -27,7 +27,7 @@ const TEMPLATE_TEST_LINE =
 const TEMPLATE_DELTA_TEST_LINE = '`<test file path>` › "<test title>"'
 const FILLED_TEST_LINE = `\`${TEST_PATH}\` › "${TEST_TITLE}"`
 const MODIFIED_PLACEHOLDER = /<The whole requirement[\s\S]*?>/u
-const MODIFIED_BODY = [
+const modifiedBody = [
   'The unit SHALL do the thing another way.',
   '',
   '#### Scenario: the changed case',
@@ -58,7 +58,7 @@ const fillSpecTemplate = () =>
 const fillDeltaTemplate = () =>
   fillPlaceholders({
     text: readTemplate({ name: 'spec-delta.md' })
-      .replace(MODIFIED_PLACEHOLDER, MODIFIED_BODY)
+      .replace(MODIFIED_PLACEHOLDER, modifiedBody)
       .replace(TEMPLATE_DELTA_TEST_LINE, FILLED_TEST_LINE)
       .replaceAll('<PREFIX>-<next free number>', `${PREFIX}-02`)
       .replaceAll('<PREFIX>-<existing number>', `${PREFIX}-01`)
@@ -93,7 +93,7 @@ const templateContext = ({
   testFiles: TEST_FILES
 })
 
-export const TEMPLATE_CASES = [
+export const templateCases = [
   {
     context: () => templateContext(),
     expected: 0,

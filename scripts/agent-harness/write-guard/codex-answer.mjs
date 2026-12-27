@@ -22,44 +22,13 @@
 // `.codex/hooks.json` (hooks-projection.mjs) exits 2 then.
 // ---------------------------------------------------------------------------
 
-const EVENT = 'PreToolUse'
-const DENY = 'deny'
-const ASK = 'ask'
-
-const NO_PAYLOAD = 'stdin is empty'
-const NOT_JSON = 'stdin is not JSON'
-const NOT_OBJECT = 'stdin is no JSON object'
-
-export const CODEX_CANNOT_ASK =
-  'Codex CLI cannot ask the human before a tool call: its PreToolUse ' +
-  'hook only refuses, so this adapter refuses what the guard would have ' +
-  'asked about. The owner makes this change, or it runs in a runtime ' +
-  'that asks, Claude Code or OpenCode.'
-
-// The payload on stdin, or the problem that keeps it from being one.
-const readPayload = ({ text }) => {
-  if (text.trim() === '') return { problem: NO_PAYLOAD }
-  let payload
-  try {
-    payload = JSON.parse(text)
-  } catch {
-    return { problem: NOT_JSON }
-  }
-  return payload !== null &&
-    typeof payload === 'object' &&
-    !Array.isArray(payload)
-    ? { payload }
-    : { problem: NOT_OBJECT }
-}
+import { CODEX_CANNOT_ASK } from './codex-answer.constant.mjs'
+import { CRASH_ASK, CRASH_DENY } from './hook-io.constant.mjs'
+import { readPayload, readStdin, renderVerdict } from './hook-io.mjs'
+export { CODEX_CANNOT_ASK } from './codex-answer.constant.mjs'
 
 const denyLine = ({ reason }) =>
-  JSON.stringify({
-    hookSpecificOutput: {
-      hookEventName: EVENT,
-      permissionDecision: DENY,
-      permissionDecisionReason: reason
-    }
-  })
+  renderVerdict({ verdict: { decision: CRASH_DENY, reason } })
 
 const crashLine = ({ error, guard }) =>
   denyLine({
@@ -67,6 +36,18 @@ const crashLine = ({ error, guard }) =>
       `The ${guard.name} failed (${String(error?.message ?? error)}), so ` +
       `it refuses this call. Fix ${guard.folder}.`
   })
+
+// The line for the judge's verdict on `payload`, or nothing.
+const verdictLine = async ({ judge, payload }) => {
+  const verdict = await judge({ payload })
+  if (verdict === undefined) return ''
+  return denyLine({
+    reason:
+      verdict.decision === CRASH_ASK
+        ? `${verdict.reason} ${CODEX_CANNOT_ASK}`
+        : verdict.reason
+  })
+}
 
 /**
  * What the hook prints for the stdin `text`: one deny line, or nothing.
@@ -81,31 +62,17 @@ export const codexAnswer = async ({ guard, judge, text }) => {
         'refuses this call.'
     })
   }
-  let verdict
   try {
-    verdict = await judge({ payload })
+    return await verdictLine({ judge, payload })
   } catch (error) {
     return crashLine({ error, guard })
   }
-  if (verdict === undefined) return ''
-  return denyLine({
-    reason:
-      verdict.decision === ASK
-        ? `${verdict.reason} ${CODEX_CANNOT_ASK}`
-        : verdict.reason
-  })
 }
 
 /** Reads stdin, and prints what codexAnswer gives for it. */
 export const runCodexHook = async ({ guard, judge }) => {
   try {
-    const chunks = []
-    for await (const chunk of process.stdin) chunks.push(chunk)
-    const out = await codexAnswer({
-      guard,
-      judge,
-      text: Buffer.concat(chunks).toString('utf8')
-    })
+    const out = await codexAnswer({ guard, judge, text: await readStdin() })
     if (out !== '') process.stdout.write(out)
   } catch (error) {
     process.stdout.write(crashLine({ error, guard }))

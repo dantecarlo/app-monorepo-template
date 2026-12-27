@@ -21,17 +21,18 @@
 // method the port leaves optional and the adapter omits has nothing to check.
 // ---------------------------------------------------------------------------
 
-const RAW_EMAIL = 'contract.person@example.com'
-const KEPT_VALUE = 'contract-kept-value'
-const USER_ID = 'contract-user-id'
-const ERROR_MESSAGE = 'contract error'
-const MESSAGE = 'contract message'
-const CATEGORY = 'contract'
-const LEVEL_INFO = 'info'
-const LEVEL_WARNING = 'warning'
-
-const PII_PAYLOAD = Object.freeze({ email: RAW_EMAIL, kept: KEPT_VALUE })
-const PII_USER = Object.freeze({ email: RAW_EMAIL, id: USER_ID })
+import {
+  CATEGORY,
+  ERROR_MESSAGE,
+  KEPT_VALUE,
+  LEVEL_INFO,
+  LEVEL_WARNING,
+  MESSAGE,
+  PII_PAYLOAD,
+  PII_USER,
+  RAW_EMAIL,
+  USER_ID
+} from './observability-port-contract.constant.mjs'
 
 const fail = ({ message }) => {
   throw new Error(`observability port contract: ${message}`)
@@ -92,7 +93,7 @@ const keptInDelivery =
   () =>
     holds({ text: KEPT_VALUE, value: harness.delivered() })
 
-export const OBSERVABILITY_PORT_CONTRACT = Object.freeze([
+export const observabilityPortContract = Object.freeze([
   {
     run: async ({ harness }) => {
       const port = await harness.create({ enabled: false })
@@ -205,7 +206,7 @@ export const OBSERVABILITY_PORT_CONTRACT = Object.freeze([
 
 /** Registers one test per contract case, through the caller's runner. */
 export const runObservabilityPortContract = ({ harness, test }) => {
-  OBSERVABILITY_PORT_CONTRACT.forEach(({ run, title }) => {
+  observabilityPortContract.forEach(({ run, title }) => {
     test(title, () => run({ harness }))
   })
 }

@@ -1,6 +1,6 @@
 import { Modal as RNModal, Pressable, View } from 'react-native'
 
-import { MODAL_STYLES } from '@/components/ui/Modal/Modal.style'
+import { modalStyles } from '@/components/ui/Modal/Modal.style'
 import type { IModalProps } from '@/components/ui/Modal/Modal.type'
 import { Text } from '@/components/ui/Text/Text.component'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
@@ -12,7 +12,7 @@ export const Modal = ({
   onClose,
   title
 }: IModalProps) => {
-  const styles = useThemedStyles({ styles: MODAL_STYLES })
+  const styles = useThemedStyles({ styles: modalStyles })
 
   const { t } = useAppTranslator()
 
@@ -33,7 +33,7 @@ export const Modal = ({
               <Text style={styles.title}>{title}</Text>
             )}
             <Pressable
-              accessibilityLabel={t('components.modal.close')}
+              accessibilityLabel={t({ key: 'components.modal.close' })}
               accessibilityRole="button"
               onPress={onClose}
               style={styles.closePressable}

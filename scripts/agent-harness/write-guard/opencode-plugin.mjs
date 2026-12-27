@@ -29,27 +29,20 @@
 // so a broken guard module never keeps the plugin itself from loading.
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const OWN_ROOT = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  '..'
-)
-
-const PLUGIN_ID = 'agent-harness.write-guard'
-export const ACTION = 'write-guard'
-const ASK = 'ask'
-const DENY = 'deny'
-const EVALUATE = 'evaluate'
-const EXECUTE_BEFORE = 'execute.before'
-const TOOL_SOURCE = 'tool'
-
-const NO_FOLDER = 'the session names no folder'
-const NO_AGENT = 'the child session names no agent'
-const ASKED = 'The write guard asks before this call.'
+import { CRASH_ASK, CRASH_DENY } from './hook-io.constant.mjs'
+import { OWN_ROOT } from './hook.constant.mjs'
+import {
+  ACTION,
+  ASKED,
+  EFFECT,
+  EVALUATE,
+  EXECUTE_BEFORE,
+  NO_AGENT,
+  NO_FOLDER,
+  PLUGIN_ID,
+  TOOL_SOURCE
+} from './opencode-plugin.constant.mjs'
+export { ACTION } from './opencode-plugin.constant.mjs'
 
 const judgeEngine = async ({ calls }) => {
   const { judgeCalls } = await import('./engine.mjs')
@@ -68,7 +61,7 @@ const isChild = ({ session }) =>
   typeof session?.parentID === 'string' && session.parentID !== ''
 
 const crashVerdict = ({ error, policed, tool }) => ({
-  decision: policed ? DENY : ASK,
+  decision: policed ? CRASH_DENY : CRASH_ASK,
   reason:
     `The write guard crashed (${String(error?.message ?? error)}), so it ` +
     (policed
@@ -77,30 +70,30 @@ const crashVerdict = ({ error, policed, tool }) => ({
     '. Fix scripts/agent-harness/write-guard/.'
 })
 
-// The calls one event stands for, and the guard's verdict on them.
+// The calls one event stands for, and the guard's verdict on them. Until the
+// session is read, `read` counts the call as a subagent's.
 const verdictOf = async ({ ctx, event, judge }) => {
-  let calls = []
-  let policed = true
+  const read = { calls: [], policed: true }
   try {
-    const { OPENCODE_TOOLS, openCodeCalls } = await import(
+    const { openCodeCalls, openCodeTools } = await import(
       './runtime-calls.mjs'
     )
-    if (!OPENCODE_TOOLS.includes(event.tool)) return { calls }
+    if (!openCodeTools.includes(event.tool)) return { calls: read.calls }
     const session = await ctx.session.get({ sessionID: event.sessionID })
-    policed = isChild({ session })
-    if (policed && typeof event.agent !== 'string') {
+    read.policed = isChild({ session })
+    if (read.policed && typeof event.agent !== 'string') {
       throw new Error(NO_AGENT)
     }
-    calls = openCodeCalls({
-      agentType: policed ? event.agent : undefined,
+    read.calls = openCodeCalls({
+      agentType: read.policed ? event.agent : undefined,
       cwd: folderOf({ session }),
       event
     })
-    return { calls, verdict: await judge({ calls }) }
+    return { calls: read.calls, verdict: await judge({ calls: read.calls }) }
   } catch (error) {
     return {
-      calls,
-      verdict: crashVerdict({ error, policed, tool: event.tool })
+      calls: read.calls,
+      verdict: crashVerdict({ error, policed: read.policed, tool: event.tool })
     }
   }
 }
@@ -124,27 +117,37 @@ const askHuman = ({ calls, ctx, event, verdict }) =>
     source: { id: event.id, messageID: event.messageID, type: TOOL_SOURCE }
   })
 
-const raiseToAsk = (evaluation) => {
-  if (evaluation.action !== ACTION) return
+// Every evaluation of the guard's own action asks, so no rule of a config
+// approves it in advance; one a config denies stays denied.
+const raiseToAsk = ({ evaluation }) => {
+  if (evaluation.action !== ACTION || evaluation.effect === EFFECT.DENY) return
   const reason = evaluation.metadata?.reason
   Object.assign(evaluation, {
-    effect: ASK,
+    effect: EFFECT.ASK,
     message: typeof reason === 'string' ? reason : ASKED
   })
 }
 
 /** The plugin; tests hand their own `judge`. */
-export const writeGuardPlugin = ({ judge = judgeEngine } = {}) => ({
-  id: PLUGIN_ID,
-  setup: async (ctx) => {
-    await ctx.permission.hook(EVALUATE, raiseToAsk)
-    await ctx.tool.hook(EXECUTE_BEFORE, async (event) => {
-      const { calls, verdict } = await verdictOf({ ctx, event, judge })
-      if (verdict === undefined) return
-      if (verdict.decision === DENY) throw new Error(verdict.reason)
-      await askHuman({ calls, ctx, event, verdict })
-    })
+export const writeGuardPlugin = ({ judge = judgeEngine } = {}) => {
+  /** @type {import('@opencode/plugin').Plugin.Plugin} */
+  const plugin = {
+    id: PLUGIN_ID,
+    setup: async (context) => {
+      /** @type {import('@opencode/plugin').Plugin.Context} */
+      const ctx = context
+      await ctx.permission.hook(EVALUATE, (evaluation) =>
+        raiseToAsk({ evaluation })
+      )
+      await ctx.tool.hook(EXECUTE_BEFORE, async (event) => {
+        const { calls, verdict } = await verdictOf({ ctx, event, judge })
+        if (verdict === undefined) return
+        if (verdict.decision === CRASH_DENY) throw new Error(verdict.reason)
+        await askHuman({ calls, ctx, event, verdict })
+      })
+    }
   }
-})
+  return plugin
+}
 
 export default writeGuardPlugin()

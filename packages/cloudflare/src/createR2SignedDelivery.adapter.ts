@@ -4,13 +4,9 @@ import type {
   IImageDeliveryPort
 } from '@app/core'
 
+import type { ICreateR2SignedDeliveryParams } from '#src/createR2SignedDelivery.type'
 import { R2_DEFAULT_PUBLIC_BASE } from '#src/imageDelivery.constant'
 import { signImageUrl } from '#src/signedImageUrl.helper'
-
-export interface ICreateR2SignedDeliveryParams {
-  publicBaseUrl?: string
-  signingSecret?: string
-}
 
 const buildPublicUrl = ({
   path,

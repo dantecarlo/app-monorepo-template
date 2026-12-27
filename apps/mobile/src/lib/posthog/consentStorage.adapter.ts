@@ -1,4 +1,5 @@
 import type { IStorageItemParams } from '@app/core'
+import type { PostHogCustomStorage } from 'posthog-react-native'
 
 import {
   CONSENT_GRANTED_KEY,
@@ -14,9 +15,7 @@ const deviceKeyOf = ({ key }: { key: string }): string =>
 
 // PostHog's own files under the prefix, which an earlier grant may have left
 // on the device whether or not this launch read them.
-const SDK_DEVICE_KEYS = SDK_STORAGE_FILES.map((key) =>
-  deviceKeyOf({ key })
-)
+const sdkDeviceKeys = SDK_STORAGE_FILES.map((key) => deviceKeyOf({ key }))
 
 const ignore = (): void => undefined
 
@@ -48,8 +47,11 @@ export const createConsentStorage = (): IPostHogConsentStorage => {
 
   // Every device write is tracked until it lands or fails, so a close can
   // wait for it before it removes the keys.
-  const writeToDevice = (item: IStorageItemParams): Promise<void> => {
-    const write = keyValueStorage.setItem(item)
+  const writeToDevice = ({
+    key,
+    value
+  }: IStorageItemParams): Promise<void> => {
+    const write = keyValueStorage.setItem({ key, value })
     const settled = write.then(ignore, ignore)
     pendingWrites.add(settled)
     void settled.then(() => pendingWrites.delete(settled))
@@ -108,7 +110,22 @@ export const createConsentStorage = (): IPostHogConsentStorage => {
     if (consent.isGranted) memory.set(key, value)
   }
 
+  // The two calls PostHog makes on its customStorage, typed by the SDK's own
+  // contract: the key, and the key and the value, as positional arguments.
+  const customStorage: PostHogCustomStorage = {
+    getItem: async (key) => {
+      await ready
+      handledKeys.add(key)
+      if (consent.isOnDevice) {
+        return keyValueStorage.getItem({ key: deviceKeyOf({ key }) })
+      }
+      return memory.get(key) ?? null
+    },
+    setItem: (key, value) => keepValue({ key, value })
+  }
+
   return {
+    ...customStorage,
     close: () =>
       flip({
         run: async () => {
@@ -120,19 +137,10 @@ export const createConsentStorage = (): IPostHogConsentStorage => {
             deviceKeyOf({ key })
           )
           await removeFromDevice({
-            keys: [CONSENT_GRANTED_KEY, ...SDK_DEVICE_KEYS, ...handled]
+            keys: [CONSENT_GRANTED_KEY, ...sdkDeviceKeys, ...handled]
           })
         }
       }),
-
-    getItem: async (key: string): Promise<string | null> => {
-      await ready
-      handledKeys.add(key)
-      if (consent.isOnDevice) {
-        return keyValueStorage.getItem({ key: deviceKeyOf({ key }) })
-      }
-      return memory.get(key) ?? null
-    },
 
     isGranted: async (): Promise<boolean> => {
       await ready
@@ -147,7 +155,7 @@ export const createConsentStorage = (): IPostHogConsentStorage => {
           // The device holds no marker: what is left under the prefix is an
           // earlier grant's, which no new client may read.
           const isCleared = await removeFromDevice({
-            keys: [...SDK_DEVICE_KEYS, ...unremoved]
+            keys: [...sdkDeviceKeys, ...unremoved]
           })
           // A key the device will not remove keeps the grant in memory for
           // this launch, as a refused marker does.
@@ -171,11 +179,6 @@ export const createConsentStorage = (): IPostHogConsentStorage => {
             )
           )
         }
-      }),
-
-    // PostHog's customStorage calls setItem with the key and the value as two
-    // arguments: they arrive as one list and are kept as one item.
-    setItem: (...[key, value]: [key: string, value: string]) =>
-      keepValue({ key, value })
+      })
   }
 }

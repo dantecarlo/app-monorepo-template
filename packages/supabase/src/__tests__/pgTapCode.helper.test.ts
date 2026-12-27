@@ -8,6 +8,8 @@ const BASE = {
   sql: 'create table public.t (id int);'
 }
 
+const REPEATS = 50_000
+
 const SQL =
   "select 'a;b', E'c\\'d', \"e;f\", $t$ g; set_config $t$; -- h;\n/* i /* j; */ k; */ select 1;\n"
 
@@ -31,6 +33,30 @@ describe('toPgTapCode', () => {
     expect(pgTap?.searchable).not.toContain("'a;b'")
     expect(pgTap?.searchable).not.toContain('-- h;')
     expect(pgTap?.searchable).not.toContain('i /* j')
+  })
+
+  // The reader once took a stack frame per repeat and stopped at a few thousand.
+  test.each([
+    ['spaces after a closing quote', `select 'a'${' '.repeat(REPEATS)};`],
+    ['doubled quotes', `select '${"''".repeat(REPEATS)}';`],
+    [
+      'nested comments',
+      `${'/*'.repeat(REPEATS)}${'*/'.repeat(REPEATS)}select 1;`
+    ],
+    ['backslash escapes', `select E'${'\\n'.repeat(REPEATS)}';`],
+    [
+      'parts of one string, each past a newline',
+      `select 'a'${"\n'a'".repeat(REPEATS)};`
+    ],
+    [
+      'comments before the next part of a string',
+      `select 'a'${'\n-- b'.repeat(REPEATS)}\n'c';`
+    ]
+  ])('reads a file of any length: %s', (_name, sql) => {
+    const pgTap = toPgTapCode({ sql })
+
+    expect(pgTap?.code).toHaveLength(sql.length)
+    expect(pgTap?.code).toMatch(/^\s*select [\sE]*1?;$/)
   })
 
   test('reads nothing when a token never closes or a $ pairs with nothing', () => {

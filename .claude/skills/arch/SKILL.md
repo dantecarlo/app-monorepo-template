@@ -48,17 +48,17 @@ fails while it differs.
 ```text
 └── src/
     ├── app/  # routes only; each renders one screen (Next App Router, Expo Router)
-    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router
-    │   └── ui/  # the look and the kit: presentational blocks
+    ├── components/  # renders a ui block and adds what the block must not know: data, domain, router; one helper per block, <Name>.helper.ts
+    │   └── ui/  # the look and the kit: presentational blocks; one helper per block, <Name>.helper.ts
     ├── constants/  # constants two or more screens share; created with the first one
     ├── helpers/  # pure helpers and layout.style.ts
-    ├── hooks/  # hooks two or more screens share
+    ├── hooks/  # hooks two or more screens share; one helper per hook, <useName>.helper.ts
     ├── lib/  # one wrapper per vendor or framework concern; its vendor provider stays here
-    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary
-    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only
-    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006)
+    ├── providers/  # root wiring, entry {Name}.provider.tsx: the auth session, the theme, the root error boundary; one helper per block, <Name>.helper.ts
+    ├── screens/  # one folder per screen: its entry and barrel, and the components/, hooks/ and models/ of that screen only; one helper per block, <Name>.helper.ts
+    ├── services/  # one folder per domain: service, adapter, the domain's types and constants (ADR 0006); one helper per block, <name>Source.helper.ts
     ├── stores/  # app state slices, each through createAppStore
-    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004)
+    ├── templates/  # what a screen renders at its root, on its @app/ui-contracts contract (decision 0004); one helper per block, <Name>.helper.ts
     ├── test/  # setup, test helpers, MSW and native-module mocks
     └── validation/  # zod schemas two or more screens share
 ```
@@ -261,7 +261,7 @@ function formatDate(iso: string): string { ... }
 export function ItemCard({ label }: IItemCard) { ... }
 
 // ✅
-const formatDate = (iso: string): string => { ... }
+const formatDate = ({ iso }: IFormatDate): string => { ... }
 export const ItemCard = ({ label }: IItemCard) => { ... }
 ```
 
@@ -279,8 +279,33 @@ const useItems = (limit: number, search: string) => { ... }
 const useItems = ({ limit, search }: IUseItems) => { ... }
 ```
 
-Exceptions: React event handlers, array callbacks (`map`, `filter`),
-third-party library callbacks (a wrapper's `onSuccess`, MSW handlers).
+A positional parameter stays only where another API dictates it: the callback of an array, promise
+or event method, a JSX attribute, a function typed by or handed to a package's export (an MSW
+handler), a type predicate or a setter, or an export a framework reads from its route file. The
+whole list is in [§5](../../../docs/code-standards.md#5-single-object-parameters). A callback of our
+own wrapper is ours: `onSuccess: ({ params, result }) => …`.
+
+---
+
+## 9a. Recipes of the Hardening Rules
+
+Each rule reports at `error` in every file, tests and the root tooling
+included. Write the shape on the left the first time; the recipe shows it
+wrong and right for each kind of finding.
+
+| Write                                                                | Rule                                      | Recipe |
+| -------------------------------------------------------------------- | ----------------------------------------- | ------ |
+| A `const` bound once, an array method for a loop, a `reduce` that awaits the step before it for awaits in sequence (`runSequentially` in tests and tooling) | `local/no-let`, `local/no-loop` | [§1.1](../../../docs/code-standards.md#11-es6-over-es5) |
+| Every type in `*.type.ts`, every fixed value in `*.constant.ts`      | `local/type-placement`, `local/constant-placement` | [§3.1](../../../docs/code-standards.md#31-type-placement) |
+| `ALL_CAPS` for a fixed value, camelCase for one made at run time     | `local/constant-case`                     | [§4](../../../docs/code-standards.md#4-typescript-naming-conventions) |
+| One destructured object, even for one parameter                      | `local/single-object-params`              | [§5](../../../docs/code-standards.md#5-single-object-parameters) |
+| A `test.each` title that names its row                               | `local/test-each-title`                   | [§9](../../../docs/code-standards.md#9-tests--test--semantic-queries) |
+| Every prop by its name, never a spread                               | `local/no-jsx-spread`                     | [§11](../../../docs/code-standards.md#11-no-jsx-prop-spreading) |
+| The shape a check asks for, never a comment or an option that silences it | `local/no-inline-directive`, `verify:no-force` | [§20](../../../docs/code-standards.md#20-lint-severity-ratchet) |
+
+Check one file before the full gate: `pnpm exec eslint <path>` from the
+repository root, and `pnpm verify:no-force --path <path>` for a script, a
+config, a workflow or a doc.
 
 ---
 
@@ -374,7 +399,7 @@ domain).
 // ❌ Logic stranded in the view
 const ItemsDashboardScreen = () => {
   const [activeNav, setActiveNav] = useState('home') // business state in view
-  const labels = NAV.map((n) => ({ ...n, label: t(n.key) })) // captured derivation
+  const labels = NAV.map((n) => ({ ...n, label: t({ key: n.key }) })) // captured derivation
   // ...
 }
 
@@ -421,16 +446,16 @@ the query client:
 const useItemList = ({ limit, search }: IUseItemList) =>
   useAppQuery({
     adapter: adaptItems,
-    key: ITEMS_QUERY_KEYS.list({ limit, search }),
+    key: itemsQueryKeys.list({ limit, search }),
     query: () => getItems({ limit, search })
   })
 
 const useCreateItem = () =>
   useAppMutation({
     adapter: adaptItem,
-    invalidates: [ITEMS_QUERY_KEYS.all],
+    invalidates: [itemsQueryKeys.all],
     key: ITEMS_MUTATION_KEYS.create,
-    mutation: (payload: ICreateItemPayload) => createItem(payload)
+    mutation: ({ ...payload }: ICreateItemPayload) => createItem(payload)
   })
 ```
 
@@ -440,7 +465,7 @@ query's `refetch` as its retry. Only a mutation's failure is a toast.
 
 A domain owns its query keys, in its `<domain>.constant.ts`, built with
 `toQueryKey({ segments, params })` from `@/lib/query/queryKey.helper`. Its segments are members
-of `QueryKeySegmentEnum` (`@/lib/query/queryKeys.constant.ts`, the registry of words), never
+of `QueryKeySegmentEnum` (`@/lib/query/queryKeys.type.ts`, the registry of words), never
 inline strings. When a query fails, the query client reports its key through `sanitizeQueryKey`
 from `@app/core`, which keeps only the values of that enum: an id, a search text or a
 hand-written segment missing from the enum shows up as `[redacted]`. Never pass a live key
@@ -452,7 +477,7 @@ domain's `all` key stays the prefix of each of its keys, so invalidating it reac
 
 A key holds every value its `query` reads, so two queries that read different values
 never share a cache entry: the items list is keyed by
-`ITEMS_QUERY_KEYS.list({ limit, search })`, because `getItems` reads both.
+`itemsQueryKeys.list({ limit, search })`, because `getItems` reads both.
 
 A test of a hook or a screen that runs queries wraps it in `createQueryWrapper()` and reads
 its client from `createTestQueryClient()`, both of `@/test/query.helper`.
@@ -467,27 +492,29 @@ through `lib/query`, owns all async/server state. Context is only for framework-
 providers (theme, auth session).
 
 ```typescript
-// ui.store.ts
+// src/stores/ui.store.ts; IUiState lives in src/constants/ui.type.ts
+import type { IUiState } from '@/constants/ui.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
 
-interface IUiState {
-  isSidebarOpen: boolean
-  setIsSidebarOpen: (open: boolean) => void
-}
-
-export const selectIsSidebarOpen = (s: IUiState): boolean => s.isSidebarOpen
-export const selectSetIsSidebarOpen = (s: IUiState) => s.setIsSidebarOpen
+export const selectSidebarCollapsed = ({
+  state
+}: {
+  state: IUiState
+}): boolean => state.sidebarCollapsed
 
 export const useUiStore = createAppStore<IUiState>({
   initializer: ({ set }) => ({
-    isSidebarOpen: false,
-    setIsSidebarOpen: (open) => set({ isSidebarOpen: open })
+    setSidebarCollapsed({ collapsed }) {
+      set({ sidebarCollapsed: collapsed })
+    },
+    sidebarCollapsed: false
   })
 })
 ```
 
-Consumers subscribe to one selector at a time: `useUiStore(selectIsSidebarOpen)`. An object of
-several fields goes through `useUiStore.useShallow(…)`, the same object while they are unchanged.
+Consumers subscribe to one selector at a time: `useUiStore({ select: selectSidebarCollapsed })`. An
+object of several fields goes through `useUiStore.useShallow({ select })`, the same object while
+they are unchanged.
 `persist: { name, partialize }` keeps fields in local storage on the web and through
 `keyValueStorage` on mobile.
 
@@ -549,7 +576,7 @@ UI copy goes through `@app/i18n`. Never hardcode user-facing strings as
 inline literals. Define keys in the translation catalog; read them through
 the app's translator, `useAppTranslator()` of
 `@/lib/i18n/useAppTranslator.hook` (`getAppTranslator()` in a web server
-component), with full keys: `t('items.dashboard.title')`. It is the same
+component), with full keys and one object: `t({ key: 'items.dashboard.title' })`. It is the same
 `IAppTranslator` in both apps; never import next-intl or react-i18next.
 
 ---

@@ -34,8 +34,8 @@ const GATE = join(HERE, 'verify-updaters.mjs')
 const FAILED = 1
 const PASSED = 0
 
-const POLICY_TEXT = readFileSync(join(REPO_ROOT, POLICY_FILE), 'utf8')
-const POLICY = JSON.parse(POLICY_TEXT)
+const policyText = readFileSync(join(REPO_ROOT, POLICY_FILE), 'utf8')
+const writeGuardPolicy = JSON.parse(policyText)
 
 const SCRIPTS = {
   'mcp:docs': 'node scripts/update-mcp-docs.mjs',
@@ -61,11 +61,11 @@ const without = ({ key }) =>
 const context =
   ({
     entries = [ENTRY],
-    policy = POLICY,
+    policy = writeGuardPolicy,
     registry,
     scripts = SCRIPTS
   } = {}) =>
-  () => ({
+  ({
     policy,
     registry: registry ?? { updaters: entries },
     scripts
@@ -73,24 +73,24 @@ const context =
 
 const withFields = ({ fields }) => [{ ...ENTRY, ...fields }]
 
-export const CASES = [
+export const cases = [
   {
-    context: context(),
+    context: () => context(),
     expected: 0,
     name: 'a registry whose every entry is declared passes'
   },
   {
-    context: context({ entries: withFields({ fields: { schedule: 'daily' } }) }),
+    context: () => context({ entries: withFields({ fields: { schedule: 'daily' } }) }),
     expected: 1,
     name: 'an entry with a key the registry does not know fires'
   },
   {
-    context: context({ entries: [without({ key: 'verify' })] }),
+    context: () => context({ entries: [without({ key: 'verify' })] }),
     expected: 1,
     name: 'an entry without its verify key fires'
   },
   {
-    context: context({
+    context: () => context({
       entries: [
         Object.fromEntries(
           Object.entries(ENTRY).filter(
@@ -103,48 +103,48 @@ export const CASES = [
     name: 'an entry without network and without secrets fires once for each'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({ fields: { runsIn: ['ci', 'nightly'] } })
     }),
     expected: 1,
     name: 'a runsIn value other than ci or local fires'
   },
   {
-    context: context({ entries: withFields({ fields: { runsIn: [] } }) }),
+    context: () => context({ entries: withFields({ fields: { runsIn: [] } }) }),
     expected: 1,
     name: 'an empty runsIn fires'
   },
   {
-    context: context({ entries: withFields({ fields: { runsIn: 'ci' } }) }),
+    context: () => context({ entries: withFields({ fields: { runsIn: 'ci' } }) }),
     expected: 1,
     name: 'a runsIn that is not a list fires'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({ fields: { runsIn: ['ci', 'local'] } })
     }),
     expected: 0,
     name: 'an updater that runs in ci and local passes'
   },
   {
-    context: context({ entries: withFields({ fields: { id: 'McpDocs' } }) }),
+    context: () => context({ entries: withFields({ fields: { id: 'McpDocs' } }) }),
     expected: 1,
     name: 'an id that is not kebab-case fires'
   },
   {
-    context: context({ entries: [ENTRY, ENTRY] }),
+    context: () => context({ entries: [ENTRY, ENTRY] }),
     expected: 1,
     name: 'an id listed twice fires'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({ fields: { command: 'pnpm docs:refresh' } })
     }),
     expected: 1,
     name: 'a command naming a script package.json does not define fires'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({
         fields: { verify: ['pnpm verify:mcp-docs', 'pnpm verify:docs'] }
       })
@@ -153,7 +153,7 @@ export const CASES = [
     name: 'a verify entry naming a script package.json does not define fires'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({
         fields: { command: 'node scripts/update-mcp-docs.mjs' }
       })
@@ -162,26 +162,26 @@ export const CASES = [
     name: 'a command that is not pnpm and one script fires'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({ fields: { command: 'pnpm mcp:docs --check' } })
     }),
     expected: 1,
     name: 'a command that passes its own arguments fires'
   },
   {
-    context: context({ entries: withFields({ fields: { verify: [] } }) }),
+    context: () => context({ entries: withFields({ fields: { verify: [] } }) }),
     expected: 0,
     name: 'an updater with no verify command passes'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({ fields: { writes: ['docs/mcp.md', RULE_FILE] } })
     }),
     expected: 1,
     name: 'a writes path the write guard calls a rule file fires while proposal is false'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({
         fields: { proposal: true, writes: ['docs/mcp.md', RULE_FILE] }
       })
@@ -190,33 +190,33 @@ export const CASES = [
     name: 'the same rule-file path passes with proposal true'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({ fields: { writes: ['.github/workflows/ci.yml'] } })
     }),
     expected: 1,
     name: 'a workflow file written by an updater that proposes nothing fires'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({ fields: { writes: ['DOCS/MCP.md', 'AGENTS.MD'] } })
     }),
     expected: 1,
     name: 'a rule file in another letter case fires, as the write guard reads it'
   },
   {
-    context: context({ entries: withFields({ fields: { writes: ['docs/**'] } }) }),
+    context: () => context({ entries: withFields({ fields: { writes: ['docs/**'] } }) }),
     expected: 1,
     name: 'a wildcard writes path fires while proposal is false'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({ fields: { proposal: true, writes: ['docs/**'] } })
     }),
     expected: 0,
     name: 'a wildcard writes path passes with proposal true'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({
         fields: { writes: ['../outside.md', '/etc/hosts', 'docs\\mcp.md'] }
       })
@@ -225,48 +225,48 @@ export const CASES = [
     name: 'a writes path that is not repository-relative fires once for each'
   },
   {
-    context: context({ entries: withFields({ fields: { proposal: 'no' } }) }),
+    context: () => context({ entries: withFields({ fields: { proposal: 'no' } }) }),
     expected: 1,
     name: 'a proposal that is not true or false fires'
   },
   {
-    context: context({
+    context: () => context({
       entries: withFields({ fields: { network: 'registry.npmjs.org' } })
     }),
     expected: 1,
     name: 'a network that is not a list of names fires'
   },
   {
-    context: context({ entries: withFields({ fields: { secrets: [''] } }) }),
+    context: () => context({ entries: withFields({ fields: { secrets: [''] } }) }),
     expected: 1,
     name: 'a secrets list holding a blank name fires'
   },
   {
-    context: context({ entries: ['mcp-docs'] }),
+    context: () => context({ entries: ['mcp-docs'] }),
     expected: 1,
     name: 'an entry that is not an object fires'
   },
   {
-    context: context({ registry: { servers: [] } }),
+    context: () => context({ registry: { servers: [] } }),
     expected: 2,
     name: 'a registry with no updaters list and a key it does not know fires twice'
   },
   {
-    context: context({
+    context: () => context({
       registry: new Error(`${UPDATERS_FILE} does not parse: Unexpected end`)
     }),
     expected: 1,
     name: 'a registry that cannot be read fires'
   },
   {
-    context: context({
+    context: () => context({
       policy: new Error(`${POLICY_FILE} cannot be read: ENOENT`)
     }),
     expected: 1,
     name: "a write-guard policy that cannot be read fires"
   },
   {
-    context: context({ policy: { ruleFiles: [] } }),
+    context: () => context({ policy: { ruleFiles: [] } }),
     expected: 1,
     name: 'a write-guard policy with no rule files fires'
   }
@@ -274,7 +274,7 @@ export const CASES = [
 
 const detailsOf = ({ entries, policy, registry, scripts }) =>
   gate
-    .run(context({ entries, policy, registry, scripts })())
+    .run(context({ entries, policy, registry, scripts }))
     .map(({ detail }) => detail)
 
 const runGate = ({ files }) =>
@@ -288,7 +288,7 @@ const runGate = ({ files }) =>
   })
 
 const treeOf = ({ entries }) => ({
-  [POLICY_FILE]: POLICY_TEXT,
+  [POLICY_FILE]: policyText,
   [UPDATERS_FILE]: JSON.stringify({ updaters: entries }, null, 2),
   'package.json': JSON.stringify({ scripts: SCRIPTS })
 })
@@ -415,7 +415,7 @@ const checks = [
   {
     name: 'every red case fails against a blinded gate',
     run: () => {
-      const red = CASES.filter(({ expected }) => expected > 0)
+      const red = cases.filter(({ expected }) => expected > 0)
       assert.equal(
         runCases({ cases: red, gate: blindGate({ gate }) }).length,
         red.length
@@ -424,4 +424,4 @@ const checks = [
   }
 ]
 
-registerCases({ cases: CASES, checks, gate, meta: import.meta })
+registerCases({ cases, checks, gate, meta: import.meta })

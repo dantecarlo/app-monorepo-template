@@ -75,7 +75,7 @@ function deliveryPendingPath(artifactPath) {
 
 function rawHeadDeliverySidecarPath(artifactPath, suffix) {
   const { directory, stem, options } = deliverySidecarNamespace(artifactPath);
-  if (options?.force) return undefined;
+  if (options?.alwaysHash) return undefined;
   if (sidecarStemNeedsBounding(stem, DELIVERY_SIDECAR_SUFFIXES)
     || !isBoundedSidecarStem(stem)) return undefined;
   return path.join(directory, `${stem}${suffix}`);

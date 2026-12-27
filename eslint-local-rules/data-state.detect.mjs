@@ -35,60 +35,44 @@ import { layerById, readArchitecture } from './architecture.detect.mjs'
 import { join } from 'node:path'
 
 import tseslint from 'typescript-eslint'
+import {
+  CONTRACTS_FOLDER,
+  DATA_STATE_FINDING,
+  DATA_STATE_TYPE,
+  EMPTY,
+  FLAG_NAMES,
+  FUNCTION_TYPES,
+  JSX_RE,
+  JUDGED_LAYERS,
+  KEY_FILTERS,
+  KEY_PRESERVING,
+  MAX_FLAGS,
+  MISSING_DIRECTORY,
+  RENDERER_RE,
+  SOURCE_RE,
+  TESTS_FOLDER
+} from './data-state.constant.mjs'
+export { DATA_STATE_FINDING } from './data-state.constant.mjs'
 
-export const DATA_STATE_FINDING = Object.freeze({
-  DROPPED: 'dataStateDropped',
-  FLAGS: 'dataStateFlags'
-})
-
-// The layers whose blocks draw or hand on a data state, their folders read
-// from this repository's layer contract: the containers and ui blocks under
-// components/, the screens, the templates and the providers.
-const JUDGED_LAYERS = ['containers', 'screens', 'templates', 'providers']
-const CONTRACT = readArchitecture({
+const contract = readArchitecture({
   root: fileURLToPath(new URL('..', import.meta.url))
 })
-const JUDGED_FOLDERS = JUDGED_LAYERS.map(
-  (id) => layerById({ contract: CONTRACT, id })?.folder
+const judgedFolders = JUDGED_LAYERS.map(
+  (id) => layerById({ contract: contract, id })?.folder
 )
-if (JUDGED_FOLDERS.some((folder) => !folder)) {
+if (judgedFolders.some((folder) => !folder)) {
   throw new Error(
     `data-state: .agents/contracts/architecture.json names no ${JUDGED_LAYERS.join(', ')} layer`
   )
 }
-const SCOPE_RE = new RegExp(
-  String.raw`^(?!.*\/__tests__\/)(?<app>apps\/[^/]+)\/src\/(?:${JUDGED_FOLDERS.join('|')})\/.+\.tsx?$`,
+const scopeRe = new RegExp(
+  String.raw`^(?!.*\/__tests__\/)(?<app>apps\/[^/]+)\/src\/(?:${judgedFolders.join('|')})\/.+\.tsx?$`,
   'u'
 )
-// The renderer of a data state: it draws the state rather than handing it on.
-const RENDERER_RE = /^apps\/[^/]+\/src\/components\/ui\/AsyncBoundary\//u
-const FLAG_NAMES = new Set(['isEmpty', 'isError', 'isLoading'])
-const MAX_FLAGS = 1
-const DATA_STATE_TYPE = 'DataStateType'
-const APP_FOLDERS = JUDGED_FOLDERS.map((folder) => `src/${folder}`)
-const CONTRACTS_FOLDER = 'packages/ui-contracts/src'
-const SOURCE_RE = /\.tsx?$/u
-const JSX_RE = /\.tsx$/u
-const TESTS_FOLDER = '__tests__'
-const MISSING_DIRECTORY = 'ENOENT'
-
-// The utility types that keep a type's keys, and those that filter them.
-const KEY_PRESERVING = new Set([
-  'NonNullable',
-  'Partial',
-  'Readonly',
-  'Required'
-])
-const KEY_FILTERS = Object.freeze({ Omit: false, Pick: true })
-
-const FUNCTION_TYPES = new Set([
-  'ArrowFunctionExpression',
-  'FunctionDeclaration',
-  'FunctionExpression'
-])
+const appFolders = judgedFolders.map((folder) => `src/${folder}`)
 
 export const dataStateAppOf = ({ path }) =>
-  SCOPE_RE.exec(path)?.groups?.app ?? null
+  scopeRe.exec(path)?.groups?.app ?? null
 
 export const isRendererFile = ({ path }) => RENDERER_RE.test(path)
 
@@ -96,7 +80,7 @@ export const isRendererFile = ({ path }) => RENDERER_RE.test(path)
 // Walking an AST
 // ---------------------------------------------------------------------------
 
-const childrenOf = (node) =>
+const childrenOf = ({ node }) =>
   Object.entries(node).flatMap(([key, value]) => {
     if (key === 'parent') return []
     if (Array.isArray(value)) {
@@ -106,13 +90,13 @@ const childrenOf = (node) =>
   })
 
 // Every node under `root`, `root` included.
-const nodesUnder = (root) => {
+const nodesUnder = ({ root }) => {
   const nodes = []
-  const visit = (node) => {
+  const visit = ({ node }) => {
     nodes.push(node)
-    childrenOf(node).forEach(visit)
+    childrenOf({ node }).forEach((node) => visit({ node }))
   }
-  visit(root)
+  visit({ node: root })
   return nodes
 }
 
@@ -120,46 +104,47 @@ const nodesUnder = (root) => {
 // Types, as the members typed DataStateType and the named types they build on
 // ---------------------------------------------------------------------------
 
-const ACCEPT_ALL = () => true
+const acceptAll = () => true
 
-const keyNameOf = (key) => {
+const keyNameOf = ({ key }) => {
   if (key?.type === 'Identifier') return key.name
   return typeof key?.value === 'string' ? key.value : null
 }
 
-const isDataStateType = (type) => {
+const isDataStateType = ({ type }) => {
   if (type?.type === 'TSTypeReference') {
     return (
       type.typeName.type === 'Identifier' &&
       type.typeName.name === DATA_STATE_TYPE
     )
   }
-  return type?.type === 'TSUnionType' && type.types.some(isDataStateType)
+  return (
+    type?.type === 'TSUnionType' &&
+    type.types.some((type) => isDataStateType({ type }))
+  )
 }
 
-const dataStateMembersOf = (members) =>
+const dataStateMembersOf = ({ members }) =>
   new Set(
     members
       .filter(
         (member) =>
           member.type === 'TSPropertySignature' &&
-          isDataStateType(member.typeAnnotation?.typeAnnotation)
+          isDataStateType({ type: member.typeAnnotation?.typeAnnotation })
       )
-      .map((member) => keyNameOf(member.key))
+      .map((member) => keyNameOf({ key: member.key }))
       .filter(Boolean)
   )
 
 // The string keys of a key type: `'a' | 'b'`.
-const literalKeysOf = (type) => {
+const literalKeysOf = ({ type }) => {
   if (type?.type === 'TSUnionType')
-    return type.types.flatMap(literalKeysOf)
+    return type.types.flatMap((type) => literalKeysOf({ type }))
   const value = type?.type === 'TSLiteralType' ? type.literal.value : null
   return typeof value === 'string' ? [value] : []
 }
 
-const EMPTY = Object.freeze({ bases: [], members: new Set() })
-
-const merged = (descriptions) => ({
+const merged = ({ descriptions }) => ({
   bases: descriptions.flatMap((description) => description.bases),
   members: new Set(
     descriptions.flatMap((description) => [...description.members])
@@ -169,35 +154,42 @@ const merged = (descriptions) => ({
 const filtered = ({ accepts, description }) => ({
   bases: description.bases.map((base) => ({
     ...base,
-    accepts: (name) => accepts(name) && base.accepts(name)
+    accepts: ({ name }) => accepts({ name }) && base.accepts({ name })
   })),
-  members: new Set([...description.members].filter(accepts))
+  members: new Set(
+    [...description.members].filter((name) => accepts({ name }))
+  )
 })
 
 const describeReference = ({ name, params }) => {
   if (name in KEY_FILTERS) {
-    const keys = new Set(literalKeysOf(params[1]))
+    const keys = new Set(literalKeysOf({ type: params[1] }))
     const keeps = KEY_FILTERS[name]
     return filtered({
-      accepts: (member) => keys.has(member) === keeps,
-      description: describeType(params[0])
+      accepts: ({ name: member }) => keys.has(member) === keeps,
+      description: describeType({ type: params[0] })
     })
   }
-  if (KEY_PRESERVING.has(name)) return describeType(params[0])
-  return { bases: [{ accepts: ACCEPT_ALL, name }], members: new Set() }
+  if (KEY_PRESERVING.has(name)) return describeType({ type: params[0] })
+  return { bases: [{ accepts: acceptAll, name }], members: new Set() }
 }
 
 // A type as `{ members, bases }`: the members it declares a DataStateType
 // for, and the named types it builds on, each with the keys it keeps.
-const describeType = (type) => {
+const describeType = ({ type }) => {
   if (type?.type === 'TSTypeLiteral') {
-    return { bases: [], members: dataStateMembersOf(type.members) }
+    return {
+      bases: [],
+      members: dataStateMembersOf({ members: type.members })
+    }
   }
   if (
     type?.type === 'TSIntersectionType' ||
     type?.type === 'TSUnionType'
   ) {
-    return merged(type.types.map(describeType))
+    return merged({
+      descriptions: type.types.map((type) => describeType({ type }))
+    })
   }
   if (
     type?.type === 'TSTypeReference' &&
@@ -211,18 +203,23 @@ const describeType = (type) => {
   return EMPTY
 }
 
-const describeInterface = (declaration) =>
-  merged([
-    { bases: [], members: dataStateMembersOf(declaration.body.body) },
-    ...(declaration.extends ?? [])
-      .filter((heritage) => heritage.expression.type === 'Identifier')
-      .map((heritage) =>
-        describeReference({
-          name: heritage.expression.name,
-          params: heritage.typeArguments?.params ?? []
-        })
-      )
-  ])
+const describeInterface = ({ declaration }) =>
+  merged({
+    descriptions: [
+      {
+        bases: [],
+        members: dataStateMembersOf({ members: declaration.body.body })
+      },
+      ...(declaration.extends ?? [])
+        .filter((heritage) => heritage.expression.type === 'Identifier')
+        .map((heritage) =>
+          describeReference({
+            name: heritage.expression.name,
+            params: heritage.typeArguments?.params ?? []
+          })
+        )
+    ]
+  })
 
 // The interfaces and type aliases a program declares at its top level, by
 // name. A name declared twice keeps both.
@@ -233,45 +230,44 @@ export const declarationsOf = ({ program }) => {
       ...(declarations.get(name) ?? []),
       description
     ])
-  for (const statement of program.body) {
+  program.body.forEach((statement) => {
     const declaration =
       statement.type === 'ExportNamedDeclaration'
         ? statement.declaration
         : statement
     if (declaration?.type === 'TSInterfaceDeclaration') {
       add({
-        description: describeInterface(declaration),
+        description: describeInterface({ declaration }),
         name: declaration.id.name
       })
     }
     if (declaration?.type === 'TSTypeAliasDeclaration') {
       add({
-        description: describeType(declaration.typeAnnotation),
+        description: describeType({ type: declaration.typeAnnotation }),
         name: declaration.id.name
       })
     }
-  }
+  })
   return declarations
 }
 
 // The members typed DataStateType a description declares, through the named
 // types it builds on.
 const resolveMembers = ({ description, lookup, seen = new Set() }) => {
-  const members = new Set(description.members)
-  for (const base of description.bases) {
-    if (seen.has(base.name)) continue
-    const next = new Set(seen).add(base.name)
-    for (const declared of lookup(base.name)) {
-      for (const member of resolveMembers({
-        description: declared,
-        lookup,
-        seen: next
-      })) {
-        if (base.accepts(member)) members.add(member)
-      }
-    }
-  }
-  return members
+  const inherited = description.bases
+    .filter((base) => !seen.has(base.name))
+    .flatMap((base) =>
+      lookup({ name: base.name })
+        .flatMap((declared) => [
+          ...resolveMembers({
+            description: declared,
+            lookup,
+            seen: new Set(seen).add(base.name)
+          })
+        ])
+        .filter((name) => base.accepts({ name }))
+    )
+  return new Set([...description.members, ...inherited])
 }
 
 // ---------------------------------------------------------------------------
@@ -281,7 +277,7 @@ const resolveMembers = ({ description, lookup, seen = new Set() }) => {
 // Every source file under `dir`, tests aside; none when it does not exist.
 // Any read error but a missing folder throws, so a broken read never passes
 // every component silently.
-const sourcesUnder = (dir) => {
+const sourcesUnder = ({ dir }) => {
   try {
     return readdirSync(dir, { recursive: true, withFileTypes: true })
       .filter(
@@ -299,7 +295,7 @@ const sourcesUnder = (dir) => {
   }
 }
 
-const parseFile = (file) =>
+const parseFile = ({ file }) =>
   tseslint.parser.parseForESLint(readFileSync(file, 'utf8'), {
     ecmaFeatures: { jsx: JSX_RE.test(file) },
     filePath: file
@@ -309,22 +305,22 @@ const parseFile = (file) =>
 // contracts package, which reads each app once.
 export const createDeclarationReader = ({ root }) => {
   const cache = new Map()
-  return (app) => {
+  return ({ app }) => {
     if (!cache.has(app)) {
       const index = new Map()
       const files = [
-        ...APP_FOLDERS.flatMap((folder) =>
-          sourcesUnder(join(root, app, folder))
+        ...appFolders.flatMap((folder) =>
+          sourcesUnder({ dir: join(root, app, folder) })
         ),
-        ...sourcesUnder(join(root, CONTRACTS_FOLDER))
+        ...sourcesUnder({ dir: join(root, CONTRACTS_FOLDER) })
       ]
-      for (const file of files) {
-        for (const [name, found] of declarationsOf({
-          program: parseFile(file)
-        })) {
+      files
+        .flatMap((file) => [
+          ...declarationsOf({ program: parseFile({ file }) })
+        ])
+        .forEach(([name, found]) =>
           index.set(name, [...(index.get(name) ?? []), ...found])
-        }
-      }
+        )
       cache.set(app, index)
     }
     return cache.get(app)
@@ -337,7 +333,7 @@ export const createDeclarationReader = ({ root }) => {
 
 // Each interface body and object type that declares more than one flag.
 const collectFlagViolations = ({ program }) =>
-  nodesUnder(program)
+  nodesUnder({ root: program })
     .filter(
       (node) =>
         node.type === 'TSInterfaceBody' || node.type === 'TSTypeLiteral'
@@ -345,7 +341,7 @@ const collectFlagViolations = ({ program }) =>
     .map((node) => ({
       flags: (node.type === 'TSInterfaceBody' ? node.body : node.members)
         .filter((member) => member.type === 'TSPropertySignature')
-        .map((member) => keyNameOf(member.key))
+        .map((member) => keyNameOf({ key: member.key }))
         .filter((name) => FLAG_NAMES.has(name)),
       node
     }))
@@ -359,14 +355,14 @@ const collectFlagViolations = ({ program }) =>
 const isAttributeValue = ({ attribute, matches }) =>
   attribute.type === 'JSXAttribute' &&
   attribute.value?.type === 'JSXExpressionContainer' &&
-  matches(attribute.value.expression)
+  matches({ value: attribute.value.expression })
 
 // Whether the body hands the local `name` to an element: `state={name}`.
 const handsName = ({ body, name }) =>
-  nodesUnder(body).some((attribute) =>
+  nodesUnder({ root: body }).some((attribute) =>
     isAttributeValue({
       attribute,
-      matches: (value) =>
+      matches: ({ value }) =>
         value.type === 'Identifier' && value.name === name
     })
   )
@@ -374,14 +370,14 @@ const handsName = ({ body, name }) =>
 // Whether the body hands `member` of the object `name` to an element:
 // `state={props.state}`, or the whole object spread onto one.
 const handsMember = ({ body, member, name }) =>
-  nodesUnder(body).some(
+  nodesUnder({ root: body }).some(
     (attribute) =>
       (attribute.type === 'JSXSpreadAttribute' &&
         attribute.argument.type === 'Identifier' &&
         attribute.argument.name === name) ||
       isAttributeValue({
         attribute,
-        matches: (value) =>
+        matches: ({ value }) =>
           value.type === 'MemberExpression' &&
           !value.computed &&
           value.object.type === 'Identifier' &&
@@ -403,7 +399,7 @@ const handingOf = ({ body, member, param }) => {
     (entry) =>
       entry.type === 'Property' &&
       !entry.computed &&
-      keyNameOf(entry.key) === member
+      keyNameOf({ key: entry.key }) === member
   )
   if (property) {
     const value =
@@ -428,13 +424,13 @@ const handingOf = ({ body, member, param }) => {
   }
 }
 
-const rendersJsx = (body) =>
-  nodesUnder(body).some(
+const rendersJsx = ({ body }) =>
+  nodesUnder({ root: body }).some(
     (node) => node.type === 'JSXElement' || node.type === 'JSXFragment'
   )
 
 // The first parameter of a function, through its default, when it is typed.
-const typedParamOf = (fn) => {
+const typedParamOf = ({ fn }) => {
   const [first] = fn.params
   const param = first?.type === 'AssignmentPattern' ? first.left : first
   const annotation = param?.typeAnnotation?.typeAnnotation
@@ -446,15 +442,16 @@ const typedParamOf = (fn) => {
 
 // Each prop typed DataStateType that a component never hands to an element.
 const collectDroppedStates = ({ lookup, program }) =>
-  nodesUnder(program)
+  nodesUnder({ root: program })
     .filter(
-      (node) => FUNCTION_TYPES.has(node.type) && rendersJsx(node.body)
+      (node) =>
+        FUNCTION_TYPES.has(node.type) && rendersJsx({ body: node.body })
     )
     .flatMap((fn) => {
-      const typed = typedParamOf(fn)
+      const typed = typedParamOf({ fn })
       if (!typed) return []
       const members = resolveMembers({
-        description: describeType(typed.annotation),
+        description: describeType({ type: typed.annotation }),
         lookup
       })
       return [...members].flatMap((member) => {
@@ -473,7 +470,7 @@ const collectDroppedStates = ({ lookup, program }) =>
 // the file's own declarations come first, as they shadow any import.
 export const collectDataStateViolations = ({ index, path, program }) => {
   const local = declarationsOf({ program })
-  const lookup = (name) => local.get(name) ?? index.get(name) ?? []
+  const lookup = ({ name }) => local.get(name) ?? index.get(name) ?? []
   return [
     ...collectFlagViolations({ program }),
     ...(isRendererFile({ path })

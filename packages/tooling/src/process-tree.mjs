@@ -10,16 +10,16 @@
 // ---------------------------------------------------------------------------
 
 import { execFile, execFileSync } from 'node:child_process'
+import {
+  KILLER_TIMEOUT_MS,
+  NO_SIGNAL,
+  PERMISSION_DENIED,
+  PROCESS_TREE_KILLER,
+  WINDOWS_PLATFORM
+} from './process-tree.constant.mjs'
 
-const WINDOWS_PLATFORM = 'win32'
-const IS_WINDOWS = process.platform === WINDOWS_PLATFORM
-const PROCESS_TREE_KILLER = 'taskkill'
-const NO_SIGNAL = 0
-const PERMISSION_DENIED = 'EPERM'
-const KILLER_TIMEOUT_MS = 5000
-
-/** Spread into `spawn` options for a child whose tree may need ending. */
-export const TREE_SPAWN_OPTIONS = Object.freeze({ detached: !IS_WINDOWS })
+// The spawn options whose children this module can end as a tree.
+export { TREE_SPAWN_OPTIONS } from './process-tree.constant.mjs'
 
 // Signal 0 tests whether a process exists without signalling it.
 const isRunning = ({ pid }) => {
@@ -40,13 +40,19 @@ const isRunning = ({ pid }) => {
  * With `wait`, the call returns once Windows' taskkill has, and the tree has
  * ended; without it, taskkill runs in the background. Either way taskkill is
  * stopped after 5 s. An `exit` handler completes only synchronous work.
+ * `platform` is injected by tests.
  *
  * Returns false only when the tree could not be signalled and the child is
  * still running; a child that never started, or already ended, returns true.
  */
-export const signalProcessTree = ({ child, signal, wait = false }) => {
+export const signalProcessTree = ({
+  child,
+  platform = process.platform,
+  signal,
+  wait = false
+}) => {
   if (child.pid === undefined) return true
-  if (IS_WINDOWS) {
+  if (platform === WINDOWS_PLATFORM) {
     const args = ['/pid', String(child.pid), '/T', '/F']
     if (!wait) {
       execFile(

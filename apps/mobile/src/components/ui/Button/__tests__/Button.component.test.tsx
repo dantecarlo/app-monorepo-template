@@ -1,4 +1,4 @@
-import { LanguageEnum, resources } from '@app/i18n'
+import { LANGUAGE, RESOURCES } from '@app/i18n'
 import { describe, expect, test } from 'vitest'
 
 import { Button } from '@/components/ui/Button/Button.component'
@@ -12,13 +12,13 @@ describe('Button', () => {
 
   test('labels its busy indicator in the active language', () => {
     renderWithI18n({
-      language: LanguageEnum.ES,
+      language: LANGUAGE.ES,
       ui: <Button isLoading>Save</Button>
     })
 
     expect(
       screen.getByLabelText(
-        resources[LanguageEnum.ES].translation.common.loading
+        RESOURCES[LANGUAGE.ES].translation.common.loading
       )
     ).toBeTruthy()
   })

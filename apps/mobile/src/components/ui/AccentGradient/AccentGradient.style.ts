@@ -1,8 +1,8 @@
-import { colors } from '@app/tokens'
+import { COLORS } from '@app/tokens'
 
 // The accent gradient, from the light accent to the accent, as on web's
 // bg-accent-gradient.
 export const ACCENT_GRADIENT_COLORS = [
-  colors.accentLight,
-  colors.accent
+  COLORS.accentLight,
+  COLORS.accent
 ] as const

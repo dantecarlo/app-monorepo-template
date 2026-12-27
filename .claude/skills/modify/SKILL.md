@@ -52,27 +52,25 @@ Is this component a thin wrapper around a single library/primitive component?
 
 ### A — Adding a Prop
 
-1. Add to `{Name}.type.ts` interface (required props before optional)
+1. Add to `{Name}.type.ts` interface, in its alphabetical place
 2. Add to destructuring in the component or hook
 3. Pass to JSX or logic
 4. Update test: add a test case exercising the new prop
 5. Update snapshot: `pnpm test -- --update-snapshots {Name}`
 
 ```typescript
-// Before: {Name}.type.ts
+// apps/{app}/src/{path}/{Name}.type.ts
 export interface I{Name} {
+  // The new prop, in its alphabetical place
+  disabled?: boolean
   label: string
-}
-
-// After: new optional prop added
-export interface I{Name} {
-  label: string
-  disabled?: boolean  // optional props after required
 }
 ```
 
+The first line of each code block is its file's path, and stays out of the file.
+
 Rules:
-- Required props first, optional after
+- Props in alphabetical order, required and optional together (`perfectionist/sort-interfaces`)
 - Never `any` for new prop types
 - Never a type of a UI kit or a primitive (`VariantProps`, `FallbackProps`, `StatusBarStyle`): a
   variant prop takes the block's own union (Type C), and a wrapped primitive's prop takes the
@@ -94,24 +92,47 @@ Rules:
 3. Keep the component file as pure render — no logic in the component body
 4. Add test for the new logic path
 
-```typescript
-// ❌ Logic in component
+```text
+// ❌ Logic in the component
 export const {Name} = ({ items }: I{Name}) => {
   const sorted = items.sort(...) // ← logic here
-  return <div>{sorted.map(...)}</div>
+  return <ul>{sorted.map(...)}</ul>
 }
+```
 
-// ✅ Logic in hook
+The logic goes into the hook, and the component renders what the hook returns:
+
+```typescript
+// apps/{app}/src/{path}/use{Name}.hook.ts
+import { useMemo } from 'react'
+
+import type { IUse{Name} } from '@/{path}/use{Name}.type'
+
 export const use{Name} = ({ items }: IUse{Name}) => {
   const sorted = useMemo(
     () => [...items].sort((a, b) => a.label.localeCompare(b.label)),
     [items]
   )
+
   return { sorted }
 }
+```
+
+```tsx
+// apps/web/src/{path}/{Name}.component.tsx
+import type { I{Name} } from '@/{path}/{Name}.type'
+import { use{Name} } from '@/{path}/use{Name}.hook'
+
 export const {Name} = ({ items }: I{Name}) => {
   const { sorted } = use{Name}({ items })
-  return <div>{sorted.map(...)}</div>
+
+  return (
+    <ul>
+      {sorted.map(({ id, label }) => (
+        <li key={id}>{label}</li>
+      ))}
+    </ul>
+  )
 }
 ```
 
@@ -123,15 +144,15 @@ export const {Name} = ({ items }: I{Name}) => {
 2. Use conditional class application in the component
 
 ```typescript
-// {Name}.style.ts
+// apps/web/src/{path}/{Name}.style.ts
 export const {NAME} = {
   CONTAINER: 'flex items-center gap-2',
-  CONTAINER_COMPACT: 'flex items-center gap-1 py-1'  // new variant
+  // The new variant
+  CONTAINER_COMPACT: 'flex items-center gap-1 py-1'
 } as const
-
-// {Name}.component.tsx
-<div className={compact ? {NAME}.CONTAINER_COMPACT : {NAME}.CONTAINER}>
 ```
+
+The component picks it: `className={compact ? {NAME}.CONTAINER_COMPACT : {NAME}.CONTAINER}`.
 
 Rules:
 - Keys describe purpose — never CSS values
@@ -151,10 +172,10 @@ Rules:
 <!-- endregion design-tokens -->
 
 - On web, a variant of a `tv` config is also a union of the block. A new option is added to the
-  config and to its tuple in `{Name}.constant.ts`; a new variant gets its tuple, its union and its
-  prop in `{Name}.type.ts`, typed by the union, never by the kit's `VariantProps`. The block's
-  `__tests__/{Name}.constant.test.ts` compares them with `VariantUnionsType` of
-  `@/components/ui/variants.helper` and fails until the config, the tuple and the union agree (see
+  config and to its tuple in `{Name}.constant.ts`; a new variant gets its tuple there, and its
+  union and its prop in `{Name}.type.ts`, typed by the union, never by the kit's `VariantProps`.
+  The block's `__tests__/{Name}.constant.test.ts` compares them with `VariantUnionsType` of
+  `@/components/ui/variants.type` and fails until the config, the tuple and the union agree (see
   the `component` skill, Step 2).
 
 ---
@@ -166,13 +187,17 @@ Only add when the component:
 - Needs imperative access (`focus()`, `scrollIntoView()`)
 - Is passed to a library's `component` or `as` prop
 
-```typescript
+```tsx
+// apps/web/src/{path}/{Name}.component.tsx
 import { forwardRef } from 'react'
-import type { I{Name} } from './{Name}.type'
+
+import type { I{Name} } from '@/{path}/{Name}.type'
 
 export const {Name} = forwardRef<HTMLButtonElement, I{Name}>(
   ({ label }, ref) => (
-    <button ref={ref}>{label}</button>
+    <button ref={ref} type="button">
+      {label}
+    </button>
   )
 )
 {Name}.displayName = '{Name}'
@@ -188,7 +213,7 @@ When a component has 4+ behavior-changing boolean props, refactor into
 explicit variants. Trigger: adding a 4th behavior-changing boolean — stop
 and refactor instead.
 
-```typescript
+```text
 // ❌ Boolean accumulation
 interface I{Name} {
   isCompact?: boolean

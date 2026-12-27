@@ -14,8 +14,8 @@ import { test } from 'node:test'
 
 import {
   codexCalls,
-  OPENCODE_TOOLS,
   openCodeCalls,
+  openCodeTools,
   strongest
 } from './runtime-calls.mjs'
 import { CODEX, OPENCODE, RECORDED_CWD } from './runtime.fixtures.mjs'
@@ -46,11 +46,11 @@ test('a Codex apply_patch is a Write of each file it names, keeping the session,
   )
 })
 
-for (const [name, toolInput] of [
+;[
   ['a patch with no header', { command: 'echo hello' }],
   ['a patch that is no text', { command: 3 }],
   ['no patch at all', undefined]
-]) {
+].forEach(([name, toolInput]) => {
   test(`a Codex apply_patch with ${name} is one Write with an empty path, which the write guard refuses to read`, () => {
     assert.deepEqual(
       codexCalls({
@@ -59,7 +59,7 @@ for (const [name, toolInput] of [
       [{ tool_input: { file_path: '' }, tool_name: 'Write' }]
     )
   })
-}
+})
 
 test('an OpenCode shell call is a Bash call run in its workdir, resolved against the session folder', () => {
   const cwd = resolve('/checkout')
@@ -128,7 +128,7 @@ test('an OpenCode tool that writes nothing the guards read is no call', () => {
     openCodeCalls({ cwd: '/c', event: { input: {}, tool: 'read' } }),
     []
   )
-  assert.deepEqual([...OPENCODE_TOOLS].sort(), [
+  assert.deepEqual([...openCodeTools].sort(), [
     'edit',
     'patch',
     'shell',

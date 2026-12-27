@@ -20,20 +20,20 @@ const RULE = 'no-dynamic-inner-html'
 const FILENAME = 'apps/web/src/components/Note/Note.component.tsx'
 const REFUSED = [{ messageId: 'dynamicInnerHtml' }]
 
-const html = (value) => `<div dangerouslySetInnerHTML={{ __html: ${value} }} />`
+const html = ({ value }) => `<div dangerouslySetInnerHTML={{ __html: ${value} }} />`
 
 const component = ({ body = [], imports = [], params = '', value }) =>
   [
     ...imports,
     `export const Note = (${params}) => {`,
     ...body,
-    `  return ${html(value)}`,
+    `  return ${html({ value })}`,
     '}'
   ].join('\n')
 
-const valid = (name, code) => ({ code, filename: FILENAME, name })
+const valid = ({ name, code }) => ({ code, filename: FILENAME, name })
 
-const invalid = (name, code) => ({
+const invalid = ({ name, code }) => ({
   code,
   errors: REFUSED,
   filename: FILENAME,
@@ -42,8 +42,8 @@ const invalid = (name, code) => ({
 
 const VALID = [
   valid(
-    "the root layout's pre-paint scripts pass on their own shape",
-    [
+    { name: "the root layout's pre-paint scripts pass on their own shape",
+    code: [
       "import { NO_FLASH_LOCALE_SCRIPT } from '@/i18n/noFlashLocale.constant'",
       "import { NO_FLASH_THEME_SCRIPT } from '@/lib/theme/noFlashTheme.constant'",
       'export const Head = () => (',
@@ -52,19 +52,19 @@ const VALID = [
       '    <script dangerouslySetInnerHTML={{ __html: NO_FLASH_LOCALE_SCRIPT }} />',
       '  </head>',
       ')'
-    ].join('\n')
+    ].join('\n') }
   ),
-  valid('a string literal passes', component({ value: "'<b>Note</b>'" })),
+  valid({ name: 'a string literal passes', code: component({ value: "'<b>Note</b>'" }) }),
   valid(
-    'a template literal of an imported constant passes',
-    component({
+    { name: 'a template literal of an imported constant passes',
+    code: component({
       imports: ["import { APP_NAME } from '@app/i18n'"],
       value: '`<b>${APP_NAME}</b>`'
-    })
+    }) }
   ),
   valid(
-    'a local const built from literals, constants, join and JSON.stringify passes',
-    [
+    { name: 'a local const built from literals, constants, join and JSON.stringify passes',
+    code: [
       "import { SUPPORTED_LANGUAGES } from '@app/i18n'",
       'const SCRIPT = [',
       "  '(function(){',",
@@ -72,159 +72,159 @@ const VALID = [
       "  '})();'",
       "].join('')",
       `export const Head = () => <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />`
-    ].join('\n')
+    ].join('\n') }
   ),
   valid(
-    'an enum member, imported or local, passes',
-    [
+    { name: 'an enum member, imported or local, passes',
+    code: [
       "import { ThemeEnum } from '@app/tokens'",
       "enum MarkEnum { BOLD = '<b>' }",
-      `export const Note = () => ${html('`${MarkEnum.BOLD}${ThemeEnum.LIGHT}`')}`
-    ].join('\n')
+      `export const Note = () => ${html({ value: '`${MarkEnum.BOLD}${ThemeEnum.LIGHT}`' })}`
+    ].join('\n') }
   ),
   valid(
-    'a concatenation of constants passes',
-    component({
+    { name: 'a concatenation of constants passes',
+    code: component({
       imports: ["import { NOTE_TITLE } from '@/components/Note/Note.constant'"],
       value: "'<b>' + NOTE_TITLE + '</b>'"
-    })
+    }) }
   ),
   valid(
-    'a member of a local as-const object passes',
-    component({
+    { name: 'a member of a local as-const object passes',
+    code: component({
       body: ["  const COPY = { bold: '<b>Note</b>' } as const"],
       value: 'COPY.bold'
-    })
+    }) }
   ),
   valid(
-    'a namespace import read by an ALL_CAPS name passes',
-    component({
+    { name: 'a namespace import read by an ALL_CAPS name passes',
+    code: component({
       imports: ["import * as NOTE from '@/components/Note/Note.constant'"],
       value: 'NOTE.NOTE_TITLE'
-    })
+    }) }
   ),
   valid(
-    'a choice between two constants passes, whatever chooses',
-    component({
+    { name: 'a choice between two constants passes, whatever chooses',
+    code: component({
       imports: [
         "import { DARK_NOTE, LIGHT_NOTE } from '@/components/Note/Note.constant'"
       ],
       params: '{ isDark }: { isDark: boolean }',
       value: 'isDark ? DARK_NOTE : LIGHT_NOTE'
-    })
+    }) }
   ),
   valid(
-    'the props of createElement with a constant __html pass',
-    [
+    { name: 'the props of createElement with a constant __html pass',
+    code: [
       "import { createElement } from 'react'",
       "export const note = createElement('div', { dangerouslySetInnerHTML: { __html: '<b>Note</b>' } })"
-    ].join('\n')
+    ].join('\n') }
   ),
   valid(
-    'a type, a read and a destructuring of the prop are not judged',
-    [
+    { name: 'a type, a read and a destructuring of the prop are not judged',
+    code: [
       'interface INoteProps { dangerouslySetInnerHTML?: { __html: string } }',
       'export const read = (props: INoteProps) => props.dangerouslySetInnerHTML',
       'export const take = ({ dangerouslySetInnerHTML }: INoteProps) => dangerouslySetInnerHTML'
-    ].join('\n')
+    ].join('\n') }
   )
 ]
 
 const INVALID = [
   invalid(
-    'a prop is refused',
-    component({ params: '{ bio }: { bio: string }', value: 'bio' })
+    { name: 'a prop is refused',
+    code: component({ params: '{ bio }: { bio: string }', value: 'bio' }) }
   ),
   invalid(
-    'a member of the props is refused',
-    component({ params: 'props: { bio: string }', value: 'props.bio' })
+    { name: 'a member of the props is refused',
+    code: component({ params: 'props: { bio: string }', value: 'props.bio' }) }
   ),
   invalid(
-    'a value a hook returns is refused',
-    component({ body: ['  const bio = useBio()'], value: 'bio' })
+    { name: 'a value a hook returns is refused',
+    code: component({ body: ['  const bio = useBio()'], value: 'bio' }) }
   ),
   invalid(
-    'a sanitized value is refused: a call is no constant',
-    component({ params: '{ bio }: { bio: string }', value: 'sanitize(bio)' })
+    { name: 'a sanitized value is refused: a call is no constant',
+    code: component({ params: '{ bio }: { bio: string }', value: 'sanitize(bio)' }) }
   ),
   invalid(
-    'a template literal with a dynamic part is refused',
-    component({ params: '{ name }: { name: string }', value: '`<b>${name}</b>`' })
+    { name: 'a template literal with a dynamic part is refused',
+    code: component({ params: '{ name }: { name: string }', value: '`<b>${name}</b>`' }) }
   ),
   invalid(
-    'an ALL_CAPS local const built from a prop is refused',
-    component({
+    { name: 'an ALL_CAPS local const built from a prop is refused',
+    code: component({
       body: ['  const BIO = props.bio'],
       params: 'props: { bio: string }',
       value: 'BIO'
-    })
+    }) }
   ),
   invalid(
-    'an ALL_CAPS parameter is refused',
-    component({ params: '{ BIO }: { BIO: string }', value: 'BIO' })
+    { name: 'an ALL_CAPS parameter is refused',
+    code: component({ params: '{ BIO }: { BIO: string }', value: 'BIO' }) }
   ),
   invalid(
-    'a let is refused, even of a literal',
-    component({ body: ["  let NOTE = '<b>Note</b>'"], value: 'NOTE' })
+    { name: 'a let is refused, even of a literal',
+    code: component({ body: ["  let NOTE = '<b>Note</b>'"], value: 'NOTE' }) }
   ),
   invalid(
-    'an imported binding not named as a constant is refused',
-    component({
+    { name: 'an imported binding not named as a constant is refused',
+    code: component({
       imports: ["import { noteHtml } from '@/components/Note/Note.constant'"],
       value: 'noteHtml'
-    })
+    }) }
   ),
   invalid(
-    'a local array that can be mutated is refused',
-    component({
+    { name: 'a local array that can be mutated is refused',
+    code: component({
       body: ["  const PARTS = ['<b>']", '  PARTS.push(name)'],
       params: '{ name }: { name: string }',
       value: "PARTS.join('')"
-    })
+    }) }
   ),
   invalid(
-    'a global is refused',
-    component({ value: 'window.location.hash' })
+    { name: 'a global is refused',
+    code: component({ value: 'window.location.hash' }) }
   ),
   invalid(
-    'a member read by a dynamic key is refused',
-    component({
+    { name: 'a member read by a dynamic key is refused',
+    code: component({
       body: ["  const COPY = { bold: '<b>Note</b>' } as const"],
       params: '{ key }: { key: "bold" }',
       value: 'COPY[key]'
-    })
+    }) }
   ),
   invalid(
-    'JSON.stringify of a prop is refused',
-    component({ params: '{ bio }: { bio: string }', value: 'JSON.stringify(bio)' })
+    { name: 'JSON.stringify of a prop is refused',
+    code: component({ params: '{ bio }: { bio: string }', value: 'JSON.stringify(bio)' }) }
   ),
   invalid(
-    'an object spread into the attribute value is refused',
-    [
+    { name: 'an object spread into the attribute value is refused',
+    code: [
       'export const Note = ({ inner }: { inner: { __html: string } }) => (',
       "  <div dangerouslySetInnerHTML={{ ...inner, __html: '<b>Note</b>' }} />",
       ')'
-    ].join('\n')
+    ].join('\n') }
   ),
   invalid(
-    'an object passed as a value is refused',
-    [
+    { name: 'an object passed as a value is refused',
+    code: [
       'export const Note = ({ inner }: { inner: { __html: string } }) => (',
       '  <div dangerouslySetInnerHTML={inner} />',
       ')'
-    ].join('\n')
+    ].join('\n') }
   ),
   invalid(
-    'an attribute with no value is refused',
-    'export const Note = () => <div dangerouslySetInnerHTML />'
+    { name: 'an attribute with no value is refused',
+    code: 'export const Note = () => <div dangerouslySetInnerHTML />' }
   ),
   invalid(
-    'the props of createElement with a dynamic __html are refused',
-    [
+    { name: 'the props of createElement with a dynamic __html are refused',
+    code: [
       "import { createElement } from 'react'",
       'export const note = (bio: string) =>',
       "  createElement('div', { dangerouslySetInnerHTML: { __html: bio } })"
-    ].join('\n')
+    ].join('\n') }
   )
 ]
 

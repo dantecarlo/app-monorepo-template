@@ -9,7 +9,7 @@ import { useToggleKnob } from '@/components/ui/Toggle/useToggleKnob.hook'
 import { renderHook } from '@/test/test.helper'
 
 const renderKnob = () =>
-  renderHook(({ value }: { value: boolean }) => useToggleKnob(value), {
+  renderHook(({ value }: { value: boolean }) => useToggleKnob({ value }), {
     initialProps: { value: false }
   })
 

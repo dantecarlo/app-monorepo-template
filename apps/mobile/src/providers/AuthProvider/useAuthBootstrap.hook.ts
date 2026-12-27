@@ -6,21 +6,27 @@ import { useAuthStore } from '@/stores/auth.store'
 export const useAuthBootstrap = ({
   gateway
 }: IUseAuthBootstrapParams): void => {
-  const setSession = useAuthStore((s) => s.setSession)
-  const setStatus = useAuthStore((s) => s.setStatus)
+  const setSession = useAuthStore({
+    select: ({ state }) => state.setSession
+  })
+  const setStatus = useAuthStore({
+    select: ({ state }) => state.setStatus
+  })
 
   useEffect(() => {
-    setStatus('loading')
+    setStatus({ status: 'loading' })
 
     void gateway.getSession().then((session) => {
-      setSession(session)
-      setStatus(session ? 'authenticated' : 'unauthenticated')
+      setSession({ session })
+      setStatus({ status: session ? 'authenticated' : 'unauthenticated' })
     })
 
     const sub = gateway.onAuthStateChange({
       onChange: ({ session }) => {
-        setSession(session)
-        setStatus(session ? 'authenticated' : 'unauthenticated')
+        setSession({ session })
+        setStatus({
+          status: session ? 'authenticated' : 'unauthenticated'
+        })
       }
     })
 

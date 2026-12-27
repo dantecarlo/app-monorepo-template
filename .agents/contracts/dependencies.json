@@ -72,7 +72,7 @@
       "category": "infra",
       "owner": "web-next",
       "seam": ["apps/web/src/lib/cache/cachePolicy.adapter.ts"],
-      "note": "Behind applyCachePolicy of lib/cache, which a 'use cache' function calls with one of the app's CacheLifeEnum profiles and its tags; its tests mock @/lib/cache."
+      "note": "Behind applyCachePolicy of lib/cache, which a 'use cache' function calls with one of the app's CACHE_LIFE profiles and its tags; its tests mock @/lib/cache."
     },
     {
       "name": "next/navigation",

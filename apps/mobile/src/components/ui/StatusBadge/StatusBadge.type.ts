@@ -1,4 +1,8 @@
-import type { StatusBadgeToneType } from '@/components/ui/StatusBadge/StatusBadge.constant'
+export type StatusBadgeToneType =
+  | 'danger'
+  | 'neutral'
+  | 'success'
+  | 'warning'
 
 export interface IStatusBadgeProps {
   label: string

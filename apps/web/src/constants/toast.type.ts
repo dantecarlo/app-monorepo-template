@@ -8,3 +8,11 @@ export interface IToast {
   message: string
   variant: ToastVariantType
 }
+
+// The state of the toast store.
+export interface IToastState {
+  add: (payload: Omit<IToast, 'id'>) => void
+  clear: () => void
+  remove: ({ id }: { id: string }) => void
+  toasts: IToast[]
+}

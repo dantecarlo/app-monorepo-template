@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useReducer, useState } from 'react'
 
 import {
   EMPTY_VALUES,
@@ -34,16 +34,23 @@ const validate = ({
  * Returns translation KEYS for errors; the view localises them.
  */
 export const useLoginForm = (): IUseLoginFormResult => {
-  const [values, setValues] = useState<ILoginFormValues>(EMPTY_VALUES)
+  // Each change starts from the latest values, so two in one render both stay.
+  const [values, changeValues] = useReducer(
+    (prev: ILoginFormValues, change: Partial<ILoginFormValues>) => ({
+      ...prev,
+      ...change
+    }),
+    EMPTY_VALUES
+  )
   const [errors, setErrors] = useState<ILoginFormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const onEmailChange = useCallback((email: string) => {
-    setValues((prev) => ({ ...prev, email }))
+    changeValues({ email })
   }, [])
 
   const onPasswordChange = useCallback((password: string) => {
-    setValues((prev) => ({ ...prev, password }))
+    changeValues({ password })
   }, [])
 
   const onSubmit = useCallback(() => {

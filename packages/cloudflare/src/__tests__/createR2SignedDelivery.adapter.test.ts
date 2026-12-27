@@ -5,7 +5,7 @@ import { createR2SignedDelivery } from '#src/createR2SignedDelivery.adapter'
 const EXPIRES_IN_SECONDS = 600
 const PUBLIC_BASE = 'https://assets.test'
 const SIGNING_SECRET = 'r2-secret'
-const FIXED_NOW_MS = Date.parse('2026-01-01T00:00:00Z')
+const fixedNowMs = Date.parse('2026-01-01T00:00:00Z')
 const SIGNED_AT_FIXED_NOW =
   'https://assets.test/file.png?exp=1767226200&sig=09213e48b43a9f219ad8f6a86e7eb3f04b43d041ad768ec7d243f0a318de877d'
 
@@ -51,7 +51,7 @@ test('buildSignedImageUrl appends exp and sig when credentials are present', asy
 })
 
 test('buildSignedImageUrl signs the path and exp with the secret, at a fixed time', async () => {
-  vi.spyOn(Date, 'now').mockReturnValue(FIXED_NOW_MS)
+  vi.spyOn(Date, 'now').mockReturnValue(fixedNowMs)
   const delivery = createR2SignedDelivery({
     publicBaseUrl: PUBLIC_BASE,
     signingSecret: SIGNING_SECRET

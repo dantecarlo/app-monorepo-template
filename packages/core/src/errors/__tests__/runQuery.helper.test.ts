@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { AppError } from '@/errors/AppError.helper'
 import { runQuery } from '@/errors/runQuery.helper'
 import type { IQueryAnswer } from '@/errors/runQuery.type'
-import { ServiceErrorCodeEnum } from '@/errors/serviceError.type'
+import { SERVICE_ERROR_CODE } from '@/errors/serviceError.constant'
 
 const ROW = { id: 'row-1' }
 const VENDOR_ERROR = { code: '42501', message: 'permission denied' }
@@ -96,7 +96,7 @@ describe('runQuery', () => {
 
   test('throws what buildServiceError makes of a query that rejects', async () => {
     const plain = new Error('socket hang up')
-    const named = new AppError({ code: ServiceErrorCodeEnum.FORBIDDEN })
+    const named = new AppError({ code: SERVICE_ERROR_CODE.FORBIDDEN })
 
     const fromPlain = await rejectionOf({
       promise: runQuery({
@@ -114,7 +114,7 @@ describe('runQuery', () => {
     expect(fromPlain).toBeInstanceOf(AppError)
     expect(fromPlain).toMatchObject({
       cause: plain,
-      code: ServiceErrorCodeEnum.UNKNOWN
+      code: SERVICE_ERROR_CODE.UNKNOWN
     })
     expect(fromNamed).toBe(named)
   })
@@ -134,7 +134,7 @@ describe('runQuery', () => {
     expect(thrown).toBeInstanceOf(AppError)
     expect(thrown).toMatchObject({
       cause: plain,
-      code: ServiceErrorCodeEnum.UNKNOWN
+      code: SERVICE_ERROR_CODE.UNKNOWN
     })
   })
 })

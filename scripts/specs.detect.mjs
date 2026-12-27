@@ -8,44 +8,43 @@
 // openspec/templates/ carries.
 // ---------------------------------------------------------------------------
 
-export const SPEC_ROOT = 'openspec/specs/'
-export const CHANGE_ROOT = 'openspec/changes/'
-export const ARCHIVE_DIR = 'archive'
-export const SPEC_FILE = 'spec.md'
-
-const SECTION = /^## (?<title>.+?)\s*$/u
-const REQUIREMENT = /^### Requirement: (?<id>\S+) — (?<name>\S.*?)\s*$/u
-const SCENARIO = /^#### Scenario: (?<name>\S.*?)\s*$/u
-const STEP = /^- \*\*(?<keyword>GIVEN|WHEN|THEN|AND)\*\* \S/u
-const TEST_LINE = /^- \*\*Test:\*\* (?<value>.*?)\s*$/u
-const TEST_REFERENCE = /^`(?<path>[^`]+)`(?: › "(?<title>.+)")?$/u
-const NOT_COVERED = /^Not covered — \S/u
-const GOVERNS = /^> \*\*Governs:\*\* (?<value>.+)$/u
-const GOVERNS_SEPARATOR = ', '
-const PREFIX_LINE = /^> \*\*ID prefix:\*\* `(?<prefix>[^`]+)`\s*$/u
-const PREFIX_SHAPE = /^[A-Z][A-Z0-9]*$/u
-const BACKTICKED = /`[^`]+`/u
-const STATUS_LINE = /^> \*\*Status:\*\* (?<status>\S.*?)\s*$/u
-const TASK_LINE = /^- \[(?<mark>[ x])\] (?<body>.*)$/u
-const TASK_BODY =
-  /^T\d+ — \S.*? · Requirements: (?<requirements>\S.*?) · Commit: (?<commit>\S+)$/u
-const SHA = /^[0-9a-f]{7,40}$/u
-const CHANGE_NAME = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/u
-const REASON = /^\*\*Reason:\*\* \S/u
-
-export const SPEC_SECTIONS = ['Purpose', 'Requirements']
-export const PROPOSAL_SECTIONS = [
-  'Why',
-  'What changes',
-  'Out of scope',
-  'Affected specs'
-]
-export const DELTA_SECTIONS = {
-  added: 'ADDED Requirements',
-  modified: 'MODIFIED Requirements',
-  removed: 'REMOVED Requirements'
-}
-const OPEN_STATUS = 'open'
+import {
+  ARCHIVE_DIR,
+  BACKTICKED,
+  CHANGE_NAME,
+  CHANGE_ROOT,
+  DELTA_SECTIONS,
+  GOVERNS,
+  GOVERNS_SEPARATOR,
+  NOT_COVERED,
+  OPEN_STATUS,
+  PREFIX_LINE,
+  PREFIX_SHAPE,
+  PROPOSAL_SECTIONS,
+  REASON,
+  REQUIREMENT,
+  SCENARIO,
+  SECTION,
+  SHA,
+  SPEC_FILE,
+  SPEC_ROOT,
+  SPEC_SECTIONS,
+  STATUS_LINE,
+  STEP,
+  TASK_BODY,
+  TASK_LINE,
+  TEST_LINE,
+  TEST_REFERENCE
+} from './specs.constant.mjs'
+export {
+  ARCHIVE_DIR,
+  CHANGE_ROOT,
+  DELTA_SECTIONS,
+  PROPOSAL_SECTIONS,
+  SPEC_FILE,
+  SPEC_ROOT,
+  SPEC_SECTIONS
+} from './specs.constant.mjs'
 
 // Reads one spec or delta into its header, its sections and its
 // requirements, each requirement carrying the section it sits in.
@@ -61,65 +60,62 @@ export const parseSpec = ({ text }) => {
   const sections = []
   const requirements = []
   const governed = []
-  let prefix = null
-  let section = null
-  let requirement = null
-  let scenario = null
+  const open = { prefix: null, requirement: null, scenario: null, section: null }
 
   lines.forEach((line, index) => {
     const lineNumber = index + 1
     const governsMatch = line.match(GOVERNS)
     if (governsMatch) governed.push(governsMatch.groups.value)
     const prefixMatch = line.match(PREFIX_LINE)
-    if (prefixMatch) prefix = prefixMatch.groups.prefix
+    if (prefixMatch) open.prefix = prefixMatch.groups.prefix
 
     const sectionMatch = line.match(SECTION)
     if (sectionMatch) {
-      section = sectionMatch.groups.title
-      sections.push(section)
-      requirement = null
-      scenario = null
+      open.section = sectionMatch.groups.title
+      sections.push(open.section)
+      open.requirement = null
+      open.scenario = null
       return
     }
 
     const requirementMatch = line.match(REQUIREMENT)
     if (requirementMatch) {
-      requirement = {
+      open.requirement = {
         body: [],
         id: requirementMatch.groups.id,
         line: lineNumber,
         scenarios: [],
-        section
+        section: open.section
       }
-      requirements.push(requirement)
-      scenario = null
+      requirements.push(open.requirement)
+      open.scenario = null
       return
     }
 
-    if (requirement === null) return
+    if (open.requirement === null) return
 
     const scenarioMatch = line.match(SCENARIO)
     if (scenarioMatch) {
-      scenario = {
+      open.scenario = {
         line: lineNumber,
         name: scenarioMatch.groups.name,
         steps: new Set(),
         tests: []
       }
-      requirement.scenarios.push(scenario)
+      open.requirement.scenarios.push(open.scenario)
       return
     }
 
-    if (scenario === null) {
-      requirement.body.push(line)
+    if (open.scenario === null) {
+      open.requirement.body.push(line)
       return
     }
 
     const stepMatch = line.match(STEP)
-    if (stepMatch) scenario.steps.add(stepMatch.groups.keyword)
+    if (stepMatch) open.scenario.steps.add(stepMatch.groups.keyword)
     const testMatch = line.match(TEST_LINE)
     if (testMatch) {
-      scenario.tests.push({
+      open.scenario.tests.push({
         line: lineNumber,
         value: testMatch.groups.value
       })
@@ -128,7 +124,7 @@ export const parseSpec = ({ text }) => {
 
   const governs =
     governed.length === 0 ? null : governed.join(GOVERNS_SEPARATOR)
-  return { governs, prefix, requirements, sections }
+  return { governs, prefix: open.prefix, requirements, sections }
 }
 
 // A test line names a test file (and optionally a title in it) or says

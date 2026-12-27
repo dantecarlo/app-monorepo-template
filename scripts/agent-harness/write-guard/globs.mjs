@@ -24,43 +24,43 @@ import {
   HOME_PREFIX,
   rulesOf
 } from './policy.mjs'
-
-export const MAX_GLOB_MATCHES = 64
-
-export const GLOB_MODE = Object.freeze({
-  bash: 'bash',
-  findName: 'find-name',
-  findPath: 'find-path',
-  manifest: 'manifest'
-})
-
-const ANY = { any: true }
-const STAR = { star: true }
-const GLOBSTAR = { globstar: true }
-// A wildcard that starts a segment never matches a leading dot in Bash.
-const ANY_NO_DOT = { any: true, noDot: true }
-const STAR_NO_DOT = { noDot: true, star: true }
-// `**/`: either nothing, or any folders and their `/`; the walk may jump
-// over the three tokens it is read as.
-const SKIP_FOLDERS = { skip: 3 }
-const DOT = '.'
-const SEPARATOR = '/'
-const ESCAPE = '\\'
-// A pattern names a .git only when its own last segment could be one: a
-// recursive pattern meets `**/.git/**` through any `.git` folder below it.
-const GIT_GLOBS = ['**/.git']
+import { repeat } from './scan.mjs'
+import {
+  ANY,
+  ANY_NO_DOT,
+  DOT,
+  ESCAPE,
+  GIT_GLOBS,
+  GLOB_SPECIAL,
+  GLOBSTAR,
+  GLOB_MODE,
+  MAX_GLOB_MATCHES,
+  SEPARATOR,
+  SKIP_FOLDERS,
+  STAR,
+  STAR_NO_DOT
+} from './globs.constant.mjs'
+export { GLOB_MODE, MAX_GLOB_MATCHES } from './globs.constant.mjs'
 
 const lit = ({ char }) => ({ char: char.toLowerCase() })
 
+// Whether a `[` of `glob` opens a class: a `]` stands past the character
+// after it. The last `]` is looked for once, not at each `[`.
+const classOpener = ({ glob }) => {
+  const last = glob.lastIndexOf(']')
+  return ({ at }) => last >= at + 2
+}
+
 /** Whether `pattern` holds an unescaped `*`, `?` or closed `[…]`. */
 export const hasGlob = ({ pattern }) => {
-  for (let i = 0; i < pattern.length; i += 1) {
-    const c = pattern[i]
-    if (c === ESCAPE) i += 1
-    else if (c === '*' || c === '?') return true
-    else if (c === '[' && pattern.indexOf(']', i + 2) > 0) return true
-  }
-  return false
+  const opensClass = classOpener({ glob: pattern })
+  return pattern
+    .matchAll(GLOB_SPECIAL)
+    .some(
+      ({ 0: token, index }) =>
+        !token.startsWith(ESCAPE) &&
+        (token !== '[' || opensClass({ at: index }))
+    )
 }
 
 const isStar = ({ token }) => token?.star === true
@@ -72,6 +72,7 @@ export const tokensOf = ({ glob, mode }) => {
   const crossing =
     mode === GLOB_MODE.manifest || mode === GLOB_MODE.findName
   const dotless = mode === GLOB_MODE.bash || mode === GLOB_MODE.findName
+  const opensClass = classOpener({ glob })
   const starts = () => {
     const last = tokens.at(-1)
     return last === undefined || last.char === SEPARATOR
@@ -83,30 +84,44 @@ export const tokensOf = ({ glob, mode }) => {
     if (any) tokens.push(noDot ? ANY_NO_DOT : ANY)
     else tokens.push(noDot ? STAR_NO_DOT : STAR)
   }
-  for (let i = 0; i < glob.length; i += 1) {
+  // The place in `glob`: each step reads what starts there and moves past
+  // it, never by less than one character.
+  const cursor = { at: 0 }
+  const step = () => {
+    const i = cursor.at
     const c = glob[i]
     if (!manifest && c === ESCAPE && i + 1 < glob.length) {
-      i += 1
-      tokens.push(lit({ char: glob[i] }))
+      tokens.push(lit({ char: glob[i + 1] }))
+      cursor.at = i + 2
     } else if (c === '*' && crossing && glob[i + 1] === '*') {
       // `**/` matches no folder or many; `/**` anything below the folder,
       // and the folder itself is a held folder (policy.heldFoldersOf).
       if (glob[i + 2] === SEPARATOR) {
         tokens.push(SKIP_FOLDERS, GLOBSTAR, lit({ char: SEPARATOR }))
-        i += 2
+        cursor.at = i + 3
       } else {
         tokens.push(GLOBSTAR)
-        i += 1
+        cursor.at = i + 2
       }
-    } else if (c === '*' && mode === GLOB_MODE.findPath) {
-      tokens.push(GLOBSTAR)
-    } else if (c === '*') pushWild({ any: false })
-    else if (!manifest && c === '?') pushWild({ any: true })
-    else if (!manifest && c === '[' && glob.indexOf(']', i + 2) > 0) {
+    } else if (!manifest && c === '[' && opensClass({ at: i })) {
       pushWild({ any: true })
-      i = glob.indexOf(']', i + 2)
-    } else tokens.push(lit({ char: c }))
+      cursor.at = glob.indexOf(']', i + 2) + 1
+    } else {
+      if (c === '*' && mode === GLOB_MODE.findPath) tokens.push(GLOBSTAR)
+      else if (c === '*') pushWild({ any: false })
+      else if (!manifest && c === '?') pushWild({ any: true })
+      else tokens.push(lit({ char: c }))
+      cursor.at = i + 1
+    }
   }
+  repeat({
+    bound: glob.length,
+    step: () => {
+      if (cursor.at >= glob.length) return false
+      step()
+      return true
+    }
+  })
   return tokens
 }
 
@@ -133,12 +148,18 @@ const share = ({ a, b, freshA, freshB }) => {
 export const globsIntersect = ({ a, b }) => {
   const seen = new Set()
   const queue = [[0, 0, true, true]]
-  while (queue.length > 0) {
+  const walk = { found: false }
+  // One state off the queue: a pair of positions, and whether each side's
+  // wildcard has read a character. A state seen before is dropped.
+  const visit = () => {
     const [i, j, freshA, freshB] = queue.pop()
     const key = `${i},${j},${freshA},${freshB}`
-    if (seen.has(key)) continue
+    if (seen.has(key)) return
     seen.add(key)
-    if (i === a.length && j === b.length) return true
+    if (i === a.length && j === b.length) {
+      walk.found = true
+      return
+    }
     const x = a[i]
     const y = b[j]
     if (x === SKIP_FOLDERS || y === SKIP_FOLDERS) {
@@ -147,7 +168,7 @@ export const globsIntersect = ({ a, b }) => {
       } else {
         queue.push([i, j + 1, freshA, true], [i, j + y.skip, freshA, true])
       }
-      continue
+      return
     }
     if (x !== undefined && isWild({ token: x })) {
       queue.push([i + 1, j, true, freshB])
@@ -165,7 +186,20 @@ export const globsIntersect = ({ a, b }) => {
       queue.push([stayA ? i : i + 1, stayB ? j : j + 1, !stayA, !stayB])
     }
   }
-  return false
+  // Each distinct state pushes at most three more, so the pops are bounded
+  // by three per state, past the positions a skip can jump to.
+  const states = (a.length + SKIP_FOLDERS.skip + 1) *
+    (b.length + SKIP_FOLDERS.skip + 1) * 4
+  repeat({
+    bound: 3 * states + 1,
+    step: () => {
+      if (walk.found || queue.length === 0) return false
+      visit()
+      return true
+    }
+  })
+  // A walk the bound cut short may yet meet: read as one that does.
+  return walk.found || queue.length > 0
 }
 
 const unescaped = ({ text }) => text.replace(/\\(.)/gsu, '$1')

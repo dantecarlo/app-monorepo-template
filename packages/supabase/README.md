@@ -33,7 +33,7 @@ const supabase = createSupabaseServerClient({
   anonKey,
   cookies: {
     getAll: () => cookieStore.getAll(),
-    setAll: (toSet) =>
+    setAll: ({ cookies: toSet }) =>
       toSet.forEach(({ name, options, value }) =>
         cookieStore.set(name, value, options)
       )

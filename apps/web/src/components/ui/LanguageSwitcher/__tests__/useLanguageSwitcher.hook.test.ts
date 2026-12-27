@@ -1,12 +1,12 @@
-import { LanguageEnum } from '@app/i18n'
+import { LANGUAGE } from '@app/i18n'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
-let currentLocale: string = LanguageEnum.EN
+const localeState: { current: string } = { current: LANGUAGE.EN }
 
 vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
-  useAppTranslator: () => ({ locale: currentLocale })
+  useAppTranslator: () => ({ locale: localeState.current })
 }))
 
 vi.mock('@/lib/routing', async () =>
@@ -24,23 +24,23 @@ describe('useLanguageSwitcher', () => {
   })
 
   test('exposes the current locale', () => {
-    currentLocale = LanguageEnum.ES
+    localeState.current = LANGUAGE.ES
     const { result } = renderHook(() => useLanguageSwitcher())
-    expect(result.current.locale).toBe(LanguageEnum.ES)
+    expect(result.current.locale).toBe(LANGUAGE.ES)
   })
 
   test('cycling from en advances to es and writes the cookie', () => {
-    currentLocale = LanguageEnum.EN
+    localeState.current = LANGUAGE.EN
     const { result } = renderHook(() => useLanguageSwitcher())
     act(() => result.current.cycleLanguage())
-    expect(document.cookie).toContain(`NEXT_LOCALE=${LanguageEnum.ES}`)
+    expect(document.cookie).toContain(`NEXT_LOCALE=${LANGUAGE.ES}`)
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
   test('cycling wraps from es back to en', () => {
-    currentLocale = LanguageEnum.ES
+    localeState.current = LANGUAGE.ES
     const { result } = renderHook(() => useLanguageSwitcher())
     act(() => result.current.cycleLanguage())
-    expect(document.cookie).toContain(`NEXT_LOCALE=${LanguageEnum.EN}`)
+    expect(document.cookie).toContain(`NEXT_LOCALE=${LANGUAGE.EN}`)
   })
 })

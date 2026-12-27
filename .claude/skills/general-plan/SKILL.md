@@ -229,5 +229,6 @@ Run in order. Reading code is the point — do not write the doc from memory.
 
 - `general-plan.template.md` — copy-paste skeleton, all section headings with
   inline guidance comments.
-- `validate-general-plan.mjs` — zero-dep structural validator.
+- `validate-general-plan.mjs` — zero-dep structural validator;
+  `validate-general-plan.constant.mjs` holds the fields and sections it requires.
 - `validate-general-plan.test.mjs` — its tests, run by `pnpm verify:skills:test`.

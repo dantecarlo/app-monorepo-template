@@ -1,11 +1,12 @@
-import { expect, test } from '@playwright/test'
+import { type BrowserContext, expect, test } from '@playwright/test'
 
 test('no horizontal overflow and interactive controls within viewport', async ({
   page
 }) => {
   // Disable JS to measure the SSR-rendered layout before client hydration.
   // The responsive assertions target CSS layout correctness, not client behavior.
-  await page.context().route('**/*.js', (route) => route.abort())
+  const context: BrowserContext = page.context()
+  await context.route('**/*.js', (route) => route.abort())
 
   await page.goto('/')
   await page.waitForLoadState('domcontentloaded')
@@ -41,24 +42,23 @@ test('no horizontal overflow and interactive controls within viewport', async ({
           '[role="button"], button, a[href]'
         )
       )
-      const violations: string[] = []
 
-      for (const el of controls) {
-        const style = window.getComputedStyle(el)
-        if (style.position === 'fixed' || style.position === 'sticky')
-          continue
-
-        const rect = el.getBoundingClientRect()
-        if (rect.width === 0 && rect.height === 0) continue
-
-        if (rect.right > clientWidth + tol || rect.left < -tol) {
-          violations.push(
+      return controls
+        .filter(
+          (el) =>
+            !['fixed', 'sticky'].includes(
+              window.getComputedStyle(el).position
+            )
+        )
+        .map((el) => ({ el, rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width !== 0 || rect.height !== 0)
+        .filter(
+          ({ rect }) => rect.right > clientWidth + tol || rect.left < -tol
+        )
+        .map(
+          ({ el, rect }) =>
             `${el.tagName.toLowerCase()}[${el.getAttribute('role') ?? ''}] "${el.textContent?.trim().slice(0, 40)}" rect=(left:${rect.left.toFixed(1)},right:${rect.right.toFixed(1)}) clientWidth=${clientWidth}`
-          )
-        }
-      }
-
-      return violations
+        )
     },
     { tol: tolerance }
   )

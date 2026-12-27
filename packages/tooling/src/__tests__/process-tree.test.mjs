@@ -7,13 +7,13 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { signalProcessTree, TREE_SPAWN_OPTIONS } from '../process-tree.mjs'
 
-const IS_WINDOWS = process.platform === 'win32'
+const isWindows = process.platform === 'win32'
 const POLL_MS = 100
 const ENDED_WITHIN_MS = 10_000
 const KILL_BOUND_MS = 5000
 
 // A parent that starts a long-lived child, prints the child's pid, then waits.
-const PARENT_SOURCE = [
+const parentSource = [
   "const { spawn } = require('node:child_process')",
   "const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })",
   'console.log(child.pid)',
@@ -29,16 +29,16 @@ const isRunning = ({ pid }) => {
   }
 }
 
-const endedWithin = async ({ pids }) => {
-  for (let waited = 0; waited < ENDED_WITHIN_MS; waited += POLL_MS) {
-    if (pids.every((pid) => !isRunning({ pid }))) return true
-    await sleep(POLL_MS)
-  }
-  return false
+// Polls every POLL_MS until every pid has ended, for ENDED_WITHIN_MS at most.
+const endedWithin = async ({ pids, waited = 0 }) => {
+  if (waited >= ENDED_WITHIN_MS) return false
+  if (pids.every((pid) => !isRunning({ pid }))) return true
+  await sleep(POLL_MS)
+  return endedWithin({ pids, waited: waited + POLL_MS })
 }
 
 const startTree = async () => {
-  const parent = spawn(process.execPath, ['-e', PARENT_SOURCE], {
+  const parent = spawn(process.execPath, ['-e', parentSource], {
     ...TREE_SPAWN_OPTIONS,
     stdio: ['ignore', 'pipe', 'ignore']
   })
@@ -47,7 +47,7 @@ const startTree = async () => {
 }
 
 test('the spawn options detach the child on POSIX only, and cannot be changed', () => {
-  assert.deepEqual(TREE_SPAWN_OPTIONS, { detached: !IS_WINDOWS })
+  assert.deepEqual(TREE_SPAWN_OPTIONS, { detached: !isWindows })
   assert.equal(Object.isFrozen(TREE_SPAWN_OPTIONS), true)
 })
 
@@ -89,32 +89,29 @@ test('a child that never started has nothing to end', () => {
 
 // taskkill itself can hang; the module's own child_process calls are
 // replaced, through the builtin's live bindings, to read what they are given.
-test(
-  'on Windows taskkill is bounded at 5 s, waited for or not',
-  {
-    skip:
-      !IS_WINDOWS &&
-      "taskkill runs on Windows only; CI's windows-process-trees job runs this"
-  },
-  () => {
-    const seen = []
-    const record = (name) =>
-      mock.method(childProcess, name, (file, args, options) => {
-        seen.push({ file, name, timeout: options.timeout })
-      })
-    const mocks = [record('execFileSync'), record('execFile')]
-    syncBuiltinESMExports()
-    try {
-      const child = { kill: () => true, pid: 2_147_483_000 }
-      signalProcessTree({ child, signal: 'SIGTERM', wait: true })
-      signalProcessTree({ child, signal: 'SIGTERM', wait: false })
-    } finally {
-      mocks.forEach((one) => one.mock.restore())
-      syncBuiltinESMExports()
+// The platform is injected, so the case runs on every system.
+test('on Windows taskkill is bounded at 5 s, waited for or not', () => {
+  const seen = []
+  const record = ({ name }) =>
+    mock.method(childProcess, name, (file, args, options) => {
+      seen.push({ file, name, timeout: options.timeout })
+    })
+  const mocks = [record({ name: 'execFileSync' }), record({ name: 'execFile' })]
+  syncBuiltinESMExports()
+  try {
+    const call = {
+      child: { kill: () => true, pid: 2_147_483_000 },
+      platform: 'win32',
+      signal: 'SIGTERM'
     }
-    assert.deepEqual(seen, [
-      { file: 'taskkill', name: 'execFileSync', timeout: KILL_BOUND_MS },
-      { file: 'taskkill', name: 'execFile', timeout: KILL_BOUND_MS }
-    ])
+    signalProcessTree({ ...call, wait: true })
+    signalProcessTree({ ...call, wait: false })
+  } finally {
+    mocks.forEach((one) => one.mock.restore())
+    syncBuiltinESMExports()
   }
-)
+  assert.deepEqual(seen, [
+    { file: 'taskkill', name: 'execFileSync', timeout: KILL_BOUND_MS },
+    { file: 'taskkill', name: 'execFile', timeout: KILL_BOUND_MS }
+  ])
+})

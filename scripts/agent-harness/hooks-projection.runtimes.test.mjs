@@ -141,17 +141,17 @@ test('the committed source renders one OpenCode plugin per guard, re-exporting i
 
 test('the committed .codex/hooks.json and OpenCode plugins are what their source renders', () => {
   const rendered = renderHooksProjection({ root: REPO_ROOT })
-  for (const path of [
+  ;[
     CODEX_HOOKS,
     PLUGIN,
     `${OPENCODE_PLUGINS_DIRECTORY}/no-force.js`
-  ]) {
+  ].forEach((path) => {
     assert.equal(
       readFileSync(join(REPO_ROOT, path), 'utf8').replaceAll('\r\n', '\n'),
       rendered.get(path),
       path
     )
-  }
+  })
 })
 
 test('a source with no Codex or OpenCode wiring renders neither', () => {
@@ -166,7 +166,7 @@ test('a source with no Codex or OpenCode wiring renders neither', () => {
   })
 })
 
-for (const [name, hook] of [
+;[
   ['a codex entry that is no object', { ...HOOK, codex: 'Bash' }],
   ['a codex entry with an unknown key', { ...HOOK, codex: { ...HOOK.codex, timeout: 3 } }],
   ['a codex entry with no matcher', { ...HOOK, codex: { script: HOOK.codex.script } }],
@@ -179,7 +179,7 @@ for (const [name, hook] of [
     'runtime wiring on a SessionStart hook',
     { ...HOOK, event: 'SessionStart' }
   ]
-]) {
+].forEach(([name, hook]) => {
   test(`a hook source with ${name} is refused, naming the file`, () => {
     inScratch({
       files: { [HOOKS_SOURCE]: sourceText({ hooks: [hook] }) },
@@ -188,7 +188,7 @@ for (const [name, hook] of [
       }
     })
   })
-}
+})
 
 test('the generator writes the Codex hooks and the OpenCode plugin, and the checker passes them', () => {
   inScratch({

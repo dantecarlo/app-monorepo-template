@@ -1,6 +1,8 @@
 import { createMemoryKeyValueStorage } from '@app/core'
+import { runSequentially } from '@app/tooling/run-sequentially'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import type { IConstructedOptions } from '@/lib/observability/createPostHogConsent.type'
 import type { IPostHogConsentStorage } from '@/lib/posthog/consentStorage.type'
 
 // The SDK is replaced at its module: every client the module builds calls
@@ -24,7 +26,7 @@ const construction = vi.hoisted(() => ({
 
 // The persisted properties of the SDK that hold what it has not sent yet,
 // under the names the SDK gives them.
-const QUEUES = vi.hoisted(() => ({
+const queues = vi.hoisted(() => ({
   AiCaptureQueue: 'ai_capture_queue',
   AiQueue: 'ai_queue',
   LogsQueue: 'logs_queue',
@@ -40,16 +42,18 @@ vi.mock('posthog-react-native', () => ({
     setPersistedProperty = sdk.setPersistedProperty
     shutdown = sdk.shutdown
     constructor(...args: unknown[]) {
-      sdk.construct(...args)
+      sdk.construct({ args })
       const storage = (
         args[1] as { customStorage?: IPostHogConsentStorage } | undefined
       )?.customStorage
       construction.files.forEach((file) => {
-        if (storage) construction.reads.push(storage.getItem(file))
+        if (storage) {
+          construction.reads.push(Promise.resolve(storage.getItem(file)))
+        }
       })
     }
   },
-  PostHogPersistedProperty: QUEUES
+  PostHogPersistedProperty: queues
 }))
 
 const KEY = 'phc_contract_key'
@@ -74,20 +78,19 @@ const LOGS_ON_DEVICE = 'posthog-consent:.posthog-rn-logs.json'
 const OLD_BLOB =
   '{"version":"v1","content":{"queue":[{"message":{"event":"before-revoke"}}]}}'
 
-interface IConstructedOptions {
-  customStorage?: IPostHogConsentStorage
-}
-
 // The consent storage a client was constructed with, by the order it was.
 const storageOf = ({ client }: { client: number }) =>
   (
-    sdk.construct.mock.calls[client]?.[1] as
+    sdk.construct.mock.calls[client]?.[0]?.args[1] as
       | IConstructedOptions
       | undefined
   )?.customStorage
 
-const orderOf = (mock: { mock: { invocationCallOrder: number[] } }) =>
-  mock.mock.invocationCallOrder
+const orderOf = ({
+  mock
+}: {
+  mock: { mock: { invocationCallOrder: number[] } }
+}) => mock.mock.invocationCallOrder
 
 // The client reads the environment when its module loads, so each adapter
 // comes from a fresh module registry under its own environment, with a fresh
@@ -227,19 +230,19 @@ test('revoke closes the consent storage, drops the client, opts it out, empties 
   expect(await device.getItem({ key: MARKER_ON_DEVICE })).toBeNull()
   expect(sdk.optOut).toHaveBeenCalledOnce()
   expect(sdk.setPersistedProperty.mock.calls).toHaveLength(
-    Object.values(QUEUES).length
+    Object.values(queues).length
   )
   expect(sdk.setPersistedProperty.mock.calls).toEqual(
     expect.arrayContaining(
-      Object.values(QUEUES).map((queue) => [queue, null])
+      Object.values(queues).map((queue) => [queue, null])
     )
   )
   expect(sdk.shutdown).toHaveBeenCalledOnce()
-  expect(orderOf(sdk.optOut)[0]).toBeLessThan(
-    orderOf(sdk.setPersistedProperty)[0] ?? 0
+  expect(orderOf({ mock: sdk.optOut })[0]).toBeLessThan(
+    orderOf({ mock: sdk.setPersistedProperty })[0] ?? 0
   )
-  expect(orderOf(sdk.setPersistedProperty).at(-1)).toBeLessThan(
-    orderOf(sdk.shutdown)[0] ?? 0
+  expect(orderOf({ mock: sdk.setPersistedProperty }).at(-1)).toBeLessThan(
+    orderOf({ mock: sdk.shutdown })[0] ?? 0
   )
   expect(sdk.reset).not.toHaveBeenCalled()
   expect(sdk.captureException).not.toHaveBeenCalled()
@@ -270,7 +273,7 @@ test('grant opens the consent storage before it constructs the client, so its fi
     consent: 'opt-in',
     key: KEY
   })
-  sdk.construct.mockImplementationOnce((...args: unknown[]) => {
+  sdk.construct.mockImplementationOnce(({ args }: { args: unknown[] }) => {
     const [, options] = args as [string, IConstructedOptions]
     void options.customStorage?.setItem(EVENTS_KEY, EVENTS_PAYLOAD)
   })
@@ -432,10 +435,12 @@ test('a grant reads nothing a revoked earlier grant left under the consent prefi
   })
   await device.setItem({ key: EVENTS_ON_DEVICE, value: EVENTS_PAYLOAD })
   const reads: Promise<string | null>[] = []
-  sdk.construct.mockImplementationOnce((...args: unknown[]) => {
+  sdk.construct.mockImplementationOnce(({ args }: { args: unknown[] }) => {
     const [, options] = args as [string, IConstructedOptions]
     if (options.customStorage) {
-      reads.push(options.customStorage.getItem(EVENTS_KEY))
+      reads.push(
+        Promise.resolve(options.customStorage.getItem(EVENTS_KEY))
+      )
     }
   })
 
@@ -474,12 +479,15 @@ test('a grant after a revoke starts a client that reads nothing the dropped one 
 })
 
 test('changes nothing and reads not-required outside opt-in mode', async () => {
-  for (const consent of ['granted', 'memory']) {
-    const { adapter } = await loadConsent({ consent, key: KEY })
+  await runSequentially({
+    items: ['granted', 'memory'],
+    run: async ({ item: consent }) => {
+      const { adapter } = await loadConsent({ consent, key: KEY })
 
-    expect(await exercise({ adapter })).toBe('not-required')
-    CONSENT_CALLS.forEach((mock) => expect(mock).not.toHaveBeenCalled())
-  }
+      expect(await exercise({ adapter })).toBe('not-required')
+      CONSENT_CALLS.forEach((mock) => expect(mock).not.toHaveBeenCalled())
+    }
+  })
 })
 
 test('changes nothing and reads not-required without a key', async () => {

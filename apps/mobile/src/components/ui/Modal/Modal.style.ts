@@ -1,9 +1,9 @@
 import {
-  fontFamily,
-  fontSize,
-  radius,
-  rnShadows,
-  spacing
+  FONT_FAMILY,
+  FONT_SIZE,
+  RADIUS,
+  RN_SHADOWS,
+  SPACING
 } from '@app/tokens'
 
 import {
@@ -13,40 +13,40 @@ import {
 } from '@/components/ui/Modal/Modal.constant'
 import { createThemedStyles } from '@/lib/theme/createThemedStyles.helper'
 
-export const MODAL_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const modalStyles = createThemedStyles({
+  build: ({ palette }) => ({
     closeGlyph: {
       color: palette.text.secondary,
-      fontFamily: fontFamily.body,
+      fontFamily: FONT_FAMILY.body,
       fontSize: MODAL_CLOSE_ICON_SIZE,
       lineHeight: MODAL_CLOSE_ICON_SIZE
     },
     closePressable: {
-      padding: spacing.xs
+      padding: SPACING.xs
     },
     grabber: {
       alignSelf: 'center',
       backgroundColor: palette.glass.stroke,
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       height: MODAL_GRABBER_HEIGHT,
-      marginBottom: spacing.sm,
+      marginBottom: SPACING.sm,
       width: MODAL_GRABBER_WIDTH
     },
     header: {
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'space-between',
-      marginBottom: spacing.md
+      marginBottom: SPACING.md
     },
     panel: {
-      ...rnShadows.card,
+      ...RN_SHADOWS.card,
       backgroundColor: palette.glass.fill,
       borderColor: palette.glass.stroke,
-      borderRadius: radius.xl,
+      borderRadius: RADIUS.xl,
       borderWidth: 1,
-      paddingBottom: spacing['2xl'],
-      paddingHorizontal: spacing.xl,
-      paddingTop: spacing.lg,
+      paddingBottom: SPACING['2xl'],
+      paddingHorizontal: SPACING.xl,
+      paddingTop: SPACING.lg,
       width: '100%'
     },
     scrim: {
@@ -60,9 +60,9 @@ export const MODAL_STYLES = createThemedStyles({
     title: {
       color: palette.text.primary,
       flex: 1,
-      fontFamily: fontFamily.display,
-      fontSize: fontSize.heading.size,
-      lineHeight: fontSize.heading.lineHeight
+      fontFamily: FONT_FAMILY.display,
+      fontSize: FONT_SIZE.heading.size,
+      lineHeight: FONT_SIZE.heading.lineHeight
     },
     viewport: {
       flex: 1,

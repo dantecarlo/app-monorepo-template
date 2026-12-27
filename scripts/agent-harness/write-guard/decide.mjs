@@ -37,33 +37,29 @@
 // ---------------------------------------------------------------------------
 
 import { namedRule } from './mentions.mjs'
-import { liveHost } from './paths.mjs'
+import { isAbsolutePath, liveHost } from './paths.mjs'
 import { ACTOR_KIND, actorFor, assertPolicy } from './policy.mjs'
 import { judgePowerShell } from './powershell.mjs'
-import { askReason, denyReason, guardError } from './reasons.mjs'
+import {
+  askReason,
+  bypassReason,
+  denyReason,
+  guardError
+} from './reasons.mjs'
 import { judgeBash } from './shell.mjs'
-import { judgeTarget, LEVEL } from './target.mjs'
+import { inClaudeFolder, judgeTarget, LEVEL } from './target.mjs'
+import {
+  BASH,
+  BYPASS_MODE,
+  DEADLINE_MS,
+  POLICED,
+  SHELL_TOOLS,
+  TARGET_KEY,
+  VERDICT
+} from './decide.constant.mjs'
+export { SHELL_TOOLS, VERDICT } from './decide.constant.mjs'
 
-// The key each file tool names its target with. A key another tool uses is
-// never read: a stray `file_path` beside a NotebookEdit's `notebook_path`
-// names nothing that tool writes.
-const TARGET_KEY = Object.freeze({
-  Edit: 'file_path',
-  NotebookEdit: 'notebook_path',
-  Write: 'file_path'
-})
-
-export const FILE_TOOLS = Object.freeze(Object.keys(TARGET_KEY).sort())
-
-export const SHELL_TOOLS = Object.freeze(['Bash', 'PowerShell'])
-
-const BASH = 'Bash'
-
-export const VERDICT = Object.freeze({ ask: 'ask', deny: 'deny' })
-
-// Well inside the hook's 10 s timeout: a hook that times out lets the call
-// through, so a call past this deadline is judged an error instead.
-const DEADLINE_MS = 5000
+export const fileTools = Object.freeze(Object.keys(TARGET_KEY).sort())
 
 // The host of one call: its cache of classified targets, and the deadline
 // paths.cachedClassify holds it to, read by its clock (`now`, Date.now on
@@ -73,11 +69,20 @@ const forOneCall = ({ host }) => {
   return { ...host, cache: new Map(), deadline: now() + DEADLINE_MS, now }
 }
 
-const POLICED = [
-  ACTOR_KIND.readOnly,
-  ACTOR_KIND.surface,
-  ACTOR_KIND.unknown
-]
+// Whether this call is one of a file tool in the mode that approves an ask
+// into a `.claude/` folder with no prompt.
+const isBypassed = ({ payload, tool }) =>
+  payload.permission_mode === BYPASS_MODE && fileTools.includes(tool)
+
+// Whether the call the guard could not judge names a `.claude/` folder: its
+// path, read from the folder it runs in when it is not absolute.
+const namesClaudeFolder = ({ host, payload, tool }) => {
+  const text = payload.tool_input?.[TARGET_KEY[tool]]
+  if (typeof text !== 'string') return false
+  return inClaudeFolder({
+    path: isAbsolutePath({ host, text }) ? text : `${payload.cwd ?? ''}/${text}`
+  })
+}
 
 const ask = ({ reason }) => ({ decision: VERDICT.ask, reason })
 const deny = ({ reason }) => ({ decision: VERDICT.deny, reason })
@@ -108,7 +113,7 @@ const cwdOf = ({ payload }) => {
 
 // The finding for one call, and the text a reason quotes from it.
 const findingOf = ({ actor, cwd, host, payload, policy, tool }) => {
-  if (FILE_TOOLS.includes(tool)) {
+  if (fileTools.includes(tool)) {
     const text = targetOf({ payload, tool })
     const found = judgeTarget({
       actor,
@@ -139,14 +144,14 @@ const findingOf = ({ actor, cwd, host, payload, policy, tool }) => {
 // words, anything else by the whole command. Each text is read once.
 const namedOpaque = ({ command, cwd, finding, host, policy }) => {
   const read = new Set()
-  for (const one of finding.opaques ?? [finding]) {
+  return (finding.opaques ?? [finding]).reduce((found, one) => {
+    if (found !== undefined) return found
     const text = one.words?.join(' ') ?? command
-    if (read.has(text)) continue
+    if (read.has(text)) return undefined
     read.add(text)
     const named = namedRule({ cwd, host, policy, text })
-    if (named !== undefined) return { finding: one, named }
-  }
-  return undefined
+    return named === undefined ? undefined : { finding: one, named }
+  }, undefined)
 }
 
 const judge = ({ actor, host, payload, policy, tool }) => {
@@ -180,15 +185,16 @@ const judge = ({ actor, host, payload, policy, tool }) => {
           policy
         })
   if (asked === undefined) return undefined
-  return ask({
-    reason: askReason({
-      actor,
-      command,
-      finding: asked.finding,
-      named: asked.named,
-      tool
-    })
+  const reason = askReason({
+    actor,
+    command,
+    finding: asked.finding,
+    named: asked.named,
+    tool
   })
+  return isBypassed({ payload, tool }) && asked.finding.claudeFolder === true
+    ? deny({ reason: bypassReason({ reason }) })
+    : ask({ reason })
 }
 
 /**
@@ -203,7 +209,7 @@ export const decide = ({
   policy
 }) => {
   const tool = payload?.tool_name
-  if (!FILE_TOOLS.includes(tool) && !SHELL_TOOLS.includes(tool)) {
+  if (!fileTools.includes(tool) && !SHELL_TOOLS.includes(tool)) {
     return undefined
   }
   const actor = actorFor({ agentContext, payload })
@@ -216,13 +222,16 @@ export const decide = ({
       tool
     })
   } catch (error) {
-    const denied = POLICED.includes(actor.kind)
+    const unseen =
+      isBypassed({ payload, tool }) && namesClaudeFolder({ host, payload, tool })
+    const denied = unseen || POLICED.includes(actor.kind)
     const reason = guardError({
       actor,
       denied,
       problem: String(error?.message ?? error),
       tool
     })
-    return denied ? deny({ reason }) : ask({ reason })
+    if (!denied) return ask({ reason })
+    return deny({ reason: unseen ? bypassReason({ reason }) : reason })
   }
 }

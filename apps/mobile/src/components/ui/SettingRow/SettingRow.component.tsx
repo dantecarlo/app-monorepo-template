@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import { Icon } from '@/components/ui/Icon/Icon.component'
 import {
   SETTING_ROW_CHEVRON_SIZE,
-  SETTING_ROW_STYLES
+  settingRowStyles
 } from '@/components/ui/SettingRow/SettingRow.style'
 import type { ISettingRowProps } from '@/components/ui/SettingRow/SettingRow.type'
 import { Text } from '@/components/ui/Text/Text.component'
@@ -23,7 +23,7 @@ export const SettingRow = ({
   subtitle,
   value
 }: ISettingRowProps) => {
-  const styles = useThemedStyles({ styles: SETTING_ROW_STYLES })
+  const styles = useThemedStyles({ styles: settingRowStyles })
 
   const containerStyle = [
     styles.container,

@@ -1,19 +1,14 @@
+import type { StatusBadgeToneType } from '@/components/ui/StatusBadge/StatusBadge.type'
 import { createThemedValues } from '@/lib/theme/createThemedStyles.helper'
 
 export const STATUS_BADGE_DOT_SIZE = 6
 export const STATUS_BADGE_H_PADDING = 10
 export const STATUS_BADGE_V_PADDING = 4
 
-export type StatusBadgeToneType =
-  | 'danger'
-  | 'neutral'
-  | 'success'
-  | 'warning'
-
-export const STATUS_BADGE_TONE_COLORS = createThemedValues({
-  build: (
+export const statusBadgeToneColors = createThemedValues({
+  build: ({
     palette
-  ): Record<
+  }): Record<
     StatusBadgeToneType,
     { bg: string; dot: string; text: string }
   > => ({

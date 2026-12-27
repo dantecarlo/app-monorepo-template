@@ -1,10 +1,20 @@
 import type { ReactNode } from 'react'
 
 import type { DataStateType } from '#src/dataState.type'
-import type {
-  ScreenContentVariantEnum,
-  ScreenFooterVariantEnum
-} from '#src/templates/screenTemplate.constant'
+
+// How ScreenTemplate's Content holds its children: a region that scrolls,
+// or one that stays put (a form, a status).
+export enum ScreenContentVariantEnum {
+  SCROLL = 'scroll',
+  STATIC = 'static'
+}
+
+// Where ScreenTemplate's Footer sits: docked under the content, above the
+// keyboard on mobile, or floating over the content, which leaves room for it.
+export enum ScreenFooterVariantEnum {
+  DOCKED = 'docked',
+  FLOATING = 'floating'
+}
 
 // The parts of the base template every screen renders (decision 0004). Each
 // app implements them; a prop only one platform has is added by that app.

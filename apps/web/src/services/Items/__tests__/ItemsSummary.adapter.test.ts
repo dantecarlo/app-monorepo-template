@@ -7,7 +7,7 @@ import { adaptItemsSummary } from '@/services/Items/ItemsSummary.adapter'
 // Fixtures
 // ---------------------------------------------------------------------------
 
-const makeDto = (overrides: Partial<IItemDto> = {}): IItemDto => ({
+const makeDto = ({ ...overrides }: Partial<IItemDto> = {}): IItemDto => ({
   author_id: 'usr_1',
   author_name: 'Alice Brown',
   category: 'UX',

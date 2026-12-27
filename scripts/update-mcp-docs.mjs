@@ -55,8 +55,7 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -64,7 +63,6 @@ import {
   MCP_CATALOG_PATH,
   MCP_CONFIG_PATH,
   MCP_DOC_PATH,
-  NOT_ON_NPM,
   parseCatalog,
   parseMcpConfig,
   planRows,
@@ -72,41 +70,23 @@ import {
   replaceBlock
 } from './mcp-docs.detect.mjs'
 import { parseSharedPins } from './mcp/shared.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const REGISTRY = 'https://registry.npmjs.org'
-// A full packument (it holds every publish time) runs to megabytes for a
-// package that publishes often, such as shadcn.
-const REQUEST_TIMEOUT_MS = 60_000
-const DATE_LENGTH = 10
-const EXIT_FAILED = 1
-const EXIT_OUTDATED = 2
-const EXIT_PASSED = 0
-const JSON_INDENT = 2
-const UPDATER_ID = 'mcp-docs'
-
-const MODE = Object.freeze({ check: 'check', update: 'update' })
-
-const STATUS = Object.freeze({
-  current: 'current',
-  failed: 'failed',
-  outdated: 'outdated',
-  updated: 'updated'
-})
-
-const CHANGE = Object.freeze({
-  failed: 'failed',
-  new: 'new',
-  notOnNpm: NOT_ON_NPM,
-  released: 'released',
-  unchanged: 'unchanged'
-})
-// pnpm's minimumReleaseAge: a release younger than this is never pinned.
-const RELEASE_AGE_MINUTES = 1_440
-const MS_PER_MINUTE = 60_000
-const RELEASE_AGE_MS = RELEASE_AGE_MINUTES * MS_PER_MINUTE
-const STABLE = /^\d+\.\d+\.\d+$/u
-const CURRENT_DIR = /^\.\//u
+import {
+  CHANGE,
+  CURRENT_DIR,
+  DATE_LENGTH,
+  EXIT_FAILED,
+  EXIT_OUTDATED,
+  EXIT_PASSED,
+  JSON_INDENT,
+  MODE,
+  REGISTRY,
+  RELEASE_AGE_MS,
+  REPO_ROOT,
+  REQUEST_TIMEOUT_MS,
+  STABLE,
+  STATUS,
+  UPDATER_ID
+} from './update-mcp-docs.constant.mjs'
 
 const readText = ({ path, root }) => {
   const target = join(root, path)
@@ -186,29 +166,29 @@ const releasesOf = ({ document, packageName }) => {
 // HTTP client, `fetch` unless a caller injects another.
 export const fetchFromRegistry = async ({
   packageName,
-  request = fetch
+  request = ({ options, url }) => fetch(url, options)
 }) => {
-  const response = await request(
-    `${REGISTRY}/${encodeURIComponent(packageName).replace('%40', '@')}`,
-    {
+  const response = await request({
+    options: {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    }
-  )
+    },
+    url: `${REGISTRY}/${encodeURIComponent(packageName).replace('%40', '@')}`
+  })
   if (!response.ok)
     throw new Error(`${response.status} ${response.statusText}`)
   return releasesOf({ document: await response.json(), packageName })
 }
 
-const partsOf = (version) => version.split('-')[0].split('.').map(Number)
+const partsOf = ({ version }) => version.split('-')[0].split('.').map(Number)
 
 const compareVersions = ({ left, right }) => {
-  const [ours, theirs] = [partsOf(left), partsOf(right)]
+  const [ours, theirs] = [partsOf({ version: left }), partsOf({ version: right })]
   const index = ours.findIndex((part, at) => part !== theirs[at])
   return index === -1 ? 0 : ours[index] - theirs[index]
 }
 
-const majorOf = (version) => partsOf(version)[0]
+const majorOf = ({ version }) => partsOf({ version })[0]
 
 // The bump a server's pin can take: `bump`, the highest stable release of
 // the pinned major that the `latest` dist-tag covers, that has a bin and is
@@ -223,7 +203,7 @@ const planBump = ({ now, pinned, registry }) => {
       ({ entry, version }) =>
         entry !== null &&
         STABLE.test(version) &&
-        majorOf(version) === majorOf(pinned) &&
+        majorOf({ version }) === majorOf({ version: pinned }) &&
         compareVersions({ left: version, right: pinned }) > 0 &&
         compareVersions({
           left: version,
@@ -242,7 +222,7 @@ const planBump = ({ now, pinned, registry }) => {
   return {
     bump,
     major:
-      majorOf(registry.latest.version) > majorOf(pinned)
+      majorOf({ version: registry.latest.version }) > majorOf({ version: pinned })
         ? registry.latest.version
         : null,
     waits: waits
@@ -277,7 +257,7 @@ const bumpLines = ({ now, registry, server }) => {
   ].filter(Boolean)
 }
 
-const isoDate = (time) =>
+const isoDate = ({ time }) =>
   new Date(time).toISOString().slice(0, DATE_LENGTH)
 
 const askRegistry = async ({ fetchPackage, servers }) => {
@@ -329,7 +309,7 @@ const summaryOf = ({ found, previous, released, server }) => {
   }
 }
 
-const NOTE = Object.freeze({
+const note = Object.freeze({
   [CHANGE.new]: () => 'new in the block',
   [CHANGE.released]: ({ from }) => `was ${from}`,
   [CHANGE.unchanged]: () => 'unchanged'
@@ -339,7 +319,7 @@ const describe = ({ summary }) => {
   if (summary.change === CHANGE.notOnNpm)
     return `mcp-docs: ${summary.name} is not on npm; no version to check`
   if (summary.change === CHANGE.failed) return null
-  return `mcp-docs: ${summary.name} ${summary.package} ${summary.latest} (${NOTE[summary.change](summary)})`
+  return `mcp-docs: ${summary.name} ${summary.package} ${summary.latest} (${note[summary.change](summary)})`
 }
 
 const reviewsOf = ({ plan, server }) =>
@@ -353,12 +333,14 @@ const reviewsOf = ({ plan, server }) =>
 const report = ({ found, now, plan, print, reviews, servers, summaries }) =>
   servers.forEach((server, index) => {
     const line = describe({ summary: summaries[index] })
-    if (line !== null) print(line)
+    if (line !== null) print({ line })
     bumpLines({ now, registry: found.get(server.name), server }).forEach(
-      (bump) => print(bump)
+      (bump) => print({ line: bump })
     )
     if (!reviews) return
-    reviewsOf({ plan, server }).forEach((path) => print(`review: ${path}`))
+    reviewsOf({ plan, server }).forEach((path) =>
+      print({ line: `review: ${path}` })
+    )
   })
 
 // The document `--json` prints, from what the run decided.
@@ -378,23 +360,27 @@ export const updateMcpDocs = async ({
   fetchPackage = fetchFromRegistry,
   json = false,
   now = Date.now(),
-  print = console.log,
+  print = ({ line }) => console.log(line),
   root = REPO_ROOT,
-  warn = console.error
+  warn = ({ line }) => console.error(line)
 }) => {
   const mode = check ? MODE.check : MODE.update
   const say = json ? () => {} : print
-  const finish = (outcome) => {
+  const finish = ({ ...outcome }) => {
     if (json) {
-      print(
-        JSON.stringify(documentOf({ mode, outcome }), null, JSON_INDENT)
-      )
+      print({
+        line: JSON.stringify(
+          documentOf({ mode, outcome }),
+          null,
+          JSON_INDENT
+        )
+      })
     }
     return { code: outcome.code, status: outcome.status }
   }
   const fail = ({ bumps, problems, servers }) => {
-    problems.forEach((problem) => warn(`mcp-docs: ${problem}`))
-    warn(`mcp-docs: ${MCP_DOC_PATH} left as it was`)
+    problems.forEach((problem) => warn({ line: `mcp-docs: ${problem}` }))
+    warn({ line: `mcp-docs: ${MCP_DOC_PATH} left as it was` })
     return finish({
       bumps,
       code: EXIT_FAILED,
@@ -424,7 +410,7 @@ export const updateMcpDocs = async ({
     ),
     previous: block.rows,
     servers,
-    today: isoDate(now)
+    today: isoDate({ time: now })
   })
   const previous = new Map(block.rows.map((row) => [row.name, row]))
   const summaries = servers.map((server) =>
@@ -443,10 +429,11 @@ export const updateMcpDocs = async ({
   const review = servers.flatMap((server) => reviewsOf({ plan, server }))
   const { text } = replaceBlock({ rows: plan.rows, text: doc })
   if (text === doc) {
-    say(
-      `mcp-docs: no server changed; ${MCP_DOC_PATH} ` +
+    say({
+      line:
+        `mcp-docs: no server changed; ${MCP_DOC_PATH} ` +
         (check ? 'is current' : 'left as it was')
-    )
+    })
     return finish({
       bumps,
       code: EXIT_PASSED,
@@ -455,10 +442,11 @@ export const updateMcpDocs = async ({
     })
   }
   if (check) {
-    say(
-      `mcp-docs: out of date; \`pnpm mcp:docs\` would rewrite the generated block of ${MCP_DOC_PATH} ` +
+    say({
+      line:
+        `mcp-docs: out of date; \`pnpm mcp:docs\` would rewrite the generated block of ${MCP_DOC_PATH} ` +
         '(--check writes nothing)'
-    )
+    })
     return finish({
       bumps,
       code: EXIT_OUTDATED,
@@ -469,7 +457,7 @@ export const updateMcpDocs = async ({
     })
   }
   writeFileSync(join(root, MCP_DOC_PATH), text)
-  say(`mcp-docs: wrote the generated block of ${MCP_DOC_PATH}`)
+  say({ line: `mcp-docs: wrote the generated block of ${MCP_DOC_PATH}` })
   return finish({
     bumps,
     code: EXIT_PASSED,

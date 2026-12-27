@@ -20,13 +20,13 @@ export const ErrorState = ({
   const resolvedTitle =
     title ??
     (code !== undefined
-      ? t(`components.errorState.byCode.${code}.title`)
-      : t('components.errorState.title'))
+      ? t({ key: `components.errorState.byCode.${code}.title` })
+      : t({ key: 'components.errorState.title' }))
   const resolvedMessage =
     message ??
     (code !== undefined
-      ? t(`components.errorState.byCode.${code}.message`)
-      : t('components.errorState.message'))
+      ? t({ key: `components.errorState.byCode.${code}.message` })
+      : t({ key: 'components.errorState.message' }))
 
   const handleRetry = onRetry ?? resetErrorBoundary
 
@@ -37,7 +37,7 @@ export const ErrorState = ({
       primaryAction={
         handleRetry !== undefined ? (
           <Button onClick={handleRetry} size="sm" variant="secondary">
-            {t('components.errorState.retry')}
+            {t({ key: 'components.errorState.retry' })}
           </Button>
         ) : undefined
       }

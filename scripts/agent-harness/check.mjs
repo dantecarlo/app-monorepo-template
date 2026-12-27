@@ -17,8 +17,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 import { gitFreeEnv } from '../git-free-env.mjs'
 import {
@@ -28,11 +27,12 @@ import {
   renderManifest,
   untrackedOutputs
 } from './projection-manifest.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const PATH_SEPARATOR = '\0'
-const GIT_OUTPUT_LIMIT = 64 * 1024 * 1024
+import {
+  GIT_OUTPUT_LIMIT,
+  HERE,
+  PATH_SEPARATOR,
+  ROOT_FLAG
+} from './check.constant.mjs'
 
 /**
  * Read-only by construction: it renders the projection in memory and compares.

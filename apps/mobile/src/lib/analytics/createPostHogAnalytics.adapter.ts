@@ -26,7 +26,7 @@ export const createPostHogAnalytics = <
     client.capture(
       event,
       properties
-        ? scrubPII(pickTrackedProperties({ event, properties }))
+        ? scrubPII({ input: pickTrackedProperties({ event, properties }) })
         : undefined
     )
   }

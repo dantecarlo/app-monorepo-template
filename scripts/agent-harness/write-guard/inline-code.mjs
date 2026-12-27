@@ -19,17 +19,24 @@
 // ---------------------------------------------------------------------------
 
 import { repeat, SAFE } from './scan.mjs'
+import {
+  ALL_STRINGS,
+  CLOSERS,
+  CODE_FLAGS,
+  FILE_PROGRAM,
+  MAX_CALLS,
+  OPENERS,
+  PATH_LIKE,
+  QUOTES,
+  STRING,
+  TEMPLATE_DIRECTORY,
+  VALUED_NODE_FLAGS,
+  WRITE_MODE,
+  WRITTEN_ARGUMENTS
+} from './inline-code.constant.mjs'
+export { INTERPRETERS } from './inline-code.constant.mjs'
 
-export const INTERPRETERS = new Set([
-  'node',
-  'py',
-  'python',
-  'python3',
-  'ts-node',
-  'tsx'
-])
-
-const CODE_RULES = {
+const codeRules = {
   js: {
     builder:
       /\btmpdir\s*\(|\bmkdtemp|process\.env(?:\.|\[\s*['"`])(?:TEMP|TMP|TMPDIR)\b/,
@@ -65,37 +72,6 @@ const CODE_RULES = {
       /\b(os\.(?:remove|unlink|rename|replace|makedirs|mkdir|rmdir|removedirs|symlink|link|truncate|chmod)|shutil\.\w+)\s*\(/g
   }
 }
-// Which arguments a call writes: the destination of a copy or a link, both
-// ends of a move, the first argument of everything else.
-const WRITTEN_ARGUMENTS = {
-  copyFile: [1],
-  cp: [1],
-  link: [1],
-  'os.link': [1],
-  'os.rename': [0, 1],
-  'os.replace': [0, 1],
-  'os.symlink': [1],
-  rename: [0, 1],
-  'shutil.copy': [1],
-  'shutil.copy2': [1],
-  'shutil.copyfile': [1],
-  'shutil.copymode': [1],
-  'shutil.copystat': [1],
-  'shutil.copytree': [1],
-  'shutil.move': [0, 1],
-  symlink: [1]
-}
-const MAX_CALLS = 64
-const STRING = /^(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/
-const ALL_STRINGS = /(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g
-const WRITE_MODE = /^(?:mode\s*=\s*)?(['"`])[^'"`]*[wax+][^'"`]*\1$/
-// A literal that names a file: has a separator, or a name and an extension.
-const PATH_LIKE = /[\\/]|^[\w.-]+\.[A-Za-z0-9]{1,8}$/
-const FILE_PROGRAM = /^(?:execFile|execFileSync|spawn|spawnSync)$/
-const OPENERS = '([{'
-const CLOSERS = ')]}'
-const QUOTES = '\'"`'
-const TEMPLATE_DIRECTORY = /^`([^`$\\]*[\\/])\$\{/
 
 const unescaped = ({ text }) => text.replace(/\\(.)/g, '$1')
 const shellQuoted = ({ text }) => `'${text.replace(/'/g, `'\\''`)}'`
@@ -105,35 +81,33 @@ const shellQuoted = ({ text }) => `'${text.replace(/'/g, `'\\''`)}'`
 // when it never closes.
 const topLevelItems = ({ code, from }) => {
   const items = []
-  let depth = 0
-  let quote = ''
-  let start = from
-  let j = from
-  let end
+  // The reader's place: the character, the open quote, the bracket depth,
+  // where the current item starts, and where the closing bracket is.
+  const walk = { at: from, depth: 0, end: undefined, quote: '', start: from }
   repeat({
     bound: code.length - from,
     step: () => {
-      if (j >= code.length) return false
-      const c = code[j]
-      if (quote !== '') {
-        if (c === '\\') j += 1
-        else if (c === quote) quote = ''
-      } else if (QUOTES.includes(c)) quote = c
-      else if (OPENERS.includes(c)) depth += 1
-      else if (CLOSERS.includes(c) && depth > 0) depth -= 1
+      if (walk.at >= code.length) return false
+      const c = code[walk.at]
+      if (walk.quote !== '') {
+        if (c === '\\') walk.at += 1
+        else if (c === walk.quote) walk.quote = ''
+      } else if (QUOTES.includes(c)) walk.quote = c
+      else if (OPENERS.includes(c)) walk.depth += 1
+      else if (CLOSERS.includes(c) && walk.depth > 0) walk.depth -= 1
       else if (CLOSERS.includes(c)) {
-        items.push(code.slice(start, j).trim())
-        end = j
+        items.push(code.slice(walk.start, walk.at).trim())
+        walk.end = walk.at
         return false
-      } else if (c === ',' && depth === 0) {
-        items.push(code.slice(start, j).trim())
-        start = j + 1
+      } else if (c === ',' && walk.depth === 0) {
+        items.push(code.slice(walk.start, walk.at).trim())
+        walk.start = walk.at + 1
       }
-      j += 1
+      walk.at += 1
       return true
     }
   })
-  return end === undefined ? undefined : { end, items }
+  return walk.end === undefined ? undefined : { end: walk.end, items }
 }
 
 // The value of a whole-string literal; undefined for anything built at run
@@ -253,7 +227,7 @@ const writtenBy = ({ code, rules }) => {
 
 /** What the guard reads from `code` in `language` ('js' or 'python'). */
 export const readCode = ({ code, language }) => {
-  const rules = CODE_RULES[language]
+  const rules = codeRules[language]
   return {
     builder: rules.builder.test(code),
     literals: [...code.matchAll(ALL_STRINGS)]
@@ -292,13 +266,6 @@ export const stdinCode = ({ command, producer }) => {
   }
   return { text: null }
 }
-
-const CODE_FLAGS = {
-  js: ['-e', '--eval', '-p', '--print', '-pe'],
-  python: ['-c']
-}
-const VALUED_NODE_FLAGS =
-  /^-[rCm]$|^--(?:require|import|loader|conditions|input-type)$/
 
 /**
  * The code one interpreter call runs: `{ kind: 'code', code, language,

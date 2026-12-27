@@ -31,21 +31,26 @@ export const ItemsListCard = ({
     <GlassCard padding="none">
       <div className={ITEMS_LIST_CARD.TOP}>
         <div className={ITEMS_LIST_CARD.HEADER}>
-          <Text variant="title">{t('items.dashboard.listTitle')}</Text>
+          <Text variant="title">
+            {t({ key: 'items.dashboard.listTitle' })}
+          </Text>
           {state.status === DataStatusEnum.ERROR ? null : (
             <span className={ITEMS_LIST_CARD.COUNT_LABEL}>
               {state.status === DataStatusEnum.LOADING
                 ? '…'
-                : t('items.dashboard.listResults', {
-                    count: items.length
+                : t({
+                    key: 'items.dashboard.listResults',
+                    params: {
+                      count: items.length
+                    }
                   })}
             </span>
           )}
         </div>
         <SearchBar
-          accessibilityLabel={t('items.dashboard.searchLabel')}
+          accessibilityLabel={t({ key: 'items.dashboard.searchLabel' })}
           onChangeText={onSearchChange}
-          placeholder={t('items.dashboard.searchPlaceholder')}
+          placeholder={t({ key: 'items.dashboard.searchPlaceholder' })}
           value={search}
         />
       </div>
@@ -53,7 +58,11 @@ export const ItemsListCard = ({
       <div className={ITEMS_LIST_CARD.LIST_BODY}>
         <AsyncBoundary
           fallbacks={{
-            empty: <EmptyState message={t('items.dashboard.listEmpty')} />,
+            empty: (
+              <EmptyState
+                message={t({ key: 'items.dashboard.listEmpty' })}
+              />
+            ),
             loading: (
               <>
                 {Array.from({ length: SKELETON_ROW_COUNT }).map((_, i) => (

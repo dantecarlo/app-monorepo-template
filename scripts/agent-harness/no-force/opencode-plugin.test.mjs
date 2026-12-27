@@ -19,13 +19,15 @@ import plugin, { noForcePlugin } from './opencode-plugin.mjs'
 
 const beforeOf = async ({ under = plugin } = {}) => {
   const registered = new Map()
-  await under.setup({
+  /** @type {import('@opencode/plugin').Plugin.Context} */
+  const ctx = {
     tool: {
       hook: async (name, callback) => {
         registered.set(name, callback)
       }
     }
-  })
+  }
+  await under.setup(ctx)
   assert.deepEqual([...registered.keys()], ['execute.before'])
   return registered.get('execute.before')
 }
@@ -40,9 +42,11 @@ test('the recorded git push --force is refused, naming the LAW', async () => {
 
 test('the recorded git status, a file write and a subagent spawn run', async () => {
   const before = await beforeOf()
-  for (const name of ['statusInDocs', 'writeRule', 'spawn']) {
-    await before(OPENCODE[name].event)
-  }
+  await Promise.all(
+    ['statusInDocs', 'writeRule', 'spawn'].map((name) =>
+      before(OPENCODE[name].event)
+    )
+  )
 })
 
 test('a shell call with no command is refused, since the hook cannot read it', async () => {

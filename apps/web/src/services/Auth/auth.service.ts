@@ -12,7 +12,7 @@ import { getAuthGateway } from '@/lib/auth/authGateway.adapter'
  * buildServiceError makes of it, whose messageKey the mutation toast
  * resolves, never a field error.
  */
-export const signInWithPassword = (
-  credentials: ISignInWithPasswordParams
-): Promise<IAuthSession> =>
+export const signInWithPassword = ({
+  ...credentials
+}: ISignInWithPasswordParams): Promise<IAuthSession> =>
   runCall({ call: () => getAuthGateway().signIn(credentials) })

@@ -1,4 +1,4 @@
-import { AppError, ServiceErrorCodeEnum } from '@app/core'
+import { AppError, SERVICE_ERROR_CODE } from '@app/core'
 import { describe, expect, test } from 'vitest'
 
 import { buildSupabaseServiceError } from '@/buildSupabaseServiceError.helper'
@@ -17,13 +17,13 @@ describe('buildSupabaseServiceError', () => {
       }
     })
 
-    expect(result.code).toBe(ServiceErrorCodeEnum.FORBIDDEN)
+    expect(result.code).toBe(SERVICE_ERROR_CODE.FORBIDDEN)
     expect(result.messageKey).toBe('helper.error.forbidden')
   })
 
   test('passes an AppError through unchanged', () => {
     const original = new AppError({
-      code: ServiceErrorCodeEnum.UNKNOWN,
+      code: SERVICE_ERROR_CODE.UNKNOWN,
       messageKey: 'helper.error.generic'
     })
 
@@ -33,7 +33,7 @@ describe('buildSupabaseServiceError', () => {
   test('maps an unrecognised error to UNKNOWN', () => {
     const result = buildSupabaseServiceError({ error: new Error('plain') })
 
-    expect(result.code).toBe(ServiceErrorCodeEnum.UNKNOWN)
+    expect(result.code).toBe(SERVICE_ERROR_CODE.UNKNOWN)
   })
 
   test('always returns an AppError instance', () => {

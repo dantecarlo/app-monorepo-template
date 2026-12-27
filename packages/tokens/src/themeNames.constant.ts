@@ -10,7 +10,7 @@
  * --duration-*, is not here. Plain data: the web's shared tv registers
  * it with tailwind-merge, so a new token merges with no code change.
  */
-export const themeNames = {
+export const THEME_NAMES = {
   color: [
     'accent',
     'accent-ink',

@@ -5,7 +5,7 @@ import { render, screen } from '@/test/test.helper'
 
 const { mockUseItems } = vi.hoisted(() => ({ mockUseItems: vi.fn() }))
 
-const LOADED_ITEMS = {
+const loadedItems = {
   activeCount: 2,
   items: [],
   itemsState: { status: DataStatusEnum.READY },
@@ -19,7 +19,7 @@ vi.mock('@/lib/i18n/useAppTranslator.hook', () => ({
   useAppTranslator: () => ({
     has: () => false,
     locale: 'en',
-    t: (key: string) => key
+    t: ({ key }: { key: string }) => key
   })
 }))
 
@@ -48,7 +48,7 @@ import { ItemsDashboardScreen } from '@/screens/ItemsDashboard/ItemsDashboard.sc
 
 describe('ItemsDashboardScreen (mobile)', () => {
   beforeEach(() => {
-    mockUseItems.mockReturnValue(LOADED_ITEMS)
+    mockUseItems.mockReturnValue(loadedItems)
   })
 
   test('renders without returning null', () => {
@@ -65,7 +65,7 @@ describe('ItemsDashboardScreen (mobile)', () => {
 
   test('shows no total on the stats card when the items failed to load', () => {
     mockUseItems.mockReturnValue({
-      ...LOADED_ITEMS,
+      ...loadedItems,
       activeCount: 0,
       itemsState: { status: DataStatusEnum.ERROR },
       statsState: { status: DataStatusEnum.ERROR },

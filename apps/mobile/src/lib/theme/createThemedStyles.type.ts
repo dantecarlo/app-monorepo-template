@@ -7,9 +7,13 @@ export type StyleSheetStylesType = Parameters<typeof StyleSheet.create>[0]
 /** One value per theme: what a block reads through useThemedStyles. */
 export type ThemedType<T> = Record<ThemeEnumType, T>
 
+export interface IThemePaletteParams {
+  palette: ThemeColorsType
+}
+
 export interface ICreateThemedParams<T> {
   /** Builds the value of one theme from that theme's palette. */
-  build: (palette: ThemeColorsType) => T
+  build: ({ palette }: IThemePaletteParams) => T
 }
 
 export interface ICreateThemedStylesParams<T> {
@@ -18,7 +22,7 @@ export interface ICreateThemedStylesParams<T> {
    * entry as a style, as StyleSheet.create's parameter does, so a literal
    * such as `flexDirection: 'row'` keeps its type.
    */
-  build: (palette: ThemeColorsType) => T & StyleSheetStylesType
+  build: ({ palette }: IThemePaletteParams) => T & StyleSheetStylesType
 }
 
 export interface IUseThemedStylesParams<T> {

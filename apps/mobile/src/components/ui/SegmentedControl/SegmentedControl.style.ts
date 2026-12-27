@@ -1,12 +1,12 @@
-import { fontSize, radius, spacing } from '@app/tokens'
+import { FONT_SIZE, RADIUS, SPACING } from '@app/tokens'
 
 import {
   createThemedStyles,
   createThemedValues
 } from '@/lib/theme/createThemedStyles.helper'
 
-export const SEGMENT_COLORS = createThemedValues({
-  build: (palette) =>
+export const themedSegmentColors = createThemedValues({
+  build: ({ palette }) =>
     ({
       active: {
         backgroundColor: palette.accentTint,
@@ -19,25 +19,25 @@ export const SEGMENT_COLORS = createThemedValues({
     }) as const
 })
 
-export const SEGMENTED_CONTROL_STYLES = createThemedStyles({
-  build: (palette) => ({
+export const segmentedControlStyles = createThemedStyles({
+  build: ({ palette }) => ({
     segment: {
-      borderRadius: radius.full,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs
+      borderRadius: RADIUS.full,
+      paddingHorizontal: SPACING.md,
+      paddingVertical: SPACING.xs
     },
     segmentLabel: {
-      fontSize: fontSize.label.size,
-      lineHeight: fontSize.label.lineHeight
+      fontSize: FONT_SIZE.label.size,
+      lineHeight: FONT_SIZE.label.lineHeight
     },
     track: {
       backgroundColor: palette.glass.fill,
       borderColor: palette.glass.stroke,
-      borderRadius: radius.full,
+      borderRadius: RADIUS.full,
       borderWidth: 1,
       flexDirection: 'row',
-      gap: spacing.xs,
-      padding: spacing.xs
+      gap: SPACING.xs,
+      padding: SPACING.xs
     }
   })
 })

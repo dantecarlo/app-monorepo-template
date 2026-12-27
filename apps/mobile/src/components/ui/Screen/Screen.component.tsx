@@ -1,8 +1,8 @@
 import { KeyboardAvoidingView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { SCREEN_KEYBOARD_BEHAVIOR } from '@/components/ui/Screen/Screen.constant'
-import { SCREEN_STYLES as styles } from '@/components/ui/Screen/Screen.style'
+import { screenKeyboardBehavior } from '@/components/ui/Screen/Screen.constant'
+import { screenStyles as styles } from '@/components/ui/Screen/Screen.style'
 import type { IScreenProps } from '@/components/ui/Screen/Screen.type'
 import { useRootTheme } from '@/lib/theme/useRootTheme.hook'
 
@@ -34,7 +34,7 @@ export const Screen = ({
     >
       {avoidKeyboard === true ? (
         <KeyboardAvoidingView
-          behavior={SCREEN_KEYBOARD_BEHAVIOR}
+          behavior={screenKeyboardBehavior}
           style={styles.root}
         >
           {children}

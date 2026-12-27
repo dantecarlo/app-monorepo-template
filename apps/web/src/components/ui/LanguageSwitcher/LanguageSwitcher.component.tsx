@@ -16,7 +16,9 @@ export const LanguageSwitcher = ({
 
   return (
     <button
-      aria-label={accessibilityLabel ?? t('auth.languageSwitcher.label')}
+      aria-label={
+        accessibilityLabel ?? t({ key: 'auth.languageSwitcher.label' })
+      }
       className={LANGUAGE_SWITCHER.BUTTON}
       onClick={cycleLanguage}
       type="button"

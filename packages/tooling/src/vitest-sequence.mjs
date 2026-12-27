@@ -18,16 +18,13 @@
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-
-export const SEED_ENV_VAR = 'VITEST_SEQUENCE_SEED'
-
-// 12 hex digits is 48 bits: a distinct seed per commit, inside the integer
-// range a JS number represents exactly.
-const SEED_HEX_DIGITS = 12
-const HEX_RADIX = 16
-
-// A sha1 checkout reports 40 hex digits, a sha256 checkout 64.
-const COMMIT_SHA = /^[0-9a-f]{40,64}$/
+import {
+  COMMIT_SHA,
+  HEX_RADIX,
+  SEED_ENV_VAR,
+  SEED_HEX_DIGITS
+} from './vitest-sequence.constant.mjs'
+export { SEED_ENV_VAR } from './vitest-sequence.constant.mjs'
 
 export const seedFromCommitSha = ({ sha }) => {
   if (!COMMIT_SHA.test(sha)) {

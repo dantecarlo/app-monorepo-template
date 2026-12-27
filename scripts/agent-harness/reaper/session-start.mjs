@@ -24,27 +24,20 @@
 //   node "${CLAUDE_PROJECT_DIR}/scripts/agent-harness/reaper/session-start.mjs"
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {
+  EXIT_OK,
+  FALLBACK_BOUND_SECONDS,
+  HUNG_CHECK,
+  LABEL,
+  MARGIN_MS,
+  MCP_LABEL,
+  MS_PER_SECOND,
+  OWN_ROOT,
+  SESSION_ARGV
+} from './session-start.constant.mjs'
+export { SESSION_ARGV } from './session-start.constant.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const OWN_ROOT = resolve(HERE, '..', '..', '..')
-const LABEL = 'reap'
-const MCP_LABEL = 'mcp-check'
-const MS_PER_SECOND = 1000
-// The reaper ends itself at its bound; this margin is the hook's own last
-// word past it, well inside the 15 s hook timeout.
-const MARGIN_MS = 1000
-const TIMED_OUT = Symbol('timed out')
-// The reaper's bound when its contract does not load: the one the committed
-// contract holds, so the check is bounded even then.
-const FALLBACK_BOUND_SECONDS = 8
-const HUNG_CHECK =
-  `${MCP_LABEL}: the session-start MCP check outlasted the hook's budget, ` +
-  'so the reaper did not run; the session goes on'
-const EXIT_OK = 0
-
-export const SESSION_ARGV = Object.freeze(['--kill', '--quiet'])
+const timedOut = Symbol('timed out')
 
 /** The contract of this checkout and the reaper's entry point. */
 export const loadReaper = async () => {
@@ -64,12 +57,13 @@ export const checkThisCheckout = async () => {
 const reportMcp = async ({ checkMcp, stderr, stdout }) => {
   try {
     const line = await checkMcp()
-    if (line) stdout(line)
+    if (line) stdout({ line })
   } catch (error) {
-    stderr(
-      `${MCP_LABEL}: the session-start MCP check failed ` +
+    stderr({
+      line:
+        `${MCP_LABEL}: the session-start MCP check failed ` +
         `(${String(error?.message ?? error)}); the session goes on`
-    )
+    })
   }
 }
 
@@ -107,26 +101,24 @@ export const sessionStart = async ({
   stdout
 }) => {
   const { loaded, loadError } = await tryLoad({ load })
-  let timer
   // The timer holds the process until each race is decided, so a check or
   // a reaper that hangs on nothing still ends in its line, never in Node's
   // unsettled-await exit 13; `finally` clears it.
-  const deadline = new Promise((done) => {
-    timer = setTimeout(
-      () => done(TIMED_OUT),
-      boundMs ??
-        (loaded?.contract.boundSeconds ?? FALLBACK_BOUND_SECONDS) *
-          MS_PER_SECOND +
-          MARGIN_MS
-    )
-  })
+  const { promise: deadline, resolve: done } = Promise.withResolvers()
+  const timer = setTimeout(
+    () => done(timedOut),
+    boundMs ??
+      (loaded?.contract.boundSeconds ?? FALLBACK_BOUND_SECONDS) *
+        MS_PER_SECOND +
+        MARGIN_MS
+  )
   try {
     const checked = await Promise.race([
       reportMcp({ checkMcp, stderr, stdout }),
       deadline
     ])
-    if (checked === TIMED_OUT) {
-      stderr(HUNG_CHECK)
+    if (checked === timedOut) {
+      stderr({ line: HUNG_CHECK })
       return EXIT_OK
     }
     if (loadError) throw loadError
@@ -137,21 +129,24 @@ export const sessionStart = async ({
         ...options,
         argv: [...SESSION_ARGV],
         contract,
-        stderr: (line) => errors.push(line),
+        stderr: ({ line }) => errors.push(line),
         stdout
       }),
       deadline
     ])
-    if (outcome === TIMED_OUT) {
-      stderr(`${LABEL}: the session-start reaper outlasted its bound; the session goes on`)
+    if (outcome === timedOut) {
+      stderr({
+        line: `${LABEL}: the session-start reaper outlasted its bound; the session goes on`
+      })
     } else if (outcome !== EXIT_OK || errors.length > 0) {
-      stderr(oneLine({ code: outcome, lines: errors }))
+      stderr({ line: oneLine({ code: outcome, lines: errors }) })
     }
   } catch (error) {
-    stderr(
-      `${LABEL}: the session-start reaper failed ` +
+    stderr({
+      line:
+        `${LABEL}: the session-start reaper failed ` +
         `(${String(error?.message ?? error)}); the session goes on`
-    )
+    })
   } finally {
     clearTimeout(timer)
   }
@@ -160,7 +155,7 @@ export const sessionStart = async ({
 
 if (import.meta.main) {
   process.exitCode = await sessionStart({
-    stderr: (line) => process.stderr.write(`${line}\n`),
-    stdout: (line) => process.stdout.write(`${line}\n`)
+    stderr: ({ line }) => process.stderr.write(`${line}\n`),
+    stdout: ({ line }) => process.stdout.write(`${line}\n`)
   })
 }

@@ -12,7 +12,7 @@ import {
 import { fromAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import { createQueryClient } from '@/lib/query/createQueryClient.helper'
 import { toQueryKey } from '@/lib/query/queryKey.helper'
-import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.constant'
+import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 import type {
   AppQueryAdapterType,
   IAppQueryParams
@@ -28,9 +28,11 @@ import { act, renderHook, waitFor } from '@/test/test.helper'
 const { mockAddToast } = vi.hoisted(() => ({ mockAddToast: vi.fn() }))
 
 vi.mock('@/stores/toast.store', () => ({
-  useToastStore: (
-    selector: (s: { add: typeof mockAddToast }) => unknown
-  ) => selector({ add: mockAddToast })
+  useToastStore: ({
+    select
+  }: {
+    select: ({ state }: { state: { add: typeof mockAddToast } }) => unknown
+  }) => select({ state: { add: mockAddToast } })
 }))
 
 import { useAppQuery } from '@/lib/query/useAppQuery.hook'
@@ -142,16 +144,12 @@ describe('useAppQuery', () => {
   })
 
   test("refuses at compile time an adapter whose input is not the query's output", () => {
-    type RowsAdapterSlotType = NonNullable<
-      IAppQueryParams<typeof ROWS, number>['adapter']
-    >
-
-    expectTypeOf<
-      AppQueryAdapterType<typeof ROWS, number>
-    >().toExtend<RowsAdapterSlotType>()
-    expectTypeOf<
-      AppQueryAdapterType<string, number>
-    >().not.toExtend<RowsAdapterSlotType>()
+    expectTypeOf<AppQueryAdapterType<typeof ROWS, number>>().toExtend<
+      NonNullable<IAppQueryParams<typeof ROWS, number>['adapter']>
+    >()
+    expectTypeOf<AppQueryAdapterType<string, number>>().not.toExtend<
+      NonNullable<IAppQueryParams<typeof ROWS, number>['adapter']>
+    >()
   })
 
   test('adds no toast when the query fails, however many components observe it', async () => {

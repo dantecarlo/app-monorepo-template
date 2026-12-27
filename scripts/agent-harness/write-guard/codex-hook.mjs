@@ -16,24 +16,11 @@
 // when executed directly.
 // ---------------------------------------------------------------------------
 
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import { codexAnswer, runCodexHook } from './codex-answer.mjs'
 import { judgeCalls } from './engine.mjs'
+import { GUARD } from './codex-hook.constant.mjs'
+import { OWN_ROOT } from './hook.constant.mjs'
 import { codexCalls } from './runtime-calls.mjs'
-
-const OWN_ROOT = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  '..'
-)
-
-const GUARD = Object.freeze({
-  folder: 'scripts/agent-harness/write-guard/',
-  name: 'write guard'
-})
 
 const judgeCodex = ({ payload }) =>
   judgeCalls({ calls: codexCalls({ payload }), ownRoot: OWN_ROOT })

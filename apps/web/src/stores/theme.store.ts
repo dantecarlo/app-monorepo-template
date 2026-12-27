@@ -1,22 +1,19 @@
 import { DEFAULT_THEME, type ThemeEnumType } from '@app/tokens'
 
+import type { IThemeState } from '@/constants/theme.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface IThemeState {
-  setTheme: (theme: ThemeEnumType) => void
-  theme: ThemeEnumType
-}
 
 // ---------------------------------------------------------------------------
 // Selectors
 // ---------------------------------------------------------------------------
 
-export const selectTheme = (s: IThemeState): ThemeEnumType => s.theme
-export const selectSetTheme = (s: IThemeState) => s.setTheme
+export const selectTheme = ({
+  state
+}: {
+  state: IThemeState
+}): ThemeEnumType => state.theme
+export const selectSetTheme = ({ state }: { state: IThemeState }) =>
+  state.setTheme
 
 // ---------------------------------------------------------------------------
 // Store — current theme only. Persistence is the NEXT_THEME cookie (written by
@@ -26,7 +23,7 @@ export const selectSetTheme = (s: IThemeState) => s.setTheme
 
 export const useThemeStore = createAppStore<IThemeState>({
   initializer: ({ set }) => ({
-    setTheme(theme) {
+    setTheme({ theme }) {
       set({ theme })
     },
     theme: DEFAULT_THEME

@@ -18,11 +18,13 @@ import {
  * NOTE: The template uses mock data by default. Supabase is only required
  * when you swap the service layer for real API calls.
  */
-let _supabase: BackendClientType | undefined
+const supabaseClient: { current: BackendClientType | undefined } = {
+  current: undefined
+}
 
 export const getSupabaseClient = (): BackendClientType => {
-  if (_supabase) {
-    return _supabase
+  if (supabaseClient.current) {
+    return supabaseClient.current
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -37,6 +39,6 @@ export const getSupabaseClient = (): BackendClientType => {
     )
   }
 
-  _supabase = createSupabaseClient({ anonKey, url })
-  return _supabase
+  supabaseClient.current = createSupabaseClient({ anonKey, url })
+  return supabaseClient.current
 }

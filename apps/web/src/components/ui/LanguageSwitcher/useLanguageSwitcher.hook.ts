@@ -15,9 +15,11 @@ import {
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { useAppRouter } from '@/lib/routing'
 
-const toNextLanguage = (
+const toNextLanguage = ({
+  current
+}: {
   current: SupportedLanguageType
-): SupportedLanguageType => {
+}): SupportedLanguageType => {
   const index = SUPPORTED_LANGUAGES.indexOf(current)
   if (index === -1) return DEFAULT_LANGUAGE
   const nextIndex = (index + 1) % SUPPORTED_LANGUAGES.length
@@ -33,7 +35,7 @@ export const useLanguageSwitcher = (): IUseLanguageSwitcherResult => {
   const { locale } = useAppTranslator()
 
   const cycleLanguage = useCallback(() => {
-    const next = toNextLanguage(locale)
+    const next = toNextLanguage({ current: locale })
     document.cookie = `${LOCALE_COOKIE_NAME}=${next};path=/;max-age=${LOCALE_COOKIE_MAX_AGE_SECONDS};samesite=lax`
     router.refresh()
   }, [locale, router])

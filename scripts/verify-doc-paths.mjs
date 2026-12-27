@@ -20,8 +20,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 import {
   docPathFindings,
@@ -29,10 +28,7 @@ import {
   treeOfPaths
 } from './doc-paths.detect.mjs'
 import { gitFreeEnv } from './git-free-env.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT_FLAG = '--root'
-const NUL = '\0'
+import { HERE, NUL, ROOT_FLAG } from './verify-doc-paths.constant.mjs'
 
 // Every file git tracks or would add, repository-relative, forward slashes.
 const listFiles = ({ root }) => {
@@ -52,10 +48,10 @@ const main = () => {
   const root =
     index === -1 ? resolve(HERE, '..') : resolve(process.argv[index + 1])
   const paths = listFiles({ root })
-  const read = (path) => readFileSync(join(root, path), 'utf8')
+  const read = ({ path }) => readFileSync(join(root, path), 'utf8')
   const docs = paths
     .filter((path) => inPathScope({ path }))
-    .map((path) => ({ path, text: read(path) }))
+    .map((path) => ({ path, text: read({ path }) }))
   const findings = docPathFindings({
     docs,
     tree: treeOfPaths({ paths, read })

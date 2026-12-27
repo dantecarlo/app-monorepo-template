@@ -30,38 +30,27 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(HERE, '..')
-const DIAGRAM_DIR = resolve(REPO_ROOT, 'docs/diagrams')
-const ARCHIFY = resolve(
+import { basename, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import {
+  ARCHIFY,
+  DIAGRAM_DIR,
   REPO_ROOT,
-  '.claude/skills/archify/bin/archify.mjs'
-)
+  TOKEN_BRIDGE,
+  UPDATE_CHECK_DISABLED
+} from './build-diagrams.constant.mjs'
 
-const CHECK_ONLY = process.argv.includes('--check')
-const UPDATE_CHECK_DISABLED = 'ARCHIFY_UPDATE_CHECK_DISABLED'
-
-// The bridge between the renderer's variables and packages/tokens. Keep this
-// table small: a variable that is not listed keeps the renderer's own value,
-// which is the correct default for anything the design system does not own.
-const TOKEN_BRIDGE = {
-  '--accent': 'accent',
-  '--bg': 'bgBase',
-  '--text': 'textPrimary'
-}
+const checkOnly = process.argv.includes('--check')
 
 // Imports the token module itself (Node strips its type annotations), so a
 // value is read by its path in the object, never by the first text match.
 const readTokens = async () => {
-  const { DEFAULT_THEME, themes } = await import(
+  const { DEFAULT_THEME, THEMES } = await import(
     pathToFileURL(
       resolve(REPO_ROOT, 'packages/tokens/src/tokens.constant.ts')
     ).href
   )
-  const palette = themes[DEFAULT_THEME]
+  const palette = THEMES[DEFAULT_THEME]
   return {
     accent: palette.accent,
     bgBase: palette.bg.base,
@@ -111,9 +100,12 @@ if (specs.length === 0) {
   process.exit(0)
 }
 
-const stale = []
+// Compare line-ending agnostic: with core.autocrlf a Windows checkout holds
+// the committed file as CRLF while the renderer emits LF.
+const normalize = ({ text }) => (text ?? '').replace(/\r\n/g, '\n')
 
-for (const name of specs) {
+// The path of every output a check finds stale; a plain run writes each one.
+const stale = specs.flatMap((name) => {
   const specPath = join(DIAGRAM_DIR, name)
   const spec = JSON.parse(readFileSync(specPath, 'utf8'))
   const outPath = join(
@@ -121,12 +113,13 @@ for (const name of specs) {
     `${name.replace(/\.[^.]+\.json$/, '')}.html`
   )
 
-  let before = null
-  try {
-    before = readFileSync(outPath, 'utf8')
-  } catch {
-    before = null
-  }
+  const before = (() => {
+    try {
+      return readFileSync(outPath, 'utf8')
+    } catch {
+      return null
+    }
+  })()
 
   // Every render lands in a scratch directory, never beside the spec:
   //   - a check that wrote over the committed file would quietly repair the
@@ -157,7 +150,7 @@ for (const name of specs) {
         // `## In this repository`): this keeps `deliver` from starting its
         // update check at all.
         env: { ...process.env, [UPDATE_CHECK_DISABLED]: '1' },
-        stdio: CHECK_ONLY ? 'pipe' : 'inherit'
+        stdio: checkOnly ? 'pipe' : 'inherit'
       }
     )
 
@@ -165,20 +158,17 @@ for (const name of specs) {
       html: readFileSync(renderPath, 'utf8'),
       tokens
     })
-    if (!CHECK_ONLY) writeFileSync(outPath, painted)
-
-    // Compare line-ending agnostic: with core.autocrlf a Windows checkout
-    // holds the committed file as CRLF while the renderer emits LF.
-    const normalize = (text) => (text ?? '').replace(/\r\n/g, '\n')
-    if (CHECK_ONLY && normalize(before) !== normalize(painted)) {
-      stale.push(outPath)
-    }
+    if (!checkOnly) writeFileSync(outPath, painted)
+    return checkOnly &&
+      normalize({ text: before }) !== normalize({ text: painted })
+      ? [outPath]
+      : []
   } finally {
     rmSync(scratch, { recursive: true })
   }
-}
+})
 
-if (CHECK_ONLY && stale.length > 0) {
+if (checkOnly && stale.length > 0) {
   console.error(
     `\nbuild-diagrams: FAIL — ${stale.length} diagram(s) are stale:\n` +
       stale.map((p) => `  ${relative(REPO_ROOT, p)}`).join('\n') +

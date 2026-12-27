@@ -12,33 +12,36 @@ export const useAbout = (): IInfoTemplateContract => {
   const { locale, t } = useAppTranslator()
 
   return {
-    backLabel: t('about.back'),
-    footer: { meta: t('about.footerMeta') },
+    backLabel: t({ key: 'about.back' }),
+    footer: { meta: t({ key: 'about.footerMeta' }) },
     hero: {
-      description: t('about.heroDescription'),
-      title: t('app.name')
+      description: t({ key: 'about.heroDescription' }),
+      title: t({ key: 'app.name' })
     },
     sections: [
       {
         id: ABOUT_SECTION_ID.APP,
         kind: InfoSectionKindEnum.ROWS,
         rows: [
-          { label: t('about.nameLabel'), value: t('app.name') },
-          { label: t('about.languageLabel'), value: locale }
+          {
+            label: t({ key: 'about.nameLabel' }),
+            value: t({ key: 'app.name' })
+          },
+          { label: t({ key: 'about.languageLabel' }), value: locale }
         ],
-        title: t('about.appSection')
+        title: t({ key: 'about.appSection' })
       },
       {
         id: ABOUT_SECTION_ID.INSIDE,
         items: [
-          t('about.insideWeb'),
-          t('about.insideMobile'),
-          t('about.insideContract')
+          t({ key: 'about.insideWeb' }),
+          t({ key: 'about.insideMobile' }),
+          t({ key: 'about.insideContract' })
         ],
         kind: InfoSectionKindEnum.BULLETS,
-        title: t('about.insideSection')
+        title: t({ key: 'about.insideSection' })
       }
     ],
-    title: t('about.title')
+    title: t({ key: 'about.title' })
   }
 }

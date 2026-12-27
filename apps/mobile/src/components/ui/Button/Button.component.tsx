@@ -56,7 +56,7 @@ export const Button = ({
     >
       {isLoading ? (
         <ActivityIndicator
-          accessibilityLabel={t('common.loading')}
+          accessibilityLabel={t({ key: 'common.loading' })}
           color="currentColor"
         />
       ) : (

@@ -2,13 +2,15 @@ import { describe, expect, expectTypeOf, test } from 'vitest'
 
 import {
   LOADING_SKELETON_ROUNDED_VARIANTS,
-  LOADING_SKELETON_SHAPE_VARIANTS,
-  type LoadingSkeletonRoundedType,
-  type LoadingSkeletonShapeType
+  LOADING_SKELETON_SHAPE_VARIANTS
 } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.constant'
 import { loadingSkeletonVariants } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.style'
-import type { ILoadingSkeletonProps } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.type'
-import type { VariantUnionsType } from '@/components/ui/variants.helper'
+import type {
+  ILoadingSkeletonProps,
+  LoadingSkeletonRoundedType,
+  LoadingSkeletonShapeType
+} from '@/components/ui/LoadingSkeleton/LoadingSkeleton.type'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
 
 describe('LoadingSkeleton constants', () => {
   test('its variant unions are the variants of its tv config', () => {

@@ -22,15 +22,17 @@ import {
   stdinCode
 } from './inline-code.mjs'
 import { cachedClassify, isDeadline, TARGET_KIND } from './paths.mjs'
+import { patchPaths } from './patch-paths.mjs'
 import { UNKNOWN } from './scan.mjs'
 import {
   firstOfChecks,
+  isPoliced,
   isReadOnly,
   opaqueLevel,
   strongestOf,
   targetFinding
 } from './shell.findings.mjs'
-import { LEVEL } from './target.mjs'
+import { FINDING_KIND, LEVEL } from './target.mjs'
 import {
   CODEGRAPH_READS,
   JS_TOOLS,
@@ -39,21 +41,18 @@ import {
   REPORT_FLAGS,
   toolWrite
 } from './writers.tools.mjs'
-
-const SHAPE_WORDS = 3
-/** The shells whose `-c` text, or stdin, is a command of its own. */
-export const SHELLS = new Set(['bash', 'dash', 'fish', 'ksh', 'sh', 'zsh'])
-/** A shell's option cluster that holds `-c` (`-c`, `-lc`, `-xc`). */
-export const COMMAND_FLAG = /^-[a-zA-Z]*c[a-zA-Z]*$/u
-const NPX = new Set(['bunx', 'npx', 'pnpx'])
-const CODE_FLAG = /^-[^-]*[eE]$/u
-// The calls of perl and ruby code that write a file or start a process:
-// for perl also File::Copy's copy and move, and `$^I`, which edits the
-// files it reads in place.
-const WRITING_CODE = {
-  perl: /\bopen\w*\s*\(?[^;)]*?['"][^'"]*(?:>|\+<|\|)|\b(?:chmod|chown|copy|exec|link|mkdir|move|rename|rmdir|symlink|sysopen|system|truncate|unlink|utime)\b|\$\^I|\bqx\b|`/u,
-  ruby: /\b(?:File|IO)\.(?:binwrite|chmod|delete|link|new|open|popen|rename|symlink|truncate|unlink|write)\b|\bFileUtils\b|\bDir\.(?:delete|mkdir|rmdir|unlink)\b|\b(?:exec|spawn|system)\b|%x|`/u
-}
+import {
+  CODE_FLAG,
+  COMMAND_FLAG,
+  EXPANDS,
+  JUDGED,
+  NPX,
+  PATCH_PROGRAMS,
+  SHAPE_WORDS,
+  SHELLS,
+  WRITING_CODE
+} from './shell.constant.mjs'
+export { COMMAND_FLAG, SHELLS } from './shell.constant.mjs'
 
 // The text an inner shell runs, judged as a Bash command of its own; one
 // built from what the guard cannot see is opaque.
@@ -126,7 +125,7 @@ const codeVerdict = ({ code, language, shape, state }) => {
       () =>
         strongestOf({
           items: read.spawned.commands,
-          judge: (command) => {
+          judge: ({ item: command }) => {
             const inner = state.judgeText({ command })
             return inner?.level === LEVEL.deny
               ? {
@@ -141,7 +140,7 @@ const codeVerdict = ({ code, language, shape, state }) => {
       () =>
         strongestOf({
           items: read.written.filter((text) => text !== undefined),
-          judge: (text) =>
+          judge: ({ item: text }) =>
             targetFinding({
               contained: isReadOnly({ state }),
               state,
@@ -194,19 +193,6 @@ const interpreterVerdict = ({ args, command, name, producer, state }) => {
   })
 }
 
-// The programs programVerdict judges, whatever it finds of them.
-const JUDGED = new Set([
-  'cmd',
-  'codegraph',
-  'eval',
-  'gh',
-  'perl',
-  'pnpm',
-  'powershell',
-  'pwsh',
-  'ruby'
-])
-
 /** Whether programVerdict knows `name`, so it is no unknown program. */
 export const isKnownProgram = ({ name }) =>
   JUDGED.has(name) ||
@@ -216,6 +202,34 @@ export const isKnownProgram = ({ name }) =>
   JS_TOOLS.has(name)
 
 /** The finding of a program whose writes the guard does not read. */
+// The findings of a patch program: each file its patch names, read from the
+// folder it runs in; one the guard cannot settle when no file is read, or a
+// path is built from what the guard cannot see.
+const patchVerdict = ({ command, name, producer, rest, state }) => {
+  const text = rest[0]?.text ?? stdinCode({ command, producer })?.text ?? ''
+  const paths = patchPaths({ text })
+  const isBuilt = paths.some(
+    (path) => path.includes(UNKNOWN) || EXPANDS.test(path)
+  )
+  if (paths.length === 0 || isBuilt) {
+    return {
+      kind: FINDING_KIND.program,
+      level: opaqueLevel({ state }),
+      shape: name
+    }
+  }
+  return strongestOf({
+    items: paths,
+    judge: ({ item: path }) =>
+      targetFinding({
+        contained: isPoliced({ state }),
+        state,
+        target: literal({ text: path }),
+        via: name
+      })
+  })
+}
+
 export const programVerdict = ({
   args,
   command,
@@ -243,6 +257,9 @@ export const programVerdict = ({
     if (readOnly || fed.text === null)
       return { kind: 'shell', level, shape }
     return state.judgeText({ command: fed.text })
+  }
+  if (PATCH_PROGRAMS.has(name)) {
+    return patchVerdict({ command, name, producer, rest, state })
   }
   if (name === 'eval') {
     if (readOnly) return { kind: 'shell', level, shape: 'eval' }

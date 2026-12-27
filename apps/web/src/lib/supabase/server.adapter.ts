@@ -20,7 +20,7 @@ export const createServerClient = async (): Promise<BackendClientType> => {
     anonKey,
     cookies: {
       getAll: () => cookieStore.getAll(),
-      setAll: (cookiesToSet) =>
+      setAll: ({ cookies: cookiesToSet }) =>
         cookiesToSet.forEach(({ name, options, value }) =>
           cookieStore.set(name, value, options)
         )

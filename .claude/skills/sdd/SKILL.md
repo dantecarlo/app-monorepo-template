@@ -65,7 +65,9 @@ README § 2.1) and the code behind them.
    0 and prints what it grants. Writing the record asks the owner once: that prompt is the
    approval, so never write it before the yes, and never list a file the proposal does not.
    Commit it as `docs(openspec): record the approval of <change>`. While the change is open, the
-   write guard no longer asks about the files it lists (`docs/harness.md` § 3f).
+   write guard no longer asks about the files it lists, as long as the `approvals` of
+   `.agents/contracts/write-guard.json` says `build`; at `stable`, the state of a project `/init`
+   makes, no record counts and the owner answers each ask (`docs/harness.md` § 3f).
 
 ## Mode `apply`
 

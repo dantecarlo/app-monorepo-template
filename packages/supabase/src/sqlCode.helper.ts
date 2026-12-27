@@ -5,12 +5,7 @@ import {
   SQL_NON_CODE_TOKEN_PATTERN,
   SQL_QUOTE
 } from '#src/sqlCode.constant'
-
-interface IToSqlCodeParams {
-  /** Keep string literals: true inside a dollar-quoted body, where a string is often SQL. */
-  keepStrings?: boolean
-  sql: string
-}
+import type { IToSqlCodeParams } from '#src/sqlCode.type'
 
 /**
  * The SQL with its comments blanked and, outside dollar-quoted bodies, its string literals

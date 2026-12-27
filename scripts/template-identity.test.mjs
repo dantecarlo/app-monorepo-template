@@ -64,7 +64,7 @@ test('an identity that names another project is derived', () => {
   assert.equal(isTemplateIdentity({ identity: DERIVED }), false)
 })
 
-for (const key of Object.keys(TEMPLATE_IDENTITY)) {
+Object.keys(TEMPLATE_IDENTITY).forEach((key) => {
   test(`an identity that differs from the template's in ${key} alone is derived`, () => {
     assert.equal(
       isTemplateIdentity({
@@ -79,18 +79,18 @@ for (const key of Object.keys(TEMPLATE_IDENTITY)) {
     delete identity[key]
     assert.equal(isTemplateIdentity({ identity }), false)
   })
-}
+})
 
-for (const [name, identity] of [
+;[
   ['no identity', undefined],
   ['a null identity', null],
   ['an identity that is a list', Object.values(TEMPLATE_IDENTITY)],
   ['an identity that is a text', TEMPLATE_IDENTITY.product]
-]) {
+].forEach(([name, identity]) => {
   test(`${name} is derived`, () => {
     assert.equal(isTemplateIdentity({ identity }), false)
   })
-}
+})
 
 test("a checkout whose harness config names the template, cloned from the template's repository, reads as the template", () => {
   assert.equal(
@@ -102,25 +102,25 @@ test("a checkout whose harness config names the template, cloned from the templa
 // `pnpm run init` is what rewrites the identity block, so a copy that has
 // not run it yet carries the template's identity byte for byte: only where
 // it was cloned from tells it apart.
-for (const [name, origin] of [
+;[
   ['an origin on another repository, a copy not renamed yet', DERIVED_ORIGIN],
   ['no git checkout at all, a download', undefined]
-]) {
+].forEach(([name, origin]) => {
   test(`a checkout whose harness config names the template, with ${name}, reads as derived`, () => {
     assert.equal(readsAsTemplate({ files: TEMPLATE_FILES, origin }), false)
   })
-}
+})
 
-for (const origin of [
+;[
   `https://github.com/${TEMPLATE_IDENTITY.repository}`,
   `git@github.com:${TEMPLATE_IDENTITY.repository}.git`,
   `ssh://git@github.com/${TEMPLATE_IDENTITY.repository}.git`,
   `https://github.com/${TEMPLATE_IDENTITY.repository.toUpperCase()}.git`
-]) {
+].forEach((origin) => {
   test(`the template's repository reads as the template in the spelling ${origin}`, () => {
     assert.equal(readsAsTemplate({ files: TEMPLATE_FILES, origin }), true)
   })
-}
+})
 
 test('a checkout whose harness config names another project reads as derived', () => {
   assert.equal(
@@ -131,7 +131,7 @@ test('a checkout whose harness config names another project reads as derived', (
   )
 })
 
-for (const [name, files] of [
+;[
   ['no harness config', { 'package.json': '{}\n' }],
   ['a harness config that does not parse', { [HARNESS_CONFIG]: '{ "identity": ' }],
   ['a harness config that is null', { [HARNESS_CONFIG]: 'null\n' }],
@@ -139,12 +139,12 @@ for (const [name, files] of [
     'a harness config with no identity block',
     { [HARNESS_CONFIG]: JSON.stringify({ workflow: { mode: 'sdd' } }) }
   ]
-]) {
+].forEach(([name, files]) => {
   test(`a checkout with ${name} reads as derived`, () => {
     assert.equal(readsAsTemplate({ files }), false)
     assert.equal(inScratch({ files, read: identityOf }), null)
   })
-}
+})
 
 test('identityOf reads the identity block as the harness config holds it', () => {
   const identity = { $comment: 'The names.', ...DERIVED }

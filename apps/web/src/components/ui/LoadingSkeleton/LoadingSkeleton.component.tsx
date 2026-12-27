@@ -17,7 +17,7 @@ export const LoadingSkeleton = ({
   return (
     <div
       aria-busy="true"
-      aria-label={t('common.loading')}
+      aria-label={t({ key: 'common.loading' })}
       className={root({ class: className })}
       role="status"
       style={{ height, width }}

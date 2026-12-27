@@ -29,6 +29,29 @@ describe('IconButton', () => {
     expect(button?.className).toContain('bg-accent')
   })
 
+  test('tells what it opens, describes and toggles, and can be disabled', () => {
+    render(
+      <IconButton
+        accessibilityLabel="Filters"
+        aria-controls="menu"
+        aria-describedby="hint"
+        aria-expanded
+        aria-haspopup="menu"
+        aria-pressed={false}
+        disabled
+        name="filter"
+      />
+    )
+    const button = screen.getByRole('button', { name: 'Filters' })
+
+    expect(button).toHaveAttribute('aria-controls', 'menu')
+    expect(button).toHaveAttribute('aria-describedby', 'hint')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(button).toHaveAttribute('aria-haspopup', 'menu')
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(button).toBeDisabled()
+  })
+
   test('is exported as a function', () => {
     expect(typeof IconButton).toBe('function')
   })

@@ -9,7 +9,7 @@ import {
 } from '@/stores/auth.store'
 import { act, renderHook } from '@/test/test.helper'
 
-const mockSession: IAuthSession = {
+const MOCK_SESSION: IAuthSession = {
   accessToken: 'tok',
   expiresAt: null,
   userId: 'u1'
@@ -22,16 +22,16 @@ beforeEach(() => {
 describe('useSession (mobile)', () => {
   test('returns loading status and null session initially', () => {
     const state = useAuthStore.getState()
-    expect(selectAuthStatus(state)).toBe('loading')
-    expect(selectSession(state)).toBeNull()
+    expect(selectAuthStatus({ state })).toBe('loading')
+    expect(selectSession({ state })).toBeNull()
   })
 
   test('reflects updates from the auth store', () => {
-    useAuthStore.getState().setSession(mockSession)
-    useAuthStore.getState().setStatus('authenticated')
+    useAuthStore.getState().setSession({ session: MOCK_SESSION })
+    useAuthStore.getState().setStatus({ status: 'authenticated' })
     const state = useAuthStore.getState()
-    expect(selectSession(state)).toEqual(mockSession)
-    expect(selectAuthStatus(state)).toBe('authenticated')
+    expect(selectSession({ state })).toEqual(MOCK_SESSION)
+    expect(selectAuthStatus({ state })).toBe('authenticated')
   })
 
   test('returns the same object across renders while the session is unchanged', () => {
@@ -49,13 +49,13 @@ describe('useSession (mobile)', () => {
     const first = result.current
 
     act(() => {
-      useAuthStore.getState().setSession(mockSession)
-      useAuthStore.getState().setStatus('authenticated')
+      useAuthStore.getState().setSession({ session: MOCK_SESSION })
+      useAuthStore.getState().setStatus({ status: 'authenticated' })
     })
 
     expect(result.current).not.toBe(first)
     expect(result.current).toEqual({
-      session: mockSession,
+      session: MOCK_SESSION,
       status: 'authenticated'
     })
   })

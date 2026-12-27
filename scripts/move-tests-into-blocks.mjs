@@ -38,66 +38,50 @@ import { join, posix, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { gitFreeEnv } from './git-free-env.mjs'
+import { classifyTests, collectContext } from './verify-tests.mjs'
 import {
-  classifyTests,
-  collectContext,
-  FINDING_KIND
-} from './verify-tests.mjs'
+  ALIAS_KEY,
+  ALIAS_PREFIX,
+  ALIAS_WILDCARD,
+  CITATION_EXTENSION,
+  CITATION_ROOTS,
+  ID,
+  IGNORED_DIRS,
+  MOVABLE_KINDS,
+  REPO_ROOT,
+  SELF_RELATIVE,
+  SPECIFIER,
+  TSCONFIG,
+  WORKSPACE_DEPTH
+} from './move-tests-into-blocks.constant.mjs'
 
 const { dirname, normalize, relative } = posix
 
-const REPO_ROOT = resolve(import.meta.dirname, '..')
-const ID = 'move-tests-into-blocks'
+const escapeRegExp = ({ text }) =>
+  text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
-const CITATION_ROOTS = ['openspec/specs', 'docs']
-const CITATION_EXTENSION = '.md'
-const IGNORED_DIRS = new Set(['.git', 'node_modules'])
-const TSCONFIG = 'tsconfig.json'
-const ALIAS_KEY = '@/*'
-const ALIAS_PREFIX = '@/'
-const ALIAS_WILDCARD = '/*'
-const WORKSPACE_DEPTH = 2
-
-const MOVABLE_KINDS = new Set([
-  FINDING_KIND.beside,
-  FINDING_KIND.higher,
-  FINDING_KIND.noUnit
-])
-
-// A quoted relative specifier in a module position: after `from` or a bare
-// `import`, or as the first argument of `import()`, `require()`,
-// `require.resolve()` and the Vitest and Jest module helpers, a type argument
-// (`vi.importActual<typeof import('./x')>('./x')`) included.
-const SPECIFIER =
-  /(?<=(?:\bfrom|\bimport|\brequire(?:\.resolve)?|\b(?:vi|jest)\.(?:mock|doMock|unmock|doUnmock|importActual|importMock|requireActual)(?:<[^;\n]*>)?)\s*\(?\s*)(?<quote>['"])(?<specifier>\.{1,2}\/[^'"\n]*)\k<quote>/gu
-
-// A path built from the test's own folder, which a move silently re-points.
-const SELF_RELATIVE =
-  /\bimport\.meta\.(?:dirname|filename|url)\b|\b__dirname\b|\b__filename\b/u
-
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-
-const workspaceOf = (path) =>
+const workspaceOf = ({ path }) =>
   path.split('/').slice(0, WORKSPACE_DEPTH).join('/')
 
-const withDotSlash = (path) => (path.startsWith('.') ? path : `./${path}`)
+const withDotSlash = ({ path }) =>
+  path.startsWith('.') ? path : `./${path}`
 
 // Pure: the relative specifiers of a test moved from `from` to `to`, re-aimed
 // at the same files. `alias` is `{ prefix, folder }` when the workspace maps
 // `@/` onto a folder, else null.
 export const rewriteSpecifiers = ({ alias, from, text, to }) => {
-  let count = 0
+  const changed = { count: 0 }
   const rewritten = text.replace(SPECIFIER, (match, quote, specifier) => {
     const target = normalize(`${dirname(from)}/${specifier}`)
     const next =
       alias !== null && target.startsWith(`${alias.folder}/`)
         ? `${alias.prefix}${target.slice(alias.folder.length + 1)}`
-        : withDotSlash(relative(dirname(to), target))
+        : withDotSlash({ path: relative(dirname(to), target) })
     if (next === specifier) return match
-    count += 1
+    changed.count += 1
     return `${quote}${next}${quote}`
   })
-  return { count, text: rewritten }
+  return { count: changed.count, text: rewritten }
 }
 
 // Pure: every citation of a moved path, where it is the whole path — the
@@ -107,20 +91,20 @@ export const rewriteCitations = ({ moves, text }) =>
   moves.reduce(
     (state, { from, to }) => {
       const pattern = new RegExp(
-        `(?<=(?:^|[^A-Za-z0-9_.\\-/])(?:\\.{1,2}/)*)${escapeRegExp(from)}(?![A-Za-z0-9_\\-/]|\\.[A-Za-z0-9])`,
+        `(?<=(?:^|[^A-Za-z0-9_.\\-/])(?:\\.{1,2}/)*)${escapeRegExp({ text: from })}(?![A-Za-z0-9_\\-/]|\\.[A-Za-z0-9])`,
         'gmu'
       )
-      let count = state.count
+      const found = { count: 0 }
       const next = state.text.replace(pattern, () => {
-        count += 1
+        found.count += 1
         return to
       })
-      return { count, text: next }
+      return { count: state.count + found.count, text: next }
     },
     { count: 0, text }
   )
 
-const isDirectory = (path) => {
+const isDirectory = ({ path }) => {
   try {
     return statSync(path).isDirectory()
   } catch {
@@ -144,7 +128,7 @@ export const planMoves = ({ context, exists = () => false }) => {
       unplaced.push({ detail, path })
       return
     }
-    if (exists(target) || context.files.includes(target)) {
+    if (exists({ path: target }) || context.files.includes(target)) {
       unplaced.push({
         detail: `${path} belongs at ${target}, which already exists — merge the two by hand.`,
         path
@@ -163,7 +147,7 @@ export const planMoves = ({ context, exists = () => false }) => {
   return { moves, unplaced }
 }
 
-const readJson = (path) => {
+const readJson = ({ path }) => {
   try {
     return JSON.parse(readFileSync(path, 'utf8'))
   } catch {
@@ -173,8 +157,8 @@ const readJson = (path) => {
 
 // The folder `@/` points at in a workspace, from its tsconfig `paths`.
 const aliasOf = ({ root, workspace }) => {
-  const paths = readJson(join(root, workspace, TSCONFIG))?.compilerOptions
-    ?.paths
+  const paths = readJson({ path: join(root, workspace, TSCONFIG) })
+    ?.compilerOptions?.paths
   const [mapped] = paths?.[ALIAS_KEY] ?? []
   if (typeof mapped !== 'string' || !mapped.endsWith(ALIAS_WILDCARD)) {
     return null
@@ -187,19 +171,19 @@ const aliasOf = ({ root, workspace }) => {
 
 const citationFiles = ({ root }) => {
   const out = []
-  const walk = (relativePath) => {
+  const walk = ({ relativePath }) => {
     const absolute = join(root, relativePath)
-    if (!isDirectory(absolute)) return
+    if (!isDirectory({ path: absolute })) return
     readdirSync(absolute).forEach((entry) => {
       const next = `${relativePath}/${entry}`
-      if (isDirectory(join(root, next))) {
-        if (!IGNORED_DIRS.has(entry)) walk(next)
+      if (isDirectory({ path: join(root, next) })) {
+        if (!IGNORED_DIRS.has(entry)) walk({ relativePath: next })
         return
       }
       if (entry.endsWith(CITATION_EXTENSION)) out.push(next)
     })
   }
-  CITATION_ROOTS.forEach(walk)
+  CITATION_ROOTS.forEach((relativePath) => walk({ relativePath }))
   return out.sort()
 }
 
@@ -230,7 +214,7 @@ const applyMoves = ({ moves, root }) => {
     const absolute = join(root, to)
     const text = readFileSync(absolute, 'utf8')
     const { count, text: next } = rewriteSpecifiers({
-      alias: aliasOf({ root, workspace: workspaceOf(to) }),
+      alias: aliasOf({ root, workspace: workspaceOf({ path: to }) }),
       from,
       text,
       to
@@ -271,7 +255,7 @@ const main = () => {
   const context = collectContext({ root })
   const { moves, unplaced } = planMoves({
     context,
-    exists: (path) => existsSync(join(root, path))
+    exists: ({ path }) => existsSync(join(root, path))
   })
   process.exitCode = unplaced.length > 0 ? 1 : 0
 

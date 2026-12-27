@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, LanguageEnum, resources } from '@app/i18n'
+import { DEFAULT_LANGUAGE, LANGUAGE, RESOURCES } from '@app/i18n'
 import { createTranslator } from 'next-intl'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -24,27 +24,27 @@ import {
   getAppTranslator
 } from '@/lib/i18n/appTranslator.adapter'
 
-const spanish = resources[LanguageEnum.ES].translation
+const SPANISH = RESOURCES[LANGUAGE.ES].translation
 
 describe('appTranslator adapter', () => {
   beforeEach(() => {
-    request.locale = LanguageEnum.ES
-    request.messages = spanish
+    request.locale = LANGUAGE.ES
+    request.messages = SPANISH
   })
 
   test("gives a server component the translator of the request's locale", async () => {
     const translator = await getAppTranslator()
 
-    expect(translator.t('items.summary.title')).toBe(
-      spanish.items.summary.title
+    expect(translator.t({ key: 'items.summary.title' })).toBe(
+      SPANISH.items.summary.title
     )
-    expect(translator.t('auth.logo.label', { name: 'Acme' })).toBe(
-      spanish.auth.logo.label.replace('{name}', 'Acme')
-    )
+    expect(
+      translator.t({ key: 'auth.logo.label', params: { name: 'Acme' } })
+    ).toBe(SPANISH.auth.logo.label.replace('{name}', 'Acme'))
     expect(translator.has('items.summary.total')).toBe(true)
     expect(translator.has('items.summary')).toBe(false)
     expect(translator.has('items.missing')).toBe(false)
-    expect(translator.locale).toBe(LanguageEnum.ES)
+    expect(translator.locale).toBe(LANGUAGE.ES)
   })
 
   test("reduces the request's locale to a supported language", async () => {
@@ -54,6 +54,6 @@ describe('appTranslator adapter', () => {
   })
 
   test("hands the request's catalog over", async () => {
-    expect(await getAppMessages()).toBe(spanish)
+    expect(await getAppMessages()).toBe(SPANISH)
   })
 })

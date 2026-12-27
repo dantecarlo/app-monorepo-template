@@ -14,15 +14,15 @@ import { ANSI_BODY, repeat, SAFE, UNKNOWN, unreadable } from './scan.mjs'
 
 test('repeat stops when its step returns false, and after bound + 1 steps', () => {
   const counted = ({ bound, until }) => {
-    let steps = 0
+    const steps = { count: 0 }
     repeat({
       bound,
       step: () => {
-        steps += 1
-        return steps < until
+        steps.count += 1
+        return steps.count < until
       }
     })
-    return steps
+    return steps.count
   }
   assert.equal(counted({ bound: 10, until: 3 }), 3)
   assert.equal(counted({ bound: 4, until: 100 }), 5)
@@ -51,8 +51,8 @@ test("the body of $'...' ends at the first unescaped quote", () => {
 
 test('the two placeholders are distinct characters no path holds', () => {
   assert.notEqual(SAFE, UNKNOWN)
-  for (const placeholder of [SAFE, UNKNOWN]) {
+  ;[SAFE, UNKNOWN].forEach((placeholder) => {
     assert.equal(placeholder.length, 1)
     assert.ok(placeholder.charCodeAt(0) < ' '.charCodeAt(0))
-  }
+  })
 })

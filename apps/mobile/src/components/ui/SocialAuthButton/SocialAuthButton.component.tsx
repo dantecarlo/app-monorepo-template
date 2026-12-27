@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable } from 'react-native'
 import { GoogleGlyph } from '@/components/ui/SocialAuthButton/GoogleGlyph.component'
 import {
   SOCIAL_AUTH_GLYPH_SIZE,
-  SOCIAL_AUTH_STYLES
+  socialAuthStyles
 } from '@/components/ui/SocialAuthButton/SocialAuthButton.style'
 import type { ISocialAuthButtonProps } from '@/components/ui/SocialAuthButton/SocialAuthButton.type'
 import { Text } from '@/components/ui/Text/Text.component'
@@ -19,7 +19,7 @@ export const SocialAuthButton = ({
   onPress
 }: ISocialAuthButtonProps) => {
   const { colors: palette } = useThemeTokens()
-  const styles = useThemedStyles({ styles: SOCIAL_AUTH_STYLES })
+  const styles = useThemedStyles({ styles: socialAuthStyles })
 
   return (
     <Pressable

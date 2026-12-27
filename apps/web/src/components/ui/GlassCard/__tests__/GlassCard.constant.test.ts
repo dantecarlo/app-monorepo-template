@@ -2,13 +2,15 @@ import { describe, expect, expectTypeOf, test } from 'vitest'
 
 import {
   GLASS_CARD_PADDING_VARIANTS,
-  GLASS_CARD_RADIUS_VARIANTS,
-  type GlassCardPaddingType,
-  type GlassCardRadiusType
+  GLASS_CARD_RADIUS_VARIANTS
 } from '@/components/ui/GlassCard/GlassCard.constant'
 import { glassCardVariants } from '@/components/ui/GlassCard/GlassCard.style'
-import type { IGlassCardProps } from '@/components/ui/GlassCard/GlassCard.type'
-import type { VariantUnionsType } from '@/components/ui/variants.helper'
+import type {
+  GlassCardPaddingType,
+  GlassCardRadiusType,
+  IGlassCardProps
+} from '@/components/ui/GlassCard/GlassCard.type'
+import type { VariantUnionsType } from '@/components/ui/variants.type'
 
 describe('GlassCard constants', () => {
   test('its variant unions are the variants of its tv config', () => {

@@ -1,4 +1,4 @@
-declare const APP_QUERY_CLIENT_BRAND: unique symbol
+declare const appQueryClientBrand: unique symbol
 
 /**
  * The query cache of one React tree, as it leaves lib/query: opaque, so code
@@ -8,5 +8,5 @@ declare const APP_QUERY_CLIENT_BRAND: unique symbol
  * client and back.
  */
 export type AppQueryClientType = {
-  readonly [APP_QUERY_CLIENT_BRAND]: typeof APP_QUERY_CLIENT_BRAND
+  readonly [appQueryClientBrand]: typeof appQueryClientBrand
 }

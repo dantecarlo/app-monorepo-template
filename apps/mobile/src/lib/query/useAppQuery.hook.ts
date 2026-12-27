@@ -29,10 +29,10 @@ export const useAppQuery = <TDto, TView = TDto>({
   retry,
   staleTime
 }: IAppQueryParams<TDto, TView>): IAppQueryResult<TView> => {
-  const select = useMemo(
-    () => (adapter ? (dto: TDto) => adapter({ dto }) : undefined),
-    [adapter]
-  )
+  const select = useMemo(() => {
+    if (!adapter) return undefined
+    return (dto: TDto) => adapter({ dto })
+  }, [adapter])
 
   const {
     data,
@@ -43,7 +43,9 @@ export const useAppQuery = <TDto, TView = TDto>({
     isSuccess,
     refetch: refetchQuery
   } = useQuery<TDto, Error, TView>({
-    ...omitUndefined({ networkMode, retry, select, staleTime }),
+    ...omitUndefined({
+      values: { networkMode, retry, select, staleTime }
+    }),
     ...(keepPreviousData
       ? { placeholderData: keepPreviousDataPlaceholder }
       : {}),

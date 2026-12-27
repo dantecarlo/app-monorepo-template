@@ -52,13 +52,13 @@ const AGENT = {
   name: 'scratch'
 }
 
-const RENDERERS = [
+const renderers = [
   { adapter: 'opencode', render: renderOpenCodeAgent },
   { adapter: 'codex', render: renderCodexAgent },
   { adapter: 'copilot', render: renderCopilotAgent }
 ]
 
-const YAML_RENDERERS = RENDERERS.filter(
+const yamlRenderers = renderers.filter(
   ({ adapter }) => adapter !== 'codex'
 )
 
@@ -69,7 +69,7 @@ const registeredAgentFiles = ({ projection }) =>
       .matchAll(CONFIG_FILE_LINE)
   ].map(([, value]) => value)
 
-RENDERERS.forEach(({ adapter, render }) => {
+renderers.forEach(({ adapter, render }) => {
   test(`given a field no target maps, ${adapter} refuses to render`, () => {
     assert.throws(
       () =>
@@ -105,7 +105,7 @@ RENDERERS.forEach(({ adapter, render }) => {
 // A plain YAML scalar cannot hold ": ", so a description such as
 // "Read-only: never edits files." makes the whole frontmatter fail to parse.
 // A JSON string is a valid YAML double-quoted scalar.
-YAML_RENDERERS.forEach(({ adapter, render }) => {
+yamlRenderers.forEach(({ adapter, render }) => {
   test(`given a description carrying a colon and a quote, ${adapter} writes it as one YAML string`, () => {
     const description = 'Reviews "the" diff. Read-only: never edits files.'
     const line = render({

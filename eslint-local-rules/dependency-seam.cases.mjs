@@ -54,15 +54,15 @@ const refused = ({ code, kinds, name, path }) => ({
 // spelled apart from any import text: the prune check of the sentry
 // capability (packages/tooling/src/prune-boundary.mjs) reads every
 // `from '…'` of the repository, strings included.
-const SENTRY_SDK = ['@sentry', 'nextjs'].join('/')
-const STRIPE_SDK = ['@stripe', 'stripe-js'].join('/')
+const sentrySdk = ['@sentry', 'nextjs'].join('/')
+const stripeSdk = ['@stripe', 'stripe-js'].join('/')
 
 // A sentry prune takes the SDK's registry entry, so the kind of its refusal
 // follows the registry this repository carries: outside its seam while the
 // registry names it, unregistered once a prune has taken it.
-const SENTRY_KIND = indexRegistry({
+const sentryKind = indexRegistry({
   registry: readSeamInputs({ root: REPO_ROOT }).registry
-}).entries.has(SENTRY_SDK)
+}).entries.has(sentrySdk)
   ? OUTSIDE_SEAM
   : UNREGISTERED
 
@@ -98,10 +98,10 @@ const RULE_CASES = {
     }),
     refused({
       code: [
-        `import * as Sentry from '${SENTRY_SDK}'`,
-        `import { loadStripe } from '${STRIPE_SDK}'`
+        `import * as Sentry from '${sentrySdk}'`,
+        `import { loadStripe } from '${stripeSdk}'`
       ].join('\n'),
-      kinds: [SENTRY_KIND, UNREGISTERED],
+      kinds: [sentryKind, UNREGISTERED],
       name: 'a vendor SDK the old import patterns refused is still refused',
       path: WEB_SCREEN
     }),

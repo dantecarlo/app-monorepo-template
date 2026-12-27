@@ -119,8 +119,33 @@ test('END TO END: a patch that names no file is refused, since the guard cannot 
   assert.match(output.permissionDecisionReason, /names no file path/u)
 })
 
+test('END TO END: a patch the main session feeds apply_patch in the shell is read as the tool reads it', () => {
+  withCheckout({
+    use: ({ root }) => {
+      const shellPatch = ({ command }) => ({
+        ...CODEX.status,
+        tool_input: { command }
+      })
+      const patch = CODEX.patchRule.tool_input.command
+      const refused = verdictOf({
+        payload: shellPatch({ command: `apply_patch <<'EOF'\n${patch}EOF` }),
+        root
+      })
+      assert.match(refused.permissionDecisionReason, /AGENTS\.md/u)
+      const notes = CODEX.patchNotes.tool_input.command
+      assert.equal(
+        verdictOf({
+          payload: shellPatch({ command: `apply_patch <<'EOF'\n${notes}EOF` }),
+          root
+        }),
+        null
+      )
+    }
+  })
+})
+
 test('END TO END: stdin that is not a JSON object is refused', () => {
-  for (const input of ['', 'not json', '[1]']) {
+  ;['', 'not json', '[1]'].forEach((input) => {
     const run = runCodexHook({ input })
     assert.equal(run.status, 0, run.stderr)
     const output = JSON.parse(run.stdout).hookSpecificOutput
@@ -129,7 +154,7 @@ test('END TO END: stdin that is not a JSON object is refused', () => {
       output.permissionDecisionReason,
       /cannot read its payload/u
     )
-  }
+  })
 })
 
 test('END TO END: a checkout whose hook script is missing blocks the call with exit 2 and a reason on stderr', () => {

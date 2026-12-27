@@ -7,7 +7,7 @@ const ACCOUNT_HASH = 'acct-hash'
 const SIGNING_KEY = 'signing-key'
 const PUBLIC_DELIVERY_URL =
   'https://imagedelivery.net/acct-hash/img.png/public'
-const FIXED_NOW_MS = Date.parse('2026-01-01T00:00:00Z')
+const fixedNowMs = Date.parse('2026-01-01T00:00:00Z')
 const SIGNED_AT_FIXED_NOW = `${PUBLIC_DELIVERY_URL}?exp=1767225900&sig=54cbb735067174a265d48bca1580dac35ad2a005a7f3e2b5844a84aa9807f70d`
 
 afterEach(() => {
@@ -56,7 +56,7 @@ test('buildSignedImageUrl appends exp and sig when credentials are present', asy
 })
 
 test('buildSignedImageUrl signs the path and exp with the signing key, at a fixed time', async () => {
-  vi.spyOn(Date, 'now').mockReturnValue(FIXED_NOW_MS)
+  vi.spyOn(Date, 'now').mockReturnValue(fixedNowMs)
   const delivery = createCloudflareImagesDelivery({
     accountHash: ACCOUNT_HASH,
     signingKey: SIGNING_KEY
