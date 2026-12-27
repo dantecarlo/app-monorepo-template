@@ -863,6 +863,9 @@ next-intl, react-i18next and the i18next family are imported only by each app's
 `src/lib/i18n/` and the framework files that must name them (§ 23). A test mocks
 `@/lib/i18n/…` or renders through the app's test helper (`renderWithIntl`, `renderWithI18n`).
 
+`local/no-ui-literal` refuses copy written in a view; the fix at each place copy shows, wrong and
+right, is in the [literal recipes](literal-recipes.md#no-ui-literal).
+
 ---
 
 ### 15.1 i18n Catalog Conventions

@@ -627,3 +627,77 @@ export const BADGE = { ROOT: 'w-[37px]' } as const
 // ✅ correct: arbitraryValue
 export const BADGE = { ROOT: 'w-9' } as const
 ```
+
+## no-ui-literal
+
+`local/no-ui-literal`: user-facing copy comes from the catalogs, in every locale, read through the
+translator; its message names the key path under the block that owns the text. It has no fix: new
+copy needs a text in every locale (§15 of the code standards). One kind, `uiLiteral`, at each place
+copy shows.
+
+#### `uiLiteral`, a JSX text
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ❌ wrong: uiLiteral
+export const EmptyNote = () => <p>Nothing here yet</p>
+```
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ✅ correct: uiLiteral
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+
+export const EmptyNote = () => {
+  const { t } = useAppTranslator()
+
+  return <p>{t({ key: 'ui.EmptyNote.empty' })}</p>
+}
+```
+
+#### `uiLiteral`, an attribute that names an element
+
+```tsx
+// apps/web/src/components/ui/CloseButton/CloseButton.component.tsx
+// ❌ wrong: uiLiteral
+export const CloseButton = () => <button aria-label="Close" type="button" />
+```
+
+```tsx
+// apps/web/src/components/ui/CloseButton/CloseButton.component.tsx
+// ✅ correct: uiLiteral
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+
+export const CloseButton = () => {
+  const { t } = useAppTranslator()
+
+  return (
+    <button
+      aria-label={t({ key: 'ui.CloseButton.close' })}
+      type="button"
+    />
+  )
+}
+```
+
+#### `uiLiteral`, a default of the copy layer
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ❌ wrong: uiLiteral
+export const EmptyNote = ({ emptyLabel = 'Nothing here' }) => (
+  <p>{emptyLabel}</p>
+)
+```
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ✅ correct: uiLiteral
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+
+export const EmptyNote = ({ emptyLabel }) => {
+  const { t } = useAppTranslator()
+
+  return <p>{emptyLabel ?? t({ key: 'ui.EmptyNote.empty' })}</p>
+}
+```

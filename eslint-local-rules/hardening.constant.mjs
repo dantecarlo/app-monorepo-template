@@ -73,8 +73,12 @@ export const RECIPE_HEAD =
   /^\/\/ (?<path>\S+)\r?\n\/\/ (?<mark>❌ wrong|✅ correct): (?<kind>[A-Za-z0-9-]+)\r?\n/u
 
 // The rules of the literal family whose recipes the literal recipes doc
-// holds; T34 of the change adds local/no-ui-literal.
-export const LITERAL_RECIPE_RULES = ['no-magic-value', 'style-token-values']
+// holds.
+export const LITERAL_RECIPE_RULES = [
+  'no-magic-value',
+  'no-ui-literal',
+  'style-token-values'
+]
 
 // The doc that holds them (the owner's decision of 2026-12-26), where each
 // rule's URL points.

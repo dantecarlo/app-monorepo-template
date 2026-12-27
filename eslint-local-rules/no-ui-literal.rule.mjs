@@ -91,7 +91,7 @@ export const noUiLiteral = {
     docs: {
       description:
         'User-facing copy comes from the translation catalogs, in every locale (harness/literals LIT-14).',
-      url: 'docs/code-standards.md#15-english-everywhere'
+      url: 'docs/literal-recipes.md#no-ui-literal'
     },
     messages: UI_LITERAL_MESSAGES,
     schema: [],

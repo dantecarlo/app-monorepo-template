@@ -314,6 +314,7 @@ you there.
 | -------------------------------------------------------------------- | ----------------------------------------- | ------ |
 | A string or a number read by name from its constant file, never written in place | `local/no-magic-value` | [no-magic-value](../../../docs/literal-recipes.md#no-magic-value) |
 | A colour read from its token, a palette colour as a token utility, a size as a scale step | `local/style-token-values` | [style-token-values](../../../docs/literal-recipes.md#style-token-values) |
+| Copy read from the catalogs through the translator, `t({ key })`, never written in a view | `local/no-ui-literal` | [no-ui-literal](../../../docs/literal-recipes.md#no-ui-literal) |
 
 Check one file before the full gate: `pnpm exec eslint <path>` from the
 repository root, and `pnpm verify:no-force --path <path>` for a script, a
