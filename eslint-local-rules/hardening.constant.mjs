@@ -4,6 +4,12 @@
 // report, and a recipe the standards hold and the arch skill points to.
 // ---------------------------------------------------------------------------
 
+import { USE_TOKEN_MESSAGE_ID } from './index.constant.mjs'
+import {
+  CONTRACT_MESSAGE_ID,
+  SUGGESTION_MESSAGE_ID
+} from './no-magic-value.constant.mjs'
+
 export const STANDARDS_FILE = 'docs/code-standards.md'
 
 export const ARCH_SKILL_FILE = '.claude/skills/arch/SKILL.md'
@@ -60,6 +66,35 @@ export const WRONG_MARK = '❌ wrong'
 export const RIGHT_MARK = '✅ correct'
 
 export const FENCE = /^```[a-z]+\r?\n(?<body>[\s\S]*?)^```/gmu
+
+// The head of a recipe of the literal family (harness/literals LIT-25): the
+// file its fence is linted as, then which recipe of which kind it is.
+export const RECIPE_HEAD =
+  /^\/\/ (?<path>\S+)\r?\n\/\/ (?<mark>❌ wrong|✅ correct): (?<kind>[A-Za-z0-9-]+)\r?\n/u
+
+// The rules of the literal family whose recipes the literal recipes doc
+// holds.
+export const LITERAL_RECIPE_RULES = [
+  'no-magic-value',
+  'no-ui-literal',
+  'style-token-values'
+]
+
+// The doc that holds them (the owner's decision of 2026-12-26), where each
+// rule's URL points.
+export const LITERAL_RECIPES_FILE = 'docs/literal-recipes.md'
+
+// The messages of a literal rule that report no kind of literal: a contract
+// that does not hold, and a suggestion's text.
+export const NOT_LITERAL_KINDS = new Set([
+  CONTRACT_MESSAGE_ID,
+  SUGGESTION_MESSAGE_ID,
+  USE_TOKEN_MESSAGE_ID
+])
+
+// The severity of an error, and what a report with no rule is: a parse error.
+export const ERROR_SEVERITY = 2
+export const PARSE_ERROR = 'parse'
 
 export const HEADING = /^#{2,3} (?<title>.+?)\r?$/gmu
 

@@ -1,7 +1,10 @@
 import { COLORS } from '@app/tokens'
 import { RefreshControl, ScrollView } from 'react-native'
 
-import { SCREEN_SCROLL_THROTTLE } from '@/components/ui/ScreenScroll/ScreenScroll.constant'
+import {
+  SCREEN_SCROLL_KEYBOARD_TAPS,
+  SCREEN_SCROLL_THROTTLE
+} from '@/components/ui/ScreenScroll/ScreenScroll.constant'
 import { screenScrollStyles as styles } from '@/components/ui/ScreenScroll/ScreenScroll.style'
 import type { IScreenScrollProps } from '@/components/ui/ScreenScroll/ScreenScroll.type'
 
@@ -16,7 +19,7 @@ export const ScreenScroll = ({
 }: IScreenScrollProps) => (
   <ScrollView
     contentContainerStyle={contentStyle}
-    keyboardShouldPersistTaps="handled"
+    keyboardShouldPersistTaps={SCREEN_SCROLL_KEYBOARD_TAPS}
     onScroll={(event) =>
       onScrolledChange?.(event.nativeEvent.contentOffset.y > 0)
     }

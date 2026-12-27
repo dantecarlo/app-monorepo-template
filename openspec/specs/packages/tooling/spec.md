@@ -8,7 +8,7 @@
 > **Derived from:** `docs/INIT_AND_HARNESS_PLAN.md`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-21 at `d9dca861`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 ## Purpose
 
@@ -62,8 +62,8 @@ module with its type declarations.
 The tooling package SHALL derive the shuffle seed from the first 12 hex digits of the sha that
 `git rev-parse HEAD` prints, read as an integer.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:38`,
-`packages/tooling/src/vitest-sequence.mjs:66-71`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:45`,
+`packages/tooling/src/vitest-sequence.mjs:64-69`
 
 #### Scenario: a sha1 or a sha256 commit
 
@@ -78,8 +78,8 @@ The tooling package SHALL refuse a commit value that is not 40 to 64 lowercase h
 an error that names `VITEST_SEQUENCE_SEED`, so a checkout with no commit fails to load the config
 unless the override is set.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:29-39`, `packages/tooling/src/vitest-sequence.constant.mjs:10`,
-`packages/tooling/src/vitest-sequence.mjs:72-74`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:41-46`, `packages/tooling/src/vitest-sequence.constant.mjs:10`,
+`packages/tooling/src/vitest-sequence.mjs:70-72`
 
 #### Scenario: a value that is not a sha
 
@@ -101,7 +101,7 @@ unless the override is set.
 The tooling package SHALL take the seed from `VITEST_SEQUENCE_SEED` when it holds a value that is
 not blank, and from the commit when it is unset or blank.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:41-55`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:48-59`
 
 #### Scenario: the override is unset or blank
 
@@ -122,7 +122,7 @@ not blank, and from the commit when it is unset or blank.
 The tooling package SHALL refuse an override that is not a safe integer, with an error that says
 it is not an integer.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:47-53`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:54-57`
 
 #### Scenario: letters or a fraction
 
@@ -136,7 +136,7 @@ it is not an integer.
 The tooling package SHALL return from `testSequence` the Vitest `sequence` block
 `{ seed, shuffle: true }`, with the seed it resolved.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:79-94`
+**Evidence:** `packages/tooling/src/vitest-sequence.mjs:75-90`
 
 #### Scenario: the override seed is in force
 
@@ -151,8 +151,8 @@ The tooling package SHALL print, once and before `testSequence` returns, a notic
 workspace from its `package.json`, the seed, its source and the command
 `VITEST_SEQUENCE_SEED=<seed> pnpm --filter <workspace> test` that replays the order.
 
-**Evidence:** `packages/tooling/src/vitest-sequence.mjs:57-64`,
-`packages/tooling/src/vitest-sequence.mjs:85-91`
+**Evidence:** `packages/tooling/src/vitest-sequence.constant.mjs:29-30`,
+`packages/tooling/src/vitest-sequence.mjs:83-89`
 
 #### Scenario: the notice text
 
@@ -182,7 +182,7 @@ The tooling package SHALL give every package config built on `packageTestBase` t
 the package's own `src`, the node environment, Vitest globals, `clearMocks` and the shuffled
 sequence.
 
-**Evidence:** `packages/tooling/src/vitest-package-base.mjs:22-44`
+**Evidence:** `packages/tooling/src/vitest-package-base.mjs:31-53`
 
 #### Scenario: the base of a package
 
@@ -198,7 +198,7 @@ The tooling package SHALL set v8 coverage in the base, reported as `text-summary
 `json-summary` and `lcov` into the package's `coverage` folder, with every barrel index under
 `src` excluded.
 
-**Evidence:** `packages/tooling/src/vitest-package-base.mjs:34-39`
+**Evidence:** `packages/tooling/src/vitest-package-base.mjs:43-48`
 
 #### Scenario: provider and exclusion
 
@@ -219,7 +219,7 @@ The tooling package SHALL set v8 coverage in the base, reported as `text-summary
 The tooling package SHALL leave `fsModuleCache`, a Vitest 5 option, out of the base, since the
 template runs Vitest 4.
 
-**Evidence:** `packages/tooling/src/vitest-package-base.mjs:28-43`,
+**Evidence:** `packages/tooling/src/vitest-package-base.mjs:37-52`,
 `packages/core/package.json:23`
 
 #### Scenario: the test block of the base
@@ -252,8 +252,8 @@ on Windows by `taskkill /pid <pid> /T /F` whatever the signal, stopped after 5 s
 the call waits for it), and say in its declaration and its JSDoc that on POSIX the descendants
 are reached only for a child spawned with `TREE_SPAWN_OPTIONS`.
 
-**Evidence:** `packages/tooling/src/process-tree.mjs:48-84`, `packages/tooling/src/process-tree.constant.mjs:9`,
-`packages/tooling/src/process-tree.d.mts:6-9`, `packages/tooling/src/process-tree.mjs:36-39`
+**Evidence:** `packages/tooling/src/process-tree.mjs:52-93`, `packages/tooling/src/process-tree.constant.mjs:9`,
+`packages/tooling/src/process-tree.d.mts:6-9`, `packages/tooling/src/process-tree.mjs:40-43`
 
 #### Scenario: a child that started a process
 
@@ -291,7 +291,7 @@ The tooling package SHALL, on Windows, run taskkill to completion before `signal
 returns when `wait` is set, and start it in the background and return true at once when it is
 not.
 
-**Evidence:** `packages/tooling/src/process-tree.mjs:56-72`
+**Evidence:** `packages/tooling/src/process-tree.mjs:60-81`
 
 #### Scenario: with wait
 
@@ -314,8 +314,8 @@ The tooling package SHALL return false from `signalProcessTree` only when the tr
 signalled and the child is still running, and true for a child that never started or has already
 ended.
 
-**Evidence:** `packages/tooling/src/process-tree.mjs:54`,
-`packages/tooling/src/process-tree.mjs:73-76`, `packages/tooling/src/process-tree.mjs:78-83`
+**Evidence:** `packages/tooling/src/process-tree.mjs:58`,
+`packages/tooling/src/process-tree.mjs:82-85`, `packages/tooling/src/process-tree.mjs:87-92`
 
 #### Scenario: a tree that already ended
 
@@ -346,7 +346,7 @@ builds: every method is safe while the provider is disabled, the PII of every co
 and user is scrubbed before it reaches the provider while the rest of the payload arrives, the id
 of a user is kept, and `setUser(null)` clears the user.
 
-**Evidence:** `packages/tooling/src/observability-port-contract.mjs:59-94`, `packages/tooling/src/observability-port-contract.mjs:97-205`, `packages/tooling/src/observability-port-contract.mjs:208-212`
+**Evidence:** `packages/tooling/src/observability-port-contract.mjs:64-97`, `packages/tooling/src/observability-port-contract.mjs:100-210`, `packages/tooling/src/observability-port-contract.mjs:213-217`
 
 #### Scenario: an adapter that keeps the contract
 
@@ -403,7 +403,7 @@ The tooling package SHALL list, for one capability of the manifest, every tracke
 keeps that imports a file the prune deletes or a dependency it removes, and every Expo plugin
 entry the prune leaves that names a removed dependency.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:302-383`
+**Evidence:** `packages/tooling/src/prune-boundary.mjs:312-391`
 
 #### Scenario: an import of a pruned file
 
@@ -463,7 +463,7 @@ declaring it; and list every kept entry whose package no kept `package.json` dec
 `apps/` or `packages/`, and every dependency a kept `package.json` still declares that no kept
 entry names.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:208-293`, `.agents/contracts/dependencies.json:4-9`
+**Evidence:** `packages/tooling/src/prune-boundary.mjs:217-303`, `.agents/contracts/dependencies.json:4-9`
 
 #### Scenario: an entry the capability owns
 
@@ -565,7 +565,7 @@ The tooling package SHALL list every kept living spec under `openspec/specs/` th
 backticks, a file the prune deletes: a scenario's test, an evidence `path:line` or a governed
 path.
 
-**Evidence:** `packages/tooling/src/prune-boundary.constant.mjs:56`, `packages/tooling/src/prune-boundary.mjs:157-168`
+**Evidence:** `packages/tooling/src/prune-boundary.constant.mjs:56`, `packages/tooling/src/prune-boundary.mjs:166-177`
 
 #### Scenario: a test the prune deletes
 
@@ -621,7 +621,7 @@ The tooling package SHALL list every kept source file that names a file the prun
 quoted relative path outside an import, and every key of a kept `.env.example` that a file the
 prune deletes reads through `process.env` and no kept file reads.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:109-155`
+**Evidence:** `packages/tooling/src/prune-boundary.mjs:118-164`
 
 #### Scenario: a relative path string
 
@@ -644,7 +644,7 @@ The tooling package SHALL judge every kept file without the lines of every regio
 names the pruned capability, alone or with others, read with the region rule of the manifest
 engine (harness/manifest), and keep the regions whose condition names only capabilities that stay.
 
-**Evidence:** `packages/tooling/src/prune-boundary.mjs:332-343`, `scripts/manifest-owners.mjs:205-224`, `scripts/manifest-owners.mjs:239-244`
+**Evidence:** `packages/tooling/src/prune-boundary.mjs:340-351`, `scripts/manifest-owners.mjs:205-224`, `scripts/manifest-owners.mjs:239-244`
 
 #### Scenario: a leak inside a region
 
@@ -741,7 +741,7 @@ that `packageDir` itself resolves, and returns the compiler's messages for each 
 the snippets are; a snippet that compiles has none. A test asserts that a call does not compile by
 the messages of a snippet that holds it, never by a suppression comment in its own source.
 
-**Evidence:** `packages/tooling/src/type-errors.mjs:42`
+**Evidence:** `packages/tooling/src/type-errors.mjs:46`
 
 #### Scenario: a snippet that compiles
 

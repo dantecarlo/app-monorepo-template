@@ -1,3 +1,5 @@
+import { EMPTY_TEXT } from '@app/core'
+
 import {
   CAPTURE_URL_PROPERTY_PATTERN,
   DIGIT_PATTERN,
@@ -77,8 +79,8 @@ const scrubPath = ({ value }: IScrubUrlParams): string =>
  * other segment, in its encoded form.
  */
 export const scrubUrl = ({ value }: IScrubUrlParams): string => {
-  const url = value.replace(URL_SUFFIX_PATTERN, '')
-  const [origin = ''] = URL_ORIGIN_PATTERN.exec(url) ?? []
+  const url = value.replace(URL_SUFFIX_PATTERN, EMPTY_TEXT)
+  const [origin = EMPTY_TEXT] = URL_ORIGIN_PATTERN.exec(url) ?? []
   return `${origin}${scrubPath({ value: url.slice(origin.length) })}`
 }
 

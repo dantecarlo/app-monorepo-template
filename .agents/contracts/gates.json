@@ -242,6 +242,13 @@
       "cost": "seconds"
     },
     {
+      "id": "report:literals:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
       "id": "report:spec-drift:test",
       "capability": "sdd",
       "stage": "repository",
@@ -251,6 +258,21 @@
     {
       "id": "report:spec-drift",
       "capability": "sdd",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "verify:i18n-keys:test",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds",
+      "blind": "exported-cases"
+    },
+    {
+      "id": "i18n:move-key:test",
+      "capability": "core",
       "stage": "repository",
       "profile": "standard",
       "cost": "seconds"
@@ -421,6 +443,13 @@
     },
     {
       "id": "verify:maps",
+      "capability": "core",
+      "stage": "repository",
+      "profile": "standard",
+      "cost": "seconds"
+    },
+    {
+      "id": "verify:maps:test",
       "capability": "core",
       "stage": "repository",
       "profile": "standard",
@@ -661,6 +690,11 @@
     }
   ],
   "outside": [
+    {
+      "script": "verify:i18n-keys",
+      "capability": "core",
+      "reason": "97 of the 107 catalog keys sit outside the owner hierarchy until the sequel change of no-magic-strings moves them (its open question Q9), so the gate would fail on every run; validate runs its suite, and the sequel adds the gate when it reads zero"
+    },
     {
       "script": "verify:ticket-branch",
       "capability": "core",

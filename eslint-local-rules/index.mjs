@@ -5,15 +5,12 @@
 // config accepts an inline plugin object, so no npm package install is needed).
 //
 // Rules:
-//   no-inline-tailwind-classname  (#9)  — warn: ban string-literal className in
-//                                          *.component.tsx / *.screen.tsx;
-//                                          Tailwind classes belong in *.style.ts.
 //   no-non-ascii-identifier       (#19) — warn: flag non-ASCII identifier names
 //                                          (English-everywhere convention).
 //
-// #9 is `warn` (wired in eslint.rules.mjs), and #19 by design (medium
-// confidence). The hardening rules of harness/lint-rules live in their own
-// modules (`*.rule.mjs`), single-object-params among them.
+// #19 is `warn` by design (medium confidence). The hardening rules of
+// harness/lint-rules live in their own modules (`*.rule.mjs`),
+// single-object-params among them.
 
 import {
   isOriginKey,
@@ -21,7 +18,10 @@ import {
   isSnakeCaseKey,
   trackPropertyKeys
 } from './analytics-property.detect.mjs'
+import { colourSuggestionOf, rawColourFix } from './colour-tokens.detect.mjs'
 import { innerHtmlValueOf, isConstantValue } from './inner-html.detect.mjs'
+import { suggestionEdits, suggestionPlan } from './literal-suggestion.detect.mjs'
+import { literalsContextFor } from './literals-root.detect.mjs'
 import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
 import { constantCase } from './constant-case.rule.mjs'
 import { constantPlacement } from './constant-placement.rule.mjs'
@@ -29,6 +29,8 @@ import { noInlineDirective } from './no-inline-directive.rule.mjs'
 import { noJsxSpread } from './no-jsx-spread.rule.mjs'
 import { noLet } from './no-let.rule.mjs'
 import { noLoop } from './no-loop.rule.mjs'
+import { noMagicValue } from './no-magic-value.rule.mjs'
+import { noUiLiteral } from './no-ui-literal.rule.mjs'
 import { singleObjectParams } from './single-object-params.rule.mjs'
 import { testEachTitle } from './test-each-title.rule.mjs'
 import { typePlacement } from './type-placement.rule.mjs'
@@ -41,7 +43,7 @@ import {
   positionsOnlyScope,
   STYLE_ALLOWLIST_FILE,
   STYLE_RULE,
-  tokenValuesScope
+  tokenValuesWideScope
 } from './style-positioning.detect.mjs'
 import { isOutsideUiKit, isUiKitSource } from './ui-kit.detect.mjs'
 import {
@@ -93,8 +95,10 @@ import {
   LOOK_HOME,
   NO_SEAM,
   ON_HANDLER_ATTR_RE,
+  RAW_COLOUR_KIND,
   SEAM_ROOT,
   USE_STATE_NAME,
+  USE_TOKEN_MESSAGE_ID,
   WORKSPACE_ROOT_SCHEMA
 } from './index.constant.mjs'
 
@@ -106,59 +110,6 @@ const hasNonAsciiCharacter = ({ name }) =>
   [...name].some(
     (character) => (character.codePointAt(0) ?? 0) > ASCII_MAX_CODE_POINT
   )
-
-// ---------------------------------------------------------------------------
-// Rule: no-inline-tailwind-classname (#9)
-// ---------------------------------------------------------------------------
-/** @type {import('eslint').Rule.RuleModule} */
-const noInlineTailwindClassname = {
-  meta: {
-    docs: {
-      description:
-        'Disallow string-literal className values in components/screens — Tailwind classes belong in *.style.ts constants.'
-    },
-    messages: {
-      inline:
-        'No inline Tailwind className literal — extract the class string into a *.style.ts constant (code-standards: Tailwind-in-constants).'
-    },
-    schema: [],
-    type: 'suggestion'
-  },
-  create(context) {
-    const report = ({ node }) => context.report({ messageId: 'inline', node })
-
-    return {
-      JSXAttribute(node) {
-        if (!node.name || node.name.name !== 'className') return
-        const value = node.value
-        if (!value) return
-
-        // className="literal string"
-        if (value.type === 'Literal' && typeof value.value === 'string') {
-          report({ node: value })
-          return
-        }
-
-        if (value.type !== 'JSXExpressionContainer') return
-        const expr = value.expression
-
-        // className={'literal'} or className={`static template`} (no
-        // interpolation). Templates WITH interpolation usually compose
-        // *.style constants, so they are left alone.
-        if (expr.type === 'Literal' && typeof expr.value === 'string') {
-          report({ node: expr })
-          return
-        }
-        if (
-          expr.type === 'TemplateLiteral' &&
-          expr.expressions.length === 0
-        ) {
-          report({ node: expr })
-        }
-      }
-    }
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Rule: no-non-ascii-identifier (#19)
@@ -646,12 +597,22 @@ const readStyleAllowlist = () => {
 
 const styleAllowlist = readStyleAllowlist()
 
-const styleRule = ({ collect, meta, rule, scopeOf }) => {
+// `explain`, when given, adds to a violation's data what its message names
+// beyond what the detection found; `suggest`, its suggestions.
+const styleRule = ({
+  collect,
+  explain = () => ({}),
+  meta,
+  rule,
+  scopeOf,
+  suggest = () => []
+}) => {
   /** @type {import('eslint').Rule.RuleModule} */
   const built = {
     create(context) {
       const scope = scopeOf({
-        filename: context.filename ?? context.getFilename()
+        filename: context.filename ?? context.getFilename(),
+        settings: context.settings
       })
       if (!scope) return {}
       if (
@@ -667,7 +628,12 @@ const styleRule = ({ collect, meta, rule, scopeOf }) => {
         Program(program) {
           collect({ kind: scope.kind, program }).forEach(
             ({ kind, node, ...data }) =>
-              context.report({ data, messageId: kind, node })
+              context.report({
+                data: { ...data, ...explain({ context, kind, ...data }) },
+                messageId: kind,
+                node,
+                suggest: suggest({ context, kind, node, ...data })
+              })
           )
         }
       }
@@ -676,6 +642,50 @@ const styleRule = ({ collect, meta, rule, scopeOf }) => {
   }
   return built
 }
+
+// harness/literals LIT-23: a raw colour is suggested the one exported token
+// that holds it, never an autofix.
+const rawColourSuggestions = ({ context, kind, node, value }) => {
+  const suggestion =
+    kind === RAW_COLOUR_KIND
+      ? colourSuggestionOf({
+          ...literalsContextFor({ filename: context.filename, settings: context.settings }),
+          node,
+          value
+        })
+      : null
+  const plan =
+    suggestion &&
+    suggestionPlan({ scope: context.sourceCode.getScope(node), suggestion })
+  if (!plan) return []
+  /** @type {import('eslint').Rule.ReportFixer} */
+  const fix = (fixer) =>
+    suggestionEdits({
+      fixer,
+      imported: plan.imported,
+      program: context.sourceCode.ast,
+      suggestion
+    })
+  return [
+    {
+      data: { name: suggestion.name, specifier: suggestion.specifier },
+      fix,
+      messageId: USE_TOKEN_MESSAGE_ID
+    }
+  ]
+}
+
+// harness/literals LIT-22: a raw colour's message names the token of the
+// token source that holds it, or that one is added there.
+const rawColourData = ({ context, kind, value }) =>
+  kind === RAW_COLOUR_KIND
+    ? {
+        fix: rawColourFix({
+          ...literalsContextFor({ filename: context.filename, settings: context.settings }),
+          value
+        })
+      }
+    : {}
 
 const stylePositionsOnly = styleRule({
   collect: collectPositioningViolations,
@@ -699,24 +709,29 @@ const stylePositionsOnly = styleRule({
 
 const styleTokenValues = styleRule({
   collect: collectTokenValueViolations,
+  explain: rawColourData,
+  suggest: rawColourSuggestions,
   meta: {
     docs: {
       description:
-        'Every style value comes from @app/tokens: no raw colour, no Tailwind palette colour, no arbitrary value.'
+        'Every style value comes from @app/tokens: no raw colour, no Tailwind palette colour, no arbitrary value.',
+      url: 'docs/literal-recipes.md#style-token-values'
     },
+    hasSuggestions: true,
     messages: {
       arbitraryValue:
         "'{{token}}' is an arbitrary value. Every style value comes from @app/tokens: use a token utility or a Tailwind scale step, and add a token to packages/tokens only when none fits.",
       paletteColor:
         "'{{token}}' is a Tailwind palette colour, not a design token. Use the colour token that carries this role (bg-scrim, bg-neutral-tint, border-divider).",
-      rawColor:
-        "'{{value}}' is a raw colour. Every colour comes from @app/tokens: a token utility on web (bg-accent), a token constant on mobile (colors.accent)."
+      rawColor: "'{{value}}' is a raw colour: {{fix}} (code-standards §22).",
+      [USE_TOKEN_MESSAGE_ID]:
+        'Use `{{name}}` from `{{specifier}}`, the one token that holds this colour.'
     },
     schema: [],
     type: 'problem'
   },
   rule: STYLE_RULE.TOKEN_VALUES,
-  scopeOf: tokenValuesScope
+  scopeOf: tokenValuesWideScope
 })
 
 // ---------------------------------------------------------------------------
@@ -1437,7 +1452,8 @@ const plugin = {
     'logic-in-view': logicInView,
     'no-analytics-pii-property': noAnalyticsPiiProperty,
     'no-dynamic-inner-html': noDynamicInnerHtml,
-    'no-inline-tailwind-classname': noInlineTailwindClassname,
+    'no-magic-value': noMagicValue,
+    'no-ui-literal': noUiLiteral,
     'no-empty-id-fallback': noEmptyIdFallback,
     'no-inline-directive': noInlineDirective,
     'no-jsx-spread': noJsxSpread,

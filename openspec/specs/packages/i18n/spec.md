@@ -3,7 +3,7 @@
 > **Governs:** `packages/i18n/src`
 > **ID prefix:** `I18N`
 > **Derived from:** `docs/code-standards.md`, `docs/architecture/shared.md`
-> **Verified against the code:** 2026-12-19 at `4f5017ed`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 ## Purpose
 
@@ -93,7 +93,7 @@ The i18n package SHALL expose RESOURCES, a map whose en and es entries each hold
 
 The i18n package SHALL expose APP_NAME as the value of app.name in the English catalog.
 
-**Evidence:** `packages/i18n/src/locales/resources.constant.ts:23`, `packages/i18n/src/locales/en.json:18`
+**Evidence:** `packages/i18n/src/locales/resources.constant.ts:23`, `packages/i18n/src/locales/en.json:19`
 
 #### Scenario: a non-reactive context needs the display name
 
@@ -106,27 +106,27 @@ The i18n package SHALL expose APP_NAME as the value of app.name in the English c
 
 The i18n package SHALL define, in every catalog, the five keys the service-error map of packages/core names: helper.error.forbidden, helper.error.generic, helper.error.network, helper.error.notFound and helper.error.server.
 
-**Evidence:** `packages/i18n/src/locales/en.json:98`, `packages/i18n/src/locales/es.json:98`
+**Evidence:** `packages/i18n/src/locales/en.json:99`, `packages/i18n/src/locales/es.json:99`
 
 #### Scenario: a service error reaches the user
 
 - **GIVEN** an AppError whose message key comes from the packages/core service-error map
 - **WHEN** an app translates that key
 - **THEN** both catalogs hold a value for it
-- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:1025` records that check as not built
+- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:1079` records that check as not built
 
 ### Requirement: I18N-08 — Interpolations are single-brace ICU arguments
 
 The i18n package SHALL write every interpolated value as a single-brace ICU argument, such as name in auth.logo.label and count in items.dashboard.listResults, with the same argument in both catalogs.
 
-**Evidence:** `packages/i18n/src/locales/en.json:50`, `packages/i18n/src/locales/en.json:118`, `packages/i18n/src/locales/es.json:50`, `packages/i18n/src/locales/es.json:118`
+**Evidence:** `packages/i18n/src/locales/en.json:51`, `packages/i18n/src/locales/en.json:125`, `packages/i18n/src/locales/es.json:51`, `packages/i18n/src/locales/es.json:125`
 
 #### Scenario: a translated message takes a value
 
 - **GIVEN** a catalog value with an argument
 - **WHEN** an app formats it with that argument
 - **THEN** the argument is written in single braces, in both catalogs
-- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:885` records brace balance as not enforced
+- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:939` records brace balance as not enforced
 
 <!-- region template-maintainer -->
 
@@ -178,7 +178,7 @@ The i18n package SHALL define, in every catalog, one message for each sign-in fa
 app names: auth.error.emailNotConfirmed, auth.error.invalidCredentials,
 auth.error.notConfigured and auth.error.rateLimited.
 
-**Evidence:** `packages/i18n/src/locales/en.json:21-26`, `packages/i18n/src/locales/es.json:21-26`, `apps/web/src/lib/auth/authGateway.constant.ts:8-16`
+**Evidence:** `packages/i18n/src/locales/en.json:22-27`, `packages/i18n/src/locales/es.json:22-27`, `apps/web/src/lib/auth/authGateway.constant.ts:8-16`
 
 #### Scenario: a rejected sign-in reaches the user
 
@@ -232,8 +232,11 @@ or a number, and may be left out.
 
 ## Open questions
 
-- **Q1** — `docs/code-standards.md:864` requires PascalCase namespace segments in catalog keys,
-  but the catalogs use camelCase ones (`packages/i18n/src/locales/en.json:17`).
+- **Q1** — answered by the change no-magic-strings (harness/literals LIT-17): the code
+  standards required PascalCase namespace segments, which the catalogs never used
+  (`packages/i18n/src/locales/en.json:17`); `docs/code-standards.md:900-901` now gives a block
+  segment the casing the layer contract gives its blocks and every other segment camelCase, and
+  `scripts/verify-i18n-keys.mjs` checks it.
 
 <!-- region template-maintainer -->
 

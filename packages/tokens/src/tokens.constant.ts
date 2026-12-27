@@ -294,6 +294,28 @@ export const MOTION = {
 } as const
 
 // ---------------------------------------------------------------------------
+// Brand colours — a third party's own marks, drawn as its guidelines give
+// them and in no theme: the four colours of the Google glyph.
+// ---------------------------------------------------------------------------
+
+export const BRAND_COLORS = {
+  google: {
+    blue: '#4285F4',
+    green: '#34A853',
+    red: '#EA4335',
+    yellow: '#FBBC05'
+  }
+} as const
+
+// ---------------------------------------------------------------------------
+// Opacity — how far a pressed control fades.
+// ---------------------------------------------------------------------------
+
+export const OPACITY = {
+  pressed: 0.7
+} as const
+
+// ---------------------------------------------------------------------------
 // Gradients
 // ---------------------------------------------------------------------------
 

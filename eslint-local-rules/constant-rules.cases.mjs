@@ -44,6 +44,33 @@ const registerPlacementCases = () =>
           name: 'a module constant outside a constant file is refused'
         },
         {
+          // harness/literals LIT-20 rows 1 and 2: a colour's fix is a token and
+          // copy's a catalog key, so their constants are their content rules'.
+          code: [
+            "const BRAND = '#fff'",
+            "const SUBMIT_LABEL = 'Save'",
+            'const RETRY = 3',
+            'export const values = () => [BRAND, SUBMIT_LABEL, RETRY]'
+          ].join('\n'),
+          errors: [moved({ name: 'RETRY', target: 'Form.constant.ts' })],
+          filename: 'apps/web/src/components/ui/Form/Form.component.tsx',
+          name: 'a colour or copy constant is left to its content rule'
+        },
+        {
+          // harness/literals LIT-20: the value a wrapper holds is the value
+          // the classifier reads, so a cast changes no owner.
+          code: [
+            "const BRAND = '#fff' as const",
+            "const SUBMIT_LABEL = ('Save' satisfies string)",
+            "const CANCEL_LABEL = <const>'Cancel'",
+            'const RETRY = 3 as const',
+            'export const values = () => [BRAND, SUBMIT_LABEL, CANCEL_LABEL, RETRY]'
+          ].join('\n'),
+          errors: [moved({ name: 'RETRY', target: 'Form.constant.ts' })],
+          filename: 'apps/web/src/components/ui/Form/Form.component.ts',
+          name: 'a colour or copy constant is left to its content rule through as, satisfies and parentheses'
+        },
+        {
           code: 'const DEFAULT_LIMIT = 50, _PRIVATE_KEY = "k"\nexport const read = () => [DEFAULT_LIMIT, _PRIVATE_KEY]',
           errors: [
             moved({ name: 'DEFAULT_LIMIT' }),
@@ -84,6 +111,15 @@ const registerPlacementCases = () =>
           ],
           filename: HELPER,
           name: 'framework names outside a route file are refused'
+        },
+        {
+          // Next 16 removed the route-level `experimental_ppr` for
+          // `cacheComponents`: a name the framework no longer reads is no
+          // framework name, even in a route file.
+          code: 'export const experimental_ppr = true',
+          errors: [moved({ name: 'experimental_ppr', target: 'layout.constant.ts' })],
+          filename: ROUTE,
+          name: 'a segment config name Next no longer reads is refused in a route file'
         },
         ...[
           {

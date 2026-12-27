@@ -95,7 +95,7 @@ export const {DOMAIN}_API_URL = 'http://localhost:3000/api/{domain}'
 // The AppError a failed read becomes, and its catalog message.
 export const {DOMAIN}_FETCH_ERROR = {
   code: '{DOMAIN}_FETCH_FAILED',
-  messageKey: '{featureName}.error.fetch'
+  messageKey: 'services.{Domain}.error.fetch'
 } as const satisfies RunQueryErrorDescriptorType
 
 // The data of a failed request's answer.
@@ -123,7 +123,8 @@ export const {domain}QueryKeys = {
 }
 ```
 
-The `messageKey` must exist in every i18n catalog (a failure reaches the user as that
+The `messageKey` hangs from the service, `services.{Domain}.<name>`, and must exist in every
+i18n catalog (a failure reaches the user as that
 message, `docs/code-standards.md` § 19).
 
 A domain owns its keys here, never in a central registry. Add the domain's segment as a member
@@ -151,10 +152,9 @@ export interface I{Domain}Dto {
   // ... exact API fields
 }
 
-// Domain model — UI-ready, computed, formatted (camelCase)
+// Domain model — UI-ready data, computed (camelCase); the view words it
 export interface I{Domain}ViewModel {
   createdAt: Date
-  createdAtDisplay: string
   id: string
   // ...
 }
@@ -199,7 +199,7 @@ With the `supabase` capability, that adapter lives in `packages/supabase`.
 
 ```typescript
 // apps/{app}/src/services/{Domain}/{domain}Source.helper.ts
-import type { IQueryAnswer } from '@app/core'
+import { type IQueryAnswer, URL_QUERY_SEPARATOR } from '@app/core'
 
 import {
   {DOMAIN}_API_URL,
@@ -214,7 +214,10 @@ import type {
 export const request{Domain}List = async ({
   contextId
 }: IGet{Domain}ListParams): Promise<IQueryAnswer<I{Domain}Dto[]>> => {
-  const response = await fetch(`${ {DOMAIN}_API_URL }?contextId=${contextId}`)
+  const params = new URLSearchParams({ contextId })
+  const response = await fetch(
+    [{DOMAIN}_API_URL, params.toString()].join(URL_QUERY_SEPARATOR)
+  )
 
   return response.ok
     ? { data: (await response.json()) as I{Domain}Dto[], error: null }
@@ -286,17 +289,12 @@ import type {
   I{Domain}ViewModel
 } from '@/services/{Domain}/{domain}.type'
 
-// Private helpers — pure, locale-aware formatting
-const formatDate = ({ iso }: { iso: string }): string =>
-  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
-    new Date(iso)
-  )
-
+// A date is data: the view words it through the catalog, in the reader's
+// language, never the adapter in a fixed one.
 export const adapt{Domain} = ({
   dto
 }: IAppQueryAdapterParams<I{Domain}Dto>): I{Domain}ViewModel => ({
   createdAt: new Date(dto.created_at),
-  createdAtDisplay: formatDate({ iso: dto.created_at }),
   id: dto.id
   // map every field
 })
@@ -381,7 +379,7 @@ export const useCreate{Domain} = () => {
       create{Domain}(payload),
     // A failure's toast is its AppError's messageKey (code-standards § 19), and
     // every user-facing string is a catalog message, never a literal (§ 15).
-    successMessage: t({ key: '{featureName}.created' })
+    successMessage: t({ key: 'screens.{Screen}.created' })
   })
 }
 ```

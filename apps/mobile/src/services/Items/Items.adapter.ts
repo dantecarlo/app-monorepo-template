@@ -1,8 +1,11 @@
+import { EMPTY_TEXT } from '@app/core'
+
 import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
 import {
   HOURS_PER_DAY,
   MINUTES_PER_HOUR,
-  MS_PER_MINUTE
+  MS_PER_MINUTE,
+  UNKNOWN_AUTHOR_INITIALS
 } from '@/services/Items/items.constant'
 import {
   type IItemAge,
@@ -20,8 +23,8 @@ const toInitials = ({ name }: { name: string }): string =>
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
+    .map((part) => part[0]?.toUpperCase() ?? EMPTY_TEXT)
+    .join(EMPTY_TEXT)
 
 // The age is a unit and a count, never a sentence: the card words it in the
 // active language through the items.age messages.
@@ -55,8 +58,8 @@ export const adaptItem = ({
   age: toItemAge({ isoString: dto.created_at }),
   authorInitials: dto.author_name
     ? toInitials({ name: dto.author_name })
-    : '?',
-  authorLabel: dto.author_name ?? '',
+    : UNKNOWN_AUTHOR_INITIALS,
+  authorLabel: dto.author_name ?? EMPTY_TEXT,
   category: dto.category,
   createdAt: new Date(dto.created_at),
   description: dto.description,

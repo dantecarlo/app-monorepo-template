@@ -1,5 +1,14 @@
 export const SKELETON_ROW_COUNT = 3
 
+// The placeholders of a loading row: the avatar, the two lines and the trailing
+// value.
+export const SKELETON_ROW_SIZE = {
+  AVATAR: 36,
+  SUBTITLE: { HEIGHT: 12, WIDTH: 96 },
+  TITLE: { HEIGHT: 14, WIDTH: 160 },
+  VALUE: { HEIGHT: 16, WIDTH: 48 }
+} as const
+
 export const ITEMS_LIST_CARD = {
   COUNT_LABEL: 'font-body text-caption text-text-tertiary',
   HEADER: 'flex items-center justify-between',

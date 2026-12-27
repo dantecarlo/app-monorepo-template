@@ -303,6 +303,20 @@ wrong and right for each kind of finding.
 | Every prop by its name, never a spread                               | `local/no-jsx-spread`                     | [§11](../../../docs/code-standards.md#11-no-jsx-prop-spreading) |
 | The shape a check asks for, never a comment or an option that silences it | `local/no-inline-directive`, `verify:no-force` | [§20](../../../docs/code-standards.md#20-lint-severity-ratchet) |
 
+## 9b. Recipes of the Literal Family
+
+These rules report at `error` in the source under `src/` of every app and package, tests aside.
+Each report names the file its literal goes to; the rule is §7 of the code standards, and the
+recipes, every kind wrong and right, are in `docs/literal-recipes.md`, read when a report sends
+you there.
+
+| Write                                                                | Rule                                      | Recipe |
+| -------------------------------------------------------------------- | ----------------------------------------- | ------ |
+| A string or a number read by name from its constant file, never written in place | `local/no-magic-value` | [no-magic-value](../../../docs/literal-recipes.md#no-magic-value) |
+| A colour read from its token, a palette colour as a token utility, a size as a scale step | `local/style-token-values` | [style-token-values](../../../docs/literal-recipes.md#style-token-values) |
+| Copy read from the catalogs through the translator, `t({ key })`, never written in a view | `local/no-ui-literal` | [no-ui-literal](../../../docs/literal-recipes.md#no-ui-literal) |
+| A catalog key under the block that owns its text, named by a file, cased as its place takes | `pnpm verify:i18n-keys` | [verify-i18n-keys](../../../docs/literal-recipes.md#verify-i18n-keys) |
+
 Check one file before the full gate: `pnpm exec eslint <path>` from the
 repository root, and `pnpm verify:no-force --path <path>` for a script, a
 config, a workflow or a doc.
@@ -576,8 +590,14 @@ UI copy goes through `@app/i18n`. Never hardcode user-facing strings as
 inline literals. Define keys in the translation catalog; read them through
 the app's translator, `useAppTranslator()` of
 `@/lib/i18n/useAppTranslator.hook` (`getAppTranslator()` in a web server
-component), with full keys and one object: `t({ key: 'items.dashboard.title' })`. It is the same
+component), with full keys and one object: `t({ key: 'screens.ItemsDashboard.title' })`. It is the same
 `IAppTranslator` in both apps; never import next-intl or react-i18next.
+
+A key hangs from the block that owns its text: its layer, its block, and the child block
+that holds it (`ui.<Block>.<name>`, `screens.<Screen>.components.<Component>.<name>`); text two
+or more blocks share goes under `helper`, and the product's name under `brand`.
+`pnpm verify:i18n-keys` names the path a misplaced key moves to, and `pnpm i18n:move-key` moves
+it in every catalog and at every reader.
 
 ---
 

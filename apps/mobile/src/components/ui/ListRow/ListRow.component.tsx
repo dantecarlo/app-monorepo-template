@@ -1,3 +1,4 @@
+import { OPACITY } from '@app/tokens'
 import { Pressable, View } from 'react-native'
 
 import { listRowStyles } from '@/components/ui/ListRow/ListRow.style'
@@ -49,7 +50,7 @@ export const ListRow = ({
         onPress={onPress}
         style={({ pressed }) => [
           ...containerStyle,
-          pressed && { opacity: 0.7 }
+          pressed && { opacity: OPACITY.pressed }
         ]}
       >
         {inner}

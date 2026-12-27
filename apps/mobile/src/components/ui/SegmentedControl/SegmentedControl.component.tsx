@@ -1,6 +1,6 @@
+import { OPACITY } from '@app/tokens'
 import { Pressable, View } from 'react-native'
 
-import { PRESSED_OPACITY } from '@/components/ui/SegmentedControl/SegmentedControl.constant'
 import {
   segmentedControlStyles,
   themedSegmentColors
@@ -33,7 +33,7 @@ export const SegmentedControl = ({
             style={({ pressed }) => [
               styles.segment,
               { backgroundColor: colors.backgroundColor },
-              pressed && { opacity: PRESSED_OPACITY }
+              pressed && { opacity: OPACITY.pressed }
             ]}
           >
             <Text

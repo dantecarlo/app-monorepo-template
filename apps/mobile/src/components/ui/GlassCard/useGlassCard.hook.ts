@@ -1,5 +1,4 @@
-import { THEME } from '@app/tokens'
-
+import { BLUR_TINT_BY_THEME } from '@/components/ui/GlassCard/GlassCard.constant'
 import type { IUseGlassCardResult } from '@/components/ui/GlassCard/GlassCard.type'
 import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
 
@@ -14,6 +13,6 @@ export const useGlassCard = (): IUseGlassCardResult => {
   return {
     borderColor: colors.glass.stroke,
     overlayColor: colors.glass.fill,
-    tint: theme === THEME.LIGHT ? 'light' : 'dark'
+    tint: BLUR_TINT_BY_THEME[theme]
   }
 }

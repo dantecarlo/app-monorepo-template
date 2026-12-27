@@ -1,11 +1,12 @@
 import type {
-  BUTTON_SIZE_VARIANTS,
-  BUTTON_VARIANT_VARIANTS
+  BUTTON_SIZE,
+  BUTTON_VARIANT
 } from '@/components/ui/Button/Button.constant'
 
-export type ButtonSizeType = (typeof BUTTON_SIZE_VARIANTS)[number]
+export type ButtonSizeType = (typeof BUTTON_SIZE)[keyof typeof BUTTON_SIZE]
 
-export type ButtonVariantType = (typeof BUTTON_VARIANT_VARIANTS)[number]
+export type ButtonVariantType =
+  (typeof BUTTON_VARIANT)[keyof typeof BUTTON_VARIANT]
 
 export interface IButtonProps {
   accessibilityLabel?: string

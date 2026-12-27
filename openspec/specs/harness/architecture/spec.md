@@ -141,7 +141,7 @@ specifier of a source file under `src/` (a static import, a re-export, a side-ef
 `import()` and a type-only import alike) that resolves to a layer the importing file's layer does
 not list in the contract, and a file under `__tests__/` SHALL not be judged.
 
-**Evidence:** `eslint-local-rules/architecture.detect.mjs:452-500`, `eslint-local-rules/index.mjs:1369-1420`, `eslint.rules.mjs:91-95`, `eslint.config.mjs:396`
+**Evidence:** `eslint-local-rules/architecture.detect.mjs:452-500`, `eslint-local-rules/index.mjs:1316-1367`, `eslint.rules.mjs:91-95`, `eslint.config.mjs:396`
 
 #### Scenario: a ui block that reads a store
 
@@ -214,7 +214,7 @@ judges a `*.component.tsx`: `local/constant-placement`, `local/type-placement`, 
 async-view bans, and `verify:tests`, which looks for its test at
 `__tests__/<Name>.provider.test.tsx`.
 
-**Evidence:** `eslint-local-rules/rule-sets.constant.mjs:274`, `eslint-local-rules/rule-sets.constant.mjs:717`, `eslint-local-rules/rule-sets.constant.mjs:491`, `eslint-local-rules/rule-sets.constant.mjs:581-593`, `eslint-local-rules/rule-sets.constant.mjs:622`, `scripts/verify-tests.constant.mjs:45-49`
+**Evidence:** `eslint-local-rules/rule-sets.constant.mjs:274`, `eslint-local-rules/rule-sets.constant.mjs:679`, `eslint-local-rules/rule-sets.constant.mjs:491`, `eslint-local-rules/rule-sets.constant.mjs:581-593`, `eslint-local-rules/rule-sets.constant.mjs:622`, `scripts/verify-tests.constant.mjs:45-49`
 
 #### Scenario: the suffix
 

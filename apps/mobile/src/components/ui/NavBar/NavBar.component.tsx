@@ -1,7 +1,7 @@
-import { THEME } from '@app/tokens'
 import { BlurView } from 'expo-blur'
 import { Pressable, View } from 'react-native'
 
+import { BLUR_TINT_BY_THEME } from '@/components/ui/GlassCard/GlassCard.constant'
 import { Icon } from '@/components/ui/Icon/Icon.component'
 import {
   NAV_BAR_BLUR_INTENSITY,
@@ -33,7 +33,7 @@ export const NavBar = ({
         <BlurView
           intensity={NAV_BAR_BLUR_INTENSITY}
           style={styles.blur}
-          tint={theme === THEME.LIGHT ? 'light' : 'dark'}
+          tint={BLUR_TINT_BY_THEME[theme]}
         />
         <View style={styles.overlay} />
         {items.map(({ icon, id, label }) => {

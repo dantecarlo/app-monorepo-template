@@ -1,4 +1,10 @@
-export const Profile = ({ imageKey }: { imageKey: string }) => {
+export const Profile = ({
+  alt,
+  imageKey
+}: {
+  alt: string
+  imageKey: string
+}) => {
   const source = process.env[imageKey]
-  return <img alt="profile" src={source} />
+  return <img alt={alt} src={source} />
 }

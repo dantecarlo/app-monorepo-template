@@ -1,4 +1,8 @@
-import { buttonVariants } from '@/components/ui/Button/Button.style'
+import {
+  BUTTON_LOADING_LABEL,
+  BUTTON_SPINNER,
+  buttonVariants
+} from '@/components/ui/Button/Button.style'
 import type { IButtonProps } from '@/components/ui/Button/Button.type'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 
@@ -42,11 +46,10 @@ export const Button = ({
     >
       {isLoading ? (
         <>
-          <span
-            aria-hidden="true"
-            className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-          />
-          <span className="sr-only">{t({ key: 'common.loading' })}</span>
+          <span aria-hidden="true" className={BUTTON_SPINNER} />
+          <span className={BUTTON_LOADING_LABEL}>
+            {t({ key: 'common.loading' })}
+          </span>
         </>
       ) : (
         children

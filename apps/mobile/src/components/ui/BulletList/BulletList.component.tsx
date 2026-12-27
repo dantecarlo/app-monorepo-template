@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { bulletListStyles } from '@/components/ui/BulletList/BulletList.style'
 import type { IBulletListProps } from '@/components/ui/BulletList/BulletList.type'
 import { Text } from '@/components/ui/Text/Text.component'
+import { TEXT_VARIANT } from '@/components/ui/Text/Text.constant'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 
 export const BulletList = ({ items }: IBulletListProps) => {
@@ -15,7 +16,7 @@ export const BulletList = ({ items }: IBulletListProps) => {
           <View style={styles.marker}>
             <View style={styles.dot} />
           </View>
-          <Text style={styles.text} variant="body">
+          <Text style={styles.text} variant={TEXT_VARIANT.BODY}>
             {item}
           </Text>
         </View>

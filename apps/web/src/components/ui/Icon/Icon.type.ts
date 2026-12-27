@@ -1,24 +1,6 @@
-export type IconNameType =
-  | 'alert-circle'
-  | 'arrow-left'
-  | 'arrow-right'
-  | 'bell'
-  | 'check'
-  | 'chevron-down'
-  | 'chevron-left'
-  | 'chevron-right'
-  | 'clock'
-  | 'close'
-  | 'edit'
-  | 'eye'
-  | 'eye-off'
-  | 'filter'
-  | 'home'
-  | 'info'
-  | 'logout'
-  | 'search'
-  | 'settings'
-  | 'user'
+import type { ICON_NAME } from '@/components/ui/Icon/Icon.constant'
+
+export type IconNameType = (typeof ICON_NAME)[keyof typeof ICON_NAME]
 
 export interface IIconProps {
   color?: string

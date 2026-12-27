@@ -30,7 +30,7 @@ export const glassCardStyles = StyleSheet.create({
   }
 })
 
-export const GLASS_CARD_PADDING = {
+export const GLASS_CARD_PADDING_VALUE = {
   lg: SPACING.xl,
   md: SPACING.lg,
   none: 0

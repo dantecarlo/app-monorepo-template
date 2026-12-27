@@ -7,7 +7,10 @@ import {
 
 import { toAppQueryClient } from '@/lib/query/appQueryClient.adapter'
 import type { AppQueryClientType } from '@/lib/query/appQueryClient.type'
-import { STALE_TIME_MS } from '@/lib/query/createQueryClient.constant'
+import {
+  QUERY_ERROR_SOURCE,
+  STALE_TIME_MS
+} from '@/lib/query/createQueryClient.constant'
 import type { ICreateQueryClientParams } from '@/lib/query/createQueryClient.type'
 import { structuralQueryKeySegments } from '@/lib/query/queryKeys.constant'
 
@@ -23,7 +26,7 @@ export const createQueryClient = ({
       mutationCache: new MutationCache({
         onError: (error) => {
           void onCaptureError({
-            context: { source: 'mutationCache' },
+            context: { source: QUERY_ERROR_SOURCE.MUTATION_CACHE },
             error
           })
         }
@@ -38,7 +41,7 @@ export const createQueryClient = ({
                 queryKey: query.queryKey,
                 structuralSegments: structuralQueryKeySegments
               }),
-              source: 'queryCache'
+              source: QUERY_ERROR_SOURCE.QUERY_CACHE
             },
             error
           })

@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
 import {
-  BUTTON_SIZE_VARIANTS,
-  BUTTON_VARIANT_VARIANTS
+  BUTTON_SIZE,
+  BUTTON_VARIANT
 } from '@/components/ui/Button/Button.constant'
 import { buttonVariants } from '@/components/ui/Button/Button.style'
 import type {
@@ -27,10 +27,10 @@ describe('Button constants', () => {
     expectTypeOf<IButtonProps['variant']>().toEqualTypeOf<
       ButtonVariantType | undefined
     >()
-    expect(BUTTON_SIZE_VARIANTS).toEqual(
+    expect(Object.values(BUTTON_SIZE)).toEqual(
       Object.keys(buttonVariants.variants.size)
     )
-    expect(BUTTON_VARIANT_VARIANTS).toEqual(
+    expect(Object.values(BUTTON_VARIANT)).toEqual(
       Object.keys(buttonVariants.variants.variant)
     )
   })

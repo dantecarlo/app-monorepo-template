@@ -7,6 +7,7 @@ import { DEFAULT_THEME } from '@app/tokens'
 
 import RouteError from '@/app/error'
 import type { GlobalErrorPropsType } from '@/app/global-error.type'
+import { LAYOUT } from '@/helpers/layout.style'
 import { AppI18nProvider } from '@/lib/i18n/AppI18nProvider.provider'
 import { useCookieLanguage } from '@/lib/i18n/useCookieLanguage.hook'
 
@@ -22,7 +23,7 @@ const GlobalError = ({
 
   return (
     <html data-theme={DEFAULT_THEME} lang={locale}>
-      <body className="min-h-screen">
+      <body className={LAYOUT.FULL_HEIGHT}>
         <AppI18nProvider
           locale={locale}
           messages={RESOURCES[locale].translation}

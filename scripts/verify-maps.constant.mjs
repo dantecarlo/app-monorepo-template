@@ -6,35 +6,6 @@ export const REPO_ROOT = resolve(HERE, '..')
 
 export const GLOBAL_MAP = 'docs/maps/global-map.md'
 
-// Files where literals ARE the point — exempt from the literal audit.
-export const LITERAL_EXEMPT_SUFFIXES = ['.constant.ts', '.style.ts']
-
-// Source suffixes scanned for inline literals.
-export const SCANNED_SUFFIXES = [
-  '.component.tsx',
-  '.screen.tsx',
-  '.provider.tsx',
-  '.hook.ts',
-  '.service.ts',
-  '.adapter.ts',
-  '.store.ts',
-  '.helper.ts',
-  '.type.ts'
-]
-
-// Numeric literals that never count as "magic" — mirrors the ESLint
-// MAGIC_NUMBER_ALLOWLIST in eslint.rules.mjs.
-export const NUMBER_ALLOWLIST = new Set([-1, 0, 1, 2])
-
-// Color string regex — strict #RGB / #RRGGBB hex literals plus rgb(), rgba(),
-// hsl(), and hsla() color-function calls (anchored full match).
-export const HEX_COLOR_RE =
-  /^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})|rgba?\([^)]+\)|hsla?\([^)]+\))$/
-
-// Path segments that mark hex-exempt paths (tokens are the design source of
-// truth; hex inside them is not a leak, it IS the value).
-export const HEX_EXEMPT_PATH_SEGMENTS = ['packages/tokens/src']
-
 // Directories never walked.
 export const IGNORED_DIRS = new Set([
   '.expo',
@@ -45,10 +16,6 @@ export const IGNORED_DIRS = new Set([
   'dist',
   'node_modules'
 ])
-
-// Path segments that mark test / test-infra files — exempt from the literal
-// audit (fixtures and assertions legitimately carry literals).
-export const TEST_INFRA_SEGMENTS = ['__tests__', '__mocks__', '/test/']
 
 // A backtick token is treated as a referenced path ONLY when it is rooted at a
 // real top-level repo directory (e.g. `apps/<app>/src/...`, `packages/...`).

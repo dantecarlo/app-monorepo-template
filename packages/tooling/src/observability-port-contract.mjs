@@ -23,6 +23,10 @@
 
 import {
   CATEGORY,
+  CONTRACT_SUBJECT,
+  CONTRACT_TITLE,
+  contractError,
+  contractFailure,
   ERROR_MESSAGE,
   KEPT_VALUE,
   LEVEL_INFO,
@@ -31,11 +35,12 @@ import {
   PII_PAYLOAD,
   PII_USER,
   RAW_EMAIL,
+  STILL_HOLDS_USER_FAILURE,
   USER_ID
 } from './observability-port-contract.constant.mjs'
 
 const fail = ({ message }) => {
-  throw new Error(`observability port contract: ${message}`)
+  throw new Error(contractError({ message }))
 }
 
 // Every string a payload holds, an error's message included. Each object is
@@ -63,10 +68,10 @@ const holds = ({ text, value }) =>
 
 const assertNothingDelivered = ({ harness, what }) => {
   if (harness.delivered().length > 0) {
-    fail({ message: `${what} handed a payload to the provider` })
+    fail({ message: contractFailure.deliveredPayload({ what }) })
   }
   if (harness.currentUser()) {
-    fail({ message: `${what} left the provider holding a user` })
+    fail({ message: contractFailure.heldUser({ what }) })
   }
 }
 
@@ -75,16 +80,14 @@ const assertNothingDelivered = ({ harness, what }) => {
 const assertScrubbedDelivery = ({ harness, kept, what }) => {
   const reached = [harness.delivered(), harness.currentUser()]
   if (holds({ text: RAW_EMAIL, value: reached })) {
-    fail({ message: `${what} handed raw PII to the provider` })
+    fail({ message: contractFailure.rawPii({ what }) })
   }
   if (!harness.delivers) {
     assertNothingDelivered({ harness, what })
     return
   }
   if (!kept()) {
-    fail({
-      message: `${what}: the scrubbed payload did not reach the provider`
-    })
+    fail({ message: contractFailure.scrubbedNotDelivered({ what }) })
   }
 }
 
@@ -117,12 +120,17 @@ export const observabilityPortContract = Object.freeze([
         port.setUser?.({ user: null })
       } catch (error) {
         fail({
-          message: `a method threw while the provider is disabled: ${error.message}`
+          message: contractFailure.threwWhileDisabled({
+            message: error.message
+          })
         })
       }
-      assertNothingDelivered({ harness, what: 'a disabled provider' })
+      assertNothingDelivered({
+        harness,
+        what: CONTRACT_SUBJECT.DISABLED_PROVIDER
+      })
     },
-    title: 'every method is safe while the provider is disabled'
+    title: CONTRACT_TITLE.DISABLED_SAFE
   },
   {
     run: async ({ harness }) => {
@@ -134,10 +142,10 @@ export const observabilityPortContract = Object.freeze([
       assertScrubbedDelivery({
         harness,
         kept: keptInDelivery({ harness }),
-        what: 'captureError'
+        what: CONTRACT_SUBJECT.CAPTURE_ERROR
       })
     },
-    title: 'captureError hands on the context with its PII scrubbed'
+    title: CONTRACT_TITLE.CAPTURE_ERROR
   },
   {
     run: async ({ harness }) => {
@@ -151,10 +159,10 @@ export const observabilityPortContract = Object.freeze([
       assertScrubbedDelivery({
         harness,
         kept: keptInDelivery({ harness }),
-        what: 'captureMessage'
+        what: CONTRACT_SUBJECT.CAPTURE_MESSAGE
       })
     },
-    title: 'captureMessage hands on the context with its PII scrubbed'
+    title: CONTRACT_TITLE.CAPTURE_MESSAGE
   },
   {
     run: async ({ harness }) => {
@@ -169,10 +177,10 @@ export const observabilityPortContract = Object.freeze([
       assertScrubbedDelivery({
         harness,
         kept: keptInDelivery({ harness }),
-        what: 'addBreadcrumb'
+        what: CONTRACT_SUBJECT.ADD_BREADCRUMB
       })
     },
-    title: 'addBreadcrumb hands on the data with its PII scrubbed'
+    title: CONTRACT_TITLE.ADD_BREADCRUMB
   },
   {
     run: async ({ harness }) => {
@@ -182,11 +190,10 @@ export const observabilityPortContract = Object.freeze([
       assertScrubbedDelivery({
         harness,
         kept: () => harness.currentUser()?.id === USER_ID,
-        what: 'setUser'
+        what: CONTRACT_SUBJECT.SET_USER
       })
     },
-    title:
-      'setUser hands on the user with its PII scrubbed and its id kept'
+    title: CONTRACT_TITLE.SET_USER
   },
   {
     run: async ({ harness }) => {
@@ -195,12 +202,10 @@ export const observabilityPortContract = Object.freeze([
       port.setUser({ user: PII_USER })
       port.setUser({ user: null })
       if (harness.currentUser()) {
-        fail({
-          message: 'after setUser(null) the provider still holds a user'
-        })
+        fail({ message: STILL_HOLDS_USER_FAILURE })
       }
     },
-    title: 'setUser(null) clears the user'
+    title: CONTRACT_TITLE.SET_USER_NULL
   }
 ])
 

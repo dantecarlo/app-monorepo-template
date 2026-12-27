@@ -1,3 +1,4 @@
+import { APP_ERROR_NAME } from '#src/errors/AppError.constant'
 import type { IAppErrorParams } from '#src/errors/AppError.type'
 
 export class AppError extends Error {
@@ -6,7 +7,7 @@ export class AppError extends Error {
 
   constructor({ cause, code, messageKey }: IAppErrorParams) {
     super(code)
-    this.name = 'AppError'
+    this.name = APP_ERROR_NAME
     this.code = code
     this.messageKey = messageKey
 

@@ -244,10 +244,10 @@ import { adapt{Domain} } from '@/services/{Domain}/{Domain}.adapter'
 import { MOCK_{DOMAIN}_DTO } from '@/test/mocks/{domain}.mock'
 
 describe('adapt{Domain}', () => {
-  test('given a valid DTO, returns its formatted view model', () => {
+  test('given a valid DTO, returns its view model', () => {
     const result = adapt{Domain}({ dto: MOCK_{DOMAIN}_DTO })
     expect(result.id).toBe(MOCK_{DOMAIN}_DTO.id)
-    expect(result.createdAtDisplay).toMatch(/\w+/)
+    expect(result.createdAt).toEqual(new Date(MOCK_{DOMAIN}_DTO.created_at))
   })
 
   test('given a null optional field, the field is an empty string', () => {
@@ -256,15 +256,18 @@ describe('adapt{Domain}', () => {
   })
 
   // Parameterized edge cases: one object per row, each title naming its
-  // values. A midday date reads the same in every time zone of the runner.
+  // values. The adapter keeps a date as data, the same instant in every
+  // time zone of the runner; the view words it through the catalog.
   test.each([
-    { createdAt: '2024-01-01T12:00:00.000Z', expected: 'Jan 1, 2024' },
-    { createdAt: '2024-12-31T12:00:00.000Z', expected: 'Dec 31, 2024' }
+    { createdAt: '2024-01-01T00:00:00.000Z' },
+    { createdAt: '2024-12-31T23:59:59.000Z' }
   ])(
-    'given created_at $createdAt, createdAtDisplay is $expected',
-    ({ createdAt, expected }) => {
+    'given created_at $createdAt, createdAt holds that instant',
+    ({ createdAt }) => {
       const dto = { ...MOCK_{DOMAIN}_DTO, created_at: createdAt }
-      expect(adapt{Domain}({ dto }).createdAtDisplay).toBe(expected)
+      expect(adapt{Domain}({ dto }).createdAt.getTime()).toBe(
+        Date.parse(createdAt)
+      )
     }
   )
 })

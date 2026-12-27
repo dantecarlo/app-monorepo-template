@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest'
 
 import {
+  BRAND_COLORS,
   COLORS,
   DEFAULT_THEME,
   FONT_FALLBACK,
   MOTION,
+  OPACITY,
   SHARED_COLORS,
   THEME,
   THEMES,
@@ -85,5 +87,17 @@ describe('theme tokens', () => {
       duration: { shimmer: 1600 },
       easing: { shimmer: 'linear' }
     })
+  })
+
+  test('the Google glyph colours and the pressed opacity are tokens', () => {
+    expect(BRAND_COLORS).toEqual({
+      google: {
+        blue: '#4285F4',
+        green: '#34A853',
+        red: '#EA4335',
+        yellow: '#FBBC05'
+      }
+    })
+    expect(OPACITY).toEqual({ pressed: 0.7 })
   })
 })

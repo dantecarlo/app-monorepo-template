@@ -1,9 +1,8 @@
 import type { IAuthSession } from '@app/core'
 
-export type AuthStatusType =
-  | 'authenticated'
-  | 'loading'
-  | 'unauthenticated'
+import type { AUTH_STATUS } from '@/constants/auth.constant'
+
+export type AuthStatusType = (typeof AUTH_STATUS)[keyof typeof AUTH_STATUS]
 
 // The state of the auth store.
 export interface IAuthState {

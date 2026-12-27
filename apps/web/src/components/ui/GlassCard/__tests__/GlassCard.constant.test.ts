@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
 import {
-  GLASS_CARD_PADDING_VARIANTS,
-  GLASS_CARD_RADIUS_VARIANTS
+  GLASS_CARD_PADDING,
+  GLASS_CARD_RADIUS
 } from '@/components/ui/GlassCard/GlassCard.constant'
 import { glassCardVariants } from '@/components/ui/GlassCard/GlassCard.style'
 import type {
@@ -26,10 +26,10 @@ describe('GlassCard constants', () => {
     expectTypeOf<IGlassCardProps['radius']>().toEqualTypeOf<
       GlassCardRadiusType | undefined
     >()
-    expect(GLASS_CARD_PADDING_VARIANTS).toEqual(
+    expect(Object.values(GLASS_CARD_PADDING)).toEqual(
       Object.keys(glassCardVariants.variants.padding)
     )
-    expect(GLASS_CARD_RADIUS_VARIANTS).toEqual(
+    expect(Object.values(GLASS_CARD_RADIUS)).toEqual(
       Object.keys(glassCardVariants.variants.radius)
     )
   })

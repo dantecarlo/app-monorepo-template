@@ -17,12 +17,21 @@
 
 import { resolve } from 'node:path'
 
+import {
+  COVERAGE_DIRECTORY,
+  COVERAGE_EXCLUDE,
+  COVERAGE_PROVIDER,
+  COVERAGE_REPORTERS,
+  SOURCE_ALIAS,
+  SOURCE_FOLDER,
+  TEST_ENVIRONMENT
+} from './vitest-package-base.constant.mjs'
 import { testSequence } from './vitest-sequence.mjs'
 
 export const packageTestBase = ({ packageDir }) => ({
   resolve: {
     alias: {
-      '@': resolve(packageDir, 'src')
+      [SOURCE_ALIAS]: resolve(packageDir, SOURCE_FOLDER)
     }
   },
   test: {
@@ -32,12 +41,12 @@ export const packageTestBase = ({ packageDir }) => ({
     // inside a test survive, and a suite that queues one owns clearing it.
     clearMocks: true,
     coverage: {
-      exclude: ['src/**/index.ts'],
-      provider: 'v8',
-      reporter: ['text-summary', 'json-summary', 'lcov'],
-      reportsDirectory: './coverage'
+      exclude: COVERAGE_EXCLUDE,
+      provider: COVERAGE_PROVIDER,
+      reporter: COVERAGE_REPORTERS,
+      reportsDirectory: COVERAGE_DIRECTORY
     },
-    environment: 'node',
+    environment: TEST_ENVIRONMENT,
     globals: true,
     sequence: testSequence({ packageDir })
   }

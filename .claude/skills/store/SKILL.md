@@ -180,8 +180,12 @@ export const use{Name}Store = createAppStore<I{Name}State>({
 
 ### With `persist`
 
+The storage key is a constant beside the state's type, in `src/constants/{name}.constant.ts`:
+`export const {NAME}_STORE_STORAGE_KEY = '{project}-{name}'`.
+
 ```typescript
 // apps/{app}/src/stores/{name}.store.ts
+import { {NAME}_STORE_STORAGE_KEY } from '@/constants/{name}.constant'
 import type { I{Name}State } from '@/constants/{name}.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
 
@@ -201,7 +205,7 @@ export const use{Name}Store = createAppStore<I{Name}State>({
   }),
   persist: {
     // the storage key, on the web and on the device
-    name: '{project}-{name}',
+    name: {NAME}_STORE_STORAGE_KEY,
     // only persist what must survive a reload
     partialize: ({ state }) => ({ isOpen: state.isOpen })
   }

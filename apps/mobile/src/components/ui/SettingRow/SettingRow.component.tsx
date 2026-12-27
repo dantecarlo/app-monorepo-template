@@ -1,6 +1,8 @@
+import { OPACITY } from '@app/tokens'
 import { Pressable, View } from 'react-native'
 
 import { Icon } from '@/components/ui/Icon/Icon.component'
+import { ICON_NAME } from '@/components/ui/Icon/Icon.constant'
 import {
   SETTING_ROW_CHEVRON_SIZE,
   settingRowStyles
@@ -39,7 +41,7 @@ export const SettingRow = ({
         <Icon
           color={styles.value.color}
           decorative
-          name="chevron-right"
+          name={ICON_NAME.CHEVRON_RIGHT}
           size={SETTING_ROW_CHEVRON_SIZE}
         />
       )
@@ -74,7 +76,7 @@ export const SettingRow = ({
         onPress={onPress}
         style={({ pressed }) => [
           ...containerStyle,
-          pressed && { opacity: 0.7 }
+          pressed && { opacity: OPACITY.pressed }
         ]}
       >
         {inner}

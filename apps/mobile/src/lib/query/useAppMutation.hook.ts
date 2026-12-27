@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
+import { TOAST_VARIANT } from '@/constants/toast.constant'
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { toMutationCallbacks } from '@/lib/query/mutationCallbacks.adapter'
 import { omitUndefined } from '@/lib/query/omitUndefined.helper'
@@ -60,7 +61,7 @@ export const useAppMutation = <TParams, TDto, TResult = TDto>({
             translate: ({ key: messageKey }) =>
               has(messageKey) ? t({ key: messageKey }) : messageKey
           })
-          notify({ message, variant: 'error' })
+          notify({ message, variant: TOAST_VARIANT.ERROR })
           onError?.({ error: failure, params })
         },
         onMutate,
@@ -73,7 +74,10 @@ export const useAppMutation = <TParams, TDto, TResult = TDto>({
             )
           )
           if (successMessage) {
-            notify({ message: successMessage, variant: 'success' })
+            notify({
+              message: successMessage,
+              variant: TOAST_VARIANT.SUCCESS
+            })
           }
           onSuccess?.({ params, result })
         }

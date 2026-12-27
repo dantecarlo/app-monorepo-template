@@ -1,3 +1,5 @@
+import { EMPTY_TEXT, URL_QUERY_SEPARATOR } from '@app/core'
+
 import { isConstantTimeEqual } from '#src/constantTimeEqual.helper'
 import { hmacHexSignature } from '#src/hmacHexSignature.helper'
 import {
@@ -18,7 +20,7 @@ import type {
 // The string both adapters sign: the URL path and its query, `exp` included
 // and `sig` not yet appended.
 const toCanonicalMessage = ({ url }: { url: URL }): string =>
-  `${url.pathname}?${url.searchParams.toString()}`
+  [url.pathname, url.searchParams.toString()].join(URL_QUERY_SEPARATOR)
 
 const currentUnixSeconds = (): number =>
   Math.floor(Date.now() / SECONDS_TO_MILLISECONDS)
@@ -71,8 +73,8 @@ const readSignedParams = ({
     SIGNED_URL_SIGNATURE_QUERY_KEY
   )
   if (expiries.length !== 1 || signatures.length !== 1) return null
-  const [expiry = ''] = expiries
-  const [signature = ''] = signatures
+  const [expiry = EMPTY_TEXT] = expiries
+  const [signature = EMPTY_TEXT] = signatures
   if (!UNIX_SECONDS_PATTERN.test(expiry)) return null
   if (!HMAC_HEX_SIGNATURE_PATTERN.test(signature)) return null
   const seconds = Number(expiry)

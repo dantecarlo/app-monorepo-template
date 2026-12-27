@@ -1,5 +1,42 @@
 import type { IconNameType } from '@/components/ui/Icon/Icon.type'
 
+// The name of every glyph the block draws; the type file derives the name
+// union from it, and a caller passes a member.
+export const ICON_NAME = {
+  ALERT_CIRCLE: 'alert-circle',
+  ARROW_LEFT: 'arrow-left',
+  ARROW_RIGHT: 'arrow-right',
+  BELL: 'bell',
+  CHECK: 'check',
+  CHEVRON_DOWN: 'chevron-down',
+  CHEVRON_LEFT: 'chevron-left',
+  CHEVRON_RIGHT: 'chevron-right',
+  CLOCK: 'clock',
+  CLOSE: 'close',
+  EDIT: 'edit',
+  EYE: 'eye',
+  EYE_OFF: 'eye-off',
+  FILTER: 'filter',
+  HOME: 'home',
+  INFO: 'info',
+  LOGOUT: 'logout',
+  SEARCH: 'search',
+  SETTINGS: 'settings',
+  USER: 'user'
+} as const
+
+// The frame every stroked glyph is drawn in: no fill, a round stroke in the
+// text colour, on a 24-unit square. The block's own glyphs and the status
+// illustrations read it.
+export const ICON_FRAME = {
+  COLOR: 'currentColor',
+  FILL: 'none',
+  LINE_CAP: 'round',
+  LINE_JOIN: 'round',
+  VIEW_BOX: '0 0 24 24',
+  XMLNS: 'http://www.w3.org/2000/svg'
+} as const
+
 export const DEFAULT_ICON_SIZE = 24
 export const STROKE_WIDTH = 2
 

@@ -1,6 +1,9 @@
 import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { STATUS_CLASS } from '@/screens/ItemsDashboard/components/ItemCard/ItemCard.constant'
-import { ITEM_CARD } from '@/screens/ItemsDashboard/components/ItemCard/ItemCard.style'
+import {
+  ITEM_CARD,
+  ITEM_CARD_DIVIDED_ROW
+} from '@/screens/ItemsDashboard/components/ItemCard/ItemCard.style'
 import type { IItemCardProps } from '@/screens/ItemsDashboard/components/ItemCard/ItemCard.type'
 
 // ---------------------------------------------------------------------------
@@ -11,7 +14,7 @@ export const ItemCard = ({ item }: IItemCardProps) => {
   const { t } = useAppTranslator()
 
   return (
-    <div className={`${ITEM_CARD.ROW} ${ITEM_CARD.DIVIDER}`}>
+    <div className={ITEM_CARD_DIVIDED_ROW}>
       {/* Author avatar */}
       <div aria-hidden="true" className={ITEM_CARD.AVATAR}>
         {item.authorInitials}

@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/validate.constant.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-27 at `b079dc37`
+> **Verified against the code:** 2026-12-27 at `02b708f9`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -240,8 +240,9 @@ and `pnpm verify:agent-context` fails an agent that names none, or names a skill
 `.claude/skills/` does not hold.
 `pnpm verify:tests` checks that every unit has a
 test, in the `__tests__/` of its own folder and named after it, and
-`pnpm verify:maps` checks architecture-map integrity and the magic-literal
-audit. `pnpm verify:instruction-entry` checks that `AGENTS.md` and `README.md`
+`pnpm verify:maps` checks architecture-map integrity: every path the global
+map cites exists, and the map names every domain and screen; its literal
+audits are the literal family's rules now (harness/literals). `pnpm verify:instruction-entry` checks that `AGENTS.md` and `README.md`
 exist and that no path git lists, tracked or not yet added, is a `CLAUDE.md` or
 `CLAUDE.local.md`. `pnpm verify:router-coverage` checks that every Router row
 of AGENTS.md names a skill that ships, that every skill has a row, and that every
@@ -303,8 +304,10 @@ pnpm validate --profile strict   # also the strict-only steps (none today)
 **Every gate script is registered.** Each root script named `verify:*` or
 `*:test` is a step, or an entry of the registry's `outside` list, which names
 the script, the capability whose prune removes the entry, and the reason
-`pnpm validate` does not run it: `verify:ticket-branch` (the template's own
-branches carry no ticket id) and `verify:expo` (it reaches the network). The
+`pnpm validate` does not run it: `verify:i18n-keys` (the catalog keys do not yet
+hang from their owners; its suite `verify:i18n-keys:test` runs), `verify:ticket-branch`
+(the template's own branches carry no ticket id) and `verify:expo` (it reaches the
+network). The
 runner refuses an unregistered one, and a stale or doubled entry, before any
 step runs, so a gate added to `package.json` cannot silently stay out of the
 gate.
@@ -366,6 +369,9 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `gate:test` | repository | standard | seconds |
 | `worktrees:prune:test` | repository | standard | seconds |
 | `ci-windows:test` | repository | standard | seconds |
+| `report:literals:test` | repository | standard | seconds |
+| `verify:i18n-keys:test` | repository | standard | seconds |
+| `i18n:move-key:test` | repository | standard | seconds |
 | `verify:instruction-entry:test` | repository | standard | seconds |
 | `verify:instruction-entry` | repository | standard | instant |
 | `verify:no-force:test` | repository | standard | seconds |
@@ -387,6 +393,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `codex-budget:test` | repository | standard | seconds |
 | `analytics-standard:test` | repository | standard | seconds |
 | `verify:maps` | repository | standard | seconds |
+| `verify:maps:test` | repository | standard | seconds |
 | `check:identity:test` | repository | standard | seconds |
 | `check:identity` | repository | standard | instant |
 | `init-project:test` | repository | standard | seconds |
@@ -505,7 +512,7 @@ gate the run reaches is blinded by exactly one step, whose companion's exported
 | `pnpm validate:test`            | The gate registry and its runner hold, its prunes leave a runnable registry, and every gate it runs is blinded (above) |
 | `pnpm verify:lint-rules:test`   | The local ESLint rules still report what they must        |
 | `pnpm verify:allowlist-freshness:test` | The styling allowlist gate fails a stale entry and an unlisted violation |
-| `pnpm verify:allowlist-freshness` | Every entry of `eslint-style-positioning-allowlist.json` still breaks its rule, and every violation in the `src/` of every app is listed; prints the live count |
+| `pnpm verify:allowlist-freshness` | Every entry of `eslint-style-positioning-allowlist.json` still breaks its rule, and every violation in the views and `*.style.ts` files of every app is listed; prints the live count |
 | `pnpm verify:dependency-seams:test` | The dependency-seam gate fails each drift it names, planted in a scratch tree, and asks ESLint which files it ignores |
 | `pnpm verify:dependency-seams` | Every `package.json` dependency is in `.agents/contracts/dependencies.json` and every entry is declared; a `package.json` it cannot read fails, naming it; every seam glob matches a file; the configs ESLint ignores import inside their seams; every entry of `eslint-dependency-seam-allowlist.json` is still a violation under a migration the registry declares open, every open migration is named by an entry, and every violation is listed; prints the live counts, and none against a registry it refuses |
 
@@ -527,7 +534,7 @@ the pre-commit hook on staged files.
 | Gate                  | Proves                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------- |
 | `verify:tests`        | Every unit has a test, in the `__tests__/` of its own folder and named after it; the components and hooks of an app that declares `expo` are exempt |
-| `verify:maps`         | The global map resolves and covers every domain and screen of every app, and no stray magic literals; `--root <dir>` runs it over another tree |
+| `verify:maps`         | The global map resolves and covers every domain and screen of every app; `--root <dir>` runs it over another tree |
 | `verify:pairing`      | A service has its adapter and vice versa, in a PascalCase domain of `src/services/` with its barrel; no folder under `src/screens/` is named `services` |
 | `verify:structure`    | Every block has its entry, its barrel and its casing, and at most one helper, named after it or after its hook; all read from the layer contract |
 | `verify:architecture` | The layer contract is sound, every folder and file under each app's `src/` is one its layer allows, and the layer blocks of the architecture docs equal the contract |
@@ -1712,11 +1719,12 @@ was being broken with nothing to notice.
 | `local/no-justifying-comment`        | everywhere                     | §1.2 — comments say what the code does       |
 | `local/logic-in-view`                | views                          | §14a — logic lives in hooks                  |
 | `local/single-use-state`             | views                          | §14a                                         |
-| `local/no-inline-tailwind-classname` | views                          | Classes live in `*.style.ts`                 |
+| `local/no-magic-value`               | the source of every app and package | §7 — a value lives where its kind belongs |
+| `local/no-ui-literal`                | the source of every app        | §7, §15 — copy comes from the catalogs       |
 | `local/single-object-params`         | everywhere, the root tooling included | Rule 5 — one object, its fields by name |
 | `local/no-non-ascii-identifier`      | everywhere                     | §15 — English everywhere                     |
 | `local/style-positions-only`         | every app, outside the component blocks | §22 — a screen or section only positions |
-| `local/style-token-values`           | every style file and view of every app | §22 — every value is a token        |
+| `local/style-token-values`           | the source of every app and package, the tokens aside | §7, §22 — every value is a token |
 | `local/ui-kit-boundary`              | every app, outside `components/ui` | §22 — only `ui/` imports a UI kit        |
 | `local/dependency-seam`              | `apps/*/**` and `packages/*/**`, by pattern | §23 — every package registered, imported only inside its seam |
 | `local/no-dynamic-inner-html`        | `apps/*/**` and `packages/*/**`, by pattern | §21 — a `dangerouslySetInnerHTML` built only from literals and constants |
@@ -1815,10 +1823,11 @@ The second, approved with the styling pillar (2026-11-14):
 `eslint-style-positioning-allowlist.json` lets `local/style-positions-only` or
 `local/style-token-values` skip one file, as `{ path, rule, reason }`, where a
 value truly cannot move. It ships empty. `verify:allowlist-freshness` re-derives
-every violation with the rules' own detection and fails an entry whose file no
-longer breaks its rule, so the list only shrinks; a new entry is a hand edit,
-with its reason, in the diff. Turborepo does not hash the list into the lint
-task, so a lint result cached before an edit to it is reused.
+the violations of the views and `*.style.ts` files of every app with the rules'
+own detection and fails an entry whose file no longer breaks its rule there, so
+an entry for any other file fails and the list only shrinks; a new entry is a
+hand edit, with its reason, in the diff. The list is a Turborepo global
+dependency, so an edit to it invalidates every cached lint result.
 
 The third, decided with F.8 (decisions 51 and 58): `eslint-dependency-seam-allowlist.json`
 freezes the imports a migration has yet to move, one `{ path, package, migration, reason }` per
@@ -1829,5 +1838,5 @@ template declares no open migration, so it refuses any entry, while a derived pr
 imports its open migrations have yet to move (F59). `verify:dependency-seams` re-derives every
 violation with the rule's own detection, uncached, and fails an entry whose import is gone, an
 import it does not list, a pair listed twice, an entry without an open migration and an open
-migration no entry names, so it only shrinks. Neither the list nor the registry is a
-Turborepo input of the lint task, which is why the gate does not trust a cached lint result.
+migration no entry names, so it only shrinks. The list and the registry are Turborepo global
+dependencies, and the gate reads the sources itself, never a cached lint result.

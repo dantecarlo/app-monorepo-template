@@ -19,7 +19,7 @@
 > **Derived from:** `docs/e2e.md`, `docs/responsive.md`
 
 <!-- endregion e2e-playwright -->
-> **Verified against the code:** 2026-12-20 at `f62560cb`
+> **Verified against the code:** 2026-12-27 at `a8fc3e41`
 
 ## Purpose
 
@@ -57,7 +57,7 @@ spec.
 The mobile app SHALL render the items dashboard at the root route (/) and the login screen at
 /login, under one root stack that checks no session before either renders.
 
-**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `apps/mobile/src/app/_layout.tsx:43-52`
+**Evidence:** `apps/mobile/src/app/index.tsx:7`, `apps/mobile/src/app/login.tsx:7`, `apps/mobile/src/app/_layout.tsx:44-53`
 
 #### Scenario: the root route shows the dashboard
 
@@ -88,7 +88,7 @@ Montserrat fonts have loaded or failed to load: `useAppBootstrap` of
 `useAppBootstrap.constant.ts` names (Inter 400 and 500, Montserrat 400 to 800), hides the splash
 screen once they settle, and tells the root layout when it may render.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/useAppBootstrap.hook.ts:14-24`, `apps/mobile/src/lib/bootstrap/useAppBootstrap.constant.ts:14-22`, `apps/mobile/src/app/_layout.tsx:25`, `apps/mobile/src/app/_layout.tsx:33-38`
+**Evidence:** `apps/mobile/src/lib/bootstrap/useAppBootstrap.hook.ts:14-24`, `apps/mobile/src/lib/bootstrap/useAppBootstrap.constant.ts:14-22`, `apps/mobile/src/app/_layout.tsx:26`, `apps/mobile/src/app/_layout.tsx:34-39`
 
 #### Scenario: the faces the app loads
 
@@ -166,7 +166,7 @@ dark status bar glyphs under the light theme and light glyphs under the dark one
 routes in a view that carries the active theme's `THEME_VARS` from packages/tokens, through
 NativeWind's `vars()`.
 
-**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.hook.ts:17`, `apps/mobile/src/lib/theme/useRootTheme.hook.ts:24`, `apps/mobile/src/app/_layout.tsx:32`, `apps/mobile/src/app/_layout.tsx:44`
+**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.hook.ts:20`, `apps/mobile/src/lib/theme/useRootTheme.hook.ts:27`, `apps/mobile/src/app/_layout.tsx:33`, `apps/mobile/src/app/_layout.tsx:45`
 
 #### Scenario: the light theme is active
 
@@ -190,7 +190,7 @@ The mobile app SHALL start in the language stored under the app.language key of 
 storage, read through `keyValueStorage` (MOBILE-56), when packages/i18n supports it, else in the
 device locale reduced to its language code when supported, else in the default language.
 
-**Evidence:** `apps/mobile/src/lib/i18n/i18n.config.ts:22-30`, `apps/mobile/src/lib/i18n/i18n.config.ts:42-73`
+**Evidence:** `apps/mobile/src/lib/i18n/i18n.config.ts:26-36`, `apps/mobile/src/lib/i18n/i18n.config.ts:48-79`
 
 #### Scenario: a regional tag maps to its language
 
@@ -226,7 +226,7 @@ The mobile app SHALL show the active language code on the language switcher and,
 move to the next language of packages/i18n in order, wrapping to the first, storing it under the
 app.language key, through `keyValueStorage` (MOBILE-56), before switching i18next.
 
-**Evidence:** `apps/mobile/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:15-31`, `apps/mobile/src/lib/i18n/i18n.config.ts:32-40`
+**Evidence:** `apps/mobile/src/components/ui/LanguageSwitcher/useLanguageSwitcher.hook.ts:15-31`, `apps/mobile/src/lib/i18n/i18n.config.ts:38-46`
 
 #### Scenario: pressing on the last language
 
@@ -260,7 +260,7 @@ term and the item limit, 50 by default, so two limits never share a cache entry,
 that many items from the items service and adapting them to view models through the query's
 `adapter`.
 
-**Evidence:** `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:43-47`, `apps/mobile/src/services/Items/items.constant.ts:60-64`, `apps/mobile/src/services/Items/itemsSource.helper.ts:39-49`
+**Evidence:** `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:44-48`, `apps/mobile/src/services/Items/items.constant.ts:70-74`, `apps/mobile/src/services/Items/itemsSource.helper.ts:39-49`
 
 #### Scenario: the user types a search term
 
@@ -337,7 +337,7 @@ The mobile app SHALL map each item record to a view model, in input order, keepi
 title, description, category and status, with the author's label and the initials of the first
 two words of the author name, or an empty label and a question mark when there is no author.
 
-**Evidence:** `apps/mobile/src/services/Items/Items.adapter.ts:18-24`, `apps/mobile/src/services/Items/Items.adapter.ts:52-72`
+**Evidence:** `apps/mobile/src/services/Items/Items.adapter.ts:21-27`, `apps/mobile/src/services/Items/Items.adapter.ts:55-75`
 
 #### Scenario: a two-word author name
 
@@ -367,7 +367,7 @@ then whole minutes, hours or days, and the item card SHALL show that age as the 
 message of its unit and the item's status as the `items.status` message of that status, in the
 active language.
 
-**Evidence:** `apps/mobile/src/services/Items/Items.adapter.ts:28-46`, `apps/mobile/src/services/Items/Items.adapter.ts:55`, `apps/mobile/src/services/Items/items.type.ts:3-8`, `apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:55-58`, `apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:64`
+**Evidence:** `apps/mobile/src/services/Items/Items.adapter.ts:31-49`, `apps/mobile/src/services/Items/Items.adapter.ts:58`, `apps/mobile/src/services/Items/items.type.ts:3-8`, `apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:56-59`, `apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:65`
 
 #### Scenario: the age of an item
 
@@ -389,7 +389,7 @@ The mobile app SHALL show on the stats card the number of loaded items and the n
 whose status is active, and the project's skeleton in place of them while loading, through
 `AsyncBoundary` (MOBILE-89).
 
-**Evidence:** `apps/mobile/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:37-62`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:49-55`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:74`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:12-14`
+**Evidence:** `apps/mobile/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:46-75`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:50-56`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:75`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:20-25`
 
 #### Scenario: the sample list has loaded
 
@@ -411,7 +411,7 @@ The mobile app SHALL show the list card's own activity indicator, labelled by th
 message, in the items list, and an ellipsis in place of the result count, while the items query is
 loading.
 
-**Evidence:** `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:32-44`, `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:54-65`
+**Evidence:** `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:41-53`, `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:63-74`
 
 #### Scenario: the first load
 
@@ -425,7 +425,7 @@ loading.
 The mobile app SHALL show the project's empty state, with the components.emptyState title and
 message from the catalogs, when the items query resolves no items.
 
-**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:27-42`, `apps/mobile/src/components/ui/EmptyState/EmptyState.component.tsx:7-19`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:66-70`
+**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:37-55`, `apps/mobile/src/components/ui/EmptyState/EmptyState.component.tsx:8-20`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:67-71`
 
 #### Scenario: no item matches
 
@@ -441,7 +441,7 @@ initials, title, description, category, author label, age and status label (MOBI
 caption holding the items.dashboard.listResults message for the item count, which states the count
 once.
 
-**Evidence:** `apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:16-69`, `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:32-44`, `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:66-72`
+**Evidence:** `apps/mobile/src/screens/ItemsDashboard/components/ItemCard/ItemCard.component.tsx:17-70`, `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:41-53`, `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:75-81`
 
 #### Scenario: items have loaded
 
@@ -462,7 +462,7 @@ once.
 The mobile app SHALL show a bottom tab bar with the home, items, search and settings tabs, the
 home tab selected on mount, and mark a pressed tab as selected without navigating.
 
-**Evidence:** `apps/mobile/src/screens/ItemsDashboard/components/DashboardNav/DashboardNav.component.tsx:12-41`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:35`, `apps/mobile/src/components/ui/NavBar/NavBar.component.tsx:38-52`
+**Evidence:** `apps/mobile/src/screens/ItemsDashboard/components/DashboardNav/DashboardNav.component.tsx:14-43`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:36`, `apps/mobile/src/components/ui/NavBar/NavBar.component.tsx:38-52`
 
 #### Scenario: the user presses the search tab
 
@@ -480,7 +480,7 @@ query again, no result count in the list caption, and on the stats card its own
 items.dashboard.statsUnavailable line in place of its counts (no total, no active count, neither of
 their labels, and no second error state).
 
-**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:43-53`, `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:32-44`, `apps/mobile/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:37-45`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:57-74`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:23-74`
+**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:56-66`, `apps/mobile/src/screens/ItemsDashboard/components/ItemsListCard/ItemsListCard.component.tsx:41-53`, `apps/mobile/src/screens/ItemsDashboard/components/StatsCard/StatsCard.component.tsx:46-54`, `apps/mobile/src/screens/ItemsDashboard/hooks/useItems.hook.ts:58-75`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:23-74`
 
 #### Scenario: a failing query
 
@@ -566,7 +566,7 @@ The mobile app SHALL add an error toast with the resolved message when a mutatio
 useAppMutation fails, and a success toast when it succeeds with a success message given, then
 run the caller's own callback.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:45-81`, `apps/mobile/src/lib/query/mutationCallbacks.adapter.ts:12-25`
+**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:46-85`, `apps/mobile/src/lib/query/mutationCallbacks.adapter.ts:12-26`
 
 #### Scenario: a failing mutation
 
@@ -615,7 +615,7 @@ earlier when it is removed by its id.
 The mobile app SHALL treat query data as fresh for 30 seconds, retry a failed query once and
 never retry a failed mutation.
 
-**Evidence:** `apps/mobile/src/lib/query/createQueryClient.constant.ts:1`, `apps/mobile/src/lib/query/createQueryClient.helper.ts:18-22`
+**Evidence:** `apps/mobile/src/lib/query/createQueryClient.constant.ts:1`, `apps/mobile/src/lib/query/createQueryClient.helper.ts:21-25`
 
 #### Scenario: the stale time
 
@@ -645,7 +645,7 @@ cache error handlers, to the observability port, passing the query key through
 `sanitizeQueryKey` from packages/core with the values of `QueryKeySegmentEnum` as its structural
 segments, so the trailing params object of a key (MOBILE-43) is always redacted, whatever it holds.
 
-**Evidence:** `apps/mobile/src/lib/query/createQueryClient.helper.ts:23-46`
+**Evidence:** `apps/mobile/src/lib/query/createQueryClient.helper.ts:26-49`
 
 #### Scenario: a query fails
 
@@ -690,7 +690,7 @@ The mobile app SHALL build its Supabase client from EXPO_PUBLIC_SUPABASE_URL and
 EXPO_PUBLIC_SUPABASE_ANON_KEY, and fall back to placeholder values with one console warning when
 either is unset.
 
-**Evidence:** `apps/mobile/src/lib/supabase/client.constant.ts:3`, `apps/mobile/src/lib/supabase/client.adapter.ts:11-24`, `apps/mobile/src/lib/supabase/client.adapter.ts:35-38`
+**Evidence:** `apps/mobile/src/lib/supabase/client.constant.ts:3`, `apps/mobile/src/lib/supabase/client.adapter.ts:12-22`, `apps/mobile/src/lib/supabase/client.adapter.ts:31-34`
 
 #### Scenario: both values set
 
@@ -713,7 +713,7 @@ gateway of its root layout returns (MOBILE-83) with the status authenticated or 
 and keep both in step with every later auth state change until unmount.
 
 
-**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:16-36`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:45`
+**Evidence:** `apps/mobile/src/providers/AuthProvider/useAuthBootstrap.hook.ts:17-43`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/app/_layout.tsx:46`
 
 #### Scenario: before the gateway answers
 
@@ -750,7 +750,7 @@ and keep both in step with every later auth state change until unmount.
 The mobile app SHALL, on submit, reject an email that does not match the address pattern and a
 password shorter than 8 characters, showing each field's catalog error under that field.
 
-**Evidence:** `apps/mobile/src/screens/Login/hooks/useLoginForm.hook.ts:15-29`, `apps/mobile/src/screens/Login/Login.constant.ts:6-15`, `apps/mobile/src/screens/Login/Login.screen.tsx:21-48`
+**Evidence:** `apps/mobile/src/screens/Login/hooks/useLoginForm.hook.ts:15-29`, `apps/mobile/src/screens/Login/Login.constant.ts:6-15`, `apps/mobile/src/screens/Login/Login.screen.tsx:22-49`
 
 #### Scenario: a short password
 
@@ -765,7 +765,7 @@ The mobile app SHALL make no authentication request from the login screen: a val
 puts the sign-in button in its loading state, and the screen offers no social sign-in button,
 since the template has no provider for it.
 
-**Evidence:** `apps/mobile/src/screens/Login/hooks/useLoginForm.hook.ts:56-60`, `apps/mobile/src/screens/Login/Login.screen.tsx:50`, `apps/mobile/src/screens/Login/Login.screen.tsx:18-56`
+**Evidence:** `apps/mobile/src/screens/Login/hooks/useLoginForm.hook.ts:56-60`, `apps/mobile/src/screens/Login/Login.screen.tsx:51`, `apps/mobile/src/screens/Login/Login.screen.tsx:19-57`
 
 #### Scenario: a valid submit
 
@@ -786,7 +786,7 @@ since the template has no provider for it.
 The mobile app SHALL mask the password field's entry and show a reveal button labelled with the
 show-password copy, switching to plain entry and the hide-password label on each press.
 
-**Evidence:** `apps/mobile/src/components/ui/AuthField/useAuthField.hook.ts:25-28`, `apps/mobile/src/components/ui/AuthField/useAuthField.hook.ts:37`, `apps/mobile/src/components/ui/AuthField/AuthField.component.tsx:60-75`
+**Evidence:** `apps/mobile/src/components/ui/AuthField/useAuthField.hook.ts:25-28`, `apps/mobile/src/components/ui/AuthField/useAuthField.hook.ts:37`, `apps/mobile/src/components/ui/AuthField/AuthField.component.tsx:61-76`
 
 #### Scenario: revealing the password
 
@@ -855,7 +855,7 @@ The mobile app SHALL mount the toast viewport in the root layout, over every rou
 toast of the toast store as an alert with its message and a dismiss control, labelled with the
 `common.dismiss` message of the active language, that removes it.
 
-**Evidence:** `apps/mobile/src/app/_layout.tsx:53`, `apps/mobile/src/components/Toast/Toast.component.tsx:10-20`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:12-47`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:38`
+**Evidence:** `apps/mobile/src/app/_layout.tsx:54`, `apps/mobile/src/components/Toast/Toast.component.tsx:10-20`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:16-54`, `apps/mobile/src/components/ui/Toast/Toast.component.tsx:45`
 
 #### Scenario: a toast is added while a route is shown
 
@@ -925,7 +925,7 @@ component blocks in a component block (`src/components/ui/`, or a screen's own `
 their NativeWind classes, StyleSheet entries and style slots carry only layout, spacing, size,
 position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:87`, `eslint-local-rules/rule-sets.constant.mjs:642`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:113`, `eslint-local-rules/rule-sets.constant.mjs:581`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
 
 #### Scenario: a screen StyleSheet entry carries a colour
 
@@ -947,7 +947,7 @@ The mobile app SHALL take every colour of its style files and views from `@app/t
 NativeWind class value from the tokens preset or Tailwind's scale: no raw colour, no Tailwind
 palette colour and no arbitrary value.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:428`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.style.ts:5`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:481`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.style.ts:5`
 
 #### Scenario: a style file spells a raw colour
 
@@ -1019,7 +1019,7 @@ variable the root frame declares (MOBILE-05, TOKENS-12), the preset of packages/
 config SHALL load, so switching to the light theme repaints the whole app; a colour the tokens
 share between the themes MAY still be read from the static palette.
 
-**Evidence:** `apps/mobile/src/lib/theme/createThemedStyles.helper.ts:16`, `apps/mobile/src/lib/theme/createThemedStyles.helper.ts:24`, `apps/mobile/src/lib/theme/useThemedStyles.hook.ts:7`, `apps/mobile/src/components/ui/Text/Text.component.tsx:13`, `apps/mobile/src/components/ui/Icon/Icon.component.tsx:21`, `packages/tokens/tailwind-preset.cjs:22`, `apps/mobile/src/lib/theme/useRootTheme.hook.ts:24`, `apps/mobile/tailwind.config.js:5-8`
+**Evidence:** `apps/mobile/src/lib/theme/createThemedStyles.helper.ts:16`, `apps/mobile/src/lib/theme/createThemedStyles.helper.ts:24`, `apps/mobile/src/lib/theme/useThemedStyles.hook.ts:7`, `apps/mobile/src/components/ui/Text/Text.component.tsx:13`, `apps/mobile/src/components/ui/Icon/Icon.component.tsx:23`, `packages/tokens/tailwind-preset.cjs:22`, `apps/mobile/src/lib/theme/useRootTheme.hook.ts:27`, `apps/mobile/tailwind.config.js:5-8`
 
 #### Scenario: a text variant under the light theme
 
@@ -1062,7 +1062,7 @@ no string segment of a key is a value the user typed or the data supplied. A dom
 keys in its `<domain>.constant.ts`, beside its service, and its `all` key SHALL be a prefix of
 each of its keys.
 
-**Evidence:** `apps/mobile/src/lib/query/queryKey.helper.ts:12-24`, `apps/mobile/src/lib/query/queryKeys.type.ts:14-18`, `apps/mobile/src/lib/query/queryKeys.constant.ts:3-5`, `apps/mobile/src/services/Items/items.constant.ts:52-65`
+**Evidence:** `apps/mobile/src/lib/query/queryKey.helper.ts:12-24`, `apps/mobile/src/lib/query/queryKeys.type.ts:14-18`, `apps/mobile/src/lib/query/queryKeys.constant.ts:3-5`, `apps/mobile/src/services/Items/items.constant.ts:62-75`
 
 #### Scenario: a key is built
 
@@ -1123,7 +1123,7 @@ The mobile app SHALL show on the dashboard only controls with an action: no View
 the list and no settings button in the header, since the template has no screen for either; the
 search bar and the navigation tabs remain.
 
-**Evidence:** `apps/mobile/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:23-46`, `apps/mobile/src/screens/ItemsDashboard/components/DashboardHeader/DashboardHeader.component.tsx:16`
+**Evidence:** `apps/mobile/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx:23-46`, `apps/mobile/src/screens/ItemsDashboard/components/DashboardHeader/DashboardHeader.component.tsx:17`
 
 #### Scenario: the dashboard renders
 
@@ -1145,7 +1145,7 @@ The mobile app SHALL label the busy indicator of `Button`, and the `LoadingSkele
 boundary renders while its children load, with the `common.loading` message, in the active
 language.
 
-**Evidence:** `apps/mobile/src/components/ui/Button/Button.component.tsx:57-62`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:31-33`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:12-14`
+**Evidence:** `apps/mobile/src/components/ui/Button/Button.component.tsx:65-70`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:36-38`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:20-25`
 
 #### Scenario: a busy button
 
@@ -1185,7 +1185,7 @@ packages/core, and SHALL reset the PostHog identity on `setUser(null)`. It SHALL
 `identify` call and no reset for a user whose id is not a string holding a character other than
 whitespace, so the identity PostHog holds stays as it was.
 
-**Evidence:** `apps/mobile/src/lib/observability/createPostHogObservability.adapter.ts:14-84`, `apps/mobile/src/lib/observability/createPostHogObservability.constant.ts:10-19`
+**Evidence:** `apps/mobile/src/lib/observability/createPostHogObservability.adapter.ts:15-85`, `apps/mobile/src/lib/observability/createPostHogObservability.constant.ts:10-19`
 
 #### Scenario: an error
 
@@ -1297,7 +1297,7 @@ captured only on native, never in a web bundle.
 The mobile app SHALL ship a PostHog adapter that passes the observability port contract of
 packages/tooling with its SDK replaced at its module.
 
-**Evidence:** `apps/mobile/src/lib/observability/createPostHogObservability.adapter.ts:30-84`
+**Evidence:** `apps/mobile/src/lib/observability/createPostHogObservability.adapter.ts:31-85`
 
 #### Scenario: the PostHog adapter
 
@@ -1314,7 +1314,7 @@ when it names one, constructing PostHog in `granted` mode with the options it ha
 setting existed. It SHALL throw a configuration error that names the variable and the accepted
 values when, with a key set, the value names anything else.
 
-**Evidence:** `apps/mobile/src/lib/posthog/posthogClient.constant.ts:33-42`, `apps/mobile/src/lib/posthog/resolveConsentMode.helper.ts:15-26`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:46-48`
+**Evidence:** `apps/mobile/src/lib/posthog/posthogClient.constant.ts:33-42`, `apps/mobile/src/lib/posthog/resolveConsentMode.helper.ts:15-24`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:46-48`
 
 #### Scenario: no setting
 
@@ -1466,7 +1466,7 @@ marker, PostHog's two files under its prefix whether or not this launch read the
 it wrote or read, going on past a removal the device refuses and keeping it for the next grant,
 and SHALL write to the device again on a later grant.
 
-**Evidence:** `apps/mobile/src/lib/posthog/consentStorage.adapter.ts:37-183`, `apps/mobile/src/lib/posthog/consentStorage.constant.ts:3-8`, `apps/mobile/src/lib/posthog/sdkStorage.constant.ts:1-10`
+**Evidence:** `apps/mobile/src/lib/posthog/consentStorage.adapter.ts:38-186`, `apps/mobile/src/lib/posthog/consentStorage.constant.ts:3-8`, `apps/mobile/src/lib/posthog/sdkStorage.constant.ts:1-10`
 
 #### Scenario: before a grant
 
@@ -1730,7 +1730,7 @@ device through it, the theme choice under app.theme and the language choice unde
 included, and SHALL import AsyncStorage only there, the seam the dependency registry names for
 it.
 
-**Evidence:** `apps/mobile/src/lib/storage/keyValueStorage.adapter.ts:13-22`, `apps/mobile/src/lib/storage/index.ts:1`, `apps/mobile/src/lib/theme/theme.config.ts:26`, `apps/mobile/src/lib/i18n/i18n.config.ts:35`, `.agents/contracts/dependencies.json:126-129`
+**Evidence:** `apps/mobile/src/lib/storage/keyValueStorage.adapter.ts:13-22`, `apps/mobile/src/lib/storage/index.ts:1`, `apps/mobile/src/lib/theme/theme.config.ts:26`, `apps/mobile/src/lib/i18n/i18n.config.ts:41`, `.agents/contracts/dependencies.json:126-129`
 
 #### Scenario: a value on the device
 
@@ -1853,7 +1853,7 @@ The mobile app's PostHog observability adapter SHALL drop every call while the a
 PostHog client, without a key and in `opt-in` mode before a grant and after a revoke, and SHALL
 hold none of them for a later client.
 
-**Evidence:** `apps/mobile/src/lib/observability/createPostHogObservability.adapter.ts:30-84`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:77-78`
+**Evidence:** `apps/mobile/src/lib/observability/createPostHogObservability.adapter.ts:31-85`, `apps/mobile/src/lib/posthog/posthogClient.adapter.ts:77-78`
 
 #### Scenario: before a grant
 
@@ -1882,7 +1882,7 @@ inferred from the arguments, an option left out SHALL keep the query client's de
 SHALL return the same result object while none of its fields changed, and no type of TanStack
 Query is part of either, nor of any public type of `apps/mobile/src/lib/query/` (SEAM-17).
 
-**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:23-57`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:23-74`, `apps/mobile/src/lib/query/useAppMutation.type.ts:36-78`, `apps/mobile/src/lib/query/useAppMutation.hook.ts:25-87`
+**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:23-57`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:23-74`, `apps/mobile/src/lib/query/useAppMutation.type.ts:36-78`, `apps/mobile/src/lib/query/useAppMutation.hook.ts:26-91`
 
 #### Scenario: a query's result
 
@@ -2118,7 +2118,7 @@ point, a style, an accessibility label and children, and renders them through
 SHALL render it, and only `src/components/ui/Gradient/Gradient.component.tsx` SHALL import
 `expo-linear-gradient`, tests included.
 
-**Evidence:** `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:1`, `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:15`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.component.tsx:12`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:46`, `apps/mobile/src/components/ui/Toggle/Toggle.component.tsx:31`, `.agents/contracts/dependencies.json:195-200`
+**Evidence:** `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:1`, `apps/mobile/src/components/ui/Gradient/Gradient.component.tsx:15`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.component.tsx:12`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.component.tsx:54`, `apps/mobile/src/components/ui/Toggle/Toggle.component.tsx:31`, `.agents/contracts/dependencies.json:195-200`
 
 #### Scenario: a gradient renders
 
@@ -2159,7 +2159,7 @@ theme seam `src/lib/theme/` declares beside `useRootTheme`, and which renders it
 `src/components/ui/StatusBar/StatusBar.component.tsx` SHALL import `expo-status-bar`, tests
 included.
 
-**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.type.ts:4`, `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:45`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:9`, `.agents/contracts/dependencies.json:222-227`
+**Evidence:** `apps/mobile/src/lib/theme/useRootTheme.type.ts:4`, `apps/mobile/src/components/ui/StatusBar/StatusBar.type.ts:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:1`, `apps/mobile/src/components/ui/StatusBar/StatusBar.component.tsx:8`, `apps/mobile/src/app/_layout.tsx:46`, `apps/mobile/src/lib/theme/useRootTheme.type.ts:9`, `.agents/contracts/dependencies.json:222-227`
 
 #### Scenario: the block sets the glyphs
 
@@ -2244,7 +2244,7 @@ give its tree the device's safe area through `AppSafeAreaProvider` of
 `AppSafeAreaProvider.provider.tsx` and `ui/Screen` `react-native-safe-area-context`, so the
 root layout imports project modules only and its test mocks project modules, never a vendor.
 
-**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:25`, `apps/mobile/src/app/_layout.tsx:45`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:153-159`, `.agents/contracts/dependencies.json:160-168`, `.agents/contracts/dependencies.json:169-178`, `.agents/contracts/dependencies.json:241-250`, `eslint-dependency-seam-allowlist.json:1`
+**Evidence:** `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:8-10`, `apps/mobile/src/lib/bootstrap/splashScreen.adapter.ts:13-15`, `apps/mobile/src/app/_layout.tsx:26`, `apps/mobile/src/app/_layout.tsx:46`, `apps/mobile/src/lib/bootstrap/AppSafeAreaProvider.provider.tsx:11-15`, `.agents/contracts/dependencies.json:153-159`, `.agents/contracts/dependencies.json:160-168`, `.agents/contracts/dependencies.json:169-178`, `.agents/contracts/dependencies.json:241-250`, `eslint-dependency-seam-allowlist.json:1`
 
 #### Scenario: the splash screen is held, then hidden
 
@@ -2322,7 +2322,7 @@ The mobile app SHALL type its Supabase client, `supabase` of `src/lib/supabase/c
 as the opaque `BackendClientType` of packages/supabase (SUPABASE-30), so no type of the app names
 the Supabase client or a Supabase generic.
 
-**Evidence:** `apps/mobile/src/lib/supabase/client.adapter.ts:35-38`, `packages/supabase/src/backendClient.type.ts:9-11`
+**Evidence:** `apps/mobile/src/lib/supabase/client.adapter.ts:31-34`, `packages/supabase/src/backendClient.type.ts:9-11`
 
 #### Scenario: the client's type
 
@@ -2339,7 +2339,7 @@ The `Text` block of `src/components/ui/Text/` SHALL hand the native text the Nat
 (`className`) and the accessibility role (`accessibilityRole`) it is given, beside its variant,
 its style and its line limit as before; without them it SHALL hand the native text neither.
 
-**Evidence:** `apps/mobile/src/components/ui/Text/Text.component.tsx:11-30`, `apps/mobile/src/components/ui/Text/Text.type.ts:15-21`
+**Evidence:** `apps/mobile/src/components/ui/Text/Text.component.tsx:11-30`, `apps/mobile/src/components/ui/Text/Text.type.ts:11-17`
 
 #### Scenario: a role
 
@@ -2371,7 +2371,7 @@ import `Text` from `react-native`. The same SHALL hold for every `react-native` 
 of `src/components/ui/` is named after: `Modal` is imported only under `src/components/ui/Modal/`,
 and `Button` and `StatusBar` of `react-native` by no file.
 
-**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:60-71`, `eslint-local-rules/wrapped-import.detect.mjs:315-340`, `eslint-local-rules/index.mjs:849-896`, `eslint.rules.mjs:57-64`, `.agents/contracts/dependencies.json:3`
+**Evidence:** `eslint-local-rules/wrapped-import.detect.mjs:60-71`, `eslint-local-rules/wrapped-import.detect.mjs:315-340`, `eslint-local-rules/index.mjs:796-843`, `eslint.rules.mjs:66-73`, `.agents/contracts/dependencies.json:3`
 
 #### Scenario: the blocks keep the text they show
 
@@ -2446,7 +2446,7 @@ The mobile app SHALL pass every error context, message context, breadcrumb, user
 automatically captured event through the scrubPII helper of packages/core before the Sentry SDK
 receives it.
 
-**Evidence:** `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:18-24`, `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:27-64`
+**Evidence:** `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:21-28`, `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:31-68`
 
 #### Scenario: an error context with an email
 
@@ -2488,7 +2488,7 @@ receives it.
 The mobile app SHALL initialise Sentry disabled and make every observability call a no-op when
 EXPO_PUBLIC_SENTRY_DSN is unset, tagging events with EXPO_PUBLIC_APP_ENV, else development.
 
-**Evidence:** `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:14-24`, `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:33`
+**Evidence:** `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:17-28`, `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:37`
 
 #### Scenario: no DSN
 
@@ -2509,7 +2509,7 @@ EXPO_PUBLIC_SENTRY_DSN is unset, tagging events with EXPO_PUBLIC_APP_ENV, else d
 The mobile app's Sentry adapter SHALL pass the observability port contract of packages/tooling
 with its SDK replaced at its module.
 
-**Evidence:** `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:26-65`
+**Evidence:** `apps/mobile/src/lib/observability/createSentryObservability.adapter.ts:30-69`
 
 #### Scenario: the Sentry adapter
 
@@ -2529,7 +2529,7 @@ gateway whose session is none and whose sign-in rejects.
 
 <!-- region supabase -->
 
-**Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-16`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:10-19`, `apps/mobile/src/app/_layout.tsx:10`, `apps/mobile/src/app/_layout.tsx:45`
+**Evidence:** `apps/mobile/src/lib/auth/authGateway.adapter.ts:11-16`, `apps/mobile/src/lib/auth/authGateway.adapter.ts:22-23`, `apps/mobile/src/lib/auth/noopAuthGateway.helper.ts:10-19`, `apps/mobile/src/app/_layout.tsx:10`, `apps/mobile/src/app/_layout.tsx:46`
 
 <!-- endregion supabase -->
 
@@ -2605,7 +2605,7 @@ of the sign-in screen; `BulletList`, short statements in one list, which an info
 bullets renders; and `StatusMessage` with a `tone` of `success`, `info`, `wall`, `empty`
 or `error`, which `EmptyState` and `ErrorState` render under their own props.
 
-**Evidence:** `apps/mobile/src/components/ui/Screen/Screen.component.tsx:12-47`, `apps/mobile/src/components/ui/ScreenScroll/ScreenScroll.component.tsx:10-37`, `apps/mobile/src/components/ui/ScreenList/ScreenList.component.tsx:12-52`, `apps/mobile/src/components/ui/ScreenHeader/ScreenHeader.style.ts:9-13`, `apps/mobile/src/components/ui/StatusMessage/StatusMessage.constant.ts:4-20`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.style.ts:29-30`, `.agents/contracts/dependencies.json:242-249`
+**Evidence:** `apps/mobile/src/components/ui/Screen/Screen.component.tsx:12-47`, `apps/mobile/src/components/ui/ScreenScroll/ScreenScroll.component.tsx:13-40`, `apps/mobile/src/components/ui/ScreenList/ScreenList.component.tsx:15-55`, `apps/mobile/src/components/ui/ScreenHeader/ScreenHeader.style.ts:9-13`, `apps/mobile/src/components/ui/StatusMessage/StatusMessage.constant.ts:4-20`, `apps/mobile/src/components/ui/LoadingSkeleton/LoadingSkeleton.style.ts:29-30`, `.agents/contracts/dependencies.json:242-249`
 
 #### Scenario: a status message per tone
 
@@ -2691,7 +2691,7 @@ and an optional secondary action in a docked footer) SHALL be built on `ScreenTe
 their props from `@app/ui-contracts`, render only what their props carry, and each be rendered
 by a demo screen of the app.
 
-**Evidence:** `apps/mobile/src/templates/InfoTemplate/InfoTemplate.component.tsx:8-42`, `apps/mobile/src/templates/StatusTemplate/StatusTemplate.component.tsx:12-52`, `apps/mobile/src/screens/About/About.screen.tsx:4-17`, `apps/mobile/src/screens/UpdateWall/UpdateWall.screen.tsx:7-22`
+**Evidence:** `apps/mobile/src/templates/InfoTemplate/InfoTemplate.component.tsx:8-42`, `apps/mobile/src/templates/StatusTemplate/StatusTemplate.component.tsx:13-53`, `apps/mobile/src/screens/About/About.screen.tsx:4-17`, `apps/mobile/src/screens/UpdateWall/UpdateWall.screen.tsx:7-22`
 
 #### Scenario: an info screen from props
 
@@ -2752,7 +2752,7 @@ render again. Only `src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx`
 `react-error-boundary`, and the block's public type SHALL name none of its types. Every block of
 the app that draws data SHALL take one `state` and render it through `AsyncBoundary` (TMPL-06).
 
-**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:12-81`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:444-480`
+**Evidence:** `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.component.tsx:20-94`, `apps/mobile/src/components/ui/AsyncBoundary/AsyncBoundary.type.ts:1-16`, `.agents/contracts/dependencies.json:212-219`, `eslint-local-rules/data-state.detect.mjs:444-480`
 
 #### Scenario: the project's fallback for each state
 
@@ -2797,7 +2797,7 @@ query is a function, it SHALL run with the input the function closes over. No so
 app SHALL fall back to an empty string for an identifier named `*Id`, `*_id` or `id` through
 `?? ''` or `|| ''`, so a query never runs with an invented id.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:127-130`, `eslint-local-rules/index.mjs:1277-1301`, `eslint-local-rules/rule-sets.constant.mjs:628-632`
+**Evidence:** `apps/mobile/src/lib/query/useAppQuery.type.ts:35`, `apps/mobile/src/lib/query/useAppQuery.hook.ts:52-60`, `eslint-local-rules/data-access.detect.mjs:127-130`, `eslint-local-rules/index.mjs:1224-1248`, `eslint-local-rules/rule-sets.constant.mjs:567-571`
 
 #### Scenario: a query passed as undefined
 
@@ -2833,7 +2833,7 @@ The mobile app SHALL, when a mutation made through `useAppMutation` succeeds, in
 its `invalidates` lists, a key matching each cached query it is a prefix of, before the caller's
 `onSuccess` runs; a mutation that fails SHALL invalidate none.
 
-**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:69-80`
+**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:70-84`
 
 #### Scenario: a mutation succeeds and then one fails
 
@@ -2855,11 +2855,11 @@ of message key `items.error.fetch`.
 <!-- region i18n -->
 
 Both catalogs SHALL hold the `items.error.fetch` message:
-`packages/i18n/src/locales/en.json:142`, `packages/i18n/src/locales/es.json:142`.
+`packages/i18n/src/locales/en.json:149`, `packages/i18n/src/locales/es.json:149`.
 
 <!-- endregion i18n -->
 
-**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-34`, `apps/mobile/src/services/Items/items.constant.ts:28-31`, `eslint-local-rules/data-access.detect.mjs:68-75`, `eslint-local-rules/index.mjs:1178-1221`, `eslint-local-rules/rule-sets.constant.mjs:613-617`
+**Evidence:** `apps/mobile/src/services/Items/items.service.ts:18-34`, `apps/mobile/src/services/Items/items.constant.ts:38-41`, `eslint-local-rules/data-access.detect.mjs:68-75`, `eslint-local-rules/index.mjs:1125-1168`, `eslint-local-rules/rule-sets.constant.mjs:552-556`
 
 #### Scenario: the items source answers an error
 
@@ -2885,7 +2885,7 @@ it maps in its own `*.type.ts`, so no service imports a screen; no folder under
 (`adapt*`) imported from a services module SHALL appear only as the value of an `adapter`
 property of a lib/query wrapper.
 
-**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:70-91`, `scripts/verify-pairing.mjs:101-178`, `scripts/verify-pairing.mjs:201-235`, `eslint-local-rules/data-access.detect.mjs:83-106`, `eslint-local-rules/index.mjs:1233-1266`, `eslint-local-rules/rule-sets.constant.mjs:618-627`
+**Evidence:** `apps/mobile/src/services/Items/index.ts`, `scripts/verify-pairing.mjs:70-91`, `scripts/verify-pairing.mjs:101-178`, `scripts/verify-pairing.mjs:201-235`, `eslint-local-rules/data-access.detect.mjs:83-106`, `eslint-local-rules/index.mjs:1180-1213`, `eslint-local-rules/rule-sets.constant.mjs:557-566`
 
 #### Scenario: a services folder under a screen
 
@@ -2922,7 +2922,7 @@ or a success with its success message, to the notifier its root layout gives `Ap
 which it binds to the toast store, so `src/lib/query/` imports no store (harness/architecture
 ARCH-04).
 
-**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:41-76`, `apps/mobile/src/lib/query/useAppQueryNotifier.hook.ts:8-14`, `apps/mobile/src/lib/query/AppQueryProvider.provider.tsx:19`, `apps/mobile/src/app/_layout.tsx:44`
+**Evidence:** `apps/mobile/src/lib/query/useAppMutation.hook.ts:42-80`, `apps/mobile/src/lib/query/useAppQueryNotifier.hook.ts:8-14`, `apps/mobile/src/lib/query/AppQueryProvider.provider.tsx:19`, `apps/mobile/src/app/_layout.tsx:45`
 
 #### Scenario: the hook and the notifier it is given
 

@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import { ICON_BUTTON_VARIANT_VARIANTS } from '@/components/ui/IconButton/IconButton.constant'
+import { ICON_BUTTON_VARIANT } from '@/components/ui/IconButton/IconButton.constant'
 import { iconButtonVariants } from '@/components/ui/IconButton/IconButton.style'
 import type {
   IconButtonVariantType,
@@ -18,7 +18,7 @@ describe('IconButton constants', () => {
     expectTypeOf<IIconButtonProps['variant']>().toEqualTypeOf<
       IconButtonVariantType | undefined
     >()
-    expect(ICON_BUTTON_VARIANT_VARIANTS).toEqual(
+    expect(Object.values(ICON_BUTTON_VARIANT)).toEqual(
       Object.keys(iconButtonVariants.variants.variant)
     )
   })

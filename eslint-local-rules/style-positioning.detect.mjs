@@ -32,6 +32,7 @@ import {
   COLOR_FUNCTION_RE,
   COMPONENT_BLOCK_RE,
   FILE_KIND,
+  FRAGMENT_ATTRIBUTES,
   OPENERS,
   PALETTE_COLOR_RE,
   POSITIONING_EXACT,
@@ -42,13 +43,17 @@ import {
   SOURCE_PARENTS,
   STYLE_NAME_RE,
   STYLE_SLOT,
-  TEST_PATH_RE,
   TYPE_KEYS,
   TYPE_NODES,
   TYPE_WRAPPERS,
   VARIANT_NAME_KEYS,
-  VISUAL_PROPERTY_RE
+  VISUAL_PROPERTY_RE,
+  WHOLE_COLOR_FUNCTION_RE,
+  WORKSPACE_SOURCE_RE
 } from './style-positioning.constant.mjs'
+import { nodesBelow } from './ast-nodes.detect.mjs'
+import { isTestFile } from './constant-rules.detect.mjs'
+import { literalsContextFor } from './literals-root.detect.mjs'
 export {
   FILE_KIND,
   STYLE_ALLOWLIST_FILE,
@@ -77,9 +82,31 @@ const fileKindOf = ({ path }) => {
 // `{ kind }` when the token-values check applies to the file, else null.
 export const tokenValuesScope = ({ filename }) => {
   const path = toAppSourcePath({ filename })
-  if (!path || TEST_PATH_RE.test(path)) return null
+  if (!path || isTestFile({ path })) return null
   const kind = fileKindOf({ path })
   return kind ? { kind, path } : null
+}
+
+// The repository-relative path of a source file of an app or a package
+// (`apps/<app>/src/…`, `packages/<package>/src/…`), or null.
+const toWorkspaceSourcePath = ({ filename }) => {
+  const match = WORKSPACE_SOURCE_RE.exec(String(filename).replaceAll('\\', '/'))
+  return match ? match[1] : null
+}
+
+// `{ kind }` for local/style-token-values (harness/literals LIT-13): a view or
+// a style file of an app, as `tokenValuesScope` says, and every other non-test
+// source file of an app or a package outside the token source the literals
+// contract names, where a raw colour alone is judged.
+export const tokenValuesWideScope = ({ filename, settings }) => {
+  const narrow = tokenValuesScope({ filename })
+  if (narrow) return narrow
+  const path = toWorkspaceSourcePath({ filename })
+  if (!path || isTestFile({ path })) return null
+  const { contract } = literalsContextFor({ filename, settings })
+  return contract && !path.startsWith(`${contract.tokenSource}/`)
+    ? { kind: FILE_KIND.SOURCE, path }
+    : null
 }
 
 // `{ kind }` when the positions-only check applies: a screen, a route entry
@@ -152,7 +179,10 @@ const findStylingClassTokens = ({ value }) =>
     return [{ category: categoryOf({ base }), token }]
   })
 
-const isRawColor = ({ value }) =>
+const isWholeRawColor = ({ value }) =>
+  RAW_HEX_RE.test(value.trim()) || WHOLE_COLOR_FUNCTION_RE.test(value.trim())
+
+export const isRawColor = ({ value }) =>
   RAW_HEX_RE.test(value.trim()) ||
   COLOR_FUNCTION_RE.test(value) ||
   splitTokens({ value }).some((token) => RAW_HEX_RE.test(token))
@@ -423,9 +453,37 @@ export const collectPositioningViolations = ({ kind, program }) => {
   return violations
 }
 
+const stringValueOf = ({ node }) => {
+  if (node.type === 'Literal') return typeof node.value === 'string' ? node.value : null
+  return node.type === 'TemplateLiteral'
+    ? node.quasis.map(({ value }) => value.cooked ?? '').join(' ')
+    : null
+}
+
+// The JSX attribute whose value `node` is, directly or in its braces.
+const attributeHolding = ({ node }) => {
+  const holder = node.parent?.type === 'JSXExpressionContainer' ? node.parent : node
+  return holder.parent?.type === 'JSXAttribute' ? holder.parent : null
+}
+
+// A string a fragment attribute holds directly, such as `href="#add"`.
+const isFragment = ({ node }) =>
+  FRAGMENT_ATTRIBUTES.has(attributeHolding({ node })?.name.name)
+
+// The raw colours of a source file (harness/literals LIT-13): its every
+// string, a template's text included, inside a JSX attribute or not; only the
+// string a fragment attribute holds directly is left out.
+const collectRawColours = ({ program }) =>
+  nodesBelow({ node: program })
+    .filter((node) => !isFragment({ node }))
+    .map((node) => ({ node, value: stringValueOf({ node }) }))
+    .filter(({ value }) => value !== null && isRawColor({ value }))
+    .map(({ node, value }) => ({ kind: 'rawColor', node, value }))
+
 // Every token-value problem of a style file or view: `rawColor`,
-// `paletteColor` and `arbitraryValue`.
+// `paletteColor` and `arbitraryValue`; of any other source file, `rawColor`.
 export const collectTokenValueViolations = ({ kind, program }) => {
+  if (kind === FILE_KIND.SOURCE) return collectRawColours({ program })
   const violations = []
   walkStyles({
     kind,
@@ -437,11 +495,25 @@ export const collectTokenValueViolations = ({ kind, program }) => {
         }
         return
       }
+      // A string that is one raw colour whole is judged whole, before it is
+      // split into classes, so a colour with spaces keeps its value.
+      if (isWholeRawColor({ value: text })) {
+        violations.push({ kind: 'rawColor', node, value: text.trim() })
+        return
+      }
       findClassValueProblems({ value: text }).forEach((found) =>
         violations.push({ ...found, node })
       )
     },
     program
   })
-  return violations
+  // LIT-13: a raw colour the file holds outside its styles is refused too,
+  // once: a node its style walk reported is not reported again.
+  const reported = new Set(violations.map(({ node }) => node))
+  return [
+    ...violations,
+    ...collectRawColours({ program }).filter(
+      ({ node }) => !reported.has(node)
+    )
+  ]
 }

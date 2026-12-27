@@ -1,3 +1,4 @@
+import { OPACITY } from '@app/tokens'
 import { ActivityIndicator, Pressable } from 'react-native'
 
 import { GoogleGlyph } from '@/components/ui/SocialAuthButton/GoogleGlyph.component'
@@ -27,7 +28,10 @@ export const SocialAuthButton = ({
       accessibilityState={{ disabled: disabled ?? isLoading }}
       disabled={disabled ?? isLoading}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [
+        styles.button,
+        pressed && { opacity: OPACITY.pressed }
+      ]}
     >
       {isLoading ? (
         <ActivityIndicator color={palette.text.secondary} />

@@ -1,10 +1,31 @@
-/**
- * Google brand colors — third-party brand guidelines, NOT design tokens.
- * Keep these here and never inline them in component files.
- */
-export const GOOGLE_BLUE = '#4285F4'
-export const GOOGLE_GREEN = '#34A853'
-export const GOOGLE_YELLOW = '#FBBC05'
-export const GOOGLE_RED = '#EA4335'
+import { BRAND_COLORS } from '@app/tokens'
+
+// The Google glyph's four colours, read from their brand tokens.
+export const GOOGLE_BLUE = BRAND_COLORS.google.blue
+export const GOOGLE_GREEN = BRAND_COLORS.google.green
+export const GOOGLE_YELLOW = BRAND_COLORS.google.yellow
+export const GOOGLE_RED = BRAND_COLORS.google.red
 
 export const GOOGLE_GLYPH_DEFAULT_SIZE = 18
+
+// The glyph's square and its four strokes, each in its brand colour.
+export const GOOGLE_GLYPH_VIEW_BOX = '0 0 18 18'
+
+export const GOOGLE_GLYPH_PATHS = [
+  {
+    d: 'M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z',
+    fill: GOOGLE_BLUE
+  },
+  {
+    d: 'M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z',
+    fill: GOOGLE_GREEN
+  },
+  {
+    d: 'M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z',
+    fill: GOOGLE_YELLOW
+  },
+  {
+    d: 'M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z',
+    fill: GOOGLE_RED
+  }
+] as const

@@ -1,3 +1,5 @@
+import { EMPTY_TEXT } from '@app/core'
+
 import {
   CLOSING_STATEMENT,
   FILE_LIST_SEPARATOR,
@@ -6,18 +8,22 @@ import {
   LEADING_BEGIN_PATTERN,
   LINE_BREAK,
   MIGRATION_FILE_PATTERN,
-  MIGRATION_LEDGER,
   MIGRATION_TAG_STEM,
+  migrationsPreludeBlock,
+  migrationsPreludeBody,
   OPENING_STATEMENT,
+  PGTAP_FILE_REFUSAL,
   PRELUDE_TAG_STEM,
   PSQL_META_COMMAND,
   RESET_ALL,
-  SQL_LIST_SEPARATOR,
+  sharedVersionRefusal,
+  sqlTextArray,
   STANDARD_STRINGS_MENTION,
   STATEMENT_END,
   TAG_COUNTER_SEPARATOR,
   TRAILING_COMMIT_PATTERN,
   TRANSACTION_CONTROL,
+  transactionControlRefusal,
   UNICODE_IDENTIFIER
 } from '#src/pgTapBundle.constant'
 import type {
@@ -28,6 +34,7 @@ import type {
 import { toPgTapCode } from '#src/pgTapCode.helper'
 import { SQL_DOLLAR, SQL_QUOTE } from '#src/sqlCode.constant'
 import type { ISqlFile } from '#src/sqlFile.type'
+import { testDbMessage } from '#src/testDbMessage.constant'
 
 const withoutWrapper = ({ sql }: { sql: string }): string =>
   LEADING_BEGIN_PATTERN.test(sql) && TRAILING_COMMIT_PATTERN.test(sql)
@@ -46,7 +53,8 @@ const toDollarTag = ({
   fits: ({ tag }: { tag: string }) => boolean
   stem: string
 }): string => {
-  const suffix = attempt === 0 ? '' : `${TAG_COUNTER_SEPARATOR}${attempt}`
+  const suffix =
+    attempt === 0 ? EMPTY_TEXT : `${TAG_COUNTER_SEPARATOR}${attempt}`
   const tag = `${SQL_DOLLAR}${stem}${suffix}${SQL_DOLLAR}`
   return fits({ tag })
     ? tag
@@ -66,9 +74,6 @@ const closesAfter = ({
 const toSqlLiteral = ({ text }: { text: string }): string =>
   `${SQL_QUOTE}${text.replaceAll(SQL_QUOTE, SQL_QUOTE + SQL_QUOTE)}${SQL_QUOTE}`
 
-const toSqlTextArray = ({ items }: { items: string[] }): string =>
-  `array[${items.join(SQL_LIST_SEPARATOR)}]::text[]`
-
 // Throws, naming the files, when two migrations share a version: the ledger records one.
 const assertUniqueVersions = ({
   branch
@@ -82,7 +87,10 @@ const assertUniqueVersions = ({
     .find((migrations) => migrations.length > 1)
   if (sharing) {
     throw new Error(
-      `test:db ran nothing: ${sharing.map(({ file }) => file).join(FILE_LIST_SEPARATOR)} share version ${sharing[0]?.version}`
+      testDbMessage.ranNothing({
+        reason: sharedVersionRefusal({ version: sharing[0]?.version }),
+        subject: sharing.map(({ file }) => file).join(FILE_LIST_SEPARATOR)
+      })
     )
   }
 }
@@ -142,65 +150,27 @@ export const buildBranchMigrationsPrelude = ({
   }: {
     pick: (migration: IBranchMigration) => string
   }): string =>
-    toSqlTextArray({
+    sqlTextArray({
       items: branch.map((migration) =>
         toSqlLiteral({ text: pick(migration) })
       )
     })
-  const bodies = toSqlTextArray({
+  const bodies = sqlTextArray({
     items: texts.map((text) => `${migrationTag}${text}${migrationTag}`)
   })
 
-  const body = `
-declare
-  migration_files constant text[] := ${literals({ pick: ({ file }) => file })};
-  migration_versions constant text[] := ${literals({ pick: ({ version }) => version })};
-  migration_names constant text[] := ${literals({ pick: ({ name }) => name })};
-  migration_bodies constant text[] := ${bodies};
-  has_ledger constant boolean := to_regclass('${MIGRATION_LEDGER}') is not null;
-  conflicts text;
-  database_only text;
-begin
-  if has_ledger then
-    select string_agg(format('%s: the database holds version %s as %L', checkout.file_name, checkout.migration_version, ledger.name), '; ' order by checkout.file_name)
-      into conflicts
-      from unnest(migration_files, migration_versions, migration_names) as checkout(file_name, migration_version, migration_name)
-      join ${MIGRATION_LEDGER} as ledger on ledger.version = checkout.migration_version
-      where ledger.name is distinct from checkout.migration_name;
-    if conflicts is not null then
-      raise exception 'test:db applied no migration: %', conflicts;
-    end if;
-    select string_agg(ledger.version || '_' || coalesce(ledger.name, ''), ', ' order by ledger.version)
-      into database_only
-      from ${MIGRATION_LEDGER} as ledger
-      where not ledger.version = any(migration_versions);
-    if database_only is not null then
-      raise notice 'test:db: the database holds migrations this checkout has no file for: %', database_only;
-    end if;
-  end if;
-  for migration_index in 1 .. coalesce(array_length(migration_files, 1), 0) loop
-    if has_ledger then
-      if exists (select from ${MIGRATION_LEDGER} as ledger where ledger.version = migration_versions[migration_index]) then
-        continue;
-      end if;
-    end if;
-    raise notice 'test:db: applying % inside the rolled-back transaction', migration_files[migration_index];
-    begin
-      execute migration_bodies[migration_index];
-    exception when others then
-      raise exception 'migration % failed inside the rolled-back transaction: %', migration_files[migration_index], sqlerrm using errcode = sqlstate;
-    end;
-  end loop;
-end
-`
+  const body = migrationsPreludeBody({
+    bodies,
+    files: literals({ pick: ({ file }) => file }),
+    names: literals({ pick: ({ name }) => name }),
+    versions: literals({ pick: ({ version }) => version })
+  })
   const preludeTag = toDollarTag({
     fits: ({ tag }) => !body.includes(tag),
     stem: PRELUDE_TAG_STEM
   })
 
-  return `-- test:db: the checkout's migrations that this database's ledger lacks, applied inside
--- this file's transaction and rolled back with it (packages/supabase/docs/database.md).
-do ${preludeTag}${body}${preludeTag};`
+  return migrationsPreludeBlock({ body, tag: preludeTag })
 }
 
 // The offset just past a pgTAP file's opening `begin;`. It throws, naming the file, when
@@ -209,31 +179,20 @@ do ${preludeTag}${body}${preludeTag};`
 // `rollback;`, or controls its transaction anywhere in between.
 const toOpeningEnd = ({ name, sql }: ISqlFile): number => {
   const refuse = ({ reason }: { reason: string }): Error =>
-    new Error(`test:db ran nothing: ${name} ${reason}`)
-  const standardStrings =
-    'names standard_conforming_strings, calls set_config or runs reset all, which could undo the standard_conforming_strings = on that test:db sets to read it'
+    new Error(testDbMessage.ranNothing({ reason, subject: name }))
   const pgTap = toPgTapCode({ sql })
   if (pgTap === null) {
-    throw refuse({
-      reason:
-        'holds a quote, a dollar sign or a comment test:db cannot pair, so it cannot tell its statements apart'
-    })
+    throw refuse({ reason: PGTAP_FILE_REFUSAL.UNPAIRED })
   }
   const { code, searchable } = pgTap
   if (code.includes(PSQL_META_COMMAND)) {
-    throw refuse({
-      reason:
-        'holds a psql meta-command, which can run SQL test:db cannot check'
-    })
+    throw refuse({ reason: PGTAP_FILE_REFUSAL.META_COMMAND })
   }
   if (STANDARD_STRINGS_MENTION.test(searchable)) {
-    throw refuse({ reason: standardStrings })
+    throw refuse({ reason: PGTAP_FILE_REFUSAL.STANDARD_STRINGS })
   }
   if (UNICODE_IDENTIFIER.test(searchable)) {
-    throw refuse({
-      reason:
-        'quotes an identifier with U&"...", whose escapes could spell a name test:db refuses'
-    })
+    throw refuse({ reason: PGTAP_FILE_REFUSAL.UNICODE_IDENTIFIER })
   }
 
   const statements = code
@@ -241,29 +200,23 @@ const toOpeningEnd = ({ name, sql }: ISqlFile): number => {
     .map((statement) => statement.trim())
   // The text after the last `;`, which a file that ends with `rollback;` leaves blank.
   const trailing = statements.pop()
-  const [opening = '', ...rest] = statements
+  const [opening = EMPTY_TEXT, ...rest] = statements
   if (!OPENING_STATEMENT.test(opening)) {
-    throw refuse({
-      reason:
-        'does not open with begin;, so the migrations would run outside its transaction'
-    })
+    throw refuse({ reason: PGTAP_FILE_REFUSAL.NO_OPENING_BEGIN })
   }
-  const closing = rest.pop() ?? ''
-  if (trailing !== '' || !CLOSING_STATEMENT.test(closing)) {
-    throw refuse({
-      reason:
-        'does not end with rollback;, so the migrations it applies would persist'
-    })
+  const closing = rest.pop() ?? EMPTY_TEXT
+  if (trailing !== EMPTY_TEXT || !CLOSING_STATEMENT.test(closing)) {
+    throw refuse({ reason: PGTAP_FILE_REFUSAL.NO_CLOSING_ROLLBACK })
   }
   rest.forEach((statement) => {
     if (RESET_ALL.test(statement))
-      throw refuse({ reason: standardStrings })
+      throw refuse({ reason: PGTAP_FILE_REFUSAL.STANDARD_STRINGS })
     const control = TRANSACTION_CONTROL.find(({ pattern }) =>
       pattern.test(statement)
     )
     if (control) {
       throw refuse({
-        reason: `runs ${control.name} inside its transaction, where only its first begin; and its last rollback; may control it`
+        reason: transactionControlRefusal({ control: control.name })
       })
     }
   })

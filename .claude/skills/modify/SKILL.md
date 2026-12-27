@@ -191,6 +191,7 @@ Only add when the component:
 // apps/web/src/{path}/{Name}.component.tsx
 import { forwardRef } from 'react'
 
+import { {NAME}_DISPLAY_NAME } from '@/{path}/{Name}.constant'
 import type { I{Name} } from '@/{path}/{Name}.type'
 
 export const {Name} = forwardRef<HTMLButtonElement, I{Name}>(
@@ -200,10 +201,12 @@ export const {Name} = forwardRef<HTMLButtonElement, I{Name}>(
     </button>
   )
 )
-{Name}.displayName = '{Name}'
+{Name}.displayName = {NAME}_DISPLAY_NAME
 ```
 
-Always set `displayName` for React DevTools clarity.
+Always set `displayName` for React DevTools clarity, from a constant of the block's
+`{Name}.constant.ts` (`export const {NAME}_DISPLAY_NAME = '{Name}'`): a string written in place
+is refused (code-standards §7).
 
 ---
 

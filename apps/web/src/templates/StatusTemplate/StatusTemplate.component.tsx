@@ -2,6 +2,7 @@ import { ScreenContentVariantEnum } from '@app/ui-contracts'
 import type { JSX } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import { BUTTON_VARIANT } from '@/components/ui/Button/Button.constant'
 import { StatusMessage } from '@/components/ui/StatusMessage'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
 import { STATUS_TEMPLATE_MESSAGE_TONE } from '@/templates/StatusTemplate/StatusTemplate.constant'
@@ -37,7 +38,7 @@ export const StatusTemplate = ({
           <Button
             fullWidth
             onClick={secondaryAction.onPress}
-            variant="ghost"
+            variant={BUTTON_VARIANT.GHOST}
           >
             {secondaryAction.label}
           </Button>

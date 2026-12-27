@@ -73,3 +73,104 @@ export const LINE_BREAK = '\n'
 
 // Joins the files two migrations share a version in, in an error message.
 export const FILE_LIST_SEPARATOR = ' and '
+
+// The SQL text array of items already quoted as SQL literals.
+export const sqlTextArray = ({ items }: { items: string[] }): string =>
+  `array[${items.join(SQL_LIST_SEPARATOR)}]::text[]`
+
+// The body of the `do` block that applies the branch's migrations, each list a SQL text
+// array of the same length (buildBranchMigrationsPrelude).
+export const migrationsPreludeBody = ({
+  bodies,
+  files,
+  names,
+  versions
+}: {
+  bodies: string
+  files: string
+  names: string
+  versions: string
+}): string => `
+declare
+  migration_files constant text[] := ${files};
+  migration_versions constant text[] := ${versions};
+  migration_names constant text[] := ${names};
+  migration_bodies constant text[] := ${bodies};
+  has_ledger constant boolean := to_regclass('${MIGRATION_LEDGER}') is not null;
+  conflicts text;
+  database_only text;
+begin
+  if has_ledger then
+    select string_agg(format('%s: the database holds version %s as %L', checkout.file_name, checkout.migration_version, ledger.name), '; ' order by checkout.file_name)
+      into conflicts
+      from unnest(migration_files, migration_versions, migration_names) as checkout(file_name, migration_version, migration_name)
+      join ${MIGRATION_LEDGER} as ledger on ledger.version = checkout.migration_version
+      where ledger.name is distinct from checkout.migration_name;
+    if conflicts is not null then
+      raise exception 'test:db applied no migration: %', conflicts;
+    end if;
+    select string_agg(ledger.version || '_' || coalesce(ledger.name, ''), ', ' order by ledger.version)
+      into database_only
+      from ${MIGRATION_LEDGER} as ledger
+      where not ledger.version = any(migration_versions);
+    if database_only is not null then
+      raise notice 'test:db: the database holds migrations this checkout has no file for: %', database_only;
+    end if;
+  end if;
+  for migration_index in 1 .. coalesce(array_length(migration_files, 1), 0) loop
+    if has_ledger then
+      if exists (select from ${MIGRATION_LEDGER} as ledger where ledger.version = migration_versions[migration_index]) then
+        continue;
+      end if;
+    end if;
+    raise notice 'test:db: applying % inside the rolled-back transaction', migration_files[migration_index];
+    begin
+      execute migration_bodies[migration_index];
+    exception when others then
+      raise exception 'migration % failed inside the rolled-back transaction: %', migration_files[migration_index], sqlerrm using errcode = sqlstate;
+    end;
+  end loop;
+end
+`
+
+// The `do` block itself, quoted with a tag its body does not hold.
+export const migrationsPreludeBlock = ({
+  body,
+  tag
+}: {
+  body: string
+  tag: string
+}): string => `-- test:db: the checkout's migrations that this database's ledger lacks, applied inside
+-- this file's transaction and rolled back with it (packages/supabase/docs/database.md).
+do ${tag}${body}${tag};`
+
+// Why test:db refuses a pgTAP file, each read after the file's name.
+export const PGTAP_FILE_REFUSAL = {
+  META_COMMAND:
+    'holds a psql meta-command, which can run SQL test:db cannot check',
+  NO_CLOSING_ROLLBACK:
+    'does not end with rollback;, so the migrations it applies would persist',
+  NO_OPENING_BEGIN:
+    'does not open with begin;, so the migrations would run outside its transaction',
+  STANDARD_STRINGS:
+    'names standard_conforming_strings, calls set_config or runs reset all, which could undo the standard_conforming_strings = on that test:db sets to read it',
+  UNICODE_IDENTIFIER:
+    'quotes an identifier with U&"...", whose escapes could spell a name test:db refuses',
+  UNPAIRED:
+    'holds a quote, a dollar sign or a comment test:db cannot pair, so it cannot tell its statements apart'
+} as const
+
+// The refusal of a pgTAP file that controls its transaction past its edges.
+export const transactionControlRefusal = ({
+  control
+}: {
+  control: string
+}): string =>
+  `runs ${control} inside its transaction, where only its first begin; and its last rollback; may control it`
+
+// The refusal of migrations that share a version, after the files' names.
+export const sharedVersionRefusal = ({
+  version
+}: {
+  version: string | undefined
+}): string => `share version ${version}`

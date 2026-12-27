@@ -1,0 +1,15 @@
+{
+  "$comment": "The literals contract (harness/literals LIT-27): every repository path the literal family reads, so neither its classifier nor its gate names one. homes gives a refused literal kind the file, under an app's src/, that every value of that kind goes to; tokenSource is the folder whose literals are the design tokens; translatorSeam is the import prefix of the module that hands out the translator, and translatorHook the function a view calls for it; catalogs is the folder of the translation catalogs; sharedKeyRoots are the catalog roots no block owns, each with what it holds; copyLayer is the layer id of .agents/contracts/architecture.json whose .ts files are judged for copy defaults. Read only through eslint-local-rules/literals-contract.detect.mjs, which fails closed on a missing field, an unknown field or kind, or a field of the wrong shape. Changing it changes every reader, so it is a rule file the write guard asks about.",
+  "catalogs": "packages/i18n/src/locales",
+  "copyLayer": "ui",
+  "homes": {
+    "route-path": "lib/routing/routes.constant.ts"
+  },
+  "sharedKeyRoots": {
+    "brand": "the product's name and marks, which every locale writes alike",
+    "helper": "text two or more owners share"
+  },
+  "tokenSource": "packages/tokens/src",
+  "translatorHook": "useAppTranslator",
+  "translatorSeam": "@/lib/i18n/"
+}

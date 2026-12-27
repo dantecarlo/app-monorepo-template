@@ -1,6 +1,10 @@
 import type { JSX } from 'react'
 
 import {
+  LIST_ROW_BODY,
+  LIST_ROW_SLOT,
+  LIST_ROW_SUBTITLE,
+  LIST_ROW_TITLE,
   listRowInteractiveVariants,
   listRowVariants
 } from '@/components/ui/ListRow/ListRow.style'
@@ -16,19 +20,17 @@ export const ListRow = ({
 }: IListRowProps): JSX.Element => {
   const inner = (
     <>
-      {leading !== undefined && <div className="flex-none">{leading}</div>}
-      <div className="flex-1 min-w-0">
-        <p className="text-body font-body text-text-primary truncate">
-          {title}
-        </p>
+      {leading !== undefined && (
+        <div className={LIST_ROW_SLOT}>{leading}</div>
+      )}
+      <div className={LIST_ROW_BODY}>
+        <p className={LIST_ROW_TITLE}>{title}</p>
         {subtitle !== undefined && (
-          <p className="text-caption font-body text-text-secondary truncate mt-0.5">
-            {subtitle}
-          </p>
+          <p className={LIST_ROW_SUBTITLE}>{subtitle}</p>
         )}
       </div>
       {trailing !== undefined && (
-        <div className="flex-none">{trailing}</div>
+        <div className={LIST_ROW_SLOT}>{trailing}</div>
       )}
     </>
   )

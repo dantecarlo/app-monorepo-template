@@ -7,6 +7,11 @@ export enum ItemAgeUnitEnum {
   MINUTES = 'minutes'
 }
 
+import type { ITEM_STATUS } from '@/services/Items/items.constant'
+
+// Where an item stands in its life.
+export type ItemStatusType = (typeof ITEM_STATUS)[keyof typeof ITEM_STATUS]
+
 // ---------------------------------------------------------------------------
 // Raw DTO — shape as returned from the API / Supabase
 // ---------------------------------------------------------------------------
@@ -19,7 +24,7 @@ export interface IItemDto {
   created_at: string
   description: string
   id: string
-  status: 'active' | 'archived' | 'draft'
+  status: ItemStatusType
   title: string
   // ISO-8601
   updated_at: string
@@ -46,7 +51,7 @@ export interface IItemViewModel {
   createdAt: Date
   description: string
   id: string
-  status: 'active' | 'archived' | 'draft'
+  status: ItemStatusType
   title: string
 }
 

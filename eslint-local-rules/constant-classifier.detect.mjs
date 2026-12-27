@@ -162,18 +162,29 @@ const classifierByType = {
     computedVerdict({ nodes: [node.argument], verdictOf })
 }
 
+// The value a wrapper holds, read through `as`, `satisfies`, a type
+// assertion, `!`, parentheses and an optional chain: the one reading of a
+// value the classifier and the rules that ask it share.
+export const heldValueOf = ({ node }) =>
+  node && TRANSPARENT_TYPES.has(node.type) ? heldValueOf({ node: node.expression }) : node
+
+// The other way: the outermost wrapper that holds `node`, where its value
+// stands in the code around it.
+export const wrapperStandOf = ({ node }) =>
+  node.parent && TRANSPARENT_TYPES.has(node.parent.type) && node.parent.expression === node
+    ? wrapperStandOf({ node: node.parent })
+    : node
+
 /**
  * The verdict for a value node: VERDICT.CONSTANT, VERDICT.RUNTIME or
  * VERDICT.FUNCTION. `verdictOf({ name })` answers for a module-scope name.
  */
 export const classifyValue = ({ node, verdictOf }) => {
-  if (node === null || node === undefined) return VERDICT.RUNTIME
-  if (TRANSPARENT_TYPES.has(node.type)) {
-    return classifyValue({ node: node.expression, verdictOf })
-  }
-  if (FUNCTION_TYPES.has(node.type)) return VERDICT.FUNCTION
-  const byType = classifierByType[node.type]
-  return byType === undefined ? VERDICT.RUNTIME : byType({ node, verdictOf })
+  const value = heldValueOf({ node })
+  if (value === null || value === undefined) return VERDICT.RUNTIME
+  if (FUNCTION_TYPES.has(value.type)) return VERDICT.FUNCTION
+  const byType = classifierByType[value.type]
+  return byType === undefined ? VERDICT.RUNTIME : byType({ node: value, verdictOf })
 }
 
 // The verdict an import brings, by its module and its name: a constant from a

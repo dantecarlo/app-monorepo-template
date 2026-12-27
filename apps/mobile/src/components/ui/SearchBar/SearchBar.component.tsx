@@ -1,6 +1,7 @@
 import { TextInput, View } from 'react-native'
 
 import { Icon } from '@/components/ui/Icon/Icon.component'
+import { ICON_NAME } from '@/components/ui/Icon/Icon.constant'
 import { ICON_SIZE } from '@/components/ui/SearchBar/SearchBar.constant'
 import { searchBarStyles } from '@/components/ui/SearchBar/SearchBar.style'
 import type { ISearchBarProps } from '@/components/ui/SearchBar/SearchBar.type'
@@ -21,7 +22,7 @@ export const SearchBar = ({
       <Icon
         color={palette.text.secondary}
         decorative
-        name="search"
+        name={ICON_NAME.SEARCH}
         size={ICON_SIZE}
       />
       <TextInput

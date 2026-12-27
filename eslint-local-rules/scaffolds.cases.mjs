@@ -11,6 +11,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
 
+import {
+  filesKeysContext,
+  gate as keysGate,
+  usesOf
+} from '../scripts/verify-i18n-keys.mjs'
 import { lintFixtureMessages } from './eslint-config.cases.mjs'
 import { HARDENING_RULES } from './rule-sets.constant.mjs'
 import {
@@ -38,6 +43,29 @@ const plantedBad = [
   '```'
 ].join('\n')
 
+// A screen fence with a literal of each rule of the literal family that the
+// golden test reads (harness/literals LIT-24).
+const plantedLiterals = [
+  '```tsx',
+  '// apps/{app}/src/screens/{Name}/{Name}.screen.tsx',
+  "import { Button } from '@/components/ui/Button'",
+  'export const {Name}Screen = () => <Button label="Save" tone="#ff0000" variant="primary" />',
+  '```'
+].join('\n')
+
+// A screen fence that names a key outside the screen's owner path
+// (harness/literals LIT-24).
+const plantedKey = [
+  '```tsx',
+  '// apps/{app}/src/screens/Items/Items.screen.tsx',
+  "import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'",
+  'export const ItemsScreen = () => {',
+  '  const { t } = useAppTranslator()',
+  "  return <h1>{t({ key: 'items.title' })}</h1>",
+  '}',
+  '```'
+].join('\n')
+
 const plantedNameless = [
   '```tsx',
   'export const {Name} = () => null',
@@ -50,6 +78,13 @@ const OWN_RULES = new Set([
   ...Object.keys(HARDENING_RULES),
   'local/no-jsx-spread',
   null
+])
+
+// The rules of the literal family the golden test holds the fences to.
+const LITERAL_RULES = new Set([
+  'local/no-magic-value',
+  'local/no-ui-literal',
+  'local/style-token-values'
 ])
 
 const fill = ({ text }) =>
@@ -68,7 +103,7 @@ const fixturePathOf = ({ path }) => {
   })
 }
 
-const fenceProblems = async ({ body, label }) => {
+const fenceProblems = async ({ body, label, rules }) => {
   const path = SCAFFOLD_PATH.exec(body)?.groups.path
   if (path === undefined)
     return [`${label} names no file in its first line`]
@@ -79,18 +114,21 @@ const fenceProblems = async ({ body, label }) => {
     texts: { [file]: fill({ text: body }) }
   })
   return messages
-    .filter(({ ruleId }) => OWN_RULES.has(ruleId))
+    .filter(({ ruleId }) => rules.has(ruleId))
     .map(
       ({ line, message, ruleId }) =>
         `${label} (${path}) line ${line}: ${ruleId ?? message}`
     )
 }
 
-const scaffoldProblems = async ({ skills }) => {
+// The findings of `rules` in every fence of `skills`, the hardening rules by
+// default.
+const scaffoldProblems = async ({ rules = OWN_RULES, skills }) => {
   const fences = Object.entries(skills).flatMap(([skill, text]) =>
     [...text.matchAll(SCAFFOLD_FENCE)].map(({ groups }, at) => ({
       body: groups.body,
       label: `${skill} fence ${at + 1}`,
+      rules,
       skill
     }))
   )
@@ -103,19 +141,81 @@ const scaffoldProblems = async ({ skills }) => {
   ]
 }
 
+// harness/literals LIT-24: the catalog keys the fences of `skills` name,
+// judged by the keys gate as if each fence's block existed and its keys
+// filled the catalogs, each finding led by the fences that name its key.
+const keyProblems = ({ skills }) => {
+  const readers = Object.entries(skills).flatMap(([skill, text]) =>
+    [...text.matchAll(SCAFFOLD_FENCE)].flatMap(({ groups }, at) => {
+      const path = SCAFFOLD_PATH.exec(groups.body)?.groups.path
+      return path === undefined
+        ? []
+        : [
+            {
+              label: `${skill} fence ${at + 1}`,
+              path: fixturePathOf({ path }),
+              text: fill({ text: groups.body })
+            }
+          ]
+    })
+  )
+  const labelsOf = ({ key }) =>
+    readers
+      .filter(({ text }) => usesOf({ text }).keys.includes(key))
+      .map(({ label }) => label)
+  return keysGate
+    .run(filesKeysContext({ readers, root: ROOT }))
+    .map(({ detail, key }) => `${labelsOf({ key }).join(', ')}: ${detail}`)
+}
+
+const repositorySkills = () =>
+  Object.fromEntries(
+    SCAFFOLD_SKILLS.map((name) => [
+      name,
+      readFileSync(join(ROOT, '.claude/skills', name, 'SKILL.md'), 'utf8')
+    ])
+  )
+
 export const registerScaffoldCases = () => {
   describe('the scaffolding skills', () => {
     test('every scaffolding skill fence passes the hardening rules', async () => {
-      const skills = Object.fromEntries(
-        SCAFFOLD_SKILLS.map((name) => [
-          name,
-          readFileSync(
-            join(ROOT, '.claude/skills', name, 'SKILL.md'),
-            'utf8'
-          )
-        ])
+      assert.deepEqual(await scaffoldProblems({ skills: repositorySkills() }), [])
+    })
+
+    // harness/literals LIT-24: the literal family over the same fences.
+    test('every scaffolding skill fence passes the literal rules', async () => {
+      assert.deepEqual(
+        await scaffoldProblems({ rules: LITERAL_RULES, skills: repositorySkills() }),
+        []
       )
-      assert.deepEqual(await scaffoldProblems({ skills }), [])
+    })
+
+    test('a scaffolding fence that breaks a literal rule fails the golden test', async () => {
+      const problems = await scaffoldProblems({
+        rules: LITERAL_RULES,
+        skills: { planted: plantedLiterals }
+      })
+      const fence =
+        'planted fence 1 (apps/{app}/src/screens/{Name}/{Name}.screen.tsx)'
+      assert.deepEqual(problems.sort(), [
+        `${fence} line 3: local/no-magic-value`,
+        `${fence} line 3: local/no-ui-literal`,
+        `${fence} line 3: local/style-token-values`
+      ])
+    })
+
+    // harness/literals LIT-24: the keys gate over the keys the fences name.
+    test('every scaffolding skill fence names its catalog keys under their owner', () => {
+      assert.deepEqual(keyProblems({ skills: repositorySkills() }), [])
+    })
+
+    test('a scaffolding fence that writes a key outside its owner fails the golden test', () => {
+      const problems = keyProblems({ skills: { planted: plantedKey } })
+      assert.equal(problems.length, 1)
+      assert.match(
+        problems[0],
+        /^planted fence 1: items\.title: its root `items` is neither a block layer .*: move it to `screens\.Items\.title`/u
+      )
     })
 
     test('a scaffolding fence that breaks a hardening rule fails the golden test', async () => {

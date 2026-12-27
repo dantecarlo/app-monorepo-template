@@ -3,6 +3,7 @@
 import { type ThemeEnumType } from '@app/tokens'
 import { useCallback, useMemo } from 'react'
 
+import { preferenceCookie } from '@/helpers/preferenceCookie.constant'
 import {
   THEME_ATTRIBUTE,
   THEME_COOKIE_MAX_AGE_SECONDS,
@@ -28,7 +29,11 @@ export const useThemeController = (): IUseThemeResult => {
   const setTheme = useCallback(
     (next: ThemeEnumType) => {
       document.documentElement.setAttribute(THEME_ATTRIBUTE, next)
-      document.cookie = `${THEME_COOKIE_NAME}=${next};path=/;max-age=${THEME_COOKIE_MAX_AGE_SECONDS};samesite=lax`
+      document.cookie = preferenceCookie({
+        maxAgeSeconds: THEME_COOKIE_MAX_AGE_SECONDS,
+        name: THEME_COOKIE_NAME,
+        value: next
+      })
       setThemeState({ theme: next })
     },
     [setThemeState]

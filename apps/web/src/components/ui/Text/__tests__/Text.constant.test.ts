@@ -1,9 +1,9 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
 import {
-  TEXT_TONE_VARIANTS,
-  TEXT_VARIANT_VARIANTS,
-  TEXT_WEIGHT_VARIANTS
+  TEXT_TONE,
+  TEXT_VARIANT,
+  TEXT_WEIGHT
 } from '@/components/ui/Text/Text.constant'
 import { textVariants } from '@/components/ui/Text/Text.style'
 import type {
@@ -30,13 +30,13 @@ describe('Text constants', () => {
     expectTypeOf<ITextProps['weight']>().toEqualTypeOf<
       TextWeightType | undefined
     >()
-    expect(TEXT_TONE_VARIANTS).toEqual(
+    expect(Object.values(TEXT_TONE)).toEqual(
       Object.keys(textVariants.variants.tone)
     )
-    expect(TEXT_VARIANT_VARIANTS).toEqual(
+    expect(Object.values(TEXT_VARIANT)).toEqual(
       Object.keys(textVariants.variants.variant)
     )
-    expect(TEXT_WEIGHT_VARIANTS).toEqual(
+    expect(Object.values(TEXT_WEIGHT)).toEqual(
       Object.keys(textVariants.variants.weight)
     )
   })

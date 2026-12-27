@@ -6,14 +6,22 @@
 // constant or a schema moves too, reaching the value with `import type`.
 // ---------------------------------------------------------------------------
 
+import { nodesBelow } from './ast-nodes.detect.mjs'
 import { KIND_BY_TYPE } from './type-placement.constant.mjs'
 import { isTypeFile, typeFileFor } from './type-placement.detect.mjs'
+
+// The one detector of the rule (harness/literals LIT-29): every interface,
+// type alias and enum of a file that is no type file, so a hand-over entry
+// gives the literal family exactly what this rule owns.
+export const placedTypesOf = ({ path, program }) =>
+  isTypeFile({ path })
+    ? []
+    : nodesBelow({ node: program }).filter((node) => Object.hasOwn(KIND_BY_TYPE, node.type))
 
 /** @type {import('eslint').Rule.RuleModule} */
 export const typePlacement = {
   create(context) {
     const path = context.filename
-    if (isTypeFile({ path })) return {}
     const report = ({ node }) =>
       context.report({
         data: {
@@ -25,9 +33,8 @@ export const typePlacement = {
         node: node.id
       })
     return {
-      TSEnumDeclaration: (node) => report({ node }),
-      TSInterfaceDeclaration: (node) => report({ node }),
-      TSTypeAliasDeclaration: (node) => report({ node })
+      Program: (program) =>
+        placedTypesOf({ path, program }).forEach((node) => report({ node }))
     }
   },
   meta: {

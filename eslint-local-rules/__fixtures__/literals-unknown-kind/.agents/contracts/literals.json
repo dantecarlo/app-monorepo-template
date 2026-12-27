@@ -1,0 +1,15 @@
+{
+  "$comment": "A planted literals contract that names a kind the classifier does not have, for the case of eslint-local-rules/literal.cases.mjs that proves a rule over a failing contract reports the fault and judges nothing else (harness/literals LIT-27).",
+  "catalogs": "packages/i18n/src/locales",
+  "copyLayer": "ui",
+  "homes": {
+    "colour-name": "lib/colour.constant.ts"
+  },
+  "sharedKeyRoots": {
+    "brand": "the product's marks",
+    "helper": "shared text"
+  },
+  "tokenSource": "packages/tokens/src",
+  "translatorHook": "useAppTranslator",
+  "translatorSeam": "@/lib/i18n/"
+}

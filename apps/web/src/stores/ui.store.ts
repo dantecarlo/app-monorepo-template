@@ -1,3 +1,7 @@
+import {
+  DEFAULT_NAV_ITEM,
+  UI_STORE_STORAGE_KEY
+} from '@/constants/ui.constant'
 import type { IUiState } from '@/constants/ui.type'
 import { createAppStore } from '@/lib/store/createAppStore.helper'
 
@@ -26,7 +30,7 @@ export const selectSetActiveNavItem = ({ state }: { state: IUiState }) =>
 
 export const useUiStore = createAppStore<IUiState>({
   initializer: ({ get, set }) => ({
-    activeNavItem: 'home',
+    activeNavItem: DEFAULT_NAV_ITEM,
     setActiveNavItem({ item }) {
       set({ activeNavItem: item })
     },
@@ -42,7 +46,7 @@ export const useUiStore = createAppStore<IUiState>({
     }
   }),
   persist: {
-    name: 'app-ui',
+    name: UI_STORE_STORAGE_KEY,
     // Only persist layout prefs — not ephemeral nav state
     partialize: ({ state }) => ({
       sidebarCollapsed: state.sidebarCollapsed

@@ -1,7 +1,7 @@
 # Code Standards
 
 > **Governs:** `eslint.rules.mjs`, `eslint.config.mjs`, `eslint-local-rules`, `.agents/contracts`, `scripts/verify-structure.mjs`, `scripts/verify-structure.constant.mjs`, `scripts/verify-pairing.mjs`, `scripts/verify-pairing.constant.mjs`, `scripts/verify-tests.mjs`, `scripts/verify-tests.constant.mjs`
-> **Verified against the code:** 2026-12-27 at `b079dc37`
+> **Verified against the code:** 2026-12-27 at `fb7fac8e`
 
 > **BINDING.** These rules apply to every change across the monorepo and must be
 > forwarded to every subagent prompt. "Preferred" does not exist here — violations
@@ -376,9 +376,11 @@ a module-scope `const` that holds a fixed value lives in a `*.constant.ts`, a
 
 Only a fixed value moves. The rule does not judge a test, its fixtures or the
 test infrastructure under `src/test/`, which keep their own; a constant inside a
-function; or a constant a framework reads by name from the exports of its route
+function; a constant a framework reads by name from the exports of its route
 file (`metadata`, `viewport`, `revalidate` or `dynamic` of a `page` or a
-`layout`, `config` of the middleware, `unstable_settings` of an Expo `_layout`).
+`layout`, `config` of the middleware, `unstable_settings` of an Expo `_layout`);
+or a constant whose string is a raw colour or copy, which is the literal family's:
+its fix is a token or a catalog key (harness/literals).
 
 ```ts
 // ❌ wrong — retry.helper.ts
@@ -569,7 +571,26 @@ src/services/
 
 ## 7. No Magic Numbers or Strings
 
-Every literal must live in a constant or enum.
+A literal lives in a constant or enum, unless its context passes it; a raw colour is a token and
+user-facing copy is a catalog message (`local/no-magic-value`, `local/style-token-values` and
+`local/no-ui-literal`, harness/literals). Each literal has one kind and one rule that reports it.
+
+- **What counts**: every string and number of the non-test source of an app or a package, an
+  object's values and a JSX attribute's included. `-1`, `0`, `1` and `2`, an array index and an
+  indexed type's index pass; `''` is a value, read from `EMPTY_TEXT` of `@app/core`.
+- **What passes where it stands**: a value in a constant, style or token file; a literal type, or
+  an enum member's value, in a type file; an import or export specifier; the `key` of a `t()` the
+  translator seam binds; a directive, a `typeof` operand and a route segment config; the closed
+  accessibility vocabulary (`role`, a token `aria-*` value); a token of a closed platform
+  vocabulary (`type`, `autoComplete`, `keyboardType`); and the JSX space `{' '}`. Tests are not
+  judged.
+- **Where a value lives**: the file the contracts give and the message names: a kind's home in
+  the literals contract (`route-path`: `lib/routing/routes.constant.ts`); else its block's
+  constant file, or its own beside it, or the layer of constants for a layer that holds none or a
+  value two blocks of an app share; a package's value, the constant file beside it.
+- **The variant constant**: a `ui/` or template block's variant, tone, size or name is a member of
+  one `as const` object per variant in the block's constant file, ALL_CAPS keys, the union derived
+  from it in the type file; a call site passes `variant={BUTTON_VARIANT.PRIMARY}`.
 
 ```ts
 // ❌ wrong
@@ -578,6 +599,9 @@ if (results.length > 50) { ... }
 // ✅ correct
 if (results.length > QueryLimitsEnum.DEFAULT_PAGE_SIZE) { ... }
 ```
+
+The fix of every kind the three rules report, shown wrong and right, is in the
+[literal recipes](literal-recipes.md#no-magic-value), where their messages send an agent.
 
 ---
 
@@ -857,18 +881,45 @@ next-intl, react-i18next and the i18next family are imported only by each app's
 `src/lib/i18n/` and the framework files that must name them (§ 23). A test mocks
 `@/lib/i18n/…` or renders through the app's test helper (`renderWithIntl`, `renderWithI18n`).
 
+`local/no-ui-literal` refuses copy written in a view; the fix at each place copy shows, wrong and
+right, is in the [literal recipes](literal-recipes.md#no-ui-literal).
+
 ---
 
 ### 15.1 i18n Catalog Conventions
 
-Catalog keys use **PascalCase namespace segments, camelCase leaf segments**,
-plus two verbatim exceptions that mirror external shapes:
+A catalog key **hangs from the block that owns its text**, read from the contracts, never from a
+list in a doc: its root is the id of a layer the layer contract (`.agents/contracts/architecture.json`)
+gives blocks, `screens`, `providers`, `containers`, `templates`, `ui`, `services` and `lib` in the
+template; its next segment names a block of that layer in some app; and a child that holds blocks
+continues the path (`screens.<Screen>.components.<Component>.<name>`). Text no block owns takes a
+root the literals contract (`.agents/contracts/literals.json`) shares: `helper` for text two or
+more owners share, `brand` for the product's name and marks. Every key is named by a source file,
+whole or as a template literal's leading text.
+
+A block segment takes the casing the layer contract gives its layer's blocks (PascalCase, and
+kebab-case for `lib`); every other segment is camelCase, plus two verbatim exceptions that mirror
+external shapes:
 
 - numeric-index maps (`weekday.0`…`weekday.6`, `byCode.404`),
 - snake_case enum-value keys copied from database enums (`status.past_due`).
 
-Anything else — kebab-case, spaces, SCREAMING, non-ASCII, a leading digit — is
-drift.
+```ts
+// WRONG — a root no block owns
+t({ key: 'items.dashboard.title' })
+
+// RIGHT — under the screen that words it
+t({ key: 'screens.ItemsDashboard.title' })
+```
+
+`pnpm verify:i18n-keys` names the path a misplaced key moves to, the deletion of an unused one or
+the key recased, and `pnpm i18n:move-key <from> <to>` moves a key in every catalog and at every
+reader; the fix of each kind, wrong and right, is in the
+[literal recipes](literal-recipes.md#verify-i18n-keys).
+
+**Check one file**: `pnpm exec eslint <path>` from the repository root, and
+`pnpm verify:i18n-keys --file <path>`, which judges only the keys that file names or its block
+owns.
 
 Every catalog value must be non-empty and keep its ICU MessageFormat braces
 **balanced**. ICU uses single braces (`{count}`) nested for plural and select,
@@ -882,7 +933,10 @@ lacks a key of the English one fails typecheck.
 > Status: **cross-locale key parity is enforced** by
 > `packages/i18n/src/locales/__tests__/resources.constant.test.ts` inside `pnpm validate`:
 > it compares every catalog of `RESOURCES` with every other and needs one per supported
-> language. Key **casing** and brace balance are not yet enforced. Tracked in §21.
+> language. A key's **owner, use and casing** are **enforced by the sequel change**:
+> `pnpm verify:i18n-keys` checks them outside `pnpm validate` until the sequel change of
+> no-magic-strings moves the catalog's keys (its open question Q9), and `pnpm validate` runs
+> its suite. Brace balance is not yet enforced. Tracked in §21.
 
 <!-- endregion i18n -->
 
@@ -1115,7 +1169,10 @@ config, a workflow or a doc.
 > Status: **partial.** Every app and package lints with `eslint .`, with no
 > `--max-warnings 0`, so a rule at `warn` does not fail it. No comment can
 > switch a rule off (`noInlineConfig`, below), so there is no disable comment to
-> report as unused. Tracked in §21.
+> report as unused. Tracked in §21. The literal family (§7) landed at `error` with no option and
+> no allowlist, over the `src/` of every app and package, wired by pattern (harness/literals
+> LIT-18, LIT-19), once `pnpm report:literals` read zero; the code outside `src/` waits on its
+> sequel change.
 
 ---
 
@@ -1160,7 +1217,7 @@ This table exists so that difference is visible.
 | §2 Alias imports            | lint          | `no-relative-import-paths`                                          |
 | §3 File suffixes            | lint          | `check-file/filename-naming-convention`                             |
 | §3.1 Type placement         | lint          | `local/type-placement` on every TypeScript file; a `.d.ts` is a type file; not an inline object type (`({ a }: { a: string }) =>`), a JSDoc `@typedef` or a class, which review reads |
-| §3.1 Constant placement     | lint          | `local/constant-placement`: a module constant the classifier calls one (LINT-06) outside a `*.constant.*` or `*.style.ts` file; not a test or its fixtures, nor a framework name in its route file |
+| §3.1 Constant placement     | lint          | `local/constant-placement`: a module constant the classifier calls one (LINT-06) outside a `*.constant.*` or `*.style.ts` file; not a test or its fixtures, a framework name in its route file, or a raw colour or copy, which the literal family owns |
 | §3 A file's suffix is one its layer allows | script | `verify:architecture`; not covered: `app/` and `test/`, named by their frameworks |
 | §3 A provider is a view with its test | lint + script | `check-file` and the view overrides on `*.provider.tsx`; `verify:tests` reports a provider with no test |
 | §4 Naming conventions       | lint          | `@typescript-eslint/naming-convention` + `local/constant-case`      |
@@ -1169,7 +1226,7 @@ This table exists so that difference is visible.
 | §6 One service layer        | script + test | `verify:pairing` (and `:test`): a folder named `services` anywhere under `src/screens/` fails, with no allowlist; not a `*.service.ts` outside any `services` folder, or a service that imports a screen's files, which review reads |
 | §6 A service is one runner call | lint      | `local/service-calls-runner` on `apps/*/src/**/*.service.ts`: a `throw`, a `try`, an `AppError` or `Error` it builds, an `if` or `?:` whose test reads an `error`; not whether the descriptor it names is the right one, or a service outside the apps, which review reads |
 | §6 Adapter purity           | lint          | `local/pure-domain-adapter` on `src/services/**/*.adapter.ts` |
-| §7 No magic values          | lint+script   | `no-magic-numbers` + `verify:maps` literal audit                    |
+| §7 No magic values          | lint          | `local/no-magic-value` (a string or a number out of place), `local/style-token-values` (a raw colour outside the tokens) and `local/no-ui-literal` (copy, in the apps), one classifier, one rule per kind, over the `src/` of every app and package by pattern, at `error` with no option; `pnpm report:literals` measures a backlog with the same classifier; not the code outside `src/`, which a sequel change brings |
 | §8 Max 500 lines            | lint          | `max-lines`                                                         |
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |
 | §9 `test.each` titles       | lint          | `local/test-each-title`                                             |
@@ -1188,7 +1245,7 @@ This table exists so that difference is visible.
 | Product events: the tier, a boolean or date named for what it holds, a personal value under a neutral key | review | the `product-analytics` skill; no rung reads what an event means or what a value holds at run time |
 | §15 English everywhere      | script        | `verify:english` (allowlist: §20 exception); identifier lint `warn` |
 | §15 Copy via the translator | lint + types  | `local/dependency-seam` keeps the runtimes in `src/lib/i18n/`; `TranslationKeyType` refuses a key the catalog lacks |
-| §15.1 i18n catalogs         | test + types  | `resources.constant.test.ts` + typed `RESOURCES` — casing not yet   |
+| §15.1 i18n catalogs         | test + types + script | `resources.constant.test.ts` + typed `RESOURCES` (parity); `verify:i18n-keys` (owner, use and casing of every key), outside `validate` until the sequel change of no-magic-strings moves the keys, its suite inside; not brace balance |
 | §16 Conventional commits    | hook + CI     | `commitlint` on `commit-msg`, and the CI job `commitlint` over the commits of a pull request; not a message its default ignores pass (`Merge`, `Revert`, `fixup!` and the like) |
 | §17 Loading, empty and error states | lint | `local/data-state-contract`, under `apps/*/src/components/` and `apps/*/src/screens/`: an interface or object type with two or more of `isLoading`, `isError` and `isEmpty`, and a component whose props declare a `DataStateType` it hands to no element; not a props type declared outside the app and `@app/ui-contracts`, nor a state handed to a hook or a call, nor whether the fallback a block passes fits it, which review reads |
 | §17 The rest of the per-feature DoD | review | — |
@@ -1243,7 +1300,7 @@ This table exists so that difference is visible.
 | A development server starts from the agent's own shell (`AGENTS.md` § Conventions) | review | which tool started a process leaves nothing in the tree; not a server left running after its run, or one started on another run's port |
 | `AGENTS.md` Router          | script        | `verify:router-coverage` — every "Load skill" cell a shipped skill, every skill a row, every "Validated by" script one `package.json` defines; not whether a row routes the right requests, which review reads |
 | §22 Screens only position   | lint+script   | `local/style-positions-only` + `verify:allowlist-freshness`         |
-| §22 Values are tokens       | lint+script   | `local/style-token-values` + `verify:allowlist-freshness`           |
+| §22 Values are tokens       | lint+script   | `local/style-token-values` on the source of every app and package, the tokens aside, + `verify:allowlist-freshness`, which reads the views and `*.style.ts` files of the apps |
 | §22 The kit behind `ui/`    | lint          | `local/ui-kit-boundary` on every app                                |
 | §22 A primitive through its block | lint    | `local/wrapped-import`: a `react-native` primitive a `ui/` block is named after, only under that block; not `Pressable`, `TextInput` or a block that stands in under another name (`ui/Toggle` for `Switch`) |
 | §22 One `tv` on web         | lint+test     | `local/dependency-seam`: the helper is `tailwind-variants`' seam    |
@@ -1371,13 +1428,13 @@ direct: `docs/decisions/0002-every-library-behind-an-adapter.md`.
   `View`, `ScrollView`, `Pressable`, `TextInput` and every primitive no block is named after stay
   direct.
 - **A block's public type names no kit type.** Its props are its own: a web block types its
-  variants with unions its `*.constant.ts` declares, one tuple of option names per variant and the
-  union it derives (`BUTTON_SIZE_VARIANTS`, `ButtonSizeType`), as the mobile constants do, never
+  variants with unions its `*.constant.ts` declares, one `as const` object of option names per
+  variant and the union it derives (`BUTTON_SIZE`, `ButtonSizeType`), as the mobile constants do, never
   with the kit's `VariantProps`; the async boundary's fallback takes `IAsyncBoundaryFallbackProps`
   and the status bar `StatusBarStyleType`, which mobile's theme seam `lib/theme` declares beside
   the root theme hook. `VariantUnionsType` of the shared variants helper reads
   the variants a `tv` config takes, and each block's `__tests__/<Block>.constant.test.ts` compares
-  its unions and tuples with it, so typecheck fails when they disagree.
+  its unions and its objects' values with it, so typecheck fails when they disagree.
 - **A different look** is a variant or a prop of a `ui/` block, never a class in the screen.
 
 <!-- region web-next -->
@@ -1405,15 +1462,16 @@ export const LOGIN = { DIVIDER: 'my-6', FORM: 'flex flex-col gap-4' }
 // <Button fullWidth type="submit">…</Button> · <Divider className={LOGIN.DIVIDER} label={…} />
 ```
 
-> Status: **lint + script.** `local/style-positions-only`, `local/style-token-values` and
-> `local/ui-kit-boundary` (`eslint-local-rules/`, `error` over both apps), and
+> Status: **lint + script.** `local/style-positions-only` and `local/ui-kit-boundary`
+> (`eslint-local-rules/`, `error` over both apps), `local/style-token-values` (`error` over the
+> source of every app and package), and
 > `verify:allowlist-freshness`; `local/dependency-seam` keeps a kit type out of every file but its
 > seam, `local/wrapped-import` a `react-native` primitive out of every file but the folder of the
 > block named after it, and each web block's constant test holds its unions to its `tv` config.
 > **Not covered:** a block that stands in for a primitive under another name (`ui/Toggle` for
 > `Switch`), and a primitive no block wraps alone (`Pressable`, `TextInput`); a raw HTML element a
 > web block wraps (`<button>`), which is no import; a
-> number in a React Native style (`borderRadius: 18`); a class string in a `*.constant.ts`; a class
+> number in a React Native style written in a `*.style.ts` (`borderRadius: 18`); a class string in a `*.constant.ts`; a class
 > a variable hides (`cn(STYLE.X, tone)`), judged where it is defined only if that file is a style
 > file; a web block with variants whose constant test is missing, which review reads; and whether
 > a `ui/` block's look is right, which is review.
@@ -1590,7 +1648,8 @@ the file. The gates that walk the apps (`verify:allowlist-freshness`, `verify:ma
 | `BASE_RULES`, `FILENAME_RULES`                                  | every TypeScript file of `apps/*/**` and `packages/*/**`        |
 | The Node globals of a package                                   | `packages/*/**`                                                 |
 | `UI_FOLDER_CASING_RULES` (§12)                                  | every app: the block folders of its `src/components/ui/`        |
-| The styling pillar (§22)                                        | every app: `apps/*/src/**`                                      |
+| The styling pillar (§22): `local/style-positions-only`, `local/ui-kit-boundary` | every app: `apps/*/src/**`                      |
+| The literal family (§7): `local/no-magic-value`, `local/style-token-values`; `local/no-ui-literal` | the source of every app and package (`apps/*/src/**`, `packages/*/src/**`); `local/no-ui-literal` the apps only |
 | `HARDENING_RULES` (§21)                                         | every JavaScript and TypeScript file of `apps/*/**`, `packages/*/**`, `scripts/**`, `eslint-local-rules/**`, `.claude/**` and the repository root |
 | Logic-in-hook, adapter purity, test overrides                   | every file of their suffix or folder (`**/*.component.tsx`, …)  |
 | `local/dependency-seam` (§23)                                   | every JavaScript and TypeScript file of `apps/*/**` and `packages/*/**` |

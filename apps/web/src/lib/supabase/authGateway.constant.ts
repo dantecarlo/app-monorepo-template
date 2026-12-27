@@ -10,6 +10,9 @@ export const SUPABASE_NOT_CONFIGURED_MESSAGE =
  */
 export const SUPABASE_UNREACHABLE_ERROR_NAME = 'AuthRetryableFetchError'
 
+// The field supabase-js puts an Auth error's code on.
+export const SUPABASE_ERROR_CODE_FIELD = 'code'
+
 /**
  * The Supabase Auth error codes, the `code` of the error a sign-in rejects
  * with, by the failure each names.

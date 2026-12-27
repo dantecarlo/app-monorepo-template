@@ -521,6 +521,12 @@
       "seam": []
     },
     {
+      "name": "aria-query",
+      "category": "build",
+      "owner": "core",
+      "seam": []
+    },
+    {
       "name": "eslint-plugin-no-relative-import-paths",
       "category": "build",
       "owner": "core",

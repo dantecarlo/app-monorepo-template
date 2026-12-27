@@ -7,7 +7,9 @@ import {
 import {
   HTTP_STATUS_FORBIDDEN,
   HTTP_STATUS_NOT_FOUND,
-  HTTP_STATUS_SERVER_MIN
+  HTTP_STATUS_SERVER_MIN,
+  POSTGREST_DETAILS_FIELD,
+  POSTGREST_HINT_FIELD
 } from '#src/mapSupabaseError.constant'
 import type { IPostgrestErrorLike } from '#src/mapSupabaseError.type'
 
@@ -19,8 +21,8 @@ const isPostgrestErrorLike = (
   return (
     typeof candidate.message === 'string' &&
     typeof candidate.code === 'string' &&
-    'details' in candidate &&
-    'hint' in candidate
+    POSTGREST_DETAILS_FIELD in candidate &&
+    POSTGREST_HINT_FIELD in candidate
   )
 }
 

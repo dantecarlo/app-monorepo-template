@@ -1,13 +1,13 @@
 import type { StatusMessageToneType } from '@/components/ui/StatusMessage/StatusMessage.type'
 
 // The tones the block takes, each with the style key of its illustration.
-export const STATUS_MESSAGE_TONE_VARIANTS = [
-  'empty',
-  'error',
-  'info',
-  'success',
-  'wall'
-] as const
+export const STATUS_MESSAGE_TONE = {
+  EMPTY: 'empty',
+  ERROR: 'error',
+  INFO: 'info',
+  SUCCESS: 'success',
+  WALL: 'wall'
+} as const
 
 export const STATUS_MESSAGE_ILLUSTRATION_BY_TONE = {
   empty: 'illustrationEmpty',

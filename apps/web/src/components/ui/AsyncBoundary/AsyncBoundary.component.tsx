@@ -5,14 +5,25 @@ import type { JSX, ReactNode } from 'react'
 import { Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
-import type { IAsyncBoundaryProps } from '@/components/ui/AsyncBoundary/AsyncBoundary.type'
+import type {
+  IAsyncBoundaryProps,
+  IRenderStateParams
+} from '@/components/ui/AsyncBoundary/AsyncBoundary.type'
 import { Button } from '@/components/ui/Button/Button.component'
+import { BUTTON_VARIANT } from '@/components/ui/Button/Button.constant'
 import { EmptyState } from '@/components/ui/EmptyState/EmptyState.component'
 import { ErrorState } from '@/components/ui/ErrorState/ErrorState.component'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton/LoadingSkeleton.component'
+import {
+  LOADING_SKELETON_ROUNDED,
+  LOADING_SKELETON_SHAPE
+} from '@/components/ui/LoadingSkeleton/LoadingSkeleton.constant'
 
 const projectLoading = (): JSX.Element => (
-  <LoadingSkeleton rounded="lg" shape="section" />
+  <LoadingSkeleton
+    rounded={LOADING_SKELETON_ROUNDED.LG}
+    shape={LOADING_SKELETON_SHAPE.SECTION}
+  />
 )
 
 // The children while the data is ready or refreshing; otherwise the block's
@@ -21,8 +32,7 @@ const renderState = ({
   children,
   fallbacks,
   state
-}: IAsyncBoundaryProps &
-  Required<Pick<IAsyncBoundaryProps, 'state'>>): ReactNode => {
+}: IRenderStateParams): ReactNode => {
   switch (state.status) {
     case DataStatusEnum.LOADING:
       return fallbacks?.loading ?? projectLoading()
@@ -32,7 +42,10 @@ const renderState = ({
           <EmptyState
             cta={
               state.cta === undefined ? undefined : (
-                <Button onClick={state.cta.onPress} variant="primary">
+                <Button
+                  onClick={state.cta.onPress}
+                  variant={BUTTON_VARIANT.PRIMARY}
+                >
                   {state.cta.label}
                 </Button>
               )

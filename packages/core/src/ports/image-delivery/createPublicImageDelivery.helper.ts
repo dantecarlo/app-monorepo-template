@@ -4,25 +4,16 @@ import type {
   IBuildSignedImageUrlParams,
   IImageDeliveryPort
 } from '#src/ports/image-delivery/IImageDeliveryPort.type'
-
-const toPublicUrl = ({
-  baseUrl,
-  path
-}: {
-  baseUrl: string
-  path: string
-}) =>
-  baseUrl
-    ? `${baseUrl.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
-    : path
+import { joinUrlPath } from '#src/utils/joinUrlPath.helper'
+import { EMPTY_TEXT } from '#src/utils/text.constant'
 
 export const createPublicImageDelivery = ({
-  baseUrl = ''
+  baseUrl = EMPTY_TEXT
 }: ICreatePublicImageDeliveryParams = {}): IImageDeliveryPort => ({
   buildImageUrl: ({ path }: IBuildImageUrlParams): string =>
-    toPublicUrl({ baseUrl, path }),
+    joinUrlPath({ base: baseUrl, path }),
   buildSignedImageUrl: async ({
     path
   }: IBuildSignedImageUrlParams): Promise<string> =>
-    toPublicUrl({ baseUrl, path })
+    joinUrlPath({ base: baseUrl, path })
 })

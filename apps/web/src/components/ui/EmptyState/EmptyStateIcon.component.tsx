@@ -2,19 +2,27 @@
 
 import type { JSX } from 'react'
 
+import { EMPTY_STATE_ICON_PATHS } from '@/components/ui/EmptyState/EmptyState.constant'
+import { ICON_FRAME } from '@/components/ui/Icon/Icon.constant'
+import {
+  STATUS_ICON_SIZE,
+  STATUS_ICON_STROKE_WIDTH
+} from '@/components/ui/StatusMessage/StatusMessage.constant'
+
 export const EmptyStateIcon = (): JSX.Element => (
   <svg
     aria-hidden="true"
-    fill="none"
-    height={28}
-    stroke="currentColor"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    strokeWidth={1.5}
-    viewBox="0 0 24 24"
-    width={28}
+    fill={ICON_FRAME.FILL}
+    height={STATUS_ICON_SIZE}
+    stroke={ICON_FRAME.COLOR}
+    strokeLinecap={ICON_FRAME.LINE_CAP}
+    strokeLinejoin={ICON_FRAME.LINE_JOIN}
+    strokeWidth={STATUS_ICON_STROKE_WIDTH}
+    viewBox={ICON_FRAME.VIEW_BOX}
+    width={STATUS_ICON_SIZE}
   >
-    <path d="M22 12h-6l-2 3H10l-2-3H2" />
-    <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    {EMPTY_STATE_ICON_PATHS.map((path) => (
+      <path d={path} key={path} />
+    ))}
   </svg>
 )

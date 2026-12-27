@@ -103,7 +103,6 @@ export interface I{Domain}Dto {
 export interface I{Domain}ViewModel {
   contextId: string
   createdAt: Date
-  createdAtDisplay: string
   id: string
   // ...
 }
@@ -141,7 +140,7 @@ import type { I{Domain}ListKeyParams } from '@/services/{Domain}/{domain}.type'
 
 export const {DOMAIN}_FETCH_ERROR = {
   code: '{DOMAIN}_FETCH_FAILED',
-  messageKey: '{featureName}.error.fetch'
+  messageKey: 'services.{Domain}.error.fetch'
 } as const satisfies RunQueryErrorDescriptorType
 
 export const {DOMAIN}_MUTATION_KEYS = {
@@ -205,17 +204,11 @@ import type {
   I{Domain}ViewModel
 } from '@/services/{Domain}/{domain}.type'
 
-const formatDate = ({ iso }: { iso: string }): string =>
-  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
-    new Date(iso)
-  )
-
 export const adapt{Domain} = ({
   dto
 }: IAppQueryAdapterParams<I{Domain}Dto>): I{Domain}ViewModel => ({
   contextId: dto.context_id,
   createdAt: new Date(dto.created_at),
-  createdAtDisplay: formatDate({ iso: dto.created_at }),
   id: dto.id
 })
 
@@ -315,7 +308,7 @@ export const use{Name} = ({ contextId }: IUse{Name}) => {
       create{Domain}(payload),
     // A failure's toast is its AppError's messageKey (code-standards § 19), and
     // every user-facing string is a catalog message, never a literal (§ 15).
-    successMessage: t({ key: '{featureName}.created' })
+    successMessage: t({ key: 'screens.{Name}.created' })
   })
 
   const onRetry = () => {
@@ -385,16 +378,37 @@ export interface I{Name}Row {
 
 ```tsx
 // apps/web/src/screens/{Name}/components/{Name}Row/{Name}Row.component.tsx
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { {NAME}_ROW } from '@/screens/{Name}/components/{Name}Row/{Name}Row.style'
 import type { I{Name}Row } from '@/screens/{Name}/components/{Name}Row/{Name}Row.type'
 
-export const {Name}Row = ({ item, onPress }: I{Name}Row) => (
-  <button className={{NAME}_ROW.CONTAINER} onClick={onPress} type="button">
-    <span className={{NAME}_ROW.TITLE}>{item.id}</span>
-    <span className={{NAME}_ROW.META}>{item.createdAtDisplay}</span>
-  </button>
-)
+export const {Name}Row = ({ item, onPress }: I{Name}Row) => {
+  const { t } = useAppTranslator()
+
+  return (
+    <button className={{NAME}_ROW.CONTAINER} onClick={onPress} type="button">
+      <span className={{NAME}_ROW.TITLE}>{item.id}</span>
+      <span className={{NAME}_ROW.META}>
+        {t({
+          key: 'screens.{Name}.components.{Name}Row.createdOn',
+          params: { created: item.createdAt.getTime() }
+        })}
+      </span>
+    </button>
+  )
+}
 ```
+
+The adapter returns the date as data, never a sentence: the view words it through the catalog,
+whose `screens.{Name}.components.{Name}Row.createdOn` message formats it in the reader's
+language with an ICU date
+argument, `"Created {created, date, medium}"`, in every locale.
+
+Each key hangs from the block that words it, as `pnpm verify:i18n-keys` checks:
+`screens.{Name}.<name>` for the screen and its hooks,
+`screens.{Name}.components.{Name}Row.<name>` for its row,
+`services.{Domain}.<name>` for the service's errors, and `helper.<name>` for text every screen
+shares, such as the back label.
 
 ---
 
@@ -428,8 +442,8 @@ export const {Name}Screen = ({ contextId }: I{Name}ScreenProps) => {
   return (
     <ScreenTemplate.Root>
       <ScreenTemplate.Header
-        backLabel={t({ key: 'common.back' })}
-        title={t({ key: '{featureName}.title' })}
+        backLabel={t({ key: 'helper.back' })}
+        title={t({ key: 'screens.{Name}.title' })}
       />
       <ScreenTemplate.List
         items={items}

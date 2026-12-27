@@ -1,15 +1,12 @@
 import { useId, useReducer } from 'react'
 
 import {
-  AUTH_FIELD_WRAPPER_CLASS,
-  AUTH_FIELD_WRAPPER_ERROR_CLASS
-} from '@/components/ui/AuthField/AuthField.constant'
-import {
   AUTH_FIELD_HELPER_ID_SUFFIX,
   AUTH_FIELD_LABEL_ID_SUFFIX,
   PASSWORD_TYPE,
   TEXT_TYPE
 } from '@/components/ui/AuthField/AuthField.constant'
+import { authFieldWrapperVariants } from '@/components/ui/AuthField/AuthField.style'
 import type {
   IUseAuthFieldParams,
   IUseAuthFieldResult
@@ -38,12 +35,7 @@ export const useAuthField = ({
     false
   )
 
-  const wrapperClass = [
-    AUTH_FIELD_WRAPPER_CLASS,
-    isError ? AUTH_FIELD_WRAPPER_ERROR_CLASS : ''
-  ]
-    .join(' ')
-    .trim()
+  const wrapperClass = authFieldWrapperVariants({ error: isError })
 
   const inputType = isPassword
     ? showPassword

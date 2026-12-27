@@ -1,18 +1,21 @@
 import type { ReactNode } from 'react'
 
 import type {
-  TEXT_TONE_VARIANTS,
-  TEXT_VARIANT_VARIANTS,
-  TEXT_WEIGHT_VARIANTS
+  TEXT_ELEMENT,
+  TEXT_TONE,
+  TEXT_VARIANT,
+  TEXT_WEIGHT
 } from '@/components/ui/Text/Text.constant'
 
-export type TextToneType = (typeof TEXT_TONE_VARIANTS)[number]
+export type TextToneType = (typeof TEXT_TONE)[keyof typeof TEXT_TONE]
 
-export type TextVariantType = (typeof TEXT_VARIANT_VARIANTS)[number]
+export type TextVariantType =
+  (typeof TEXT_VARIANT)[keyof typeof TEXT_VARIANT]
 
-export type TextWeightType = (typeof TEXT_WEIGHT_VARIANTS)[number]
+export type TextWeightType = (typeof TEXT_WEIGHT)[keyof typeof TEXT_WEIGHT]
 
-export type TextElementType = 'div' | 'h1' | 'h2' | 'h3' | 'p' | 'span'
+export type TextElementType =
+  (typeof TEXT_ELEMENT)[keyof typeof TEXT_ELEMENT]
 
 export interface ITextProps {
   /** The element rendered; a `span` by default. */

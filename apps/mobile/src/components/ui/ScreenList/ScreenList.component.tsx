@@ -3,7 +3,10 @@ import { DataStatusEnum } from '@app/ui-contracts'
 import { FlatList, RefreshControl } from 'react-native'
 
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary/AsyncBoundary.component'
-import { SCREEN_LIST_SCROLL_THROTTLE } from '@/components/ui/ScreenList/ScreenList.constant'
+import {
+  SCREEN_LIST_KEYBOARD_TAPS,
+  SCREEN_LIST_SCROLL_THROTTLE
+} from '@/components/ui/ScreenList/ScreenList.constant'
 import type { IScreenListProps } from '@/components/ui/ScreenList/ScreenList.type'
 
 // A list of a screen: its header stays, its items show while the data is
@@ -32,7 +35,7 @@ export const ScreenList = <TItem,>({
       contentContainerStyle={contentStyle}
       data={showsItems ? items : []}
       keyExtractor={keyOf}
-      keyboardShouldPersistTaps="handled"
+      keyboardShouldPersistTaps={SCREEN_LIST_KEYBOARD_TAPS}
       onScroll={(event) =>
         onScrolledChange?.(event.nativeEvent.contentOffset.y > 0)
       }

@@ -40,8 +40,15 @@ import { registerNoInlineDirectiveCases } from './no-inline-directive.cases.mjs'
 import { registerNoJsxSpreadCases } from './no-jsx-spread.cases.mjs'
 import { registerNoLetCases } from './no-let.cases.mjs'
 import { registerNoLoopCases } from './no-loop.cases.mjs'
+import { registerColourTokenCases } from './colour-tokens.cases.mjs'
 import { registerConstantRulesCases } from './constant-rules.cases.mjs'
 import { registerHardeningCases } from './hardening.cases.mjs'
+import { registerKeyRecipeCases } from './key-recipes.cases.mjs'
+import { registerPlatformVocabularyCases } from './platform-vocabulary.cases.mjs'
+import { registerLiteralCases } from './literal.cases.mjs'
+import { registerLiteralDestinationCases } from './literal-destination.cases.mjs'
+import { registerLiteralSuggestionCases } from './literal-suggestion.cases.mjs'
+import { registerLiteralsContractCases } from './literals-contract.cases.mjs'
 import { registerScaffoldCases } from './scaffolds.cases.mjs'
 import { registerTypeAndTitleCases } from './type-and-title.cases.mjs'
 import { registerSingleObjectParamsCases } from './single-object-params.cases.mjs'
@@ -802,10 +809,12 @@ viewTester.run('style-token-values', rules['style-token-values'], {
       code: "export const S = StyleSheet.create({ a: { backgroundColor: colors.accent, fontWeight: '700' } })",
       file: 'components/ui/Chip/Chip.style.ts'
     }),
-    // Only class attributes, style slots and colour attributes are read.
+    // Only class attributes, style slots and colour attributes are read: a
+    // palette colour or an arbitrary value elsewhere is not judged. A raw
+    // colour is, in any attribute (harness/literals LIT-13).
     silent({
       app: 'web',
-      code: 'const C = () => <a href="#add" title="rgb(1,2,3)">x</a>',
+      code: 'const C = () => <a href="#add" title="bg-red-500 w-[3px]">x</a>',
       file: 'screens/X/X.screen.tsx'
     }),
     silent({
@@ -863,6 +872,19 @@ describe('style pillar scope', () => {
         null,
         null
       ]
+    )
+  })
+
+  // harness/literals LIT-08: a test is what TEST_FILE names, its fixtures
+  // included, the one definition the literal family reads.
+  test('token-values judges no fixture, as no rule of the literal family does', () => {
+    assert.deepEqual(
+      [
+        'apps/web/src/components/ui/Button/__fixtures__/Button.fixture.tsx',
+        'apps/web/src/components/ui/Button/__fixtures__/Button.style.ts',
+        'apps/web/src/components/ui/Button/__tests__/Button.component.test.tsx'
+      ].map((filename) => tokenValuesScope({ filename })),
+      [null, null, null]
     )
   })
 
@@ -1036,4 +1058,11 @@ registerTypeAndTitleCases()
 registerSingleObjectParamsCases()
 registerNoJsxSpreadCases()
 registerHardeningCases()
+registerKeyRecipeCases()
+registerPlatformVocabularyCases()
 registerScaffoldCases()
+registerLiteralsContractCases()
+registerLiteralCases()
+registerLiteralDestinationCases()
+registerLiteralSuggestionCases()
+registerColourTokenCases()

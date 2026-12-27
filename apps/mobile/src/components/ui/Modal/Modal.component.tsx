@@ -1,5 +1,9 @@
 import { Modal as RNModal, Pressable, View } from 'react-native'
 
+import {
+  MODAL_ANIMATION,
+  MODAL_CLOSE_GLYPH
+} from '@/components/ui/Modal/Modal.constant'
 import { modalStyles } from '@/components/ui/Modal/Modal.style'
 import type { IModalProps } from '@/components/ui/Modal/Modal.type'
 import { Text } from '@/components/ui/Text/Text.component'
@@ -18,7 +22,7 @@ export const Modal = ({
 
   return (
     <RNModal
-      animationType="slide"
+      animationType={MODAL_ANIMATION}
       onRequestClose={onClose}
       statusBarTranslucent
       transparent
@@ -38,7 +42,7 @@ export const Modal = ({
               onPress={onClose}
               style={styles.closePressable}
             >
-              <Text style={styles.closeGlyph}>✕</Text>
+              <Text style={styles.closeGlyph}>{MODAL_CLOSE_GLYPH}</Text>
             </Pressable>
           </View>
           {children}

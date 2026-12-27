@@ -3,7 +3,7 @@
 > **Governs:** `packages/tokens/src`, `packages/tokens/scripts`, `packages/tokens/theme.css`, `packages/tokens/tailwind-preset.cjs`
 > **ID prefix:** `TOKENS`
 > **Derived from:** `docs/architecture/shared.md`
-> **Verified against the code:** 2026-12-19 at `59068d08`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 ## Purpose
 
@@ -79,7 +79,7 @@ The tokens package SHALL export COLORS as the dark theme object itself.
 
 ### Requirement: TOKENS-05 — The theme-invariant colours are shared by both themes
 
-The tokens package SHALL define the theme-invariant colours once, as `SHARED_COLORS`: accent
+The tokens package SHALL define the colours both themes share once, as `SHARED_COLORS`: accent
 #FF6A1A, accentLight #FF8A3D, accentInk #2A1402, accentTint rgba(255,106,26,0.16) and coolGlow
 #5B6CFF, and give both themes those values.
 
@@ -148,7 +148,7 @@ The tokens package SHALL define the shadows accentGlow, card and markerGlow both
 
 The tokens package SHALL define the accent gradient as a vertical CSS linear gradient from #FF8A3D to #FF6A1A.
 
-**Evidence:** `packages/tokens/src/tokens.constant.ts:300`
+**Evidence:** `packages/tokens/src/tokens.constant.ts:322`
 
 #### Scenario: a button uses the gradient
 
@@ -161,13 +161,14 @@ The tokens package SHALL define the accent gradient as a vertical CSS linear gra
 
 The tokens package SHALL expose every token group as a named export from its entry point, and the tokens aggregate, whose keys are colors, fontFamily, fontSize, gradients, radius, rnShadows, shadows, spacing and themes, as its default export.
 
-**Evidence:** `packages/tokens/src/index.ts:2`, `packages/tokens/src/index.ts:3`, `packages/tokens/src/index.ts:4`, `packages/tokens/src/tokens.constant.ts:309`
+**Evidence:** `packages/tokens/src/index.ts:2`, `packages/tokens/src/index.ts:3`, `packages/tokens/src/index.ts:4`, `packages/tokens/src/tokens.constant.ts:331`
 
 #### Scenario: a consumer imports the default export
 
 - **GIVEN** a consumer of the tokens package
 - **WHEN** it imports the default export
-- **THEN** it gets the aggregate holding every token group
+- **THEN** it gets the aggregate holding colors, fontFamily, fontSize, gradients, radius,
+  rnShadows, shadows, spacing and themes
 - **Test:** Not covered — the theme test imports the constant module, not the entry point
 
 ### Requirement: TOKENS-12 — The NativeWind preset reads each themed colour from its variable

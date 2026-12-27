@@ -7,9 +7,12 @@ import type {
 import {
   MISSING_SECRET_PRODUCTION_ERROR,
   PRODUCTION_ENV,
+  TURNSTILE_ERROR_CODES_FIELD,
+  TURNSTILE_MISSING_SECRET_LOG,
   TURNSTILE_REMOTE_IP_FIELD,
   TURNSTILE_RESPONSE_FIELD,
   TURNSTILE_SECRET_FIELD,
+  TURNSTILE_SITEVERIFY_METHOD,
   TURNSTILE_SITEVERIFY_URL
 } from '#src/cloudflare.constant'
 import type {
@@ -23,7 +26,7 @@ const toResult = ({
   dto: ISiteverifyResponse
 }): IBotVerificationResult => ({
   challengeTs: dto.challenge_ts,
-  errorCodes: dto['error-codes'],
+  errorCodes: dto[TURNSTILE_ERROR_CODES_FIELD],
   hostname: dto.hostname,
   success: dto.success
 })
@@ -39,9 +42,7 @@ export const createTurnstileBotProtection = ({
       // Dev/CI may run without a secret. Production must NOT silently allow
       // every request through — fail CLOSED and surface the misconfiguration.
       if (process.env.NODE_ENV === PRODUCTION_ENV) {
-        console.error(
-          '[turnstile] TURNSTILE_SECRET_KEY is not configured in production; failing closed.'
-        )
+        console.error(TURNSTILE_MISSING_SECRET_LOG)
         return {
           errorCodes: [MISSING_SECRET_PRODUCTION_ERROR],
           success: false
@@ -57,7 +58,7 @@ export const createTurnstileBotProtection = ({
 
     const response = await fetch(TURNSTILE_SITEVERIFY_URL, {
       body,
-      method: 'POST'
+      method: TURNSTILE_SITEVERIFY_METHOD
     })
     const dto = (await response.json()) as ISiteverifyResponse
     return toResult({ dto })

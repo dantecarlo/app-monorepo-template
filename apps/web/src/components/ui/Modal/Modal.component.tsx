@@ -2,6 +2,9 @@
 
 import type { JSX } from 'react'
 
+import { Icon } from '@/components/ui/Icon/Icon.component'
+import { ICON_NAME } from '@/components/ui/Icon/Icon.constant'
+import { MODAL_CLOSE_ICON_SIZE } from '@/components/ui/Modal/Modal.constant'
 import {
   MODAL_BODY,
   MODAL_CLOSE_BTN,
@@ -45,19 +48,11 @@ export const Modal = ({
           onClick={onClose}
           type="button"
         >
-          <svg
-            aria-hidden="true"
-            fill="none"
-            height={16}
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            viewBox="0 0 24 24"
-            width={16}
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
+          <Icon
+            decorative
+            name={ICON_NAME.CLOSE}
+            size={MODAL_CLOSE_ICON_SIZE}
+          />
         </button>
 
         {title !== undefined && <h2 className={MODAL_TITLE}>{title}</h2>}

@@ -3,6 +3,8 @@ import {
   createSupabaseClient
 } from '@app/supabase'
 
+import { SUPABASE_SETTINGS_MISSING_ERROR } from '@/lib/supabase/client.constant'
+
 /**
  * Browser-side Supabase client — thin wrapper over the single typed source
  * (@app/supabase). The client is the opaque BackendClientType, which only the
@@ -31,12 +33,7 @@ export const getSupabaseClient = (): BackendClientType => {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
   if (!url || !anonKey) {
-    throw new Error(
-      'Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. ' +
-        'Copy .env.example to .env.local and fill in your Supabase credentials. ' +
-        'The template uses mock data by default — Supabase is only required when ' +
-        'you wire up real API calls.'
-    )
+    throw new Error(SUPABASE_SETTINGS_MISSING_ERROR)
   }
 
   supabaseClient.current = createSupabaseClient({ anonKey, url })

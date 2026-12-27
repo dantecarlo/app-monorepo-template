@@ -1,3 +1,5 @@
+import { EMPTY_TEXT } from '@app/core'
+
 import {
   BLOCK_COMMENT_CLOSE,
   BLOCK_COMMENT_OPEN,
@@ -79,7 +81,7 @@ const nonCodeEnd = ({
   const pair = sql.slice(index, index + LINE_COMMENT.length)
   if (pair === LINE_COMMENT) return lineCommentEnd({ sql, start: index })
   if (character === SQL_QUOTE) {
-    const prefix = sql[index - 1] ?? ''
+    const prefix = sql[index - 1] ?? EMPTY_TEXT
     const isEscapeString =
       ESCAPE_STRING_PREFIX.test(prefix) &&
       !isIdentifierCharacter({ character: sql[index - 2] })
@@ -112,7 +114,7 @@ const hasStrayDollar = ({
   [...code.matchAll(DOLLAR_SIGN)].some(
     ({ index = 0 }) =>
       !isIdentifierCharacter({ character: sql[index - 1] }) &&
-      !PARAMETER_DIGIT.test(sql[index + 1] ?? '')
+      !PARAMETER_DIGIT.test(sql[index + 1] ?? EMPTY_TEXT)
   )
 
 /**
@@ -129,11 +131,11 @@ export const toPgTapCode = ({
 }): IPgTapCode | null => {
   // `commentDepth` counts the block comments open at `next`, which nest.
   const scan = {
-    code: '',
+    code: EMPTY_TEXT,
     commentDepth: 0,
     isUnclosed: false,
     next: 0,
-    searchable: ''
+    searchable: EMPTY_TEXT
   }
   const take = ({ end, isCode }: { end: number; isCode: boolean }) => {
     const token = sql.slice(scan.next, end)

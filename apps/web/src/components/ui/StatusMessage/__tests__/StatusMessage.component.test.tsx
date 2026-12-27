@@ -2,12 +2,12 @@ import { describe, expect, test, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
 import { StatusMessage } from '@/components/ui/StatusMessage/StatusMessage.component'
-import { STATUS_MESSAGE_TONE_VARIANTS } from '@/components/ui/StatusMessage/StatusMessage.constant'
+import { STATUS_MESSAGE_TONE } from '@/components/ui/StatusMessage/StatusMessage.constant'
 import { fireEvent, render, screen } from '@/test/test.helper'
 
 describe('StatusMessage', () => {
   test('renders the heading, the message and the action for each tone', () => {
-    STATUS_MESSAGE_TONE_VARIANTS.forEach((tone) => {
+    Object.values(STATUS_MESSAGE_TONE).forEach((tone) => {
       const onPress = vi.fn()
       const { unmount } = render(
         <StatusMessage

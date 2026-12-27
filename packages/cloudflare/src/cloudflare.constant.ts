@@ -13,3 +13,11 @@ export const PRODUCTION_ENV = 'production'
 
 export const MISSING_SECRET_PRODUCTION_ERROR =
   'turnstile-secret-not-configured'
+
+// The siteverify answer's field that lists why a token failed.
+export const TURNSTILE_ERROR_CODES_FIELD = 'error-codes'
+
+export const TURNSTILE_SITEVERIFY_METHOD = 'POST'
+
+export const TURNSTILE_MISSING_SECRET_LOG =
+  '[turnstile] TURNSTILE_SECRET_KEY is not configured in production; failing closed.'

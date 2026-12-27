@@ -11,7 +11,7 @@
 > **Governs:** `apps/mobile/src/templates`
 
 <!-- endregion mobile-expo -->
-> **Verified against the code:** 2026-12-19 at `74bde380`
+> **Verified against the code:** 2026-12-23 at `01030b05`
 
 A screen renders a template at its root, and a template composes `ui/` blocks
 (decision [0004](../decisions/0004-screens-are-templates.md)). This page is the

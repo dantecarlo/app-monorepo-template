@@ -14,3 +14,8 @@ export interface IAsyncBoundaryProps {
   /** The data state of the block; without it, a Suspense and error boundary. */
   state?: DataStateType
 }
+
+// What renderState draws from: the boundary's props, with a state.
+export interface IRenderStateParams extends IAsyncBoundaryProps {
+  state: DataStateType
+}

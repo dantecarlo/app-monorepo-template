@@ -2,7 +2,11 @@
 
 import { useEffect } from 'react'
 
-import { ESCAPE_KEY } from '@/components/ui/Modal/Modal.constant'
+import {
+  ESCAPE_KEY,
+  KEYDOWN_EVENT,
+  SCROLL_LOCKED_OVERFLOW
+} from '@/components/ui/Modal/Modal.constant'
 import type { IUseModalDismissParams } from '@/components/ui/Modal/Modal.type'
 
 export const useModalDismiss = ({
@@ -21,12 +25,12 @@ export const useModalDismiss = ({
     }
 
     const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    document.addEventListener('keydown', handleKeyDown)
+    document.body.style.overflow = SCROLL_LOCKED_OVERFLOW
+    document.addEventListener(KEYDOWN_EVENT, handleKeyDown)
 
     return () => {
       document.body.style.overflow = previousOverflow
-      document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener(KEYDOWN_EVENT, handleKeyDown)
     }
   }, [isOpen, onClose])
 }

@@ -7,6 +7,8 @@ import { tv } from '@/components/ui/variants.helper'
  * glass    — glass fill + secondary text (filters, labels)
  * neutral  — subtle neutral tint (default)
  */
+export const CHIP_DOT = 'size-1.75 rounded-full bg-current'
+
 export const chipVariants = tv({
   base: [
     'inline-flex items-center gap-1.5',

@@ -33,3 +33,6 @@ export const ITEM_CARD = {
 
   TITLE: 'font-body text-body font-medium text-text-primary truncate'
 } as const
+
+// A row of the list, ruled from the one above it.
+export const ITEM_CARD_DIVIDED_ROW = `${ITEM_CARD.ROW} ${ITEM_CARD.DIVIDER}`

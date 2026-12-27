@@ -4,7 +4,8 @@ import type { PostHogCustomStorage } from 'posthog-react-native'
 import {
   CONSENT_GRANTED_KEY,
   CONSENT_GRANTED_VALUE,
-  CONSENT_STORAGE_PREFIX
+  CONSENT_STORAGE_PREFIX,
+  SETTLED_STATUS
 } from '@/lib/posthog/consentStorage.constant'
 import type { IPostHogConsentStorage } from '@/lib/posthog/consentStorage.type'
 import { SDK_STORAGE_FILES } from '@/lib/posthog/sdkStorage.constant'
@@ -72,10 +73,12 @@ export const createConsentStorage = (): IPostHogConsentStorage => {
     results.forEach(({ status }, index) => {
       const key = unique[index]
       if (key === undefined) return
-      if (status === 'rejected') unremoved.add(key)
+      if (status === SETTLED_STATUS.REJECTED) unremoved.add(key)
       else unremoved.delete(key)
     })
-    return results.every(({ status }) => status === 'fulfilled')
+    return results.every(
+      ({ status }) => status === SETTLED_STATUS.FULFILLED
+    )
   }
 
   const ready = keyValueStorage

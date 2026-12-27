@@ -29,6 +29,7 @@
 
 import {
   CIRCULAR,
+  IN_PROGRESS_DESCRIPTION,
   NON_ALPHANUMERIC,
   PII_KEYS,
   REDACTED
@@ -38,11 +39,12 @@ import type {
   IScrubPIIParams,
   IScrubValueParams
 } from '#src/utils/scrubPII.type'
+import { EMPTY_TEXT } from '#src/utils/text.constant'
 
-const inProgress: unique symbol = Symbol('scrubPII.inProgress')
+const inProgress: unique symbol = Symbol(IN_PROGRESS_DESCRIPTION)
 
 const normalizeKey = ({ key }: IKeyParams): string =>
-  key.toLowerCase().replace(NON_ALPHANUMERIC, '')
+  key.toLowerCase().replace(NON_ALPHANUMERIC, EMPTY_TEXT)
 
 const normalizedPiiKeys: ReadonlySet<string> = new Set(
   [...PII_KEYS].map((key) => normalizeKey({ key }))

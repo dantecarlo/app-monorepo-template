@@ -2,7 +2,9 @@ import type { IInfoTemplateFooterContract } from '@app/ui-contracts'
 import { View } from 'react-native'
 
 import { Button } from '@/components/ui/Button'
+import { BUTTON_VARIANT } from '@/components/ui/Button/Button.constant'
 import { Text } from '@/components/ui/Text'
+import { TEXT_VARIANT } from '@/components/ui/Text/Text.constant'
 import { infoTemplateStyles as styles } from '@/templates/InfoTemplate/InfoTemplate.style'
 import * as ScreenTemplate from '@/templates/ScreenTemplate'
 
@@ -18,13 +20,15 @@ export const InfoTemplateFooter = ({
           <Button
             fullWidth
             onPress={primaryAction.onPress}
-            variant="primary"
+            variant={BUTTON_VARIANT.PRIMARY}
           >
             {primaryAction.label}
           </Button>
         </View>
       )}
-      {meta === undefined ? null : <Text variant="caption">{meta}</Text>}
+      {meta === undefined ? null : (
+        <Text variant={TEXT_VARIANT.CAPTION}>{meta}</Text>
+      )}
     </View>
   </ScreenTemplate.Footer>
 )

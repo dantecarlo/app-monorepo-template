@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { AuthCard } from '@/components/ui/AuthCard/AuthCard.component'
 import { AuthField } from '@/components/ui/AuthField/AuthField.component'
 import { Button } from '@/components/ui/Button/Button.component'
+import { BUTTON_VARIANT } from '@/components/ui/Button/Button.constant'
 import { Divider } from '@/components/ui/Divider/Divider.component'
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher/LanguageSwitcher.component'
 import { SocialAuthButton } from '@/components/ui/SocialAuthButton/SocialAuthButton.component'
@@ -78,7 +79,7 @@ export const AuthTemplate = ({
                 fullWidth
                 isLoading={isSubmitting}
                 onPress={onSubmit}
-                variant="primary"
+                variant={BUTTON_VARIANT.PRIMARY}
               >
                 {submitLabel}
               </Button>

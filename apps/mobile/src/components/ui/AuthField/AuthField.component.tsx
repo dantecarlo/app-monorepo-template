@@ -5,6 +5,7 @@ import { authFieldStyles } from '@/components/ui/AuthField/AuthField.style'
 import type { IAuthFieldProps } from '@/components/ui/AuthField/AuthField.type'
 import { useAuthField } from '@/components/ui/AuthField/useAuthField.hook'
 import { Icon } from '@/components/ui/Icon/Icon.component'
+import { ICON_NAME } from '@/components/ui/Icon/Icon.constant'
 import { Text } from '@/components/ui/Text/Text.component'
 import { useThemedStyles } from '@/lib/theme/useThemedStyles.hook'
 import { useThemeTokens } from '@/lib/theme/useThemeTokens.hook'
@@ -70,7 +71,7 @@ export const AuthField = ({
             <Icon
               color={palette.text.secondary}
               decorative
-              name={showPassword ? 'eye-off' : 'eye'}
+              name={showPassword ? ICON_NAME.EYE_OFF : ICON_NAME.EYE}
               size={AUTH_FIELD_ICON_SIZE}
             />
           </Pressable>
