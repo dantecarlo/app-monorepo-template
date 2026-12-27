@@ -112,6 +112,15 @@ const registerPlacementCases = () =>
           filename: HELPER,
           name: 'framework names outside a route file are refused'
         },
+        {
+          // Next 16 removed the route-level `experimental_ppr` for
+          // `cacheComponents`: a name the framework no longer reads is no
+          // framework name, even in a route file.
+          code: 'export const experimental_ppr = true',
+          errors: [moved({ name: 'experimental_ppr', target: 'layout.constant.ts' })],
+          filename: ROUTE,
+          name: 'a segment config name Next no longer reads is refused in a route file'
+        },
         ...[
           {
             code: "const runtime = 'edge'\nexport const read = () => runtime",

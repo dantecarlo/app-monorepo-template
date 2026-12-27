@@ -181,8 +181,7 @@ export const PLATFORM_VOCABULARY = Object.freeze({
     'transaction-amount',
     'transaction-currency',
     'url',
-    'username',
-    'webauthn'
+    'username'
   ],
   enterKeyHint: ['done', 'enter', 'go', 'next', 'previous', 'search', 'send'],
   inputMode: ['decimal', 'email', 'none', 'numeric', 'search', 'tel', 'text', 'url'],

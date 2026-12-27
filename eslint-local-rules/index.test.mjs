@@ -44,6 +44,7 @@ import { registerColourTokenCases } from './colour-tokens.cases.mjs'
 import { registerConstantRulesCases } from './constant-rules.cases.mjs'
 import { registerHardeningCases } from './hardening.cases.mjs'
 import { registerKeyRecipeCases } from './key-recipes.cases.mjs'
+import { registerPlatformVocabularyCases } from './platform-vocabulary.cases.mjs'
 import { registerLiteralCases } from './literal.cases.mjs'
 import { registerLiteralDestinationCases } from './literal-destination.cases.mjs'
 import { registerLiteralSuggestionCases } from './literal-suggestion.cases.mjs'
@@ -1045,6 +1046,7 @@ registerSingleObjectParamsCases()
 registerNoJsxSpreadCases()
 registerHardeningCases()
 registerKeyRecipeCases()
+registerPlatformVocabularyCases()
 registerScaffoldCases()
 registerLiteralsContractCases()
 registerLiteralCases()

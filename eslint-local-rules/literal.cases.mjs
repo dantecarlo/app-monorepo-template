@@ -10,6 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { Linter, RuleTester } from 'eslint'
 import tseslint from 'typescript-eslint'
 
+import { withScratchTree } from '../scripts/gate/scratch.mjs'
 import localRules from './index.mjs'
 import { LITERAL_KIND } from './literal.constant.mjs'
 import { SUGGESTION_MESSAGE_ID } from './no-magic-value.constant.mjs'
@@ -601,7 +603,7 @@ export const LITERAL_CASES = {
     }),
     passed({
       code: "export const config = { matcher: ['/((?!_next).*)'] }",
-      name: 'passes the config of a root file the layer contract lists',
+      name: "passes the config of a middleware, a file LINT-06's framework list names",
       path: PATH.MIDDLEWARE
     }),
 
@@ -907,7 +909,60 @@ const NAMED_FILE = /`[^`]+\.(?:m?[jt]sx?)`/u
 // The kinds other rules own: a raw colour and copy.
 const OTHER_OWNERS = new Set([LITERAL_KIND.COPY, LITERAL_KIND.RAW_COLOUR])
 
+// LIT-27: a raw colour and a translation key, judged by the paths the
+// literals contract names, not the template's.
+const ACCENT_CODE = "export const ACCENT = '#ff6a1a'"
+const cancelCode = ({ seam }) =>
+  [
+    `import { useT } from '${seam}useT.hook'`,
+    'export const useCancel = () => {',
+    '  const { t } = useT()',
+    "  return t({ key: 'helper.cancel' })",
+    '}'
+  ].join('\n')
+
+const readContract = ({ name }) =>
+  readFileSync(join(REPO_ROOT, '.agents/contracts', name), 'utf8')
+
 export const registerLiteralCases = () => {
+  describe('the literal family (harness/literals LIT-27)', () => {
+    test('reads the token source and the translator seam from the literals contract', () => {
+      withScratchTree({
+        files: {
+          '.agents/contracts/architecture.json': readContract({ name: 'architecture.json' }),
+          '.agents/contracts/literals.json': JSON.stringify({
+            ...JSON.parse(readContract({ name: 'literals.json' })),
+            tokenSource: 'packages/design/src',
+            translatorSeam: '@/i18n/'
+          })
+        },
+        prefix: 'literals-other-paths-',
+        use: ({ root }) => {
+          const linter = new Linter({ configType: 'flat', cwd: root })
+          const config = [
+            {
+              files: ['**/*.{ts,tsx}'],
+              languageOptions: LANGUAGE_OPTIONS,
+              plugins: { local: localRules },
+              rules: { 'local/no-magic-value': 'error', 'local/style-token-values': 'error' },
+              settings: { literals: { root } }
+            }
+          ]
+          const reported = ({ code, path }) =>
+            linter.verify(code, config, { filename: join(root, path) }).map(({ ruleId }) => ruleId)
+          const hook = 'apps/web/src/hooks/useCancel.hook.ts'
+          assert.deepEqual(reported({ code: ACCENT_CODE, path: 'packages/design/src/colors.ts' }), [])
+          assert.deepEqual(reported({ code: ACCENT_CODE, path: 'packages/tokens/src/colors.ts' }), [
+            'local/style-token-values'
+          ])
+          assert.deepEqual(reported({ code: cancelCode({ seam: '@/i18n/' }), path: hook }), [])
+          assert.deepEqual(reported({ code: cancelCode({ seam: '@/lib/i18n/' }), path: hook }), [
+            'local/no-magic-value'
+          ])
+        }
+      })
+    })
+  })
   describe('local/no-magic-value (harness/literals LIT-18)', () => {
     test('the literal rules take no option', () => {
       assert.deepEqual(localRules.rules[RULE].meta.schema, [])

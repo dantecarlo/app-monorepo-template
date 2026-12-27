@@ -23,11 +23,11 @@ const HTTP_METHODS = [
   'PUT'
 ]
 
-// Next's route segment config.
+// Next's route segment config, the names its segment config schema reads.
+// Next 16 removed the route-level `experimental_ppr` for `cacheComponents`.
 export const SEGMENT_CONFIG = [
   'dynamic',
   'dynamicParams',
-  'experimental_ppr',
   'fetchCache',
   'maxDuration',
   'preferredRegion',
