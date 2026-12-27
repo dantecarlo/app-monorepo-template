@@ -381,6 +381,10 @@ export const SUBSTITUTION = '${…}'
 
 // The segments of an app file's path before its src/ tree: apps/<app>/src.
 export const APP_SOURCE_PARTS = 3
+// The folder of the apps, the first segment of an app file's path.
+export const APPS_FOLDER = 'apps'
+// What joins the segments of a catalog key path.
+export const KEY_SEPARATOR = '.'
 // A constant file of an app or a package, TypeScript or a plain module.
 export const CONSTANT_FILE = /\.constant\.(?:ts|mjs)$/u
 

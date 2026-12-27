@@ -18,7 +18,9 @@
 import { constantFileFor } from './constant-rules.detect.mjs'
 import {
   APP_SOURCE_PARTS,
+  APPS_FOLDER,
   CONSTANT_FILE,
+  KEY_SEPARATOR,
   LITERAL_KIND,
   STYLE_FILE_NAME,
   STYLE_KINDS,
@@ -30,23 +32,33 @@ const toPosix = ({ path }) => path.replaceAll('\\', '/')
 
 const folderOf = ({ parts }) => parts.slice(0, -1).join('/')
 
+// The segments of the block a file sits in, from the path below its layer:
+// the block, and a child that holds blocks with its block when the file is in
+// one (`Inbox/components/InboxRow`).
+const blockSegmentsOf = ({ layer, rest }) => {
+  const [block, child, childBlock] = rest
+  return layer.block.children?.[child] && childBlock && rest.length > 3
+    ? [block, child, childBlock]
+    : [block]
+}
+
+const placeOfApp = ({ layout, parts }) =>
+  layout.placeOf({ srcPath: parts.slice(APP_SOURCE_PARTS).join('/') })
+
+const isInBlock = ({ placed }) =>
+  Boolean(placed && !placed.layer.free && placed.layer.block && placed.rest.length > 1)
+
 // `{ folder, isBlock }`: the folder of the owner the layer contract gives the
 // app file `parts`, asked of the layer reader (LIT-28), and whether it is a
 // block's or a block child's folder.
 export const ownerOf = ({ layout, parts }) => {
   const scope = parts.slice(0, APP_SOURCE_PARTS).join('/')
   const own = { folder: folderOf({ parts }), isBlock: false }
-  const placed = layout.placeOf({
-    srcPath: parts.slice(APP_SOURCE_PARTS).join('/')
-  })
+  const placed = placeOfApp({ layout, parts })
   if (!placed || placed.layer.free) return own
   const { layer, rest } = placed
-  const base = `${scope}/${layer.folder}`
-  if (layer.block && rest.length > 1) {
-    const [block, child, childBlock] = rest
-    const folder = layer.block.children?.[child] && childBlock && rest.length > 3
-      ? `${base}/${block}/${child}/${childBlock}`
-      : `${base}/${block}`
+  if (isInBlock({ placed })) {
+    const folder = [scope, layer.folder, ...blockSegmentsOf({ layer, rest })].join('/')
     return { folder, isBlock: true }
   }
   if (layout.allowsConstantFile({ layer })) return own
@@ -55,6 +67,18 @@ export const ownerOf = ({ layout, parts }) => {
 }
 
 export const ownerFolderOf = ({ layout, parts }) => ownerOf({ layout, parts }).folder
+
+// harness/literals LIT-15, LIT-22: the catalog key path of the block that owns
+// the copy of the file at the repository path `path`: its layer's id, its
+// block, and a child that holds blocks with its block
+// (`screens.Inbox.components.InboxRow`); null for a file no block owns.
+export const catalogOwnerOf = ({ layout, path }) => {
+  const parts = toPosix({ path }).split('/')
+  const placed = parts[0] === APPS_FOLDER ? placeOfApp({ layout, parts }) : null
+  return isInBlock({ placed })
+    ? [placed.layer.id, ...blockSegmentsOf(placed)].join(KEY_SEPARATOR)
+    : null
+}
 
 const styleFileFor = ({ path }) =>
   `${toPosix({ path }).split('/').at(-1).split('.')[0]}.style.ts`
@@ -85,7 +109,7 @@ const fileIn = ({ constantFilesIn, named, owner, parts, pattern }) => {
 // The file a refused literal of `kind` at the repository path `path` moves to.
 export const destinationOf = ({ constantFilesIn, contract, kind, layout, path }) => {
   const parts = toPosix({ path }).split('/')
-  const isApp = parts[0] === 'apps'
+  const isApp = parts[0] === APPS_FOLDER
   const home = contract.homes[kind]
   if (home && isApp) return `${parts.slice(0, APP_SOURCE_PARTS).join('/')}/${home}`
   if (kind === LITERAL_KIND.RAW_COLOUR) return contract.tokenSource

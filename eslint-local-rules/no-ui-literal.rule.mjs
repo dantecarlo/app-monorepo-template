@@ -10,19 +10,38 @@
 // leaves exactly what this rule reports.
 // ---------------------------------------------------------------------------
 
+import { relative } from 'node:path'
+
+import { catalogOwnerOf } from './literal-destination.detect.mjs'
 import { copyScope, isCopy, textOf } from './literal.detect.mjs'
 import { literalsContextFor } from './literals-root.detect.mjs'
 import {
   CONTRACT_MESSAGE_ID,
+  KEY_PLACE,
+  ROOT_SEPARATOR,
   UI_LITERAL_MESSAGE_ID,
   UI_LITERAL_MESSAGES
 } from './no-ui-literal.constant.mjs'
+
+// harness/literals LIT-22: where in the catalogs the copy of the file at the
+// repository path `path` goes, from the block that owns it.
+const keyPlaceOf = ({ contract, layout, path }) => {
+  const owner = catalogOwnerOf({ layout, path })
+  return owner === null
+    ? KEY_PLACE.UNOWNED.replace(
+        '{{roots}}',
+        Object.keys(contract.sharedKeyRoots)
+          .map((root) => `\`${root}\``)
+          .join(ROOT_SEPARATOR)
+      )
+    : KEY_PLACE.OWNED.replace('{{owner}}', owner)
+}
 
 /** @type {import('eslint').Rule.RuleModule} */
 export const noUiLiteral = {
   create(context) {
     const path = context.filename
-    const { contract, findings, layout } = literalsContextFor({
+    const { contract, findings, layout, root } = literalsContextFor({
       filename: path,
       settings: context.settings
     })
@@ -41,13 +60,19 @@ export const noUiLiteral = {
       path
     })
     if (!copy.judged) return {}
+    const where = keyPlaceOf({
+      contract,
+      layout,
+      path: relative(root ?? '', path).replaceAll('\\', '/')
+    })
     const judge = ({ node }) => {
       if (isCopy({ inCopyLayer: copy.inCopyLayer, node })) {
         context.report({
           data: {
             catalogs: contract.catalogs,
             hook: contract.translatorHook,
-            text: String(textOf({ node })).trim()
+            text: String(textOf({ node })).trim(),
+            where
           },
           messageId: UI_LITERAL_MESSAGE_ID,
           node

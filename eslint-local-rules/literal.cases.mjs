@@ -747,8 +747,36 @@ const COPY_RULE = 'no-ui-literal'
 const UI_LITERAL_MESSAGE_ID = 'uiLiteral'
 
 // LIT-14 — user-facing copy comes from the catalogs.
+// LIT-22: the message of a copy literal names where in the catalogs it goes.
+const copyMessage = ({ text, where }) =>
+  `User-facing literal "${text}": add it to every catalog of \`packages/i18n/src/locales\` ${where}, and read it through \`useAppTranslator\` with \`t({ key })\` (code-standards §15).`
+
+const copyAt = ({ name, path, where }) => ({
+  code: 'export const Title = () => <h2>Inbox</h2>',
+  errors: [{ message: copyMessage({ text: 'Inbox', where }) }],
+  filename: join(REPO_ROOT, path),
+  name
+})
+
 export const COPY_CASES = {
   invalid: [
+    copyAt({
+      name: 'names the key path of the ui block that owns the copy',
+      path: PATH.UI_COMPONENT,
+      where: 'as `ui.Sample.<name>`, under the key path of the block that owns it'
+    }),
+    copyAt({
+      name: "names the key path of a screen's own block",
+      path: PATH.SCREEN_COMPONENT,
+      where:
+        'as `screens.ItemsDashboard.components.ItemCard.<name>`, under the key path of the block that owns it'
+    }),
+    copyAt({
+      name: 'names the block that renders a route entry, or a shared root',
+      path: PATH.ROUTE,
+      where:
+        'under the key path of the block that renders it, or a shared root (`brand`, `helper`)'
+    }),
     refused({
       code: [
         'export const Close = () => (',

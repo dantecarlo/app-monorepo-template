@@ -782,7 +782,11 @@ repository's contracts, never from text the classifier holds:
   hold the value, never by `COLORS`, which is one theme's. Two tokens that hold the value are both
   named. Colours compare without letter case or spaces;
 - `local/no-ui-literal`: the catalog key path the text takes under its owner (LIT-15), in every
-  locale, read through the translator hook the literals contract names;
+  locale, read through the translator hook the literals contract names. The owner is the block the
+  file sits in, asked of the layer reader as LIT-22's constant destination is: its layer's id, its
+  block, and a child that holds blocks with its block (`screens.Inbox.components.InboxRow.<name>`);
+  a file no block owns, such as a route entry, is sent to the block that renders it or a shared
+  root the literals contract names;
 - `pnpm verify:i18n-keys`: the owner path a node moves to, the key to delete from every catalog,
   or the segment to recase.
 
@@ -794,6 +798,16 @@ repository's contracts, never from text the classifier holds:
 - **WHEN** the file is linted
 - **THEN** the message names `apps/web/src/services/Items/items.constant.ts`
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "a magic-value report names the owner the layer contract gives"
+
+#### Scenario: the key path of a copy literal
+
+- **GIVEN** `<h2>Inbox</h2>` in a ui block, in a screen's own block and in a route entry
+- **WHEN** each is linted
+- **THEN** the messages name `ui.Sample.<name>`, `screens.ItemsDashboard.components.ItemCard.<name>`,
+  and, for the route entry, the block that renders it or a shared root (`brand`, `helper`)
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "names the key path of the ui block that owns the copy"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "names the key path of a screen's own block"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "names the block that renders a route entry, or a shared root"
 
 #### Scenario: the token a raw colour reads
 
