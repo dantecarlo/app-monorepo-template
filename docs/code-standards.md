@@ -870,14 +870,34 @@ right, is in the [literal recipes](literal-recipes.md#no-ui-literal).
 
 ### 15.1 i18n Catalog Conventions
 
-Catalog keys use **PascalCase namespace segments, camelCase leaf segments**,
-plus two verbatim exceptions that mirror external shapes:
+A catalog key **hangs from the block that owns its text**, read from the contracts, never from a
+list in a doc: its root is the id of a layer the layer contract (`.agents/contracts/architecture.json`)
+gives blocks, `screens`, `providers`, `containers`, `templates`, `ui`, `services` and `lib` in the
+template; its next segment names a block of that layer in some app; and a child that holds blocks
+continues the path (`screens.<Screen>.components.<Component>.<name>`). Text no block owns takes a
+root the literals contract (`.agents/contracts/literals.json`) shares: `helper` for text two or
+more owners share, `brand` for the product's name and marks. Every key is named by a source file,
+whole or as a template literal's leading text.
+
+A block segment takes the casing the layer contract gives its layer's blocks (PascalCase, and
+kebab-case for `lib`); every other segment is camelCase, plus two verbatim exceptions that mirror
+external shapes:
 
 - numeric-index maps (`weekday.0`…`weekday.6`, `byCode.404`),
 - snake_case enum-value keys copied from database enums (`status.past_due`).
 
-Anything else — kebab-case, spaces, SCREAMING, non-ASCII, a leading digit — is
-drift.
+```ts
+// WRONG — a root no block owns
+t({ key: 'items.dashboard.title' })
+
+// RIGHT — under the screen that words it
+t({ key: 'screens.ItemsDashboard.title' })
+```
+
+`pnpm verify:i18n-keys` names the path a misplaced key moves to, the deletion of an unused one or
+the key recased, and `pnpm i18n:move-key <from> <to>` moves a key in every catalog and at every
+reader; the fix of each kind, wrong and right, is in the
+[literal recipes](literal-recipes.md#verify-i18n-keys).
 
 Every catalog value must be non-empty and keep its ICU MessageFormat braces
 **balanced**. ICU uses single braces (`{count}`) nested for plural and select,
@@ -891,7 +911,10 @@ lacks a key of the English one fails typecheck.
 > Status: **cross-locale key parity is enforced** by
 > `packages/i18n/src/locales/__tests__/resources.constant.test.ts` inside `pnpm validate`:
 > it compares every catalog of `RESOURCES` with every other and needs one per supported
-> language. Key **casing** and brace balance are not yet enforced. Tracked in §21.
+> language. A key's **owner, use and casing** are **enforced by the sequel change**:
+> `pnpm verify:i18n-keys` checks them outside `pnpm validate` until the sequel change of
+> no-magic-strings moves the catalog's keys (its open question Q9), and `pnpm validate` runs
+> its suite. Brace balance is not yet enforced. Tracked in §21.
 
 <!-- endregion i18n -->
 

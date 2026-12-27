@@ -58,6 +58,7 @@ import {
   MOVE_COMMAND,
   NOT_COVERED,
   NUMERIC_SEGMENT,
+  RECIPES_URL,
   REPO_ROOT,
   SEGMENT_CASING,
   SNAKE_SEGMENT,
@@ -185,6 +186,47 @@ export const readKeysContext = ({ root }) => {
     keys: [...holders.keys()].sort(),
     namedBy: namedByOf({ pick: ({ keys }) => keys, uses }),
     sources: files.length
+  }
+}
+
+// The blocks the owner paths name, as if each one existed: a block, and a
+// child block with its block (`Inbox.components.InboxRow`).
+const blocksOfOwners = ({ owners }) =>
+  owners
+    .filter(Boolean)
+    .map((owner) => owner.split(KEY_SEPARATOR))
+    .reduce((held, [layer, block, ...child]) => {
+      const names = [block, ...(child.length > 0 ? [[block, ...child].join(KEY_SEPARATOR)] : [])]
+      return new Map([...held, [layer, new Set([...(held.get(layer) ?? []), ...names])]])
+    }, new Map())
+
+// The context of files held in memory (LIT-24, LIT-25), judged as if they
+// were the repository's: `readers`, `{ path, text }`, each one's block
+// existing; and `catalogs`, `{ path, shape }`, or, with none, one holding
+// every key the readers name.
+export const filesKeysContext = ({ catalogs = [], readers, root }) => {
+  const { contract, findings } = readLiteralsContract({ root })
+  if (contract === null) return { contractFindings: findings, keys: [] }
+  const layout = layoutFor({ root })
+  const uses = readers.map(({ path, text }) => ({
+    ...usesOf({ text }),
+    owner: catalogOwnerOf({ layout, path }),
+    path
+  }))
+  const namedBy = namedByOf({ pick: ({ keys }) => keys, uses })
+  const holders =
+    catalogs.length > 0
+      ? holdersOf({ catalogs })
+      : new Map([...namedBy.keys()].map((key) => [key, [contract.catalogs]]))
+  return {
+    architecture: readArchitecture({ root }),
+    blocks: blocksOfOwners({ owners: uses.map(({ owner }) => owner) }),
+    contract,
+    contractFindings: [],
+    headsBy: namedByOf({ pick: ({ heads }) => heads, uses }),
+    holders,
+    keys: [...holders.keys()].sort(),
+    namedBy
   }
 }
 
@@ -395,11 +437,12 @@ const main = () => {
   const { values } = parseArgs({ options: { root: { type: 'string' } } })
   const root = values.root ? resolve(values.root) : REPO_ROOT
   const context = readKeysContext({ root })
-  reportGate({
+  const findings = reportGate({
     context,
     denominator: `${context.keys.length} key(s) of the catalogs and ${context.sources} source file(s)`,
     gate
   })
+  if (findings.length > 0) console.error(`The fix of each kind, wrong and right: ${RECIPES_URL}`)
 }
 
 if (argv[1] && pathToFileURL(resolve(argv[1])).href === import.meta.url) main()

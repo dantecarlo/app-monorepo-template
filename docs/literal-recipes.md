@@ -1,6 +1,6 @@
 # Literal recipes — the fix for each kind the literal family reports
 
-> **Governs:** `eslint-local-rules/no-magic-value.rule.mjs`, `eslint-local-rules/no-magic-value.constant.mjs`, `eslint-local-rules/literal.detect.mjs`, `eslint-local-rules/literal.constant.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/hardening.constant.mjs`, `eslint-local-rules/style-positioning.detect.mjs`, `eslint-local-rules/colour-tokens.detect.mjs`, `eslint-local-rules/no-ui-literal.rule.mjs`, `eslint-local-rules/no-ui-literal.constant.mjs`
+> **Governs:** `eslint-local-rules/no-magic-value.rule.mjs`, `eslint-local-rules/no-magic-value.constant.mjs`, `eslint-local-rules/literal.detect.mjs`, `eslint-local-rules/literal.constant.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/hardening.constant.mjs`, `eslint-local-rules/style-positioning.detect.mjs`, `eslint-local-rules/colour-tokens.detect.mjs`, `eslint-local-rules/no-ui-literal.rule.mjs`, `eslint-local-rules/no-ui-literal.constant.mjs`, `eslint-local-rules/key-recipes.cases.mjs`, `scripts/verify-i18n-keys.mjs`, `scripts/verify-i18n-keys.constant.mjs`, `scripts/i18n-move-key.mjs`
 > **Verified against the code:** 2026-12-27 at `c8027c19`
 
 Read this when a report of the literal family sends you here: its message names the kind, and
@@ -699,5 +699,112 @@ export const EmptyNote = ({ emptyLabel }) => {
   const { t } = useAppTranslator()
 
   return <p>{emptyLabel ?? t({ key: 'ui.EmptyNote.empty' })}</p>
+}
+```
+
+## verify-i18n-keys
+
+`pnpm verify:i18n-keys`: a catalog key hangs from the block that owns its text, is named by a
+source file, and is cased as its place takes; the gate reads the owners from the layer contract
+and the literals contract ([§15.1 of the code standards](code-standards.md#151-i18n-catalog-conventions)).
+Its message names the path a key moves to, the deletion of an unused one or the key recased, and
+`pnpm i18n:move-key <from> <to>` moves a key in every catalog and at every reader. Three kinds:
+`owner`, `unused` and `casing`.
+
+> Status: **enforced by the sequel change.** The gate runs outside `pnpm validate` until the
+> sequel change of no-magic-strings moves the catalog's keys under their owners (its open
+> question Q9); `pnpm validate` runs its suite, and these recipes, today.
+
+A recipe is the fences of one kind and one mark, judged by the gate together: a `.json` fence is a
+catalog, and any other names keys. The recipe test
+(`eslint-local-rules/key-recipes.cases.mjs`) holds them as it holds the rules' recipes.
+
+#### `owner`
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ❌ wrong: owner
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+
+export const EmptyNote = () => {
+  const { t } = useAppTranslator()
+
+  return <p>{t({ key: 'emptyNote.empty' })}</p>
+}
+```
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ✅ correct: owner
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+
+export const EmptyNote = () => {
+  const { t } = useAppTranslator()
+
+  return <p>{t({ key: 'ui.EmptyNote.empty' })}</p>
+}
+```
+
+#### `unused`
+
+```json
+// packages/i18n/src/locales/en.json
+// ❌ wrong: unused
+{ "ui": { "EmptyNote": { "empty": "Nothing here yet", "hint": "Add one" } } }
+```
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ❌ wrong: unused
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+
+export const EmptyNote = () => {
+  const { t } = useAppTranslator()
+
+  return <p>{t({ key: 'ui.EmptyNote.empty' })}</p>
+}
+```
+
+```json
+// packages/i18n/src/locales/en.json
+// ✅ correct: unused
+{ "ui": { "EmptyNote": { "empty": "Nothing here yet" } } }
+```
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ✅ correct: unused
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+
+export const EmptyNote = () => {
+  const { t } = useAppTranslator()
+
+  return <p>{t({ key: 'ui.EmptyNote.empty' })}</p>
+}
+```
+
+#### `casing`
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ❌ wrong: casing
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+
+export const EmptyNote = () => {
+  const { t } = useAppTranslator()
+
+  return <p>{t({ key: 'ui.EmptyNote.Empty-Text' })}</p>
+}
+```
+
+```tsx
+// apps/web/src/components/ui/EmptyNote/EmptyNote.component.tsx
+// ✅ correct: casing
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
+
+export const EmptyNote = () => {
+  const { t } = useAppTranslator()
+
+  return <p>{t({ key: 'ui.EmptyNote.emptyText' })}</p>
 }
 ```

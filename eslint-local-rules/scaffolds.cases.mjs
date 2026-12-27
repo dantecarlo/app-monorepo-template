@@ -11,12 +11,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
 
-import { gate as keysGate, usesOf } from '../scripts/verify-i18n-keys.mjs'
-import { readArchitecture } from './architecture.detect.mjs'
+import {
+  filesKeysContext,
+  gate as keysGate,
+  usesOf
+} from '../scripts/verify-i18n-keys.mjs'
 import { lintFixtureMessages } from './eslint-config.cases.mjs'
-import { catalogOwnerOf } from './literal-destination.detect.mjs'
-import { readLiteralsContract } from './literals-contract.detect.mjs'
-import { layoutFor } from './literals-root.detect.mjs'
 import { HARDENING_RULES } from './rule-sets.constant.mjs'
 import {
   SCAFFOLD_APPS,
@@ -145,48 +145,27 @@ const scaffoldProblems = async ({ rules = OWN_RULES, skills }) => {
 // judged by the keys gate as if each fence's block existed and its keys
 // filled the catalogs, each finding led by the fences that name its key.
 const keyProblems = ({ skills }) => {
-  const layout = layoutFor({ root: ROOT })
-  const { contract } = readLiteralsContract({ root: ROOT })
-  const named = Object.entries(skills).flatMap(([skill, text]) =>
+  const readers = Object.entries(skills).flatMap(([skill, text]) =>
     [...text.matchAll(SCAFFOLD_FENCE)].flatMap(({ groups }, at) => {
       const path = SCAFFOLD_PATH.exec(groups.body)?.groups.path
-      if (path === undefined) return []
-      const file = fixturePathOf({ path })
-      const owner = catalogOwnerOf({ layout, path: file })
-      return usesOf({ text: fill({ text: groups.body }) }).keys.map((key) => ({
-        key,
-        label: `${skill} fence ${at + 1}`,
-        owner,
-        path: file
-      }))
+      return path === undefined
+        ? []
+        : [
+            {
+              label: `${skill} fence ${at + 1}`,
+              path: fixturePathOf({ path }),
+              text: fill({ text: groups.body })
+            }
+          ]
     })
   )
-  const keys = [...new Set(named.map(({ key }) => key))].sort()
-  const blocks = named.reduce((held, { owner }) => {
-    if (owner === null) return held
-    const [layer, block, ...child] = owner.split('.')
-    const names = [block, ...(child.length > 0 ? [[block, ...child].join('.')] : [])]
-    return new Map([...held, [layer, new Set([...(held.get(layer) ?? []), ...names])]])
-  }, new Map())
-  const findings = keysGate.run({
-    architecture: readArchitecture({ root: ROOT }),
-    blocks,
-    contract,
-    contractFindings: [],
-    headsBy: new Map(),
-    holders: new Map(keys.map((key) => [key, [contract.catalogs]])),
-    keys,
-    namedBy: new Map(
-      keys.map((key) => [
-        key,
-        named.filter((use) => use.key === key).map(({ owner, path }) => ({ owner, path }))
-      ])
-    )
-  })
-  return findings.map(({ detail, key }) => {
-    const labels = [...new Set(named.filter((use) => use.key === key).map(({ label }) => label))]
-    return `${labels.join(', ')}: ${detail}`
-  })
+  const labelsOf = ({ key }) =>
+    readers
+      .filter(({ text }) => usesOf({ text }).keys.includes(key))
+      .map(({ label }) => label)
+  return keysGate
+    .run(filesKeysContext({ readers, root: ROOT }))
+    .map(({ detail, key }) => `${labelsOf({ key }).join(', ')}: ${detail}`)
 }
 
 const repositorySkills = () =>

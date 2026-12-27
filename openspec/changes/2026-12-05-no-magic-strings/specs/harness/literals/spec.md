@@ -1113,6 +1113,12 @@ more than it makes for the hardening rules: each `❌ wrong` fence is reported w
 names alone, and each `✅ correct` fence draws no error from any rule of the repository's whole
 config at the path it names. The `arch` skill SHALL point to each section, as LINT-12 asks of
 every rule. LINT-12 and the hardening rules' recipes in `docs/code-standards.md` are unchanged.
+The keys gate's section SHALL hold a recipe for each of its kinds, `owner`, `unused` and `casing`:
+the fences of one kind and one mark, a `.json` fence a catalog and any other a file that names
+keys, which the gate judges together as one planted tree (`filesKeysContext`); the gate reports
+the wrong recipe with its kind alone and the correct one with nothing, every file of a correct
+recipe that names keys passes the whole config, and a failing report of the gate names the
+section. The section says its status: enforced by the sequel change.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -1144,6 +1150,16 @@ every rule. LINT-12 and the hardening rules' recipes in `docs/code-standards.md`
 - **THEN** every kind has both fences, each wrong fence is reported with its kind alone, each
   correct fence passes the whole config, and the skill links every section
 - **Test:** `eslint-local-rules/hardening.cases.mjs` › "every literal rule has its recipe, and the arch skill points to it"
+- **Test:** `eslint-local-rules/key-recipes.cases.mjs` › "the keys gate has its recipes, and the arch skill points to them"
+
+#### Scenario: a key recipe the gate does not report
+
+- **GIVEN** a planted section whose only recipe, the wrong one for `owner`, names a key its owner
+  holds
+- **WHEN** the recipe test runs on it
+- **THEN** it fails: the wrong recipe is reported with nothing, `owner` has no correct recipe,
+  `unused` has none, and the arch skill does not point to the section
+- **Test:** `eslint-local-rules/key-recipes.cases.mjs` › "a wrong key recipe the keys gate does not report with its kind fails"
 
 ### Requirement: LIT-26 — One file can be checked alone
 

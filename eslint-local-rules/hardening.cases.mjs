@@ -170,7 +170,7 @@ const anchorOf = ({ title }) =>
 
 // The text of each section of the standards, by its anchor, up to the next
 // heading.
-const sectionsOf = ({ text }) => {
+export const sectionsOf = ({ text }) => {
   const headings = [...text.matchAll(HEADING)]
   return new Map(
     headings.map(({ groups, index }, at) => [
@@ -219,7 +219,7 @@ const reportedIn = ({ body, name, path, rule }) =>
 // at the path it names, every rule's errors counted.
 const repositoryLinter = { current: null }
 
-const configErrorsIn = async ({ body, path }) => {
+export const configErrorsIn = async ({ body, path }) => {
   repositoryLinter.current ??= new ESLint({ cwd: ROOT })
   const [result] = await repositoryLinter.current.lintText(body, {
     filePath: join(ROOT, path)

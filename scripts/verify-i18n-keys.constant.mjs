@@ -50,6 +50,10 @@ export const KEBAB_JOINER = '-'
 // The command a finding names to move or recase a key (LIT-23).
 export const MOVE_COMMAND = 'pnpm i18n:move-key'
 
+// The section of the literal recipes doc that holds the fix of each kind
+// (LIT-25), which a failing report names.
+export const RECIPES_URL = 'docs/literal-recipes.md#verify-i18n-keys'
+
 export const CLAIMS =
   'every key of every catalog hangs from a block layer of the layer contract and a block of it in some app, or from a root the literals contract shares; every key is named by a source file, whole or as a template literal\'s leading text; and every segment is cased as its owner\'s block or in camelCase.'
 export const NOT_COVERED =
