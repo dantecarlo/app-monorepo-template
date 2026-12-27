@@ -271,6 +271,41 @@ const checks = [
     }
   },
   {
+    name: '--file reports only the keys that file names or its block owns',
+    run: () => {
+      const screen = 'apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx'
+      const root = plant({
+        files: {
+          ...OWNERLESS,
+          'packages/i18n/src/locales/en.json': JSON.stringify({
+            items: { title: 'Items' },
+            providers: { Theme: { label: 'Theme' } },
+            screens: { Gone: { title: 'Gone' }, ItemsDashboard: { subtitle: 'Sub' } },
+            services: { Auth: { error: { rateLimited: 'Wait' } } },
+            templates: { AuthTemplate: { title: 'Sign in' } }
+          })
+        }
+      })
+      const run = spawnSync(process.execPath, [GATE_SCRIPT, '--root', root, '--file', screen], {
+        encoding: 'utf8'
+      })
+      assert.equal(run.status, 1)
+      const reported = run.stderr
+        .split('\n')
+        .filter((line) => line.startsWith('  '))
+        .map((line) => line.trim().split(':')[0])
+      assert.deepEqual(reported, ['items.title', 'screens.ItemsDashboard.subtitle'])
+      assert.match(run.stderr, /2 key\(s\) of the catalogs that .*ItemsDashboard\.screen\.tsx names or its block owns/u)
+      const missing = spawnSync(
+        process.execPath,
+        [GATE_SCRIPT, '--root', root, '--file', 'apps/web/src/screens/Nowhere/Nowhere.screen.tsx'],
+        { encoding: 'utf8' }
+      )
+      assert.equal(missing.status, 1)
+      assert.match(missing.stderr, /Nowhere\.screen\.tsx: no such file under the root/u)
+    }
+  },
+  {
     name: 'prints the deletion of an unused key and applies nothing',
     run: () => {
       const files = {

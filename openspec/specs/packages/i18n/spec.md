@@ -113,7 +113,7 @@ The i18n package SHALL define, in every catalog, the five keys the service-error
 - **GIVEN** an AppError whose message key comes from the packages/core service-error map
 - **WHEN** an app translates that key
 - **THEN** both catalogs hold a value for it
-- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:1057` records that check as not built
+- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:1061` records that check as not built
 
 ### Requirement: I18N-08 — Interpolations are single-brace ICU arguments
 
@@ -126,7 +126,7 @@ The i18n package SHALL write every interpolated value as a single-brace ICU argu
 - **GIVEN** a catalog value with an argument
 - **WHEN** an app formats it with that argument
 - **THEN** the argument is written in single braces, in both catalogs
-- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:917` records brace balance as not enforced
+- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:921` records brace balance as not enforced
 
 <!-- region template-maintainer -->
 

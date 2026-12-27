@@ -899,6 +899,10 @@ the key recased, and `pnpm i18n:move-key <from> <to>` moves a key in every catal
 reader; the fix of each kind, wrong and right, is in the
 [literal recipes](literal-recipes.md#verify-i18n-keys).
 
+**Check one file**: `pnpm exec eslint <path>` from the repository root, and
+`pnpm verify:i18n-keys --file <path>`, which judges only the keys that file names or its block
+owns.
+
 Every catalog value must be non-empty and keep its ICU MessageFormat braces
 **balanced**. ICU uses single braces (`{count}`) nested for plural and select,
 so the structural check is brace balance, not a `{{` scan.

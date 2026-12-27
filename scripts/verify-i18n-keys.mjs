@@ -21,11 +21,15 @@
 // of open question Q9 moves the catalog's keys; its suite runs there.
 //
 // Usage:
-//   node scripts/verify-i18n-keys.mjs [--root <directory>]
+//   node scripts/verify-i18n-keys.mjs [--root <directory>] [--file <path>]
+//
+// `--file` judges only the keys one file answers for (LIT-26): those it
+// names, whole or through a template head, and those under its block's
+// owner path.
 // ---------------------------------------------------------------------------
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { argv } from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -163,10 +167,27 @@ const namedByOf = ({ pick, uses }) =>
     return named
   }, new Map())
 
-// Everything the gate judges, read from `root`.
-export const readKeysContext = ({ root }) => {
+// The keys one file answers for (LIT-26): those it names, whole or through
+// a template head, and those under the owner path of its block.
+const keysOfFile = ({ file, headsBy, keys, layout, namedBy }) => {
+  const owner = catalogOwnerOf({ layout, path: file })
+  const namesIt = ({ users = [] }) => users.some(({ path }) => path === file)
+  return keys.filter(
+    (key) =>
+      namesIt({ users: namedBy.get(key) }) ||
+      [...headsBy].some(([head, users]) => key.startsWith(head) && namesIt({ users })) ||
+      (owner !== null && key.startsWith(`${owner}${KEY_SEPARATOR}`))
+  )
+}
+
+// Everything the gate judges, read from `root`; with `file`, a repository
+// path, only the keys that file answers for.
+export const readKeysContext = ({ file = null, root }) => {
   const { contract, findings } = readLiteralsContract({ root })
   if (contract === null) return { contractFindings: findings, keys: [], sources: 0 }
+  if (file !== null && !existsSync(join(root, file))) {
+    return { contractFindings: [`${file}: no such file under the root`], keys: [], sources: 0 }
+  }
   const architecture = readArchitecture({ root })
   const layout = layoutFor({ root })
   const files = sourceFilesOf({ root })
@@ -176,15 +197,18 @@ export const readKeysContext = ({ root }) => {
     path
   }))
   const holders = holdersOf({ catalogs: readCatalogFiles({ contract, root }) })
+  const headsBy = namedByOf({ pick: ({ heads }) => heads, uses })
+  const namedBy = namedByOf({ pick: ({ keys }) => keys, uses })
+  const keys = [...holders.keys()].sort()
   return {
     architecture,
     blocks: readBlocks({ architecture, root }),
     contract,
     contractFindings: [],
-    headsBy: namedByOf({ pick: ({ heads }) => heads, uses }),
+    headsBy,
     holders,
-    keys: [...holders.keys()].sort(),
-    namedBy: namedByOf({ pick: ({ keys }) => keys, uses }),
+    keys: file === null ? keys : keysOfFile({ file, headsBy, keys, layout, namedBy }),
+    namedBy,
     sources: files.length
   }
 }
@@ -434,12 +458,21 @@ export const gate = defineGate({
 })
 
 const main = () => {
-  const { values } = parseArgs({ options: { root: { type: 'string' } } })
+  const { values } = parseArgs({
+    options: { file: { type: 'string' }, root: { type: 'string' } }
+  })
   const root = values.root ? resolve(values.root) : REPO_ROOT
-  const context = readKeysContext({ root })
+  const file = values.file
+    ? relative(root, resolve(root, values.file)).replaceAll('\\', '/')
+    : null
+  const context = readKeysContext({ file, root })
+  const keys =
+    file === null
+      ? `${context.keys.length} key(s) of the catalogs`
+      : `${context.keys.length} key(s) of the catalogs that ${file} names or its block owns`
   const findings = reportGate({
     context,
-    denominator: `${context.keys.length} key(s) of the catalogs and ${context.sources} source file(s)`,
+    denominator: `${keys} and ${context.sources} source file(s)`,
     gate
   })
   if (findings.length > 0) console.error(`The fix of each kind, wrong and right: ${RECIPES_URL}`)
