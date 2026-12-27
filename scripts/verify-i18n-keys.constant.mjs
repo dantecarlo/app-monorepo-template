@@ -34,6 +34,19 @@ export const CAMEL_SEGMENT = /^[a-z][A-Za-z0-9]*$/u
 export const NUMERIC_SEGMENT = /^\d+$/u
 export const SNAKE_SEGMENT = /^[a-z]+(?:_[a-z0-9]+)+$/u
 
+// The casing of a segment that names no block, and the separator of a path.
+export const SEGMENT_CASING = 'camelCase'
+export const KEY_SEPARATOR = '.'
+
+// The words of a segment, to recase it (LIT-22): split where a lower letter
+// or a digit meets a capital, where an acronym meets a word, and at a hyphen,
+// an underscore or a space.
+export const WORD_BOUNDARY = /([a-z0-9])([A-Z])/gu
+export const ACRONYM_BOUNDARY = /([A-Z]+)([A-Z][a-z])/gu
+export const WORD_SEPARATOR = /[\s_-]+/u
+export const SPLIT_WORDS = '$1 $2'
+export const KEBAB_JOINER = '-'
+
 export const CLAIMS =
   'every key of every catalog hangs from a block layer of the layer contract and a block of it in some app, or from a root the literals contract shares; every key is named by a source file, whole or as a template literal\'s leading text; and every segment is cased as its owner\'s block or in camelCase.'
 export const NOT_COVERED =

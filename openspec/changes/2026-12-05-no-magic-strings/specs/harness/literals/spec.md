@@ -788,7 +788,12 @@ repository's contracts, never from text the classifier holds:
   a file no block owns, such as a route entry, is sent to the block that renders it or a shared
   root the literals contract names;
 - `pnpm verify:i18n-keys`: the owner path a node moves to, the key to delete from every catalog,
-  or the segment to recase.
+  or the segment to recase. A node with no owner moves, below the owner it lacks, under the block
+  each file that names it sits in (`catalogOwnerOf`, the owner `local/no-ui-literal` names); when
+  two or more blocks name it, under each of them or a shared root for text they share; for a file
+  no block owns, under the block that renders it or a shared root; and when no file names it, it
+  is deleted. A wrongly cased key is named recased whole, each wrong segment in the casing its
+  place takes.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -910,6 +915,14 @@ repository's contracts, never from text the classifier holds:
 - **WHEN** the gate runs over it with `--root`
 - **THEN** the finding for `items.title` names the owner paths of the blocks that use it
 - **Test:** `scripts/verify-i18n-keys.test.mjs` › "a catalog finding names the owner path"
+
+#### Scenario: a catalog finding's recasing
+
+- **GIVEN** the planted catalog of LIT-17, every key named by a source file
+- **WHEN** the gate runs over it with `--root`
+- **THEN** the findings name `screens.ItemsDashboard.title`, `lib.routing.label` and
+  `helper.retryLabel`, the keys recased
+- **Test:** `scripts/verify-i18n-keys.test.mjs` › "a casing finding names the key recased"
 
 ### Requirement: LIT-23 — A fix is offered where it cannot change meaning
 

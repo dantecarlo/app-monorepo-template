@@ -15,7 +15,7 @@ import { readArchitecture } from '../eslint-local-rules/architecture.detect.mjs'
 import { readLiteralsContract } from '../eslint-local-rules/literals-contract.detect.mjs'
 import { registerCases } from './gate/cases.mjs'
 import { gate, readKeysContext } from './verify-i18n-keys.mjs'
-import { REPO_ROOT } from './verify-i18n-keys.constant.mjs'
+import { KEY_RULE, REPO_ROOT } from './verify-i18n-keys.constant.mjs'
 
 const architecture = readArchitecture({ root: REPO_ROOT })
 const { contract } = readLiteralsContract({ root: REPO_ROOT })
@@ -30,6 +30,9 @@ const NO_BLOCKS = {
   ui: []
 }
 
+// The file an in-memory case says names a key or a head: one no block owns.
+const NAMED_IN = [{ owner: null, path: 'apps/web/src/app/page.tsx' }]
+
 const contextOf = ({ blocks = {}, heads = [], keys, layers = architecture, used = keys }) => ({
   architecture: layers,
   blocks: new Map(
@@ -37,9 +40,9 @@ const contextOf = ({ blocks = {}, heads = [], keys, layers = architecture, used 
   ),
   contract,
   contractFindings: [],
-  heads,
+  headsBy: new Map(heads.map((head) => [head, NAMED_IN])),
   keys,
-  used: new Set(used)
+  namedBy: new Map(used.map((key) => [key, NAMED_IN]))
 })
 
 export const cases = [
@@ -113,17 +116,19 @@ export const cases = [
   }
 ]
 
-// A planted tree: the repository's contracts, a catalog and two sources,
-// made only when a check runs, so an import of these cases plants nothing.
-const planted = { current: null }
+// The planted trees: the repository's contracts, a catalog and its sources,
+// made only when a check runs, so an import of these cases plants nothing,
+// and every one removed after the last test.
+const planted = []
 
 const plant = ({ files }) => {
-  planted.current = mkdtempSync(join(tmpdir(), 'verify-i18n-keys-'))
+  const root = mkdtempSync(join(tmpdir(), 'verify-i18n-keys-'))
+  planted.push(root)
   Object.entries(files).forEach(([path, text]) => {
-    mkdirSync(dirname(join(planted.current, path)), { recursive: true })
-    writeFileSync(join(planted.current, path), text)
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), text)
   })
-  return planted.current
+  return root
 }
 
 const PLANTED = {
@@ -143,6 +148,55 @@ const PLANTED = {
   ].join('\n')
 }
 
+// LIT-15's catalog, named by a screen, a ui block, a template, a service and
+// a route entry no block owns.
+const OWNERLESS = {
+  '.agents/contracts/architecture.json': JSON.stringify(architecture),
+  '.agents/contracts/literals.json': JSON.stringify(contract),
+  'apps/mobile/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx': [
+    "t({ key: 'items.title' })",
+    "t({ key: 'screens.Gone.title' })"
+  ].join('\n'),
+  'apps/web/src/app/page.tsx': "t({ key: 'providers.Theme.label' })",
+  'apps/web/src/components/ui/ItemCard/ItemCard.component.tsx': "t({ key: 'items.title' })",
+  'apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx': "t({ key: 'items.title' })",
+  'apps/web/src/services/Auth/Auth.adapter.ts': "const KEY = 'services.Auth.error.rateLimited'",
+  'apps/web/src/templates/AuthTemplate/AuthTemplate.template.tsx':
+    "t({ key: 'templates.AuthTemplate.title' })",
+  'packages/i18n/src/locales/en.json': JSON.stringify({
+    items: { title: 'Items' },
+    providers: { Theme: { label: 'Theme' } },
+    screens: { Gone: { title: 'Gone' } },
+    services: { Auth: { error: { rateLimited: 'Wait' } } },
+    templates: { AuthTemplate: { title: 'Sign in' } }
+  })
+}
+
+// LIT-17's catalog, every key named by a screen.
+const MISCASED = {
+  '.agents/contracts/architecture.json': JSON.stringify(architecture),
+  '.agents/contracts/literals.json': JSON.stringify(contract),
+  'apps/web/src/lib/Routing/routing.constant.ts': "const KEY = 'lib.Routing.label'",
+  'apps/web/src/screens/itemsDashboard/itemsDashboard.screen.tsx': [
+    "t({ key: 'screens.itemsDashboard.title' })",
+    "t({ key: 'helper.Retry-Label' })"
+  ].join('\n'),
+  'packages/i18n/src/locales/en.json': JSON.stringify({
+    helper: { 'Retry-Label': 'Retry' },
+    lib: { Routing: { label: 'Route' } },
+    screens: { itemsDashboard: { title: 'Items' } }
+  })
+}
+
+// The detail of each key's finding of `rule`, from a planted tree.
+const detailsOf = ({ files, rule }) =>
+  Object.fromEntries(
+    gate
+      .run(readKeysContext({ root: plant({ files }) }))
+      .filter((finding) => finding.rule === rule)
+      .map(({ detail, key }) => [key, detail])
+  )
+
 const checks = [
   {
     name: 'reads the keys, the uses and the blocks of a planted tree',
@@ -153,11 +207,52 @@ const checks = [
         'screens.ItemsDashboard.status.active',
         'screens.ItemsDashboard.title'
       ])
-      assert.ok(context.used.has('screens.ItemsDashboard.title'))
-      assert.ok(context.used.has('helper.retry'))
-      assert.deepEqual(context.heads, ['screens.ItemsDashboard.status.'])
+      assert.deepEqual(context.namedBy.get('screens.ItemsDashboard.title'), [
+        {
+          owner: 'screens.ItemsDashboard',
+          path: 'apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx'
+        }
+      ])
+      assert.deepEqual(context.namedBy.get('helper.retry'), [
+        { owner: null, path: 'packages/i18n/src/locales/resources.constant.ts' }
+      ])
+      assert.deepEqual([...context.headsBy.keys()], ['screens.ItemsDashboard.status.'])
       assert.ok(context.blocks.get('screens').has('ItemsDashboard'))
       assert.deepEqual(gate.run(context), [])
+    }
+  },
+  {
+    name: 'a catalog finding names the owner path',
+    run: () => {
+      const details = detailsOf({ files: OWNERLESS, rule: KEY_RULE.OWNER })
+      assert.deepEqual(Object.keys(details).sort(), [
+        'items.title',
+        'providers.Theme.label',
+        'screens.Gone.title'
+      ])
+      assert.match(
+        details['items.title'],
+        /move it to `screens\.ItemsDashboard\.title` or `ui\.ItemCard\.title`, a key for each block that names it, or under a shared root \(brand, helper\) for text they share$/u
+      )
+      assert.match(details['screens.Gone.title'], /move it to `screens\.ItemsDashboard\.title`$/u)
+      assert.match(
+        details['providers.Theme.label'],
+        /`apps\/web\/src\/app\/page\.tsx` names it outside any block: move it under the block that renders that text, or a shared root \(brand, helper\)$/u
+      )
+    }
+  },
+  {
+    name: 'a casing finding names the key recased',
+    run: () => {
+      const details = detailsOf({ files: MISCASED, rule: KEY_RULE.CASING })
+      assert.deepEqual(Object.keys(details).sort(), [
+        'helper.Retry-Label',
+        'lib.Routing.label',
+        'screens.itemsDashboard.title'
+      ])
+      assert.match(details['screens.itemsDashboard.title'], /recase it to `screens\.ItemsDashboard\.title`/u)
+      assert.match(details['lib.Routing.label'], /recase it to `lib\.routing\.label`/u)
+      assert.match(details['helper.Retry-Label'], /recase it to `helper\.retryLabel`/u)
     }
   },
   {
@@ -173,9 +268,7 @@ const checks = [
 registerCases({
   cases,
   checks,
-  cleanup: () => {
-    if (planted.current) rmSync(planted.current, { recursive: true })
-  },
+  cleanup: () => planted.forEach((root) => rmSync(root, { recursive: true })),
   gate,
   meta: import.meta
 })
