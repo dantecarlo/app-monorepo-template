@@ -57,7 +57,7 @@ and parentheses with `heldValueOf`, the classifier's own reading, so a cast chan
 
 The rule replaces the constant half of `local/suffix-contract`.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/constant-placement.rule.mjs:45-55`, `eslint-local-rules/constant-placement.rule.mjs:31-40`, `eslint-local-rules/constant-classifier.detect.mjs:168-169`, `eslint-local-rules/constant-classifier.detect.mjs:263-303`, `eslint-local-rules/constant-rules.constant.mjs:8-13`, `eslint-local-rules/constant-rules.constant.mjs:54-83`, `eslint-local-rules/platform-vocabulary.cases.mjs:123-125`
 
 #### Scenario: a constant outside a constant file
 

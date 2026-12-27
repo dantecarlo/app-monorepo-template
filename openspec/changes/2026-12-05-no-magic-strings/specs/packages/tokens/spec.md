@@ -12,7 +12,7 @@ yellow #FBBC05, which the Google glyph of both apps reads; and how far a pressed
 as `OPACITY.pressed`, 0.7, which the mobile app reads. Neither group is in the `TOKENS`
 aggregate.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `packages/tokens/src/tokens.constant.ts:301-316`, `packages/tokens/src/tokens.constant.ts:331-341`, `apps/web/src/components/ui/SocialAuthButton/GoogleGlyph.constant.ts:4-7`, `apps/mobile/src/components/ui/SocialAuthButton/GoogleGlyph.constant.ts:4-7`, `apps/mobile/src/components/ui/Button/Button.constant.ts:3`
 
 #### Scenario: the glyph colours and the pressed opacity
 

@@ -49,7 +49,7 @@ no other rule owns by LIT-20: not a raw colour (LIT-13), not anything `local/no-
 reports, whatever its position (LIT-14), and not a literal of a kind or a declaration handed over
 for that file (LIT-29).
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:508-569`, `eslint-local-rules/literal.detect.mjs:528-531`, `eslint-local-rules/no-magic-value.rule.mjs:134-143`, `eslint-local-rules/rule-sets.constant.mjs:634-643`
 
 #### Scenario: a JSX prop value
 
@@ -167,7 +167,7 @@ as anywhere else. As a literal type (`0 | 1`) a number is a type, which LIT-05 p
 type file it is refused as a literal type, and so is a value in a type file. It follows the
 recommendation of open question Q7.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:552-558`, `eslint-local-rules/literal.constant.mjs:82`, `eslint-local-rules/literal.detect.mjs:179-182`, `eslint-local-rules/literal.detect.mjs:532-535`, `eslint-local-rules/rule-sets.constant.mjs:7`
 
 #### Scenario: an object value and a function's own const
 
@@ -196,7 +196,7 @@ recommendation of open question Q7.
 `import()`, a `require()`, a `vi.mock` or `vi.importActual`, an `import('…')` type, or a
 `declare module`.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:154-172`, `eslint-local-rules/literal.detect.mjs:521`, `eslint-local-rules/literal.constant.mjs:56-64`
 
 #### Scenario: every module specifier
 
@@ -212,7 +212,7 @@ harness/lint-rules LINT-06 names one (`CONSTANT_FILE`: a `*.constant.*` or `*.st
 JavaScript or TypeScript extension, and a declaration file). A raw colour there stays refused by
 LIT-13, and copy in a file of the contract's `ui` layer by LIT-14.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:94-102`, `eslint-local-rules/constant-rules.constant.mjs:8`, `eslint-local-rules/style-positioning.detect.mjs:101-110`, `eslint-local-rules/literal.detect.mjs:361-368`
 
 #### Scenario: a constant file
 
@@ -231,7 +231,7 @@ literal type, a quoted member name. Nor SHALL it report the initializer of an en
 harness/lint-rules LINT-08 puts every `enum` in a type file, and the enum is what names its value
 (open question Q10, decided). Any other value in a type file stays refused.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:532-535`, `eslint-local-rules/literal.detect.mjs:536-541`, `eslint-local-rules/literal.detect.mjs:551`, `eslint-local-rules/type-placement.constant.mjs:3`
 
 #### Scenario: a type file
 
@@ -256,7 +256,7 @@ harness/lint-rules LINT-08 puts every `enum` in a type file, and the enum is wha
 `*.style.tsx`, or under the token source the literals contract names (`packages/tokens/src` in the
 template). What a style file holds is judged by the styling rules.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:94-102`, `eslint-local-rules/constant-rules.constant.mjs:8`
 
 #### Scenario: a style file
 
@@ -275,7 +275,7 @@ from the translator seam the literals contract names (`@/lib/i18n/` in the templ
 compiler holds that value to `TranslationKeyType`. It SHALL report the same call when `t` comes
 from anywhere else, and the value of any other property of that object.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:212-235`, `eslint-local-rules/literal.detect.mjs:199-209`, `eslint-local-rules/literal.detect.mjs:545-547`, `.agents/contracts/literals.json:14`
 
 #### Scenario: the seam's translator
 
@@ -298,7 +298,7 @@ No rule of the family SHALL apply to a test file, as harness/lint-rules LINT-06'
 names one, the one definition every rule of the family reads: a file named `*.test.*`, `*.spec.*` or
 `*.cases.mjs`, or a file under `__tests__/`, `__mocks__/`, `__fixtures__/` or `src/test/`.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/constant-rules.constant.mjs:12-13`, `eslint-local-rules/literal.detect.mjs:97`, `eslint-local-rules/literal.detect.mjs:363`, `eslint-local-rules/style-positioning.detect.mjs:83-88`, `eslint-local-rules/style-positioning.detect.mjs:105`
 
 #### Scenario: a test file
 
@@ -337,7 +337,7 @@ harness/lint-rules lets a route file declare them (LINT-06), and none is read st
 title comes from the catalog and a value from a constant. It follows the recommendation of open
 question Q5.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:522`, `eslint-local-rules/literal.detect.mjs:251-259`, `eslint-local-rules/literal.detect.mjs:282-289`, `eslint-local-rules/literal.detect.mjs:298-304`, `eslint-local-rules/constant-rules.constant.mjs:54-83`
 
 #### Scenario: a directive
 
@@ -388,7 +388,7 @@ free-text attribute (`aria-label`, `aria-valuetext`, `aria-roledescription`, `ar
 is copy, judged by LIT-14. It follows the recommendation of open question Q1, and the owner's
 answer to C4 (proposal § Decided questions).
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:329-336`, `eslint-local-rules/literal.detect.mjs:563-564`, `eslint-local-rules/literal.detect.mjs:292-296`, `eslint-local-rules/literal.constant.mjs:103`
 
 #### Scenario: a role and a token attribute
 
@@ -429,7 +429,7 @@ vocabulary's tokens, whatever element carries it; the value check, not the eleme
 It SHALL report a value outside that vocabulary under the same name, such as `<Chip type="warning" />`.
 It follows the recommendation of open question Q2.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.constant.mjs:128-267`, `eslint-local-rules/literal.detect.mjs:333-335`, `eslint-local-rules/literal.detect.mjs:563-564`
 
 #### Scenario: platform tokens and a value outside them
 
@@ -449,7 +449,7 @@ It follows the recommendation of open question Q2.
 made only of whitespace or separators, a template literal's text included. It follows the owner's
 answer to open question Q6 (proposal § Decided questions).
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:559`, `eslint-local-rules/literal.detect.mjs:565-567`, `packages/core/src/utils/text.constant.ts:6`, `packages/core/src/index.ts:95`, `packages/tooling/src/text.constant.mjs:4`
 
 #### Scenario: the JSX space, an empty string and a separator
 
@@ -470,7 +470,7 @@ contract names (`packages/tokens/src` in the template): views and style files as
 constant files, helpers, hooks and package modules too. A module-scope constant whose value is a
 raw colour is this rule's alone (LIT-20).
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:101-110`, `eslint-local-rules/style-positioning.detect.mjs:185-188`, `eslint-local-rules/style-positioning.detect.mjs:476-481`, `eslint-local-rules/style-positioning.detect.mjs:510-518`, `eslint-local-rules/rule-sets.constant.mjs:634-643`
 
 #### Scenario: a brand colour in a constant file
 
@@ -541,7 +541,7 @@ This rule and LIT-01 call one predicate of the classifier, so what this rule doe
 never dropped: a file or an attribute a repository's copy rule skips (Certifipago's video
 attributes) is not copy, and `local/no-magic-value` judges it.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:373-384`, `eslint-local-rules/literal.detect.mjs:361-368`, `eslint-local-rules/no-ui-literal.rule.mjs:68-80`, `eslint-local-rules/rule-sets.constant.mjs:644-647`, `eslint-local-rules/constant-classifier.detect.mjs:173-176`
 
 #### Scenario: a JSX text and a copy attribute
 
@@ -596,7 +596,7 @@ layer in any app. For the template's contracts the block roots are `screens`, `p
 the path, as `screens.<Screen>.components.<Component>`. It follows the recommendation of open question Q9 for
 when it joins `pnpm validate`.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `scripts/verify-i18n-keys.mjs:282-296`, `scripts/verify-i18n-keys.mjs:270-278`, `scripts/verify-i18n-keys.mjs:113-144`, `scripts/verify-i18n-keys.mjs:442-457`
 
 #### Scenario: a node with no owner
 
@@ -624,7 +624,7 @@ an app or a package names as a string literal or as a member chain read off an i
 (`en.app.name`), and that no template literal's leading text is a prefix of. It reads a file's
 text, not its syntax, so a key quoted in a comment counts as named.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `scripts/verify-i18n-keys.mjs:427-436`, `scripts/verify-i18n-keys.mjs:150-158`, `scripts/verify-i18n-keys.mjs:258-263`, `scripts/verify-i18n-keys.constant.mjs:25-28`
 
 #### Scenario: an unused and a dynamic key
 
@@ -641,7 +641,7 @@ the casing the contract gives its layer's blocks (PascalCase or kebab-case); eve
 is camelCase, except a numeric index (`byCode.404`) and a snake_case enum value copied from the
 database (`status.past_due`).
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `scripts/verify-i18n-keys.mjs:323-330`, `scripts/verify-i18n-keys.mjs:334-340`, `scripts/verify-i18n-keys.mjs:412-425`, `scripts/verify-i18n-keys.constant.mjs:33-35`
 
 #### Scenario: a wrongly cased segment
 
@@ -703,7 +703,7 @@ The ESLint config SHALL wire `local/no-magic-value` and `local/style-token-value
 `ts`, `tsx`, `mts`, `mjs`, `js` and `jsx` files, with no app or package named, so one added later
 is judged with no config change (code-standards §24).
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/rule-sets.constant.mjs:631-648`, `eslint.config.mjs:391`
 
 #### Scenario: a new app and a new package
 
@@ -752,7 +752,7 @@ carry the `no-restricted-syntax` selector of numbers in JSX expression container
 `local/no-inline-tailwind-classname`, and `scripts/verify-maps.mjs` SHALL NOT carry checks (B) and
 (C), whose scan is the same `src` globs.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:525-551`, `eslint-local-rules/constant-placement.rule.mjs:31-55`, `eslint-local-rules/type-placement.rule.mjs:16-19`, `eslint.rules.mjs:45-46`
 
 #### Scenario: one literal, one report
 
@@ -792,7 +792,7 @@ the rules use, write nothing and exit 0 whatever it finds: the rules are the gat
 are the repository config's own, the blocks of its `eslint.config.mjs` that carry one, each over
 its own files; a literal is handed to the rule whose detector holds it.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `scripts/report-literals.mjs:207-252`, `scripts/report-literals.mjs:95-122`, `scripts/report-literals.mjs:162-185`, `scripts/report-literals.mjs:149-157`, `scripts/report-literals.mjs:281-290`
 
 #### Scenario: a planted literal of every kind
 
@@ -1037,7 +1037,7 @@ The family SHALL offer a fix only where the result means what the source meant:
   each catalog that holds it, and apply nothing; a finding whose fix is one move names the
   command when its target is a place the gate accepts.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal-suggestion.detect.mjs:258-284`, `eslint-local-rules/colour-tokens.detect.mjs:116-137`, `eslint-local-rules/no-ui-literal.rule.mjs:90-99`, `scripts/i18n-move-key.mjs:203-242`, `scripts/verify-i18n-keys.mjs:360-367`
 
 #### Scenario: one constant holds the value
 
@@ -1142,7 +1142,7 @@ adapters keep `createdAt`, the `feature` row words it with `t({ key, params })` 
 argument, and the `test` skill asserts the instant (decided by the template's main session on
 2026-12-26).
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/scaffolds.cases.mjs:147-169`, `eslint-local-rules/scaffolds.cases.mjs:83-88`, `eslint-local-rules/scaffolds.constant.mjs:8-18`, `.claude/skills/feature/SKILL.md:404-405`, `.claude/skills/service/SKILL.md:297`
 
 #### Scenario: a skill fence with a literal of each lint rule
 
@@ -1191,7 +1191,7 @@ the wrong recipe with its kind alone and the correct one with nothing, every fil
 recipe that names keys passes the whole config, and a failing report of the gate names the
 section. The section says its status: enforced by the sequel change.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/hardening.cases.mjs:260-295`, `eslint-local-rules/key-recipes.cases.mjs:76-95`, `eslint-local-rules/index.mjs:718`, `scripts/verify-i18n-keys.mjs:478`, `docs/literal-recipes.md:705-714`
 
 #### Scenario: a recipe that does not fail
 
@@ -1240,7 +1240,7 @@ family's rules included; no second command exists for them. `pnpm verify:i18n-ke
 SHALL report only the findings of the keys that file names or the block it belongs to owns, and
 `docs/code-standards.md` §15.1 SHALL name it beside LINT-12's commands.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `scripts/verify-i18n-keys.mjs:172-181`, `scripts/verify-i18n-keys.mjs:188-210`, `scripts/verify-i18n-keys.mjs:461-467`, `docs/code-standards.md:920-922`
 
 #### Scenario: a component linted alone
 
@@ -1275,7 +1275,7 @@ The classifier, the keys gate and the report SHALL read it through one reader, a
 naming the file, when it is unreadable, lacks a field, or names a kind the classifier does not
 have.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `.agents/contracts/literals.json:3-14`, `eslint-local-rules/literals-contract.constant.mjs:18-26`, `eslint-local-rules/literals-contract.detect.mjs:77-94`, `eslint-local-rules/literals-contract.detect.mjs:97-108`, `scripts/verify-i18n-keys.mjs:96`
 
 #### Scenario: an unknown kind
 
@@ -1330,7 +1330,7 @@ The keys gate reads the same contract through the same module (`readArchitecture
 blocks of each across every app (LIT-15, LIT-17). The framework's route files and root files are
 no question of the reader: they are the files LINT-06's framework list names (LIT-09).
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literals-root.detect.mjs:55-74`, `eslint-local-rules/literal-destination.detect.mjs:54-67`, `scripts/verify-i18n-keys.mjs:113-144`, `scripts/verify-i18n-keys.mjs:191-196`
 
 #### Scenario: a reader that answers only these
 
@@ -1360,7 +1360,7 @@ Every config block that turns on a rule a hand-over entry names SHALL carry an e
 rule over the same files, and every entry SHALL name a detector its rule exports. A case of the
 config's own cases checks both over the config built for the repository.
 
-**Evidence:** written at apply time, when the code exists.
+**Evidence:** `eslint-local-rules/literal.detect.mjs:525`, `eslint-local-rules/no-magic-value.rule.mjs:37-43`, `eslint-local-rules/constant-placement.rule.mjs:45-55`, `eslint-local-rules/hand-over.detect.mjs:24-35`, `eslint.rules.mjs:61-64`
 
 #### Scenario: a placement rule on in some files only
 
