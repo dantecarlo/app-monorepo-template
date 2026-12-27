@@ -6,7 +6,7 @@
 > **Governs:** `.agents/contracts/downstream-projects.json`
 
 <!-- endregion template-maintainer -->
-> **Verified against the code:** 2026-12-23 at `01030b05`
+> **Verified against the code:** 2026-12-26 at `0bd49400`
 
 This document describes how to pull improvements from `app-monorepo-template`
 into a downstream project that was bootstrapped from it.
@@ -74,7 +74,7 @@ Run one diff per category. For each changed file, assign one of three labels:
 
 ```bash
 # Code standards and linting
-git diff template/main -- eslint.config.mjs eslint.rules.mjs docs/code-standards.md
+git diff template/main -- eslint.config.mjs eslint.rules.mjs docs/code-standards.md docs/literal-recipes.md
 
 # TypeScript baseline
 git diff template/main -- tsconfig.base.json
@@ -249,8 +249,9 @@ them in this order:
    - `eslint-local-rules/`, `eslint.config.mjs`, `eslint.rules.mjs` and
      `scripts/eslint-config.detect.mjs`, which the config imports;
      `.agents/contracts/literals.json`, edited to the project's paths, which the literal rules
-     read or they fail closed; and the root devDependency `aria-query`, with its entry in
-     `.agents/contracts/dependencies.json`;
+     read or they fail closed; `docs/literal-recipes.md`, where their reports send an agent
+     and whose fences the recipe test lints; and the root devDependency `aria-query`, with its
+     entry in `.agents/contracts/dependencies.json`;
    - `scripts/verify-no-force.*` and what it imports: the whole folders
      `scripts/agent-harness/no-force/`, `scripts/agent-harness/write-guard/` and
      `scripts/gate/`, `scripts/workflow-yaml.*` and `scripts/git-free-env.*`;

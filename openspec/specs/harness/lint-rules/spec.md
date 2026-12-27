@@ -3,7 +3,7 @@
 > **Governs:** `eslint-local-rules/no-inline-directive.rule.mjs`, `eslint-local-rules/no-inline-directive.cases.mjs`, `eslint-local-rules/inline-directive.detect.mjs`, `eslint-local-rules/inline-directive.constant.mjs`, `eslint-local-rules/no-jsx-spread.rule.mjs`, `eslint-local-rules/no-jsx-spread.cases.mjs`, `eslint-local-rules/no-let.rule.mjs`, `eslint-local-rules/no-let.cases.mjs`, `eslint-local-rules/no-loop.rule.mjs`, `eslint-local-rules/no-loop.constant.mjs`, `eslint-local-rules/no-loop.cases.mjs`, `eslint-local-rules/constant-classifier.detect.mjs`, `eslint-local-rules/constant-classifier.constant.mjs`, `eslint-local-rules/constant-rules.detect.mjs`, `eslint-local-rules/constant-rules.constant.mjs`, `eslint-local-rules/constant-rules.cases.mjs`, `eslint-local-rules/constant-placement.rule.mjs`, `eslint-local-rules/constant-case.rule.mjs`, `eslint-local-rules/type-placement.rule.mjs`, `eslint-local-rules/type-placement.detect.mjs`, `eslint-local-rules/type-placement.constant.mjs`, `eslint-local-rules/single-object-params.rule.mjs`, `eslint-local-rules/single-object-params.detect.mjs`, `eslint-local-rules/single-object-params.constant.mjs`, `eslint-local-rules/single-object-params.cases.mjs`, `eslint-local-rules/test-each-title.rule.mjs`, `eslint-local-rules/test-each-title.constant.mjs`, `eslint-local-rules/type-and-title.cases.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/scaffolds.cases.mjs`, `eslint-local-rules/scaffolds.constant.mjs`, `scripts/verify-no-force.mjs`, `scripts/verify-no-force.detect.mjs`, `scripts/verify-no-force.constant.mjs`, `scripts/verify-no-force.test.mjs`
 > **ID prefix:** `LINT`
 > **Derived from:** `docs/code-standards.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-26 at `2e518245`
+> **Verified against the code:** 2026-12-26 at `0bd49400`
 
 ## Purpose
 
@@ -766,7 +766,7 @@ of finding. The `arch` skill SHALL point to every such section.
 before the full gate: `pnpm exec eslint <path>` from the repository root, and
 `pnpm verify:no-force --path <path>` for the sweep (LINT-11).
 
-**Evidence:** `eslint-local-rules/hardening.cases.mjs:90-163`, `docs/code-standards.md:1082-1083`, `.claude/skills/arch/SKILL.md:298-304`
+**Evidence:** `eslint-local-rules/hardening.cases.mjs:93-166`, `docs/code-standards.md:1082-1083`, `.claude/skills/arch/SKILL.md:298-304`
 
 #### Scenario: a message names the fix and where it goes
 
