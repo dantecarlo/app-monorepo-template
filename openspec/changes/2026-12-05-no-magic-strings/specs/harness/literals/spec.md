@@ -313,8 +313,9 @@ names one, the one definition every local rule reads: a file named `*.test.*`, `
 comparison with a `typeof` expression, or the initializer of an export Next.js reads before the
 module runs, which are the names harness/lint-rules LINT-06 lets a framework file export, in the
 files it names (`FRAMEWORK_EXPORTS`, the owner's decision 9): the route segment config, the names
-Next's segment config schema reads (`dynamic`, `dynamicParams`, `fetchCache`, `maxDuration`,
-`preferredRegion`, `revalidate`, `runtime`), in a page, a layout, a route handler or a metadata
+Next's segment config schema reads and LINT-06 holds equal to it (`dynamic`, `dynamicParams`,
+`fetchCache`, `maxDuration`, `preferredRegion`, `revalidate`, `runtime`,
+`unstable_dynamicStaleTime`, `unstable_instant`), in a page, a layout, a route handler or a metadata
 file of `src/app/`, and `config` in `src/middleware.ts` or `src/proxy.ts`. The family keeps no
 second list of those files: a route layer or a root-file list in a contract would be a second
 owner of the same fact. Nor SHALL it report a string inside the options of a call of a loader

@@ -120,11 +120,9 @@ export const registerPlatformVocabularyCases = () => {
           .map((token) => `${name}: ${token}`)
       })
       assert.deepEqual(foreign, [])
-      const keys = new Set(segmentConfigKeys())
-      assert.deepEqual(
-        SEGMENT_CONFIG.filter((name) => !keys.has(name)),
-        []
-      )
+      // LINT-06's segment config is Next's schema itself, not a list of
+      // exemptions: a name Next adds or drops fails here.
+      assert.deepEqual([...SEGMENT_CONFIG].sort(), [...segmentConfigKeys()].sort())
     })
   })
 }

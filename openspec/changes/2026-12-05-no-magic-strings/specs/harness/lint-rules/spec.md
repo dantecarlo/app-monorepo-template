@@ -39,6 +39,13 @@ reads it there (decision 9):
 - in a Next middleware or proxy: `middleware`, `proxy` and their `config`;
 - in an Expo Router `_layout`: `unstable_settings`; in one of its `+api` routes, the HTTP methods.
 
+The route segment config is the names Next's segment config schema reads
+(`AppSegmentConfigSchemaKeys`), no list of exemptions: a test holds `SEGMENT_CONFIG` equal to the
+schema of the installed Next, so a name Next adds or drops fails it. Next 16.2.9 reads `dynamic`,
+`dynamicParams`, `fetchCache`, `maxDuration`, `preferredRegion`, `revalidate`, `runtime`,
+`unstable_dynamicStaleTime` and `unstable_instant`; it removed the route-level `experimental_ppr`
+for `cacheComponents`.
+
 It SHALL leave to the literal family a constant whose value that family's classifier gives to a
 raw colour or to copy (harness/literals LIT-20, rows 1 and 2): `local/style-token-values` and
 `local/no-ui-literal` report it, because its fix is a token or a catalog key, never a constant
@@ -107,6 +114,16 @@ The rule replaces the constant half of `local/suffix-contract`.
 - **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a framework name passes in the file its framework reads: ${why}"
 - **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "framework names outside a route file are refused"
 - **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a framework name passes nowhere else: ${why}"
+
+#### Scenario: the segment config is Next's schema
+
+- **GIVEN** `SEGMENT_CONFIG` and the segment config schema of the installed Next, and a route file
+  that exports `experimental_ppr`
+- **WHEN** they are compared, and the rule runs on the file
+- **THEN** they hold the same names, and `experimental_ppr`, which Next no longer reads, is
+  reported
+- **Test:** `eslint-local-rules/platform-vocabulary.cases.mjs` › "every platform vocabulary is that platform's own"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a segment config name Next no longer reads is refused in a route file"
 
 #### Scenario: a test keeps its fixtures
 

@@ -23,8 +23,10 @@ const HTTP_METHODS = [
   'PUT'
 ]
 
-// Next's route segment config, the names its segment config schema reads.
-// Next 16 removed the route-level `experimental_ppr` for `cacheComponents`.
+// Next's route segment config: exactly the names its segment config schema
+// reads (AppSegmentConfigSchemaKeys), which the literal family's vocabulary
+// test holds it equal to, so a name Next adds or drops fails there. Next 16
+// removed the route-level `experimental_ppr` for `cacheComponents`.
 export const SEGMENT_CONFIG = [
   'dynamic',
   'dynamicParams',
@@ -32,7 +34,9 @@ export const SEGMENT_CONFIG = [
   'maxDuration',
   'preferredRegion',
   'revalidate',
-  'runtime'
+  'runtime',
+  'unstable_dynamicStaleTime',
+  'unstable_instant'
 ]
 
 const PAGE_METADATA = [
