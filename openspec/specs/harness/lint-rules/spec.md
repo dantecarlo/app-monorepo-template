@@ -3,7 +3,7 @@
 > **Governs:** `eslint-local-rules/no-inline-directive.rule.mjs`, `eslint-local-rules/no-inline-directive.cases.mjs`, `eslint-local-rules/inline-directive.detect.mjs`, `eslint-local-rules/inline-directive.constant.mjs`, `eslint-local-rules/no-jsx-spread.rule.mjs`, `eslint-local-rules/no-jsx-spread.cases.mjs`, `eslint-local-rules/no-let.rule.mjs`, `eslint-local-rules/no-let.cases.mjs`, `eslint-local-rules/no-loop.rule.mjs`, `eslint-local-rules/no-loop.constant.mjs`, `eslint-local-rules/no-loop.cases.mjs`, `eslint-local-rules/constant-classifier.detect.mjs`, `eslint-local-rules/constant-classifier.constant.mjs`, `eslint-local-rules/constant-rules.detect.mjs`, `eslint-local-rules/constant-rules.constant.mjs`, `eslint-local-rules/constant-rules.cases.mjs`, `eslint-local-rules/constant-placement.rule.mjs`, `eslint-local-rules/constant-case.rule.mjs`, `eslint-local-rules/type-placement.rule.mjs`, `eslint-local-rules/type-placement.detect.mjs`, `eslint-local-rules/type-placement.constant.mjs`, `eslint-local-rules/single-object-params.rule.mjs`, `eslint-local-rules/single-object-params.detect.mjs`, `eslint-local-rules/single-object-params.constant.mjs`, `eslint-local-rules/single-object-params.cases.mjs`, `eslint-local-rules/test-each-title.rule.mjs`, `eslint-local-rules/test-each-title.constant.mjs`, `eslint-local-rules/type-and-title.cases.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/scaffolds.cases.mjs`, `eslint-local-rules/scaffolds.constant.mjs`, `scripts/verify-no-force.mjs`, `scripts/verify-no-force.detect.mjs`, `scripts/verify-no-force.constant.mjs`, `scripts/verify-no-force.test.mjs`
 > **ID prefix:** `LINT`
 > **Derived from:** `docs/code-standards.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-27 at `e26661d3`
+> **Verified against the code:** 2026-12-27 at `6ab06505`
 
 ## Purpose
 
@@ -252,7 +252,7 @@ reads it there (decision 9):
 
 The rule replaces the constant half of `local/suffix-contract`.
 
-**Evidence:** `eslint-local-rules/constant-placement.rule.mjs:58-88`, `eslint-local-rules/constant-classifier.detect.mjs:80-91`, `eslint-local-rules/constant-classifier.detect.mjs:168-205`, `eslint-local-rules/constant-classifier.detect.mjs:246-303`, `eslint-local-rules/constant-rules.constant.mjs:8-13`, `eslint-local-rules/constant-rules.constant.mjs:50-79`, `eslint-local-rules/constant-rules.detect.mjs:21-54`
+**Evidence:** `eslint-local-rules/constant-placement.rule.mjs:58-88`, `eslint-local-rules/constant-classifier.detect.mjs:80-91`, `eslint-local-rules/constant-classifier.detect.mjs:168-205`, `eslint-local-rules/constant-classifier.detect.mjs:246-303`, `eslint-local-rules/constant-rules.constant.mjs:8-13`, `eslint-local-rules/constant-rules.constant.mjs:54-83`, `eslint-local-rules/constant-rules.detect.mjs:21-54`
 
 #### Scenario: a constant outside a constant file
 
