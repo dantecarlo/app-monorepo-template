@@ -1593,11 +1593,11 @@ was being broken with nothing to notice.
 | `local/logic-in-view`                | views                          | §14a — logic lives in hooks                  |
 | `local/single-use-state`             | views                          | §14a                                         |
 | `local/no-magic-value`               | the source of every app and package | §7 — a value lives where its kind belongs |
-| `local/no-ui-literal`                | the source of every app        | §15.1 — copy comes from the catalogs         |
+| `local/no-ui-literal`                | the source of every app        | §7, §15 — copy comes from the catalogs       |
 | `local/single-object-params`         | everywhere, the root tooling included | Rule 5 — one object, its fields by name |
 | `local/no-non-ascii-identifier`      | everywhere                     | §15 — English everywhere                     |
 | `local/style-positions-only`         | every app, outside the component blocks | §22 — a screen or section only positions |
-| `local/style-token-values`           | the source of every app and package, the tokens aside | §22 — every value is a token |
+| `local/style-token-values`           | the source of every app and package, the tokens aside | §7, §22 — every value is a token |
 | `local/ui-kit-boundary`              | every app, outside `components/ui` | §22 — only `ui/` imports a UI kit        |
 | `local/dependency-seam`              | `apps/*/**` and `packages/*/**`, by pattern | §23 — every package registered, imported only inside its seam |
 | `local/no-dynamic-inner-html`        | `apps/*/**` and `packages/*/**`, by pattern | §21 — a `dangerouslySetInnerHTML` built only from literals and constants |

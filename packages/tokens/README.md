@@ -5,7 +5,7 @@ writes every output from it (decision 59 of `docs/INIT_AND_HARNESS_PLAN.md`).
 
 | File                        | What it is                                                                              | Written by     |
 | --------------------------- | --------------------------------------------------------------------------------------- | -------------- |
-| `src/tokens.constant.ts`    | The source: colours per theme, spacing, insets, widths, radii, fonts, shadows, motion  | hand           |
+| `src/tokens.constant.ts`    | The source: colours per theme, brand colours, spacing, insets, widths, radii, fonts, shadows, motion, opacity | hand |
 | `scripts/generate.mjs`      | The generator                                                                           | hand           |
 | `theme.css`                 | The web theme, imported by `apps/web/src/app/globals.css` as `@app/tokens/theme.css`   | the generator  |
 | `tailwind-preset.cjs`       | The NativeWind preset `apps/mobile/tailwind.config.js` loads                            | the generator  |
@@ -49,6 +49,11 @@ An output names a token by its key path in kebab case: `themes.dark.bg.base` is 
 | `FONT_FAMILY`, `WEB_FONT_VARIABLE`, `FONT_FALLBACK` | `--font-<name>: var(<loader variable>), <family>, <fallback>`   | `fontFamily`                   |
 | `SHADOWS`                                       | `--shadow-<name>`                                               | `boxShadow`                    |
 | `MOTION`                                        | `--duration-<name>`, `--ease-<name>`                            | —                              |
+| `BRAND_COLORS`, `OPACITY`                       | —                                                               | —                              |
+
+`BRAND_COLORS` (a third party's marks, such as the four colours of the Google glyph) and `OPACITY`
+(how far a pressed control fades, `OPACITY.pressed`) reach no output: a block imports them from
+`@app/tokens` and reads them by path, as `local/style-token-values` names them for a raw value.
 
 The themed colours also reach `THEME_VARS`, `{ dark: { '--c-<name>': value }, light: … }`, the map
 NativeWind's `vars()` takes. The preset writes each themed colour as `var(--c-<name>)`, and the

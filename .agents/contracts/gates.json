@@ -693,7 +693,7 @@
     {
       "script": "verify:i18n-keys",
       "capability": "core",
-      "reason": "96 of the 102 catalog keys sit outside the owner hierarchy until the sequel change of no-magic-strings moves them (its open question Q9), so the gate would fail on every run; validate runs its suite, and the sequel adds the gate when it reads zero"
+      "reason": "97 of the 107 catalog keys sit outside the owner hierarchy until the sequel change of no-magic-strings moves them (its open question Q9), so the gate would fail on every run; validate runs its suite, and the sequel adds the gate when it reads zero"
     },
     {
       "script": "verify:ticket-branch",

@@ -113,7 +113,7 @@ The i18n package SHALL define, in every catalog, the five keys the service-error
 - **GIVEN** an AppError whose message key comes from the packages/core service-error map
 - **WHEN** an app translates that key
 - **THEN** both catalogs hold a value for it
-- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:1061` records that check as not built
+- **Test:** Not covered — no test compares the packages/core message keys with the catalogs; `docs/code-standards.md:1079` records that check as not built
 
 ### Requirement: I18N-08 — Interpolations are single-brace ICU arguments
 
@@ -126,7 +126,7 @@ The i18n package SHALL write every interpolated value as a single-brace ICU argu
 - **GIVEN** a catalog value with an argument
 - **WHEN** an app formats it with that argument
 - **THEN** the argument is written in single braces, in both catalogs
-- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:921` records brace balance as not enforced
+- **Test:** Not covered — the parity test compares keys, not values; `docs/code-standards.md:939` records brace balance as not enforced
 
 <!-- region template-maintainer -->
 
@@ -234,7 +234,7 @@ or a number, and may be left out.
 
 - **Q1** — answered by the change no-magic-strings (harness/literals LIT-17): the code
   standards required PascalCase namespace segments, which the catalogs never used
-  (`packages/i18n/src/locales/en.json:17`); `docs/code-standards.md:882-883` now gives a block
+  (`packages/i18n/src/locales/en.json:17`); `docs/code-standards.md:900-901` now gives a block
   segment the casing the layer contract gives its blocks and every other segment camelCase, and
   `scripts/verify-i18n-keys.mjs` checks it.
 

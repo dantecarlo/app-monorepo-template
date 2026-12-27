@@ -572,7 +572,25 @@ src/services/
 ## 7. No Magic Numbers or Strings
 
 A literal lives in a constant or enum, unless its context passes it; a raw colour is a token and
-user-facing copy is a catalog message (`local/no-magic-value`, harness/literals).
+user-facing copy is a catalog message (`local/no-magic-value`, `local/style-token-values` and
+`local/no-ui-literal`, harness/literals). Each literal has one kind and one rule that reports it.
+
+- **What counts**: every string and number of the non-test source of an app or a package, an
+  object's values and a JSX attribute's included. `-1`, `0`, `1` and `2`, an array index and an
+  indexed type's index pass; `''` is a value, read from `EMPTY_TEXT` of `@app/core`.
+- **What passes where it stands**: a value in a constant, style or token file; a literal type, or
+  an enum member's value, in a type file; an import or export specifier; the `key` of a `t()` the
+  translator seam binds; a directive, a `typeof` operand and a route segment config; the closed
+  accessibility vocabulary (`role`, a token `aria-*` value); a token of a closed platform
+  vocabulary (`type`, `autoComplete`, `keyboardType`); and the JSX space `{' '}`. Tests are not
+  judged.
+- **Where a value lives**: the file the contracts give and the message names: a kind's home in
+  the literals contract (`route-path`: `lib/routing/routes.constant.ts`); else its block's
+  constant file, or its own beside it, or the layer of constants for a layer that holds none or a
+  value two blocks of an app share; a package's value, the constant file beside it.
+- **The variant constant**: a `ui/` or template block's variant, tone, size or name is a member of
+  one `as const` object per variant in the block's constant file, ALL_CAPS keys, the union derived
+  from it in the type file; a call site passes `variant={BUTTON_VARIANT.PRIMARY}`.
 
 ```ts
 // ❌ wrong
@@ -582,8 +600,8 @@ if (results.length > 50) { ... }
 if (results.length > QueryLimitsEnum.DEFAULT_PAGE_SIZE) { ... }
 ```
 
-The fix of every kind `local/no-magic-value` reports, shown wrong and right, is in the
-[literal recipes](literal-recipes.md#no-magic-value), where its messages send an agent.
+The fix of every kind the three rules report, shown wrong and right, is in the
+[literal recipes](literal-recipes.md#no-magic-value), where their messages send an agent.
 
 ---
 
@@ -1151,7 +1169,10 @@ config, a workflow or a doc.
 > Status: **partial.** Every app and package lints with `eslint .`, with no
 > `--max-warnings 0`, so a rule at `warn` does not fail it. No comment can
 > switch a rule off (`noInlineConfig`, below), so there is no disable comment to
-> report as unused. Tracked in §21.
+> report as unused. Tracked in §21. The literal family (§7) landed at `error` with no option and
+> no allowlist, over the `src/` of every app and package, wired by pattern (harness/literals
+> LIT-18, LIT-19), once `pnpm report:literals` read zero; the code outside `src/` waits on its
+> sequel change.
 
 ---
 
@@ -1205,7 +1226,7 @@ This table exists so that difference is visible.
 | §6 One service layer        | script + test | `verify:pairing` (and `:test`): a folder named `services` anywhere under `src/screens/` fails, with no allowlist; not a `*.service.ts` outside any `services` folder, or a service that imports a screen's files, which review reads |
 | §6 A service is one runner call | lint      | `local/service-calls-runner` on `apps/*/src/**/*.service.ts`: a `throw`, a `try`, an `AppError` or `Error` it builds, an `if` or `?:` whose test reads an `error`; not whether the descriptor it names is the right one, or a service outside the apps, which review reads |
 | §6 Adapter purity           | lint          | `local/pure-domain-adapter` on `src/services/**/*.adapter.ts` |
-| §7 No magic values          | lint          | `local/no-magic-value`, with `local/style-token-values` and `local/no-ui-literal` (harness/literals) |
+| §7 No magic values          | lint          | `local/no-magic-value` (a string or a number out of place), `local/style-token-values` (a raw colour outside the tokens) and `local/no-ui-literal` (copy, in the apps), one classifier, one rule per kind, over the `src/` of every app and package by pattern, at `error` with no option; `pnpm report:literals` measures a backlog with the same classifier; not the code outside `src/`, which a sequel change brings |
 | §8 Max 500 lines            | lint          | `max-lines`                                                         |
 | §9 Tests per unit, in place | script        | `verify:tests` (and `verify:tests:test`) — presence and location    |
 | §9 `test.each` titles       | lint          | `local/test-each-title`                                             |
@@ -1224,7 +1245,7 @@ This table exists so that difference is visible.
 | Product events: the tier, a boolean or date named for what it holds, a personal value under a neutral key | review | the `product-analytics` skill; no rung reads what an event means or what a value holds at run time |
 | §15 English everywhere      | script        | `verify:english` (allowlist: §20 exception); identifier lint `warn` |
 | §15 Copy via the translator | lint + types  | `local/dependency-seam` keeps the runtimes in `src/lib/i18n/`; `TranslationKeyType` refuses a key the catalog lacks |
-| §15.1 i18n catalogs         | test + types  | `resources.constant.test.ts` + typed `RESOURCES` — casing not yet   |
+| §15.1 i18n catalogs         | test + types + script | `resources.constant.test.ts` + typed `RESOURCES` (parity); `verify:i18n-keys` (owner, use and casing of every key), outside `validate` until the sequel change of no-magic-strings moves the keys, its suite inside; not brace balance |
 | §16 Conventional commits    | hook + CI     | `commitlint` on `commit-msg`, and the CI job `commitlint` over the commits of a pull request; not a message its default ignores pass (`Merge`, `Revert`, `fixup!` and the like) |
 | §17 Loading, empty and error states | lint | `local/data-state-contract`, under `apps/*/src/components/` and `apps/*/src/screens/`: an interface or object type with two or more of `isLoading`, `isError` and `isEmpty`, and a component whose props declare a `DataStateType` it hands to no element; not a props type declared outside the app and `@app/ui-contracts`, nor a state handed to a hook or a call, nor whether the fallback a block passes fits it, which review reads |
 | §17 The rest of the per-feature DoD | review | — |
