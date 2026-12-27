@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/validate.constant.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-27 at `ab30c71e`
+> **Verified against the code:** 2026-12-27 at `9185a1be`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -706,7 +706,7 @@ runtime:
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | `.agents/contracts/write-guard.json`   | The policy: the rule-file globs, each with what it guards and, with `"approvable": false`, that no approval covers it |
 | `.agents/agent-context.json`           | `writes` and `surface` of each agent (3e)                                    |
-| `scripts/agent-harness/write-guard/`   | The engine: `paths.mjs`, `policy.mjs`, `target.mjs` (one path, by actor), `decide.mjs`, `reasons.mjs` and `approvals.mjs` (the approval records of open SDD changes); the Bash reader, ported from Certifipago (`scan`, `continuations`, `tokenizer`, `tokenizer.case`, `expansion`), with `braces` and `globs`; the writers (`writers`, `writers.editors`, `writers.folders`, `writers.git`, `writers.tools`, `inline-code`, `readers`); the Bash judge (`shell`, `shell.commands`, `shell.git`, `shell.programs`, `shell.findings`, `mentions`); `powershell.mjs`; `engine.mjs`, which judges every call one tool call stands for; the Codex and OpenCode adapters (3k); the Claude Code adapter, whose entry, `claude-hook.mjs`, imports nothing at its top, loads its body, `hook.mjs`, inside one `try` and refuses the call itself when that does not load; `hook-io.mjs`, which reads the payload and prints the verdict for both agent hooks' bodies; and `approval-check.mjs`, the one-file check behind `pnpm write-guard:approval`. Each has its test, and its constants in a `<name>.constant.mjs` beside it |
+| `scripts/agent-harness/write-guard/`   | The engine: `paths.mjs`, `policy.mjs`, `target.mjs` (one path, by actor), `decide.mjs`, `reasons.mjs` and `approvals.mjs` (the approval records of open SDD changes); the Bash reader, ported from Certifipago (`scan`, `continuations`, `tokenizer`, `tokenizer.case`, `expansion`), with `braces` and `globs`; the writers (`writers`, `writers.editors`, `writers.folders`, `writers.git`, `writers.tools`, `inline-code`, `stdin-text`, `readers`); the Bash judge (`shell`, `shell.commands`, `shell.git`, `shell.programs`, `shell.findings`, `mentions`); `powershell.mjs`; `engine.mjs`, which judges every call one tool call stands for; the Codex and OpenCode adapters (3k); the Claude Code adapter, whose entry, `claude-hook.mjs`, imports nothing at its top, loads its body, `hook.mjs`, inside one `try` and refuses the call itself when that does not load; `hook-io.mjs`, which reads the payload and prints the verdict for both agent hooks' bodies; and `approval-check.mjs`, the one-file check behind `pnpm write-guard:approval`. Each has its test, and its constants in a `<name>.constant.mjs` beside it |
 | `.agents/hooks.json`                   | The neutral hook source: name, event, matcher (`Bash\|PowerShell\|Edit\|Write\|NotebookEdit`), script, timeout, and the Codex and OpenCode adapters (3k) |
 | `.claude/settings.json`, `.codex/hooks.json`, `.opencode/plugins/write-guard.js` | Generated from it by `pnpm agent-harness:generate` (3e); never edited by hand |
 
@@ -1537,7 +1537,8 @@ reads; it takes no decision of its own. The versions targeted are **Codex CLI 0.
 `@opencode/plugin` 2.4.5). OpenCode's mechanism was read in its documentation
 (opencode.ai/docs: plugins, build/plugins/server, permissions, tools); Codex's documentation
 host was not reachable from the session that built the adapters, so its mechanism was read
-from the pinned binary's own config schema and strings. Both were then checked live on
+from the pinned binary's own config schema and strings; what it sends for a shell call was read
+again in its source (github.com/openai/codex, tag `rust-v0.174.0`) on 2026-12-27. Both were checked live on
 2026-12-05, each runtime driven by a mock model in a copy of this checkout outside the temp dir.
 
 | Piece | What it is |
@@ -1555,10 +1556,13 @@ from the pinned binary's own config schema and strings. Both were then checked l
 **Codex CLI.** Codex reads project hooks from `.codex/hooks.json`, in the shape of Claude
 Code's: the write guard on `Bash|apply_patch`, the no-force hook on `Bash`. Its PreToolUse
 payload is Claude Code's too: a shell call (`exec_command`) arrives as `Bash` with its
-`command`, `apply_patch` with the whole patch in `tool_input.command`, read as one Write of each
+`command` and, as `cwd`, the folder it runs in, `apply_patch` with the whole patch in `tool_input.command`, read as one Write of each
 file it names, and a subagent's call carries its `agent_type`. A patch fed to `apply_patch` or
 `applypatch` in the shell, by a here-doc or as its argument, is read by the Bash reader (3f) as
-writes of the same files, from the folder a `cd` before it moved to. Codex runs the hook through a
+writes of the same files, from the folder a `cd` before it moved to. When the command does not show
+that patch whole, because the shell or the program that prints it changes the text or a file is read
+beside it, the patch may name a file nobody sees, so it is refused: a here-doc with a quoted
+delimiter (`<<'EOF'`) always reads. Codex runs the hook through a
 shell from the session folder, which may sit below the checkout's root, and names that root in
 no variable, so the command asks `git rev-parse --show-toplevel` for it, imports the adapter
 from there and calls its `main`; when any of that fails it exits 2, which Codex reads as a
@@ -1609,8 +1613,9 @@ in `docs/` ran.
   in Claude Code or OpenCode.
 - **A worktree's copy.** The checkout git names is the session's own, so a session in a linked
   worktree runs that worktree's guard.
-- **Windows**, whose shell for a hook was not checked; the command holds no character a POSIX
-  shell, cmd or PowerShell expands inside its quotes.
+- **Codex itself on Windows.** Its source starts a hook there with `cmd /C`; the command of
+  `.codex/hooks.json`, run that way on 2026-12-27, refused the recorded patch of `AGENTS.md` and the
+  recorded force push and printed nothing for `git status`. No live Codex ran there.
 - **A later version.** Nothing runs either runtime again when it is updated: the suites replay the
   events recorded from the versions named above.
 
@@ -1625,9 +1630,16 @@ In OpenCode:
   so it runs neither guard.
 - **Code Mode's `execute`**, whose catalog holds OpenCode's session and worktree tools and MCP
   tools, none of which the adapters read.
-- **Windows**, whose shell was not checked: every `shell` call is read as Bash.
+- **OpenCode itself on Windows**, where neither plugin was run.
 
-In both: the deciders' reasons name Claude Code's one recovery, `disableAllHooks`, which neither
+In both, **the shell a command runs in**: neither runtime names it. On Windows both prefer PowerShell
+(their sources at the versions above), so there a shell call is read as Bash and as PowerShell and
+the stronger verdict holds: a command of one may be refused for what the other reads in it, and a
+read-only or surface agent is refused every shell call, as its PowerShell calls are in Claude Code.
+Elsewhere it is read as Bash, a PowerShell a config or a call names included. A patch read from a
+file (`apply_patch < p`) is not read, as a script file is not.
+
+Also in both: the deciders' reasons name Claude Code's one recovery, `disableAllHooks`, which neither
 reads; a tool outside the matchers above, an MCP tool among them, as in Claude Code; and the
 process reaper (3g), wired for Claude Code only. The files that wire the guards there
 (`.codex/hooks.json`, `.codex/config.toml`, `.opencode/plugins/**`, `opencode.json`) are rule files

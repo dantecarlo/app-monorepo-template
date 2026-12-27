@@ -3,7 +3,7 @@
 > **Governs:** `scripts/agent-harness/write-guard`, `scripts/agent-harness/no-force/codex-hook.mjs`, `scripts/agent-harness/no-force/opencode-plugin.mjs`, `.agents/contracts/write-guard.json`, `.agents/hooks.json`, `.codex/hooks.json`, `.opencode/plugins`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-27 at `ab30c71e`
+> **Verified against the code:** 2026-12-27 at `9185a1be`
 
 ## Purpose
 
@@ -619,10 +619,12 @@ what the guard asks about SHALL be refused, its reason saying so. Whatever keeps
 judging a call (stdin it cannot read, a guard that throws, a checkout it cannot find, a module that
 does not load) SHALL refuse the call, the main session's included. A patch fed to `apply_patch` or
 `applypatch` in a shell SHALL be read as writes of the files it names, from the folder it runs in,
-whichever runtime runs that shell. The no-force hook SHALL refuse there what it refuses in Claude
-Code.
+whichever runtime runs that shell; one whose text the command does not show whole SHALL count as
+code the guard cannot follow, whatever else it names. On Windows, where Codex starts PowerShell and
+names no shell, a shell call SHALL be judged as Bash and as PowerShell, the stronger verdict
+holding. The no-force hook SHALL refuse there what it refuses in Claude Code.
 
-**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:46-50`, `scripts/agent-harness/write-guard/patch-paths.mjs:21-26`, `scripts/agent-harness/write-guard/shell.programs.mjs:208-230`, `scripts/agent-harness/write-guard/codex-answer.mjs:41-70`, `scripts/agent-harness/write-guard/engine.mjs:18-23`, `scripts/agent-harness/hooks-projection.mjs:188-219`, `scripts/agent-harness/no-force/codex-hook.mjs:24`
+**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:43-68`, `scripts/agent-harness/write-guard/patch-paths.mjs:16-30`, `scripts/agent-harness/write-guard/stdin-text.mjs:38-113`, `scripts/agent-harness/write-guard/shell.programs.mjs:206-252`, `scripts/agent-harness/write-guard/codex-answer.mjs:41-70`, `scripts/agent-harness/write-guard/engine.mjs:18-23`, `scripts/agent-harness/hooks-projection.mjs:188-219`, `scripts/agent-harness/no-force/codex-hook.mjs:25-28`
 
 #### Scenario: a rule file in a patch
 
@@ -639,6 +641,31 @@ Code.
 - **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a patch the main session feeds apply_patch in the shell is read as the tool reads it"
 - **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch program writes each file its patch names, from a here-doc or an argument, read in the folder it runs in"
 
+#### Scenario: a patch the command does not show whole
+
+- **GIVEN** a patch with one harmless header, and beside it a variable, a substitution, an escape `echo -e` reads, a `printf` format, a second here-doc or a file
+- **WHEN** the main session and a read-only agent each feed it to `apply_patch`
+- **THEN** the main session is asked and the agent refused; the same patch in a here-doc with a quoted delimiter is judged by its files alone
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch that may name a file its source does not show is asked about, whatever else it names"
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "every here-doc and here-string of a patch program is read"
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch the source shows whole is judged by its files alone, and a call with no patch writes none"
+- **Test:** `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "every here-doc and here-string is read, since Bash applies the last one"
+
+#### Scenario: a PowerShell command on Windows
+
+- **GIVEN** `Set-Content .\AGENTS.md x`, which Bash would read as another path
+- **WHEN** a shell call of it is read on Windows
+- **THEN** the guard asks about `AGENTS.md`, which Codex gets as a refusal, and `git status` runs
+- **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "on Windows a PowerShell write of a rule file is refused, though Bash would read another path"
+- **Test:** `scripts/agent-harness/write-guard/runtime-calls.test.mjs` › "on Windows a shell call of either runtime is read as Bash and as PowerShell, since neither names its shell"
+
+#### Scenario: a patch made to take longer than the hook may
+
+- **GIVEN** a patch with 200,000 spaces inside a line
+- **WHEN** it is read
+- **THEN** the reader ends long before the 10 seconds after which Codex lets the call run
+- **Test:** `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a long run of spaces inside a line is read long before the hook times out"
+
 #### Scenario: every header of a patch
 
 - **GIVEN** a patch that adds, deletes, updates and moves files, its headers with space around them
@@ -646,6 +673,7 @@ Code.
 - **THEN** each file it writes is named, and a patch that names none is refused
 - **Test:** `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "every header names a file: add, delete, update and the target of a move"
 - **Test:** `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a header after a character Rust trims and JavaScript keeps still counts"
+- **Test:** `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a path holds whatever its line holds, a line separator or a lone CR included"
 - **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a patch that names no file is refused, since the guard cannot read it"
 
 #### Scenario: a read-only subagent
@@ -685,10 +713,10 @@ decision, from the folder of the session that makes it, a child session under it
 deny SHALL reject the call with the reason. An ask SHALL raise OpenCode's permission prompt with the
 reason, saving no answer; no rule of an OpenCode config SHALL approve it in advance, and one that
 denies it SHALL stay a deny. What the guard cannot judge SHALL refuse a child session, or one it
-cannot read, and ask the main session. The no-force hook SHALL refuse there what it refuses in
-Claude Code.
+cannot read, and ask the main session. On Windows a shell call SHALL be judged in both languages, as
+GUARD-14 says. The no-force hook SHALL refuse there what it refuses in Claude Code.
 
-**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:86-101`, `scripts/agent-harness/write-guard/opencode-plugin.mjs:66-102`, `scripts/agent-harness/write-guard/opencode-plugin.mjs:112-155`, `scripts/agent-harness/no-force/opencode-plugin.mjs:46-54`
+**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:54-125`, `scripts/agent-harness/write-guard/opencode-plugin.mjs:66-102`, `scripts/agent-harness/write-guard/opencode-plugin.mjs:112-155`, `scripts/agent-harness/no-force/opencode-plugin.mjs:46-54`
 
 #### Scenario: a rule file
 

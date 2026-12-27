@@ -1,6 +1,6 @@
 # Verify report: guard-runtime-adapters
 
-> **Verified:** 2026-12-27 at `ab30c71e`
+> **Verified:** 2026-12-27 at `9185a1be`
 
 ## Scenarios
 
@@ -9,8 +9,16 @@
 | GUARD-14 | a rule file in a patch | `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: the main session patching AGENTS.md is refused, because Codex cannot ask" | green |
 | GUARD-14 | the same patch in the shell | `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a patch the main session feeds apply_patch in the shell is read as the tool reads it" | green |
 | GUARD-14 | the same patch in the shell | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch program writes each file its patch names, from a here-doc or an argument, read in the folder it runs in" | green |
+| GUARD-14 | a patch the command does not show whole | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch that may name a file its source does not show is asked about, whatever else it names" | green |
+| GUARD-14 | a patch the command does not show whole | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "every here-doc and here-string of a patch program is read" | green |
+| GUARD-14 | a patch the command does not show whole | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch the source shows whole is judged by its files alone, and a call with no patch writes none" | green |
+| GUARD-14 | a patch the command does not show whole | `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "every here-doc and here-string is read, since Bash applies the last one" | green |
+| GUARD-14 | a PowerShell command on Windows | `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "on Windows a PowerShell write of a rule file is refused, though Bash would read another path" | green |
+| GUARD-14 | a PowerShell command on Windows | `scripts/agent-harness/write-guard/runtime-calls.test.mjs` › "on Windows a shell call of either runtime is read as Bash and as PowerShell, since neither names its shell" | green |
+| GUARD-14 | a patch made to take longer than the hook may | `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a long run of spaces inside a line is read long before the hook times out" | green |
 | GUARD-14 | every header of a patch | `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "every header names a file: add, delete, update and the target of a move" | green |
 | GUARD-14 | every header of a patch | `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a header after a character Rust trims and JavaScript keeps still counts" | green |
+| GUARD-14 | every header of a patch | `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a path holds whatever its line holds, a line separator or a lone CR included" | green |
 | GUARD-14 | every header of a patch | `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a patch that names no file is refused, since the guard cannot read it" | green |
 | GUARD-14 | a read-only subagent | `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a validator subagent writing into the repository from Bash is refused" | green |
 | GUARD-14 | what no rule names | `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: the main session patching a file no rule names, and running git status, gets nothing" | green |
@@ -40,14 +48,20 @@ the events they sent were recorded for the suites. What ran and what was refused
 
 ## Gate
 
-- `pnpm write-guard:test` (1995 of 1995), `pnpm no-force:test` (504 of 504), the harness and scratch
-  suites, `pnpm knip`, `pnpm lint:tooling` and `pnpm verify:no-force`: exit 0, 2026-12-27.
+- `pnpm write-guard:test` (2026 of 2026), `pnpm no-force:test` (506 of 506), the harness, scratch and
+  manifest suites, `pnpm knip`, `pnpm lint:tooling` and `pnpm verify:no-force`: exit 0, 2026-12-27.
+- Against main's guard, no verdict of Claude Code changes on 6,270 planted calls, on 4,897 Bash
+  commands of this project's sessions from the main session and on 6,019 from `validator`.
 - `pnpm validate`: not run on this machine; the `validate` job of the pull request runs it.
 
 ## Not verified
 
 - **Either runtime after the port.** The live check is of 2026-12-05: the review's fixes and the port
   are proven on the events recorded then, not in a live session.
-- **A shell `apply_patch` in a live Codex.** The fix reads the Bash call Codex sends for a shell
-  command; whether Codex sends that shape for this one was not checked.
-- **A version after 0.174.0 or 2.4.5**, and **Windows** for either runtime.
+- **A shell `apply_patch` in a live Codex.** Its source at the pinned tag sends every shell command
+  as a Bash call, with the folder it runs in as `cwd`; no live session sent this one.
+- **A version after 0.174.0 or 2.4.5.**
+- **Either runtime on Windows.** The Codex hooks ran there as its source starts them (`cmd /C`) and
+  refused the recorded calls; neither runtime itself did.
+- **Patterns that read a run again from each of its characters.** The patch reader's is gone; eleven
+  more in the write guard predate this change, and the cost suite does not count them.
