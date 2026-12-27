@@ -1,14 +1,14 @@
 # harness/write-guard — living spec
 
-> **Governs:** `scripts/agent-harness/write-guard`, `.agents/contracts/write-guard.json`
+> **Governs:** `scripts/agent-harness/write-guard`, `scripts/agent-harness/no-force/codex-hook.mjs`, `scripts/agent-harness/no-force/opencode-plugin.mjs`, `.agents/contracts/write-guard.json`, `.agents/hooks.json`, `.codex/hooks.json`, `.opencode/plugins`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-27 at `04629a10`
+> **Verified against the code:** 2026-12-27 at `ab30c71e`
 
 ## Purpose
 
 The write-guard unit of the harness holds the LAW "A rule is not edited to fit the work": in
-Claude Code it asks the human before a rule file of `.agents/contracts/write-guard.json` is
+Claude Code, Codex CLI and OpenCode it asks the human before a rule file of `.agents/contracts/write-guard.json` is
 written, refuses a read-only agent's writes, and, while an SDD change the owner approved is open,
 leaves unasked the rule files that change's `approval.json` lists, as long as the policy's switch
 says approvals count. This spec states that decision contract and the approvals; the Bash and
@@ -63,7 +63,7 @@ deny for a policed agent and an ask for anyone else, an engine that cannot load 
 them, and an error before its payload is read, a hook body that cannot load, into a deny for
 everyone.
 
-**Evidence:** `scripts/agent-harness/write-guard/decide.constant.mjs:46`, `scripts/agent-harness/write-guard/decide.mjs:224-236`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/hook.mjs:51-69`, `scripts/agent-harness/write-guard/claude-hook.mjs:25-45`
+**Evidence:** `scripts/agent-harness/write-guard/decide.constant.mjs:46`, `scripts/agent-harness/write-guard/decide.mjs:224-236`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/hook.mjs:45-63`, `scripts/agent-harness/write-guard/claude-hook.mjs:25-45`
 
 #### Scenario: every cell of the decision table
 
@@ -610,3 +610,159 @@ SHALL set it to `stable` in a project it makes, in place. The guard's suites SHA
 - **WHEN** `scripts/init-project.mjs` runs on it
 - **THEN** its policy says `stable`, and nothing else in the policy changed
 - **Test:** `scripts/init-project.test.mjs` › "init sets the write guard of the new project to stable"
+
+### Requirement: GUARD-14 — Codex CLI runs the guard, and an ask is a refusal there
+
+In Codex CLI the write guard SHALL judge each shell call, and each file a patch names, by the same
+decision as in Claude Code, for a subagent under its own name. Codex cannot ask before a call, so
+what the guard asks about SHALL be refused, its reason saying so. Whatever keeps the guard from
+judging a call (stdin it cannot read, a guard that throws, a checkout it cannot find, a module that
+does not load) SHALL refuse the call, the main session's included. A patch fed to `apply_patch` or
+`applypatch` in a shell SHALL be read as writes of the files it names, from the folder it runs in,
+whichever runtime runs that shell. The no-force hook SHALL refuse there what it refuses in Claude
+Code.
+
+**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:46-50`, `scripts/agent-harness/write-guard/patch-paths.mjs:21-26`, `scripts/agent-harness/write-guard/shell.programs.mjs:208-230`, `scripts/agent-harness/write-guard/codex-answer.mjs:41-70`, `scripts/agent-harness/write-guard/engine.mjs:18-23`, `scripts/agent-harness/hooks-projection.mjs:188-219`, `scripts/agent-harness/no-force/codex-hook.mjs:24`
+
+#### Scenario: a rule file in a patch
+
+- **GIVEN** the PreToolUse payload Codex CLI 0.174.0 sent for an `apply_patch` of `AGENTS.md`
+- **WHEN** the command of `.codex/hooks.json` is fed it
+- **THEN** the call is refused, and the reason names the file, the LAW and that Codex cannot ask
+- **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: the main session patching AGENTS.md is refused, because Codex cannot ask"
+
+#### Scenario: the same patch in the shell
+
+- **GIVEN** a patch of a rule file and a patch of any other file
+- **WHEN** the shell feeds each to `apply_patch`, by a here-doc or as its argument, after a `cd` or not
+- **THEN** the first is refused and the second runs
+- **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a patch the main session feeds apply_patch in the shell is read as the tool reads it"
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch program writes each file its patch names, from a here-doc or an argument, read in the folder it runs in"
+
+#### Scenario: every header of a patch
+
+- **GIVEN** a patch that adds, deletes, updates and moves files, its headers with space around them
+- **WHEN** it is read
+- **THEN** each file it writes is named, and a patch that names none is refused
+- **Test:** `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "every header names a file: add, delete, update and the target of a move"
+- **Test:** `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a header after a character Rust trims and JavaScript keeps still counts"
+- **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a patch that names no file is refused, since the guard cannot read it"
+
+#### Scenario: a read-only subagent
+
+- **GIVEN** the payload of a `validator` subagent writing under `docs/` from the shell
+- **WHEN** the command of `.codex/hooks.json` is fed it
+- **THEN** the call is refused
+- **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a validator subagent writing into the repository from Bash is refused"
+
+#### Scenario: what no rule names
+
+- **GIVEN** a patch of a file no rule names, and `git status`
+- **WHEN** the command is fed each
+- **THEN** it prints nothing, so Codex's own permissions apply
+- **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: the main session patching a file no rule names, and running git status, gets nothing"
+
+#### Scenario: a guard that cannot judge
+
+- **GIVEN** stdin that is no JSON object, a guard that throws, and a checkout without the adapter
+- **WHEN** the hook runs
+- **THEN** each refuses the call: a deny, or exit 2 with a reason on stderr
+- **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: stdin that is not a JSON object is refused"
+- **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "a guard that throws refuses the call, the main session included"
+- **Test:** `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a checkout whose hook script is missing blocks the call with exit 2 and a reason on stderr"
+
+#### Scenario: a force in Codex
+
+- **GIVEN** the payload of `git push --force origin main`
+- **WHEN** the no-force command of `.codex/hooks.json` is fed it
+- **THEN** the call is refused, naming the LAW
+- **Test:** `scripts/agent-harness/no-force/codex-hook.test.mjs` › "END TO END: the recorded git push --force is refused, naming the LAW"
+
+### Requirement: GUARD-15 — OpenCode runs the guard, and an ask is its permission prompt
+
+In OpenCode the write guard SHALL judge each `shell`, `write`, `edit` and `patch` call by the same
+decision, from the folder of the session that makes it, a child session under its agent's name. A
+deny SHALL reject the call with the reason. An ask SHALL raise OpenCode's permission prompt with the
+reason, saving no answer; no rule of an OpenCode config SHALL approve it in advance, and one that
+denies it SHALL stay a deny. What the guard cannot judge SHALL refuse a child session, or one it
+cannot read, and ask the main session. The no-force hook SHALL refuse there what it refuses in
+Claude Code.
+
+**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:86-101`, `scripts/agent-harness/write-guard/opencode-plugin.mjs:66-102`, `scripts/agent-harness/write-guard/opencode-plugin.mjs:112-155`, `scripts/agent-harness/no-force/opencode-plugin.mjs:46-54`
+
+#### Scenario: a rule file
+
+- **GIVEN** the event OpenCode 2.4.5 sent for a `write` and for a `patch` of `AGENTS.md`
+- **WHEN** the plugin reads each
+- **THEN** it raises one prompt that names the file and the LAW, and the call runs once it is allowed
+- **Test:** Not covered — the test's title holds the event's name, written per event: `scripts/agent-harness/write-guard/opencode-plugin.test.mjs`, "the main session's ${name} asks the human, and runs once they allow it"
+- **Test:** `scripts/agent-harness/write-guard/opencode-plugin.test.mjs` › "the main session's write of a rule file is rejected when the human says no"
+
+#### Scenario: a rule of the config
+
+- **GIVEN** an evaluation of the guard's own action that a config allows, and one it denies
+- **WHEN** the plugin's `evaluate` hook reads each
+- **THEN** the first becomes an ask with the guard's reason, and the second stays a deny
+- **Test:** `scripts/agent-harness/write-guard/opencode-plugin.test.mjs` › "the permission hook raises only its own action to an ask"
+- **Test:** `scripts/agent-harness/write-guard/opencode-plugin.test.mjs` › "a configured deny of the guard's action stays a deny"
+
+#### Scenario: a read-only subagent
+
+- **GIVEN** a `write` under `docs/` from a child session of `validator`
+- **WHEN** the plugin reads it
+- **THEN** the call is rejected with no prompt
+- **Test:** `scripts/agent-harness/write-guard/opencode-plugin.test.mjs` › "a validator subagent writing into the repository is refused"
+
+#### Scenario: a session the guard cannot read
+
+- **GIVEN** a session OpenCode cannot find, one with no folder, and a child whose event names no agent
+- **WHEN** a call of each is read
+- **THEN** a child session, and one that cannot be found, is refused, and the main session is asked
+- **Test:** `scripts/agent-harness/write-guard/opencode-plugin.test.mjs` › "a write from a session OpenCode cannot find is refused"
+- **Test:** `scripts/agent-harness/write-guard/opencode-plugin.test.mjs` › "a session with no folder is never read against another: a subagent is refused, the main session asked"
+- **Test:** `scripts/agent-harness/write-guard/opencode-plugin.test.mjs` › "a child session whose event names no agent is refused"
+
+#### Scenario: a guard that throws
+
+- **GIVEN** a guard that throws
+- **WHEN** the main session and a child session each make a call
+- **THEN** the first is asked and the second refused
+- **Test:** `scripts/agent-harness/write-guard/opencode-plugin.test.mjs` › "a guard that throws asks the main session and refuses a subagent"
+
+#### Scenario: a force in OpenCode
+
+- **GIVEN** the event of `git push --force origin main`
+- **WHEN** the no-force plugin reads it
+- **THEN** the call is rejected, naming the LAW
+- **Test:** `scripts/agent-harness/no-force/opencode-plugin.test.mjs` › "the recorded git push --force is refused, naming the LAW"
+
+### Requirement: GUARD-16 — The wiring of every runtime is generated, and no approval covers it
+
+`.agents/hooks.json` SHALL be the one source of the guards' wiring: `pnpm agent-harness:generate`
+SHALL render it into `.claude/settings.json`, `.codex/hooks.json` and one file per guard under
+`.opencode/plugins/`, and the projection check SHALL fail a hand edit, a stray file and a missing
+one. Those files, and `.codex/config.toml` and `opencode.json`, which can switch a guard off, SHALL
+be rule files no approval covers.
+
+**Evidence:** `.agents/contracts/write-guard.json:54-78`, `scripts/agent-harness/hooks-projection.mjs:200-244`, `scripts/agent-harness/projection-manifest.constant.mjs:11-28`
+
+#### Scenario: the committed wiring
+
+- **GIVEN** the committed `.agents/hooks.json`
+- **WHEN** it is rendered
+- **THEN** the committed Codex hooks and OpenCode plugins are what it gives
+- **Test:** `scripts/agent-harness/hooks-projection.runtimes.test.mjs` › "the committed .codex/hooks.json and OpenCode plugins are what their source renders"
+
+#### Scenario: a hand edit
+
+- **GIVEN** a generated plugin edited by hand, a stray one and a deleted Codex hooks file
+- **WHEN** the projection check runs
+- **THEN** it names each
+- **Test:** `scripts/agent-harness/hooks-projection.runtimes.test.mjs` › "a hand edit, a stray plugin and a deleted Codex hooks file are each drift"
+
+#### Scenario: the files that wire or switch off a guard
+
+- **GIVEN** the committed policy
+- **WHEN** the wiring of each runtime, its config and every module an adapter loads are read against it
+- **THEN** each is a rule file no approval covers
+- **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "the real policy marks every file of the guard as one no approval covers"
