@@ -6,7 +6,7 @@
 // keeps its fixtures, and a framework constant stays in its route file.
 // ---------------------------------------------------------------------------
 
-import { classifyModule } from './constant-classifier.detect.mjs'
+import { classifyModule, heldValueOf } from './constant-classifier.detect.mjs'
 import { VERDICT } from './constant-classifier.constant.mjs'
 import {
   constantFileFor,
@@ -29,13 +29,14 @@ const textOfValue = ({ value }) => {
 // family gives to a raw colour or to copy is its content rule's, since the fix
 // is a token or a catalog key, never a constant file.
 const isContentConstant = ({ declarator, path, settings }) => {
-  const text = textOfValue({ value: declarator.init })
+  const value = heldValueOf({ node: declarator.init })
+  const text = textOfValue({ value })
   if (text === null) return false
   if (isRawColor({ value: text })) return true
   const { contract, layout } = literalsContextFor({ filename: path, settings })
   if (contract === null) return false
   const copy = copyScope({ copyFolder: layout.folderOf({ id: contract.copyLayer }), path })
-  return copy.judged && isCopy({ inCopyLayer: copy.inCopyLayer, node: declarator.init })
+  return copy.judged && isCopy({ inCopyLayer: copy.inCopyLayer, node: value })
 }
 
 // The one detector of the rule (harness/literals LIT-29): every module-scope

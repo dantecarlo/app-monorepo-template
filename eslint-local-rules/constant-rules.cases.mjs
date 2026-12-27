@@ -57,6 +57,20 @@ const registerPlacementCases = () =>
           name: 'a colour or copy constant is left to its content rule'
         },
         {
+          // harness/literals LIT-20: the value a wrapper holds is the value
+          // the classifier reads, so a cast changes no owner.
+          code: [
+            "const BRAND = '#fff' as const",
+            "const SUBMIT_LABEL = ('Save' satisfies string)",
+            "const CANCEL_LABEL = <const>'Cancel'",
+            'const RETRY = 3 as const',
+            'export const values = () => [BRAND, SUBMIT_LABEL, CANCEL_LABEL, RETRY]'
+          ].join('\n'),
+          errors: [moved({ name: 'RETRY', target: 'Form.constant.ts' })],
+          filename: 'apps/web/src/components/ui/Form/Form.component.ts',
+          name: 'a colour or copy constant is left to its content rule through as, satisfies and parentheses'
+        },
+        {
           code: 'const DEFAULT_LIMIT = 50, _PRIVATE_KEY = "k"\nexport const read = () => [DEFAULT_LIMIT, _PRIVATE_KEY]',
           errors: [
             moved({ name: 'DEFAULT_LIMIT' }),

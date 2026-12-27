@@ -486,6 +486,10 @@ tests and `*.style.ts`, a value that holds a word of two or more letters and is:
   judged by its name, as a property or a variable is; where Certifipago's merged rule judges
   default parameters by its own option (`always: true`), its adoption records that difference.
 
+A value is judged where its outermost wrapper stands, read through `as`, `satisfies`, a type
+assertion, `!` and parentheses with the constant classifier's one set of wrappers, so a cast
+changes no owner.
+
 These are the semantics of Certifipago's `local/no-ui-literal`, but for its set of untranslated
 values, which this rule does not have. What the set exempted, text every locale writes alike (the
 product's name, a language's own name), is a catalog entry like any other text, under the
@@ -514,7 +518,17 @@ attributes) is not copy, and `local/no-magic-value` judges it.
   `export const SUBMIT_LABEL = 'Save'` in that block's `*.constant.ts`
 - **WHEN** each file is linted
 - **THEN** both are reported as copy
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a copy default and a copy constant in a ui block"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a copy default in a ui block"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a copy constant in a ui block"
+
+#### Scenario: copy behind a cast
+
+- **GIVEN** `'Save' as const` and `('Cancel' satisfies string)` as copy constants of a `ui/`
+  block, and `aria-label={'Close' as const}` in its component
+- **WHEN** each file is linted
+- **THEN** each is reported as copy
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a copy constant read through as, satisfies and parentheses"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a copy attribute read through as"
 
 #### Scenario: the product's name written in a view
 

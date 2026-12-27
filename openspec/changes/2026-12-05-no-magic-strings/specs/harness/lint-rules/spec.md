@@ -44,7 +44,8 @@ raw colour or to copy (harness/literals LIT-20, rows 1 and 2): `local/style-toke
 `local/no-ui-literal` report it, because its fix is a token or a catalog key, never a constant
 file. Its one detector, `placedConstantsOf`, is exported from the rule's module and called by the
 rule, so a hand-over entry gives the family exactly the declarations the rule reports
-(harness/literals LIT-29).
+(harness/literals LIT-29). It reads the value through `as`, `satisfies`, a type assertion, `!`
+and parentheses with `heldValueOf`, the classifier's own reading, so a cast changes no owner.
 
 The rule replaces the constant half of `local/suffix-contract`.
 
@@ -120,5 +121,6 @@ The rule replaces the constant half of `local/suffix-contract`.
   of a ui component
 - **WHEN** the rule runs
 - **THEN** it reports `RETRY` alone: the colour is `local/style-token-values`'s and the copy
-  `local/no-ui-literal`'s
+  `local/no-ui-literal`'s, as they are when each value is held by `as`, `satisfies` or parentheses
 - **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a colour or copy constant is left to its content rule"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a colour or copy constant is left to its content rule through as, satisfies and parentheses"

@@ -820,6 +820,23 @@ export const COPY_CASES = {
       name: 'refuses a copy constant in a ui block',
       path: PATH.CONSTANT
     }),
+    // LIT-14, LIT-20: a cast changes no owner; copy is judged where its
+    // outermost wrapper stands.
+    refused({
+      code: [
+        "export const SUBMIT_LABEL = 'Save' as const",
+        "export const CANCEL_LABEL = ('Cancel' satisfies string)"
+      ].join('\n'),
+      kinds: [UI_LITERAL_MESSAGE_ID, UI_LITERAL_MESSAGE_ID],
+      name: 'refuses a copy constant read through as, satisfies and parentheses',
+      path: PATH.CONSTANT
+    }),
+    refused({
+      code: "export const Close = () => <button aria-label={'Close' as const} />",
+      kinds: [UI_LITERAL_MESSAGE_ID],
+      name: 'refuses a copy attribute read through as',
+      path: PATH.UI_COMPONENT
+    }),
     refused({
       code: 'export const Brand = () => <Text>App</Text>',
       kinds: [UI_LITERAL_MESSAGE_ID],

@@ -12,6 +12,7 @@
 
 import { aria } from 'aria-query'
 
+import { wrapperStandOf } from './constant-classifier.detect.mjs'
 import {
   isConstantFile,
   isFrameworkName,
@@ -364,16 +365,19 @@ export const copyScope = ({ copyFolder, path }) => {
   return { inCopyLayer, judged: VIEW_FILE.test(path) || inCopyLayer }
 }
 
-// Whether local/no-ui-literal reports this literal (LIT-14).
+// Whether local/no-ui-literal reports this literal (LIT-14). It is judged
+// where its outermost wrapper stands, so `as`, `satisfies` and parentheses
+// change no owner (LIT-20).
 export const isCopy = ({ inCopyLayer, node }) => {
-  const parent = node.parent
+  const stand = wrapperStandOf({ node })
+  const parent = stand.parent
   const text = templateText({ node })
   if (node.type === 'JSXText' || isJsxChild({ parent })) return hasWord({ text })
   const attribute = attributeOf({ parent })
   if (attribute && UI_TEXT_ATTRIBUTES.has(attributeName({ attribute }))) {
     return hasWord({ text })
   }
-  const name = inCopyLayer ? declaredNameOf({ node, parent }) : null
+  const name = inCopyLayer ? declaredNameOf({ node: stand, parent }) : null
   return name !== null && UI_COPY_NAME.test(name) && readsAsCopy({ text }) && hasWord({ text })
 }
 
