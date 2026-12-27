@@ -528,7 +528,7 @@ const registerLiteralFamilyCases = () => {
     const file = inFixture({ path: 'components/Tally/Tally.component.tsx' })
     const text = [
       'export const Tally = ({ count }: { count: number }) => (',
-      '  <output>{Math.min(count, 99)}</output>',
+      '  <output color="#ff0000">{Math.min(count, 99)}</output>',
       ')'
     ].join('\n')
     const [alone] = await new ESLint({
@@ -539,9 +539,12 @@ const registerLiteralFamilyCases = () => {
     const whole = (
       await lintFixtureMessages({ paths: [...fixtureAppFiles(), file], texts: { [file]: text } })
     ).find(({ path }) => path === file)
-    assert.ok(
-      placedFindings(alone).some((found) => found.includes('local/no-magic-value')),
-      placedFindings(alone).join('\n')
+    // The literal rules T30 and T35 of the change add are among them.
+    ;['local/no-magic-value', 'local/style-token-values'].forEach((rule) =>
+      assert.ok(
+        placedFindings(alone).some((found) => found.includes(rule)),
+        placedFindings(alone).join('\n')
+      )
     )
     assert.deepEqual(placedFindings(whole), placedFindings(alone))
   })
