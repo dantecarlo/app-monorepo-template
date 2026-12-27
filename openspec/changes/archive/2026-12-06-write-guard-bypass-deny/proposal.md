@@ -1,6 +1,6 @@
 # Proposal: the write guard closes the `.claude/` hole of bypass mode, and a build or stable switch decides whether approvals count
 
-> **Status:** open
+> **Status:** archived — 2026-12-26
 
 ## Why
 
