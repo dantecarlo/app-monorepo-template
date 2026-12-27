@@ -3,7 +3,7 @@
 > **Governs:** `scripts/agent-harness/write-guard`, `scripts/agent-harness/no-force/codex-hook.mjs`, `scripts/agent-harness/no-force/opencode-plugin.mjs`, `.agents/contracts/write-guard.json`, `.agents/hooks.json`, `.codex/hooks.json`, `.opencode/plugins`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-27 at `9185a1be`
+> **Verified against the code:** 2026-12-27 at `7cdf55ce`
 
 ## Purpose
 
@@ -26,7 +26,7 @@ names the file, the glob it matches, what that glob guards and the LAW it protec
 approval covers the file (GUARD-04); in `bypassPermissions` a file-tool write into a `.claude/`
 folder is refused instead (GUARD-12).
 
-**Evidence:** `scripts/agent-harness/write-guard/target.mjs:174-186`, `scripts/agent-harness/write-guard/reasons.mjs:56-58`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/decide.mjs:195-197`
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:174-186`, `scripts/agent-harness/write-guard/reasons.mjs:56-58`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/decide.mjs:200-202`
 
 #### Scenario: the main session writes a rule file
 
@@ -40,7 +40,7 @@ folder is refused instead (GUARD-12).
 The write guard SHALL refuse every write inside the repository by an agent whose entry in
 `.agents/agent-context.json` says `writes: false`, a rule file or not, whatever an approval lists.
 
-**Evidence:** `scripts/agent-harness/write-guard/target.mjs:164-173`, `scripts/agent-harness/write-guard/decide.mjs:171-176`
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:164-173`, `scripts/agent-harness/write-guard/decide.mjs:176-181`
 
 #### Scenario: a read-only agent writes a rule file
 
@@ -63,7 +63,7 @@ deny for a policed agent and an ask for anyone else, an engine that cannot load 
 them, and an error before its payload is read, a hook body that cannot load, into a deny for
 everyone.
 
-**Evidence:** `scripts/agent-harness/write-guard/decide.constant.mjs:46`, `scripts/agent-harness/write-guard/decide.mjs:224-236`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/hook.mjs:45-63`, `scripts/agent-harness/write-guard/claude-hook.mjs:25-45`
+**Evidence:** `scripts/agent-harness/write-guard/decide.constant.mjs:46`, `scripts/agent-harness/write-guard/decide.mjs:229-241`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/hook.mjs:45-63`, `scripts/agent-harness/write-guard/claude-hook.mjs:25-45`
 
 #### Scenario: every cell of the decision table
 
@@ -499,7 +499,7 @@ into such a folder that the guard cannot judge SHALL be refused too. The reason 
 the owner: the same write through a Bash command, whose ask prompts in this mode, or a session
 outside bypass mode. Every other ask SHALL stay an ask, in every mode.
 
-**Evidence:** `scripts/agent-harness/write-guard/decide.mjs:72-85`, `scripts/agent-harness/write-guard/decide.mjs:195-197`, `scripts/agent-harness/write-guard/decide.mjs:225-236`, `scripts/agent-harness/write-guard/decide.constant.mjs:58-61`, `scripts/agent-harness/write-guard/target.constant.mjs:20-25`, `scripts/agent-harness/write-guard/target.mjs:108-114`, `scripts/agent-harness/write-guard/reasons.mjs:183-188`
+**Evidence:** `scripts/agent-harness/write-guard/decide.mjs:77-90`, `scripts/agent-harness/write-guard/decide.mjs:200-202`, `scripts/agent-harness/write-guard/decide.mjs:230-241`, `scripts/agent-harness/write-guard/decide.constant.mjs:58-61`, `scripts/agent-harness/write-guard/target.constant.mjs:20-25`, `scripts/agent-harness/write-guard/target.mjs:108-114`, `scripts/agent-harness/write-guard/reasons.mjs:183-188`
 
 #### Scenario: a rule file in a .claude folder
 
@@ -620,11 +620,12 @@ judging a call (stdin it cannot read, a guard that throws, a checkout it cannot 
 does not load) SHALL refuse the call, the main session's included. A patch fed to `apply_patch` or
 `applypatch` in a shell SHALL be read as writes of the files it names, from the folder it runs in,
 whichever runtime runs that shell; one whose text the command does not show whole SHALL count as
-code the guard cannot follow, whatever else it names. On Windows, where Codex starts PowerShell and
+code the guard cannot follow, whatever else it names. The files of one patch SHALL share one
+deadline, inside the 10 seconds after which Codex lets the call run; past it the rest are asked about. On Windows, where Codex starts PowerShell and
 names no shell, a shell call SHALL be judged as Bash and as PowerShell, the stronger verdict
 holding. The no-force hook SHALL refuse there what it refuses in Claude Code.
 
-**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:43-68`, `scripts/agent-harness/write-guard/patch-paths.mjs:16-30`, `scripts/agent-harness/write-guard/stdin-text.mjs:38-113`, `scripts/agent-harness/write-guard/shell.programs.mjs:206-252`, `scripts/agent-harness/write-guard/codex-answer.mjs:41-70`, `scripts/agent-harness/write-guard/engine.mjs:18-23`, `scripts/agent-harness/hooks-projection.mjs:188-219`, `scripts/agent-harness/no-force/codex-hook.mjs:25-28`
+**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:43-68`, `scripts/agent-harness/write-guard/patch-paths.mjs:16-30`, `scripts/agent-harness/write-guard/stdin-text.mjs:35-133`, `scripts/agent-harness/write-guard/shell.programs.mjs:208-260`, `scripts/agent-harness/write-guard/codex-answer.mjs:41-70`, `scripts/agent-harness/write-guard/engine.mjs:19-29`, `scripts/agent-harness/write-guard/decide.mjs:71-75`, `scripts/agent-harness/hooks-projection.mjs:188-219`, `scripts/agent-harness/no-force/codex-hook.mjs:25-28`
 
 #### Scenario: a rule file in a patch
 
@@ -647,9 +648,9 @@ holding. The no-force hook SHALL refuse there what it refuses in Claude Code.
 - **WHEN** the main session and a read-only agent each feed it to `apply_patch`
 - **THEN** the main session is asked and the agent refused; the same patch in a here-doc with a quoted delimiter is judged by its files alone
 - **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch that may name a file its source does not show is asked about, whatever else it names"
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch in a word the shell expands is asked about, since the guard follows its assignments in source order"
 - **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "every here-doc and here-string of a patch program is read"
 - **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch the source shows whole is judged by its files alone, and a call with no patch writes none"
-- **Test:** `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "every here-doc and here-string is read, since Bash applies the last one"
 
 #### Scenario: a PowerShell command on Windows
 
@@ -661,10 +662,11 @@ holding. The no-force hook SHALL refuse there what it refuses in Claude Code.
 
 #### Scenario: a patch made to take longer than the hook may
 
-- **GIVEN** a patch with 200,000 spaces inside a line
-- **WHEN** it is read
-- **THEN** the reader ends long before the 10 seconds after which Codex lets the call run
+- **GIVEN** a patch with 200,000 spaces inside a line, and one of more files than fit before the deadline
+- **WHEN** each is read
+- **THEN** the first ends long before the 10 seconds after which Codex lets the call run, and the second is asked about, naming the deadline
 - **Test:** `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a long run of spaces inside a line is read long before the hook times out"
+- **Test:** `scripts/agent-harness/write-guard/engine.test.mjs` › "the calls share one deadline: past it the rest are asked about, never waved through"
 
 #### Scenario: every header of a patch
 
@@ -794,3 +796,28 @@ be rule files no approval covers.
 - **WHEN** the wiring of each runtime, its config and every module an adapter loads are read against it
 - **THEN** each is a rule file no approval covers
 - **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "the real policy marks every file of the guard as one no approval covers"
+
+### Requirement: GUARD-17 — What a shell is fed on stdin is read, each text alone
+
+Every here-doc and here-string of a shell or an interpreter, and what `cat`, `echo` or `printf`
+feeds it through a pipe, SHALL be read without its quotes and judged as a text of its own, by the
+write guard and by the no-force hook, in every runtime. A text the program never reads SHALL hide
+nothing of the one it does.
+
+**Evidence:** `scripts/agent-harness/write-guard/stdin-text.mjs:35-133`, `scripts/agent-harness/write-guard/shell.programs.mjs:168-198`, `scripts/agent-harness/write-guard/shell.programs.mjs:274-294`, `scripts/agent-harness/no-force/command.mjs:137-153`
+
+#### Scenario: a text that would hide the next
+
+- **GIVEN** `bash` fed a here-string that opens a quote or a here-doc, then a here-doc that writes `AGENTS.md` or forces a push, which is the one Bash runs
+- **WHEN** each hook reads the command
+- **THEN** the write guard asks and the no-force hook refuses
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a text a shell is fed and never runs hides nothing of the one it runs"
+- **Test:** `scripts/agent-harness/no-force/command.test.mjs` › "a text a shell is fed and never runs hides no force of the one it runs"
+- **Test:** `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "every here-doc and here-string is read as a text of its own, since Bash applies the last one"
+
+#### Scenario: a quoted command in a pipe
+
+- **GIVEN** `echo "echo x > AGENTS.md" | sh`
+- **WHEN** what it feeds the shell is read
+- **THEN** the text is `echo x > AGENTS.md`, without the quotes
+- **Test:** Not covered — the test's title holds the source, written per source: `scripts/agent-harness/write-guard/stdin-text.test.mjs`, "the text is the one the program reads"

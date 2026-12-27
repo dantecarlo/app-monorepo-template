@@ -13,7 +13,8 @@ judging a call (stdin it cannot read, a guard that throws, a checkout it cannot 
 does not load) SHALL refuse the call, the main session's included. A patch fed to `apply_patch` or
 `applypatch` in a shell SHALL be read as writes of the files it names, from the folder it runs in,
 whichever runtime runs that shell; one whose text the command does not show whole SHALL count as
-code the guard cannot follow, whatever else it names. On Windows, where Codex starts PowerShell and
+code the guard cannot follow, whatever else it names. The files of one patch SHALL share one
+deadline, inside the 10 seconds after which Codex lets the call run; past it the rest are asked about. On Windows, where Codex starts PowerShell and
 names no shell, a shell call SHALL be judged as Bash and as PowerShell, the stronger verdict
 holding. The no-force hook SHALL refuse there what it refuses in Claude Code.
 
@@ -40,9 +41,9 @@ holding. The no-force hook SHALL refuse there what it refuses in Claude Code.
 - **WHEN** the main session and a read-only agent each feed it to `apply_patch`
 - **THEN** the main session is asked and the agent refused; the same patch in a here-doc with a quoted delimiter is judged by its files alone
 - **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch that may name a file its source does not show is asked about, whatever else it names"
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch in a word the shell expands is asked about, since the guard follows its assignments in source order"
 - **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "every here-doc and here-string of a patch program is read"
 - **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch the source shows whole is judged by its files alone, and a call with no patch writes none"
-- **Test:** `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "every here-doc and here-string is read, since Bash applies the last one"
 
 #### Scenario: a PowerShell command on Windows
 
@@ -54,10 +55,11 @@ holding. The no-force hook SHALL refuse there what it refuses in Claude Code.
 
 #### Scenario: a patch made to take longer than the hook may
 
-- **GIVEN** a patch with 200,000 spaces inside a line
-- **WHEN** it is read
-- **THEN** the reader ends long before the 10 seconds after which Codex lets the call run
+- **GIVEN** a patch with 200,000 spaces inside a line, and one of more files than fit before the deadline
+- **WHEN** each is read
+- **THEN** the first ends long before the 10 seconds after which Codex lets the call run, and the second is asked about, naming the deadline
 - **Test:** `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a long run of spaces inside a line is read long before the hook times out"
+- **Test:** `scripts/agent-harness/write-guard/engine.test.mjs` › "the calls share one deadline: past it the rest are asked about, never waved through"
 
 #### Scenario: every header of a patch
 
@@ -187,3 +189,28 @@ be rule files no approval covers.
 - **WHEN** the wiring of each runtime, its config and every module an adapter loads are read against it
 - **THEN** each is a rule file no approval covers
 - **Test:** `scripts/agent-harness/write-guard/policy.test.mjs` › "the real policy marks every file of the guard as one no approval covers"
+
+### Requirement: GUARD-17 — What a shell is fed on stdin is read, each text alone
+
+Every here-doc and here-string of a shell or an interpreter, and what `cat`, `echo` or `printf`
+feeds it through a pipe, SHALL be read without its quotes and judged as a text of its own, by the
+write guard and by the no-force hook, in every runtime. A text the program never reads SHALL hide
+nothing of the one it does.
+
+**Evidence:** written at apply time, when the code exists.
+
+#### Scenario: a text that would hide the next
+
+- **GIVEN** `bash` fed a here-string that opens a quote or a here-doc, then a here-doc that writes `AGENTS.md` or forces a push, which is the one Bash runs
+- **WHEN** each hook reads the command
+- **THEN** the write guard asks and the no-force hook refuses
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a text a shell is fed and never runs hides nothing of the one it runs"
+- **Test:** `scripts/agent-harness/no-force/command.test.mjs` › "a text a shell is fed and never runs hides no force of the one it runs"
+- **Test:** `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "every here-doc and here-string is read as a text of its own, since Bash applies the last one"
+
+#### Scenario: a quoted command in a pipe
+
+- **GIVEN** `echo "echo x > AGENTS.md" | sh`
+- **WHEN** what it feeds the shell is read
+- **THEN** the text is `echo x > AGENTS.md`, without the quotes
+- **Test:** Not covered — the test's title holds the source, written per source: `scripts/agent-harness/write-guard/stdin-text.test.mjs`, "the text is the one the program reads"

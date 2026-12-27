@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/validate.constant.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-27 at `9185a1be`
+> **Verified against the code:** 2026-12-27 at `7cdf55ce`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -1545,7 +1545,7 @@ again in its source (github.com/openai/codex, tag `rust-v0.174.0`) on 2026-12-27
 | ----- | ---------- |
 | `scripts/agent-harness/write-guard/runtime-calls.mjs` | The translation: a Codex payload, or an OpenCode event with its session, read as the calls the deciders judge; and the strongest of several verdicts (deny, then ask) |
 | `scripts/agent-harness/write-guard/patch-paths.mjs` | The files a `*** Begin Patch` patch writes, Codex's `apply_patch` and OpenCode's `patch`: each `Add File`, `Delete File`, `Update File` and `Move to` |
-| `scripts/agent-harness/write-guard/engine.mjs` | The write guard's verdict on several calls, read from the checkout's policy and agent context; Claude Code's adapter calls it with one |
+| `scripts/agent-harness/write-guard/engine.mjs` | The write guard's verdict on several calls, read from the checkout's policy and agent context before one deadline they share; Claude Code's adapter calls it with one |
 | `scripts/agent-harness/write-guard/codex-answer.mjs` | What a Codex hook prints: a deny line or nothing |
 | `scripts/agent-harness/{write-guard,no-force}/codex-hook.mjs` | The Codex adapters |
 | `scripts/agent-harness/{write-guard,no-force}/opencode-plugin.mjs` | The OpenCode plugins |

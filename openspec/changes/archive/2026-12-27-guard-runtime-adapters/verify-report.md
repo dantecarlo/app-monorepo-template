@@ -1,6 +1,6 @@
 # Verify report: guard-runtime-adapters
 
-> **Verified:** 2026-12-27 at `9185a1be`
+> **Verified:** 2026-12-27 at `7cdf55ce`
 
 ## Scenarios
 
@@ -10,12 +10,13 @@
 | GUARD-14 | the same patch in the shell | `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "END TO END: a patch the main session feeds apply_patch in the shell is read as the tool reads it" | green |
 | GUARD-14 | the same patch in the shell | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch program writes each file its patch names, from a here-doc or an argument, read in the folder it runs in" | green |
 | GUARD-14 | a patch the command does not show whole | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch that may name a file its source does not show is asked about, whatever else it names" | green |
+| GUARD-14 | a patch the command does not show whole | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch in a word the shell expands is asked about, since the guard follows its assignments in source order" | green |
 | GUARD-14 | a patch the command does not show whole | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "every here-doc and here-string of a patch program is read" | green |
 | GUARD-14 | a patch the command does not show whole | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a patch the source shows whole is judged by its files alone, and a call with no patch writes none" | green |
-| GUARD-14 | a patch the command does not show whole | `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "every here-doc and here-string is read, since Bash applies the last one" | green |
 | GUARD-14 | a PowerShell command on Windows | `scripts/agent-harness/write-guard/codex-hook.test.mjs` › "on Windows a PowerShell write of a rule file is refused, though Bash would read another path" | green |
 | GUARD-14 | a PowerShell command on Windows | `scripts/agent-harness/write-guard/runtime-calls.test.mjs` › "on Windows a shell call of either runtime is read as Bash and as PowerShell, since neither names its shell" | green |
 | GUARD-14 | a patch made to take longer than the hook may | `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a long run of spaces inside a line is read long before the hook times out" | green |
+| GUARD-14 | a patch made to take longer than the hook may | `scripts/agent-harness/write-guard/engine.test.mjs` › "the calls share one deadline: past it the rest are asked about, never waved through" | green |
 | GUARD-14 | every header of a patch | `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "every header names a file: add, delete, update and the target of a move" | green |
 | GUARD-14 | every header of a patch | `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a header after a character Rust trims and JavaScript keeps still counts" | green |
 | GUARD-14 | every header of a patch | `scripts/agent-harness/write-guard/patch-paths.test.mjs` › "a path holds whatever its line holds, a line separator or a lone CR included" | green |
@@ -39,6 +40,10 @@
 | GUARD-16 | the committed wiring | `scripts/agent-harness/hooks-projection.runtimes.test.mjs` › "the committed .codex/hooks.json and OpenCode plugins are what their source renders" | green |
 | GUARD-16 | a hand edit | `scripts/agent-harness/hooks-projection.runtimes.test.mjs` › "a hand edit, a stray plugin and a deleted Codex hooks file are each drift" | green |
 | GUARD-16 | the files that wire or switch off a guard | `scripts/agent-harness/write-guard/policy.test.mjs` › "the real policy marks every file of the guard as one no approval covers" | green |
+| GUARD-17 | a text that would hide the next | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a text a shell is fed and never runs hides nothing of the one it runs" | green |
+| GUARD-17 | a text that would hide the next | `scripts/agent-harness/no-force/command.test.mjs` › "a text a shell is fed and never runs hides no force of the one it runs" | green |
+| GUARD-17 | a text that would hide the next | `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "every here-doc and here-string is read as a text of its own, since Bash applies the last one" | green |
+| GUARD-17 | a quoted command in a pipe | Not covered — the test's title holds the source, written per source: `scripts/agent-harness/write-guard/stdin-text.test.mjs`, "the text is the one the program reads" | green |
 
 ## The live check (2026-12-05)
 
@@ -48,10 +53,11 @@ the events they sent were recorded for the suites. What ran and what was refused
 
 ## Gate
 
-- `pnpm write-guard:test` (2026 of 2026), `pnpm no-force:test` (506 of 506), the harness, scratch and
+- `pnpm write-guard:test` (2033 of 2033), `pnpm no-force:test` (507 of 507), the harness, scratch and
   manifest suites, `pnpm knip`, `pnpm lint:tooling` and `pnpm verify:no-force`: exit 0, 2026-12-27.
-- Against main's guard, no verdict of Claude Code changes on 6,270 planted calls, on 4,897 Bash
-  commands of this project's sessions from the main session and on 6,019 from `validator`.
+- Against main's guard, no verdict of Claude Code changes on 6,270 planted calls, on 5,386 Bash
+  commands of this project's sessions from the main session and on 6,065 from `validator`. On 53
+  commands fed on stdin, 21 are stricter and only a patch whose files are no rule is let through.
 - `pnpm validate`: not run on this machine; the `validate` job of the pull request runs it.
 
 ## Not verified

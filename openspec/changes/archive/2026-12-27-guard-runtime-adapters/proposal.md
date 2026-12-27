@@ -22,6 +22,8 @@ The owner's words, verbatim:
   the deciders read, and the verdict back. In Codex, which cannot ask, an ask is a refusal; in
   OpenCode it is a permission prompt.
 - The Bash reader reads the files of a patch fed to `apply_patch`, in every runtime.
+- What a shell or an interpreter is fed on stdin is read text by text, without its quotes, by both
+  hooks in every runtime: the reader the patch needed is the one the shells already used.
 - The wiring of both runtimes is generated from `.agents/hooks.json`, and it and the two configs that
   could switch a guard off are rule files no approval covers.
 
@@ -41,4 +43,4 @@ The owner's words, verbatim:
 
 ## Affected specs
 
-- `openspec/specs/harness/write-guard/spec.md`: added GUARD-14, GUARD-15 and GUARD-16
+- `openspec/specs/harness/write-guard/spec.md`: added GUARD-14, GUARD-15, GUARD-16 and GUARD-17
