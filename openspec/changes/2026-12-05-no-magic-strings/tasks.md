@@ -51,7 +51,7 @@ path (T21 to T40) lands with the test its requirement's scenario names.
 - [ ] T30 — `local/style-token-values`, the one-file check: its literal in the one-file fixture case · Requirements: LIT-26 · Commit: —
 - [ ] T31 — `local/no-ui-literal`, its message: the key path under the owner and the translator hook the literals contract names · Requirements: LIT-22 · Commit: —
 - [ ] T32 — `local/no-ui-literal`, no fix: the case that proves no suggestion and no fix for any copy, the product's name included (Q8) · Requirements: LIT-23 · Commit: —
-- [ ] T33 — `local/no-ui-literal`, the scaffolds: the skills' view fences read copy through `t({ key })`, and its planted line in the golden test · Requirements: LIT-24 · Commit: —
+- [ ] T33 — `local/no-ui-literal`, the scaffolds: the skills' view fences read copy through `t({ key })`, and its planted line in the golden test; the adapters of `feature` and `service` return a date as data, never a sentence (their `formatDate`, `createdAtDisplay` and `{DOMAIN}_DATE_FORMAT` go, as `Items.adapter.ts` returns its age), the view fence words it through the catalog, the `test` skill's cases follow the new shape, and LIT-24's delta records that the skills taught a fixed-locale string and stopped (decided by the template's main session, 2026-12-26) · Requirements: LIT-24 · Commit: —
 - [ ] T34 — `local/no-ui-literal`, the recipe: a `❌ wrong` and a `✅ correct` fence for each copy position, held by the recipe test · Requirements: LIT-25 · Commit: —
 - [ ] T35 — `local/no-ui-literal`, the one-file check: its literal in the one-file fixture case · Requirements: LIT-26 · Commit: —
 - [ ] T36 — `verify:i18n-keys`, its message: the owner path, the deletion or the recasing each finding takes · Requirements: LIT-22 · Commit: —

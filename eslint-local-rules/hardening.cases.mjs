@@ -22,13 +22,16 @@ import {
   FIX_FIRST,
   HARDENING_LOCAL_RULES,
   HEADING,
+  LITERAL_RECIPE_RULES,
   OTHER_RECIPES,
   PLACEMENT_SAMPLES,
+  RECIPE_HEAD,
   RIGHT_MARK,
   STANDARDS_FILE,
   WRONG_MARK
 } from './hardening.constant.mjs'
 import localRules from './index.mjs'
+import { LITERAL_KIND } from './literal.constant.mjs'
 import { NO_LET_CASES } from './no-let.cases.mjs'
 import {
   LOOP_FIXES,
@@ -198,6 +201,78 @@ const recipeProblems = ({ recipes, skill, standards }) => {
   })
 }
 
+const literalKinds = new Set(Object.values(LITERAL_KIND))
+
+const literalRules = Object.fromEntries(
+  LITERAL_RECIPE_RULES.map((name) => [name, localRules.rules[name]])
+)
+
+// The ids of what the rule `name` reports in a recipe fence's file.
+const reportedIn = ({ body, name, path, rule }) =>
+  lint({ code: body, filename: path, name, rule }).map(
+    ({ messageId }) => messageId
+  )
+
+// harness/literals LIT-25: every kind a literal rule reports has, in the
+// section its URL names, a wrong fence it reports with that kind alone and a
+// correct fence it does not report.
+const literalRecipeProblems = ({ rules, skill, standards }) => {
+  const sections = sectionsOf({ text: standards })
+  return Object.entries(rules).flatMap(([name, rule]) => {
+    const [file, anchor] = String(rule.meta.docs.url).split('#')
+    const section = file === STANDARDS_FILE ? sections.get(anchor) : undefined
+    if (section === undefined) {
+      return [`local/${name} has no section at ${rule.meta.docs.url}`]
+    }
+    const recipes = [...section.matchAll(FENCE)].flatMap(({ groups }) => {
+      const head = RECIPE_HEAD.exec(groups.body)
+      return head ? [{ ...head.groups, body: groups.body }] : []
+    })
+    const of = ({ kind, mark }) =>
+      recipes.filter((recipe) => recipe.kind === kind && recipe.mark === mark)
+    const kinds = Object.keys(rule.meta.messages).filter((id) =>
+      literalKinds.has(id)
+    )
+    return [
+      ...kinds.flatMap((kind) => {
+        const wrong = of({ kind, mark: WRONG_MARK })
+        const right = of({ kind, mark: RIGHT_MARK })
+        return [
+          ...(wrong.length > 0 ? [] : [`${anchor} has no wrong recipe for ${kind}`]),
+          ...(right.length > 0 ? [] : [`${anchor} has no correct recipe for ${kind}`]),
+          ...wrong.flatMap((recipe) => {
+            const ids = reportedIn({ ...recipe, name, rule })
+            return ids.length > 0 && ids.every((id) => id === kind)
+              ? []
+              : [`the wrong recipe for ${kind} is reported as [${ids.join(', ')}]`]
+          }),
+          ...right.flatMap((recipe) => {
+            const ids = reportedIn({ ...recipe, name, rule })
+            return ids.length === 0
+              ? []
+              : [`the correct recipe for ${kind} is reported as [${ids.join(', ')}]`]
+          })
+        ]
+      }),
+      ...(skill.includes(`${STANDARDS_FILE}#${anchor}`)
+        ? []
+        : [`${ARCH_SKILL_FILE} does not point to #${anchor}`])
+    ]
+  })
+}
+
+// A section of the standards with one wrong recipe that names a constant.
+const plantedLiteralStandards = [
+  '## 7. No Magic Numbers or Strings',
+  '',
+  '```ts',
+  '// apps/web/src/helpers/sample.helper.ts',
+  `// ${WRONG_MARK}: route-path`,
+  'export const toItems = ({ router }) => router.push(ROUTE.ITEMS)',
+  '```',
+  ''
+].join('\n')
+
 const readText = ({ path }) => readFileSync(join(ROOT, path), 'utf8')
 
 // A rule that says only what is wrong, and whose fix changes nothing.
@@ -307,6 +382,40 @@ export const registerHardeningCases = () => {
           'planted holds no wrong and right fence for local/planted',
           `${ARCH_SKILL_FILE} does not point to #planted`
         ]
+      )
+    })
+
+    test('every literal rule has its recipe, and the arch skill points to it', () => {
+      assert.deepEqual(
+        literalRecipeProblems({
+          rules: literalRules,
+          skill: readText({ path: ARCH_SKILL_FILE }),
+          standards: readText({ path: STANDARDS_FILE })
+        }),
+        []
+      )
+    })
+
+    test('a wrong recipe the literal rules do not report with its kind fails', () => {
+      const problems = literalRecipeProblems({
+        rules: literalRules,
+        skill: '',
+        standards: plantedLiteralStandards
+      })
+      assert.ok(problems.includes('the wrong recipe for route-path is reported as []'))
+    })
+
+    test('a refused literal kind with no recipe fails', () => {
+      const problems = literalRecipeProblems({
+        rules: literalRules,
+        skill: '',
+        standards: plantedLiteralStandards
+      })
+      assert.ok(
+        problems.includes('7-no-magic-numbers-or-strings has no wrong recipe for storage-key')
+      )
+      assert.ok(
+        problems.includes(`${ARCH_SKILL_FILE} does not point to #7-no-magic-numbers-or-strings`)
       )
     })
   })

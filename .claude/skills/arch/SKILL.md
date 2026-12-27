@@ -303,6 +303,15 @@ wrong and right for each kind of finding.
 | Every prop by its name, never a spread                               | `local/no-jsx-spread`                     | [§11](../../../docs/code-standards.md#11-no-jsx-prop-spreading) |
 | The shape a check asks for, never a comment or an option that silences it | `local/no-inline-directive`, `verify:no-force` | [§20](../../../docs/code-standards.md#20-lint-severity-ratchet) |
 
+## 9b. Recipes of the Literal Family
+
+These rules report at `error` in the source under `src/` of every app and package, tests aside.
+Each report names the file its literal goes to; the recipe shows every kind wrong and right.
+
+| Write                                                                | Rule                                      | Recipe |
+| -------------------------------------------------------------------- | ----------------------------------------- | ------ |
+| A string or a number read by name from its constant file, never written in place | `local/no-magic-value` | [§7](../../../docs/code-standards.md#7-no-magic-numbers-or-strings) |
+
 Check one file before the full gate: `pnpm exec eslint <path>` from the
 repository root, and `pnpm verify:no-force --path <path>` for a script, a
 config, a workflow or a doc.

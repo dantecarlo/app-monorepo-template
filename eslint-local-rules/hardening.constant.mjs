@@ -61,6 +61,15 @@ export const RIGHT_MARK = '✅ correct'
 
 export const FENCE = /^```[a-z]+\r?\n(?<body>[\s\S]*?)^```/gmu
 
+// The head of a recipe of the literal family (harness/literals LIT-25): the
+// file its fence is linted as, then which recipe of which kind it is.
+export const RECIPE_HEAD =
+  /^\/\/ (?<path>\S+)\r?\n\/\/ (?<mark>❌ wrong|✅ correct): (?<kind>[a-z0-9-]+)\r?\n/u
+
+// The rules of the literal family whose recipes the standards hold; T29 and
+// T34 of the change add the other two.
+export const LITERAL_RECIPE_RULES = ['no-magic-value']
+
 export const HEADING = /^#{2,3} (?<title>.+?)\r?$/gmu
 
 // What a heading's anchor leaves out: all but letters, digits, spaces,
