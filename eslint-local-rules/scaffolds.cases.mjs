@@ -44,7 +44,7 @@ const plantedLiterals = [
   '```tsx',
   '// apps/{app}/src/screens/{Name}/{Name}.screen.tsx',
   "import { Button } from '@/components/ui/Button'",
-  'export const {Name}Screen = () => <Button variant="primary" />',
+  'export const {Name}Screen = () => <Button tone="#ff0000" variant="primary" />',
   '```'
 ].join('\n')
 
@@ -63,7 +63,10 @@ const OWN_RULES = new Set([
 ])
 
 // The rules of the literal family the golden test holds the fences to.
-const LITERAL_RULES = new Set(['local/no-magic-value'])
+const LITERAL_RULES = new Set([
+  'local/no-magic-value',
+  'local/style-token-values'
+])
 
 const fill = ({ text }) =>
   Object.entries(SCAFFOLD_NAMES).reduce(
@@ -148,7 +151,10 @@ export const registerScaffoldCases = () => {
       })
       const fence =
         'planted fence 1 (apps/{app}/src/screens/{Name}/{Name}.screen.tsx)'
-      assert.deepEqual(problems, [`${fence} line 3: local/no-magic-value`])
+      assert.deepEqual(problems.sort(), [
+        `${fence} line 3: local/no-magic-value`,
+        `${fence} line 3: local/style-token-values`
+      ])
     })
 
     test('a scaffolding fence that breaks a hardening rule fails the golden test', async () => {
