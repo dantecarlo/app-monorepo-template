@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/validate.constant.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-26 at `d6e94430`
+> **Verified against the code:** 2026-12-27 at `04629a10`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -781,9 +781,10 @@ SDD change folder itself (`openspec/changes/<change>`, the archive folder
 apart) when a Bash or PowerShell command copies, moves, pours or extracts
 into it, or removes it: a record inside is never seen by name, so a change
 built elsewhere and copied in, or an archived change moved back, asks. Two
-such writes stay silent: the archive step's `git mv` or `mv` of a change to
-its own name in the archive, judged by both its ends, which ends a grant and
-plants none; and a `mkdir`, which makes no file, unless it makes a `.git`,
+such writes stay silent: the archive step, a `git mv` or `mv` with no option
+of a dated change folder to its own name in the archive or into the archive
+folder, run by the main session or a writer in a folder the guard knows,
+which ends a grant and plants none; and a `mkdir`, which makes no file, unless it makes a `.git`,
 which marks a checkout root even when empty (a read-only agent is still
 refused). Records count only while the policy's `approvals` says `build`, the
 template's phase while its harness is being shaped; at `stable`, a missing
@@ -806,11 +807,10 @@ Write, with one exception: an Edit or Write into a `.claude/` folder is
 approved by the mode with no prompt (the live check of 2026-12-07, in the
 verify report of the change write-guard-bypass-deny). So, reading the
 payload's `permission_mode`, the guard refuses in that mode an Edit, Write or
-NotebookEdit it would ask about whose target sits in a `.claude/` folder: a
-path that starts with `.claude/` inside the nearest checkout that holds it,
-or a path under the user-level `~/.claude/`. A checkout under
-.claude/worktrees/ is read from its own root, so its other files are not in
-it. The reason names the routes that do reach the owner: the same write
+NotebookEdit it would ask about whose target sits in a `.claude/` folder, at
+any depth of its path, the user-level `~/.claude/` included, and one it cannot
+judge that names such a folder. A checkout under .claude/worktrees/ is read
+without that part of its path, so its other files are not in it. The reason names the routes that do reach the owner: the same write
 through a Bash command, or a session outside bypass mode. Every other ask
 stays an ask, in every mode.
 

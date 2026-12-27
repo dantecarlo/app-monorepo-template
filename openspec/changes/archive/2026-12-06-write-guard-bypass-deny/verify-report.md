@@ -1,6 +1,6 @@
 # Verify report: write-guard-bypass-deny
 
-> **Verified:** 2026-12-26 at `d6e94430`
+> **Verified:** 2026-12-27 at `04629a10`
 
 ## Scenarios
 
@@ -47,6 +47,11 @@
 | GUARD-11 | a record that grants | `scripts/agent-harness/write-guard/approval-check.test.mjs` › "a record that grants prints what it grants and exits 0" | green |
 | GUARD-11 | a record that grants nothing | `scripts/agent-harness/write-guard/approval-check.test.mjs` › "a record that grants nothing prints why and exits 1" | green |
 | GUARD-11 | a stable policy | `scripts/agent-harness/write-guard/approval-check.test.mjs` › "a record under a stable policy grants nothing and says approvals are off" | green |
+| GUARD-12 | a checkout or a folder inside another | `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when a checkout sits inside a .claude folder, or the folder below another, then the guard still refuses" | green |
+| GUARD-12 | a call the guard cannot judge | `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the guard cannot judge a file tool call into .claude, then it refuses, and asks about any other" | green |
+| GUARD-05 | the archive move of a held agent | `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given a read-only or a surface agent, when it moves an open change into the archive, then the guard refuses" | green |
+| GUARD-05 | an archive move from a folder the guard cannot tell | `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open change, when Bash moves it into the archive from a folder or a tree the guard cannot tell, then the guard asks" | green |
+| GUARD-05 | a move that is not the archive step | `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open change, when Bash gives its archive move an option, or moves what is no dated change, then the guard asks" | green |
 
 ## The live check (T1, 2026-12-07)
 
@@ -59,12 +64,21 @@ Claude Code writes for how the call was let through:
   user-level `~/.claude/settings.json`): approved by the mode, with no prompt.
 - A hook's deny blocked the call.
 
+## The independent probe (2026-12-27)
+
+An agent that had not built this change planted calls against its guard and main's. It found the
+archive move exempt for held agents, for unknown folders, for other options and for a `.git`, and
+three file-tool writes into `.claude/` still asked in bypass mode; each is a scenario above, fixed
+at `04629a10`. Afterwards 6270 planted calls (five actors, Bash and PowerShell) differ from main's
+guard only in the archive move and an empty `mkdir`.
+
 ## Gate
 
-- `pnpm write-guard:test`: exit 0, 2026-12-26, 1948 of 1948, with `approvals` at `build`, and at
+- `pnpm write-guard:test`: exit 0, 2026-12-26, 1953 of 1953, with `approvals` at `build`, and at
   `stable` in a copy outside git, where the nine cases that need a real checkout fail at either.
 - `pnpm no-force:test`, `pnpm init-project:test` and ESLint over the changed scripts: exit 0, 2026-12-26.
-- `pnpm validate`: not run on this machine; the `validate` job of the pull request runs it.
+- `pnpm validate`: not run on this machine. CI passed it at `9704f365`, before the probe; the pull
+  request runs it again on the fix.
 
 ## Not verified
 

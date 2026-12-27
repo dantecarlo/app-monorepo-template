@@ -3,7 +3,7 @@
 > **Governs:** `scripts/agent-harness/write-guard`, `.agents/contracts/write-guard.json`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-26 at `d6e94430`
+> **Verified against the code:** 2026-12-27 at `04629a10`
 
 ## Purpose
 
@@ -26,7 +26,7 @@ names the file, the glob it matches, what that glob guards and the LAW it protec
 approval covers the file (GUARD-04); in `bypassPermissions` a file-tool write into a `.claude/`
 folder is refused instead (GUARD-12).
 
-**Evidence:** `scripts/agent-harness/write-guard/target.mjs:174-186`, `scripts/agent-harness/write-guard/reasons.mjs:56-58`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/decide.mjs:186-188`
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:174-186`, `scripts/agent-harness/write-guard/reasons.mjs:56-58`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/decide.mjs:195-197`
 
 #### Scenario: the main session writes a rule file
 
@@ -40,7 +40,7 @@ folder is refused instead (GUARD-12).
 The write guard SHALL refuse every write inside the repository by an agent whose entry in
 `.agents/agent-context.json` says `writes: false`, a rule file or not, whatever an approval lists.
 
-**Evidence:** `scripts/agent-harness/write-guard/target.mjs:164-173`, `scripts/agent-harness/write-guard/decide.mjs:162-167`
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:164-173`, `scripts/agent-harness/write-guard/decide.mjs:171-176`
 
 #### Scenario: a read-only agent writes a rule file
 
@@ -63,7 +63,7 @@ deny for a policed agent and an ask for anyone else, an engine that cannot load 
 them, and an error before its payload is read, a hook body that cannot load, into a deny for
 everyone.
 
-**Evidence:** `scripts/agent-harness/write-guard/decide.constant.mjs:46`, `scripts/agent-harness/write-guard/decide.mjs:215-224`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/hook.mjs:51-69`, `scripts/agent-harness/write-guard/claude-hook.mjs:25-45`
+**Evidence:** `scripts/agent-harness/write-guard/decide.constant.mjs:46`, `scripts/agent-harness/write-guard/decide.mjs:224-236`, `scripts/agent-harness/write-guard/hook-io.mjs:39-46`, `scripts/agent-harness/write-guard/hook.mjs:51-69`, `scripts/agent-harness/write-guard/claude-hook.mjs:25-45`
 
 #### Scenario: every cell of the decision table
 
@@ -100,7 +100,7 @@ While the policy says `build` (GUARD-13), the write guard SHALL leave unasked a 
 of a rule file that an approval of an open change of its checkout lists (GUARD-06, GUARD-07), and
 SHALL judge that file as any other path of the repository.
 
-**Evidence:** `scripts/agent-harness/write-guard/target.mjs:88-98`, `scripts/agent-harness/write-guard/target.mjs:174-195`, `scripts/agent-harness/write-guard/approvals.mjs:289-329`, `scripts/agent-harness/write-guard/policy.mjs:84-87`, `scripts/agent-harness/write-guard/approvals.mjs:317-319`
+**Evidence:** `scripts/agent-harness/write-guard/target.mjs:89-99`, `scripts/agent-harness/write-guard/target.mjs:174-195`, `scripts/agent-harness/write-guard/approvals.mjs:289-329`, `scripts/agent-harness/write-guard/policy.mjs:84-87`, `scripts/agent-harness/write-guard/approvals.mjs:317-319`
 
 #### Scenario: an exact path
 
@@ -153,11 +153,12 @@ no-force hook), every approval record, a `.git` below a checkout root, a user-le
 a folder that holds rule files, and, written by a Bash or PowerShell command, an SDD change folder
 itself (`openspec/changes/<change>`, the archive folder apart): copied, moved, poured or extracted
 into, or removed whole, since a record inside it is never seen by name. Two shell writes are not
-asked: a `git mv` or `mv` of `openspec/changes/<change>` to exactly the archive's `<change>`,
-judged by both its ends, which ends a grant and plants none; and a `mkdir`, which makes no file,
+asked: a `git mv` or `mv` of a dated change folder, `openspec/changes/<change>`, to exactly the
+archive's `<change>` or into the archive folder that is there, which ends a grant and plants none,
+when the main session or a writer runs it with no option and in a folder the guard knows; and a `mkdir`, which makes no file,
 unless it makes a `.git`, since even an empty one makes its folder a checkout root.
 
-**Evidence:** `.agents/contracts/write-guard.json:5-9`, `scripts/agent-harness/write-guard/policy.constant.mjs:29-61`, `scripts/agent-harness/write-guard/policy.mjs:100-138`, `scripts/agent-harness/write-guard/policy.mjs:192-202`, `scripts/agent-harness/write-guard/globs.mjs:221-249`, `scripts/agent-harness/write-guard/approvals.mjs:92-108`, `scripts/agent-harness/write-guard/approvals.mjs:301-321`, `scripts/agent-harness/write-guard/approvals.mjs:336-344`, `scripts/agent-harness/write-guard/writers.folders.mjs:65-77`, `scripts/agent-harness/write-guard/writers.folders.mjs:219-226`, `scripts/agent-harness/write-guard/shell.git.mjs:38-49`, `scripts/agent-harness/write-guard/writers.mjs:273-279`, `scripts/agent-harness/write-guard/target.mjs:174-178`
+**Evidence:** `.agents/contracts/write-guard.json:5-9`, `scripts/agent-harness/write-guard/policy.constant.mjs:29-61`, `scripts/agent-harness/write-guard/policy.mjs:100-138`, `scripts/agent-harness/write-guard/policy.mjs:192-202`, `scripts/agent-harness/write-guard/globs.mjs:221-249`, `scripts/agent-harness/write-guard/approvals.mjs:92-108`, `scripts/agent-harness/write-guard/approvals.mjs:301-321`, `scripts/agent-harness/write-guard/approvals.mjs:336-344`, `scripts/agent-harness/write-guard/writers.constant.mjs:25-36`, `scripts/agent-harness/write-guard/writers.folders.mjs:40-58`, `scripts/agent-harness/write-guard/writers.folders.mjs:112-136`, `scripts/agent-harness/write-guard/shell.git.mjs:121-124`, `scripts/agent-harness/write-guard/writers.mjs:274-280`, `scripts/agent-harness/write-guard/writers.mjs:285-288`, `scripts/agent-harness/write-guard/target.mjs:174-178`
 
 #### Scenario: a file of the guard
 
@@ -223,6 +224,28 @@ unless it makes a `.git`, since even an empty one makes its folder a checkout ro
 - **THEN** the guard asks, since only the move to its own name ends a grant and plants none; a copy
   into the archive plants nothing that grants, so it says nothing, as before
 - **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open change, when Bash moves it into the archive under another name, then the guard asks"
+
+#### Scenario: the archive move of a held agent
+
+- **GIVEN** an open change, and the read-only `validator` or the surface agent `e2e-author`
+- **WHEN** Bash moves the change into the archive with `mv` or `git mv`, alone or before another command
+- **THEN** the guard refuses, as it refuses their other writes
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given a read-only or a surface agent, when it moves an open change into the archive, then the guard refuses"
+
+#### Scenario: an archive move from a folder the guard cannot tell
+
+- **GIVEN** an open change
+- **WHEN** Bash moves it after a `cd` into a variable, or `git` is given a tree or a folder of its own
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open change, when Bash moves it into the archive from a folder or a tree the guard cannot tell, then the guard asks"
+
+#### Scenario: a move that is not the archive step
+
+- **GIVEN** an open change
+- **WHEN** Bash gives the move an option (`-T`, `--exchange`), or moves a `.git`, a record or a folder
+  with no date beside the changes
+- **THEN** the guard asks
+- **Test:** `scripts/agent-harness/write-guard/decide.approvals.test.mjs` › "Given an open change, when Bash gives its archive move an option, or moves what is no dated change, then the guard asks"
 
 #### Scenario: an empty folder made
 
@@ -470,12 +493,13 @@ grants, and SHALL print why it grants nothing and exit 1 otherwise; while the po
 
 When the payload's `permission_mode` is `bypassPermissions`, the write guard SHALL refuse, instead
 of asking, an Edit, Write or NotebookEdit it would ask about whose target sits in a `.claude/`
-folder: a path that, inside the checkout that holds it, starts with `.claude/`, or a path under the
-user-level `~/.claude/`. The reason SHALL keep the ask's reason and name the route that reaches
+folder at any depth of its path, a checkout's or the user-level `~/.claude/`; the files of a
+checkout Claude Code keeps under .claude/worktrees/ are read without that part of the path. A call
+into such a folder that the guard cannot judge SHALL be refused too. The reason SHALL keep the ask's reason and name the route that reaches
 the owner: the same write through a Bash command, whose ask prompts in this mode, or a session
 outside bypass mode. Every other ask SHALL stay an ask, in every mode.
 
-**Evidence:** `scripts/agent-harness/write-guard/decide.mjs:73-76`, `scripts/agent-harness/write-guard/decide.mjs:186-188`, `scripts/agent-harness/write-guard/decide.constant.mjs:58-61`, `scripts/agent-harness/write-guard/target.mjs:109-114`, `scripts/agent-harness/write-guard/reasons.mjs:183-188`
+**Evidence:** `scripts/agent-harness/write-guard/decide.mjs:72-85`, `scripts/agent-harness/write-guard/decide.mjs:195-197`, `scripts/agent-harness/write-guard/decide.mjs:225-236`, `scripts/agent-harness/write-guard/decide.constant.mjs:58-61`, `scripts/agent-harness/write-guard/target.constant.mjs:20-25`, `scripts/agent-harness/write-guard/target.mjs:108-114`, `scripts/agent-harness/write-guard/reasons.mjs:183-188`
 
 #### Scenario: a rule file in a .claude folder
 
@@ -504,6 +528,21 @@ outside bypass mode. Every other ask SHALL stay an ask, in every mode.
 - **WHEN** the main session edits that worktree's `AGENTS.md`
 - **THEN** the guard asks
 - **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the main session edits a rule file of a worktree under .claude/worktrees, then the guard asks"
+
+#### Scenario: a checkout or a folder inside another
+
+- **GIVEN** `permission_mode` `bypassPermissions`, a `.git` inside a skill's folder, or a `.claude`
+  folder below an app
+- **WHEN** the main session edits a rule file there
+- **THEN** the guard refuses
+- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when a checkout sits inside a .claude folder, or the folder below another, then the guard still refuses"
+
+#### Scenario: a call the guard cannot judge
+
+- **GIVEN** `permission_mode` `bypassPermissions`, and a path the guard cannot read or a malformed policy
+- **WHEN** the main session edits a file of a `.claude` folder
+- **THEN** the guard refuses, and it still asks about a file outside one
+- **Test:** `scripts/agent-harness/write-guard/decide.mode.test.mjs` › "Given bypass mode, when the guard cannot judge a file tool call into .claude, then it refuses, and asks about any other"
 
 #### Scenario: any other mode
 
