@@ -1085,12 +1085,15 @@ argument, and the `test` skill asserts the instant (decided by the template's ma
 
 - **GIVEN** the repository's nine scaffolding skills
 - **WHEN** the golden test fills and lints every TypeScript fence with the literal rules on
-- **THEN** no fence has a finding of the family
+- **THEN** no fence has a finding of the family, and every catalog key a fence names hangs from
+  the owner path of the fence's block or a shared root, as the keys gate judges it
 - **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "every scaffolding skill fence passes the literal rules"
+- **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "every scaffolding skill fence names its catalog keys under their owner"
 
 #### Scenario: a skill that writes keys outside their owner
 
-- **GIVEN** a planted skill whose catalog fence adds `items.title` for a screen `Items`
+- **GIVEN** a planted screen fence of `Items` that names the key `items.title`; no skill writes a
+  catalog fence, so the keys a fence names are the keys it adds
 - **WHEN** the golden test runs on it
 - **THEN** it fails, naming `screens.Items.title`
 - **Test:** `eslint-local-rules/scaffolds.cases.mjs` › "a scaffolding fence that writes a key outside its owner fails the golden test"

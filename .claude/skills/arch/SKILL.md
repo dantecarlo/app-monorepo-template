@@ -589,8 +589,14 @@ UI copy goes through `@app/i18n`. Never hardcode user-facing strings as
 inline literals. Define keys in the translation catalog; read them through
 the app's translator, `useAppTranslator()` of
 `@/lib/i18n/useAppTranslator.hook` (`getAppTranslator()` in a web server
-component), with full keys and one object: `t({ key: 'items.dashboard.title' })`. It is the same
+component), with full keys and one object: `t({ key: 'screens.ItemsDashboard.title' })`. It is the same
 `IAppTranslator` in both apps; never import next-intl or react-i18next.
+
+A key hangs from the block that owns its text: its layer, its block, and the child block
+that holds it (`ui.<Block>.<name>`, `screens.<Screen>.components.<Component>.<name>`); text two
+or more blocks share goes under `helper`, and the product's name under `brand`.
+`pnpm verify:i18n-keys` names the path a misplaced key moves to, and `pnpm i18n:move-key` moves
+it in every catalog and at every reader.
 
 ---
 

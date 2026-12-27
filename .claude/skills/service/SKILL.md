@@ -95,7 +95,7 @@ export const {DOMAIN}_API_URL = 'http://localhost:3000/api/{domain}'
 // The AppError a failed read becomes, and its catalog message.
 export const {DOMAIN}_FETCH_ERROR = {
   code: '{DOMAIN}_FETCH_FAILED',
-  messageKey: '{featureName}.error.fetch'
+  messageKey: 'services.{Domain}.error.fetch'
 } as const satisfies RunQueryErrorDescriptorType
 
 // The data of a failed request's answer.
@@ -123,7 +123,8 @@ export const {domain}QueryKeys = {
 }
 ```
 
-The `messageKey` must exist in every i18n catalog (a failure reaches the user as that
+The `messageKey` hangs from the service, `services.{Domain}.<name>`, and must exist in every
+i18n catalog (a failure reaches the user as that
 message, `docs/code-standards.md` § 19).
 
 A domain owns its keys here, never in a central registry. Add the domain's segment as a member
@@ -378,7 +379,7 @@ export const useCreate{Domain} = () => {
       create{Domain}(payload),
     // A failure's toast is its AppError's messageKey (code-standards § 19), and
     // every user-facing string is a catalog message, never a literal (§ 15).
-    successMessage: t({ key: '{featureName}.created' })
+    successMessage: t({ key: 'screens.{Screen}.created' })
   })
 }
 ```

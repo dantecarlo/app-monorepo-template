@@ -142,7 +142,7 @@ const matchesOf = ({ pattern, text }) => [...text.matchAll(pattern)].map(([, val
 
 // The keys a source text names whole, the template heads that prefix keys,
 // and the member chains read off an imported catalog.
-const usesOf = ({ text }) => ({
+export const usesOf = ({ text }) => ({
   heads: matchesOf({ pattern: KEY_TEMPLATE_HEAD, text }),
   keys: [
     ...matchesOf({ pattern: KEY_TEXT, text }),

@@ -140,7 +140,7 @@ import type { I{Domain}ListKeyParams } from '@/services/{Domain}/{domain}.type'
 
 export const {DOMAIN}_FETCH_ERROR = {
   code: '{DOMAIN}_FETCH_FAILED',
-  messageKey: '{featureName}.error.fetch'
+  messageKey: 'services.{Domain}.error.fetch'
 } as const satisfies RunQueryErrorDescriptorType
 
 export const {DOMAIN}_MUTATION_KEYS = {
@@ -308,7 +308,7 @@ export const use{Name} = ({ contextId }: IUse{Name}) => {
       create{Domain}(payload),
     // A failure's toast is its AppError's messageKey (code-standards § 19), and
     // every user-facing string is a catalog message, never a literal (§ 15).
-    successMessage: t({ key: '{featureName}.created' })
+    successMessage: t({ key: 'screens.{Name}.created' })
   })
 
   const onRetry = () => {
@@ -390,7 +390,7 @@ export const {Name}Row = ({ item, onPress }: I{Name}Row) => {
       <span className={{NAME}_ROW.TITLE}>{item.id}</span>
       <span className={{NAME}_ROW.META}>
         {t({
-          key: '{featureName}.createdOn',
+          key: 'screens.{Name}.components.{Name}Row.createdOn',
           params: { created: item.createdAt.getTime() }
         })}
       </span>
@@ -400,8 +400,15 @@ export const {Name}Row = ({ item, onPress }: I{Name}Row) => {
 ```
 
 The adapter returns the date as data, never a sentence: the view words it through the catalog,
-whose `{featureName}.createdOn` message formats it in the reader's language with an ICU date
+whose `screens.{Name}.components.{Name}Row.createdOn` message formats it in the reader's
+language with an ICU date
 argument, `"Created {created, date, medium}"`, in every locale.
+
+Each key hangs from the block that words it, as `pnpm verify:i18n-keys` checks:
+`screens.{Name}.<name>` for the screen and its hooks,
+`screens.{Name}.components.{Name}Row.<name>` for its row,
+`services.{Domain}.<name>` for the service's errors, and `helper.<name>` for text every screen
+shares, such as the back label.
 
 ---
 
@@ -435,8 +442,8 @@ export const {Name}Screen = ({ contextId }: I{Name}ScreenProps) => {
   return (
     <ScreenTemplate.Root>
       <ScreenTemplate.Header
-        backLabel={t({ key: 'common.back' })}
-        title={t({ key: '{featureName}.title' })}
+        backLabel={t({ key: 'helper.back' })}
+        title={t({ key: 'screens.{Name}.title' })}
       />
       <ScreenTemplate.List
         items={items}

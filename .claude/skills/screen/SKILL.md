@@ -276,20 +276,24 @@ export const {Name}Screen = ({ contextId }: I{Name}ScreenProps) => {
   return (
     <ScreenTemplate.Root>
       <ScreenTemplate.Header
-        backLabel={t({ key: 'common.back' })}
-        title={t({ key: '{name}.title' })}
+        backLabel={t({ key: 'helper.back' })}
+        title={t({ key: 'screens.{Name}.title' })}
       />
       <ScreenTemplate.Content>
         <{Component}
           items={items}
           state={state}
-          title={t({ key: '{name}.listTitle' })}
+          title={t({ key: 'screens.{Name}.listTitle' })}
         />
       </ScreenTemplate.Content>
     </ScreenTemplate.Root>
   )
 }
 ```
+
+Its keys hang from the screen, `screens.{Name}.<name>`, and a block of its own `components/`
+words its text under `screens.{Name}.components.{Component}.<name>`; text every screen shares,
+such as the back label, sits under `helper` (`pnpm verify:i18n-keys` checks both).
 
 The block in the screen's own `components/` keeps its frame and hands its `state` to
 `AsyncBoundary`, which renders the project's `LoadingSkeleton`, `EmptyState` or `ErrorState`,
