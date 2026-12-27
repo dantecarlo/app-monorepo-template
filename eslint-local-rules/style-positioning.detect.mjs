@@ -43,7 +43,6 @@ import {
   SOURCE_PARENTS,
   STYLE_NAME_RE,
   STYLE_SLOT,
-  TEST_PATH_RE,
   TYPE_KEYS,
   TYPE_NODES,
   TYPE_WRAPPERS,
@@ -83,7 +82,7 @@ const fileKindOf = ({ path }) => {
 // `{ kind }` when the token-values check applies to the file, else null.
 export const tokenValuesScope = ({ filename }) => {
   const path = toAppSourcePath({ filename })
-  if (!path || TEST_PATH_RE.test(path)) return null
+  if (!path || isTestFile({ path })) return null
   const kind = fileKindOf({ path })
   return kind ? { kind, path } : null
 }

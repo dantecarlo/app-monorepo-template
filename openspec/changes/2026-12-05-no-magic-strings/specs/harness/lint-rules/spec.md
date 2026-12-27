@@ -8,7 +8,8 @@
 
 The rule `local/constant-placement` SHALL report a module-scope `const` that the constant
 classifier calls a constant when it is declared in a production file that is not a constant file.
-Constant files are `*.constant.ts`, `*.constant.mjs` and `*.style.ts` (the owner's decision 2). Its
+Constant files are what `CONSTANT_FILE` names: a `*.constant.*` or `*.style.*` file of any
+JavaScript or TypeScript extension, and a declaration file (the owner's decision 2). Its
 message SHALL name the file to move it to: `<name>.constant.ts`, or `<name>.constant.mjs` for a
 script, beside its owner (decision 7).
 

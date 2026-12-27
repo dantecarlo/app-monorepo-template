@@ -207,8 +207,9 @@ recommendation of open question Q7.
 
 ### Requirement: LIT-04 — A value inside a constant file passes
 
-`local/no-magic-value` SHALL NOT report a string or a number in a file named `*.constant.ts`,
-`*.constant.tsx`, `*.constant.mts` or `*.constant.mjs`. A raw colour there stays refused by
+`local/no-magic-value` SHALL NOT report a string or a number in a constant file, as
+harness/lint-rules LINT-06 names one (`CONSTANT_FILE`: a `*.constant.*` or `*.style.*` file of any
+JavaScript or TypeScript extension, and a declaration file). A raw colour there stays refused by
 LIT-13, and copy in a file of the contract's `ui` layer by LIT-14.
 
 **Evidence:** written at apply time, when the code exists.
@@ -294,7 +295,7 @@ from anywhere else, and the value of any other property of that object.
 ### Requirement: LIT-08 — A test is not judged
 
 No rule of the family SHALL apply to a test file, as harness/lint-rules LINT-06's `TEST_FILE`
-names one, the one definition every local rule reads: a file named `*.test.*`, `*.spec.*` or
+names one, the one definition every rule of the family reads: a file named `*.test.*`, `*.spec.*` or
 `*.cases.mjs`, or a file under `__tests__/`, `__mocks__/`, `__fixtures__/` or `src/test/`.
 
 **Evidence:** written at apply time, when the code exists.
@@ -306,6 +307,14 @@ names one, the one definition every local rule reads: a file named `*.test.*`, `
 - **WHEN** the repository's config lints it
 - **THEN** no rule of the family reports anything
 - **Test:** `eslint-local-rules/eslint-config.cases.mjs` › "a test file is not judged by the literal rules"
+
+#### Scenario: a fixture
+
+- **GIVEN** a view and a style file under a block's `__fixtures__/`, and a test under its
+  `__tests__/`
+- **WHEN** `local/style-token-values` asks whether it judges them
+- **THEN** it judges none, as `TEST_FILE` names all three tests
+- **Test:** `eslint-local-rules/index.test.mjs` › "token-values judges no fixture, as no rule of the literal family does"
 
 ### Requirement: LIT-09 — A literal the language or the framework reads statically passes
 
@@ -1258,7 +1267,7 @@ hold every repository path the family reads, and nothing else:
 | `tokenSource`    | the folder whose literals are the design tokens                   | `packages/tokens/src`                       |
 | `translatorSeam` | the import prefix of the module that hands out the translator     | `@/lib/i18n/`                               |
 | `translatorHook` | the name of the function a view calls for its translator, which messages name | `useAppTranslator`              |
-| `catalogs`       | the folder of the translation catalogs, the default language's first | `packages/i18n/src/locales`              |
+| `catalogs`       | the folder of the translation catalogs, each a `.json` file read by name order | `packages/i18n/src/locales`        |
 | `sharedKeyRoots` | the catalog roots no block owns, each with what it holds          | `helper`, `brand`                           |
 | `copyLayer`      | the layer id whose `.ts` files are judged for copy defaults       | `ui`                                        |
 

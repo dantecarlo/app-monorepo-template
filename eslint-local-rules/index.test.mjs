@@ -875,6 +875,19 @@ describe('style pillar scope', () => {
     )
   })
 
+  // harness/literals LIT-08: a test is what TEST_FILE names, its fixtures
+  // included, the one definition the literal family reads.
+  test('token-values judges no fixture, as no rule of the literal family does', () => {
+    assert.deepEqual(
+      [
+        'apps/web/src/components/ui/Button/__fixtures__/Button.fixture.tsx',
+        'apps/web/src/components/ui/Button/__fixtures__/Button.style.ts',
+        'apps/web/src/components/ui/Button/__tests__/Button.component.test.tsx'
+      ].map((filename) => tokenValuesScope({ filename })),
+      [null, null, null]
+    )
+  })
+
   test('the style pillar and the UI kit boundary judge every app under apps/', () => {
     const screenStyle = 'apps/admin/src/screens/Home/Home.style.ts'
     const uiStyle = 'apps/admin/src/components/ui/Button/Button.style.ts'
