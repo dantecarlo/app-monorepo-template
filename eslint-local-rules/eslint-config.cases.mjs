@@ -14,8 +14,8 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
@@ -502,7 +502,50 @@ const FAMILY = ['local/no-magic-value', 'local/no-ui-literal', 'local/style-toke
 const familyFindings = ({ findings }) =>
   findings.filter((item) => FAMILY.some((rule) => item.endsWith(rule)))
 
+// The findings of one file, by place, rule and message.
+const placedFindings = ({ messages }) =>
+  messages
+    .map(({ column, line, messageId, ruleId }) => `${line}:${column} ${ruleId} ${messageId}`)
+    .sort()
+
+// Every file of the fixture app, by its fixture path.
+const fixtureAppFiles = () =>
+  readdirSync(join(FIXTURE_ROOT, inFixture({ path: '' })), {
+    recursive: true,
+    withFileTypes: true
+  })
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      relative(FIXTURE_ROOT, join(entry.parentPath, entry.name)).replaceAll('\\', '/')
+    )
+
 const registerLiteralFamilyCases = () => {
+  // harness/literals LIT-26: LINT-12's one-file command reports for a file
+  // what the run over its app reports for it, the literal family included.
+  // A fixture file on disk sits under __fixtures__/, which the family leaves
+  // to its tests, so the file is planted at its path in the fixture app.
+  test('a file linted alone reports what the whole run reports for it', async () => {
+    const file = inFixture({ path: 'components/Tally/Tally.component.tsx' })
+    const text = [
+      'export const Tally = ({ count }: { count: number }) => (',
+      '  <output>{Math.min(count, 99)}</output>',
+      ')'
+    ].join('\n')
+    const [alone] = await new ESLint({
+      cwd: REPO_ROOT,
+      overrideConfig: createConfig({ workspaceRoot: FIXTURE_ROOT }),
+      overrideConfigFile: true
+    }).lintText(text, { filePath: join(REPO_ROOT, file) })
+    const whole = (
+      await lintFixtureMessages({ paths: [...fixtureAppFiles(), file], texts: { [file]: text } })
+    ).find(({ path }) => path === file)
+    assert.ok(
+      placedFindings(alone).some((found) => found.includes('local/no-magic-value')),
+      placedFindings(alone).join('\n')
+    )
+    assert.deepEqual(placedFindings(whole), placedFindings(alone))
+  })
+
   test('a new app and a new package inherit the literal rules', async () => {
     const app = 'apps/fixture/src/components/Inbox/Inbox.component.tsx'
     const pkg = 'packages/fixture-react/src/components/Swatch.component.tsx'
