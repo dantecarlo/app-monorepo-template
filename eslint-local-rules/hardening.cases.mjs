@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
 
-import { Linter } from 'eslint'
+import { ESLint, Linter } from 'eslint'
 import tseslint from 'typescript-eslint'
 
 import { CONSTANT_CASE_CASES } from './constant-rules.cases.mjs'
@@ -18,12 +18,15 @@ import {
   ANCHOR_DROPPED,
   ARCH_SKILL_FILE,
   CODE_SPAN,
+  ERROR_SEVERITY,
   FENCE,
   FIX_FIRST,
   HARDENING_LOCAL_RULES,
   HEADING,
   LITERAL_RECIPE_RULES,
+  LITERAL_RECIPES_FILE,
   OTHER_RECIPES,
+  PARSE_ERROR,
   PLACEMENT_SAMPLES,
   RECIPE_HEAD,
   RIGHT_MARK,
@@ -213,62 +216,98 @@ const reportedIn = ({ body, name, path, rule }) =>
     ({ messageId }) => messageId
   )
 
-// harness/literals LIT-25: every kind a literal rule reports has, in the
-// section its URL names, a wrong fence it reports with that kind alone and a
-// correct fence it does not report.
-const literalRecipeProblems = ({ rules, skill, standards }) => {
-  const sections = sectionsOf({ text: standards })
-  return Object.entries(rules).flatMap(([name, rule]) => {
-    const [file, anchor] = String(rule.meta.docs.url).split('#')
-    const section = file === STANDARDS_FILE ? sections.get(anchor) : undefined
-    if (section === undefined) {
-      return [`local/${name} has no section at ${rule.meta.docs.url}`]
-    }
-    const recipes = [...section.matchAll(FENCE)].flatMap(({ groups }) => {
-      const head = RECIPE_HEAD.exec(groups.body)
-      return head ? [{ ...head.groups, body: groups.body }] : []
-    })
-    const of = ({ kind, mark }) =>
-      recipes.filter((recipe) => recipe.kind === kind && recipe.mark === mark)
-    const kinds = Object.keys(rule.meta.messages).filter((id) =>
-      literalKinds.has(id)
-    )
-    return [
-      ...kinds.flatMap((kind) => {
-        const wrong = of({ kind, mark: WRONG_MARK })
-        const right = of({ kind, mark: RIGHT_MARK })
-        return [
-          ...(wrong.length > 0 ? [] : [`${anchor} has no wrong recipe for ${kind}`]),
-          ...(right.length > 0 ? [] : [`${anchor} has no correct recipe for ${kind}`]),
-          ...wrong.flatMap((recipe) => {
-            const ids = reportedIn({ ...recipe, name, rule })
-            return ids.length > 0 && ids.every((id) => id === kind)
-              ? []
-              : [`the wrong recipe for ${kind} is reported as [${ids.join(', ')}]`]
-          }),
-          ...right.flatMap((recipe) => {
-            const ids = reportedIn({ ...recipe, name, rule })
-            return ids.length === 0
-              ? []
-              : [`the correct recipe for ${kind} is reported as [${ids.join(', ')}]`]
-          })
-        ]
-      }),
-      ...(skill.includes(`${STANDARDS_FILE}#${anchor}`)
-        ? []
-        : [`${ARCH_SKILL_FILE} does not point to #${anchor}`])
-    ]
+// The repository's whole lint config, built once: a correct recipe passes it
+// at the path it names, every rule's errors counted.
+const repositoryLinter = { current: null }
+
+const configErrorsIn = async ({ body, path }) => {
+  repositoryLinter.current ??= new ESLint({ cwd: ROOT })
+  const [result] = await repositoryLinter.current.lintText(body, {
+    filePath: join(ROOT, path)
   })
+  return result.messages
+    .filter(({ severity }) => severity === ERROR_SEVERITY)
+    .map(({ ruleId }) => ruleId ?? PARSE_ERROR)
 }
 
-// A section of the standards with one wrong recipe that names a constant.
-const plantedLiteralStandards = [
-  '## 7. No Magic Numbers or Strings',
+// The problems of one kind's recipes: each is there, the rule reports the
+// wrong one with that kind alone, and the whole config refuses nothing in
+// the correct one.
+const kindProblems = async ({ anchor, kind, name, recipes, rule }) => {
+  const of = ({ mark }) =>
+    recipes.filter((recipe) => recipe.kind === kind && recipe.mark === mark)
+  const wrong = of({ mark: WRONG_MARK })
+  const right = of({ mark: RIGHT_MARK })
+  const refused = await Promise.all(right.map(configErrorsIn))
+  return [
+    ...(wrong.length > 0 ? [] : [`${anchor} has no wrong recipe for ${kind}`]),
+    ...(right.length > 0 ? [] : [`${anchor} has no correct recipe for ${kind}`]),
+    ...wrong.flatMap((recipe) => {
+      const ids = reportedIn({ ...recipe, name, rule })
+      return ids.length > 0 && ids.every((id) => id === kind)
+        ? []
+        : [`the wrong recipe for ${kind} is reported as [${ids.join(', ')}]`]
+    }),
+    ...refused
+      .filter((ruleIds) => ruleIds.length > 0)
+      .map((ruleIds) => `the correct recipe for ${kind} is refused by [${ruleIds.join(', ')}]`)
+  ]
+}
+
+// harness/literals LIT-25: every kind a literal rule reports has, in the
+// section of the doc its URL names, a wrong fence it reports with that kind
+// alone and a correct fence the repository's whole config passes; the arch
+// skill points to the section. `docs` holds the text of each doc by path.
+const literalRecipeProblems = async ({ docs, rules, skill }) =>
+  (
+    await Promise.all(
+      Object.entries(rules).map(async ([name, rule]) => {
+        const [file, anchor] = String(rule.meta.docs.url).split('#')
+        const section =
+          docs[file] === undefined
+            ? undefined
+            : sectionsOf({ text: docs[file] }).get(anchor)
+        if (section === undefined) {
+          return [`local/${name} has no section at ${rule.meta.docs.url}`]
+        }
+        const recipes = [...section.matchAll(FENCE)].flatMap(({ groups }) => {
+          const head = RECIPE_HEAD.exec(groups.body)
+          return head ? [{ ...head.groups, body: groups.body }] : []
+        })
+        const kinds = Object.keys(rule.meta.messages).filter((id) =>
+          literalKinds.has(id)
+        )
+        const problems = await Promise.all(
+          kinds.map((kind) => kindProblems({ anchor, kind, name, recipes, rule }))
+        )
+        return [
+          ...problems.flat(),
+          ...(skill.includes(`${file}#${anchor}`)
+            ? []
+            : [`${ARCH_SKILL_FILE} does not point to ${file}#${anchor}`])
+        ]
+      })
+    )
+  ).flat()
+
+// A recipes doc with a wrong recipe that names a constant, and a correct one
+// the rule passes and another rule of the config refuses.
+const plantedLiteralRecipes = [
+  '## no-magic-value',
   '',
   '```ts',
   '// apps/web/src/helpers/sample.helper.ts',
   `// ${WRONG_MARK}: route-path`,
   'export const toItems = ({ router }) => router.push(ROUTE.ITEMS)',
+  '```',
+  '',
+  '```ts',
+  '// apps/web/src/helpers/sample.helper.ts',
+  `// ${RIGHT_MARK}: number`,
+  'export const pageEnd = ({ page }) => {',
+  '  let end = page',
+  '  return end',
+  '}',
   '```',
   ''
 ].join('\n')
@@ -385,37 +424,55 @@ export const registerHardeningCases = () => {
       )
     })
 
-    test('every literal rule has its recipe, and the arch skill points to it', () => {
+    test('every literal rule has its recipe, and the arch skill points to it', async () => {
       assert.deepEqual(
-        literalRecipeProblems({
+        await literalRecipeProblems({
+          docs: {
+            [LITERAL_RECIPES_FILE]: readText({ path: LITERAL_RECIPES_FILE })
+          },
           rules: literalRules,
-          skill: readText({ path: ARCH_SKILL_FILE }),
-          standards: readText({ path: STANDARDS_FILE })
+          skill: readText({ path: ARCH_SKILL_FILE })
         }),
         []
       )
     })
 
-    test('a wrong recipe the literal rules do not report with its kind fails', () => {
-      const problems = literalRecipeProblems({
+    test('a wrong recipe the literal rules do not report with its kind fails', async () => {
+      const problems = await literalRecipeProblems({
+        docs: { [LITERAL_RECIPES_FILE]: plantedLiteralRecipes },
         rules: literalRules,
-        skill: '',
-        standards: plantedLiteralStandards
+        skill: ''
       })
       assert.ok(problems.includes('the wrong recipe for route-path is reported as []'))
     })
 
-    test('a refused literal kind with no recipe fails', () => {
-      const problems = literalRecipeProblems({
+    test('a correct recipe another rule of the config refuses fails', async () => {
+      const problems = await literalRecipeProblems({
+        docs: { [LITERAL_RECIPES_FILE]: plantedLiteralRecipes },
         rules: literalRules,
-        skill: '',
-        standards: plantedLiteralStandards
+        skill: ''
       })
       assert.ok(
-        problems.includes('7-no-magic-numbers-or-strings has no wrong recipe for storage-key')
+        problems.some(
+          (problem) =>
+            problem.startsWith('the correct recipe for number is refused by [') &&
+            problem.includes('local/no-let')
+        ),
+        problems.join('\n')
       )
+    })
+
+    test('a refused literal kind with no recipe fails', async () => {
+      const problems = await literalRecipeProblems({
+        docs: { [LITERAL_RECIPES_FILE]: plantedLiteralRecipes },
+        rules: literalRules,
+        skill: ''
+      })
+      assert.ok(problems.includes('no-magic-value has no wrong recipe for storage-key'))
       assert.ok(
-        problems.includes(`${ARCH_SKILL_FILE} does not point to #7-no-magic-numbers-or-strings`)
+        problems.includes(
+          `${ARCH_SKILL_FILE} does not point to ${LITERAL_RECIPES_FILE}#no-magic-value`
+        )
       )
     })
   })

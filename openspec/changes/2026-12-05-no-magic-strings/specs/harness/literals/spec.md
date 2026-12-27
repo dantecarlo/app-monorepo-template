@@ -998,36 +998,49 @@ write them under the block's owner path, which the same test checks with the key
 
 ### Requirement: LIT-25 — Every kind has a recipe the rules prove
 
-Every rule of the family SHALL carry a `meta.docs.url` to its section of `docs/code-standards.md`
-(§7, or §15.1 for the keys gate's kinds), and that section SHALL hold, for every refused kind the
-rule reports, a `❌ wrong` fence and a `✅ correct` fence. The recipe test that harness/lint-rules
-built (LINT-12, `eslint-local-rules/hardening.cases.mjs`) SHALL hold the family's rules to that,
-with one check more than it makes today: each `❌ wrong` fence is reported with the kind it names,
-and each `✅ correct` fence has no report. The `arch` skill SHALL point to each section, as LINT-12
-asks of every rule.
+Every rule of the family SHALL carry a `meta.docs.url` to its section of
+`docs/literal-recipes.md`, the family's doc of recipes, one section per rule and the keys gate's
+kinds in a section of their own. The doc is read when a report sends an agent there, says so in
+its first lines, and is not a doc to read before writing code; `docs/code-standards.md` keeps each
+rule, in §7 and §15.1, with its first wrong and right pair and one link to the doc (the owner's
+decision of 2026-12-26). Each section SHALL hold, for every refused kind its rule reports, a
+`❌ wrong` fence and a `✅ correct` fence, the first line of each naming the file it is linted as
+and the second its recipe and kind. The recipe test that harness/lint-rules built (LINT-12,
+`eslint-local-rules/hardening.cases.mjs`) SHALL hold the family's rules to that, with two checks
+more than it makes for the hardening rules: each `❌ wrong` fence is reported with the kind it
+names alone, and each `✅ correct` fence draws no error from any rule of the repository's whole
+config at the path it names. The `arch` skill SHALL point to each section, as LINT-12 asks of
+every rule. LINT-12 and the hardening rules' recipes in `docs/code-standards.md` are unchanged.
 
 **Evidence:** written at apply time, when the code exists.
 
 #### Scenario: a recipe that does not fail
 
-- **GIVEN** a planted §7 whose `❌ wrong` fence for `route-path` holds `ROUTE.ITEMS`
+- **GIVEN** a planted recipes doc whose `❌ wrong` fence for `route-path` holds `ROUTE.ITEMS`
 - **WHEN** the recipe test runs on it
 - **THEN** it fails: the wrong fence is not reported with its kind
 - **Test:** `eslint-local-rules/hardening.cases.mjs` › "a wrong recipe the literal rules do not report with its kind fails"
 
+#### Scenario: a correct recipe another rule refuses
+
+- **GIVEN** a planted recipes doc whose `✅ correct` fence for `number` holds a `let`
+- **WHEN** the recipe test lints it with the repository's whole config
+- **THEN** it fails, naming `local/no-let`
+- **Test:** `eslint-local-rules/hardening.cases.mjs` › "a correct recipe another rule of the config refuses fails"
+
 #### Scenario: a kind with no recipe
 
-- **GIVEN** a planted §7 with no fence for `storage-key`
+- **GIVEN** a planted recipes doc with no fence for `storage-key`
 - **WHEN** the recipe test runs on it
 - **THEN** it fails and names the kind
 - **Test:** `eslint-local-rules/hardening.cases.mjs` › "a refused literal kind with no recipe fails"
 
 #### Scenario: the recipes of the family
 
-- **GIVEN** the rules of the family, `docs/code-standards.md` and the `arch` skill
+- **GIVEN** the rules of the family, `docs/literal-recipes.md` and the `arch` skill
 - **WHEN** the recipe test reads each rule's URL, its section and the skill
-- **THEN** every kind has both fences, each wrong fence is reported with its kind, and the skill
-  links every section
+- **THEN** every kind has both fences, each wrong fence is reported with its kind alone, each
+  correct fence passes the whole config, and the skill links every section
 - **Test:** `eslint-local-rules/hardening.cases.mjs` › "every literal rule has its recipe, and the arch skill points to it"
 
 ### Requirement: LIT-26 — One file can be checked alone

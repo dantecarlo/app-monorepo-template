@@ -306,11 +306,13 @@ wrong and right for each kind of finding.
 ## 9b. Recipes of the Literal Family
 
 These rules report at `error` in the source under `src/` of every app and package, tests aside.
-Each report names the file its literal goes to; the recipe shows every kind wrong and right.
+Each report names the file its literal goes to; the rule is §7 of the code standards, and the
+recipes, every kind wrong and right, are in `docs/literal-recipes.md`, read when a report sends
+you there.
 
 | Write                                                                | Rule                                      | Recipe |
 | -------------------------------------------------------------------- | ----------------------------------------- | ------ |
-| A string or a number read by name from its constant file, never written in place | `local/no-magic-value` | [§7](../../../docs/code-standards.md#7-no-magic-numbers-or-strings) |
+| A string or a number read by name from its constant file, never written in place | `local/no-magic-value` | [no-magic-value](../../../docs/literal-recipes.md#no-magic-value) |
 
 Check one file before the full gate: `pnpm exec eslint <path>` from the
 repository root, and `pnpm verify:no-force --path <path>` for a script, a

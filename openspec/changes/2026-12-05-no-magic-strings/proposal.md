@@ -226,6 +226,16 @@ A third literal raised at apply, the Turnstile route's `'Cache-Control': 'no-sto
 check 46 of `verify:security` follows a constant since dantecarlo/app-monorepo-template#123, and
 the header moved to the route's constant file.
 
+The owner decided the next one on 2026-12-26 at 23:03 (translated from Spanish), relayed by the
+template's main session: "Yes to everything pending".
+
+- **C6 — Where the recipes live.** T24 put a wrong and a correct fence for each of 32 kinds into
+  `docs/code-standards.md` §7, 546 lines that every agent reads before writing code, and T29, T34
+  and T39 would add more. *Decided:* the family's recipes move to `docs/literal-recipes.md`, one
+  section per rule, read when a report sends an agent there; §7 and §15.1 keep the rule, its first
+  wrong and right pair and one link; each rule's `meta.docs.url` and the `arch` skill point to the
+  rule's section (LIT-25). LINT-12 and the hardening rules' recipes stay where they are.
+
 ## Reconciled contradictions
 
 - **LIT-23 — Where a JSX prop's constant is searched.** Reconciled on 2026-12-22 by the

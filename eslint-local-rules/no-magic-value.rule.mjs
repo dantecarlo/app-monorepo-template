@@ -145,7 +145,7 @@ export const noMagicValue = {
     docs: {
       description:
         'A string or a number lives where its kind belongs, never written in place (harness/literals LIT-01).',
-      url: 'docs/code-standards.md#7-no-magic-numbers-or-strings'
+      url: 'docs/literal-recipes.md#no-magic-value'
     },
     hasSuggestions: true,
     messages: KIND_FIXES,

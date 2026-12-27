@@ -66,9 +66,17 @@ export const FENCE = /^```[a-z]+\r?\n(?<body>[\s\S]*?)^```/gmu
 export const RECIPE_HEAD =
   /^\/\/ (?<path>\S+)\r?\n\/\/ (?<mark>❌ wrong|✅ correct): (?<kind>[a-z0-9-]+)\r?\n/u
 
-// The rules of the literal family whose recipes the standards hold; T29 and
-// T34 of the change add the other two.
+// The rules of the literal family whose recipes the literal recipes doc
+// holds; T29 and T34 of the change add the other two.
 export const LITERAL_RECIPE_RULES = ['no-magic-value']
+
+// The doc that holds them (the owner's decision of 2026-12-26), where each
+// rule's URL points.
+export const LITERAL_RECIPES_FILE = 'docs/literal-recipes.md'
+
+// The severity of an error, and what a report with no rule is: a parse error.
+export const ERROR_SEVERITY = 2
+export const PARSE_ERROR = 'parse'
 
 export const HEADING = /^#{2,3} (?<title>.+?)\r?$/gmu
 

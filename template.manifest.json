@@ -76,6 +76,7 @@
     "docs/code-standards.md",
     "docs/decisions/**",
     "docs/harness.md",
+    "docs/literal-recipes.md",
     "docs/manifest.md",
     "docs/maps/**",
     "docs/mcp.md",
