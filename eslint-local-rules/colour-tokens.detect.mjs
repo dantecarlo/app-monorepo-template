@@ -12,12 +12,16 @@
 // repeats (a shadow's colour, a generated theme variable) is no token.
 // ---------------------------------------------------------------------------
 
+import { posix } from 'node:path'
+
 import { declaredValuesOf } from './literal-suggestion.detect.mjs'
 import {
   CAPITAL,
   COLOUR_GROUP,
   COLOUR_SPACE,
   LIST_SEPARATOR,
+  PACKAGE_MANIFEST,
+  PARENT_OF_ROOT,
   PATH_SEPARATOR,
   RAW_COLOUR_FIX,
   THEME_SEPARATOR,
@@ -94,6 +98,43 @@ const nameOf = ({ token }) =>
         },
         text: TOKEN_NAME.THEMED
       })
+
+// The name of the package the token source belongs to, from the nearest
+// package.json at or above it, or null.
+const tokenPackageOf = ({ folder, sourceAt }) => {
+  if (folder === PARENT_OF_ROOT) return null
+  const manifest = sourceAt({ path: `${folder}/${PACKAGE_MANIFEST}` })
+  return manifest === null
+    ? tokenPackageOf({ folder: posix.dirname(folder), sourceAt })
+    : (JSON.parse(manifest).name ?? null)
+}
+
+// harness/literals LIT-23: `{ binding, name, specifier, target }` of the one
+// token that holds the raw colour `node` is, when its group is exported and
+// so theme-invariant, or null. A themed token gets none, even one every
+// theme holds today, which the next change to one theme would break.
+export const colourSuggestionOf = ({ constantFilesIn, contract, node, sourceAt, value }) => {
+  const whole =
+    node.type === 'Literal' &&
+    typeof node.value === 'string' &&
+    normalized({ value: node.value }) === normalized({ value })
+  if (contract === null || !whole) return null
+  const holding = tokensHolding({
+    tokens: colourTokensOf({ constantFilesIn, sourceAt, tokenSource: contract.tokenSource }),
+    value
+  })
+  const [token] = holding
+  if (holding.length !== 1 || !token.exported) return null
+  const specifier = tokenPackageOf({ folder: contract.tokenSource, sourceAt })
+  return specifier === null
+    ? null
+    : {
+        binding: token.name.split(PATH_SEPARATOR)[0],
+        name: token.name,
+        specifier,
+        target: node
+      }
+}
 
 // The fix a raw colour's message names: the token or tokens that hold it,
 // or that one is added to the token source.

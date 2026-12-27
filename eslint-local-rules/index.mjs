@@ -18,8 +18,9 @@ import {
   isSnakeCaseKey,
   trackPropertyKeys
 } from './analytics-property.detect.mjs'
-import { rawColourFix } from './colour-tokens.detect.mjs'
+import { colourSuggestionOf, rawColourFix } from './colour-tokens.detect.mjs'
 import { innerHtmlValueOf, isConstantValue } from './inner-html.detect.mjs'
+import { suggestionEdits, suggestionPlan } from './literal-suggestion.detect.mjs'
 import { literalsContextFor } from './literals-root.detect.mjs'
 import { findJustifyingPhrase } from './justifying-comment.detect.mjs'
 import { constantCase } from './constant-case.rule.mjs'
@@ -97,6 +98,7 @@ import {
   RAW_COLOUR_KIND,
   SEAM_ROOT,
   USE_STATE_NAME,
+  USE_TOKEN_MESSAGE_ID,
   WORKSPACE_ROOT_SCHEMA
 } from './index.constant.mjs'
 
@@ -596,8 +598,15 @@ const readStyleAllowlist = () => {
 const styleAllowlist = readStyleAllowlist()
 
 // `explain`, when given, adds to a violation's data what its message names
-// beyond what the detection found.
-const styleRule = ({ collect, explain = () => ({}), meta, rule, scopeOf }) => {
+// beyond what the detection found; `suggest`, its suggestions.
+const styleRule = ({
+  collect,
+  explain = () => ({}),
+  meta,
+  rule,
+  scopeOf,
+  suggest = () => []
+}) => {
   /** @type {import('eslint').Rule.RuleModule} */
   const built = {
     create(context) {
@@ -622,7 +631,8 @@ const styleRule = ({ collect, explain = () => ({}), meta, rule, scopeOf }) => {
               context.report({
                 data: { ...data, ...explain({ context, kind, ...data }) },
                 messageId: kind,
-                node
+                node,
+                suggest: suggest({ context, kind, node, ...data })
               })
           )
         }
@@ -631,6 +641,38 @@ const styleRule = ({ collect, explain = () => ({}), meta, rule, scopeOf }) => {
     meta
   }
   return built
+}
+
+// harness/literals LIT-23: a raw colour is suggested the one exported token
+// that holds it, never an autofix.
+const rawColourSuggestions = ({ context, kind, node, value }) => {
+  const suggestion =
+    kind === RAW_COLOUR_KIND
+      ? colourSuggestionOf({
+          ...literalsContextFor({ filename: context.filename, settings: context.settings }),
+          node,
+          value
+        })
+      : null
+  const plan =
+    suggestion &&
+    suggestionPlan({ scope: context.sourceCode.getScope(node), suggestion })
+  if (!plan) return []
+  /** @type {import('eslint').Rule.ReportFixer} */
+  const fix = (fixer) =>
+    suggestionEdits({
+      fixer,
+      imported: plan.imported,
+      program: context.sourceCode.ast,
+      suggestion
+    })
+  return [
+    {
+      data: { name: suggestion.name, specifier: suggestion.specifier },
+      fix,
+      messageId: USE_TOKEN_MESSAGE_ID
+    }
+  ]
 }
 
 // harness/literals LIT-22: a raw colour's message names the token of the
@@ -668,17 +710,21 @@ const stylePositionsOnly = styleRule({
 const styleTokenValues = styleRule({
   collect: collectTokenValueViolations,
   explain: rawColourData,
+  suggest: rawColourSuggestions,
   meta: {
     docs: {
       description:
         'Every style value comes from @app/tokens: no raw colour, no Tailwind palette colour, no arbitrary value.'
     },
+    hasSuggestions: true,
     messages: {
       arbitraryValue:
         "'{{token}}' is an arbitrary value. Every style value comes from @app/tokens: use a token utility or a Tailwind scale step, and add a token to packages/tokens only when none fits.",
       paletteColor:
         "'{{token}}' is a Tailwind palette colour, not a design token. Use the colour token that carries this role (bg-scrim, bg-neutral-tint, border-divider).",
-      rawColor: "'{{value}}' is a raw colour: {{fix}} (code-standards §22)."
+      rawColor: "'{{value}}' is a raw colour: {{fix}} (code-standards §22).",
+      [USE_TOKEN_MESSAGE_ID]:
+        'Use `{{name}}` from `{{specifier}}`, the one token that holds this colour.'
     },
     schema: [],
     type: 'problem'

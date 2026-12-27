@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 import { RuleTester } from 'eslint'
 
+import { USE_TOKEN_MESSAGE_ID } from './index.constant.mjs'
 import localRules from './index.mjs'
 import { LANGUAGE_OPTIONS } from './literal.cases.mjs'
 import { CONSTANT_FILE } from './literal.constant.mjs'
@@ -22,6 +23,7 @@ const STYLE_FILE = 'apps/mobile/src/components/ui/Card/Card.style.ts'
 // spreading the shared one, a shadow that repeats a colour, and a generated
 // file that repeats a theme's value.
 const TOKEN_SOURCE = {
+  'packages/tokens/package.json': '{ "name": "@app/tokens" }',
   'packages/tokens/src/themeVars.constant.ts': [
     "export const THEME_VARS = { dark: { '--c-mist': '#654321' } } as const"
   ].join('\n'),
@@ -60,27 +62,55 @@ const plantedSettings = {
 
 const NONE = 'no colour token holds it: add one to `packages/tokens/src`, then read it'
 
+const TOKEN_PACKAGE = '@app/tokens'
+
 const themed = ({ themes, utility }) =>
   `the \`${utility}\` colour (\`bg-${utility}\`, \`text-${utility}\`), which holds it in the ${themes}`
 
-const refused = ({ fix, name, value }) => ({
-  code: `export const CARD = { color: '${value}' }`,
-  errors: [{ message: `'${value}' is a raw colour: ${fix} (code-standards §22).` }],
-  filename: join(REPO_ROOT, STYLE_FILE),
-  name,
-  settings: plantedSettings
+// harness/literals LIT-23: the suggestion of the one exported token, with
+// its import from the token source's package.
+const tokenSuggestion = ({ code, token, value }) => ({
+  data: { name: token, specifier: TOKEN_PACKAGE },
+  messageId: USE_TOKEN_MESSAGE_ID,
+  output: code.replace(`'${value}'`, token)
 })
 
-const COLOUR_TOKEN_CASES = {
+const refused = ({ fix, name, token, value }) => {
+  const code = `export const CARD = { color: '${value}' }`
+  return {
+    code,
+    errors: [
+      {
+        message: `'${value}' is a raw colour: ${fix} (code-standards §22).`,
+        suggestions: token
+          ? [
+              tokenSuggestion({
+                code: `import { ${token.split('.')[0]} } from '${TOKEN_PACKAGE}'\n\n${code}`,
+                token,
+                value
+              })
+            ]
+          : []
+      }
+    ],
+    filename: join(REPO_ROOT, STYLE_FILE),
+    name,
+    settings: plantedSettings
+  }
+}
+
+const colourTokenCases = {
   invalid: [
     refused({
       fix: 'read the token that holds it instead: `SHARED_COLORS.accent`',
       name: 'names a shared colour by its exported path',
+      token: 'SHARED_COLORS.accent',
       value: '#FF6A1A'
     }),
     refused({
       fix: 'read the token that holds it instead: `BRAND_COLORS.google.blue`',
       name: 'names a brand colour by its exported path',
+      token: 'BRAND_COLORS.google.blue',
       value: '#4285F4'
     }),
     refused({
@@ -106,8 +136,34 @@ const COLOUR_TOKEN_CASES = {
     refused({
       fix: 'read the token that holds it instead: `SHARED_COLORS.accent`',
       name: 'compares colours without letter case',
+      token: 'SHARED_COLORS.accent',
       value: '#ff6a1a'
     }),
+    {
+      code: [
+        `import { COLORS } from '${TOKEN_PACKAGE}'`,
+        "export const CARD = { color: '#FF6A1A', fill: COLORS.bg }"
+      ].join('\n'),
+      errors: [
+        {
+          message:
+            "'#FF6A1A' is a raw colour: read the token that holds it instead: `SHARED_COLORS.accent` (code-standards §22).",
+          suggestions: [
+            tokenSuggestion({
+              code: [
+                `import { COLORS, SHARED_COLORS } from '${TOKEN_PACKAGE}'`,
+                "export const CARD = { color: '#FF6A1A', fill: COLORS.bg }"
+              ].join('\n'),
+              token: 'SHARED_COLORS.accent',
+              value: '#FF6A1A'
+            })
+          ]
+        }
+      ],
+      filename: join(REPO_ROOT, STYLE_FILE),
+      name: 'suggests the one token that holds the colour, into the import of its package',
+      settings: plantedSettings
+    },
     refused({
       fix: `read the token that holds it instead: ${themed({ themes: 'dark theme', utility: 'scrim' })}`,
       name: 'compares colours without spaces',
@@ -131,6 +187,6 @@ export const registerColourTokenCases = () => {
   new RuleTester({ languageOptions: LANGUAGE_OPTIONS }).run(
     RULE,
     localRules.rules[RULE],
-    COLOUR_TOKEN_CASES
+    colourTokenCases
   )
 }

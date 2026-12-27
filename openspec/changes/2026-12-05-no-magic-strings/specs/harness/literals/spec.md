@@ -917,7 +917,11 @@ The family SHALL offer a fix only where the result means what the source meant:
   import's source, an enum member's value), or where the constant's name is already bound to
   something else.
 - `local/style-token-values` SHALL offer a suggestion when exactly one colour token of the token
-  source the literals contract names holds the same value.
+  source the literals contract names holds the same value (LIT-22) and its group is exported, so
+  theme-invariant: it replaces the whole colour string with the token's path and imports its group
+  from the package the token source belongs to, read from that package's `package.json`. A themed
+  token gets none, even one every theme holds today, since the next change to one theme would make
+  the swap change a colour.
 - `local/no-ui-literal` SHALL offer none, as open question Q8 recommends: new copy needs a text in
   every locale, and a constant such as `APP_NAME` is derived from the catalog, so no syntactic
   read of a constant file learns its text.
@@ -964,10 +968,14 @@ The family SHALL offer a fix only where the result means what the source meant:
 
 #### Scenario: one token holds the colour
 
-- **GIVEN** a raw colour that exactly one colour token holds, and one no token holds
-- **WHEN** the file is linted
-- **THEN** the first report suggests that token and the second suggests nothing
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "suggests the one token that holds the colour"
+- **GIVEN** raw colours that one shared or brand token holds, in a file with and without an import
+  of the token package, and colours a themed token, two tokens or none holds
+- **WHEN** each is linted
+- **THEN** the first suggest that token with its import, added to the file's import when it has
+  one, and the others suggest nothing, the themed colour both themes hold included
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "suggests the one token that holds the colour, into the import of its package"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "names a shared colour by its exported path"
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "names a themed colour equal in both themes once, with both themes"
 
 #### Scenario: copy
 

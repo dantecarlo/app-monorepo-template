@@ -677,7 +677,18 @@ export const RAW_COLOUR_CASES = {
       code: "export const GOOGLE_BLUE = '#4285F4'",
       kinds: [RAW_COLOR_MESSAGE_ID],
       name: 'refuses a raw colour in a constant file',
-      path: PATH.CONSTANT
+      path: PATH.CONSTANT,
+      // The token source's brand group holds it (LIT-23).
+      suggestions: [
+        [
+          {
+            data: { name: 'BRAND_COLORS.google.blue', specifier: '@app/tokens' },
+            messageId: 'useToken',
+            output:
+              "import { BRAND_COLORS } from '@app/tokens'\n\nexport const GOOGLE_BLUE = BRAND_COLORS.google.blue"
+          }
+        ]
+      ]
     }),
     refused({
       code: "export const scrim = () => ({ shade: 'rgba(0, 0, 0, 0.5)' })",

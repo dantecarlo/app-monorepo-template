@@ -34,6 +34,11 @@ export const TOKEN_NAME = Object.freeze({
   THEMED: 'the `{{utility}}` colour (`bg-{{utility}}`, `text-{{utility}}`), which holds it in the {{themes}} theme{{plural}}'
 })
 
+// The manifest that names the token source's package, and what dirname
+// returns past a repository path's first folder.
+export const PACKAGE_MANIFEST = 'package.json'
+export const PARENT_OF_ROOT = '.'
+
 export const LIST_SEPARATOR = ' or '
 export const THEME_SEPARATOR = ' and '
 export const THEMES_PLURAL = 's'
