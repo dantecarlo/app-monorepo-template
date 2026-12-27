@@ -46,7 +46,7 @@ path (T21 to T40) lands with the test its requirement's scenario names.
 - [x] T25 — `local/no-magic-value`, the one-file check: the fixture case that lints a file alone and in its app; LINT-12's documented command stays the only one · Requirements: LIT-26 · Commit: a8220fc7
 - [ ] T26 — `local/style-token-values`, its message: a raw colour names the token to read, or adding one · Requirements: LIT-22 · Commit: —
 - [ ] T27 — `local/style-token-values`, its suggestion: the one colour token that holds the value · Requirements: LIT-23 · Commit: —
-- [ ] T28 — `local/style-token-values`, the scaffolds: the skills' style fences read tokens, and its planted line in the golden test · Requirements: LIT-24 · Commit: —
+- [x] T28 — `local/style-token-values`, the scaffolds: the skills' style fences read tokens, and its planted line in the golden test · Requirements: LIT-24 · Commit: 12140143
 - [ ] T29 — `local/style-token-values`, the recipe: a `❌ wrong` and a `✅ correct` fence for a raw colour, in the rule's section of `docs/literal-recipes.md`, held by the recipe test · Requirements: LIT-25 · Commit: —
 - [ ] T30 — `local/style-token-values`, the one-file check: its literal in the one-file fixture case · Requirements: LIT-26 · Commit: —
 - [ ] T31 — `local/no-ui-literal`, its message: the key path under the owner and the translator hook the literals contract names · Requirements: LIT-22 · Commit: —

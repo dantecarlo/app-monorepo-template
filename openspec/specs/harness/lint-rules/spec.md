@@ -3,7 +3,7 @@
 > **Governs:** `eslint-local-rules/no-inline-directive.rule.mjs`, `eslint-local-rules/no-inline-directive.cases.mjs`, `eslint-local-rules/inline-directive.detect.mjs`, `eslint-local-rules/inline-directive.constant.mjs`, `eslint-local-rules/no-jsx-spread.rule.mjs`, `eslint-local-rules/no-jsx-spread.cases.mjs`, `eslint-local-rules/no-let.rule.mjs`, `eslint-local-rules/no-let.cases.mjs`, `eslint-local-rules/no-loop.rule.mjs`, `eslint-local-rules/no-loop.constant.mjs`, `eslint-local-rules/no-loop.cases.mjs`, `eslint-local-rules/constant-classifier.detect.mjs`, `eslint-local-rules/constant-classifier.constant.mjs`, `eslint-local-rules/constant-rules.detect.mjs`, `eslint-local-rules/constant-rules.constant.mjs`, `eslint-local-rules/constant-rules.cases.mjs`, `eslint-local-rules/constant-placement.rule.mjs`, `eslint-local-rules/constant-case.rule.mjs`, `eslint-local-rules/type-placement.rule.mjs`, `eslint-local-rules/type-placement.detect.mjs`, `eslint-local-rules/type-placement.constant.mjs`, `eslint-local-rules/single-object-params.rule.mjs`, `eslint-local-rules/single-object-params.detect.mjs`, `eslint-local-rules/single-object-params.constant.mjs`, `eslint-local-rules/single-object-params.cases.mjs`, `eslint-local-rules/test-each-title.rule.mjs`, `eslint-local-rules/test-each-title.constant.mjs`, `eslint-local-rules/type-and-title.cases.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/scaffolds.cases.mjs`, `eslint-local-rules/scaffolds.constant.mjs`, `scripts/verify-no-force.mjs`, `scripts/verify-no-force.detect.mjs`, `scripts/verify-no-force.constant.mjs`, `scripts/verify-no-force.test.mjs`
 > **ID prefix:** `LINT`
 > **Derived from:** `docs/code-standards.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-26 at `0bd49400`
+> **Verified against the code:** 2026-12-26 at `12140143`
 
 ## Purpose
 
@@ -810,7 +810,7 @@ with the skill's placeholders. The golden test SHALL fill the placeholders with 
 each fence as that file of the fixture app and fail on any finding of this unit's rules. A
 fragment that is no whole file is fenced as `text`, never as TypeScript.
 
-**Evidence:** `eslint-local-rules/scaffolds.constant.mjs:8-18`, `eslint-local-rules/scaffolds.cases.mjs:84-174`
+**Evidence:** `eslint-local-rules/scaffolds.constant.mjs:8-18`, `eslint-local-rules/scaffolds.cases.mjs:87-180`
 
 #### Scenario: the nine skills
 
