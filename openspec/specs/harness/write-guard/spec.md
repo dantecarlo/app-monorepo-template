@@ -3,7 +3,7 @@
 > **Governs:** `scripts/agent-harness/write-guard`, `scripts/agent-harness/no-force/codex-hook.mjs`, `scripts/agent-harness/no-force/opencode-plugin.mjs`, `.agents/contracts/write-guard.json`, `.agents/hooks.json`, `.codex/hooks.json`, `.opencode/plugins`
 > **ID prefix:** `GUARD`
 > **Derived from:** `docs/harness.md`, `AGENTS.md`
-> **Verified against the code:** 2026-12-27 at `7cdf55ce`
+> **Verified against the code:** 2026-12-27 at `b079dc37`
 
 ## Purpose
 
@@ -625,7 +625,7 @@ deadline, inside the 10 seconds after which Codex lets the call run; past it the
 names no shell, a shell call SHALL be judged as Bash and as PowerShell, the stronger verdict
 holding. The no-force hook SHALL refuse there what it refuses in Claude Code.
 
-**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:43-68`, `scripts/agent-harness/write-guard/patch-paths.mjs:16-30`, `scripts/agent-harness/write-guard/stdin-text.mjs:35-133`, `scripts/agent-harness/write-guard/shell.programs.mjs:208-260`, `scripts/agent-harness/write-guard/codex-answer.mjs:41-70`, `scripts/agent-harness/write-guard/engine.mjs:19-29`, `scripts/agent-harness/write-guard/decide.mjs:71-75`, `scripts/agent-harness/hooks-projection.mjs:188-219`, `scripts/agent-harness/no-force/codex-hook.mjs:25-28`
+**Evidence:** `scripts/agent-harness/write-guard/runtime-calls.mjs:43-68`, `scripts/agent-harness/write-guard/patch-paths.mjs:16-34`, `scripts/agent-harness/write-guard/stdin-text.mjs:35-141`, `scripts/agent-harness/write-guard/shell.programs.mjs:208-260`, `scripts/agent-harness/write-guard/codex-answer.mjs:41-70`, `scripts/agent-harness/write-guard/engine.mjs:19-29`, `scripts/agent-harness/write-guard/decide.mjs:71-75`, `scripts/agent-harness/write-guard/paths.mjs:430-452`, `scripts/agent-harness/hooks-projection.mjs:188-219`, `scripts/agent-harness/no-force/codex-hook.mjs:25-28`
 
 #### Scenario: a rule file in a patch
 
@@ -800,11 +800,12 @@ be rule files no approval covers.
 ### Requirement: GUARD-17 — What a shell is fed on stdin is read, each text alone
 
 Every here-doc and here-string of a shell or an interpreter, and what `cat`, `echo` or `printf`
-feeds it through a pipe, SHALL be read without its quotes and judged as a text of its own, by the
-write guard and by the no-force hook, in every runtime. A text the program never reads SHALL hide
+feeds it through a pipe, a group of them included, SHALL be read without its quotes and judged as a
+text of its own, by the write guard and by the no-force hook, in every runtime. What `echo` or
+`printf` may rewrite SHALL be judged as typed too. A text the program never reads SHALL hide
 nothing of the one it does.
 
-**Evidence:** `scripts/agent-harness/write-guard/stdin-text.mjs:35-133`, `scripts/agent-harness/write-guard/shell.programs.mjs:168-198`, `scripts/agent-harness/write-guard/shell.programs.mjs:274-294`, `scripts/agent-harness/no-force/command.mjs:137-153`
+**Evidence:** `scripts/agent-harness/write-guard/stdin-text.mjs:35-141`, `scripts/agent-harness/write-guard/shell.programs.mjs:168-198`, `scripts/agent-harness/write-guard/shell.programs.mjs:274-294`, `scripts/agent-harness/no-force/command.mjs:137-153`
 
 #### Scenario: a text that would hide the next
 
@@ -818,6 +819,7 @@ nothing of the one it does.
 #### Scenario: a quoted command in a pipe
 
 - **GIVEN** `echo "echo x > AGENTS.md" | sh`
-- **WHEN** what it feeds the shell is read
-- **THEN** the text is `echo x > AGENTS.md`, without the quotes
-- **Test:** Not covered — the test's title holds the source, written per source: `scripts/agent-harness/write-guard/stdin-text.test.mjs`, "the text is the one the program reads"
+- **WHEN** the main session runs it, or `printf 'echo x > %s' AGENTS.md | sh`
+- **THEN** each is asked, and `echo 'git status' | sh` runs
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a command echo or printf feeds a shell is read without its quotes, and as typed when they rewrite it"
+- **Test:** `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "what a group prints is the text of each command in it"

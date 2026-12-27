@@ -1,6 +1,6 @@
 # Verify report: guard-runtime-adapters
 
-> **Verified:** 2026-12-27 at `7cdf55ce`
+> **Verified:** 2026-12-27 at `b079dc37`
 
 ## Scenarios
 
@@ -43,7 +43,8 @@
 | GUARD-17 | a text that would hide the next | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a text a shell is fed and never runs hides nothing of the one it runs" | green |
 | GUARD-17 | a text that would hide the next | `scripts/agent-harness/no-force/command.test.mjs` › "a text a shell is fed and never runs hides no force of the one it runs" | green |
 | GUARD-17 | a text that would hide the next | `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "every here-doc and here-string is read as a text of its own, since Bash applies the last one" | green |
-| GUARD-17 | a quoted command in a pipe | Not covered — the test's title holds the source, written per source: `scripts/agent-harness/write-guard/stdin-text.test.mjs`, "the text is the one the program reads" | green |
+| GUARD-17 | a quoted command in a pipe | `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a command echo or printf feeds a shell is read without its quotes, and as typed when they rewrite it" | green |
+| GUARD-17 | a quoted command in a pipe | `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "what a group prints is the text of each command in it" | green |
 
 ## The live check (2026-12-05)
 
@@ -53,11 +54,12 @@ the events they sent were recorded for the suites. What ran and what was refused
 
 ## Gate
 
-- `pnpm write-guard:test` (2033 of 2033), `pnpm no-force:test` (507 of 507), the harness, scratch and
+- `pnpm write-guard:test` (2034 of 2034), `pnpm no-force:test` (507 of 507), the harness, scratch and
   manifest suites, `pnpm knip`, `pnpm lint:tooling` and `pnpm verify:no-force`: exit 0, 2026-12-27.
-- Against main's guard, no verdict of Claude Code changes on 6,270 planted calls, on 5,386 Bash
-  commands of this project's sessions from the main session and on 6,065 from `validator`. On 53
-  commands fed on stdin, 21 are stricter and only a patch whose files are no rule is let through.
+- Against main's guard, no verdict of Claude Code changes on 6,270 planted calls, on 5,878 Bash
+  commands of this project's sessions from the main session and on 6,135 from `validator`. Of 19,800
+  planted ways to feed a shell or an interpreter, 3,501 are stricter and 64 commands get less: each
+  writes no rule file, or gets what the same command gets typed directly.
 - `pnpm validate`: not run on this machine; the `validate` job of the pull request runs it.
 
 ## Not verified

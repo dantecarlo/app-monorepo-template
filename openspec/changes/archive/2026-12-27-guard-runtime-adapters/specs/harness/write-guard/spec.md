@@ -193,8 +193,9 @@ be rule files no approval covers.
 ### Requirement: GUARD-17 — What a shell is fed on stdin is read, each text alone
 
 Every here-doc and here-string of a shell or an interpreter, and what `cat`, `echo` or `printf`
-feeds it through a pipe, SHALL be read without its quotes and judged as a text of its own, by the
-write guard and by the no-force hook, in every runtime. A text the program never reads SHALL hide
+feeds it through a pipe, a group of them included, SHALL be read without its quotes and judged as a
+text of its own, by the write guard and by the no-force hook, in every runtime. What `echo` or
+`printf` may rewrite SHALL be judged as typed too. A text the program never reads SHALL hide
 nothing of the one it does.
 
 **Evidence:** written at apply time, when the code exists.
@@ -211,6 +212,7 @@ nothing of the one it does.
 #### Scenario: a quoted command in a pipe
 
 - **GIVEN** `echo "echo x > AGENTS.md" | sh`
-- **WHEN** what it feeds the shell is read
-- **THEN** the text is `echo x > AGENTS.md`, without the quotes
-- **Test:** Not covered — the test's title holds the source, written per source: `scripts/agent-harness/write-guard/stdin-text.test.mjs`, "the text is the one the program reads"
+- **WHEN** the main session runs it, or `printf 'echo x > %s' AGENTS.md | sh`
+- **THEN** each is asked, and `echo 'git status' | sh` runs
+- **Test:** `scripts/agent-harness/write-guard/decide.shell.test.mjs` › "a command echo or printf feeds a shell is read without its quotes, and as typed when they rewrite it"
+- **Test:** `scripts/agent-harness/write-guard/stdin-text.test.mjs` › "what a group prints is the text of each command in it"
