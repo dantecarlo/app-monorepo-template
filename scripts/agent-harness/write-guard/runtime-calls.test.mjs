@@ -81,6 +81,22 @@ test('a Codex apply_patch is a Write of each file it names, keeping the session,
   })
 })
 
+test('a file a patch names more than once is one Write', () => {
+  const command = [
+    '*** Begin Patch',
+    '*** Update File: a.md',
+    '*** Update File: AGENTS.md',
+    '*** Update File: a.md',
+    '*** End Patch'
+  ].join('\n')
+  assert.deepEqual(
+    codexCalls({
+      payload: { ...CODEX.patchNotes, tool_input: { command } }
+    }).map(({ tool_input }) => tool_input.file_path),
+    ['a.md', 'AGENTS.md']
+  )
+})
+
 test('an OpenCode shell call is a Bash call run in its workdir, resolved against the session folder', () => {
   const cwd = resolve('/checkout')
   assert.deepEqual(

@@ -77,7 +77,8 @@ test('a text a shell is fed and never runs hides no force of the one it runs', (
     `bash <<< "echo '" <<'B'\n${run} #'\nB`,
     `bash <<< 'echo \\' <<'B'\n${run}\nB`,
     `bash <<'A' <<'B'\nls\nA\n${run}\nB`,
-    `cat <<< '${run}' | bash`
+    `cat <<< '${run}' | bash`,
+    `(echo '${run}') | bash`
   ].forEach((command) => {
     assert.notEqual(bashForce({ command }), undefined, command)
   })

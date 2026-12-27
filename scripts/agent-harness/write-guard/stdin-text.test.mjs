@@ -63,15 +63,33 @@ test('every here-doc and here-string is read as a text of its own, since Bash ap
   ["bash <<'EOF' < a.sh\nls\nEOF", 'ls'],
   ["cat <<'EOF' a.sh | bash\nls\nEOF", 'ls'],
   ['cat a.sh | bash', 'a.sh'],
-  ["echo -e 'a\\nb' | bash", 'a\\nb'],
-  ["printf '%s' ls | bash", '%s ls'],
-  ['echo "$a" | bash', '"$a"'],
   ["bash <<'EOF' <&3\nls\nEOF", 'ls'],
   ['echo ls | bash <&3', 'ls'],
   ['echo ls | bash <> a.sh', 'ls']
 ].forEach(([source, text]) => {
   test(`the source does not show the whole text: ${JSON.stringify(source)}`, () => {
     assert.deepEqual(read({ source }), { settled: false, texts: [text] })
+  })
+})
+
+test('what echo or printf rewrites is read without its quotes and as typed', () => {
+  ;[
+    ["echo -e 'a\\nb' | bash", ['a\\nb', "-e 'a\\nb'"]],
+    ["printf '%s' ls | bash", ['%s ls', "'%s' ls"]],
+    ['echo "$a" | bash', ['"$a"', '"$a"']]
+  ].forEach(([source, texts]) => {
+    assert.deepEqual(read({ source }), { settled: false, texts }, source)
+  })
+})
+
+test('what a group prints is the text of each command in it', () => {
+  ;[
+    ["(echo ls) | bash", ['ls']],
+    ["(echo a; printf 'b') | bash", ['a', 'b']],
+    ['(curl x; (echo ls)) | bash', ['ls']],
+    ['(curl x) | bash', []]
+  ].forEach(([source, texts]) => {
+    assert.deepEqual(read({ source }), { settled: false, texts }, source)
   })
 })
 

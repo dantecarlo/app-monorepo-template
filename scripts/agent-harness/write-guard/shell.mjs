@@ -242,9 +242,7 @@ const judgeScript = ({ script, state }) =>
     judge: ({ item: [k, item] }) => {
       const previous = script[k - 1]
       const producer =
-        previous?.type === 'cmd' && ['|', '|&'].includes(previous.op)
-          ? previous
-          : undefined
+        ['|', '|&'].includes(previous?.op) ? previous : undefined
       if (item.type === 'cmd') {
         return judgeCommand({ command: item, producer, state })
       }

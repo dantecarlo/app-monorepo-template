@@ -23,10 +23,12 @@ const bare = ({ text }) => {
   return text.slice(start, Math.max(start, spaced.trimEnd().length))
 }
 
-/** The paths the patch `text` writes, in the order its headers name them. */
-export const patchPaths = ({ text }) =>
-  text
+/** The paths the patch `text` writes, each once, as its headers name them. */
+export const patchPaths = ({ text }) => {
+  const named = text
     .split(LINE_BREAK)
     .map((line) => HEADER.exec(bare({ text: line }))?.groups.path)
     .filter((path) => path !== undefined)
     .map((path) => bare({ text: path }))
+  return Array.from(new Set(named))
+}

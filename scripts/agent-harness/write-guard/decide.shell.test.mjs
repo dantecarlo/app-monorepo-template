@@ -526,3 +526,21 @@ test('a text a shell is fed and never runs hides nothing of the one it runs', ()
     assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
   })
 })
+
+test('a command echo or printf feeds a shell is read without its quotes, and as typed when they rewrite it', () => {
+  ;[
+    'echo "echo x > AGENTS.md" | sh',
+    "printf 'echo x > AGENTS.md' | bash",
+    "(echo 'echo x > AGENTS.md') | bash",
+    "echo -e '# x\\nrm AGENTS.md' | bash",
+    "printf 'echo x > %s' AGENTS.md | sh",
+    "printf 'echo x>%s\\n' AGENTS.md | bash",
+    "printf 'cd %s\\nrm settings.json' .claude | sh"
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
+  })
+  assert.equal(
+    decisionOf({ agent: MAIN, command: "echo 'git status' | sh" }),
+    '—'
+  )
+})

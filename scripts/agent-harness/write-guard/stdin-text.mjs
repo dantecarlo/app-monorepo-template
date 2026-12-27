@@ -97,15 +97,23 @@ const printedTexts = ({ program, words }) => {
     wordText({ word })
   )
   const text = printed.map((word) => word.text).join(' ')
-  return {
-    settled:
-      printed.every(({ settled }) => settled) &&
-      !PRINTERS[program].test(text),
-    texts: [text]
-  }
+  const settled =
+    printed.every((word) => word.settled) && !PRINTERS[program].test(text)
+  // What the program rewrites is not known, so the words as typed are a text
+  // too: they show a file name the escapes or the format would hide.
+  const typed = words.map(({ raw }) => raw).join(' ')
+  return { settled, texts: settled ? [text] : [text, typed] }
 }
 
+// What a group or a subshell prints: the texts of each command in it, never
+// settled, since one may print nothing or what the guard cannot read.
+const groupTexts = ({ script }) => ({
+  settled: false,
+  texts: script.flatMap((item) => producedTexts({ producer: item }).texts)
+})
+
 const producedTexts = ({ producer }) => {
+  if (producer.script) return groupTexts({ script: producer.script })
   const [head, ...words] = producer.words
   const program = head?.raw ?? ''
   if (program === CAT) {
