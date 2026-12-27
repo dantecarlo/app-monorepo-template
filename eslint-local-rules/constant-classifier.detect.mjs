@@ -162,10 +162,6 @@ const classifierByType = {
     computedVerdict({ nodes: [node.argument], verdictOf })
 }
 
-/**
- * The verdict for a value node: VERDICT.CONSTANT, VERDICT.RUNTIME or
- * VERDICT.FUNCTION. `verdictOf({ name })` answers for a module-scope name.
- */
 // The value a wrapper holds, read through `as`, `satisfies`, a type
 // assertion, `!`, parentheses and an optional chain: the one reading of a
 // value the classifier and the rules that ask it share.
@@ -179,6 +175,10 @@ export const wrapperStandOf = ({ node }) =>
     ? wrapperStandOf({ node: node.parent })
     : node
 
+/**
+ * The verdict for a value node: VERDICT.CONSTANT, VERDICT.RUNTIME or
+ * VERDICT.FUNCTION. `verdictOf({ name })` answers for a module-scope name.
+ */
 export const classifyValue = ({ node, verdictOf }) => {
   const value = heldValueOf({ node })
   if (value === null || value === undefined) return VERDICT.RUNTIME

@@ -252,7 +252,7 @@ reads it there (decision 9):
 
 The rule replaces the constant half of `local/suffix-contract`.
 
-**Evidence:** `eslint-local-rules/constant-placement.rule.mjs:57-87`, `eslint-local-rules/constant-classifier.detect.mjs:80-91`, `eslint-local-rules/constant-classifier.detect.mjs:169-194`, `eslint-local-rules/constant-classifier.detect.mjs:235-292`, `eslint-local-rules/constant-rules.constant.mjs:8-13`, `eslint-local-rules/constant-rules.constant.mjs:50-79`, `eslint-local-rules/constant-rules.detect.mjs:21-54`
+**Evidence:** `eslint-local-rules/constant-placement.rule.mjs:58-88`, `eslint-local-rules/constant-classifier.detect.mjs:80-91`, `eslint-local-rules/constant-classifier.detect.mjs:168-205`, `eslint-local-rules/constant-classifier.detect.mjs:246-303`, `eslint-local-rules/constant-rules.constant.mjs:8-13`, `eslint-local-rules/constant-rules.constant.mjs:50-79`, `eslint-local-rules/constant-rules.detect.mjs:21-54`
 
 #### Scenario: a constant outside a constant file
 
@@ -330,7 +330,7 @@ value, only a type, so the rule SHALL skip it (the owner, 2026-12-13 11:29, Q6).
 name the case to use. It SHALL fix a binding no other module imports, renaming its references in the file,
 and only offer a suggestion for an exported one.
 
-**Evidence:** `eslint-local-rules/constant-case.rule.mjs:63-129`, `eslint-local-rules/constant-classifier.detect.mjs:252-292`, `eslint-local-rules/constant-rules.detect.mjs:38-46`, `eslint-local-rules/rule-sets.constant.mjs:523`
+**Evidence:** `eslint-local-rules/constant-case.rule.mjs:63-129`, `eslint-local-rules/constant-classifier.detect.mjs:263-303`, `eslint-local-rules/constant-rules.detect.mjs:38-46`, `eslint-local-rules/rule-sets.constant.mjs:523`
 
 #### Scenario: the two cases
 
