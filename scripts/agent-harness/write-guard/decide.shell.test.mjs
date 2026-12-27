@@ -437,3 +437,62 @@ test('a patch program writes each file its patch names, from a here-doc or an ar
     '—'
   )
 })
+
+// A patch with one harmless header the guard reads, and `more` after it.
+const patchThen = ({ more }) =>
+  ['*** Begin Patch', '*** Add File: src/n.ts', '+x', more, '*** End Patch'].join(
+    '\n'
+  )
+
+test('a patch that may name a file its source does not show is asked about, whatever else it names', () => {
+  ;[
+    `apply_patch <<EOF\n${patchThen({ more: '$header' })}\nEOF`,
+    `apply_patch <<EOF\n${patchThen({ more: '$(cat /tmp/more)' })}\nEOF`,
+    `apply_patch <<< "${patchThen({ more: '$header' })}"`,
+    `apply_patch "${patchThen({ more: '$header' })}"`,
+    `echo "${patchThen({ more: '$header' })}" | apply_patch`,
+    `echo -e '${patchThen({ more: '+y\\n*** Update File: AGENTS.md' })}' | apply_patch`,
+    `printf '%s%s' '${patchThen({ more: '*** Update' })}' ' File: AGENTS.md' | apply_patch`,
+    `cat <<'EOF' /tmp/more | apply_patch\n${patchThen({ more: '+y' })}\nEOF`
+  ].forEach((command) => {
+    const verdict = shell({ agent: MAIN, command })
+    assert.equal(verdict?.decision, 'ask', command)
+    assert.match(verdict.reason, /quoted delimiter/u)
+    assert.equal(decisionOf({ agent: 'validator', command }), 'deny', command)
+  })
+})
+
+test('every here-doc and here-string of a patch program is read', () => {
+  const harmless = patchOf({ paths: ['src/a.ts'] })
+  const rule = patchOf({ paths: ['AGENTS.md'] })
+  ;[
+    `apply_patch <<'A' <<'B'\n${harmless}\nA\n${rule}\nB`,
+    `apply_patch <<< '${harmless}' <<< '${rule}'`,
+    `apply_patch <<'A' <<< '${rule}'\n${harmless}\nA`,
+    `cat <<'A' <<'B' | apply_patch\n${harmless}\nA\n${rule}\nB`
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
+  })
+  assert.equal(
+    decisionOf({
+      agent: MAIN,
+      command: "bash <<'A' <<'B'\nls\nA\necho x > AGENTS.md\nB"
+    }),
+    'ask'
+  )
+})
+
+test('a patch the source shows whole is judged by its files alone, and a call with no patch writes none', () => {
+  ;[
+    `apply_patch <<'EOF'\n${patchThen({ more: '+const a = `$b`' })}\nEOF`,
+    fedPatch({ paths: ['src/app/$id.tsx'] }),
+    `echo '${patchOf({ paths: ['src/a.ts'] })}' | apply_patch`,
+    'apply_patch --help; cat AGENTS.md'
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), '—', command)
+  })
+  assert.equal(
+    decisionOf({ agent: 'validator', command: 'apply_patch --help' }),
+    '—'
+  )
+})

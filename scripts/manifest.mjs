@@ -65,7 +65,7 @@ export const globToRegExp = ({ pattern }) => {
     .split(star)
     .join('[^/]*')
 
-  return new RegExp(`^${source}$`)
+  return new RegExp(`^${source}$`, 's')
 }
 
 export const matchesAny = ({ path, patterns }) =>

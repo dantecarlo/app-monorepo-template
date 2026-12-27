@@ -1,9 +1,10 @@
-// A header of the `*** Begin Patch` format that names a file.
+// A header of the `*** Begin Patch` format that names a file. The path is the
+// rest of the line, a line separator of Unicode's or a lone CR included.
 export const HEADER =
-  /^\*\*\* (?:Add File|Delete File|Update File|Move to):(?<path>.*)$/u
+  /^\*\*\* (?:Add File|Delete File|Update File|Move to):(?<path>.*)$/su
 
 export const LINE_BREAK = /\r?\n/u
 
-// The space a header may carry around it. Rust, which Codex reads a patch
-// with, trims U+0085 too, which JavaScript's own trim keeps.
-export const AROUND = /^[\s\u0085]+|[\s\u0085]+$/gu
+// Rust, which Codex reads a patch with, trims this character, and JavaScript
+// does not.
+export const NEXT_LINE = '\u0085'

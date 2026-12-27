@@ -18,12 +18,11 @@ import { literal, optionValue, splitArgs } from './expansion.mjs'
 import {
   INTERPRETERS,
   interpreterCode,
-  readCode,
-  stdinCode
+  readCode
 } from './inline-code.mjs'
 import { cachedClassify, isDeadline, TARGET_KIND } from './paths.mjs'
 import { patchPaths } from './patch-paths.mjs'
-import { UNKNOWN } from './scan.mjs'
+import { SAFE, UNKNOWN } from './scan.mjs'
 import {
   firstOfChecks,
   isPoliced,
@@ -32,7 +31,8 @@ import {
   strongestOf,
   targetFinding
 } from './shell.findings.mjs'
-import { FINDING_KIND, LEVEL } from './target.mjs'
+import { stdinText } from './stdin-text.mjs'
+import { LEVEL } from './target.mjs'
 import {
   CODEGRAPH_READS,
   JS_TOOLS,
@@ -44,9 +44,9 @@ import {
 import {
   CODE_FLAG,
   COMMAND_FLAG,
-  EXPANDS,
   JUDGED,
   NPX,
+  PATCH_MARK,
   PATCH_PROGRAMS,
   SHAPE_WORDS,
   SHELLS,
@@ -201,35 +201,58 @@ export const isKnownProgram = ({ name }) =>
   PACKAGE_MANAGERS.has(name) ||
   JS_TOOLS.has(name)
 
-/** The finding of a program whose writes the guard does not read. */
+// The patch a patch program applies, from its words or from stdin, and
+// whether that text is the one it gets (stdin-text.mjs).
+const patchTextOf = ({ command, producer, rest }) =>
+  rest.length === 0
+    ? (stdinText({ command, producer }) ?? { settled: false, text: null })
+    : {
+        settled: rest.every(
+          ({ text, unknown }) =>
+            unknown.length === 0 &&
+            !text.includes(UNKNOWN) &&
+            !text.includes(SAFE)
+        ),
+        text: rest.map(({ text }) => text).join('\n')
+      }
+
 // The findings of a patch program: each file its patch names, read from the
-// folder it runs in; one the guard cannot settle when no file is read, or a
-// path is built from what the guard cannot see.
+// folder it runs in, and an opaque one when the patch may name a file its
+// source does not show, or holds no header the guard reads.
 const patchVerdict = ({ command, name, producer, rest, state }) => {
-  const text = rest[0]?.text ?? stdinCode({ command, producer })?.text ?? ''
-  const paths = patchPaths({ text })
-  const isBuilt = paths.some(
-    (path) => path.includes(UNKNOWN) || EXPANDS.test(path)
-  )
-  if (paths.length === 0 || isBuilt) {
-    return {
-      kind: FINDING_KIND.program,
-      level: opaqueLevel({ state }),
-      shape: name
-    }
-  }
-  return strongestOf({
-    items: paths,
-    judge: ({ item: path }) =>
-      targetFinding({
-        contained: isPoliced({ state }),
-        state,
-        target: literal({ text: path }),
-        via: name
-      })
+  const { settled, text } = patchTextOf({ command, producer, rest })
+  const paths = patchPaths({ text: text ?? '' })
+  const isRead =
+    settled && (paths.length > 0 || !text.includes(PATCH_MARK))
+  return firstOfChecks({
+    checks: [
+      () =>
+        strongestOf({
+          items: paths,
+          judge: ({ item: path }) =>
+            targetFinding({
+              contained: isPoliced({ state }),
+              state,
+              target: literal({ text: path }),
+              via: name
+            })
+        }),
+      () =>
+        isRead
+          ? undefined
+          : {
+              kind: 'code',
+              level: opaqueLevel({ state }),
+              shape: name,
+              why:
+                'applies a patch this hook cannot read whole; feed it one ' +
+                "here-doc with a quoted delimiter, <<'EOF'"
+            }
+    ]
   })
 }
 
+/** The finding of a program whose writes the guard does not read. */
 export const programVerdict = ({
   args,
   command,
@@ -251,7 +274,7 @@ export const programVerdict = ({
     }
     const script = texts.find((text) => !text.startsWith('-'))
     const fed =
-      script === undefined ? stdinCode({ command, producer }) : undefined
+      script === undefined ? stdinText({ command, producer }) : undefined
     if (fed === undefined) return undefined
     const shape = `${name} reading commands from stdin`
     if (readOnly || fed.text === null)

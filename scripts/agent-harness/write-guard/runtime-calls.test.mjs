@@ -24,12 +24,32 @@ const ASK = { decision: 'ask', reason: 'ask reason' }
 const DENY = { decision: 'deny', reason: 'deny reason' }
 
 test('a Codex Bash call is already the shape the deciders read, and passes as it is', () => {
-  assert.deepEqual(codexCalls({ payload: CODEX.forcePush }), [
+  const platform = 'linux'
+  assert.deepEqual(codexCalls({ payload: CODEX.forcePush, platform }), [
     CODEX.forcePush
   ])
-  assert.deepEqual(codexCalls({ payload: CODEX.validatorWrite }), [
+  assert.deepEqual(codexCalls({ payload: CODEX.validatorWrite, platform }), [
     CODEX.validatorWrite
   ])
+})
+
+test('on Windows a shell call of either runtime is read as Bash and as PowerShell, since neither names its shell', () => {
+  const platform = 'win32'
+  const command = 'Set-Content .\\AGENTS.md x'
+  const payload = { ...CODEX.status, tool_input: { command } }
+  assert.deepEqual(codexCalls({ payload, platform }), [
+    payload,
+    { ...payload, tool_name: 'PowerShell' }
+  ])
+  const cwd = resolve('/checkout')
+  assert.deepEqual(
+    openCodeCalls({
+      cwd,
+      event: { input: { command, workdir: 'docs' }, tool: 'shell' },
+      platform
+    }).map((call) => [call.tool_name, call.tool_input.command, call.cwd]),
+    ['Bash', 'PowerShell'].map((tool) => [tool, command, resolve(cwd, 'docs')])
+  )
 })
 
 test('a Codex apply_patch is a Write of each file it names, keeping the session, the cwd and the agent', () => {
@@ -64,7 +84,11 @@ test('a Codex apply_patch is a Write of each file it names, keeping the session,
 test('an OpenCode shell call is a Bash call run in its workdir, resolved against the session folder', () => {
   const cwd = resolve('/checkout')
   assert.deepEqual(
-    openCodeCalls({ cwd, event: OPENCODE.statusInDocs.event }),
+    openCodeCalls({
+      cwd,
+      event: OPENCODE.statusInDocs.event,
+      platform: 'linux'
+    }),
     [
       {
         cwd: resolve(cwd, 'docs'),

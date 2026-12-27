@@ -22,6 +22,8 @@ import { withScratchTree } from '../../gate/scratch.mjs'
 import { readHookSource, renderCodexHooks } from '../hooks-projection.mjs'
 import { REPO_ROOT, withCheckout } from './claude-hook.fixtures.mjs'
 import { answer } from './codex-hook.mjs'
+import { judgeCalls } from './engine.mjs'
+import { codexCalls } from './runtime-calls.mjs'
 import { atCheckout, CODEX } from './runtime.fixtures.mjs'
 
 const HOOK_BOUND_MS = 15_000
@@ -184,4 +186,30 @@ test('a guard that throws refuses the call, the main session included', async ()
   const output = JSON.parse(out).hookSpecificOutput
   assert.equal(output.permissionDecision, 'deny')
   assert.match(output.permissionDecisionReason, /failed \(boom\)/u)
+})
+
+test('on Windows a PowerShell write of a rule file is refused, though Bash would read another path', () => {
+  withCheckout({
+    use: ({ root }) => {
+      const decided = ({ command, platform }) =>
+        judgeCalls({
+          calls: codexCalls({
+            payload: { ...CODEX.status, cwd: root, tool_input: { command } },
+            platform
+          }),
+          ownRoot: REPO_ROOT
+        })?.decision
+      ;[
+        'Set-Content .\\AGENTS.md x',
+        "'x' > .\\AGENTS.md",
+        "'x' | Out-File .claude\\settings.json"
+      ].forEach((command) => {
+        assert.equal(decided({ command, platform: 'win32' }), 'ask', command)
+      })
+      assert.equal(
+        decided({ command: 'git status', platform: 'win32' }),
+        undefined
+      )
+    }
+  })
 })

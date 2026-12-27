@@ -135,8 +135,8 @@ export const COMMAND_FLAG = /^-[a-zA-Z]*c[a-zA-Z]*$/u
 // from stdin: Codex CLI puts them on its shell's path.
 export const PATCH_PROGRAMS = new Set(['apply_patch', 'applypatch'])
 
-// What the shell expands inside a here-doc.
-export const EXPANDS = /[$`]/u
+// What every line of a patch that is not file text begins with.
+export const PATCH_MARK = '***'
 
 export const NPX = new Set(['bunx', 'npx', 'pnpx'])
 

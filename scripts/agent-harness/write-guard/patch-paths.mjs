@@ -13,9 +13,15 @@
 // to read.
 // ---------------------------------------------------------------------------
 
-import { AROUND, HEADER, LINE_BREAK } from './patch-paths.constant.mjs'
+import { HEADER, LINE_BREAK, NEXT_LINE } from './patch-paths.constant.mjs'
 
-const bare = ({ text }) => text.replace(AROUND, '')
+// The text without the space around it. Never a pattern that ends in `$`: one
+// reads a long run of spaces again from each of them, past the hook's timeout.
+const bare = ({ text }) => {
+  const spaced = text.replaceAll(NEXT_LINE, ' ')
+  const start = spaced.length - spaced.trimStart().length
+  return text.slice(start, Math.max(start, spaced.trimEnd().length))
+}
 
 /** The paths the patch `text` writes, in the order its headers name them. */
 export const patchPaths = ({ text }) =>

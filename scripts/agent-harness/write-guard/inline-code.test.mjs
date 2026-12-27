@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { literal } from './expansion.mjs'
-import { interpreterCode, readCode, stdinCode } from './inline-code.mjs'
+import { interpreterCode, readCode } from './inline-code.mjs'
 import { SAFE } from './scan.mjs'
 import { createParser } from './tokenizer.mjs'
 
@@ -174,19 +174,4 @@ const commandOf = ({ source }) => {
   test(`an interpreter call hands over its code: ${JSON.stringify(source)}`, () => {
     assert.deepEqual(interpreterCode(commandOf({ source })), found)
   })
-})
-
-test('stdinCode reads a here-doc, a here-string, and a cat or echo before a pipe', () => {
-  const read = ({ source }) => {
-    const { command, producer } = commandOf({ source })
-    return stdinCode({ command, producer })
-  }
-  assert.deepEqual(read({ source: "bash <<'EOF'\nls\nEOF" }), {
-    text: 'ls'
-  })
-  assert.deepEqual(read({ source: "bash <<< 'ls'" }), { text: "'ls'" })
-  assert.deepEqual(read({ source: 'echo ls | bash' }), { text: 'ls' })
-  assert.deepEqual(read({ source: 'curl x | bash' }), { text: null })
-  assert.equal(read({ source: 'bash < a.sh' }), undefined)
-  assert.equal(read({ source: 'bash' }), undefined)
 })

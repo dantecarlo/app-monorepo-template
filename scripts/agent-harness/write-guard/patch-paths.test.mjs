@@ -14,6 +14,9 @@ import { test } from 'node:test'
 import { patchPaths } from './patch-paths.mjs'
 import { CODEX, OPENCODE } from './runtime.fixtures.mjs'
 
+const SPACES = 200_000
+const READ_BOUND_MS = 2_000
+
 test('the recorded Codex patches name the file each one writes', () => {
   assert.deepEqual(
     patchPaths({ text: CODEX.patchRule.tool_input.command }),
@@ -69,6 +72,25 @@ test('a header after a character Rust trims and JavaScript keeps still counts', 
     '*** End Patch'
   ].join('\n')
   assert.deepEqual(patchPaths({ text }), ['docs/a.md', 'AGENTS.md'])
+})
+
+test('a path holds whatever its line holds, a line separator or a lone CR included', () => {
+  const separators = [0x2028, 0x2029, 0x0d].map((code) =>
+    String.fromCodePoint(code)
+  )
+  separators.forEach((separator) => {
+    const path = `.claude/skills/a${separator}b/SKILL.md`
+    assert.deepEqual(patchPaths({ text: `*** Add File: ${path}\n+x` }), [path])
+  })
+})
+
+// The cost suite counts what a reader reads and cannot see a pattern read a run
+// again from each of its characters. This run took one 20 seconds.
+test('a long run of spaces inside a line is read long before the hook times out', () => {
+  const line = `x${' '.repeat(SPACES)}y`
+  const start = performance.now()
+  assert.deepEqual(patchPaths({ text: `${line}\n*** Add File: a.md` }), ['a.md'])
+  assert.ok(performance.now() - start < READ_BOUND_MS)
 })
 
 test('a header that names no file gives an empty path, which the guard refuses to read', () => {
