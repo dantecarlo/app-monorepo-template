@@ -255,6 +255,48 @@ test('Given an open change, when Bash moves it into the archive under another na
   })
 })
 
+test('Given a read-only or a surface agent, when it moves an open change into the archive, then the guard refuses', () => {
+  ;['validator', 'e2e-author'].forEach((agent) => {
+    ;[
+      `mv openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE}`,
+      `mv openspec/changes/${CHANGE} openspec/changes/archive`,
+      `git mv openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE}`,
+      `mv openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE} && rm AGENTS.md`
+    ].forEach((command) => {
+      assert.equal(
+        decisionOf({ agent, command }),
+        'deny',
+        `${agent}: ${command}`
+      )
+    })
+  })
+})
+
+test('Given an open change, when Bash moves it into the archive from a folder or a tree the guard cannot tell, then the guard asks', () => {
+  const move = `openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE}`
+  ;[
+    `cd "$D" && mv ${move}`,
+    `cd "$D" && git mv ${move}`,
+    `git -C "$D" mv ${move}`,
+    `git --work-tree=.claude/skills mv ${move}`
+  ].forEach((command) => {
+    assert.equal(decisionOf({ command }), 'ask', command)
+  })
+})
+
+test('Given an open change, when Bash gives its archive move an option, or moves what is no dated change, then the guard asks', () => {
+  ;[
+    `mv -T openspec/changes/${CHANGE} openspec/changes/archive`,
+    `mv --exchange openspec/changes/${CHANGE} openspec/changes/archive/${CHANGE}`,
+    'mv openspec/changes/.git openspec/changes/archive/.git',
+    'mv openspec/changes/.git openspec/changes/archive',
+    'mv openspec/changes/approval.json openspec/changes/archive',
+    'git mv openspec/changes/lint openspec/changes/archive/lint'
+  ].forEach((command) => {
+    assert.equal(decisionOf({ command }), 'ask', command)
+  })
+})
+
 test('Given any policy, when Bash makes an empty change folder or rule folder, then the guard says nothing', () => {
   ;[
     'mkdir openspec/changes/fake',

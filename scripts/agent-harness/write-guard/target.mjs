@@ -40,6 +40,7 @@ import {
 import { SAFE, UNKNOWN } from './scan.mjs'
 import {
   CLAUDE_FOLDER,
+  CLAUDE_WORKTREES,
   FINDING_KIND,
   LEVEL,
   UNKNOWN_FOLDER
@@ -104,14 +105,13 @@ export const inSurface = ({ actor, relative }) => {
   )
 }
 
-// Whether a target sits in Claude Code's own folder, a checkout's or the
-// home folder's.
-const inClaudeFolder = ({ where }) =>
-  [where.relative, where.homeRelative].some(
-    (relative) =>
-      typeof relative === 'string' &&
-      relative.toLowerCase().startsWith(CLAUDE_FOLDER)
-  )
+/**
+ * Whether a path sits in a `.claude/` folder, where bypass mode approves an
+ * ask unseen: at any depth, so a checkout nested inside one hides nothing,
+ * and leaving out the checkouts Claude Code keeps under `.claude/worktrees/`.
+ */
+export const inClaudeFolder = ({ path }) =>
+  CLAUDE_FOLDER.test(path.replaceAll('\\', '/').replace(CLAUDE_WORKTREES, ''))
 
 const finding = ({ kind, level, ...details }) => ({
   kind,
@@ -178,7 +178,7 @@ export const judgeTarget = ({
     makesNoFile && uncovered?.glob !== GIT_RULE.glob ? undefined : uncovered
   if (rule !== undefined) {
     return finding({
-      claudeFolder: inClaudeFolder({ where }),
+      claudeFolder: inClaudeFolder({ path: where.path }),
       kind: FINDING_KIND.rule,
       level: LEVEL.ask,
       rule

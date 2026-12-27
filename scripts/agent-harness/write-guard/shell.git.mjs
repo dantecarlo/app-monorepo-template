@@ -32,22 +32,6 @@ import {
 import { COMMIT_VALUED, GIT_VALUED } from './shell.constant.mjs'
 import { GIT_MOVE } from './writers.constant.mjs'
 
-// `git mv openspec/changes/<x> openspec/changes/archive/<x>`: the archive
-// step of an SDD change, which ends a grant and plants none, so neither of
-// its ends is judged (writers.folders.mjs).
-const archivesAChange = ({ rest, state, sub }) => {
-  if (sub !== GIT_MOVE) return false
-  const operands = gitTreeTargets({ rest, sub })
-  return (
-    operands.length === 2 &&
-    isArchiveMove({
-      destination: operands[1],
-      source: operands[0],
-      state
-    })
-  )
-}
-
 // A surface agent stages and commits only its own files.
 const surfaceGitVerdict = ({ rest, state, sub }) => {
   const texts = rest.map(({ text }) => text)
@@ -134,7 +118,10 @@ export const gitVerdict = ({ args, state }) => {
   const sub = args[at]?.text
   const rest = args.slice(at + 1)
   const scoped = { ...state, cwd }
-  const archived = archivesAChange({ rest, state: scoped, sub })
+  // The archive step of an SDD change (writers.folders.mjs), written plainly:
+  // an option before the subcommand may name another tree.
+  const archived =
+    at === 0 && sub === GIT_MOVE && isArchiveMove({ args: rest, state: scoped })
   return firstOfChecks({
     checks: [
       () => {

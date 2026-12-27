@@ -27,6 +27,7 @@ import { editorWriters } from './writers.editors.mjs'
 import {
   copyTargets,
   currentFolder,
+  isArchiveMove,
   lastSegmentOf,
   transferTargets,
   under
@@ -282,7 +283,9 @@ export const fileWriters = {
     literal({ text: mktempTarget({ args, state }) })
   ],
   mv: ({ args, state }) =>
-    copyTargets({ args, move: true, short: 'St', state }),
+    isArchiveMove({ args, state })
+      ? []
+      : copyTargets({ args, move: true, short: 'St', state }),
   perl: perlTargets,
   rm: ({ args }) => operandsOf({ args }),
   rmdir: ({ args }) => operandsOf({ args }),

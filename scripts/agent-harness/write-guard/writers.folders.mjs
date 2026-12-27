@@ -17,6 +17,8 @@ import { absolutePath, cachedClassify, TARGET_KIND } from './paths.mjs'
 import { ARCHIVE_FOLDER } from './policy.constant.mjs'
 import { SAFE, UNKNOWN } from './scan.mjs'
 import {
+  ARCHIVE_OPERANDS,
+  ARCHIVING_ACTORS,
   BACKSLASHES,
   CHANGE_FOLDER,
   DRIVE,
@@ -54,26 +56,6 @@ const placeOf = ({ state, target }) => {
         root: where.root.toLowerCase()
       }
     : undefined
-}
-
-/**
- * Whether moving `source` to `destination` is the archive step of an SDD
- * change: `openspec/changes/<x>` of a checkout to `openspec/changes/archive/
- * <x>` of the same one, or into the archive folder. It ends a grant and
- * plants none, so neither end is judged.
- */
-export const isArchiveMove = ({ destination, source, state }) => {
-  const from = placeOf({ state, target: source })
-  const to = placeOf({ state, target: destination })
-  if (from === undefined || to === undefined || from.root !== to.root) {
-    return false
-  }
-  const change = CHANGE_FOLDER.exec(from.relative)?.groups.change
-  if (change === undefined || from.relative === ARCHIVE_FOLDER) return false
-  return (
-    to.relative === `${ARCHIVE_FOLDER}/${change}` ||
-    to.relative === ARCHIVE_FOLDER
-  )
 }
 
 export const isRemote = ({ target }) =>
@@ -126,6 +108,31 @@ const isFolder = ({ state, target }) => {
   } catch {
     return false
   }
+}
+
+/**
+ * Whether the arguments `args` of an `mv` or a `git mv` are the archive step
+ * of an SDD change: `openspec/changes/<x>` of a checkout moved to
+ * `openspec/changes/archive/<x>` of the same one, or into the archive folder
+ * that is there. It ends a grant and plants none, so neither end is judged,
+ * but only for an actor the guard asks, in a folder it knows, and with no
+ * option.
+ */
+export const isArchiveMove = ({ args, state }) => {
+  if (
+    args.length !== ARCHIVE_OPERANDS ||
+    typeof state.cwd !== 'string' ||
+    !ARCHIVING_ACTORS.has(state.actor?.kind)
+  ) {
+    return false
+  }
+  const [from, to] = args.map((target) => placeOf({ state, target }))
+  const change = CHANGE_FOLDER.exec(from?.relative ?? '')?.groups.change
+  if (change === undefined || from.root !== to?.root) return false
+  return (
+    to.relative === `${ARCHIVE_FOLDER}/${change}` ||
+    (to.relative === ARCHIVE_FOLDER && isFolder({ state, target: args[1] }))
+  )
 }
 
 // A glob source: each match by its name in the folder, or a pattern of the
@@ -216,14 +223,6 @@ export const copyTargets = ({
         })
       )
     : [dest]
-  if (
-    move &&
-    sources.length === 1 &&
-    written.length === 1 &&
-    isArchiveMove({ destination: written[0], source: sources[0], state })
-  ) {
-    return []
-  }
   return move ? [...sources, ...written] : written
 }
 

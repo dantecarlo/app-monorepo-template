@@ -12,14 +12,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { SCRATCH, testHost } from './decide.fixtures.mjs'
 import { literal } from './expansion.mjs'
 import { SAFE } from './scan.mjs'
 import { fileWriters, SURFACE_WRITERS } from './writers.mjs'
 
-const state = {
+const SCRATCH = 'C:\\Users\\me\\AppData\\Local\\Temp'
+const STATE = {
   cwd: 'c:/work/repo',
-  host: { ...testHost, scratchRoots: [SCRATCH] },
+  host: { scratchRoots: [SCRATCH] },
   vars: new Map()
 }
 
@@ -28,7 +28,7 @@ const targetsOf = ({ command }) => {
   const [name, ...rest] = command.split(' ')
   return fileWriters[name]({
     args: rest.map((text) => literal({ text })),
-    state
+    state: STATE
   }).map(({ text }) => text)
 }
 

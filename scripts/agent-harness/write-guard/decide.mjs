@@ -37,7 +37,7 @@
 // ---------------------------------------------------------------------------
 
 import { namedRule } from './mentions.mjs'
-import { liveHost } from './paths.mjs'
+import { isAbsolutePath, liveHost } from './paths.mjs'
 import { ACTOR_KIND, actorFor, assertPolicy } from './policy.mjs'
 import { judgePowerShell } from './powershell.mjs'
 import {
@@ -47,7 +47,7 @@ import {
   guardError
 } from './reasons.mjs'
 import { judgeBash } from './shell.mjs'
-import { judgeTarget, LEVEL } from './target.mjs'
+import { inClaudeFolder, judgeTarget, LEVEL } from './target.mjs'
 import {
   BASH,
   BYPASS_MODE,
@@ -69,11 +69,20 @@ const forOneCall = ({ host }) => {
   return { ...host, cache: new Map(), deadline: now() + DEADLINE_MS, now }
 }
 
-// Whether Claude Code would approve the ask of this call with no prompt.
-const approvedUnseen = ({ finding, payload, tool }) =>
-  payload.permission_mode === BYPASS_MODE &&
-  fileTools.includes(tool) &&
-  finding.claudeFolder === true
+// Whether this call is one of a file tool in the mode that approves an ask
+// into a `.claude/` folder with no prompt.
+const isBypassed = ({ payload, tool }) =>
+  payload.permission_mode === BYPASS_MODE && fileTools.includes(tool)
+
+// Whether the call the guard could not judge names a `.claude/` folder: its
+// path, read from the folder it runs in when it is not absolute.
+const namesClaudeFolder = ({ host, payload, tool }) => {
+  const text = payload.tool_input?.[TARGET_KEY[tool]]
+  if (typeof text !== 'string') return false
+  return inClaudeFolder({
+    path: isAbsolutePath({ host, text }) ? text : `${payload.cwd ?? ''}/${text}`
+  })
+}
 
 const ask = ({ reason }) => ({ decision: VERDICT.ask, reason })
 const deny = ({ reason }) => ({ decision: VERDICT.deny, reason })
@@ -183,7 +192,7 @@ const judge = ({ actor, host, payload, policy, tool }) => {
     named: asked.named,
     tool
   })
-  return approvedUnseen({ finding: asked.finding, payload, tool })
+  return isBypassed({ payload, tool }) && asked.finding.claudeFolder === true
     ? deny({ reason: bypassReason({ reason }) })
     : ask({ reason })
 }
@@ -213,13 +222,16 @@ export const decide = ({
       tool
     })
   } catch (error) {
-    const denied = POLICED.includes(actor.kind)
+    const unseen =
+      isBypassed({ payload, tool }) && namesClaudeFolder({ host, payload, tool })
+    const denied = unseen || POLICED.includes(actor.kind)
     const reason = guardError({
       actor,
       denied,
       problem: String(error?.message ?? error),
       tool
     })
-    return denied ? deny({ reason }) : ask({ reason })
+    if (!denied) return ask({ reason })
+    return deny({ reason: unseen ? bypassReason({ reason }) : reason })
   }
 }

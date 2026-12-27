@@ -30,6 +30,7 @@ const verdictOf = ({
   filePath,
   host = testHost,
   mode = BYPASS,
+  policy = POLICY,
   tool = 'Edit'
 }) =>
   decide({
@@ -47,7 +48,7 @@ const verdictOf = ({
             : { content: 'x', file_path: filePath },
       tool_name: command === undefined ? tool : 'Bash'
     },
-    policy: POLICY
+    policy
   })
 
 const decisionOf = ({ ...input }) => verdictOf(input)?.decision ?? NOTHING
@@ -94,6 +95,46 @@ test('Given bypass mode, when the main session edits a rule file of a worktree u
       host
     }),
     'deny'
+  )
+})
+
+test('Given bypass mode, when a checkout sits inside a .claude folder, or the folder below another, then the guard still refuses', () => {
+  const nested = {
+    ...testHost,
+    isCheckout: ({ dir }) =>
+      [REPO, `${REPO}\\.claude\\skills\\sdd`]
+        .map((root) => root.replaceAll('\\', '/').toLowerCase())
+        .includes(dir.toLowerCase())
+  }
+  assert.equal(
+    decisionOf({ filePath: `${REPO}\\${SKILL}`, host: nested }),
+    'deny'
+  )
+  assert.equal(
+    decisionOf({
+      filePath: 'apps\\web\\.claude\\x-allowlist.json',
+      policy: {
+        ruleFiles: [{ glob: '**/*allowlist*.json', what: 'an allowlist' }]
+      }
+    }),
+    'deny'
+  )
+})
+
+test('Given bypass mode, when the guard cannot judge a file tool call into .claude, then it refuses, and asks about any other', () => {
+  const found = verdictOf({ filePath: `${REPO}\\${SKILL}::$DATA` })
+  assert.equal(found?.decision, 'deny')
+  assert.match(found.reason, /a Bash command/u)
+  const broken = { ruleFiles: 'none' }
+  assert.equal(decisionOf({ filePath: SKILL, policy: broken }), 'deny')
+  assert.equal(decisionOf({ filePath: 'AGENTS.md', policy: broken }), 'ask')
+  assert.equal(
+    decisionOf({ filePath: SKILL, mode: 'default', policy: broken }),
+    'ask'
+  )
+  assert.equal(
+    decisionOf({ filePath: `${NESTED}/AGENTS.md`, policy: broken }),
+    'ask'
   )
 })
 
