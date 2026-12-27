@@ -85,6 +85,7 @@ const literalFinding = ({ contained, state, target, via }) => {
     cwd: state.cwd,
     holds: true,
     host: state.host,
+    makesNoFile: target.emptyFolder === true,
     placeholders: true,
     policy: state.policy,
     text: target.text,

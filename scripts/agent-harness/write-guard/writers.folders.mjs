@@ -13,10 +13,14 @@ import { posix } from 'node:path'
 
 import { literal, parseOptions } from './expansion.mjs'
 import { expandGlob, GLOB_MODE } from './globs.mjs'
-import { absolutePath } from './paths.mjs'
+import { absolutePath, cachedClassify, TARGET_KIND } from './paths.mjs'
+import { ARCHIVE_FOLDER } from './policy.constant.mjs'
 import { SAFE, UNKNOWN } from './scan.mjs'
 import {
+  ARCHIVE_OPERANDS,
+  ARCHIVING_ACTORS,
   BACKSLASHES,
+  CHANGE_FOLDER,
   DRIVE,
   FOLDER_NAMES,
   LAST_SEGMENT,
@@ -30,6 +34,29 @@ export { POURS } from './writers.constant.mjs'
 
 // The folder a command writes into when it names none.
 export const currentFolder = literal({ text: '.' })
+
+// Where a literal target sits: its checkout and its path inside it, or
+// undefined for a glob, a placeholder, or a path outside every checkout.
+const placeOf = ({ state, target }) => {
+  if (
+    target.glob !== undefined ||
+    typeof target.text !== 'string' ||
+    target.text.includes(UNKNOWN)
+  ) {
+    return undefined
+  }
+  const where = cachedClassify({
+    cwd: state.cwd ?? undefined,
+    host: state.host,
+    text: target.text
+  })
+  return where.kind === TARGET_KIND.repo
+    ? {
+        relative: where.relative.toLowerCase().replace(TRAILING_SEPARATORS, ''),
+        root: where.root.toLowerCase()
+      }
+    : undefined
+}
 
 export const isRemote = ({ target }) =>
   REMOTE.test(target.text) && !DRIVE.test(target.text)
@@ -81,6 +108,31 @@ const isFolder = ({ state, target }) => {
   } catch {
     return false
   }
+}
+
+/**
+ * Whether the arguments `args` of an `mv` or a `git mv` are the archive step
+ * of an SDD change: `openspec/changes/<x>` of a checkout moved to
+ * `openspec/changes/archive/<x>` of the same one, or into the archive folder
+ * that is there. It ends a grant and plants none, so neither end is judged,
+ * but only for an actor the guard asks, in a folder it knows, and with no
+ * option.
+ */
+export const isArchiveMove = ({ args, state }) => {
+  if (
+    args.length !== ARCHIVE_OPERANDS ||
+    typeof state.cwd !== 'string' ||
+    !ARCHIVING_ACTORS.has(state.actor?.kind)
+  ) {
+    return false
+  }
+  const [from, to] = args.map((target) => placeOf({ state, target }))
+  const change = CHANGE_FOLDER.exec(from?.relative ?? '')?.groups.change
+  if (change === undefined || from.root !== to?.root) return false
+  return (
+    to.relative === `${ARCHIVE_FOLDER}/${change}` ||
+    (to.relative === ARCHIVE_FOLDER && isFolder({ state, target: args[1] }))
+  )
 }
 
 // A glob source: each match by its name in the folder, or a pattern of the

@@ -1,7 +1,7 @@
 # The harness — every gate, and how to add one
 
 > **Governs:** `scripts/validate.mjs`, `scripts/validate.constant.mjs`, `scripts/gate`, `.agents/contracts`, `.agents/hooks.json`, `.agents/agent-context.json`, `.agents/harness.config.json`, `scripts/agent-harness`, `.github/workflows`, `.husky`, `.claude/settings.json`
-> **Verified against the code:** 2026-12-21 at `baf2ffcc`
+> **Verified against the code:** 2026-12-27 at `04629a10`
 
 The harness is the set of automated checks that decide whether a change is done.
 It is not advice. Each piece either fails a command or it does not exist.
@@ -778,11 +778,20 @@ engine, hook source, settings and the modules it loads), an approval record
 prunes the change folders a policy glob would have to match), a `.git`, a
 user-level file, a folder a Bash or PowerShell command writes whole, and an
 SDD change folder itself (`openspec/changes/<change>`, the archive folder
-apart) when a Bash or PowerShell command creates, copies, moves, pours or
-extracts into it, or removes it: a record inside is never seen by name, so a
-change built elsewhere and copied in, or an archived change moved back, asks.
-The archive step's `git mv` of a change asks once for the same reason, since
-its source is a change folder. A
+apart) when a Bash or PowerShell command copies, moves, pours or extracts
+into it, or removes it: a record inside is never seen by name, so a change
+built elsewhere and copied in, or an archived change moved back, asks. Two
+such writes stay silent: the archive step, a `git mv` or `mv` with no option
+of a dated change folder to its own name in the archive or into the archive
+folder, run by the main session or a writer in a folder the guard knows,
+which ends a grant and plants none; and a `mkdir`, which makes no file, unless it makes a `.git`,
+which marks a checkout root even when empty (a read-only agent is still
+refused). Records count only while the policy's `approvals` says `build`, the
+template's phase while its harness is being shaped; at `stable`, a missing
+key or any other value, no record is read, every rule-file write asks, and
+the ask and `pnpm write-guard:approval` say approvals are off. A project made
+by `/init` is `stable` (`scripts/init-project.mjs`); the owner flips the
+template, by a write of the policy that always asks. A
 path is covered only when every checkout under which it is a rule file has an
 open approval that lists it; each record grants alone, so two overlapping
 records never widen each other. A covered path is judged as any other path,
@@ -791,6 +800,19 @@ still asks, the reason names the record that would cover it, or why none
 can; `pnpm write-guard:approval <path>` prints what one record grants, or why
 it grants nothing, and exits 1 then. The records are read from the disk once
 per call.
+
+**Bypass mode and `.claude/`.** In Claude Code's `bypassPermissions` mode a
+hook's ask still reaches the owner as a prompt, for Bash and for an Edit or
+Write, with one exception: an Edit or Write into a `.claude/` folder is
+approved by the mode with no prompt (the live check of 2026-12-07, in the
+verify report of the change write-guard-bypass-deny). So, reading the
+payload's `permission_mode`, the guard refuses in that mode an Edit, Write or
+NotebookEdit it would ask about whose target sits in a `.claude/` folder, at
+any depth of its path, the user-level `~/.claude/` included, and one it cannot
+judge that names such a folder. A checkout under .claude/worktrees/ is read
+without that part of its path, so its other files are not in it. The reason names the routes that do reach the owner: the same write
+through a Bash command, or a session outside bypass mode. Every other ask
+stays an ask, in every mode.
 
 A path is read as Windows reads it before it is judged: backslashes,
 Git Bash's `/d/…`, the drive letter's case, `..` and `.`, the dots and spaces
@@ -1027,7 +1049,11 @@ is generated.
   by the paths their command line names; an `approval.json` they bring into
   an open change grants unasked. Merging main legitimately brings other
   changes' records, so telling an approved record from a planted one needs the
-  record's authenticity, which the guard does not check.
+  record's authenticity, which the guard does not check. At `stable` no
+  record is read, so neither this nor a record a script writes grants.
+- **A mode no live check has read.** `acceptEdits` and `auto` keep asking;
+  no transcript showed a guard ask in either, so whether one approves an ask
+  unseen is not known.
 - **Why a rule changed.** Review reads that.
 
 ### 3g. The process reaper

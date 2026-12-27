@@ -55,6 +55,11 @@ export const POLICED = [
   ACTOR_KIND.unknown
 ]
 
+// The one permission mode in which Claude Code approves a hook's ask with
+// no prompt: on an Edit or Write into a `.claude/` folder (the live check
+// of the change write-guard-bypass-deny). Every other ask reaches the owner.
+export const BYPASS_MODE = 'bypassPermissions'
+
 // The cases of decide.shell.fixtures.mjs: Git Bash's spelling of the
 // scratch folder, a clone inside it, and the `agent` of the main session,
 // which carries no agent_type.

@@ -2361,8 +2361,8 @@ endings included, byte for byte; the renamed file SHALL pass `pnpm verify:harnes
 `scripts/verify-harness-config.mjs:137`, `scripts/verify-harness-config.mjs:239`,
 `scripts/verify-harness-config.mjs:308`, `scripts/verify-harness-config.mjs:324`,
 `.agents/harness.config.json:4`, `.agents/harness.config.json:33`,
-`.claude/skills/process-intake/SKILL.md:143`, `scripts/init-project.constant.mjs:70`,
-`scripts/init-project.mjs:209`, `scripts/init-project.mjs:218`, `scripts/init-project.mjs:228`
+`.claude/skills/process-intake/SKILL.md:143`, `scripts/init-project.constant.mjs:77`,
+`scripts/init-project.mjs:215`, `scripts/init-project.mjs:224`, `scripts/init-project.mjs:234`
 
 #### Scenario: the template's harness config
 

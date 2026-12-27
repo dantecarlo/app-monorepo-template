@@ -22,6 +22,7 @@ import {
   targetFinding
 } from './shell.findings.mjs'
 import { FINDING_KIND, LEVEL } from './target.mjs'
+import { isArchiveMove } from './writers.folders.mjs'
 import {
   gitFileTargets,
   gitTreeTargets,
@@ -29,6 +30,7 @@ import {
   rewritesTree
 } from './writers.git.mjs'
 import { COMMIT_VALUED, GIT_VALUED } from './shell.constant.mjs'
+import { GIT_MOVE } from './writers.constant.mjs'
 
 // A surface agent stages and commits only its own files.
 const surfaceGitVerdict = ({ rest, state, sub }) => {
@@ -116,6 +118,10 @@ export const gitVerdict = ({ args, state }) => {
   const sub = args[at]?.text
   const rest = args.slice(at + 1)
   const scoped = { ...state, cwd }
+  // The archive step of an SDD change (writers.folders.mjs), written plainly:
+  // an option before the subcommand may name another tree.
+  const archived =
+    at === 0 && sub === GIT_MOVE && isArchiveMove({ args: rest, state: scoped })
   return firstOfChecks({
     checks: [
       () => {
@@ -130,10 +136,13 @@ export const gitVerdict = ({ args, state }) => {
         isSurface({ state })
           ? surfaceGitVerdict({ rest, state: scoped, sub })
           : undefined,
-      () => treeRewriteVerdict({ rest, state: scoped, sub }),
+      () =>
+        archived
+          ? undefined
+          : treeRewriteVerdict({ rest, state: scoped, sub }),
       () =>
         strongestOf({
-          items: gitTreeTargets({ rest, sub }),
+          items: archived ? [] : gitTreeTargets({ rest, sub }),
           judge: ({ item: target }) =>
             targetFinding({
               contained: false,

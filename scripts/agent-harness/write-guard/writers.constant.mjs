@@ -1,3 +1,5 @@
+import { ACTOR_KIND } from './policy.constant.mjs'
+
 export const VAR_ASSIGNMENT = /^[A-Za-z_]\w*=/u
 
 export const AWK_INPLACE = /^inplace(?:\.awk)?$/u
@@ -19,6 +21,19 @@ export const BACKSLASHES = /\\/gu
 export const WILDCARDS = /[*?[]/gu
 
 export const FOLDER_NAMES = new Set(['.', '..'])
+
+// An SDD change folder, by its path inside its checkout and the dated name
+// openspec/README.md gives one: never a `.git` or a file beside the changes.
+export const CHANGE_FOLDER =
+  /^openspec\/changes\/(?<change>\d{4}-\d{2}-\d{2}-[a-z0-9-]+)$/u
+
+// The archive move is a source and a destination, with no option: `-T`,
+// `-t` and `--exchange` each make it another command.
+export const ARCHIVE_OPERANDS = 2
+
+// Who may make it unasked. A read-only and a surface agent are held as they
+// are for every write.
+export const ARCHIVING_ACTORS = new Set([ACTOR_KIND.main, ACTOR_KIND.writer])
 
 // What makes a source pour its contents into the folder: a last segment of
 // `.` or `..` for cp, mv and install, and also a final separator for rsync.
@@ -156,6 +171,9 @@ export const INDEX_ONLY = {
 export const WORKTREE_TOO = ['--worktree', '-W']
 
 export const TREE_WRITERS = new Set(['checkout', 'clean', 'mv', 'restore', 'rm'])
+
+// The git subcommand that moves a file or a folder.
+export const GIT_MOVE = 'mv'
 
 export const CLONE_VALUED = [
   '--branch',

@@ -110,7 +110,7 @@ holds a path that `ruleFor` (`scripts/agent-harness/write-guard/policy.mjs`) cla
 file under the write guard's policy, `.agents/contracts/write-guard.json`, or a path with a
 wildcard, which no classifier can read; and it SHALL fail when that policy cannot be read.
 
-**Evidence:** `scripts/verify-updaters.mjs:89-95`, `scripts/verify-updaters.mjs:118-126`, `scripts/verify-updaters.mjs:158-183`, `scripts/agent-harness/write-guard/policy.mjs:122-131`
+**Evidence:** `scripts/verify-updaters.mjs:89-95`, `scripts/verify-updaters.mjs:118-126`, `scripts/verify-updaters.mjs:158-183`, `scripts/agent-harness/write-guard/policy.mjs:130-139`
 
 #### Scenario: a rule file written by an updater that proposes nothing
 

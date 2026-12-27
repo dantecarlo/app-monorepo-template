@@ -2,7 +2,8 @@
 // ---------------------------------------------------------------------------
 // approval-check — the one-file check of an approval record, run as
 // `pnpm write-guard:approval <path>` runs it, against a scratch checkout in
-// the OS temp directory and the committed policy.
+// the OS temp directory that holds a copy of the guard, whose policy is the
+// committed one at `build` or at `stable`.
 //
 // Usage:
 //   node --test scripts/agent-harness/write-guard/approval-check.test.mjs
@@ -10,23 +11,21 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 
 import { withScratchTree } from '../../gate/scratch.mjs'
 import { proposalText, recordText } from './approvals.fixtures.mjs'
+import { GUARD_DIRECTORY, guardCopyFiles } from './claude-hook.fixtures.mjs'
+import { APPROVALS_MODE } from './policy.mjs'
 
-const CHECK = join(
-  dirname(fileURLToPath(import.meta.url)),
-  'approval-check.mjs'
-)
 const CHANGE = '2026-12-05-lint'
 const RECORD = `openspec/changes/${CHANGE}/approval.json`
 const ARCHIVED = `openspec/changes/archive/${CHANGE}/approval.json`
 
 const run = ({ args, cwd }) => {
-  const result = spawnSync(process.execPath, [CHECK, ...args], {
+  const check = join(cwd, GUARD_DIRECTORY, 'approval-check.mjs')
+  const result = spawnSync(process.execPath, [check, ...args], {
     cwd,
     encoding: 'utf8'
   })
@@ -36,9 +35,14 @@ const run = ({ args, cwd }) => {
   }
 }
 
-const withCheckout = ({ record = recordText({ change: CHANGE }), use }) =>
+const withCheckout = ({
+  approvals = APPROVALS_MODE.build,
+  record = recordText({ change: CHANGE }),
+  use
+}) =>
   withScratchTree({
     files: {
+      ...guardCopyFiles({ approvals }),
       '.git/HEAD': 'ref: refs/heads/main\n',
       [`openspec/changes/${CHANGE}/proposal.md`]: proposalText(),
       [RECORD]: record,
@@ -90,6 +94,18 @@ test('a record that grants nothing prints why and exits 1', () => {
           assert.match(output, /write-guard:approval: GRANTS NOTHING —/)
         }
       })
+    }
+  })
+})
+
+test('a record under a stable policy grants nothing and says approvals are off', () => {
+  withCheckout({
+    approvals: APPROVALS_MODE.stable,
+    use: ({ root }) => {
+      const { output, status } = run({ args: [RECORD], cwd: root })
+      assert.equal(status, 1, output)
+      assert.match(output, /GRANTS NOTHING/u)
+      assert.match(output, /approvals are off/iu)
     }
   })
 })
