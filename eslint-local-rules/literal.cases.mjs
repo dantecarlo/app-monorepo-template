@@ -760,6 +760,25 @@ const copyAt = ({ name, path, where }) => ({
 
 export const COPY_CASES = {
   invalid: [
+    // LIT-23, Q8: new copy needs a text in every locale, so no copy has a
+    // suggestion or a fix, the product's name included.
+    {
+      code: [
+        'export const Brand = () => (',
+        '  <>',
+        '    <Text>Inbox</Text>',
+        '    <Text>App</Text>',
+        '  </>',
+        ')'
+      ].join('\n'),
+      errors: [
+        { messageId: UI_LITERAL_MESSAGE_ID, suggestions: [] },
+        { messageId: UI_LITERAL_MESSAGE_ID, suggestions: [] }
+      ],
+      filename: join(REPO_ROOT, PATH.UI_COMPONENT),
+      name: 'offers no fix for copy',
+      output: null
+    },
     copyAt({
       name: 'names the key path of the ui block that owns the copy',
       path: PATH.UI_COMPONENT,
