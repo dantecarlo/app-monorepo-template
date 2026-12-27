@@ -16,8 +16,11 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 
+import { ESLint } from 'eslint'
+
+import repositoryConfig from '../eslint.config.mjs'
 import { REPO_ROOT } from './report-literals.constant.mjs'
-import { reportLiterals } from './report-literals.mjs'
+import { handOverBlocksOf, reportLiterals } from './report-literals.mjs'
 
 const CONTRACTS = ['.agents/contracts/architecture.json', '.agents/contracts/literals.json']
 
@@ -79,6 +82,60 @@ test('counts a planted literal of every kind under its destination', () => {
   )
   assert.equal(destinationOf({ kind: 'raw-colour', report }), 'packages/tokens/src')
   assert.equal(destinationOf({ kind: 'copy', report }), 'packages/i18n/src/locales')
+})
+
+// A constant and a literal type their declarations' rules own (LIT-29),
+// beside the literals of FILES.
+const HANDED = {
+  ...FILES,
+  'apps/web/src/helpers/limits.helper.ts': [
+    'export const PAGE_LIMIT = 50',
+    "type SizeType = 'sm' | 'md'",
+    'export const sizeOf = ({ size }: { size: SizeType }) => [size, PAGE_LIMIT]'
+  ].join('\n')
+}
+
+// The family's rules, whose reports the report counts.
+const FAMILY_RULE_IDS = new Set([
+  'local/no-magic-value',
+  'local/no-ui-literal',
+  'local/style-token-values'
+])
+
+const handOver = handOverBlocksOf({ config: repositoryConfig })
+
+test('counts the literals each hand-over gives its rule, apart from the refused', () => {
+  const root = plantTree({ contracts: CONTRACTS, files: HANDED })
+  const report = reportLiterals({ handOver, root })
+  assert.deepEqual(
+    report.handed.map(({ count, rule }) => [rule, count]),
+    [
+      ['local/constant-placement', 1],
+      ['local/type-placement', 2]
+    ]
+  )
+  assert.deepEqual(report.refused.filter(({ path }) => path.endsWith('limits.helper.ts')), [])
+  const bare = reportLiterals({ root })
+  assert.deepEqual(bare.handed, [])
+  assert.equal(bare.refused.length, report.refused.length + 3)
+})
+
+test('counts as refused exactly what the rules report', async () => {
+  const root = plantTree({ contracts: CONTRACTS, files: HANDED })
+  const report = reportLiterals({ handOver, root })
+  const eslint = new ESLint({ cwd: REPO_ROOT })
+  const linted = await Promise.all(
+    Object.entries(HANDED).map(async ([path, text]) => {
+      const [result] = await eslint.lintText(text, { filePath: join(REPO_ROOT, path) })
+      return result.messages
+        .filter(({ ruleId }) => FAMILY_RULE_IDS.has(ruleId))
+        .map(({ line }) => `${path}:${line}`)
+    })
+  )
+  assert.deepEqual(
+    report.refused.map(({ line, path }) => `${path}:${line}`).sort(),
+    linted.flat().sort()
+  )
 })
 
 test('names the fault of a literals contract that fails, and counts nothing', () => {

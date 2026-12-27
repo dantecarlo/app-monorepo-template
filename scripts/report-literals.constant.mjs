@@ -47,3 +47,6 @@ export const SCOPE_PARTS = 2
 
 export const TOP_DESTINATIONS = 3
 export const TOP_REPEATS = 15
+
+// The flat config whose hand-over blocks the report reads (LIT-29).
+export const CONFIG_FILE = 'eslint.config.mjs'

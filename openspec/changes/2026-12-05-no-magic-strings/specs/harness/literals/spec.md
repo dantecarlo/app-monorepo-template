@@ -757,7 +757,9 @@ carry the `no-restricted-syntax` selector of numbers in JSX expression container
 of LIT-01, LIT-02, LIT-13 and LIT-14 with its count, its files and its destination, the values
 two or more owners of one app or package repeat, and, per rule a hand-over names (LIT-29), the
 literals handed to it, since every rule turns on only at zero. It SHALL classify with the classifier
-the rules use, write nothing and exit 0 whatever it finds: the rules are the gate.
+the rules use, write nothing and exit 0 whatever it finds: the rules are the gate. The hand-overs
+are the repository config's own, the blocks of its `eslint.config.mjs` that carry one, each over
+its own files; a literal is handed to the rule whose detector holds it.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -775,6 +777,15 @@ the rules use, write nothing and exit 0 whatever it finds: the rules are the gat
 - **WHEN** the report runs and ESLint lints it with the repository's config
 - **THEN** the report's refused literals are exactly the rules' reports, by file and line
 - **Test:** `scripts/report-literals.test.mjs` › "counts as refused exactly what the rules report"
+
+#### Scenario: a hand-over's literals
+
+- **GIVEN** the same tree with a helper holding `export const PAGE_LIMIT = 50` and
+  `type SizeType = 'sm' | 'md'`, and the repository config's hand-over blocks
+- **WHEN** the report runs with them, and again with none
+- **THEN** the first counts `50` under `local/constant-placement` and both members under
+  `local/type-placement`, none of them refused; the second hands nothing and refuses all three
+- **Test:** `scripts/report-literals.test.mjs` › "counts the literals each hand-over gives its rule, apart from the refused"
 
 ### Requirement: LIT-22 — Every finding names its fix, resolved from the contracts
 

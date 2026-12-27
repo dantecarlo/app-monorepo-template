@@ -10,9 +10,12 @@
 // the repository's contracts (eslint-local-rules/literal-destination.detect.mjs).
 // It writes nothing and exits 0 whatever it finds: the rules are the gate.
 //
-// NOT covered: a literal a hand-over gives another rule (LIT-29) is not
-// counted until the config declares hand-overs (tasks.md T20); tests and
-// declaration files, which the family does not judge.
+// The hand-overs (LIT-29) are the repository config's own: the blocks of its
+// `eslint.config.mjs` that carry one, over their own files. A literal one of
+// them gives a declaration's rule is not refused; it is counted under that
+// rule, the one whose detector holds it.
+//
+// NOT covered: tests and declaration files, which the family does not judge.
 //
 // Usage:
 //   node scripts/report-literals.mjs [--root <directory>] [--json]
@@ -33,6 +36,7 @@ import { LITERAL_KIND } from '../eslint-local-rules/literal.constant.mjs'
 import { destinationOf } from '../eslint-local-rules/literal-destination.detect.mjs'
 import { readLiteralsContract } from '../eslint-local-rules/literals-contract.detect.mjs'
 import {
+  CONFIG_FILE,
   CONTRACT_MESSAGE_ID,
   DECLARATION_FILE,
   FAMILY_RULES,
@@ -67,9 +71,9 @@ const filesBelow = ({ dir }) =>
       return statSync(full).isDirectory() ? filesBelow({ dir: full }) : [full]
     })
 
-// Every source file the family judges under `root`, repository-relative.
-// The source files of every app and package, test files left out unless
-// `withTests` asks for them (a key move rewrites them too, LIT-23).
+// The source files of every app and package under `root`, repository-relative:
+// the ones the family judges, or with `withTests` the test files too (a key
+// move rewrites them, LIT-23).
 export const sourceFilesOf = ({ root, withTests = false }) =>
   WORKSPACE_FOLDERS.flatMap((top) =>
     subfolders({ dir: join(root, top) })
@@ -86,7 +90,19 @@ export const sourceFilesOf = ({ root, withTests = false }) =>
     )
     .sort()
 
-const configFor = ({ root }) => [
+// The blocks of a flat config that carry a hand-over (LIT-29), each over its
+// own files.
+export const handOverBlocksOf = ({ config }) =>
+  config
+    .filter((block) => (block.settings?.literals?.handOver ?? []).length > 0)
+    .map(({ files, ignores, settings }) => ({
+      ...(files === undefined ? {} : { files }),
+      ...(ignores === undefined ? {} : { ignores }),
+      handOver: settings.literals.handOver
+    }))
+
+// The family's rules over every file, and each hand-over block over its own.
+const configFor = ({ handOver, root }) => [
   {
     files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
     languageOptions: {
@@ -98,7 +114,11 @@ const configFor = ({ root }) => [
     plugins: { local: localRules },
     rules: FAMILY_RULES,
     settings: { literals: { root } }
-  }
+  },
+  ...handOver.map(({ handOver: entries, ...scope }) => ({
+    ...scope,
+    settings: { literals: { handOver: entries, root } }
+  }))
 ]
 
 // The kind a message of the family reports, or null for one that is no
@@ -116,20 +136,52 @@ const valueAt = ({ lines, message }) =>
     ? lines[message.line - 1].slice(message.column - 1, message.endColumn - 1)
     : lines[message.line - 1].slice(message.column - 1)
 
-// Every literal the family refuses in one file.
-const findingsOf = ({ linter, path, root }) => {
-  const text = readFileSync(join(root, path), TEXT_ENCODING)
-  const lines = text.split(/\r?\n/u)
-  return linter
-    .verify(text, configFor({ root }), { filename: join(root, path) })
+const familyMessagesOf = ({ config, linter, path, root, text }) =>
+  linter
+    .verify(text, config, { filename: join(root, path) })
     .map((message) => ({ kind: kindOf({ message }), message }))
     .filter(({ kind }) => kind !== null)
+
+const messageKey = ({ message }) =>
+  `${message.line}:${message.column}:${message.ruleId}:${message.messageId}`
+
+// The rule whose hand-over detector holds the reported literal.
+const handedRuleOf = ({ entries, message, path, root, sourceCode }) => {
+  const at = sourceCode.getIndexFromLoc({ column: message.column - 1, line: message.line })
+  return (
+    entries.find(({ detector }) =>
+      detector({ path: join(root, path), program: sourceCode.ast, settings: { literals: { root } } })
+        .some(({ range }) => at >= range[0] && at < range[1])
+    )?.rule ?? null
+  )
+}
+
+// Every literal the family refuses in one file, and every one a hand-over of
+// the config gives a declaration's rule: what the family reports with no
+// hand-over and does not report with it.
+const findingsOf = ({ handOver, linter, path, root }) => {
+  const text = readFileSync(join(root, path), TEXT_ENCODING)
+  const lines = text.split(/\r?\n/u)
+  const reported = familyMessagesOf({ config: configFor({ handOver, root }), linter, path, root, text })
+  const refused = reported.map(({ kind, message }) => ({
+    kind,
+    line: message.line,
+    path,
+    value: kind === CONTRACT_MESSAGE_ID ? message.message : valueAt({ lines, message })
+  }))
+  if (handOver.length === 0) return { handed: [], refused }
+  const kept = new Set(reported.map(messageKey))
+  const unhanded = familyMessagesOf({ config: configFor({ handOver: [], root }), linter, path, root, text })
+  const sourceCode = linter.getSourceCode()
+  const entries = handOver.flatMap(({ handOver: blockEntries }) => blockEntries)
+  const handed = unhanded
+    .filter((finding) => !kept.has(messageKey(finding)))
     .map(({ kind, message }) => ({
       kind,
-      line: message.line,
       path,
-      value: kind === CONTRACT_MESSAGE_ID ? message.message : valueAt({ lines, message })
+      rule: handedRuleOf({ entries, message, path, root, sourceCode })
     }))
+  return { handed, refused }
 }
 
 const countBy = ({ items, key }) =>
@@ -138,17 +190,32 @@ const countBy = ({ items, key }) =>
 const ranked = ({ counts, top }) =>
   [...counts].sort((left, right) => right[1] - left[1]).slice(0, top)
 
-// The report as data: the refused literals, by kind, and the values two or
-// more destinations of one app or package repeat.
-export const reportLiterals = ({ root = REPO_ROOT } = {}) => {
+// The literals handed to each rule a hand-over names, with their kinds.
+const handedByRule = ({ handed }) =>
+  [...new Set(handed.map(({ rule }) => rule))].sort().map((rule) => {
+    const items = handed.filter((item) => item.rule === rule)
+    return {
+      count: items.length,
+      kinds: Object.fromEntries(countBy({ items, key: ({ kind }) => kind })),
+      rule
+    }
+  })
+
+// The report as data: the refused literals, by kind; the literals each
+// hand-over block of `handOver` gives its rule; and the values two or more
+// destinations of one app or package repeat.
+export const reportLiterals = ({ handOver = [], root = REPO_ROOT } = {}) => {
   const { contract, findings: contractFindings } = readLiteralsContract({ root })
   const files = sourceFilesOf({ root })
-  if (contract === null) return { contractFindings, files: files.length, kinds: [], refused: [], repeats: [] }
+  if (contract === null) {
+    return { contractFindings, files: files.length, handed: [], kinds: [], refused: [], repeats: [] }
+  }
   const layout = layoutFor({ root })
   const constantFilesIn = constantFilesFor({ root })
   const linter = new Linter({ configType: 'flat', cwd: root })
-  const refused = files
-    .flatMap((path) => findingsOf({ linter, path, root }))
+  const found = files.map((path) => findingsOf({ handOver, linter, path, root }))
+  const refused = found
+    .flatMap(({ refused: items }) => items)
     .map((item) => ({
       ...item,
       destination: destinationOf({
@@ -180,7 +247,8 @@ export const reportLiterals = ({ root = REPO_ROOT } = {}) => {
   ]
     .filter(([, destinations]) => destinations.size > 1)
     .map(([value, destinations]) => ({ destinations: destinations.size, value }))
-  return { contractFindings, files: files.length, kinds, refused, repeats }
+  const handed = handedByRule({ handed: found.flatMap(({ handed: items }) => items) })
+  return { contractFindings, files: files.length, handed, kinds, refused, repeats }
 }
 
 const markdownOf = ({ report }) => [
@@ -194,20 +262,31 @@ const markdownOf = ({ report }) => [
       `| ${kind} | ${count} | ${files} | ${destinations.map(([destination, n]) => `\`${destination}\` (${n})`).join('<br>')} |`
   ),
   '',
+  `Handed to a declaration's rule (LIT-29): ${report.handed.length === 0 ? 'none' : report.handed.map(({ count, rule }) => `${rule} ${count}`).join(', ')}.`,
+  '',
   `Values two or more destinations of one app or package repeat: ${report.repeats.length}.`,
   ...report.repeats
     .slice(0, TOP_REPEATS)
     .map(({ destinations, value }) => `- ${value}: ${destinations} destinations`)
 ]
 
-const main = () => {
+// The hand-over blocks of the config at `root`, or none where it holds none.
+const handOverAt = async ({ root }) => {
+  const file = join(root, CONFIG_FILE)
+  return existsSync(file)
+    ? handOverBlocksOf({ config: (await import(pathToFileURL(file).href)).default })
+    : []
+}
+
+const main = async () => {
   const { values } = parseArgs({
     options: { json: { default: false, type: 'boolean' }, root: { type: 'string' } }
   })
-  const report = reportLiterals({ root: values.root ? resolve(values.root) : REPO_ROOT })
+  const root = values.root ? resolve(values.root) : REPO_ROOT
+  const report = reportLiterals({ handOver: await handOverAt({ root }), root })
   stdout.write(
     `${values.json ? JSON.stringify(report, null, 2) : markdownOf({ report }).join('\n')}\n`
   )
 }
 
-if (argv[1] && pathToFileURL(resolve(argv[1])).href === import.meta.url) main()
+if (argv[1] && pathToFileURL(resolve(argv[1])).href === import.meta.url) await main()
