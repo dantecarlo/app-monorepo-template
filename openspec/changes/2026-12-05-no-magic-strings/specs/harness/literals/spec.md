@@ -162,8 +162,10 @@ for that file (LIT-29).
 `local/no-magic-value` SHALL report, at `error`, every numeric literal of the non-test source of
 an app or a package that sits in none of the contexts LIT-03 to LIT-08 allow and belongs to no
 declaration another rule owns (LIT-20), object property values included. It SHALL NOT report
-`-1`, `0`, `1` or `2`, an array index, or the index of an indexed access type, in JSX as anywhere
-else. It follows the recommendation of open question Q7.
+`-1`, `0`, `1` or `2` as a value, an array index, or the index of an indexed access type, in JSX
+as anywhere else. As a literal type (`0 | 1`) a number is a type, which LIT-05 places: outside a
+type file it is refused as a literal type, and so is a value in a type file. It follows the
+recommendation of open question Q7.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -221,8 +223,9 @@ LIT-13, and copy in a file of the contract's `ui` layer by LIT-14.
 
 ### Requirement: LIT-05 — A literal type inside a type file passes
 
-`local/no-magic-value` SHALL NOT report a string or number literal in a type position of a file
-named `*.type.ts` or `*.type.mts`: a union, a property's type, a `Pick` or `Omit` key, a template
+`local/no-magic-value` SHALL NOT report a string or number literal in a type position of a type
+file, as harness/lint-rules LINT-08 names one (`TYPE_FILE`: `*.type.ts`, and a declaration file,
+which the family does not judge): a union, a property's type, a `Pick` or `Omit` key, a template
 literal type, a quoted member name. Nor SHALL it report the initializer of an enum member there:
 harness/lint-rules LINT-08 puts every `enum` in a type file, and the enum is what names its value
 (open question Q10, decided). Any other value in a type file stays refused.
@@ -290,8 +293,9 @@ from anywhere else, and the value of any other property of that object.
 
 ### Requirement: LIT-08 — A test is not judged
 
-No rule of the family SHALL apply to a file named `*.test.*` or `*.spec.*`, or to a file under
-`__tests__/`, `__mocks__/` or `src/test/`.
+No rule of the family SHALL apply to a test file, as harness/lint-rules LINT-06's `TEST_FILE`
+names one, the one definition every local rule reads: a file named `*.test.*`, `*.spec.*` or
+`*.cases.mjs`, or a file under `__tests__/`, `__mocks__/`, `__fixtures__/` or `src/test/`.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -306,13 +310,18 @@ No rule of the family SHALL apply to a file named `*.test.*` or `*.spec.*`, or t
 ### Requirement: LIT-09 — A literal the language or the framework reads statically passes
 
 `local/no-magic-value` SHALL NOT report a directive prologue (`'use client'`), an operand of a
-comparison with a `typeof` expression, or the initializer of an exported Next.js route segment
-config (`dynamic`, `dynamicParams`, `revalidate`, `fetchCache`, `runtime`, `preferredRegion`,
-`maxDuration`) in a file of the contract's route layer, or of `config` in a root file the
-contract lists (`middleware.ts` in the template, `proxy.ts` where a contract lists it), or a
-literal inside the options of a call of a loader imported from `next/font/*`, which Next's
-compiler refuses as anything but a written literal: the loader is known by its import, not by
-the callee's name (the owner's answer to C5, proposal § Decided questions). It SHALL
+comparison with a `typeof` expression, or the initializer of an export Next.js reads before the
+module runs, which are the names harness/lint-rules LINT-06 lets a framework file export, in the
+files it names (`FRAMEWORK_EXPORTS`, the owner's decision 9): the route segment config, the names
+Next's segment config schema reads (`dynamic`, `dynamicParams`, `fetchCache`, `maxDuration`,
+`preferredRegion`, `revalidate`, `runtime`), in a page, a layout, a route handler or a metadata
+file of `src/app/`, and `config` in `src/middleware.ts` or `src/proxy.ts`. The family keeps no
+second list of those files: a route layer or a root-file list in a contract would be a second
+owner of the same fact. Nor SHALL it report a string inside the options of a call of a loader
+imported from `next/font/*`, which Next's compiler refuses as anything but a written literal: the
+loader is known by its import, not by the callee's name, and a number there is judged as any
+other (the owner's answer to C5, proposal § Decided questions). Next 16 removed the route-level
+`experimental_ppr` for `cacheComponents`, so it is no framework name. It SHALL
 judge the values of `metadata`, `viewport` and Expo Router's `unstable_settings` as any other:
 harness/lint-rules lets a route file declare them (LINT-06), and none is read statically, so a
 title comes from the catalog and a value from a constant. It follows the recommendation of open
@@ -332,7 +341,8 @@ question Q5.
 - **GIVEN** `typeof value === 'string'` in a helper
 - **WHEN** the file is linted
 - **THEN** nothing is reported, and `value === 'string'` is
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes the operand of a typeof comparison only"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes the operand of a typeof comparison"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a comparison with no typeof operand"
 
 #### Scenario: a segment config, a root file's config and metadata
 
@@ -341,7 +351,11 @@ question Q5.
   `export const metadata = { title: 'Items' }` in a route file
 - **WHEN** each file is linted
 - **THEN** the first two pass, and the helper's `config` and the metadata title are reported
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a statically read framework export in its contract file only"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a Next.js segment config in a route file"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes the config of a middleware, a file LINT-06's framework list names"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a segment export outside the files its framework reads"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses the values of metadata, which no framework reads statically"
+- **Test:** `eslint-local-rules/constant-rules.cases.mjs` › "a segment config name Next no longer reads is refused in a route file"
 
 #### Scenario: a font loader's options
 
@@ -413,7 +427,8 @@ It follows the recommendation of open question Q2.
   `<TextInput keyboardType="email-address" />` and `<Chip type="warning" />`
 - **WHEN** the file is linted
 - **THEN** only `warning` is reported
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a token of a closed platform vocabulary, and refuses another value under the same name"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a token of a closed platform vocabulary"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a value outside the platform vocabulary under the same name"
 
 ### Requirement: LIT-12 — The JSX space passes, and the empty string is a constant
 
@@ -595,8 +610,9 @@ when it joins `pnpm validate`.
 ### Requirement: LIT-16 — No catalog key is unused
 
 `pnpm verify:i18n-keys` SHALL fail on a catalog leaf whose full path no non-test source file of
-an app or a package names as a string literal, and that no template literal's leading text is a
-prefix of.
+an app or a package names as a string literal or as a member chain read off an imported catalog
+(`en.app.name`), and that no template literal's leading text is a prefix of. It reads a file's
+text, not its syntax, so a key quoted in a comment counts as named.
 
 **Evidence:** written at apply time, when the code exists.
 
@@ -653,10 +669,15 @@ harness/lint-rules' to decide, not this spec's.
 
 #### Scenario: the platform vocabularies
 
-- **GIVEN** the classifier's platform vocabularies
-- **WHEN** they are compared with the HTML, React Native and Next.js references they cite
-- **THEN** each token is one of its platform's
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "every platform vocabulary is that platform's own"
+- **GIVEN** the classifier's platform vocabularies and LINT-06's segment config
+- **WHEN** they are compared with the references the installed packages hold: React's DOM types
+  for `type`, `inputMode`, `enterKeyHint` and `target`, axe-core's HTML autofill terms (the list
+  jsx-a11y's `autocomplete-valid` reads, since React's types name only part of HTML's) for
+  `autoComplete`, React Native's TextInput types for `keyboardType`, `returnKeyType`,
+  `textContentType` and `autoCapitalize`, and Next's segment config schema
+- **THEN** each token is one of its platform's; HTML's `rel` has no typed reference in either
+  package and is not pinned, and the ARIA vocabulary is aria-query's own
+- **Test:** `eslint-local-rules/platform-vocabulary.cases.mjs` › "every platform vocabulary is that platform's own"
 
 #### Scenario: a literal no kind-detection set names
 
@@ -933,19 +954,21 @@ repository's contracts, never from text the classifier holds:
 
 #### Scenario: a raw colour
 
-- **GIVEN** `'#4285F4'` in a constant file
+- **GIVEN** `'#ABCDEF'`, a colour no token holds, in a constant file
 - **WHEN** the file is linted
-- **THEN** the message says to read a colour token, and to add one to the contract's token source,
-  `packages/tokens/src` in the template, when none carries the value
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "a raw-colour report names the token source of the literals contract"
+- **THEN** the message says no colour token holds it, and to add one to the contract's token
+  source, `packages/tokens/src` in the template, then read it
+- **Test:** `eslint-local-rules/colour-tokens.cases.mjs` › "asks for a token when none holds the colour"
 
 #### Scenario: copy
 
-- **GIVEN** `<Text>Inbox</Text>` in `apps/web/src/screens/ItemsDashboard/ItemsDashboard.screen.tsx`
-- **WHEN** the file is linted
-- **THEN** the message names the key path `screens.ItemsDashboard.<key>` and the contract's
-  translator hook, `useAppTranslator` in the template
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "a copy report names the owner's key path and the contract's translator hook"
+- **GIVEN** `<h2>Inbox</h2>` in a `ui/` block and in a screen's own block
+- **WHEN** each file is linted
+- **THEN** the messages name the key paths `ui.Sample.<name>` and
+  `screens.ItemsDashboard.components.ItemCard.<name>`, and the contract's translator hook,
+  `useAppTranslator` in the template
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "names the key path of the ui block that owns the copy"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "names the key path of a screen's own block"
 
 #### Scenario: a catalog finding
 
@@ -1270,28 +1293,32 @@ have.
 
 #### Scenario: another repository's paths
 
-- **GIVEN** a planted tree whose literals contract names `design/tokens` as its token source and
-  `@/i18n/` as its translator seam
-- **WHEN** a raw colour under `design/tokens` and `t({ key: 'helper.cancel' })` from a translator of
-  `@/i18n/` are linted
-- **THEN** neither is reported
+- **GIVEN** a planted tree whose literals contract names `packages/design/src` as its token source
+  and `@/i18n/` as its translator seam
+- **WHEN** a raw colour under `packages/design/src` and under `packages/tokens/src`, and
+  `t({ key: 'helper.cancel' })` from a translator of `@/i18n/` and of `@/lib/i18n/`, are linted
+- **THEN** the colour and the key the contract's paths name are not reported; under the
+  template's paths, which this contract does not name, the colour is reported by
+  `local/style-token-values` and the key by `local/no-magic-value`
 - **Test:** `eslint-local-rules/literal.cases.mjs` › "reads the token source and the translator seam from the literals contract"
 
 ### Requirement: LIT-28 — The family asks the layer contract a fixed set of questions
 
-The classifier, the keys gate and the report SHALL learn a repository's layout only by asking its
-layer contract's reader these questions, which an adopting repository answers for its own schema:
+The classifier and the report SHALL learn a repository's layout only by asking its layer
+contract's reader (`layoutFor`, over `eslint-local-rules/architecture.detect.mjs`) these
+questions, which an adopting repository answers for its own schema:
 
 | Question                                                                  | Used by         |
 | ------------------------------------------------------------------------- | --------------- |
 | the layer, block and child block a file of an app's `src/` sits in        | LIT-22, LIT-26  |
 | whether a layer allows a constant file                                    | LIT-22          |
 | the layer that holds constants only, among those a layer may import       | LIT-22          |
-| the layers that hold blocks, with each one's block casing and children    | LIT-15, LIT-17  |
-| the blocks of a layer, across every app                                   | LIT-15          |
-| the layer whose tree is the framework's routes                            | LIT-09          |
-| the root files of an app's `src/`                                         | LIT-09          |
 | the folder of a layer named by id                                         | LIT-14          |
+
+The keys gate reads the same contract through the same module (`readArchitecture`, `layerOf`,
+`matchesCasing`): the layers that hold blocks, with each one's block casing and children, and the
+blocks of each across every app (LIT-15, LIT-17). The framework's route files and root files are
+no question of the reader: they are the files LINT-06's framework list names (LIT-09).
 
 **Evidence:** written at apply time, when the code exists.
 
