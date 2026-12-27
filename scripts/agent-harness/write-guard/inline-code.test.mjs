@@ -142,16 +142,16 @@ const commandOf = ({ source }) => {
 ;[
   [
     `node -e "x()"`,
-    { code: '"x()"', kind: 'code', language: 'js', shape: 'node -e' }
+    { codes: ['"x()"'], kind: 'code', language: 'js', shape: 'node -e' }
   ],
   [
     'node --eval=x',
-    { code: 'x', kind: 'code', language: 'js', shape: 'node --eval=x' }
+    { codes: ['x'], kind: 'code', language: 'js', shape: 'node --eval=x' }
   ],
   [
     'python3 -c "print(1)"',
     {
-      code: '"print(1)"',
+      codes: ['"print(1)"'],
       kind: 'code',
       language: 'python',
       shape: 'python3 -c'
@@ -163,11 +163,11 @@ const commandOf = ({ source }) => {
   ['node', undefined],
   [
     "node - <<'EOF'\nx()\nEOF",
-    { code: 'x()', kind: 'code', language: 'js', shape: 'node - <<EOF' }
+    { codes: ['x()'], kind: 'code', language: 'js', shape: 'node - <<EOF' }
   ],
   [
     'cat a.mjs | node',
-    { kind: 'code', code: 'a.mjs', language: 'js', shape: 'node - <<EOF' }
+    { kind: 'code', codes: ['a.mjs'], language: 'js', shape: 'node - <<EOF' }
   ],
   ['curl -s x | node', { kind: 'pipe', shape: '… | node' }]
 ].forEach(([source, found]) => {

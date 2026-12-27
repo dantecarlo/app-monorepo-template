@@ -11,13 +11,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { stdinText } from './stdin-text.mjs'
+import { stdinTexts } from './stdin-text.mjs'
 import { createParser } from './tokenizer.mjs'
 
 const read = ({ source }) => {
   const script = createParser({ source }).parseAll()
   const previous = script.at(-2)
-  return stdinText({
+  return stdinTexts({
     command: script.at(-1),
     producer: previous?.op === '|' ? previous : undefined
   })
@@ -36,11 +36,11 @@ const read = ({ source }) => {
   ["cat <<< 'ls' | bash", 'ls']
 ].forEach(([source, text]) => {
   test(`the text is the one the program reads: ${JSON.stringify(source)}`, () => {
-    assert.deepEqual(read({ source }), { settled: true, text })
+    assert.deepEqual(read({ source }), { settled: true, texts: [text] })
   })
 })
 
-test('every here-doc and here-string is read, since Bash applies the last one', () => {
+test('every here-doc and here-string is read as a text of its own, since Bash applies the last one', () => {
   ;[
     "bash <<'A' <<'B'\nfirst\nA\nlast\nB",
     "bash <<< 'first' <<< 'last'",
@@ -49,7 +49,7 @@ test('every here-doc and here-string is read, since Bash applies the last one', 
   ].forEach((source) => {
     assert.deepEqual(
       read({ source }),
-      { settled: true, text: 'first\nlast' },
+      { settled: true, texts: ['first', 'last'] },
       source
     )
   })
@@ -66,10 +66,19 @@ test('every here-doc and here-string is read, since Bash applies the last one', 
   ["echo -e 'a\\nb' | bash", 'a\\nb'],
   ["printf '%s' ls | bash", '%s ls'],
   ['echo "$a" | bash', '"$a"'],
-  ['curl x | bash', null]
+  ["bash <<'EOF' <&3\nls\nEOF", 'ls'],
+  ['echo ls | bash <&3', 'ls'],
+  ['echo ls | bash <> a.sh', 'ls']
 ].forEach(([source, text]) => {
   test(`the source does not show the whole text: ${JSON.stringify(source)}`, () => {
-    assert.deepEqual(read({ source }), { settled: false, text })
+    assert.deepEqual(read({ source }), { settled: false, texts: [text] })
+  })
+})
+
+test('what an unknown program prints has no text', () => {
+  assert.deepEqual(read({ source: 'curl x | bash' }), {
+    settled: false,
+    texts: []
   })
 })
 

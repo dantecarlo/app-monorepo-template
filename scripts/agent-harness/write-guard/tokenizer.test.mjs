@@ -72,6 +72,10 @@ test('a redirect is read with its operator, its fd and its target', () => {
 test('a dup redirect names no file', () => {
   const [command] = parse({ source: 'pnpm verify:maps 2>&1 | tail -5' })
   assert.deepEqual(command.redirects, [{ fd: '2', op: 'dup' }])
+  assert.deepEqual(
+    createParser({ source: 'a <&3' }).parseAll()[0].redirects,
+    [{ fd: '', op: 'dup', reads: true }]
+  )
   assert.equal(command.op, '|')
 })
 

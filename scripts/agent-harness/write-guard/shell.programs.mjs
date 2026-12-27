@@ -22,7 +22,7 @@ import {
 } from './inline-code.mjs'
 import { cachedClassify, isDeadline, TARGET_KIND } from './paths.mjs'
 import { patchPaths } from './patch-paths.mjs'
-import { SAFE, UNKNOWN } from './scan.mjs'
+import { UNKNOWN } from './scan.mjs'
 import {
   firstOfChecks,
   isPoliced,
@@ -31,7 +31,7 @@ import {
   strongestOf,
   targetFinding
 } from './shell.findings.mjs'
-import { stdinText } from './stdin-text.mjs'
+import { isWhole, stdinTexts } from './stdin-text.mjs'
 import { LEVEL } from './target.mjs'
 import {
   CODEGRAPH_READS,
@@ -185,11 +185,15 @@ const interpreterVerdict = ({ args, command, name, producer, state }) => {
       why: 'arrives through a pipe this hook cannot read'
     }
   }
-  return codeVerdict({
-    code: code.code,
-    language: code.language,
-    shape: code.shape,
-    state
+  return strongestOf({
+    items: code.codes,
+    judge: ({ item }) =>
+      codeVerdict({
+        code: item,
+        language: code.language,
+        shape: code.shape,
+        state
+      })
   })
 }
 
@@ -201,29 +205,32 @@ export const isKnownProgram = ({ name }) =>
   PACKAGE_MANAGERS.has(name) ||
   JS_TOOLS.has(name)
 
-// The patch a patch program applies, from its words or from stdin, and
-// whether that text is the one it gets (stdin-text.mjs).
-const patchTextOf = ({ command, producer, rest }) =>
-  rest.length === 0
-    ? (stdinText({ command, producer }) ?? { settled: false, text: null })
-    : {
-        settled: rest.every(
-          ({ text, unknown }) =>
-            unknown.length === 0 &&
-            !text.includes(UNKNOWN) &&
-            !text.includes(SAFE)
-        ),
-        text: rest.map(({ text }) => text).join('\n')
-      }
+// The texts a patch program may apply, from its words or from stdin, and
+// whether the source shows them whole. A word that holds a variable or a
+// substitution is not: the guard follows an assignment in source order, and
+// `false && p=…` never runs.
+const patchTextsOf = ({ command, producer, rest }) => {
+  if (rest.length === 0) {
+    return stdinTexts({ command, producer }) ?? { settled: false, texts: [] }
+  }
+  const whole = command.words
+    .filter((word) => isWhole({ word }))
+    .map(({ raw }) => raw)
+  return {
+    settled: rest.every(({ raw }) => whole.includes(raw)),
+    texts: rest.map(({ text }) => text)
+  }
+}
 
 // The findings of a patch program: each file its patch names, read from the
 // folder it runs in, and an opaque one when the patch may name a file its
 // source does not show, or holds no header the guard reads.
 const patchVerdict = ({ command, name, producer, rest, state }) => {
-  const { settled, text } = patchTextOf({ command, producer, rest })
-  const paths = patchPaths({ text: text ?? '' })
+  const { settled, texts } = patchTextsOf({ command, producer, rest })
+  const paths = texts.flatMap((text) => patchPaths({ text }))
   const isRead =
-    settled && (paths.length > 0 || !text.includes(PATCH_MARK))
+    settled &&
+    (paths.length > 0 || !texts.some((text) => text.includes(PATCH_MARK)))
   return firstOfChecks({
     checks: [
       () =>
@@ -274,12 +281,16 @@ export const programVerdict = ({
     }
     const script = texts.find((text) => !text.startsWith('-'))
     const fed =
-      script === undefined ? stdinText({ command, producer }) : undefined
+      script === undefined ? stdinTexts({ command, producer }) : undefined
     if (fed === undefined) return undefined
     const shape = `${name} reading commands from stdin`
-    if (readOnly || fed.text === null)
+    if (readOnly || fed.texts.length === 0) {
       return { kind: 'shell', level, shape }
-    return state.judgeText({ command: fed.text })
+    }
+    return strongestOf({
+      items: fed.texts,
+      judge: ({ item: text }) => state.judgeText({ command: text })
+    })
   }
   if (PATCH_PROGRAMS.has(name)) {
     return patchVerdict({ command, name, producer, rest, state })

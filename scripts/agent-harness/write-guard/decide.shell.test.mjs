@@ -462,6 +462,22 @@ test('a patch that may name a file its source does not show is asked about, what
   })
 })
 
+test('a patch in a word the shell expands is asked about, since the guard follows its assignments in source order', () => {
+  const rule = patchOf({ paths: ['AGENTS.md'] })
+  ;[
+    `p='${rule}'; false && p=ok; apply_patch "$p"`,
+    `p='${rule}'; if false; then p=ok; fi; apply_patch "$p"`,
+    `p='${rule}'; p=ok | true; apply_patch "$p"`,
+    `p='${rule}'; f(){ p=ok; }; apply_patch "$p"`,
+    `p=ok; printf -v p %s '${rule}'; apply_patch "$p"`,
+    `apply_patch "$(echo -e '${patchThen({ more: '+y\\n*** Update File: AGENTS.md' })}')"`,
+    `exec 3<<'E'\n${rule}\nE\necho '${patchOf({ paths: ['src/a.ts'] })}' | apply_patch <&3`,
+    `exec 3<<'E'\n${rule}\nE\n${fedPatch({ paths: ['src/a.ts'], program: 'apply_patch <&3' })}`
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
+  })
+})
+
 test('every here-doc and here-string of a patch program is read', () => {
   const harmless = patchOf({ paths: ['src/a.ts'] })
   const rule = patchOf({ paths: ['AGENTS.md'] })
@@ -495,4 +511,18 @@ test('a patch the source shows whole is judged by its files alone, and a call wi
     decisionOf({ agent: 'validator', command: 'apply_patch --help' }),
     '—'
   )
+})
+
+// Bash runs the last text it is fed; one before it never does, and read as one
+// with it could open a quote or a here-doc that hides the one that runs.
+test('a text a shell is fed and never runs hides nothing of the one it runs', () => {
+  const run = 'echo x > AGENTS.md'
+  ;[
+    `bash <<< "cat <<'Z'" <<'B'\n${run}\nZ\nB`,
+    `bash <<< "echo '" <<'B'\n${run} #'\nB`,
+    `bash 3<<< "cat <<'Z'" <<'B'\n${run}\nZ\nB`,
+    `bash <<< 'echo \\' <<'B'\n${run}\nB`
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
+  })
 })
