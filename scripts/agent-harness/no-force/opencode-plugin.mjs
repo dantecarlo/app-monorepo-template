@@ -43,20 +43,14 @@ const verdictOf = async ({ event, judge }) => {
 }
 
 /** The plugin; tests hand their own `judge`. */
-export const noForcePlugin = ({ judge = judgeEngine } = {}) => {
-  /** @type {import('@opencode/plugin').Plugin.Plugin} */
-  const plugin = {
-    id: PLUGIN_ID,
-    setup: async (context) => {
-      /** @type {import('@opencode/plugin').Plugin.Context} */
-      const ctx = context
-      await ctx.tool.hook(EXECUTE_BEFORE, async (event) => {
-        const verdict = await verdictOf({ event, judge })
-        if (verdict !== undefined) throw new Error(verdict.reason)
-      })
-    }
+export const noForcePlugin = ({ judge = judgeEngine } = {}) => ({
+  id: PLUGIN_ID,
+  setup: async ({ tool }) => {
+    await tool.hook(EXECUTE_BEFORE, async ({ ...event }) => {
+      const verdict = await verdictOf({ event, judge })
+      if (verdict !== undefined) throw new Error(verdict.reason)
+    })
   }
-  return plugin
-}
+})
 
 export default noForcePlugin()

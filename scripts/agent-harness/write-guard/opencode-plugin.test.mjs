@@ -3,10 +3,8 @@
 // opencode-plugin — the OpenCode adapter of the write guard, against the
 // `execute.before` events OpenCode 2.4.5 recorded (runtime.fixtures.mjs),
 // with the committed policy and agent context of this checkout. The plugin
-// runs in a stand-in for OpenCode's plugin context: it keeps the hooks the
-// plugin registers, answers `session.get` with the recorded session, and
-// runs `permission.assert` through the plugin's own `evaluate` hook, as
-// OpenCode does before it prompts. A deny is a thrown error, which OpenCode
+// runs in a stand-in for OpenCode's plugin context
+// (__mocks__/opencode-context.mjs). A deny is a thrown error, which OpenCode
 // hands the model; an ask is a permission prompt the human answers.
 //
 // Usage:
@@ -16,58 +14,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { contextFor } from './__mocks__/opencode-context.mjs'
 import { REPO_ROOT, withCheckout } from './claude-hook.fixtures.mjs'
 import plugin, { writeGuardPlugin } from './opencode-plugin.mjs'
 import { atCheckout, OPENCODE } from './runtime.fixtures.mjs'
 
 const ACTION = 'write-guard'
-
-// A stand-in for OpenCode's plugin context. `answer` is the human's reply
-// to a prompt: 'once' lets the call run, 'reject' rejects it.
-const contextFor = ({ answer = 'once', sessions }) => {
-  const registered = new Map()
-  const prompts = []
-  const sessionReads = []
-  /** @type {import('@opencode/plugin').Plugin.Context} */
-  const ctx = {
-    permission: {
-      assert: async (request) => {
-        const evaluation = {
-          action: request.action,
-          agent: request.agent,
-          effect: 'allow',
-          metadata: request.metadata,
-          resources: request.resources,
-          sessionID: request.sessionID,
-          source: request.source
-        }
-        await registered.get('permission.evaluate')?.(evaluation)
-        if (evaluation.effect === 'allow') return
-        prompts.push({ evaluation, request })
-        if (evaluation.effect === 'deny' || answer === 'reject') {
-          throw new Error(`rejected: ${evaluation.message}`)
-        }
-      },
-      hook: async (name, callback) => {
-        registered.set(`permission.${name}`, callback)
-      }
-    },
-    session: {
-      get: async ({ sessionID }) => {
-        sessionReads.push(sessionID)
-        const session = sessions.find(({ id }) => id === sessionID)
-        if (session === undefined) throw new Error('session not found')
-        return session
-      }
-    },
-    tool: {
-      hook: async (name, callback) => {
-        registered.set(`tool.${name}`, callback)
-      }
-    }
-  }
-  return { ctx, prompts, registered, sessionReads }
-}
 
 // Runs `recorded` through a freshly set-up plugin, its paths read in `root`:
 // a scratch checkout with no open SDD change (withCheckout) when the answer

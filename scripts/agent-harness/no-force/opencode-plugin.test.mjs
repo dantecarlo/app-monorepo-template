@@ -3,7 +3,7 @@
 // opencode-plugin — the OpenCode adapter of the no-force hook, against the
 // `execute.before` events OpenCode 2.4.5 recorded
 // (write-guard/runtime.fixtures.mjs). The plugin runs in a stand-in for
-// OpenCode's plugin context that only keeps the hook it registers: a deny
+// OpenCode's plugin context (write-guard/__mocks__/opencode-context.mjs): a deny
 // is a thrown error, which OpenCode hands the model, and a call let through
 // resolves.
 //
@@ -14,22 +14,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { contextFor } from '../write-guard/__mocks__/opencode-context.mjs'
 import { OPENCODE } from '../write-guard/runtime.fixtures.mjs'
 import plugin, { noForcePlugin } from './opencode-plugin.mjs'
 
 const beforeOf = async ({ under = plugin } = {}) => {
-  const registered = new Map()
-  /** @type {import('@opencode/plugin').Plugin.Context} */
-  const ctx = {
-    tool: {
-      hook: async (name, callback) => {
-        registered.set(name, callback)
-      }
-    }
-  }
+  const { ctx, registered } = contextFor()
   await under.setup(ctx)
-  assert.deepEqual([...registered.keys()], ['execute.before'])
-  return registered.get('execute.before')
+  assert.deepEqual([...registered.keys()], ['tool.execute.before'])
+  return registered.get('tool.execute.before')
 }
 
 test('the recorded git push --force is refused, naming the LAW', async () => {

@@ -25,9 +25,12 @@
 // It fails closed as the Claude Code adapter does: a guard that throws,
 // a module that fails to load and a session OpenCode cannot read refuse a
 // subagent and ask the main session; until the session is read, the call
-// counts as a subagent's. Its engine is imported inside that failure path,
-// so a broken guard module never keeps the plugin itself from loading.
+// counts as a subagent's. At its top it imports only constants, and its
+// engine inside that failure path, so a broken guard module never keeps the
+// plugin itself from loading.
 // ---------------------------------------------------------------------------
+
+import { EventEmitter } from 'node:events'
 
 import { CRASH_ASK, CRASH_DENY } from './hook-io.constant.mjs'
 import { OWN_ROOT } from './hook.constant.mjs'
@@ -72,14 +75,14 @@ const crashVerdict = ({ error, policed, tool }) => ({
 
 // The calls one event stands for, and the guard's verdict on them. Until the
 // session is read, `read` counts the call as a subagent's.
-const verdictOf = async ({ ctx, event, judge }) => {
+const verdictOf = async ({ event, judge, session: sessions }) => {
   const read = { calls: [], policed: true }
   try {
     const { openCodeCalls, openCodeTools } = await import(
       './runtime-calls.mjs'
     )
     if (!openCodeTools.includes(event.tool)) return { calls: read.calls }
-    const session = await ctx.session.get({ sessionID: event.sessionID })
+    const session = await sessions.get({ sessionID: event.sessionID })
     read.policed = isChild({ session })
     if (read.policed && typeof event.agent !== 'string') {
       throw new Error(NO_AGENT)
@@ -106,8 +109,8 @@ const resourcesOf = ({ calls, event }) => {
   return named.length === 0 ? [String(event.tool)] : [...new Set(named)]
 }
 
-const askHuman = ({ calls, ctx, event, verdict }) =>
-  ctx.permission.assert({
+const askHuman = ({ calls, event, permission, verdict }) =>
+  permission.assert({
     action: ACTION,
     agent: event.agent,
     metadata: { reason: verdict.reason },
@@ -128,26 +131,27 @@ const raiseToAsk = ({ evaluation }) => {
   })
 }
 
-/** The plugin; tests hand their own `judge`. */
-export const writeGuardPlugin = ({ judge = judgeEngine } = {}) => {
-  /** @type {import('@opencode/plugin').Plugin.Plugin} */
-  const plugin = {
-    id: PLUGIN_ID,
-    setup: async (context) => {
-      /** @type {import('@opencode/plugin').Plugin.Context} */
-      const ctx = context
-      await ctx.permission.hook(EVALUATE, (evaluation) =>
-        raiseToAsk({ evaluation })
-      )
-      await ctx.tool.hook(EXECUTE_BEFORE, async (event) => {
-        const { calls, verdict } = await verdictOf({ ctx, event, judge })
-        if (verdict === undefined) return
-        if (verdict.decision === CRASH_DENY) throw new Error(verdict.reason)
-        await askHuman({ calls, ctx, event, verdict })
-      })
-    }
-  }
-  return plugin
+// What OpenCode calls for each evaluation. It hands over the evaluation to be
+// changed in place, so Node's emitter carries the same object to the listener,
+// and a listener that throws throws in OpenCode's call.
+const evaluateHook = () => {
+  const evaluations = new EventEmitter()
+  evaluations.on(EVALUATE, (evaluation) => raiseToAsk({ evaluation }))
+  return evaluations.emit.bind(evaluations, EVALUATE)
 }
+
+/** The plugin; tests hand their own `judge`. */
+export const writeGuardPlugin = ({ judge = judgeEngine } = {}) => ({
+  id: PLUGIN_ID,
+  setup: async ({ permission, session, tool }) => {
+    await permission.hook(EVALUATE, evaluateHook())
+    await tool.hook(EXECUTE_BEFORE, async ({ ...event }) => {
+      const { calls, verdict } = await verdictOf({ event, judge, session })
+      if (verdict === undefined) return
+      if (verdict.decision === CRASH_DENY) throw new Error(verdict.reason)
+      await askHuman({ calls, event, permission, verdict })
+    })
+  }
+})
 
 export default writeGuardPlugin()
