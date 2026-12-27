@@ -47,7 +47,7 @@ path (T21 to T40) lands with the test its requirement's scenario names.
 - [x] T26 — `local/style-token-values`, its message: a raw colour names the token to read, or adding one · Requirements: LIT-22 · Commit: 82e2e15f
 - [x] T27 — `local/style-token-values`, its suggestion: the one colour token that holds the value · Requirements: LIT-23 · Commit: d1aa9fe3
 - [x] T28 — `local/style-token-values`, the scaffolds: the skills' style fences read tokens, and its planted line in the golden test · Requirements: LIT-24 · Commit: 12140143
-- [ ] T29 — `local/style-token-values`, the recipe: a `❌ wrong` and a `✅ correct` fence for a raw colour, in the rule's section of `docs/literal-recipes.md`, held by the recipe test · Requirements: LIT-25 · Commit: —
+- [x] T29 — `local/style-token-values`, the recipe: a `❌ wrong` and a `✅ correct` fence for a raw colour, and for the palette colour and the arbitrary value it reports too, in the rule's section of `docs/literal-recipes.md`, held by the recipe test · Requirements: LIT-25 · Commit: faf31545
 - [x] T30 — `local/style-token-values`, the one-file check: its literal in the one-file fixture case · Requirements: LIT-26 · Commit: d5f69a08
 - [ ] T31 — `local/no-ui-literal`, its message: the key path under the owner and the translator hook the literals contract names · Requirements: LIT-22 · Commit: —
 - [ ] T32 — `local/no-ui-literal`, no fix: the case that proves no suggestion and no fix for any copy, the product's name included (Q8) · Requirements: LIT-23 · Commit: —
