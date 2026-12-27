@@ -1,7 +1,7 @@
 # Literal recipes — the fix for each kind the literal family reports
 
 > **Governs:** `eslint-local-rules/no-magic-value.rule.mjs`, `eslint-local-rules/no-magic-value.constant.mjs`, `eslint-local-rules/literal.detect.mjs`, `eslint-local-rules/literal.constant.mjs`, `eslint-local-rules/hardening.cases.mjs`, `eslint-local-rules/hardening.constant.mjs`, `eslint-local-rules/style-positioning.detect.mjs`, `eslint-local-rules/colour-tokens.detect.mjs`, `eslint-local-rules/no-ui-literal.rule.mjs`, `eslint-local-rules/no-ui-literal.constant.mjs`, `eslint-local-rules/key-recipes.cases.mjs`, `scripts/verify-i18n-keys.mjs`, `scripts/verify-i18n-keys.constant.mjs`, `scripts/i18n-move-key.mjs`
-> **Verified against the code:** 2026-12-27 at `c8027c19`
+> **Verified against the code:** 2026-12-27 at `c919ce82`
 
 Read this when a report of the literal family sends you here: its message names the kind, and
 the kind's section below shows it wrong and right. It is not a doc to read before writing code;
