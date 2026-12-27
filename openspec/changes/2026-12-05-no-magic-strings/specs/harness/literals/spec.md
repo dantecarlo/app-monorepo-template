@@ -1025,6 +1025,15 @@ fences of the same nine skills (`component`, `feature`, `lib`, `mock`, `modify`,
 on any finding of theirs. No second snippet gate exists. A skill that writes catalog keys SHALL
 write them under the block's owner path, which the same test checks with the keys gate.
 
+A skill SHALL teach an adapter that returns a date as data, never as a sentence: the view words it
+through the catalog, in the reader's language. Until this change, the `feature` and `service`
+skills taught an adapter that formatted the date as a fixed-locale string (`createdAtDisplay`,
+`'en-US'`), copy no catalog held, in English for a reader of any language, and a second owner of
+the locale `@app/i18n` already holds; the `test` skill asserted that string. They stopped: the
+adapters keep `createdAt`, the `feature` row words it with `t({ key, params })` and an ICU date
+argument, and the `test` skill asserts the instant (decided by the template's main session on
+2026-12-26).
+
 **Evidence:** written at apply time, when the code exists.
 
 #### Scenario: a skill fence with a literal of each lint rule

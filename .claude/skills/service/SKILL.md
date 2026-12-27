@@ -92,12 +92,6 @@ import type {
 
 export const {DOMAIN}_API_URL = 'http://localhost:3000/api/{domain}'
 
-// How the adapter writes a date for display: the locale and the style.
-export const {DOMAIN}_DATE_FORMAT = {
-  locale: 'en-US',
-  options: { dateStyle: 'medium' }
-} as const
-
 // The AppError a failed read becomes, and its catalog message.
 export const {DOMAIN}_FETCH_ERROR = {
   code: '{DOMAIN}_FETCH_FAILED',
@@ -157,10 +151,9 @@ export interface I{Domain}Dto {
   // ... exact API fields
 }
 
-// Domain model — UI-ready, computed, formatted (camelCase)
+// Domain model — UI-ready data, computed (camelCase); the view words it
 export interface I{Domain}ViewModel {
   createdAt: Date
-  createdAtDisplay: string
   id: string
   // ...
 }
@@ -290,24 +283,17 @@ Rules:
 ```typescript
 // apps/{app}/src/services/{Domain}/{Domain}.adapter.ts
 import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
-import { {DOMAIN}_DATE_FORMAT } from '@/services/{Domain}/{domain}.constant'
 import type {
   I{Domain}Dto,
   I{Domain}ViewModel
 } from '@/services/{Domain}/{domain}.type'
 
-// Private helpers — pure, locale-aware formatting
-const formatDate = ({ iso }: { iso: string }): string =>
-  new Intl.DateTimeFormat(
-    {DOMAIN}_DATE_FORMAT.locale,
-    {DOMAIN}_DATE_FORMAT.options
-  ).format(new Date(iso))
-
+// A date is data: the view words it through the catalog, in the reader's
+// language, never the adapter in a fixed one.
 export const adapt{Domain} = ({
   dto
 }: IAppQueryAdapterParams<I{Domain}Dto>): I{Domain}ViewModel => ({
   createdAt: new Date(dto.created_at),
-  createdAtDisplay: formatDate({ iso: dto.created_at }),
   id: dto.id
   // map every field
 })

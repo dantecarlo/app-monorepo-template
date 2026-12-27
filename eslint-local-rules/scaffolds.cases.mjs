@@ -44,7 +44,7 @@ const plantedLiterals = [
   '```tsx',
   '// apps/{app}/src/screens/{Name}/{Name}.screen.tsx',
   "import { Button } from '@/components/ui/Button'",
-  'export const {Name}Screen = () => <Button tone="#ff0000" variant="primary" />',
+  'export const {Name}Screen = () => <Button label="Save" tone="#ff0000" variant="primary" />',
   '```'
 ].join('\n')
 
@@ -65,6 +65,7 @@ const OWN_RULES = new Set([
 // The rules of the literal family the golden test holds the fences to.
 const LITERAL_RULES = new Set([
   'local/no-magic-value',
+  'local/no-ui-literal',
   'local/style-token-values'
 ])
 
@@ -153,6 +154,7 @@ export const registerScaffoldCases = () => {
         'planted fence 1 (apps/{app}/src/screens/{Name}/{Name}.screen.tsx)'
       assert.deepEqual(problems.sort(), [
         `${fence} line 3: local/no-magic-value`,
+        `${fence} line 3: local/no-ui-literal`,
         `${fence} line 3: local/style-token-values`
       ])
     })

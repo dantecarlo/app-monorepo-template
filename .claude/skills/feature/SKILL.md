@@ -103,7 +103,6 @@ export interface I{Domain}Dto {
 export interface I{Domain}ViewModel {
   contextId: string
   createdAt: Date
-  createdAtDisplay: string
   id: string
   // ...
 }
@@ -138,12 +137,6 @@ import type { RunQueryErrorDescriptorType } from '@app/core'
 import { toQueryKey } from '@/lib/query/queryKey.helper'
 import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 import type { I{Domain}ListKeyParams } from '@/services/{Domain}/{domain}.type'
-
-// How the adapter writes a date for display: the locale and the style.
-export const {DOMAIN}_DATE_FORMAT = {
-  locale: 'en-US',
-  options: { dateStyle: 'medium' }
-} as const
 
 export const {DOMAIN}_FETCH_ERROR = {
   code: '{DOMAIN}_FETCH_FAILED',
@@ -206,24 +199,16 @@ function that starts the work, never its promise, so a throw before it answers i
 ```typescript
 // apps/{app}/src/services/{Domain}/{Domain}.adapter.ts
 import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
-import { {DOMAIN}_DATE_FORMAT } from '@/services/{Domain}/{domain}.constant'
 import type {
   I{Domain}Dto,
   I{Domain}ViewModel
 } from '@/services/{Domain}/{domain}.type'
-
-const formatDate = ({ iso }: { iso: string }): string =>
-  new Intl.DateTimeFormat(
-    {DOMAIN}_DATE_FORMAT.locale,
-    {DOMAIN}_DATE_FORMAT.options
-  ).format(new Date(iso))
 
 export const adapt{Domain} = ({
   dto
 }: IAppQueryAdapterParams<I{Domain}Dto>): I{Domain}ViewModel => ({
   contextId: dto.context_id,
   createdAt: new Date(dto.created_at),
-  createdAtDisplay: formatDate({ iso: dto.created_at }),
   id: dto.id
 })
 
@@ -393,16 +378,30 @@ export interface I{Name}Row {
 
 ```tsx
 // apps/web/src/screens/{Name}/components/{Name}Row/{Name}Row.component.tsx
+import { useAppTranslator } from '@/lib/i18n/useAppTranslator.hook'
 import { {NAME}_ROW } from '@/screens/{Name}/components/{Name}Row/{Name}Row.style'
 import type { I{Name}Row } from '@/screens/{Name}/components/{Name}Row/{Name}Row.type'
 
-export const {Name}Row = ({ item, onPress }: I{Name}Row) => (
-  <button className={{NAME}_ROW.CONTAINER} onClick={onPress} type="button">
-    <span className={{NAME}_ROW.TITLE}>{item.id}</span>
-    <span className={{NAME}_ROW.META}>{item.createdAtDisplay}</span>
-  </button>
-)
+export const {Name}Row = ({ item, onPress }: I{Name}Row) => {
+  const { t } = useAppTranslator()
+
+  return (
+    <button className={{NAME}_ROW.CONTAINER} onClick={onPress} type="button">
+      <span className={{NAME}_ROW.TITLE}>{item.id}</span>
+      <span className={{NAME}_ROW.META}>
+        {t({
+          key: '{featureName}.createdOn',
+          params: { created: item.createdAt.getTime() }
+        })}
+      </span>
+    </button>
+  )
+}
 ```
+
+The adapter returns the date as data, never a sentence: the view words it through the catalog,
+whose `{featureName}.createdOn` message formats it in the reader's language with an ICU date
+argument, `"Created {created, date, medium}"`, in every locale.
 
 ---
 
