@@ -766,7 +766,7 @@ of finding. The `arch` skill SHALL point to every such section.
 before the full gate: `pnpm exec eslint <path>` from the repository root, and
 `pnpm verify:no-force --path <path>` for the sweep (LINT-11).
 
-**Evidence:** `eslint-local-rules/hardening.cases.mjs:87-160`, `docs/code-standards.md:1076-1077`, `.claude/skills/arch/SKILL.md:298-304`
+**Evidence:** `eslint-local-rules/hardening.cases.mjs:87-160`, `docs/code-standards.md:1079-1080`, `.claude/skills/arch/SKILL.md:298-304`
 
 #### Scenario: a message names the fix and where it goes
 
