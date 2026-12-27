@@ -496,7 +496,7 @@ reach:
   `packages/*/**`.
 
 **Evidence:** `eslint.config.mjs:266-275`, `eslint.config.mjs:318-321`, `eslint.config.mjs:360-375`,
-`eslint.config.mjs:392`, `eslint.config.mjs:394`, `eslint-local-rules/rule-sets.constant.mjs:289-298`, `eslint.rules.mjs:84-92`, `eslint.rules.mjs:100-104`, `eslint-local-rules/rule-sets.constant.mjs:494-500`, `eslint-local-rules/rule-sets.constant.mjs:510-537`, `eslint-local-rules/style-positioning.constant.mjs:282-291`,
+`eslint.config.mjs:392`, `eslint.config.mjs:394`, `eslint-local-rules/rule-sets.constant.mjs:289-298`, `eslint.rules.mjs:84-92`, `eslint.rules.mjs:100-104`, `eslint-local-rules/rule-sets.constant.mjs:494-500`, `eslint-local-rules/rule-sets.constant.mjs:510-537`, `eslint-local-rules/style-positioning.constant.mjs:282-288`, `eslint-local-rules/constant-rules.constant.mjs:12-13`,
 `eslint-local-rules/ui-kit.constant.mjs:33-38`, `eslint-local-rules/__fixtures__/apps/fixture/package.json:1-7`
 
 #### Scenario: the base rules

@@ -1198,7 +1198,7 @@ The web app SHALL keep the look of a screen, a route entry and a container outsi
 blocks in a component block (`src/components/ui/`, or a screen's own `components/`): their class
 strings and style props carry only layout, spacing, size, position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:114`, `eslint-local-rules/rule-sets.constant.mjs:581`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:113`, `eslint-local-rules/rule-sets.constant.mjs:581`, `apps/web/src/helpers/layout.style.ts:5`, `apps/web/src/templates/ScreenTemplate/ScreenTemplate.style.ts:3-15`, `eslint-style-positioning-allowlist.json:1`
 
 #### Scenario: a screen style carries a colour
 
@@ -1226,7 +1226,7 @@ strings and style props carry only layout, spacing, size, position, overflow and
 The web app SHALL take every value of its style files and views from `@app/tokens` or a step of
 Tailwind's scale: no raw colour, no Tailwind palette colour and no arbitrary value.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:482`, `eslint-local-rules/style-positioning.constant.mjs:271`, `apps/web/src/app/globals.css:3`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:481`, `eslint-local-rules/style-positioning.constant.mjs:271`, `apps/web/src/app/globals.css:3`
 
 #### Scenario: a component holds an arbitrary value
 

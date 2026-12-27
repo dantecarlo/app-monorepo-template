@@ -925,7 +925,7 @@ component blocks in a component block (`src/components/ui/`, or a screen's own `
 their NativeWind classes, StyleSheet entries and style slots carry only layout, spacing, size,
 position, overflow and visibility.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:114`, `eslint-local-rules/rule-sets.constant.mjs:581`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:113`, `eslint-local-rules/rule-sets.constant.mjs:581`, `apps/mobile/src/helpers/layout.style.ts:8`, `apps/mobile/src/providers/RootErrorBoundary/RootErrorBoundary.provider.tsx:10`
 
 #### Scenario: a screen StyleSheet entry carries a colour
 
@@ -947,7 +947,7 @@ The mobile app SHALL take every colour of its style files and views from `@app/t
 NativeWind class value from the tokens preset or Tailwind's scale: no raw colour, no Tailwind
 palette colour and no arbitrary value.
 
-**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:482`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.style.ts:5`
+**Evidence:** `eslint-local-rules/style-positioning.detect.mjs:481`, `apps/mobile/src/components/ui/AccentGradient/AccentGradient.style.ts:5`
 
 #### Scenario: a style file spells a raw colour
 
