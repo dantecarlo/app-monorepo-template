@@ -542,7 +542,9 @@ export const createParser = ({ depth = 0, source }) => {
       return { fd, heredoc, op }
     }
     if ((op === '>&' || op === '<&') && sticky({ pattern: DUP_TARGET })) {
-      return { fd, op: 'dup' }
+      return op === '<&'
+        ? { fd, op: 'dup', reads: true }
+        : { fd, op: 'dup' }
     }
     const target = processSubstitution() ?? parseWord()
     if (target.parts.length === 0) {

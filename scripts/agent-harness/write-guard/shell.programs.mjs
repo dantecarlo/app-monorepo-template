@@ -18,18 +18,20 @@ import { literal, optionValue, splitArgs } from './expansion.mjs'
 import {
   INTERPRETERS,
   interpreterCode,
-  readCode,
-  stdinCode
+  readCode
 } from './inline-code.mjs'
 import { cachedClassify, isDeadline, TARGET_KIND } from './paths.mjs'
+import { patchPaths } from './patch-paths.mjs'
 import { UNKNOWN } from './scan.mjs'
 import {
   firstOfChecks,
+  isPoliced,
   isReadOnly,
   opaqueLevel,
   strongestOf,
   targetFinding
 } from './shell.findings.mjs'
+import { isWhole, stdinTexts } from './stdin-text.mjs'
 import { LEVEL } from './target.mjs'
 import {
   CODEGRAPH_READS,
@@ -44,6 +46,8 @@ import {
   COMMAND_FLAG,
   JUDGED,
   NPX,
+  PATCH_MARK,
+  PATCH_PROGRAMS,
   SHAPE_WORDS,
   SHELLS,
   WRITING_CODE
@@ -181,11 +185,15 @@ const interpreterVerdict = ({ args, command, name, producer, state }) => {
       why: 'arrives through a pipe this hook cannot read'
     }
   }
-  return codeVerdict({
-    code: code.code,
-    language: code.language,
-    shape: code.shape,
-    state
+  return strongestOf({
+    items: code.codes,
+    judge: ({ item }) =>
+      codeVerdict({
+        code: item,
+        language: code.language,
+        shape: code.shape,
+        state
+      })
   })
 }
 
@@ -196,6 +204,60 @@ export const isKnownProgram = ({ name }) =>
   INTERPRETERS.has(name) ||
   PACKAGE_MANAGERS.has(name) ||
   JS_TOOLS.has(name)
+
+// The texts a patch program may apply, from its words or from stdin, and
+// whether the source shows them whole. A word that holds a variable or a
+// substitution is not: the guard follows an assignment in source order, and
+// `false && p=…` never runs.
+const patchTextsOf = ({ command, producer, rest }) => {
+  if (rest.length === 0) {
+    return stdinTexts({ command, producer }) ?? { settled: false, texts: [] }
+  }
+  const whole = command.words
+    .filter((word) => isWhole({ word }))
+    .map(({ raw }) => raw)
+  return {
+    settled: rest.every(({ raw }) => whole.includes(raw)),
+    texts: rest.map(({ text }) => text)
+  }
+}
+
+// The findings of a patch program: each file its patch names, read from the
+// folder it runs in, and an opaque one when the patch may name a file its
+// source does not show, or holds no header the guard reads.
+const patchVerdict = ({ command, name, producer, rest, state }) => {
+  const { settled, texts } = patchTextsOf({ command, producer, rest })
+  const paths = texts.flatMap((text) => patchPaths({ text }))
+  const isRead =
+    settled &&
+    (paths.length > 0 || !texts.some((text) => text.includes(PATCH_MARK)))
+  return firstOfChecks({
+    checks: [
+      () =>
+        strongestOf({
+          items: paths,
+          judge: ({ item: path }) =>
+            targetFinding({
+              contained: isPoliced({ state }),
+              state,
+              target: literal({ text: path }),
+              via: name
+            })
+        }),
+      () =>
+        isRead
+          ? undefined
+          : {
+              kind: 'code',
+              level: opaqueLevel({ state }),
+              shape: name,
+              why:
+                'applies a patch this hook cannot read whole; feed it one ' +
+                "here-doc with a quoted delimiter, <<'EOF'"
+            }
+    ]
+  })
+}
 
 /** The finding of a program whose writes the guard does not read. */
 export const programVerdict = ({
@@ -219,12 +281,19 @@ export const programVerdict = ({
     }
     const script = texts.find((text) => !text.startsWith('-'))
     const fed =
-      script === undefined ? stdinCode({ command, producer }) : undefined
+      script === undefined ? stdinTexts({ command, producer }) : undefined
     if (fed === undefined) return undefined
     const shape = `${name} reading commands from stdin`
-    if (readOnly || fed.text === null)
+    if (readOnly || fed.texts.length === 0) {
       return { kind: 'shell', level, shape }
-    return state.judgeText({ command: fed.text })
+    }
+    return strongestOf({
+      items: fed.texts,
+      judge: ({ item: text }) => state.judgeText({ command: text })
+    })
+  }
+  if (PATCH_PROGRAMS.has(name)) {
+    return patchVerdict({ command, name, producer, rest, state })
   }
   if (name === 'eval') {
     if (readOnly) return { kind: 'shell', level, shape: 'eval' }

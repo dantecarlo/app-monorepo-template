@@ -275,11 +275,21 @@ test('the real policy marks every file of the guard as one no approval covers', 
     ...modulesLoadedBy({
       entry: 'scripts/agent-harness/no-force/claude-hook.mjs'
     }),
+    ...['write-guard', 'no-force'].flatMap((guard) =>
+      ['codex-hook.mjs', 'opencode-plugin.mjs'].flatMap((entry) =>
+        modulesLoadedBy({ entry: `scripts/agent-harness/${guard}/${entry}` })
+      )
+    ),
     POLICY_FILE,
     AGENT_CONTEXT_FILE,
     '.agents/hooks.json',
     '.claude/settings.json',
     '.claude/settings.local.json',
+    '.codex/config.toml',
+    '.codex/hooks.json',
+    '.opencode/plugins/no-force.js',
+    '.opencode/plugins/write-guard.js',
+    'opencode.json',
     'openspec/changes/2026-12-05-lint/approval.json',
     '.git/config'
   ]

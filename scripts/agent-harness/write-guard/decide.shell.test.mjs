@@ -402,3 +402,145 @@ test('a shell call that names no command is an error: asked of the main session,
     )
   })
 })
+
+// -- a patch program (Codex CLI's apply_patch) --------------------------------
+const patchOf = ({ paths }) =>
+  [
+    '*** Begin Patch',
+    ...paths.flatMap((path) => [`*** Update File: ${path}`, '@@', '+x']),
+    '*** End Patch'
+  ].join('\n')
+
+const fedPatch = ({ paths, program = 'apply_patch' }) =>
+  `${program} <<'EOF'\n${patchOf({ paths })}\nEOF`
+
+test('a patch program writes each file its patch names, from a here-doc or an argument, read in the folder it runs in', () => {
+  ;[
+    fedPatch({ paths: ['AGENTS.md'] }),
+    fedPatch({ paths: ['src/a.ts', 'AGENTS.md'] }),
+    fedPatch({ paths: ['AGENTS.md'], program: 'applypatch' }),
+    `apply_patch '${patchOf({ paths: ['AGENTS.md'] })}'`,
+    `cd .claude/skills/sdd && ${fedPatch({ paths: ['SKILL.md'] })}`,
+    `apply_patch <<EOF\n${patchOf({ paths: ['$PWD/AGENTS.md'] })}\nEOF`
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
+    assert.equal(decisionOf({ agent: 'validator', command }), 'deny', command)
+  })
+  const notes = fedPatch({ paths: ['src/a.ts'] })
+  assert.equal(decisionOf({ agent: MAIN, command: notes }), '—')
+  assert.equal(decisionOf({ agent: 'e2e-author', command: notes }), 'deny')
+  assert.equal(
+    decisionOf({
+      agent: 'e2e-author',
+      command: fedPatch({ paths: ['docs/qa/a.md'] })
+    }),
+    '—'
+  )
+})
+
+// A patch with one harmless header the guard reads, and `more` after it.
+const patchThen = ({ more }) =>
+  ['*** Begin Patch', '*** Add File: src/n.ts', '+x', more, '*** End Patch'].join(
+    '\n'
+  )
+
+test('a patch that may name a file its source does not show is asked about, whatever else it names', () => {
+  ;[
+    `apply_patch <<EOF\n${patchThen({ more: '$header' })}\nEOF`,
+    `apply_patch <<EOF\n${patchThen({ more: '$(cat /tmp/more)' })}\nEOF`,
+    `apply_patch <<< "${patchThen({ more: '$header' })}"`,
+    `apply_patch "${patchThen({ more: '$header' })}"`,
+    `echo "${patchThen({ more: '$header' })}" | apply_patch`,
+    `echo -e '${patchThen({ more: '+y\\n*** Update File: AGENTS.md' })}' | apply_patch`,
+    `printf '%s%s' '${patchThen({ more: '*** Update' })}' ' File: AGENTS.md' | apply_patch`,
+    `cat <<'EOF' /tmp/more | apply_patch\n${patchThen({ more: '+y' })}\nEOF`
+  ].forEach((command) => {
+    const verdict = shell({ agent: MAIN, command })
+    assert.equal(verdict?.decision, 'ask', command)
+    assert.match(verdict.reason, /quoted delimiter/u)
+    assert.equal(decisionOf({ agent: 'validator', command }), 'deny', command)
+  })
+})
+
+test('a patch in a word the shell expands is asked about, since the guard follows its assignments in source order', () => {
+  const rule = patchOf({ paths: ['AGENTS.md'] })
+  ;[
+    `p='${rule}'; false && p=ok; apply_patch "$p"`,
+    `p='${rule}'; if false; then p=ok; fi; apply_patch "$p"`,
+    `p='${rule}'; p=ok | true; apply_patch "$p"`,
+    `p='${rule}'; f(){ p=ok; }; apply_patch "$p"`,
+    `p=ok; printf -v p %s '${rule}'; apply_patch "$p"`,
+    `apply_patch "$(echo -e '${patchThen({ more: '+y\\n*** Update File: AGENTS.md' })}')"`,
+    `exec 3<<'E'\n${rule}\nE\necho '${patchOf({ paths: ['src/a.ts'] })}' | apply_patch <&3`,
+    `exec 3<<'E'\n${rule}\nE\n${fedPatch({ paths: ['src/a.ts'], program: 'apply_patch <&3' })}`
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
+  })
+})
+
+test('every here-doc and here-string of a patch program is read', () => {
+  const harmless = patchOf({ paths: ['src/a.ts'] })
+  const rule = patchOf({ paths: ['AGENTS.md'] })
+  ;[
+    `apply_patch <<'A' <<'B'\n${harmless}\nA\n${rule}\nB`,
+    `apply_patch <<< '${harmless}' <<< '${rule}'`,
+    `apply_patch <<'A' <<< '${rule}'\n${harmless}\nA`,
+    `cat <<'A' <<'B' | apply_patch\n${harmless}\nA\n${rule}\nB`
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
+  })
+  assert.equal(
+    decisionOf({
+      agent: MAIN,
+      command: "bash <<'A' <<'B'\nls\nA\necho x > AGENTS.md\nB"
+    }),
+    'ask'
+  )
+})
+
+test('a patch the source shows whole is judged by its files alone, and a call with no patch writes none', () => {
+  ;[
+    `apply_patch <<'EOF'\n${patchThen({ more: '+const a = `$b`' })}\nEOF`,
+    fedPatch({ paths: ['src/app/$id.tsx'] }),
+    `echo '${patchOf({ paths: ['src/a.ts'] })}' | apply_patch`,
+    'apply_patch --help; cat AGENTS.md'
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), '—', command)
+  })
+  assert.equal(
+    decisionOf({ agent: 'validator', command: 'apply_patch --help' }),
+    '—'
+  )
+})
+
+// Bash runs the last text it is fed; one before it never does, and read as one
+// with it could open a quote or a here-doc that hides the one that runs.
+test('a text a shell is fed and never runs hides nothing of the one it runs', () => {
+  const run = 'echo x > AGENTS.md'
+  ;[
+    `bash <<< "cat <<'Z'" <<'B'\n${run}\nZ\nB`,
+    `bash <<< "echo '" <<'B'\n${run} #'\nB`,
+    `bash 3<<< "cat <<'Z'" <<'B'\n${run}\nZ\nB`,
+    `bash <<< 'echo \\' <<'B'\n${run}\nB`
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
+  })
+})
+
+test('a command echo or printf feeds a shell is read without its quotes, and as typed when they rewrite it', () => {
+  ;[
+    'echo "echo x > AGENTS.md" | sh',
+    "printf 'echo x > AGENTS.md' | bash",
+    "(echo 'echo x > AGENTS.md') | bash",
+    "echo -e '# x\\nrm AGENTS.md' | bash",
+    "printf 'echo x > %s' AGENTS.md | sh",
+    "printf 'echo x>%s\\n' AGENTS.md | bash",
+    "printf 'cd %s\\nrm settings.json' .claude | sh"
+  ].forEach((command) => {
+    assert.equal(decisionOf({ agent: MAIN, command }), 'ask', command)
+  })
+  assert.equal(
+    decisionOf({ agent: MAIN, command: "echo 'git status' | sh" }),
+    '—'
+  )
+})

@@ -19,6 +19,7 @@
 // ---------------------------------------------------------------------------
 
 import { repeat, SAFE } from './scan.mjs'
+import { stdinTexts } from './stdin-text.mjs'
 import {
   ALL_STRINGS,
   CLOSERS,
@@ -239,37 +240,8 @@ export const readCode = ({ code, language }) => {
 }
 
 /**
- * The code an interpreter or a shell reads from stdin, when the guard can
- * read it: a here-doc, a here-string, or what `cat`, `echo` or `printf`
- * feed it through a pipe. `{ text: null }` when another command feeds it,
- * and undefined when nothing does or a file does.
- */
-export const stdinCode = ({ command, producer }) => {
-  const heredoc = command.redirects.find(
-    (redirect) => redirect.heredoc
-  )?.heredoc
-  if (heredoc) return { text: heredoc.body }
-  const herestring = command.redirects.find(
-    (redirect) => redirect.op === '<<<'
-  )
-  if (herestring) return { text: herestring.target.raw }
-  if (command.redirects.some((redirect) => redirect.op === '<')) {
-    return undefined
-  }
-  if (!producer) return undefined
-  const source = producer.words.map((word) => word.raw)
-  const fed = producer.redirects.find(
-    (redirect) => redirect.heredoc
-  )?.heredoc
-  if (['cat', 'echo', 'printf'].includes(source[0] ?? '')) {
-    return { text: fed ? fed.body : source.slice(1).join(' ') }
-  }
-  return { text: null }
-}
-
-/**
- * The code one interpreter call runs: `{ kind: 'code', code, language,
- * shape }`; `{ kind: 'pip', shape }` for `python -m pip`; `{ kind: 'pipe',
+ * The code one interpreter call runs: `{ kind: 'code', codes, language,
+ * shape }`, each code a text of its own (stdin-text.mjs); `{ kind: 'pip', shape }` for `python -m pip`; `{ kind: 'pipe',
  * shape }` for code piped in by a command the guard cannot read; undefined
  * for a script file, or when nothing feeds it.
  */
@@ -291,18 +263,23 @@ export const interpreterCode = ({ args, command, name, producer }) => {
       : args[flagAt + 1]?.text
     return code === undefined
       ? undefined
-      : { code, kind: 'code', language, shape: `${name} ${flag}` }
+      : {
+          codes: [code],
+          kind: 'code',
+          language,
+          shape: `${name} ${flag}`
+        }
   }
   const script = texts.find(
     (text, k) =>
       !text.startsWith('-') && !VALUED_NODE_FLAGS.test(texts[k - 1] ?? '')
   )
   if (script !== undefined) return undefined
-  const fed = stdinCode({ command, producer })
+  const fed = stdinTexts({ command, producer })
   if (fed === undefined) return undefined
-  if (fed.text === null) return { kind: 'pipe', shape: `… | ${name}` }
+  if (fed.texts.length === 0) return { kind: 'pipe', shape: `… | ${name}` }
   return {
-    code: fed.text,
+    codes: fed.texts,
     kind: 'code',
     language,
     shape: `${name} - <<EOF`
