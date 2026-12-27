@@ -464,8 +464,8 @@ reaper throws, fails or outlasts its bound, a hung reaper included; the hook pro
 a `SessionStart` hook without a matcher into `.claude/settings.json`, and still refuses a
 `PreToolUse` hook with no matcher as `missing matcher`.
 
-**Evidence:** `.agents/hooks.json:18-23`, `.claude/settings.json:27-37`,
-`scripts/agent-harness/hooks-projection.constant.mjs:15-27`, `scripts/agent-harness/hooks-projection.mjs:37-76`, `scripts/agent-harness/reaper/session-start.mjs:41-154`
+**Evidence:** `.agents/hooks.json:32-37`, `.claude/settings.json:27-37`,
+`scripts/agent-harness/hooks-projection.constant.mjs:20-49`, `scripts/agent-harness/hooks-projection.mjs:65-138`, `scripts/agent-harness/reaper/session-start.mjs:41-154`
 
 #### Scenario: the committed hook
 

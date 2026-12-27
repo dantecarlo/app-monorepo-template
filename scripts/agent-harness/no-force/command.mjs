@@ -13,7 +13,7 @@
 //   - the command a wrapper runs inside one (inner.mjs: `eval`, `sh -c`,
 //     `pwsh -Command`, `Invoke-Expression`, `find -exec`, `fd -x`,
 //     `xargs`, `trap`), and a here-doc, a here-string or a pipe of `cat`, `echo`
-//     or `printf` fed to a shell (the write guard's stdinCode), judged in
+//     or `printf` fed to a shell (the write guard's stdinTexts), judged in
 //     its own language as the outer one is;
 //   - PowerShell's `[Environment]::SetEnvironmentVariable('HUSKY','0')`.
 //
@@ -27,9 +27,9 @@
 // value, and the words forms.mjs reads as text.
 // ---------------------------------------------------------------------------
 
-import { stdinCode } from '../write-guard/inline-code.mjs'
 import { commandName } from '../write-guard/shell.commands.mjs'
 import { SHELLS } from '../write-guard/shell.programs.mjs'
+import { stdinTexts } from '../write-guard/stdin-text.mjs'
 import { commandStart } from '../write-guard/tokenizer.mjs'
 import { bashScript } from './bash.mjs'
 import {
@@ -142,13 +142,14 @@ const fedForce = ({ depth, item, previous, texts }) => {
   if (!SHELLS.has(name) || texts.slice(1).some((t) => !t.startsWith('-'))) {
     return undefined
   }
-  const fed = stdinCode({
+  const fed = stdinTexts({
     command: item,
     producer: PIPES.has(previous?.op ?? '') ? previous : undefined
   })
-  return typeof fed?.text === 'string'
-    ? bashForce({ command: fed.text, depth: depth + 1 })
-    : undefined
+  return firstFound({
+    items: fed?.texts ?? [],
+    read: ({ item: text }) => bashForce({ command: text, depth: depth + 1 })
+  })
 }
 
 const scriptForce = ({ depth, script }) => {

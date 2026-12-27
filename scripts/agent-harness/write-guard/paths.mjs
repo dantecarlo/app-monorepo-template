@@ -428,17 +428,18 @@ export const isDeadline = ({ error }) =>
  * a hook that runs past its timeout lets the call through.
  */
 export const cachedClassify = ({ cwd, host, text }) => {
-  const key = `${cwd ?? ''}\u0000${text}`
-  if (host.cache?.has(key)) {
-    const hit = host.cache.get(key)
-    if (hit instanceof Error) throw hit
-    return hit
-  }
+  // Before the cache: a target read a hundred thousand times costs time too.
   if (
     typeof host.deadline === 'number' &&
     (host.now ?? Date.now)() > host.deadline
   ) {
     throw new Error(DEADLINE_PROBLEM)
+  }
+  const key = `${cwd ?? ''}\u0000${text}`
+  if (host.cache?.has(key)) {
+    const hit = host.cache.get(key)
+    if (hit instanceof Error) throw hit
+    return hit
   }
   try {
     const where = classify({ cwd, host, text })

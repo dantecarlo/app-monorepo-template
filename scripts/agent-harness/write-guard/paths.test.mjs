@@ -366,12 +366,19 @@ test('cachedClassify reads one target from the disk once per call', () => {
   assert.equal(walks.count, probes)
 })
 
-test('cachedClassify throws once the call is past its deadline', () => {
-  const host = { ...testHost, cache: new Map(), deadline: 10, now: () => 11 }
-  assert.throws(
-    () => cachedClassify({ cwd: REPO, host, text: 'docs/a.md' }),
-    /deadline/
-  )
+test('cachedClassify throws once the call is past its deadline, a target it has read included', () => {
+  const clock = { at: 9 }
+  const host = {
+    ...testHost,
+    cache: new Map(),
+    deadline: 10,
+    now: () => clock.at
+  }
+  cachedClassify({ cwd: REPO, host, text: 'docs/a.md' })
+  clock.at = 11
+  ;['docs/a.md', 'docs/b.md'].forEach((text) => {
+    assert.throws(() => cachedClassify({ cwd: REPO, host, text }), /deadline/)
+  })
 })
 
 test('the live host globs, tells a folder and tells what exists', () => {

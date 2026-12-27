@@ -131,6 +131,13 @@ export const SHELLS = new Set(['bash', 'dash', 'fish', 'ksh', 'sh', 'zsh'])
 /** A shell's option cluster that holds `-c` (`-c`, `-lc`, `-xc`). */
 export const COMMAND_FLAG = /^-[a-zA-Z]*c[a-zA-Z]*$/u
 
+// The programs that apply a `*** Begin Patch` patch, from their argument or
+// from stdin: Codex CLI puts them on its shell's path.
+export const PATCH_PROGRAMS = new Set(['apply_patch', 'applypatch'])
+
+// What every line of a patch that is not file text begins with.
+export const PATCH_MARK = '***'
+
 export const NPX = new Set(['bunx', 'npx', 'pnpx'])
 
 export const CODE_FLAG = /^-[^-]*[eE]$/u
@@ -145,6 +152,7 @@ export const WRITING_CODE = {
 
 // The programs programVerdict judges, whatever it finds of them.
 export const JUDGED = new Set([
+  ...PATCH_PROGRAMS,
   'cmd',
   'codegraph',
   'eval',

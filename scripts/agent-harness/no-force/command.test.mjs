@@ -69,3 +69,17 @@ test('Bash inside PowerShell inside Bash is judged in each language', () => {
     { option: '-Fo', program: 'remove-item' }
   )
 })
+
+test('a text a shell is fed and never runs hides no force of the one it runs', () => {
+  const run = 'git push --force origin main'
+  ;[
+    `bash <<< "cat <<'Z'" <<'B'\n${run}\nZ\nB`,
+    `bash <<< "echo '" <<'B'\n${run} #'\nB`,
+    `bash <<< 'echo \\' <<'B'\n${run}\nB`,
+    `bash <<'A' <<'B'\nls\nA\n${run}\nB`,
+    `cat <<< '${run}' | bash`,
+    `(echo '${run}') | bash`
+  ].forEach((command) => {
+    assert.notEqual(bashForce({ command }), undefined, command)
+  })
+})

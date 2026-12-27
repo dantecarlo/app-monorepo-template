@@ -72,6 +72,15 @@ test('** matches the zero-segment case', () => {
   )
 })
 
+test('** matches a path whatever its names hold, a line break included', () => {
+  ;['\n', '\r', String.fromCodePoint(0x2028)].forEach((character) => {
+    assert.equal(
+      matchesAny({ path: `docs/a${character}b/x.md`, patterns: ['docs/**'] }),
+      true
+    )
+  })
+})
+
 test('* does not cross a path separator', () => {
   assert.equal(
     matchesAny({

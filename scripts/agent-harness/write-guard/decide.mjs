@@ -61,10 +61,15 @@ export { SHELL_TOOLS, VERDICT } from './decide.constant.mjs'
 
 export const fileTools = Object.freeze(Object.keys(TARGET_KEY).sort())
 
-// The host of one call: its cache of classified targets, and the deadline
-// paths.cachedClassify holds it to, read by its clock (`now`, Date.now on
-// the live host).
-const forOneCall = ({ host }) => {
+/**
+ * The host of one tool call: its cache of classified targets, and the
+ * deadline paths.cachedClassify holds it to, read by its clock (`now`,
+ * Date.now on the live host). A host that has them already keeps them, so the
+ * calls one tool call stands for (engine.mjs) share one deadline: each with
+ * its own, a patch of many files would outlast the hook's timeout.
+ */
+export const forOneCall = ({ host }) => {
+  if (host.deadline !== undefined && host.cache !== undefined) return host
   const now = host.now ?? Date.now
   return { ...host, cache: new Map(), deadline: now() + DEADLINE_MS, now }
 }

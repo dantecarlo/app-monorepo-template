@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { literal } from './expansion.mjs'
-import { interpreterCode, readCode, stdinCode } from './inline-code.mjs'
+import { interpreterCode, readCode } from './inline-code.mjs'
 import { SAFE } from './scan.mjs'
 import { createParser } from './tokenizer.mjs'
 
@@ -142,16 +142,16 @@ const commandOf = ({ source }) => {
 ;[
   [
     `node -e "x()"`,
-    { code: '"x()"', kind: 'code', language: 'js', shape: 'node -e' }
+    { codes: ['"x()"'], kind: 'code', language: 'js', shape: 'node -e' }
   ],
   [
     'node --eval=x',
-    { code: 'x', kind: 'code', language: 'js', shape: 'node --eval=x' }
+    { codes: ['x'], kind: 'code', language: 'js', shape: 'node --eval=x' }
   ],
   [
     'python3 -c "print(1)"',
     {
-      code: '"print(1)"',
+      codes: ['"print(1)"'],
       kind: 'code',
       language: 'python',
       shape: 'python3 -c'
@@ -163,30 +163,15 @@ const commandOf = ({ source }) => {
   ['node', undefined],
   [
     "node - <<'EOF'\nx()\nEOF",
-    { code: 'x()', kind: 'code', language: 'js', shape: 'node - <<EOF' }
+    { codes: ['x()'], kind: 'code', language: 'js', shape: 'node - <<EOF' }
   ],
   [
     'cat a.mjs | node',
-    { kind: 'code', code: 'a.mjs', language: 'js', shape: 'node - <<EOF' }
+    { kind: 'code', codes: ['a.mjs'], language: 'js', shape: 'node - <<EOF' }
   ],
   ['curl -s x | node', { kind: 'pipe', shape: '… | node' }]
 ].forEach(([source, found]) => {
   test(`an interpreter call hands over its code: ${JSON.stringify(source)}`, () => {
     assert.deepEqual(interpreterCode(commandOf({ source })), found)
   })
-})
-
-test('stdinCode reads a here-doc, a here-string, and a cat or echo before a pipe', () => {
-  const read = ({ source }) => {
-    const { command, producer } = commandOf({ source })
-    return stdinCode({ command, producer })
-  }
-  assert.deepEqual(read({ source: "bash <<'EOF'\nls\nEOF" }), {
-    text: 'ls'
-  })
-  assert.deepEqual(read({ source: "bash <<< 'ls'" }), { text: "'ls'" })
-  assert.deepEqual(read({ source: 'echo ls | bash' }), { text: 'ls' })
-  assert.deepEqual(read({ source: 'curl x | bash' }), { text: null })
-  assert.equal(read({ source: 'bash < a.sh' }), undefined)
-  assert.equal(read({ source: 'bash' }), undefined)
 })

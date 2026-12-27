@@ -42,6 +42,8 @@ export const BASH_SHAPES = [
   { head: 'echo ', name: 'redirects', tail: '', unit: '>/dev/null ' },
   { head: '', name: 'here-docs', tail: 'a', unit: 'cat <<E\na\nE\n' },
   { head: 'cat <<E\n', name: 'substitutions in a here-doc', tail: 'E\na', unit: '$(a)\n' },
+  { head: "apply_patch <<'E'\n", name: 'the headers of a patch', tail: 'E', unit: '*** Add File: a\n' },
+  { head: "apply_patch <<< 'a' ", name: 'here-strings', tail: '', unit: "<<< 'a' " },
   { head: 'find . ', name: 'the actions of find', tail: '', unit: '-exec a {} ; ' },
   { head: 'git config ', name: 'the words of git config', tail: '', unit: 'a ' },
   { head: 'unzip a.zip ', name: 'the members unzip extracts', tail: '', unit: 'a ' },

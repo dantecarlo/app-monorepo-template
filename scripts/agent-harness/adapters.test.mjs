@@ -281,10 +281,11 @@ test('given the projection, every registered agent file resolves', () => {
 test('given the committed tree, no adapter output escapes into ~/.codex', () => {
   const codexEntries = readdirSync(resolve(REPO_ROOT, '.codex'))
 
+  // hooks.json is the hooks projection's (hooks-projection.mjs).
   assert.deepEqual(
     codexEntries.sort(),
-    ['agents', 'config.toml'],
-    'the Codex projection owns exactly its two repository-local outputs'
+    ['agents', 'config.toml', 'hooks.json'],
+    'the Codex projections own exactly their three repository-local outputs'
   )
 })
 

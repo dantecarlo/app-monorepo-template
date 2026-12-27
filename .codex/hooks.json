@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"Promise.resolve().then(()=>import(require('node:url').pathToFileURL(require('node:child_process').execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim()+'/scripts/agent-harness/write-guard/codex-hook.mjs').href)).then((hook)=>hook.main()).catch((error)=>{process.stderr.write('The agent-harness hook scripts/agent-harness/write-guard/codex-hook.mjs cannot start, so it refuses this call: '+String(error&&error.message||error));process.exit(2)})\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"Promise.resolve().then(()=>import(require('node:url').pathToFileURL(require('node:child_process').execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim()+'/scripts/agent-harness/no-force/codex-hook.mjs').href)).then((hook)=>hook.main()).catch((error)=>{process.stderr.write('The agent-harness hook scripts/agent-harness/no-force/codex-hook.mjs cannot start, so it refuses this call: '+String(error&&error.message||error));process.exit(2)})\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
