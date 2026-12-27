@@ -56,6 +56,8 @@ import {
   STORAGE_CALLS,
   STYLE_FILE,
   SUBSTITUTION,
+  TEMPLATE_NODES,
+  TEMPLATE_TYPE_NODE,
   TRANSLATE_FUNCTION,
   TRANSLATION_KEY_PROPERTY,
   TYPEOF_OPERATOR,
@@ -105,7 +107,7 @@ export const literalFileScope = ({ contract, path }) => {
 
 // The text a literal holds: a string, a template's text parts, a JSX text.
 export const textOf = ({ node }) => {
-  if (node.type === 'TemplateLiteral') {
+  if (TEMPLATE_NODES.has(node.type)) {
     return node.quasis.map(({ value }) => value.cooked ?? '').join(SUBSTITUTION)
   }
   if (node.type === 'JSXText') return node.value.trim()
@@ -113,7 +115,7 @@ export const textOf = ({ node }) => {
 }
 
 const templateText = ({ node }) =>
-  node.type === 'TemplateLiteral'
+  TEMPLATE_NODES.has(node.type)
     ? node.quasis.map(({ value }) => value.cooked ?? '').join('')
     : textOf({ node })
 
@@ -521,6 +523,12 @@ export const classifyLiteral = ({
   // LIT-20 rows 3 to 5, LIT-29: what a declaration's own rule reports is that
   // rule's, its literal types included.
   if (isHandedOver({ node })) return null
+  // LIT-01, LIT-05: a template literal type with text is a literal type; one
+  // made only of substitutions holds no value.
+  if (node.type === TEMPLATE_TYPE_NODE) {
+    if (templateText({ node }) === '' || isTypeFile({ path })) return null
+    return refused({ kind: LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE })
+  }
   if (isTypePosition({ node, parent })) {
     if (isTypeIndex({ parent }) || isTypeFile({ path })) return null
     return refused({ kind: LITERAL_KIND.TYPE_LITERAL_OUTSIDE_TYPE_FILE })

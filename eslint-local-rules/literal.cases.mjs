@@ -238,6 +238,13 @@ export const LITERAL_CASES = {
       name: 'refuses a literal type written inline outside a type file',
       path: PATH.HOOK
     }),
+    // LIT-01, LIT-05: a template literal type with text is a literal type.
+    refused({
+      code: 'export const isItemKey = ({ key }: { key: `item-${string}` }) => Boolean(key)',
+      kinds: [K.TYPE_LITERAL_OUTSIDE_TYPE_FILE],
+      name: 'refuses a template literal type with text outside a type file',
+      path: PATH.HELPER
+    }),
     refused({
       code: "export const CONSENT_STATUS = { GRANTED: 'granted' } as const",
       kinds: [K.RUNTIME_VALUE_IN_TYPE_FILE],
@@ -484,6 +491,16 @@ export const LITERAL_CASES = {
       code: 'export const pair = ({ a, b }) => `${a}${b}`',
       name: 'passes a template literal made only of substitutions',
       path: PATH.HELPER
+    }),
+    passed({
+      code: 'export const isAnyKey = ({ key }: { key: `${string}` }) => Boolean(key)',
+      name: 'passes a template literal type made only of substitutions',
+      path: PATH.HELPER
+    }),
+    passed({
+      code: 'export type ItemKeyType = `item-${string}`',
+      name: 'passes a template literal type with text in a type file',
+      path: PATH.TYPE
     }),
 
     // LIT-02 — the numbers that pass.

@@ -42,7 +42,8 @@ that owns that kind (LIT-20), and the report names the kind and its fix (LIT-22)
 ### Requirement: LIT-01 — A string outside the allowed contexts fails lint
 
 `local/no-magic-value` SHALL report, at `error`, every string literal, every template literal
-whose text parts are not all empty, and every JSX text child that is not blank, in the non-test
+whose text parts are not all empty, a template literal type among them (outside a type file, as
+LIT-05 says), and every JSX text child that is not blank, in the non-test
 source of an app or a package, that sits in none of the contexts LIT-03 to LIT-12 allow, and that
 no other rule owns by LIT-20: not a raw colour (LIT-13), not anything `local/no-ui-literal`
 reports, whatever its position (LIT-14), and not a literal of a kind or a declaration handed over
@@ -100,7 +101,19 @@ for that file (LIT-29).
 - **GIVEN** `` `${base}/items` `` and `` `${a}${b}` `` in a helper
 - **WHEN** the file is linted
 - **THEN** the first is reported and the second, whose text parts are all empty, is not
-- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a template literal with text, and passes one made only of substitutions"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a template literal with text"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a template literal made only of substitutions"
+
+#### Scenario: a template literal type
+
+- **GIVEN** `` `item-${string}` `` and `` `${string}` `` as parameter types in a helper, and
+  `` `item-${string}` `` in a type file
+- **WHEN** each file is linted
+- **THEN** the first is reported as a literal type outside a type file; the second, whose text
+  parts are all empty, and the one in the type file are not
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "refuses a template literal type with text outside a type file"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a template literal type made only of substitutions"
+- **Test:** `eslint-local-rules/literal.cases.mjs` › "passes a template literal type with text in a type file"
 
 #### Scenario: a header name at the end of a chain
 

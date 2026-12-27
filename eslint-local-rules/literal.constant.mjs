@@ -375,6 +375,11 @@ export const DOTTED_KEY = /^[a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+$/u
 export const SEPARATOR_TEXT = /^[\s\p{P}\p{S}]+$/u
 export const SUBSTITUTION = '${…}'
 
+// A template literal, as a value and as a type, both made of text parts and
+// substitutions (LIT-01).
+export const TEMPLATE_TYPE_NODE = 'TSTemplateLiteralType'
+export const TEMPLATE_NODES = new Set(['TemplateLiteral', TEMPLATE_TYPE_NODE])
+
 // ---------------------------------------------------------------------------
 // Where a refused literal goes (LIT-22).
 // ---------------------------------------------------------------------------

@@ -138,7 +138,8 @@ export const noMagicValue = {
       Literal: (node) => {
         if (typeof node.value === 'string' || typeof node.value === 'number') judge({ node })
       },
-      TemplateLiteral: (node) => judge({ node })
+      TemplateLiteral: (node) => judge({ node }),
+      TSTemplateLiteralType: (node) => judge({ node })
     }
   },
   meta: {
