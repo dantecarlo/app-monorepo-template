@@ -139,6 +139,12 @@ import { toQueryKey } from '@/lib/query/queryKey.helper'
 import { QueryKeySegmentEnum } from '@/lib/query/queryKeys.type'
 import type { I{Domain}ListKeyParams } from '@/services/{Domain}/{domain}.type'
 
+// How the adapter writes a date for display: the locale and the style.
+export const {DOMAIN}_DATE_FORMAT = {
+  locale: 'en-US',
+  options: { dateStyle: 'medium' }
+} as const
+
 export const {DOMAIN}_FETCH_ERROR = {
   code: '{DOMAIN}_FETCH_FAILED',
   messageKey: '{featureName}.error.fetch'
@@ -200,15 +206,17 @@ function that starts the work, never its promise, so a throw before it answers i
 ```typescript
 // apps/{app}/src/services/{Domain}/{Domain}.adapter.ts
 import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
+import { {DOMAIN}_DATE_FORMAT } from '@/services/{Domain}/{domain}.constant'
 import type {
   I{Domain}Dto,
   I{Domain}ViewModel
 } from '@/services/{Domain}/{domain}.type'
 
 const formatDate = ({ iso }: { iso: string }): string =>
-  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
-    new Date(iso)
-  )
+  new Intl.DateTimeFormat(
+    {DOMAIN}_DATE_FORMAT.locale,
+    {DOMAIN}_DATE_FORMAT.options
+  ).format(new Date(iso))
 
 export const adapt{Domain} = ({
   dto

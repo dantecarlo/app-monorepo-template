@@ -328,15 +328,15 @@ Skip both files if the component has no interaction logic.
 
 ```tsx
 // apps/web/src/{path}/{Name}.component.tsx
+import { joinClassNames } from '@/helpers/classNames.helper'
 import { {NAME} } from '@/{path}/{Name}.style'
 import type { I{Name} } from '@/{path}/{Name}.type'
 
 export const {Name} = ({ disabled = false, label, onPress }: I{Name}) => (
   <button
-    className={[
-      {NAME}.CONTAINER,
-      ...(disabled ? [{NAME}.DISABLED] : [])
-    ].join(' ')}
+    className={joinClassNames({
+      classNames: [{NAME}.CONTAINER, disabled && {NAME}.DISABLED]
+    })}
     disabled={disabled}
     onClick={onPress}
     type="button"

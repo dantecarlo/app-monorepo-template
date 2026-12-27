@@ -92,6 +92,12 @@ import type {
 
 export const {DOMAIN}_API_URL = 'http://localhost:3000/api/{domain}'
 
+// How the adapter writes a date for display: the locale and the style.
+export const {DOMAIN}_DATE_FORMAT = {
+  locale: 'en-US',
+  options: { dateStyle: 'medium' }
+} as const
+
 // The AppError a failed read becomes, and its catalog message.
 export const {DOMAIN}_FETCH_ERROR = {
   code: '{DOMAIN}_FETCH_FAILED',
@@ -199,7 +205,7 @@ With the `supabase` capability, that adapter lives in `packages/supabase`.
 
 ```typescript
 // apps/{app}/src/services/{Domain}/{domain}Source.helper.ts
-import type { IQueryAnswer } from '@app/core'
+import { type IQueryAnswer, URL_QUERY_SEPARATOR } from '@app/core'
 
 import {
   {DOMAIN}_API_URL,
@@ -214,7 +220,10 @@ import type {
 export const request{Domain}List = async ({
   contextId
 }: IGet{Domain}ListParams): Promise<IQueryAnswer<I{Domain}Dto[]>> => {
-  const response = await fetch(`${ {DOMAIN}_API_URL }?contextId=${contextId}`)
+  const params = new URLSearchParams({ contextId })
+  const response = await fetch(
+    [{DOMAIN}_API_URL, params.toString()].join(URL_QUERY_SEPARATOR)
+  )
 
   return response.ok
     ? { data: (await response.json()) as I{Domain}Dto[], error: null }
@@ -281,6 +290,7 @@ Rules:
 ```typescript
 // apps/{app}/src/services/{Domain}/{Domain}.adapter.ts
 import type { IAppQueryAdapterParams } from '@/lib/query/useAppQuery.type'
+import { {DOMAIN}_DATE_FORMAT } from '@/services/{Domain}/{domain}.constant'
 import type {
   I{Domain}Dto,
   I{Domain}ViewModel
@@ -288,9 +298,10 @@ import type {
 
 // Private helpers — pure, locale-aware formatting
 const formatDate = ({ iso }: { iso: string }): string =>
-  new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
-    new Date(iso)
-  )
+  new Intl.DateTimeFormat(
+    {DOMAIN}_DATE_FORMAT.locale,
+    {DOMAIN}_DATE_FORMAT.options
+  ).format(new Date(iso))
 
 export const adapt{Domain} = ({
   dto

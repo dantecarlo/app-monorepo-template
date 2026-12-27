@@ -38,6 +38,16 @@ const plantedBad = [
   '```'
 ].join('\n')
 
+// A screen fence with a literal of each rule of the literal family that the
+// golden test reads (harness/literals LIT-24).
+const plantedLiterals = [
+  '```tsx',
+  '// apps/{app}/src/screens/{Name}/{Name}.screen.tsx',
+  "import { Button } from '@/components/ui/Button'",
+  'export const {Name}Screen = () => <Button variant="primary" />',
+  '```'
+].join('\n')
+
 const plantedNameless = [
   '```tsx',
   'export const {Name} = () => null',
@@ -51,6 +61,9 @@ const OWN_RULES = new Set([
   'local/no-jsx-spread',
   null
 ])
+
+// The rules of the literal family the golden test holds the fences to.
+const LITERAL_RULES = new Set(['local/no-magic-value'])
 
 const fill = ({ text }) =>
   Object.entries(SCAFFOLD_NAMES).reduce(
@@ -68,7 +81,7 @@ const fixturePathOf = ({ path }) => {
   })
 }
 
-const fenceProblems = async ({ body, label }) => {
+const fenceProblems = async ({ body, label, rules }) => {
   const path = SCAFFOLD_PATH.exec(body)?.groups.path
   if (path === undefined)
     return [`${label} names no file in its first line`]
@@ -79,18 +92,21 @@ const fenceProblems = async ({ body, label }) => {
     texts: { [file]: fill({ text: body }) }
   })
   return messages
-    .filter(({ ruleId }) => OWN_RULES.has(ruleId))
+    .filter(({ ruleId }) => rules.has(ruleId))
     .map(
       ({ line, message, ruleId }) =>
         `${label} (${path}) line ${line}: ${ruleId ?? message}`
     )
 }
 
-const scaffoldProblems = async ({ skills }) => {
+// The findings of `rules` in every fence of `skills`, the hardening rules by
+// default.
+const scaffoldProblems = async ({ rules = OWN_RULES, skills }) => {
   const fences = Object.entries(skills).flatMap(([skill, text]) =>
     [...text.matchAll(SCAFFOLD_FENCE)].map(({ groups }, at) => ({
       body: groups.body,
       label: `${skill} fence ${at + 1}`,
+      rules,
       skill
     }))
   )
@@ -103,19 +119,36 @@ const scaffoldProblems = async ({ skills }) => {
   ]
 }
 
+const repositorySkills = () =>
+  Object.fromEntries(
+    SCAFFOLD_SKILLS.map((name) => [
+      name,
+      readFileSync(join(ROOT, '.claude/skills', name, 'SKILL.md'), 'utf8')
+    ])
+  )
+
 export const registerScaffoldCases = () => {
   describe('the scaffolding skills', () => {
     test('every scaffolding skill fence passes the hardening rules', async () => {
-      const skills = Object.fromEntries(
-        SCAFFOLD_SKILLS.map((name) => [
-          name,
-          readFileSync(
-            join(ROOT, '.claude/skills', name, 'SKILL.md'),
-            'utf8'
-          )
-        ])
+      assert.deepEqual(await scaffoldProblems({ skills: repositorySkills() }), [])
+    })
+
+    // harness/literals LIT-24: the literal family over the same fences.
+    test('every scaffolding skill fence passes the literal rules', async () => {
+      assert.deepEqual(
+        await scaffoldProblems({ rules: LITERAL_RULES, skills: repositorySkills() }),
+        []
       )
-      assert.deepEqual(await scaffoldProblems({ skills }), [])
+    })
+
+    test('a scaffolding fence that breaks a literal rule fails the golden test', async () => {
+      const problems = await scaffoldProblems({
+        rules: LITERAL_RULES,
+        skills: { planted: plantedLiterals }
+      })
+      const fence =
+        'planted fence 1 (apps/{app}/src/screens/{Name}/{Name}.screen.tsx)'
+      assert.deepEqual(problems, [`${fence} line 3: local/no-magic-value`])
     })
 
     test('a scaffolding fence that breaks a hardening rule fails the golden test', async () => {

@@ -300,13 +300,14 @@ or the block's own fallback for a state:
 import { AsyncBoundary } from '@/components/ui/AsyncBoundary'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { Text } from '@/components/ui/Text'
+import { TEXT_VARIANT } from '@/components/ui/Text/Text.constant'
 import type { I{Component}Props } from '@/screens/{Name}/components/{Component}/{Component}.type'
 import { {Component}Row } from '@/screens/{Name}/components/{Component}Row'
 
 // A fallback of the block's own goes in AsyncBoundary's `fallbacks`
 export const {Component} = ({ items, state, title }: I{Component}Props) => (
   <GlassCard>
-    <Text variant="h2">{title}</Text>
+    <Text variant={TEXT_VARIANT.HEADING}>{title}</Text>
     <AsyncBoundary state={state}>
       {items.map((item) => (
         <{Component}Row item={item} key={item.id} />
